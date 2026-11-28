@@ -145,6 +145,8 @@
       "ops/hetzner/recovery-tools.json",
       "ops/hetzner/rehearse-postgres-restore.py",
       "ops/hetzner/release-journal.py",
+      "ops/hetzner/tdf-android-beta-email.service",
+      "ops/hetzner/tdf-android-beta-email.timer",
       "ops/hetzner/tdf-postgres-backup.service",
       "ops/hetzner/tdf-postgres-backup.timer",
       "ops/privacy/request-workflow.json"
@@ -283,6 +285,7 @@
       "scripts/__tests__/video-campaign-access.test.mjs",
       "scripts/__tests__/video-campaign-postgres-runner.test.mjs",
       "scripts/ai-workflow-doctor.mjs",
+      "scripts/android-beta-email.py",
       "scripts/archive/backfill-meta-inbox.sh",
       "scripts/archive/change-venue-to-domo.py",
       "scripts/archive/create-manual-shows.py",
@@ -730,6 +733,7 @@
       "scripts/test-weekly-platform-metrics.py",
       "scripts/test-whatsapp-consent.sh",
       "scripts/test-whatsapp-redelivery.sh",
+      "scripts/test_android_beta_email.py",
       "scripts/test_mail_deliverability_monitor.py",
       "scripts/test_production_access.py",
       "scripts/ui-static-audit.mjs",
@@ -4208,6 +4212,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-4c9e65087e7bdc29",
+      "path": "ops/hetzner/tdf-android-beta-email.service",
+      "sha256": "aee35653165f468ab8123b6550a6661b2265184458eb5c25f2988bf37b595638",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b22cd92b352ffeb9",
+      "path": "ops/hetzner/tdf-android-beta-email.timer",
+      "sha256": "2f8579e2d164151db93c09d2473429fbe122efb774f0741f8c261e37aa223c47",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-8b539014a90ca8b5",
       "path": "ops/hetzner/tdf-postgres-backup.service",
       "sha256": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
@@ -4997,6 +5013,12 @@
       "id": "SURFACE-743d6ba1991f20d7",
       "path": "scripts/ai-workflow-doctor.mjs",
       "sha256": "3324e70ac7fde43e30edd5f3c325c919363426b1764ffc7dd8a85a96933723e1",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-0e466a59b4752a9d",
+      "path": "scripts/android-beta-email.py",
+      "sha256": "9fe01957c82ed7f69af530df95fadb187b219452d165161e040ed8718ea2af79",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5968,7 +5990,7 @@
     {
       "id": "SURFACE-9342794dfd2ad228",
       "path": "scripts/quality-repo.sh",
-      "sha256": "0af61bd6fd80e7c38365c2ed7de377bbc97f9b1f4a715788553c030d36522d61",
+      "sha256": "f31cddfae26cdab8ebbee9e7d215429f39eed247c819a7ac140703b941582e90",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7682,6 +7704,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-8bd1e496c6893f83",
+      "path": "scripts/test_android_beta_email.py",
+      "sha256": "8589bcac04f42f35da744c617e54220f0dfc89f58182f26d886a89ada85f0c5e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-dcfbc3e06e8b9e4f",
       "path": "scripts/test_mail_deliverability_monitor.py",
       "sha256": "7b8ba2c23a3b38bcac9934f79cf24a095be6fbd0b36b15d0c23e1f29d535685d",
@@ -8446,7 +8474,7 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "076cb7a81ebfaec803ff40d3d9c4ebd48c8ecdd184a383ac4b80977500126b17",
+      "sha256": "f071b8a8e76b6ca9ce441f307e99b585cad08cf4f2a48d0952bb5d6ffadfd99c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9706,13 +9734,13 @@
     {
       "id": "SURFACE-fe47678f5e1d55b6",
       "path": "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx",
-      "sha256": "8f8f91271a67f1b9122b00076a85823ca32804b8b2b776bd31536e55539ff22e",
+      "sha256": "891885762ef9df13163b50606214eef76c063c673d1ad16e58b7c8de3cbb10dd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-237fd771d24b44a0",
       "path": "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx",
-      "sha256": "17c32d75dcce72b280738b18daa461e6b3f01fb4b95a9d5a2f20ed218a99744c",
+      "sha256": "b9dd75bb93c80ba47c81a8a21bf5a9ab5da5fe8b3a56fb94dfd136c67ace372f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9970,7 +9998,7 @@
     {
       "id": "SURFACE-100603869e0d8848",
       "path": "tdf-hq-ui/src/components/PublicWelcome.tsx",
-      "sha256": "a0771e4ece7b0ddccffced8b3f221ac68f341bde25dbfd93c1f0e5a1361358e3",
+      "sha256": "2e0fd9187ec07890cdf7ca83b6605ec474b014364bed94519c07c48575a3a435",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11548,13 +11576,13 @@
     {
       "id": "SURFACE-7e096967d3a00d3b",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
-      "sha256": "b77a13c826aa3f8ec196cbfa679a4a47864b8e2428c309e84c729575238ed6b0",
+      "sha256": "0b6e276c28371336fab3484e0ba0bedf5caa492f763b0c4dae2e04a884763a44",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-31dfb712c6445325",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
-      "sha256": "f892f7387ab9452fd93e69be4a95714a6273b405ff49bcf50353482a47cb3c8d",
+      "sha256": "968c6a931d82acbc33a405de2bd5db86f64c205d0a05af4691dbf9f2ce7e05c6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12064,7 +12092,7 @@
     {
       "id": "SURFACE-5fd31c626962ad2f",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
-      "sha256": "633d006552fe93ea71bdc369b6e0f83866d1001e702e0eb155dc6c355c581ff0",
+      "sha256": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -25773,7 +25801,7 @@
     },
     {
       "path": "docs/mobile-program/README.md",
-      "sha256": "decd831e8497ef5dad0bf81802a7707b1592d58b9fcfe8bc1483b6366bcf5bf7",
+      "sha256": "19ccfabda9add1983e7f48cbdc920ad6777fa106fd113676e4177c4e1e5a9d24",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26698,6 +26726,13 @@
     {
       "path": "docs/records-ingestion/youtube-provider.md",
       "sha256": "58f7f33b656c8c5b042bd2be4a46380ce95bf6ca28cc1f38098ffee07486a17b",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/release/android-beta-crm-email.md",
+      "sha256": "382ceec4a4f4feca5ef1be050e1f053a488430b08d5dffc08e70003c2472ade3",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -33634,7 +33669,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "e6888d9baaab79cb4a59149a9c548c59f4a0b99284f4db7f7fcef2b7da30d2ef",
+      "sha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
