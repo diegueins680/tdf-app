@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T18:55:54.069Z",
+  "generatedAt": "2026-11-28T19:52:47.477Z",
   "repositoryRoot": ".",
   "filesScanned": 2973,
   "candidateCount": 1536,
@@ -5256,7 +5256,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "array",
       "name": "status",
-      "line": 312,
+      "line": 326,
       "values": [
         "status",
         "--config"
@@ -5264,7 +5264,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        312
+        326
       ],
       "consumerCount": 1322,
       "backendConsumers": [
@@ -5544,7 +5544,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "array",
       "name": "status",
-      "line": 789,
+      "line": 803,
       "values": [
         "status",
         "--short"
@@ -5552,7 +5552,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        789
+        803
       ],
       "consumerCount": 1321,
       "backendConsumers": [
@@ -96928,7 +96928,7 @@
       "lines": [
         1
       ],
-      "consumerCount": 382,
+      "consumerCount": 383,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-12_ticketing_runtime_schema.sql",
         "tdf-hq/sql/2026-08-07_label_project_notes_backfill_apply.sql",
@@ -97117,6 +97117,7 @@
         "scripts/lib/alloy-controls.mjs",
         "scripts/lib/catalog-decision-history.mjs",
         "scripts/lib/compiled-api-surface.mjs",
+        "scripts/lib/continuous-improvement-loop.mjs",
         "scripts/lib/delivery-matrix.mjs",
         "scripts/lib/discovery.mjs",
         "scripts/lib/disposable-postgres-url.mjs",
@@ -97134,8 +97135,7 @@
         "scripts/prepare-event-draft.mjs",
         "scripts/prepare-hetzner-release.mjs",
         "scripts/production-catalog-inventory.mjs",
-        "scripts/production-release.mjs",
-        "scripts/run-event-raci-browser.mjs"
+        "scripts/production-release.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/lib/instagram-token-lifecycle.mjs",
@@ -97252,7 +97252,7 @@
       "lines": [
         1
       ],
-      "consumerCount": 384,
+      "consumerCount": 385,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-12_ticketing_runtime_schema.sql",
         "tdf-hq/sql/2026-08-07_label_project_notes_backfill_apply.sql",
@@ -97441,6 +97441,7 @@
         "scripts/lib/alloy-controls.mjs",
         "scripts/lib/catalog-decision-history.mjs",
         "scripts/lib/compiled-api-surface.mjs",
+        "scripts/lib/continuous-improvement-loop.mjs",
         "scripts/lib/delivery-matrix.mjs",
         "scripts/lib/discovery.mjs",
         "scripts/lib/disposable-postgres-url.mjs",
@@ -97458,8 +97459,7 @@
         "scripts/prepare-event-draft.mjs",
         "scripts/prepare-hetzner-release.mjs",
         "scripts/production-catalog-inventory.mjs",
-        "scripts/run-event-raci-browser.mjs",
-        "scripts/run-music-release-worker-once.sh"
+        "scripts/run-event-raci-browser.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/lib/instagram-token-lifecycle.mjs",
