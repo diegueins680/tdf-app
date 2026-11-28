@@ -565,9 +565,6 @@ assert.equal(
   (await request(versionPath, { token: admin.token })).comments.some((comment) => comment.id === staffNote.id),
   true,
 );
-const resolvedStaffNote = await request(`${commentsPath}/${staffNote.id}/resolve`, { token: admin.token, method: 'POST' });
-assert.equal(resolvedStaffNote.resolutionState, 'resolved');
-console.log('PASS API staff-only editorial note → hidden from the artist team, no reply or resolve, staff read and resolve');
 const changeRequest =await request(`/music/releases/${single.id}/versions/${single.versionId}/comments`, {
   token: admin.token,
   method: 'POST',
@@ -585,7 +582,14 @@ await request(
   `/music/releases/${single.id}/versions/${single.versionId}/comments/${changeRequest.id}/resolve`,
   { token: artist.token, method: 'POST' },
 );
+// The staff-only note is still open here. It must not count as an open change
+// request: the artist cannot see it and has no means to clear it.
+assert.equal(sql(`SELECT resolution_state FROM music_editorial_comment WHERE id='${staffNote.id}'`), 'open');
+assert.equal(sql(`SELECT count(*) FROM music_check_submission('${single.versionId}') WHERE error_code='open_change_requests'`), '0');
 assert.equal((await transition(artist.token, 'music-e2e-ready-2', 'ready_for_review')).state, 'ready_for_review');
+const resolvedStaffNote = await request(`${commentsPath}/${staffNote.id}/resolve`, { token: admin.token, method: 'POST' });
+assert.equal(resolvedStaffNote.resolutionState, 'resolved');
+console.log('PASS API staff-only editorial note → hidden from the artist team, no reply or resolve, no submission block, staff read and resolve');
 assert.equal((await transition(admin.token, 'music-e2e-review-2', 'in_review')).state, 'in_review');
 assert.equal((await transition(admin.token, 'music-e2e-approved', 'approved')).state, 'approved');
 const approval = JSON.parse(sql(`SELECT immutable_snapshot FROM music_release_version WHERE id='${single.versionId}'`));

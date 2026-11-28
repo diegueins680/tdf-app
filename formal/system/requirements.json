@@ -8394,6 +8394,8 @@
         "tdf-hq/sql/2026-09-16_music_correction_concurrency_rollback.sql",
         "tdf-hq/sql/2026-09-16_music_resource_graph_validation.sql",
         "tdf-hq/sql/2026-09-16_music_resource_graph_validation_rollback.sql",
+        "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
+        "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
         "tdf-hq/sql/2026-10-11_music_publication_isolation.sql",
         "tdf-hq/sql/2026-10-11_music_publication_isolation_rollback.sql"
       ],
