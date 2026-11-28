@@ -145,6 +145,8 @@
       "ops/hetzner/recovery-tools.json",
       "ops/hetzner/rehearse-postgres-restore.py",
       "ops/hetzner/release-journal.py",
+      "ops/hetzner/tdf-android-beta-email.service",
+      "ops/hetzner/tdf-android-beta-email.timer",
       "ops/hetzner/tdf-postgres-backup.service",
       "ops/hetzner/tdf-postgres-backup.timer",
       "ops/privacy/request-workflow.json"
@@ -283,6 +285,7 @@
       "scripts/__tests__/video-campaign-access.test.mjs",
       "scripts/__tests__/video-campaign-postgres-runner.test.mjs",
       "scripts/ai-workflow-doctor.mjs",
+      "scripts/android-beta-email.py",
       "scripts/archive/backfill-meta-inbox.sh",
       "scripts/archive/change-venue-to-domo.py",
       "scripts/archive/create-manual-shows.py",
@@ -730,6 +733,7 @@
       "scripts/test-weekly-platform-metrics.py",
       "scripts/test-whatsapp-consent.sh",
       "scripts/test-whatsapp-redelivery.sh",
+      "scripts/test_android_beta_email.py",
       "scripts/test_mail_deliverability_monitor.py",
       "scripts/test_production_access.py",
       "scripts/ui-static-audit.mjs",
@@ -4207,6 +4211,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-4c9e65087e7bdc29",
+      "path": "ops/hetzner/tdf-android-beta-email.service",
+      "sha256": "aee35653165f468ab8123b6550a6661b2265184458eb5c25f2988bf37b595638",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b22cd92b352ffeb9",
+      "path": "ops/hetzner/tdf-android-beta-email.timer",
+      "sha256": "2f8579e2d164151db93c09d2473429fbe122efb774f0741f8c261e37aa223c47",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-8b539014a90ca8b5",
       "path": "ops/hetzner/tdf-postgres-backup.service",
       "sha256": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
@@ -4996,6 +5012,12 @@
       "id": "SURFACE-743d6ba1991f20d7",
       "path": "scripts/ai-workflow-doctor.mjs",
       "sha256": "3324e70ac7fde43e30edd5f3c325c919363426b1764ffc7dd8a85a96933723e1",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-0e466a59b4752a9d",
+      "path": "scripts/android-beta-email.py",
+      "sha256": "9fe01957c82ed7f69af530df95fadb187b219452d165161e040ed8718ea2af79",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5967,7 +5989,7 @@
     {
       "id": "SURFACE-9342794dfd2ad228",
       "path": "scripts/quality-repo.sh",
-      "sha256": "0af61bd6fd80e7c38365c2ed7de377bbc97f9b1f4a715788553c030d36522d61",
+      "sha256": "f31cddfae26cdab8ebbee9e7d215429f39eed247c819a7ac140703b941582e90",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7678,6 +7700,12 @@
       "id": "SURFACE-ee9a013c20ac0030",
       "path": "scripts/test-whatsapp-redelivery.sh",
       "sha256": "aef7f8634e93d2c8f5555d56b626b674e84a84a6a18829fb6d8e8e22541015c2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-8bd1e496c6893f83",
+      "path": "scripts/test_android_beta_email.py",
+      "sha256": "8589bcac04f42f35da744c617e54220f0dfc89f58182f26d886a89ada85f0c5e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -26696,6 +26724,13 @@
       "kind": "requirement-candidate"
     },
     {
+      "path": "docs/release/android-beta-crm-email.md",
+      "sha256": "382ceec4a4f4feca5ef1be050e1f053a488430b08d5dffc08e70003c2472ade3",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
       "path": "docs/release/delivery-evidence-matrix.md",
       "sha256": "6044ad469758e8e6459c413acd7d3fe290920af123a3ed29d388e88d133b2015",
       "authority": "inferred",
@@ -33627,7 +33662,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "0592fcc138cab8d4d84c2ebf12d996a94159b227d5577155b2caeea88d67455b",
+      "sha256": "33450cd21eb54efbfa4ca33d610cb866a87f55e9a71872d2dfb665cd906f7cbf",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
