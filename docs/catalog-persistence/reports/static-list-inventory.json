@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T18:38:34.560Z",
+  "generatedAt": "2026-11-28T21:15:48.363Z",
   "repositoryRoot": ".",
   "filesScanned": 2972,
-  "candidateCount": 1537,
+  "candidateCount": 1538,
   "byClassification": {
-    "dynamic-business-catalog": 1011,
+    "dynamic-business-catalog": 1012,
     "genuine-technical-constant": 78,
     "governed-reference-data": 170,
     "security-system-registry": 278
@@ -6769,7 +6769,7 @@
       "lines": [
         80
       ],
-      "consumerCount": 989,
+      "consumerCount": 990,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -7057,7 +7057,7 @@
       "lines": [
         106
       ],
-      "consumerCount": 989,
+      "consumerCount": 990,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -17014,7 +17014,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1005,
+      "consumerCount": 1006,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -17799,7 +17799,7 @@
       "lines": [
         172
       ],
-      "consumerCount": 998,
+      "consumerCount": 999,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -18090,7 +18090,7 @@
       "lines": [
         108
       ],
-      "consumerCount": 998,
+      "consumerCount": 999,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -54412,7 +54412,7 @@
       "lines": [
         75
       ],
-      "consumerCount": 1108,
+      "consumerCount": 1109,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -65182,7 +65182,7 @@
       "lines": [
         99
       ],
-      "consumerCount": 1108,
+      "consumerCount": 1109,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -75769,7 +75769,7 @@
       "lines": [
         92
       ],
-      "consumerCount": 1108,
+      "consumerCount": 1109,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -76069,7 +76069,7 @@
       "lines": [
         102
       ],
-      "consumerCount": 1108,
+      "consumerCount": 1109,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -77972,7 +77972,7 @@
       "lines": [
         141
       ],
-      "consumerCount": 1108,
+      "consumerCount": 1109,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -85035,7 +85035,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 1019,
+      "consumerCount": 1020,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -183914,6 +183914,42 @@
       "similarCandidateIds": []
     },
     {
+      "id": "0a6ffe680ba8278eb0a5",
+      "file": "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
+      "sourceKind": "test",
+      "surface": "backend",
+      "domain": "cross-cutting-or-technical",
+      "kind": "haskell-sum-type",
+      "name": "SignupMethod",
+      "line": 227,
+      "values": [
+        "WithGoogle",
+        "WithApple",
+        "WithPassword"
+      ],
+      "valueCount": 3,
+      "recommendedClassification": "dynamic-business-catalog",
+      "lines": [
+        227
+      ],
+      "consumerCount": 1,
+      "backendConsumers": [
+        "tdf-hq/src/TDF/ServerAuth.hs"
+      ],
+      "webConsumers": [],
+      "mobileConsumers": [],
+      "automationConsumers": [],
+      "apiAndIntegrationConsumers": [],
+      "decision": "genuine-technical-constant",
+      "disposition": "consumer-update",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-consumer",
+      "risk": "Test coverage can drift when a public signup method changes.",
+      "justification": "SignupMethod selects the Haskell action invoked by each concurrent test worker. Its constructors enumerate the Google, Apple and password test cases. Runtime signup availability is configured by the application.",
+      "exactDuplicateIds": [],
+      "similarCandidateIds": []
+    },
+    {
       "id": "2de186508bcd87434cc5",
       "file": "tdf-mobile/app/(tabs)/directory.tsx",
       "sourceKind": "production",
@@ -185058,7 +185094,7 @@
       "lines": [
         166
       ],
-      "consumerCount": 1108,
+      "consumerCount": 1109,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
