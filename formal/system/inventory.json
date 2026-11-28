@@ -26837,7 +26837,7 @@
     },
     {
       "path": "docs/revenue/README.md",
-      "sha256": "bb8d5b56a90d56208309275b31398b42ee45f57e3ec6c7e8ee154ed57f4a44b2",
+      "sha256": "dc92751aa80a4650a9e1007757dbe493c231921cf0204dd60e1cd0f75aac0a40",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26871,8 +26871,22 @@
       "kind": "requirement-candidate"
     },
     {
+      "path": "docs/revenue/contratos/proveedor-marketplace.en.md",
+      "sha256": "11e01e214b06b647a5affd6df8be639ac0864473ad756757d548ab3f2e5a92f5",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/proveedor-marketplace.md",
+      "sha256": "0f002f211fcb6ab86919cb889c887c90624fe91dbd55d4ba85732c62b6c27022",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
       "path": "docs/revenue/decisions.md",
-      "sha256": "8e6f9790411d22d59689eb6dadacf7313ed46e36ae72e6792d60e55d07a9c748",
+      "sha256": "67ba7db9ef9673595d604045ad8a8c323c013f270a47924e80d1cbef0e9ccbff",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26880,6 +26894,13 @@
     {
       "path": "docs/revenue/operaciones/cobros.md",
       "sha256": "26c2ff2632a19c4a138b1e2168a412c3b5a10f517a8550996ff83e8b7bd27501",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/operaciones/manual.md",
+      "sha256": "a36647bf54a50107f4fe69f133b34b26a4d1bb83ef7f24e9cc50fbeee7002608",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"

@@ -124,14 +124,14 @@ Seguimiento a los tres días:
 
 ## Anuncios pagados / Paid ads
 
-| Anuncio | Texto | Objetivo | Público | Presupuesto | Fechas |
-| --- | --- | --- | --- | --- | --- |
-| A1. Eventos | E1 | Mensajes a WhatsApp | Quito y 25 km, de 25 a 55 años. Sugerencias de público: recursos humanos, administración, organización de eventos, bodas. | $60 ($5 por día) | 1 al 12 de diciembre |
-| A2. Regala una canción | R1, con el reel | Mensajes a WhatsApp | Quito y 25 km, de 22 a 50 años. Sugerencias de público: música, karaoke, regalos. | $40 (unos $3 por día) | 8 al 20 de diciembre |
+| Anuncio | Texto | Objetivo | Público | Fechas |
+| --- | --- | --- | --- | --- |
+| A1. Eventos | E1 | Mensajes a WhatsApp | Quito y 25 km, de 25 a 55 años. Sugerencias de público: recursos humanos, administración, organización de eventos, bodas. | 1 al 12 de diciembre |
+| A2. Regala una canción | R1, con el reel | Mensajes a WhatsApp | Quito y 25 km, de 22 a 50 años. Sugerencias de público: música, karaoke, regalos. | 8 al 20 de diciembre |
 
-Regla de corte: si un anuncio lleva $20 gastados y ninguna conversación con fecha concreta, se pausa y el saldo pasa a la mejor publicación orgánica.
+El presupuesto de cada anuncio y la regla para pausarlo están en el plan privado de TDF, no en este repositorio.
 
-Stop rule: if an ad has spent $20 without one conversation that names a date, pause it and move the balance to the best organic post.
+Each ad's budget and the rule for pausing it are in TDF's private plan, not in this repository.
 
 ## Calendario / Calendar
 
