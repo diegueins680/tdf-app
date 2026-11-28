@@ -12061,13 +12061,13 @@
     {
       "id": "SURFACE-ac24f384b7949bc7",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts",
-      "sha256": "b68dae2863db9239158b04f5a6638623980b1eb23204a96c5cefe4512a50f9f3",
+      "sha256": "2664ac9274dab9c55844033c101f351481f39e683a4aa9ad789f2e87fb071316",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-b1d115adebe79a56",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-      "sha256": "c0fe46cf4fd2921249219068f66a966a207d0608cd76db24ad3f7827f31c6d87",
+      "sha256": "e14b666f6af3b629c7bf4dda39b6ddd6623a313f8df7733358fa76634a76e101",
       "semanticConformance": "not-established-by-discovery"
     },
     {

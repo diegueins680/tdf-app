@@ -34,6 +34,7 @@ import AddIcon from '@mui/icons-material/Add';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EditIcon from '@mui/icons-material/Edit';
 import PublishIcon from '@mui/icons-material/Publish';
+import VerifiedIcon from '@mui/icons-material/Verified';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
@@ -146,7 +147,7 @@ function DirectoryManagement() {
           <Tab label="Acuerdos" />
         </Tabs>
 
-        {tab === 0 && <ProfilePanel profiles={profiles.data ?? []} loading={profiles.isLoading} onCreate={() => { setEditingProfile(undefined); setProfileOpen(true); }} onEdit={(profile) => { setEditingProfile(profile); setProfileOpen(true); }} onRefresh={refresh} />}
+        {tab === 0 && <ProfilePanel profiles={profiles.data ?? []} loading={profiles.isLoading} onCreate={() => { setEditingProfile(undefined); setProfileOpen(true); }} onEdit={(profile) => { setEditingProfile(profile); setProfileOpen(true); }} onRefresh={refresh} onNotice={setNotice} />}
         {tab === 1 && <ClassifiedPanel classifieds={classifieds.data ?? []} loading={classifieds.isLoading} taxonomies={taxonomies.data} onCreate={() => setClassifiedOpen(true)} onRefresh={refresh} />}
         {tab === 2 && <OpportunityActionPanel profiles={profiles.data ?? []} classifieds={classifieds.data ?? []} taxonomies={taxonomies.data} applyId={params.get('apply')} applySlug={params.get('slug')} contactId={params.get('contact')} inviteId={params.get('invite')} contextKind={contextKind} onDone={() => { setNotice('Acción enviada de forma segura.'); setParams({}); }} />}
         {tab === 3 && <InvitationPanel />}
@@ -162,15 +163,36 @@ function DirectoryManagement() {
   );
 }
 
-function ProfilePanel({ profiles, loading, onCreate, onEdit, onRefresh }: { profiles: ManagedDirectoryProfile[]; loading: boolean; onCreate: () => void; onEdit: (profile: ManagedDirectoryProfile) => void; onRefresh: () => Promise<unknown> }) {
+// "Verificado por TDF" starts with the holder's own request. One key per
+// profile makes a repeated tap return the first request instead of creating a
+// second one, which the server rejects.
+export const identityVerificationRequest = (profileId: string): { body: Parameters<typeof Directory.requestVerification>[0]; idempotencyKey: string } => ({
+  body: { profileId, verificationType: 'identity', evidence: [{ requestedBy: 'profile_holder', program: 'verificado-por-tdf' }] },
+  idempotencyKey: `verificado-por-tdf:${profileId}`,
+});
+
+export const identityVerificationNotice = (response: Record<string, unknown>): string =>
+  response['status'] === 'verified'
+    ? 'Este perfil ya está verificado por TDF.'
+    : 'Recibimos tu solicitud. TDF te escribirá para agendar la sesión en el estudio; la insignia aparece cuando la verificación esté aprobada.';
+
+function ProfilePanel({ profiles, loading, onCreate, onEdit, onRefresh, onNotice }: { profiles: ManagedDirectoryProfile[]; loading: boolean; onCreate: () => void; onEdit: (profile: ManagedDirectoryProfile) => void; onRefresh: () => Promise<unknown>; onNotice: (message: string) => void }) {
   const { t } = useTranslation();
   const status = useMutation({ mutationFn: ({ id, value }: { id: string; value: string }) => Directory.setProfileStatus(id, value), onSuccess: onRefresh });
+  const verification = useMutation({
+    mutationFn: (profileId: string) => {
+      const request = identityVerificationRequest(profileId);
+      return Directory.requestVerification(request.body, request.idempotencyKey);
+    },
+    onSuccess: (response) => onNotice(identityVerificationNotice(response)),
+    onError: () => onNotice('No pudimos registrar la solicitud de verificación. Si ya la enviaste antes, sigue en revisión; si no, inténtalo de nuevo más tarde.'),
+  });
   if (loading) return <CircularProgress aria-label={t('auditAccessibility.loadingProfiles')} />;
   return <Stack spacing={2}>
     <Button variant="contained" startIcon={<AddIcon />} onClick={onCreate} sx={{ alignSelf: 'flex-start' }}>Crear perfil</Button>
     {profiles.length === 0 && <Alert severity="info">Crea tu primer perfil profesional. Una misma cuenta puede administrar varios perfiles autorizados.</Alert>}
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>
-      {profiles.map((profile) => <Card key={profile.id} variant="outlined"><CardContent><Stack direction="row" justifyContent="space-between" gap={2}><Box><Typography variant="h5" fontWeight={800}>{profile.name}</Typography><Typography color="text.secondary">{profile.kind} · /directorio/{profile.slug}</Typography><Typography variant="body2" color="text.secondary" mt={0.5}>{profile.professionIds.length} profesiones · {profile.serviceAreas.length} áreas de servicio</Typography></Box><Chip label={directoryStatusLabel(profile.status)} color={profile.status === 'published' ? 'success' : 'default'} /></Stack></CardContent><CardActions><Button component={RouterLink} to={`/directorio/${profile.slug}`}>Vista pública</Button>{profile.capabilities['edit'] && <Button startIcon={<EditIcon />} onClick={() => onEdit(profile)}>Editar</Button>}{profile.status !== 'published' && profile.capabilities['publish'] && <Button startIcon={<PublishIcon />} onClick={() => status.mutate({ id: profile.id, value: 'published' })}>Publicar</Button>}{profile.status === 'published' && profile.capabilities['publish'] && <Button onClick={() => status.mutate({ id: profile.id, value: 'paused' })}>Pausar</Button>}</CardActions></Card>)}
+      {profiles.map((profile) => <Card key={profile.id} variant="outlined"><CardContent><Stack direction="row" justifyContent="space-between" gap={2}><Box><Typography variant="h5" fontWeight={800}>{profile.name}</Typography><Typography color="text.secondary">{profile.kind} · /directorio/{profile.slug}</Typography><Typography variant="body2" color="text.secondary" mt={0.5}>{profile.professionIds.length} profesiones · {profile.serviceAreas.length} áreas de servicio</Typography></Box><Chip label={directoryStatusLabel(profile.status)} color={profile.status === 'published' ? 'success' : 'default'} /></Stack></CardContent><CardActions><Button component={RouterLink} to={`/directorio/${profile.slug}`}>Vista pública</Button>{profile.capabilities['edit'] && <Button startIcon={<EditIcon />} onClick={() => onEdit(profile)}>Editar</Button>}{profile.status !== 'published' && profile.capabilities['publish'] && <Button startIcon={<PublishIcon />} onClick={() => status.mutate({ id: profile.id, value: 'published' })}>Publicar</Button>}{profile.status === 'published' && profile.capabilities['publish'] && <Button onClick={() => status.mutate({ id: profile.id, value: 'paused' })}>Pausar</Button>}{profile.capabilities['edit'] && <Button startIcon={<VerifiedIcon />} disabled={verification.isPending} onClick={() => verification.mutate(profile.id)}>Solicitar verificación TDF</Button>}</CardActions></Card>)}
     </Box>
   </Stack>;
 }

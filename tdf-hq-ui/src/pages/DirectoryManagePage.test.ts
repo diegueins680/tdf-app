@@ -1,4 +1,4 @@
-import { classifiedFormError, moneyToMinor, profileFormError, taxonomyRequirements } from './DirectoryManagePage';
+import { classifiedFormError, identityVerificationNotice, identityVerificationRequest, moneyToMinor, profileFormError, taxonomyRequirements } from './DirectoryManagePage';
 
 const completeInput = {
   required: new Set<string>(),
@@ -110,5 +110,27 @@ describe('directory professional profile form policy', () => {
     expect(profileFormError({ ...validProfile, links: [{ label: 'Media TDF', url: '/media/profile/demo.mp3' }] })).toBeNull();
     expect(profileFormError({ ...validProfile, links: [{ label: 'Externo', url: '//evil.example/demo' }] }))
       .toBe('Cada enlace necesita etiqueta y una URL HTTP(S) o ruta interna válida sin credenciales.');
+  });
+});
+
+describe('Verificado por TDF request', () => {
+  it('asks for the identity verification of exactly the chosen profile', () => {
+    const request = identityVerificationRequest('profile-17');
+    expect(request.body.profileId).toBe('profile-17');
+    expect(request.body.verificationType).toBe('identity');
+    expect(Array.isArray(request.body.evidence)).toBe(true);
+  });
+
+  it('reuses one idempotency key per profile so a repeated tap cannot create a second request', () => {
+    const first = identityVerificationRequest('profile-17').idempotencyKey;
+    expect(identityVerificationRequest('profile-17').idempotencyKey).toBe(first);
+    expect(identityVerificationRequest('profile-18').idempotencyKey).not.toBe(first);
+    expect(first.length).toBeGreaterThanOrEqual(8);
+    expect(first.length).toBeLessThanOrEqual(160);
+  });
+
+  it('tells an already verified profile so instead of promising a new review', () => {
+    expect(identityVerificationNotice({ status: 'verified' })).toBe('Este perfil ya está verificado por TDF.');
+    expect(identityVerificationNotice({ status: 'submitted' })).toContain('Recibimos tu solicitud');
   });
 });
