@@ -1,0 +1,173 @@
+# Cómo cobra TDF / How TDF collects
+
+Pasos para cobrar las ventas propias de TDF en diciembre de 2026 y para activar el cobro dentro de la app. Comprobado contra producción y contra el código el 28 de noviembre de 2026. English version below.
+
+Ninguna credencial se escribe en este repositorio, en un chat ni en un pull request. Encender un gate de pagos en producción, hacer un cobro real de prueba o devolver dinero requiere la aprobación del dueño.
+
+## A. Hoy: transferencia y PayPal, a mano
+
+Producción solo devuelve transferencia bancaria para reservas y PayPal para servicios profesionales, y `/reservar` no cobra. Hasta que eso cambie, cada venta sigue estos pasos:
+
+1. **Confirmar por escrito** qué se vende: la [cotización](../plantillas/cotizacion-evento.md) para eventos; un mensaje con servicio, fecha, hora y precio final para lo demás.
+2. **Enviar los datos de pago.** Transferencia a la cuenta de TDF, o una solicitud de pago desde la cuenta PayPal de TDF. PayPal cobra a TDF 5,40 % más USD 0,30 por cobro, así que la transferencia va primero.
+3. **Comprobar el ingreso en el banco o en PayPal** antes de confirmar la fecha. Una captura de pantalla del cliente no es un pago.
+4. **Emitir la factura.**
+5. **Anotar la venta** en la hoja de control: fecha, cliente, concepto, valor base, IVA, medio de pago, número de factura y estado. Las tarjetas de regalo llevan además su código y su saldo.
+6. **Agendar** la sesión o el evento en el calendario del estudio (`/estudio/calendario`).
+
+## B. Para que `/reservar` cobre el depósito
+
+Lo que ya existe en el código:
+
+- Un borrador de política por servicio en `service_booking_commerce_policy`, creado por la migración `2026-08-16_service_booking_checkout_runtime`.
+- El checkout público, que crea el cobro del depósito y aparta la sala cuando hay una política aprobada y activa (`POST /bookings/public/checkout`).
+- El pago por transferencia: el cliente envía su referencia y una persona distinta la aprueba o la rechaza (`POST /bookings/{bookingId}/manual-payment/review`).
+- Las instrucciones de transferencia que ve el cliente, tomadas de `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`.
+
+Lo que falta, en orden:
+
+1. **Decidir las condiciones de cada servicio.** Tarifa, IVA, depósito, duración mínima y máxima, plazo de cancelación y texto de condiciones. Una política aprobada no se puede editar; cambiarla exige una versión nueva. Por eso se aprueba después de que el contador confirme el IVA.
+2. **Aprobar y activar la política.** No hay pantalla ni endpoint para esto: es un cambio de datos revisado en producción (`approval_status`, `approved_at`, `approved_by`, `active`). El equipo lo prepara como script en un pull request; lo ejecuta quien tiene acceso a producción, según `ops/hetzner/README.md`.
+3. **Encender `commerce.service_bookings` en producción**, con aprobación del dueño.
+4. **Revisar `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`** y definir quién aprueba las transferencias. El sistema exige que quien revisa no sea quien envió la referencia.
+5. **Hacer una reserva real de bajo valor** de principio a fin: reserva, transferencia, aprobación, recibo y calendario.
+
+Condiciones propuestas para la primera política (grabación de banda, grabación de voz y ensayo):
+
+| Condición | Valor propuesto | Valor del borrador actual |
+| --- | --- | --- |
+| Depósito | 50 % | 50 % |
+| Duración | de 1 a 14 horas, en pasos de 1 hora | igual |
+| Tiempo para pagar antes de liberar la sala | 15 minutos | 15 minutos |
+| Cambio o cancelación sin costo | hasta 24 horas antes | 24 horas |
+| IVA | 15 %, por confirmar | 12 % |
+
+Texto propuesto de condiciones:
+
+> Reservas con el 50 % del valor. El saldo se paga el día de la sesión, antes de empezar. Puedes cambiar la fecha o cancelar con devolución del depósito hasta 24 horas antes de la sesión. Con menos de 24 horas, o si no asistes, el depósito no se devuelve. El tiempo reservado corre desde la hora acordada, aunque llegues tarde.
+
+## C. Botón de PayPhone en producción para ventas propias
+
+Suma el pago con tarjeta y es el requisito de PayPhone para pedir el split del marketplace. El Botón se probó el 17 de noviembre de 2026 en el comercio de TDF en modo Prueba; en producción no tiene ruta.
+
+Lo que hace el dueño en PayPhone:
+
+1. Entrar a PayPhone con el comercio de producción de TDF.
+2. Configurar la aplicación web de producción con el dominio `https://www.tdfrecords.net` y la URL de respuesta `https://www.tdfrecords.net/pagos/retorno`.
+3. Obtener el token y el identificador de la tienda de producción.
+
+Lo que necesita el servidor de producción:
+
+1. Los secretos `PAYPHONE_TOKEN`, `PAYPHONE_STORE_ID` y `PAYPHONE_RESPONSE_URL`, cargados según `ops/hetzner/README.md`.
+2. El trabajador de consultas activo: `COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED=true` y el flag `checkout.provider_query_recovery`. Sin él no se ofrece el Botón, porque PayPhone revierte un pago que no se confirma en 5 minutos.
+3. La cuenta del proveedor lista y la evidencia de capacidades registrada como `production_verified`.
+
+Comprobación antes de ofrecerlo al público, con aprobación del dueño para un cobro real:
+
+1. Un pago real de bajo valor con una tarjeta propia.
+2. Medir el tiempo entre el pago y la confirmación: debe ser menor a 5 minutos.
+3. Verificar que el cobro se aplicó una sola vez y que el recibo llegó.
+4. Reversar ese pago y verificar el resultado.
+5. Confirmar que `GET /commerce/payment-capabilities` con `paymentMethod=card` y `productFlow=booking` devuelve una ruta.
+
+Después:
+
+1. Enviar a PayPhone el formulario de autorización de split, modalidad «al día siguiente». El borrador está en el proyecto privado; faltan los datos legales de TDF.
+2. PayPhone responde en 3 a 5 días hábiles.
+3. Para el split hace falta además `PAYPHONE_CODING_PASSWORD` y completar la tabla de `docs/marketplace/manual-gates.md`.
+
+Costo publicado por PayPhone: 5 % más IVA sobre esa comisión.
+
+## D. Orden recomendado
+
+1. Sección A desde hoy.
+2. Sección C apenas el dueño tenga las credenciales de producción.
+3. Sección B cuando el contador confirme el IVA.
+
+---
+
+# How TDF collects (English)
+
+Steps to collect on TDF's own sales in December 2026 and to turn on payment inside the app. Checked against production and the code on November 28, 2026.
+
+No credential is written in this repository, in a chat or in a pull request. Turning on a payment gate in production, making a real test charge or refunding money requires the owner's approval.
+
+## A. Today: bank transfer and PayPal, by hand
+
+Production only returns bank transfer for bookings and PayPal for professional services, and `/reservar` takes no payment. Until that changes, every sale follows these steps:
+
+1. **Confirm in writing** what is being sold: the [quote](../plantillas/cotizacion-evento.md) for events; a message with service, date, time and final price for everything else.
+2. **Send the payment details.** A transfer to TDF's account, or a payment request from TDF's PayPal account. PayPal charges TDF 5.40% plus USD 0.30 per payment, so the transfer comes first.
+3. **Check the money in the bank or in PayPal** before confirming the date. A customer's screenshot is not a payment.
+4. **Issue the invoice.**
+5. **Record the sale** in the control sheet: date, client, item, base amount, IVA, payment method, invoice number and state. Gift cards also carry their code and balance.
+6. **Schedule** the session or event in the studio calendar (`/estudio/calendario`).
+
+## B. Making `/reservar` charge the deposit
+
+What already exists in the code:
+
+- A draft policy per service in `service_booking_commerce_policy`, created by the `2026-08-16_service_booking_checkout_runtime` migration.
+- The public checkout, which creates the deposit charge and holds the room when an approved, active policy exists (`POST /bookings/public/checkout`).
+- Payment by transfer: the customer submits their reference and a different person approves or rejects it (`POST /bookings/{bookingId}/manual-payment/review`).
+- The transfer instructions the customer sees, taken from `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`.
+
+What is missing, in order:
+
+1. **Decide each service's terms.** Rate, IVA, deposit, minimum and maximum duration, cancellation window and terms text. An approved policy cannot be edited; changing it takes a new version. That is why approval waits for the accountant's answer on IVA.
+2. **Approve and activate the policy.** There is no screen or endpoint for this: it is a reviewed data change in production (`approval_status`, `approved_at`, `approved_by`, `active`). The team prepares it as a script in a pull request; whoever has production access runs it, following `ops/hetzner/README.md`.
+3. **Turn on `commerce.service_bookings` in production**, with the owner's approval.
+4. **Review `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`** and decide who approves transfers. The system requires the reviewer to be someone other than the person who submitted the reference.
+5. **Make one real low-value booking** end to end: booking, transfer, approval, receipt and calendar.
+
+Proposed terms for the first policy (band recording, vocal recording and rehearsal):
+
+| Term | Proposed value | Value in the current draft |
+| --- | --- | --- |
+| Deposit | 50% | 50% |
+| Duration | 1 to 14 hours, in 1-hour steps | same |
+| Time to pay before the room is released | 15 minutes | 15 minutes |
+| Free change or cancellation | up to 24 hours before | 24 hours |
+| IVA | 15%, to be confirmed | 12% |
+
+Proposed terms text (shown to customers in Spanish):
+
+> Bookings require 50% of the price. The balance is paid on the day of the session, before it starts. You can change the date or cancel with a refund of the deposit up to 24 hours before the session. With less than 24 hours, or if you do not show up, the deposit is not refunded. Booked time runs from the agreed hour, even if you arrive late.
+
+## C. PayPhone Botón in production for TDF's own sales
+
+It adds card payments and is PayPhone's precondition for the marketplace split request. The Botón was tested on November 17, 2026 on TDF's merchant in Test mode; in production it has no route.
+
+What the owner does in PayPhone:
+
+1. Log in to PayPhone with TDF's production merchant.
+2. Configure the production web application with the domain `https://www.tdfrecords.net` and the response URL `https://www.tdfrecords.net/pagos/retorno`.
+3. Obtain the production token and store identifier.
+
+What the production server needs:
+
+1. The secrets `PAYPHONE_TOKEN`, `PAYPHONE_STORE_ID` and `PAYPHONE_RESPONSE_URL`, loaded as described in `ops/hetzner/README.md`.
+2. The query worker running: `COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED=true` and the `checkout.provider_query_recovery` flag. Without it the Botón is not offered, because PayPhone reverses a payment that is not confirmed within 5 minutes.
+3. The provider account ready and the capability evidence recorded as `production_verified`.
+
+Check before offering it to the public, with the owner's approval for a real charge:
+
+1. One real low-value payment with the owner's own card.
+2. Measure the time from payment to confirmation: it must be under 5 minutes.
+3. Verify the charge was applied once and the receipt arrived.
+4. Reverse that payment and verify the result.
+5. Confirm that `GET /commerce/payment-capabilities` with `paymentMethod=card` and `productFlow=booking` returns a route.
+
+After that:
+
+1. Send PayPhone the split authorization form, "next day" modality. The draft is in the private project; TDF's legal details are missing.
+2. PayPhone answers in 3 to 5 business days.
+3. The split also needs `PAYPHONE_CODING_PASSWORD` and the completed table in `docs/marketplace/manual-gates.md`.
+
+PayPhone's published cost: 5% plus IVA on that commission.
+
+## D. Recommended order
+
+1. Section A from today.
+2. Section C as soon as the owner has the production credentials.
+3. Section B once the accountant confirms the IVA.

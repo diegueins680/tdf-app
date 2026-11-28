@@ -26837,7 +26837,7 @@
     },
     {
       "path": "docs/revenue/README.md",
-      "sha256": "a8959ffd37a8ff0ae97d86fcfb7026a727a25338713184ebfdff349be67327c8",
+      "sha256": "bb8d5b56a90d56208309275b31398b42ee45f57e3ec6c7e8ee154ed57f4a44b2",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26857,8 +26857,36 @@
       "kind": "requirement-candidate"
     },
     {
+      "path": "docs/revenue/contratos/musico-evento.en.md",
+      "sha256": "c96fe0b3947667df84ed8ab550096a4454b6578786b9b122433a03a9c64344df",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/musico-evento.md",
+      "sha256": "339fb32148e1c3f9648386d477951a3badc5fa7dea2a2e964d99e99b31de36e5",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
       "path": "docs/revenue/decisions.md",
-      "sha256": "71edf8c25c5c2e759e6c4aae50f5b841edd7170a6963c7d77fbec4410552c5db",
+      "sha256": "8e6f9790411d22d59689eb6dadacf7313ed46e36ae72e6792d60e55d07a9c748",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/operaciones/cobros.md",
+      "sha256": "26c2ff2632a19c4a138b1e2168a412c3b5a10f517a8550996ff83e8b7bd27501",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/plantillas/cotizacion-evento.md",
+      "sha256": "2d82425d2e9bf9189790c95d2e75debace38a67580ecc9c76f907e5455f8b77a",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26866,6 +26894,20 @@
     {
       "path": "docs/revenue/precios.md",
       "sha256": "3d72b5efe634a364e33ee2114c83cd49f1f29156289cc8ea25491b742f6d2817",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/terminos/tarjeta-de-regalo.md",
+      "sha256": "30729b998da9e043c2fcb1e318e3c37e26155f732dd3ece08497f295fff9cab6",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/terminos/verificado-por-tdf.md",
+      "sha256": "6f1b2e2c2053126687be7978e8b674045dc9fb7051bd97ddf52baf45e16703e4",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
