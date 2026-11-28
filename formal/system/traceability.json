@@ -9292,7 +9292,7 @@
       ],
       "authorization": "Return paths are honored only when same-origin and accessible to the returned roles; Google linking still requires existing credentials.",
       "privacy": "No implied marketing consent or credentials in URLs/telemetry. Automatic account display-name defaults must not use a private email or its local part. Explicitly supplied names, credential email and existing account names remain unchanged.",
-      "concurrency": "Late Google callbacks reuse the stored handler; creation reuses the single credential.",
+      "concurrency": "Late Google callbacks reuse the stored handler; creation reuses the single credential. Password, Google and Apple public account creation serialize on the normalized email through commit. An unbound provider takes the subject lock first. After waiting, the next statement checks for credentials in a fresh READ COMMITTED snapshot. A rollback leaves the email available.",
       "idempotency": "Signup submit is disabled while pending.",
       "failure": "Inline field errors and friendly server messages; no raw errors.",
       "recovery": "Retry, switch to email/password, or link an existing account.",
@@ -9330,7 +9330,8 @@
         "tdf-hq/test/TDF/Auth/GoogleProfileNameSpec.hs",
         "scripts/verify-google-account-name.py",
         "tdf-hq-ui/src/utils/inAppBrowser.test.ts",
-        "scripts/test-google-account-name-verifier.py"
+        "scripts/test-google-account-name-verifier.py",
+        "tdf-hq/test/TDF/CredentialLifecycleSpec.hs"
       ],
       "formalModels": [],
       "status": "specified and implemented",
@@ -27928,7 +27929,7 @@
       ],
       "authorization": "Creation grants only the Customer role through the account.apple.customer automatic policy; linking requires existing credentials.",
       "privacy": "Apple verified relay/contact email is stored as the private primary email; both Google and Apple use canonical initialAccountName when a provider name is absent, never an email as the public display-name fallback. Tokens and raw nonces are never logged.",
-      "concurrency": "Per issuer:subject advisory lock shared with Google; JWKS misses and stale known keys single-flight through a cancellation-safe lock. A usable successful key set is cached for strictly less than 900 seconds; a matching kid does not extend that lifetime. Each attempted fetch reserves a 60 second cooldown before I/O, including failed, empty, or canceled attempts. Mobile rollout availability is a public build-time switch; only literal true admits native loading, cached binding reuse, button display and provider entry.",
+      "concurrency": "Per issuer:subject advisory lock shared with Google; JWKS misses and stale known keys single-flight through a cancellation-safe lock. A usable successful key set is cached for strictly less than 900 seconds; a matching kid does not extend that lifetime. Each attempted fetch reserves a 60 second cooldown before I/O, including failed, empty, or canceled attempts. Mobile rollout availability is a public build-time switch; only literal true admits native loading, cached binding reuse, button display and provider entry. Password, Google and Apple public account creation serialize on the normalized email through commit. An unbound provider takes the subject lock first. After waiting, the next statement checks for credentials in a fresh READ COMMITTED snapshot. A rollback leaves the email available.",
       "idempotency": "Repeated login for a bound subject reuses the credential.",
       "failure": "Invalid or expired token yields 401 with a generic message; unconfigured audiences yield 500; key fetch failure fails closed. The optional native Apple flow defaults unavailable until EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED is exactly true; Google/password flows retain their existing behavior. An unbound subject whose email already signs in to TDF is refused with the existing-account message before the consent check and before any write; the web entry then offers only password linking.",
       "recovery": "After key retrieval failure, unusable responses or cancellation, stale known keys fail closed during the attempt cooldown; retry retrieval after the cooldown. Failed attempts never renew successful-cache lifetime. Fresh known keys remain usable while every token signature and claim is rechecked. A backward clock cannot make a future cache timestamp fresh. Users can use email and password or link an existing account. Once the issuer migration is recorded, production schema verification requires the live NOT NULL issuer column and exact validated Google/Apple constraint; an intentional legacy prefix without that migration makes no Apple-support claim.",
@@ -30871,7 +30872,7 @@
     "formal/system/public-routes.json": "c2c6ccb156e5aec42bfecf84f6a248ccd5cae1a6c49790b5db11098e6c6274ee",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "e48840f2aedb72e8b342f25219c964e606beedb1083907f4f87f0c64ea6df536",
+    "formal/system/recovery-expiry-arithmetic.json": "7b2de68c24552570e781dd63312da32161d84ec5d4b18f847cdafe259b6f3c63",
     "formal/system/route-requirements.json": "fae2eeeb651f354a6535deed3d643e05a564a0cd2a5f2e1803f39ebeb7ca01a0",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
@@ -31313,7 +31314,7 @@
     "scripts/verify-event-operations-formal.sh": "91570f8c9cafbbc39a6fec16d0d6537c2c0141b3bea70e575f1858a5ea889370",
     "scripts/verify-event-operations-pluscal.mjs": "8b7cea941470cf2a3f8b169851a7116b52e6ab9bf51b0026720638afc600de5a",
     "scripts/verify-friend-suggestion-pagerank.py": "5c14674955a43f1874dda45b41f3ab3142187b8527132672ed59fe1cb4aba38a",
-    "scripts/verify-google-account-name.py": "7f35b8dd6450d907905b76e76c9f689941ae0cc1a08f7bcb4611daf260698ea3",
+    "scripts/verify-google-account-name.py": "48f41e6a3dc7b4478ffbea406f20814d473e1972acf8d4fafffb3fd9bd0b942b",
     "scripts/verify-inductive-proofs.sh": "f4ee5f279051c223cc05285467c731286e7dc815f7e855f261bdfbc0e3871b8e",
     "scripts/verify-invoice-receipt-api.mjs": "0f52fda4b37ae2fe9f8087f193f41210c9f099a461f05a0bb9dcde4ea32eb80a",
     "scripts/verify-invoice-receipts.py": "f729a30dcae4061bd555c8137b4e94166fbc575db0a54bb17f72f70a196c0951",
@@ -32517,7 +32518,7 @@
     "tdf-hq/src/TDF/Server/TicketSalesWindow.hs": "fd215386f1396fb5dc12414bae565889b31f196de8efcc431037df4f9517fa9a",
     "tdf-hq/src/TDF/Server/TicketTaxDocuments.hs": "dd6e8fb2c4abd47630fb49b14b662a90c0da10e060600cf9293fd82fa2bd1027",
     "tdf-hq/src/TDF/ServerAdmin.hs": "275d926b7861b10ac4022f8d6f3ddf7d1348fcce214ec9416938cf6e2c43f645",
-    "tdf-hq/src/TDF/ServerAuth.hs": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+    "tdf-hq/src/TDF/ServerAuth.hs": "fde5f37b8de95795ff716753ac6dc0c86a7a4fb9662a39866c36c57a5d9d8c15",
     "tdf-hq/src/TDF/ServerExtra.hs": "8d687b85c57102a16614ec245ba96c2d1d53f8a9ac2e63ac61d3a5ad1d5cd892",
     "tdf-hq/src/TDF/ServerFanClub.hs": "33f33ace3dea49738921abd7dc4b09b84bca0d1b0d7556300d8050f5eb3a4300",
     "tdf-hq/src/TDF/ServerFeedback.hs": "b63cb0496c917a5dfa9f058cb13d2cd22a526054c89f8b1554de74c29ec9676c",
@@ -32599,7 +32600,7 @@
     "tdf-hq/test/TDF/CorsSpec.hs": "8663de653f6eb0ba12b8889b2645a537fc6ec0f6dad951cb340f674aa3838357",
     "tdf-hq/test/TDF/CourseIdentitySpec.hs": "b2a85128b237876bf57fcf54a8e1d0047032bf68f3591ed6bb5203df28f10203",
     "tdf-hq/test/TDF/CoursePublicMetadataSpec.hs": "320d459c822262d4241f2cba3f7557de8717617d57dab9200b0182d5bb217dd6",
-    "tdf-hq/test/TDF/CredentialLifecycleSpec.hs": "d034554193df979a6bca21cbc04fe81989ca41e06e8933fbeead3a1ac0afa6bb",
+    "tdf-hq/test/TDF/CredentialLifecycleSpec.hs": "5a1f9d030ba25bbc3e4537459540312b135ec66880a6e716c31004bfe621c7d2",
     "tdf-hq/test/TDF/DDEX/ERN/V432/BusinessRulesSpec.hs": "dd1168717766515274065c45da50d0f6da23e824ccc7a2e49055e2977fb95ddd",
     "tdf-hq/test/TDF/DDEX/ERN/V432/ParseSpec.hs": "cdf133bc96409a0c3a56abb7a2023b0d3dc9dd0237bdb50d9a4f46b97f72ab55",
     "tdf-hq/test/TDF/Directory/PolicySpec.hs": "dbdf1ba83c196b2fa26cdbe9af0348da88a562e4cc454cca7198daa590033884",
@@ -35724,6 +35725,10 @@
       },
       {
         "requirement": "ID-SESSION-004",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "AUTH-ENTRY-002",
         "relationship": "tests"
       },
       {
@@ -64340,7 +64345,7 @@
     {
       "id": "SURFACE-0c79563c67a4f75d",
       "path": "scripts/verify-google-account-name.py",
-      "sha256": "7f35b8dd6450d907905b76e76c9f689941ae0cc1a08f7bcb4611daf260698ea3",
+      "sha256": "48f41e6a3dc7b4478ffbea406f20814d473e1972acf8d4fafffb3fd9bd0b942b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88367,7 +88372,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+      "sha256": "fde5f37b8de95795ff716753ac6dc0c86a7a4fb9662a39866c36c57a5d9d8c15",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90163,7 +90168,7 @@
     {
       "id": "SURFACE-f0dabee697205b0c",
       "path": "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
-      "sha256": "d034554193df979a6bca21cbc04fe81989ca41e06e8933fbeead3a1ac0afa6bb",
+      "sha256": "5a1f9d030ba25bbc3e4537459540312b135ec66880a6e716c31004bfe621c7d2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90172,6 +90177,10 @@
         },
         {
           "requirement": "ID-SESSION-004",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "AUTH-ENTRY-002",
           "relationship": "tests"
         },
         {
@@ -98873,7 +98882,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "6ab5e6025840bbd9225a92b44b68ec8c773eff8857f82da20253d89c8c507c91",
+      "sourceSha256": "1000595041a9d6cec1badacf188ab489347a498d908d23b3ec4b9eba4494f606",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -98901,7 +98910,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "6ab5e6025840bbd9225a92b44b68ec8c773eff8857f82da20253d89c8c507c91",
+      "sourceSha256": "1000595041a9d6cec1badacf188ab489347a498d908d23b3ec4b9eba4494f606",
       "definition": {
         "states": [
           "absent",
@@ -98931,7 +98940,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "6ab5e6025840bbd9225a92b44b68ec8c773eff8857f82da20253d89c8c507c91",
+      "sourceSha256": "1000595041a9d6cec1badacf188ab489347a498d908d23b3ec4b9eba4494f606",
       "definition": {
         "export": [
           "queued",
@@ -98988,7 +98997,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "6ab5e6025840bbd9225a92b44b68ec8c773eff8857f82da20253d89c8c507c91",
+      "sourceSha256": "1000595041a9d6cec1badacf188ab489347a498d908d23b3ec4b9eba4494f606",
       "definition": {
         "states": [
           "pending",

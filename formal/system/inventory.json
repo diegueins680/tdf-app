@@ -7780,7 +7780,7 @@
     {
       "id": "SURFACE-0c79563c67a4f75d",
       "path": "scripts/verify-google-account-name.py",
-      "sha256": "7f35b8dd6450d907905b76e76c9f689941ae0cc1a08f7bcb4611daf260698ea3",
+      "sha256": "48f41e6a3dc7b4478ffbea406f20814d473e1972acf8d4fafffb3fd9bd0b942b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19540,7 +19540,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+      "sha256": "fde5f37b8de95795ff716753ac6dc0c86a7a4fb9662a39866c36c57a5d9d8c15",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20176,7 +20176,7 @@
     {
       "id": "SURFACE-f0dabee697205b0c",
       "path": "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
-      "sha256": "d034554193df979a6bca21cbc04fe81989ca41e06e8933fbeead3a1ac0afa6bb",
+      "sha256": "5a1f9d030ba25bbc3e4537459540312b135ec66880a6e716c31004bfe621c7d2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -33634,7 +33634,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "6ab5e6025840bbd9225a92b44b68ec8c773eff8857f82da20253d89c8c507c91",
+      "sha256": "1000595041a9d6cec1badacf188ab489347a498d908d23b3ec4b9eba4494f606",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
