@@ -26886,14 +26886,14 @@
     },
     {
       "path": "docs/revenue/decisions.md",
-      "sha256": "67ba7db9ef9673595d604045ad8a8c323c013f270a47924e80d1cbef0e9ccbff",
+      "sha256": "8e0ede733d9b68904ffb531e2044d1fae4e1cd4d8c3564d8d8e5495eabf99b66",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
     },
     {
       "path": "docs/revenue/operaciones/cobros.md",
-      "sha256": "26c2ff2632a19c4a138b1e2168a412c3b5a10f517a8550996ff83e8b7bd27501",
+      "sha256": "2800a15de3d4272519daf33f44b4a8593fee4e6ed106f0dac99100979fe7ad33",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26907,14 +26907,14 @@
     },
     {
       "path": "docs/revenue/plantillas/cotizacion-evento.md",
-      "sha256": "2d82425d2e9bf9189790c95d2e75debace38a67580ecc9c76f907e5455f8b77a",
+      "sha256": "cde41b47ad9ed4eefb0227aacb66d44c46ab46d56de6fc406cfc3ef8129cff10",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
     },
     {
       "path": "docs/revenue/precios.md",
-      "sha256": "3d72b5efe634a364e33ee2114c83cd49f1f29156289cc8ea25491b742f6d2817",
+      "sha256": "0c0ea5fa76b9834b9d0825f8cd02a16266e60f0fd7b9c43bb953b3b7f1cc2a07",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26928,7 +26928,7 @@
     },
     {
       "path": "docs/revenue/terminos/verificado-por-tdf.md",
-      "sha256": "6f1b2e2c2053126687be7978e8b674045dc9fb7051bd97ddf52baf45e16703e4",
+      "sha256": "90c0b6d759b9980a8da36085ed040b164beb44ef9b48bb10a56ed1cd786c825a",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"

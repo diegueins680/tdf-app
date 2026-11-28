@@ -32,7 +32,7 @@ Sent by WhatsApp or email within 24 hours of the request. Prices as in [precios.
 > **Cambios y cancelación:** cambio de fecha sin costo con 7 días de aviso; las demás condiciones constan en el contrato adjunto.
 > **Validez:** esta cotización vale 5 días. La fecha no queda reservada hasta recibir el pago de la reserva.
 >
-> Diego · TDF Records · [WHATSAPP] · [CORREO]
+> Diego · TDF Records · 098 475 5301 · [CORREO]
 
 ## English
 
@@ -62,4 +62,4 @@ Sent by WhatsApp or email within 24 hours of the request. Prices as in [precios.
 > **Changes and cancellation:** a date change is free with 7 days' notice; the other terms are in the attached contract.
 > **Validity:** this quote is valid for 5 days. The date is not reserved until the reservation payment is received.
 >
-> Diego · TDF Records · [WHATSAPP] · [EMAIL]
+> Diego · TDF Records · +593 98 475 5301 · [EMAIL]

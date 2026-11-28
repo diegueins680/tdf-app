@@ -8,7 +8,7 @@
 
 1. **Qué es.** TDF comprueba la identidad del titular de un perfil del directorio y lo escucha tocar en una sesión en vivo de hasta 30 minutos en su estudio de Quito.
 2. **Qué significa la insignia.** Que TDF comprobó la identidad del titular y lo vio tocar en la fecha que consta en el perfil. No es una recomendación ni una garantía de calidad, y TDF no responde por los acuerdos entre el proveedor y sus clientes.
-3. **Precio.** USD 35 más IVA para los primeros 20 perfiles; después, USD 49 más IVA. Se paga antes de la sesión. Un pago por perfil.
+3. **Precio.** USD 35 para los primeros 20 perfiles; después, USD 49. Los precios incluyen IVA. Se paga antes de la sesión. Un pago por perfil.
 4. **La sesión.** Se agenda con TDF. El titular llega con sus instrumentos. TDF graba una toma y la entrega con una mezcla básica en WAV y MP3 dentro de los 5 días hábiles siguientes.
 5. **Identidad.** El titular muestra un documento con foto durante la sesión. TDF registra el resultado de la comprobación y no guarda copia del documento.
 6. **Bandas.** Se comprueba la identidad de quien representa a la banda y se registra la formación que tocó en la sesión.
@@ -22,7 +22,7 @@
 
 1. **What it is.** TDF checks the identity of the holder of a directory profile and hears them play in a live session of up to 30 minutes at its studio in Quito.
 2. **What the badge means.** That TDF checked the holder's identity and saw them play on the date shown on the profile. It is not a recommendation or a guarantee of quality, and TDF is not responsible for agreements between the provider and their clients.
-3. **Price.** USD 35 plus IVA for the first 20 profiles; after that, USD 49 plus IVA. Paid before the session. One payment per profile.
+3. **Price.** USD 35 for the first 20 profiles; after that, USD 49. Prices include IVA. Paid before the session. One payment per profile.
 4. **The session.** It is scheduled with TDF. The holder brings their instruments. TDF records one take and delivers it with a basic mix as WAV and MP3 within the following 5 business days.
 5. **Identity.** The holder shows a photo ID during the session. TDF records the result of the check and keeps no copy of the document.
 6. **Bands.** The identity of the person who represents the band is checked, and the lineup that played in the session is recorded.

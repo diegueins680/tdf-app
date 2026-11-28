@@ -6,41 +6,41 @@ In force from November 28, 2026. Prices in US dollars. Quito, Ecuador.
 
 ## Cómo leer los precios / How to read the prices
 
-- **Precio base**: sin IVA. **Con IVA**: precio base más 15 %.
-- En anuncios a personas se publica el precio final con IVA. En cotizaciones a empresas se publica el precio base «+ IVA».
-- Pendiente del contador: qué servicios gravan 15 % y cuáles tienen otra tarifa. Si un servicio grava menos, el precio final al público no sube.
+- Todos los precios son finales: **incluyen IVA**. Es lo que paga el cliente.
+- Las cotizaciones y las facturas muestran el desglose: valor sin IVA, IVA y total.
+- Pendiente del contador: la tarifa de IVA de cada servicio. El precio final al público no cambia con esa respuesta.
 
-- **Base price**: before IVA. **With IVA**: base price plus 15%.
-- Ads to individuals show the final price with IVA. Quotes to companies show the base price "+ IVA".
-- Pending with the accountant: which services carry 15% and which carry another rate. If a service carries less, the final price to the public does not go up.
+- Every price is final: **IVA is included**. It is what the customer pays.
+- Quotes and invoices show the breakdown: amount before IVA, IVA and total.
+- Pending with the accountant: the IVA rate for each service. The final price to the public does not change with that answer.
 
 ## 1. Tarifas / Rates
 
-| Servicio | Service | Unidad / Unit | Precio base | Con IVA |
-| --- | --- | --- | ---: | ---: |
-| Grabación de banda | Band recording | hora / hour | $25.00 | $28.75 |
-| Grabación de voz | Vocal recording | hora / hour | $35.00 | $40.25 |
-| Ensayo | Rehearsal | hora / hour | $30.00 | $34.50 |
-| Práctica en cabina DJ | DJ booth practice | hora / hour | $15.00 | $17.25 |
-| Clases | Classes | hora / hour | $30.00 | $34.50 |
-| Producción | Production | canción / track | $500.00 | $575.00 |
-| Mezcla estándar (grabación de banda) | Standard mix (band recording) | canción / song | $150.00 | $172.50 |
-| Mezcla de demo (hasta 8 pistas) | Demo mix (up to 8 tracks) | canción / song | $80.00 | $92.00 |
-| Masterización | Mastering | canción / song | $70.00 | $80.50 |
-| Podcast | Podcast | episodio / episode | $80.00 | $92.00 |
-| Sesión audiovisual en vivo (hasta 30 min) | Live audiovisual session (up to 30 min) | proyecto / project | $400.00 | $460.00 |
+| Servicio | Service | Unidad / Unit | Precio final |
+| --- | --- | --- | ---: |
+| Grabación de banda | Band recording | hora / hour | $25 |
+| Grabación de voz | Vocal recording | hora / hour | $35 |
+| Ensayo | Rehearsal | hora / hour | $30 |
+| Práctica en cabina DJ | DJ booth practice | hora / hour | $15 |
+| Clases | Classes | hora / hour | $30 |
+| Producción | Production | canción / track | $500 |
+| Mezcla estándar (grabación de banda) | Standard mix (band recording) | canción / song | $150 |
+| Mezcla de demo (hasta 8 pistas) | Demo mix (up to 8 tracks) | canción / song | $80 |
+| Masterización | Mastering | canción / song | $70 |
+| Podcast | Podcast | episodio / episode | $80 |
+| Sesión audiovisual en vivo (hasta 30 min) | Live audiovisual session (up to 30 min) | proyecto / project | $400 |
 
 ## 2. Ofertas de diciembre / December offers
 
 Válidas hasta el 31 de diciembre de 2026. / Valid until December 31, 2026.
 
-| Oferta | Offer | Qué incluye / What it includes | Precio base | Con IVA |
-| --- | --- | --- | ---: | ---: |
-| Regala una canción | Gift a song | 1 hora de grabación de voz con pista o un instrumento, mezcla exprés, entrega en 2 días hábiles en WAV y MP3, certificado de regalo digital. / 1 hour of vocal recording over a backing track or one instrument, express mix, delivery in 2 business days as WAV and MP3, digital gift certificate. | $68.70 | **$79.00** |
-| Video de la sesión | Session video | Video vertical de la sesión, extra de «Regala una canción». / Vertical video of the session, add-on to "Gift a song". | $21.74 | **$25.00** |
-| Pack 10 horas de grabación | 10-hour recording pack | 10 horas de grabación de banda para usar en 90 días. Precio normal $250. / 10 hours of band recording to use within 90 days. Regular price $250. | **$210.00** | $241.50 |
-| Pack 4 clases | 4-class pack | 4 clases de una hora para usar en 60 días. Precio normal $120. / Four one-hour classes to use within 60 days. Regular price $120. | **$108.00** | $124.20 |
-| Pack 8 clases | 8-class pack | 8 clases de una hora para usar en 120 días. Precio normal $240. / Eight one-hour classes to use within 120 days. Regular price $240. | **$204.00** | $234.60 |
+| Oferta | Offer | Qué incluye / What it includes | Precio final |
+| --- | --- | --- | ---: |
+| Regala una canción | Gift a song | 1 hora de grabación de voz con pista o un instrumento, mezcla exprés, entrega en 2 días hábiles en WAV y MP3, certificado de regalo digital. / 1 hour of vocal recording over a backing track or one instrument, express mix, delivery in 2 business days as WAV and MP3, digital gift certificate. | $79 |
+| Video de la sesión | Session video | Video vertical de la sesión, extra de «Regala una canción». / Vertical video of the session, add-on to "Gift a song". | $25 |
+| Pack 10 horas de grabación | 10-hour recording pack | 10 horas de grabación de banda para usar en 90 días. Precio normal $250. / 10 hours of band recording to use within 90 days. Regular price $250. | $210 |
+| Pack 4 clases | 4-class pack | 4 clases de una hora para usar en 60 días. Precio normal $120. / Four one-hour classes to use within 60 days. Regular price $120. | $108 |
+| Pack 8 clases | 8-class pack | 8 clases de una hora para usar en 120 días. Precio normal $240. / Eight one-hour classes to use within 120 days. Regular price $240. | $204 |
 
 ### Tarjeta de regalo TDF / TDF gift card
 
@@ -54,25 +54,26 @@ Válidas hasta el 31 de diciembre de 2026. / Valid until December 31, 2026.
 
 ## 3. Músicos para tu evento / Musicians for your event
 
-Servicio producido por TDF Records: TDF vende el evento, contrata a los músicos y responde ante el cliente. Precios «desde», en Quito urbano.
+Servicio producido por TDF Records: TDF vende el evento, contrata a los músicos y responde ante el cliente. Precios «desde», en Quito urbano, con dos sets de 40 minutos y sonido incluido.
 
-A service produced by TDF Records: TDF sells the event, hires the musicians and answers to the client. "From" prices, within urban Quito.
+A service produced by TDF Records: TDF sells the event, hires the musicians and answers to the client. "From" prices, within urban Quito, with two 40-minute sets and sound included.
 
-| Paquete | Package | Qué incluye / What it includes | Desde (base) | Con IVA |
-| --- | --- | --- | ---: | ---: |
-| Acústico | Acoustic | Solista o dúo, 2 sets de 40 minutos, sonido para hasta 60 personas. / Soloist or duo, two 40-minute sets, sound for up to 60 people. | $220.00 | $253.00 |
-| Trío | Trio | Trío en vivo, 1 hora, repertorio acordado con el cliente. / Live trio, 1 hour, repertoire agreed with the client. | $290.00 | $333.50 |
-| Banda | Band | 4 o 5 músicos, 2 sets de 45 minutos, sonido incluido. / 4 or 5 musicians, two 45-minute sets, sound included. | $690.00 | $793.50 |
-| Fiesta completa | Full party | Banda, DJ por 2 horas, sonido y luces. / Band, DJ for 2 hours, sound and lights. | $980.00 | $1,127.00 |
+| Paquete | Package | Qué incluye / What it includes | Desde |
+| --- | --- | --- | ---: |
+| Solista | Soloist | Un músico, sonido para hasta 60 personas. / One musician, sound for up to 60 people. | $199 |
+| Dúo | Duo | Dos músicos, sonido para hasta 60 personas. / Two musicians, sound for up to 60 people. | $369 |
+| Trío | Trio | Tres músicos, repertorio acordado con el cliente. / Three musicians, repertoire agreed with the client. | $529 |
+| Banda | Band | Cuatro músicos, sonido para el salón. / Four musicians, sound for the room. | $729 |
+| Fiesta completa | Full party | Banda de cuatro músicos, DJ por 2 horas, sonido y luces. / Four-piece band, DJ for 2 hours, sound and lights. | $929 |
 
 Extras / Add-ons:
 
-| Extra | Add-on | Precio base | Con IVA |
-| --- | --- | ---: | ---: |
-| Hora adicional de DJ | Extra DJ hour | $60.00 | $69.00 |
-| Set adicional de banda (45 min) | Extra band set (45 min) | $180.00 | $207.00 |
-| Recuerdo en vivo: audio del show mezclado | Live keepsake: mixed audio of the show | $150.00 | $172.50 |
-| Transporte fuera de Quito urbano | Transport outside urban Quito | cotizado / quoted | |
+| Extra | Add-on | Precio final |
+| --- | --- | ---: |
+| Músico adicional | Additional musician | $165 |
+| Recuerdo en vivo: audio del show mezclado | Live keepsake: mixed audio of the show | $150 |
+| Set u hora adicional | Extra set or hour | cotizado / quoted |
+| Transporte fuera de Quito urbano | Transport outside urban Quito | cotizado / quoted |
 
 Condiciones / Terms:
 
@@ -88,9 +89,9 @@ Condiciones / Terms:
 
 | Concepto | Item | Precio |
 | --- | --- | --- |
-| Verificado por TDF, primeros 20 perfiles | Verificado por TDF, first 20 profiles | $35.00 base · $40.25 con IVA |
-| Verificado por TDF, precio regular | Verificado por TDF, regular price | $49.00 base · $56.35 con IVA |
-| Anuncio destacado | Featured ad | El anunciante propone su precio; mínimo $3.00 base por semana. Máximo 3 destacados por búsqueda, siempre rotulados. / The advertiser names the price; minimum $3.00 base per week. At most 3 featured results per search, always labeled. |
+| Verificado por TDF, primeros 20 perfiles | Verificado por TDF, first 20 profiles | $35 |
+| Verificado por TDF, precio regular | Verificado por TDF, regular price | $49 |
+| Anuncio destacado | Featured ad | El anunciante propone su precio; mínimo $3 por semana. Máximo 3 destacados por búsqueda, siempre rotulados. / The advertiser names the price; minimum $3 per week. At most 3 featured results per search, always labeled. |
 | Comisión por acuerdo | Commission per agreement | 10 % del monto acordado; depósito de 30 %. / 10% of the agreed amount; 30% deposit. |
 | Oferta fundadores, primeros 50 proveedores | Founding offer, first 50 providers | 5 % de comisión por 6 meses, con perfil completo y cuenta de cobro. / 5% commission for 6 months, with a complete profile and a payout account. |
 
@@ -100,8 +101,8 @@ Condiciones / Terms:
 
 ## 5. Diferencias por corregir en la app / Differences to fix in the app
 
-| Dónde / Where | Hoy / Today | Debe decir / Should say |
+| Dónde / Where | Hoy / Today | Debe ser / Should be |
 | --- | --- | --- |
-| Catálogo público, impuesto / Public catalog, tax | 12 % | 15 %, cuando el contador confirme por servicio / 15%, once the accountant confirms per service |
+| Catálogo público, impuesto / Public catalog, tax | Suma 12 % al precio publicado: una hora de $25 costaría $28. / Adds 12% on top of the listed price: a $25 hour would cost $28. | El cliente paga el precio publicado, con el IVA vigente dentro. / The customer pays the listed price, with the current IVA inside it. |
 | Catálogo público, «Mezcla» / Public catalog, "Mezcla" | $120 por canción | $150 estándar, $80 demo |
 | `/reservar` | Reserva tentativa sin cobro / Tentative booking, no payment | Reserva con depósito / Booking with deposit |

@@ -1,8 +1,8 @@
 # Campaña de diciembre de 2026 / December 2026 campaign
 
-Textos listos para publicar. Precios según [precios.md](../precios.md). Reemplazar `[WHATSAPP]` por el número de WhatsApp Business de TDF antes de publicar.
+Textos listos para publicar. Precios según [precios.md](../precios.md): todos son finales, con IVA incluido. WhatsApp de TDF: 098 475 5301. Enlace directo para anuncios y perfiles: `https://wa.me/593984755301`.
 
-Copy ready to publish. Prices as in [precios.md](../precios.md). Replace `[WHATSAPP]` with TDF's WhatsApp Business number before publishing.
+Copy ready to publish. Prices as in [precios.md](../precios.md): all are final, IVA included. TDF's WhatsApp: +593 98 475 5301. Direct link for ads and profiles: `https://wa.me/593984755301`.
 
 ## Antes de publicar / Before publishing
 
@@ -12,8 +12,7 @@ Each piece has a condition. It is not published unless the condition holds.
 
 | Pieza / Piece | Condición / Condition |
 | --- | --- |
-| E1, E2, E3, M1, M2, anuncio A1 | Los músicos de cada formato confirmaron disponibilidad y tarifa para diciembre. / The musicians for each format have confirmed December availability and fee. |
-| E2 | Hay un trío de música nacional confirmado. / A trio that plays Ecuadorian traditional music is confirmed. |
+| E1, E3, C1, W1, anuncio A1 | Hay músicos confirmados para diciembre en cada formato que se anuncia. / Musicians are confirmed for December in each format advertised. |
 | R1, R2, anuncio A2 | El estudio tiene horas libres hasta el 21 de diciembre. / The studio has free hours until December 21. |
 | V1 | Se dice tal cual: la insignia todavía no se muestra en el perfil. / Said as written: the badge is not shown on the profile yet. |
 
@@ -31,28 +30,25 @@ Each piece has a condition. It is not published unless the condition holds.
 >
 > En TDF Records eliges el formato y nosotros nos encargamos del resto: músicos, sonido y montaje.
 >
-> • Acústico (solista o dúo): desde $220 + IVA
-> • Trío: desde $290 + IVA
-> • Banda con sonido incluido: desde $690 + IVA
-> • Fiesta completa (banda, DJ, sonido y luces): desde $980 + IVA
+> • Solista: desde $199
+> • Dúo: desde $369
+> • Trío: desde $529
+> • Banda de cuatro músicos: desde $729
+> • Fiesta completa (banda, DJ, sonido y luces): desde $929
 >
-> Escríbenos por WhatsApp al [WHATSAPP] con la fecha, el lugar y el número de invitados. Te respondemos con la cotización en menos de 24 horas.
+> Precios finales, con IVA y sonido incluidos.
+>
+> Escríbenos por WhatsApp al 098 475 5301 con la fecha, el lugar y el número de invitados. Te respondemos con la cotización en menos de 24 horas.
 >
 > Quito. Fuera de la ciudad cotizamos el transporte.
 
-Historia, tres pantallas: «¿Fiesta de fin de año?» · «Música en vivo desde $220 + IVA» · «Cotiza por WhatsApp: [WHATSAPP]».
-
-### E2. Fiestas de Quito (historias, hasta el 5 de diciembre)
-
-> ¡Que viva Quito! 💙❤️
-> ¿Serenata quiteña en tu oficina o en tu casa? Trío en vivo, una hora, desde $290 + IVA.
-> Reserva con al menos 48 horas de anticipación: [WHATSAPP]
+Historia, tres pantallas: «¿Fiesta de fin de año?» · «Música en vivo desde $199» · «Cotiza por WhatsApp: 098 475 5301».
 
 ### E3. Año Nuevo (publicación, desde el 14 de diciembre)
 
 > Recibe el 2027 con música en vivo.
-> Banda con sonido desde $690 + IVA, o fiesta completa con DJ y luces desde $980 + IVA.
-> Reservas para el 31 de diciembre hasta el lunes 21. Escríbenos: [WHATSAPP]
+> Banda de cuatro músicos con sonido desde $729, o fiesta completa con DJ y luces desde $929.
+> Reservas para el 31 de diciembre hasta el lunes 21. Escríbenos: 098 475 5301
 
 ### R1. Regala una canción (publicación y reel)
 
@@ -63,7 +59,7 @@ Historia, tres pantallas: «¿Fiesta de fin de año?» · «Música en vivo desd
 > $79, IVA incluido. No necesitas experiencia: te acompañamos durante la sesión.
 >
 > Última fecha para grabar antes de Navidad: lunes 21 de diciembre.
-> Reserva por WhatsApp: [WHATSAPP]
+> Reserva por WhatsApp: 098 475 5301
 
 Guion del reel, 20 segundos:
 
@@ -79,13 +75,13 @@ Guion del reel, 20 segundos:
 > Tarjetas de regalo TDF de $25, $50 y $100. La de $100 vale $110 en el estudio.
 > Sirven para horas de estudio, clases, mezcla o producción, y se usan hasta seis meses después de la compra.
 >
-> Te la enviamos por WhatsApp o por correo, lista para regalar: [WHATSAPP]
+> Te la enviamos por WhatsApp o por correo, lista para regalar: 098 475 5301
 
 ### M1. Pack 10 horas (cuenta personal, grupos de músicos)
 
-> Bandas: 10 horas de grabación por $210 + IVA. El precio normal es $250.
+> Bandas: 10 horas de grabación por $210. El precio normal es $250.
 > Las usas cuando quieras durante 90 días. Disponible hasta el 31 de diciembre.
-> Escríbeme y separamos la primera fecha: [WHATSAPP]
+> Escríbeme y separamos la primera fecha: 098 475 5301
 
 ### M2. Músicos para eventos de diciembre (mensaje directo a músicos)
 
@@ -97,7 +93,7 @@ Guion del reel, 20 segundos:
 > Hola, [NOMBRE]. En TDF estamos empezando «Verificado por TDF» para los perfiles del directorio.
 > Vienes al estudio, tocas 30 minutos en vivo, confirmamos tu identidad y te llevas la grabación de una toma para tu perfil.
 > La insignia todavía no se muestra en la plataforma; aparecerá en tu perfil apenas esté activa, y los primeros verificados la reciben primero.
-> Para los primeros 20 cuesta $35 + IVA; después, $49 + IVA. ¿Te separo una fecha?
+> Para los primeros 20 cuesta $35; después, $49. ¿Te separo una fecha?
 
 ### C1. Mensaje a empresas y organizadores (WhatsApp, correo o LinkedIn)
 
@@ -106,7 +102,7 @@ Guion del reel, 20 segundos:
 > Hola, [NOMBRE]. Soy Diego, de TDF Records, un estudio de grabación en Quito.
 > En diciembre producimos música en vivo para eventos de empresas: nosotros llevamos a los músicos y el sonido, y usted trata con un solo proveedor que factura.
 >
-> Formatos: acústico desde $220 + IVA, trío desde $290 + IVA, banda con sonido desde $690 + IVA y fiesta completa con DJ y luces desde $980 + IVA.
+> Formatos: solista desde $199, dúo desde $369, trío desde $529, banda de cuatro músicos desde $729 y fiesta completa con DJ y luces desde $929. Son precios finales, con IVA y sonido incluidos; la cotización lleva el desglose.
 >
 > Si me indica la fecha, el lugar y el número de invitados, le envío la cotización hoy mismo.
 
@@ -117,9 +113,9 @@ Seguimiento a los tres días:
 ### W1. Difusión de WhatsApp a clientes anteriores
 
 > Hola, soy Diego, de TDF Records. En diciembre tenemos tres cosas nuevas:
-> 1. Música en vivo para eventos de fin de año, desde $220 + IVA.
+> 1. Música en vivo para eventos de fin de año, desde $199.
 > 2. «Regala una canción»: una hora de estudio y la canción mezclada por $79.
-> 3. Pack de 10 horas de grabación por $210 + IVA.
+> 3. Pack de 10 horas de grabación por $210.
 > Si algo te sirve, respóndeme a este mensaje. Si prefieres no recibir estos avisos, dime y te saco de la lista.
 
 ## Anuncios pagados / Paid ads
@@ -138,7 +134,6 @@ Each ad's budget and the rule for pausing it are in TDF's private plan, not in t
 | Fecha / Date | Cuenta / Account | Pieza / Piece |
 | --- | --- | --- |
 | Dom 29 nov | Instagram TDF, Facebook de Diego | E1 |
-| Dom 29 nov – sáb 5 dic | Historias, ambas cuentas de Instagram | E2 |
 | Lun 30 nov y mié 2 dic | WhatsApp, correo | C1, 30 mensajes por día |
 | Mar 1 dic | Instagram TDF, TikTok | R1 con el reel; empieza A1 |
 | Jue 3 dic | Instagram y Facebook de Diego, grupos de músicos | M1; V1 a 20 músicos |
@@ -170,12 +165,15 @@ Primero lo que más puede vender por hora de trabajo.
 >
 > At TDF Records you choose the format and we handle the rest: musicians, sound and setup.
 >
-> • Acoustic (soloist or duo): from $220 + IVA
-> • Trio: from $290 + IVA
-> • Band with sound included: from $690 + IVA
-> • Full party (band, DJ, sound and lights): from $980 + IVA
+> • Soloist: from $199
+> • Duo: from $369
+> • Trio: from $529
+> • Four-piece band: from $729
+> • Full party (band, DJ, sound and lights): from $929
 >
-> Message us on WhatsApp at [WHATSAPP] with the date, the venue and the number of guests. We reply with a quote within 24 hours.
+> Final prices, with IVA and sound included.
+>
+> Message us on WhatsApp at +593 98 475 5301 with the date, the venue and the number of guests. We reply with a quote within 24 hours.
 >
 > Quito. Outside the city we quote transport.
 
@@ -188,7 +186,7 @@ Primero lo que más puede vender por hora de trabajo.
 > $79, IVA included. No experience needed: we guide you through the session.
 >
 > Last day to record before Christmas: Monday, December 21.
-> Book on WhatsApp: [WHATSAPP]
+> Book on WhatsApp: +593 98 475 5301
 
 ### R2. Gift card (post)
 
@@ -197,20 +195,20 @@ Primero lo que más puede vender por hora de trabajo.
 > TDF gift cards for $25, $50 and $100. The $100 card is worth $110 at the studio.
 > Good for studio hours, classes, mixing or production, for six months after purchase.
 >
-> We send it by WhatsApp or email, ready to give: [WHATSAPP]
+> We send it by WhatsApp or email, ready to give: +593 98 475 5301
 
 ### M1. 10-hour pack (to musicians)
 
-> Bands: 10 hours of recording for $210 + IVA. The regular price is $250.
+> Bands: 10 hours of recording for $210. The regular price is $250.
 > Use them whenever you like within 90 days. Available until December 31.
-> Message me and we'll hold your first date: [WHATSAPP]
+> Message me and we'll hold your first date: +593 98 475 5301
 
 ### V1. Verificado por TDF (direct message to musicians)
 
 > Hi [NAME]. At TDF we're starting "Verificado por TDF" for directory profiles.
 > You come to the studio, play live for 30 minutes, we confirm your identity, and you take home the recording of one take for your profile.
 > The badge isn't shown on the platform yet; it will appear on your profile as soon as it's live, and the first verified profiles get it first.
-> For the first 20 it costs $35 + IVA; after that, $49 + IVA. Shall I hold a date for you?
+> For the first 20 it costs $35; after that, $49. Shall I hold a date for you?
 
 ### C1. Message to companies and planners
 
@@ -219,7 +217,7 @@ Primero lo que más puede vender por hora de trabajo.
 > Hi [NAME]. I'm Diego from TDF Records, a recording studio in Quito.
 > In December we produce live music for company events: we bring the musicians and the sound, and you deal with one supplier who invoices you.
 >
-> Formats: acoustic from $220 + IVA, trio from $290 + IVA, band with sound from $690 + IVA, and a full party with DJ and lights from $980 + IVA.
+> Formats: soloist from $199, duo from $369, trio from $529, four-piece band from $729, and a full party with DJ and lights from $929. These are final prices, with IVA and sound included; the quote shows the breakdown.
 >
 > If you send me the date, the venue and the number of guests, I'll send the quote today.
 
