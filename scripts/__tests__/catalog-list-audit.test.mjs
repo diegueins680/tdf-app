@@ -6607,8 +6607,45 @@ const INTEGRATION_PARENTS = ["b99ce783caa8446920c5950f5111865e7f05cfa3", "d5cb26
 
 // Qualify the new append against both published parents before running their historical assertions.
 // Compare historical compositions with the entire prefix preceding the verified Datafast append.
-async function manifestBeforeDatafast(file) {
+// MEDIA-MUSIC-RELEASE-001 appends one migration after the Datafast recovery entry.
+// Earlier reviews are verified over the manifest and decision chain without it.
+const STAFF_NOTE_SCOPE_ENTRY = '2026-11-28_music_staff_note_submission_scope';
+const STAFF_NOTE_SCOPE_BATCH = 'music-staff-note-scope-20261128';
+const isMigrationManifestDecision = row => (
+  row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
+async function manifestBeforeStaffNoteScope(file) {
   const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.equal(manifest.migrations.at(-1).id, STAFF_NOTE_SCOPE_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function decisionBeforeStaffNoteScope(decisions) {
+  const tip = decisions.find(isMigrationManifestDecision);
+  assert.equal(tip.reviewBatch, STAFF_NOTE_SCOPE_BATCH);
+  return tip.previousDecision;
+}
+
+test('staff note submission scope appends its original SQL last and nests the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = '6ea600e5f4364d84380ae814acd12057f3541214';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = manifest.migrations.at(-1);
+  assert.equal(added.id, STAFF_NOTE_SCOPE_ENTRY);
+  assert.equal(added.path, `tdf-hq/sql/${STAFF_NOTE_SCOPE_ENTRY}.sql`);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const tip = readExpandedDecisions(integrationRoot).decisions.find(isMigrationManifestDecision);
+  assert.equal(tip.reviewBatch, STAFF_NOTE_SCOPE_BATCH);
+  assert.equal(tip.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(tip.previousDecision, prior.decisions.find(isMigrationManifestDecision));
+});
+
+async function manifestBeforeDatafast(file) {
+  const manifest = await manifestBeforeStaffNoteScope(file);
   assert.equal(manifest.migrations.at(-1).id, '2026-11-24_datafast_recovery');
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
@@ -6617,7 +6654,7 @@ test('Datafast recovery appends its original SQL and preserves the complete prot
   const file = 'scripts/production-migrations.json';
   const base = '64ec5907337e4c1c1fea22760eac2f1b1a73bddb';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = await manifestBeforeStaffNoteScope(file);
   const added = {
     id: '2026-11-24_datafast_recovery',
     path: 'tdf-hq/sql/2026-11-24_datafast_recovery.sql',
@@ -6630,7 +6667,7 @@ test('Datafast recovery appends its original SQL and preserves the complete prot
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = decisionBeforeStaffNoteScope(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, 'datafast-after-venue-coordinates');
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   const datafastParent = '8463e86eb3c5a92dd9d4e114c387e36f8e32912a';
@@ -6695,7 +6732,7 @@ async function manifestBeforeLoudness(file) {
 }
 
 function decisionBeforeLoudness(decisions) {
-  const merged = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations').previousDecision;
+  const merged = decisionBeforeStaffNoteScope(decisions).previousDecision;
   const suggestions = merged.previousDecision;
   assert.equal(suggestions.reviewBatch, 'friend-suggestions-main-integration-20261124');
   const [coordinates] = merged.concurrentReviewHistory;
@@ -7006,7 +7043,7 @@ test('friend suggestions append one original migration and preserve the protecte
   const published = await integrationParent(base, DECISIONS_FILE);
   const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath], { cwd: integrationRoot, encoding: 'utf8' });
   const manifestDecision = document => document.decisions.find(row => row.evidence?.file === file);
-  const coordinates = manifestDecision(readExpandedDecisions(integrationRoot)).previousDecision;
+  const coordinates = decisionBeforeStaffNoteScope(readExpandedDecisions(integrationRoot).decisions).previousDecision;
   const tip = coordinates.previousDecision;
   assert.equal(tip.evidence.valueCount, current.migrations.length);
   assert.deepEqual(tip.previousDecision, manifestDecision(expandAtRevision(published, readObject)));
@@ -7014,7 +7051,7 @@ test('friend suggestions append one original migration and preserve the protecte
 
 test('the combined manifest retains both complete migration reviews', async () => {
   const manifestDecision = document => document.decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json');
-  const merged = manifestDecision(readExpandedDecisions(integrationRoot)).previousDecision;
+  const merged = decisionBeforeStaffNoteScope(readExpandedDecisions(integrationRoot).decisions).previousDecision;
   assert.equal(merged.evidence.valueCount, 273);
   const parentReview = async ref => {
     const document = await integrationParent(ref, DECISIONS_FILE);
