@@ -7780,7 +7780,7 @@
     {
       "id": "SURFACE-0c79563c67a4f75d",
       "path": "scripts/verify-google-account-name.py",
-      "sha256": "db797f61655c32d3df0c6737a18514ea8d49312bfa245253e7c45e521d9ce4e9",
+      "sha256": "7f35b8dd6450d907905b76e76c9f689941ae0cc1a08f7bcb4611daf260698ea3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
