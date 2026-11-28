@@ -26836,6 +26836,41 @@
       "kind": "requirement-candidate"
     },
     {
+      "path": "docs/revenue/README.md",
+      "sha256": "a8959ffd37a8ff0ae97d86fcfb7026a727a25338713184ebfdff349be67327c8",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/evento-cliente.en.md",
+      "sha256": "51c4ab7a47f3afcb86d38e42da73854fad116f64a3eaebe60b5838351d54c7aa",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/evento-cliente.md",
+      "sha256": "96c0d8a8fe381f3a2e85650b7830b700ae1f07f3874f425bd8b6c749b3c35549",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/decisions.md",
+      "sha256": "71edf8c25c5c2e759e6c4aae50f5b841edd7170a6963c7d77fbec4410552c5db",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/precios.md",
+      "sha256": "3d72b5efe634a364e33ee2114c83cd49f1f29156289cc8ea25491b742f6d2817",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
       "path": "docs/runbooks/merch-reputation.md",
       "sha256": "a8758a35f4aec7fc9a3b7314be9d8e6ce2f37ad6c49be1f92c851e50b3531ddb",
       "authority": "inferred",
