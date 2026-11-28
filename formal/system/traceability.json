@@ -62488,7 +62488,7 @@
     {
       "id": "SURFACE-efadb35e0fa07952",
       "path": "scripts/test-event-operations-foundation-migration.sh",
-      "sha256": "2f1f98f22791d17e20e377db7f57c2607e50ac8bd35bd040f10c9393fac56ffc",
+      "sha256": "7dceab6634042f66f1ea0710925195cffa1dc108f040cfad21fa0b987cbf3f14",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
     },
