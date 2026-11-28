@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T17:58:58.048Z",
+  "generatedAt": "2026-11-28T18:55:54.069Z",
   "repositoryRoot": ".",
   "filesScanned": 2973,
   "candidateCount": 1536,
@@ -35491,7 +35491,7 @@
       "lines": [
         1426
       ],
-      "consumerCount": 1231,
+      "consumerCount": 1233,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -36257,7 +36257,7 @@
       "lines": [
         27
       ],
-      "consumerCount": 354,
+      "consumerCount": 356,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -36340,6 +36340,8 @@
         "tdf-hq-ui/src/components/ArtistClaimPanel.tsx",
         "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx",
         "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx",
+        "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
+        "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
         "tdf-hq-ui/src/components/ChatNotificationChannels.tsx",
         "tdf-hq-ui/src/components/InAppBrowserNotice.tsx",
         "tdf-hq-ui/src/components/LazyPaginatedList.test.tsx",
@@ -36358,9 +36360,7 @@
         "tdf-hq-ui/src/components/StudioGallery.tsx",
         "tdf-hq-ui/src/components/TopBar.tsx",
         "tdf-hq-ui/src/components/UserRoleManagement.tsx",
-        "tdf-hq-ui/src/components/events/EventAdminInvitationAcceptPanel.tsx",
-        "tdf-hq-ui/src/components/events/EventAdminsCard.tsx",
-        "tdf-hq-ui/src/components/events/EventCourtesyTicketsCard.tsx"
+        "tdf-hq-ui/src/components/events/EventAdminInvitationAcceptPanel.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/merch.tsx",
@@ -57552,7 +57552,7 @@
       "lines": [
         65
       ],
-      "consumerCount": 391,
+      "consumerCount": 393,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_course_subscriptions.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -57644,6 +57644,8 @@
         "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx",
         "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx",
         "tdf-hq-ui/src/components/ArtistProfileImage.test.tsx",
+        "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
+        "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
         "tdf-hq-ui/src/components/ChatNotificationChannels.tsx",
         "tdf-hq-ui/src/components/InAppBrowserNotice.tsx",
         "tdf-hq-ui/src/components/LazyPaginatedList.test.tsx",
@@ -57653,9 +57655,7 @@
         "tdf-hq-ui/src/components/PageShell.tsx",
         "tdf-hq-ui/src/components/PromoCodeField.tsx",
         "tdf-hq-ui/src/components/ReactionBar.test.tsx",
-        "tdf-hq-ui/src/components/ReactionBar.tsx",
-        "tdf-hq-ui/src/components/SidebarNav.tsx",
-        "tdf-hq-ui/src/components/StripeCheckoutModal.tsx"
+        "tdf-hq-ui/src/components/ReactionBar.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/merch.tsx",
@@ -59266,7 +59266,7 @@
       "lines": [
         4492
       ],
-      "consumerCount": 391,
+      "consumerCount": 393,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_course_subscriptions.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -59358,6 +59358,8 @@
         "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx",
         "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx",
         "tdf-hq-ui/src/components/ArtistProfileImage.test.tsx",
+        "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
+        "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
         "tdf-hq-ui/src/components/ChatNotificationChannels.tsx",
         "tdf-hq-ui/src/components/InAppBrowserNotice.tsx",
         "tdf-hq-ui/src/components/LazyPaginatedList.test.tsx",
@@ -59367,9 +59369,7 @@
         "tdf-hq-ui/src/components/PageShell.tsx",
         "tdf-hq-ui/src/components/PromoCodeField.tsx",
         "tdf-hq-ui/src/components/ReactionBar.test.tsx",
-        "tdf-hq-ui/src/components/ReactionBar.tsx",
-        "tdf-hq-ui/src/components/SidebarNav.tsx",
-        "tdf-hq-ui/src/components/StripeCheckoutModal.tsx"
+        "tdf-hq-ui/src/components/ReactionBar.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/merch.tsx",
@@ -83641,7 +83641,7 @@
       "lines": [
         747
       ],
-      "consumerCount": 1231,
+      "consumerCount": 1233,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -179459,7 +179459,7 @@
       "lines": [
         226
       ],
-      "consumerCount": 422,
+      "consumerCount": 424,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -179547,6 +179547,8 @@
         "tdf-hq-ui/src/components/ArtistClaimPanel.tsx",
         "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx",
         "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx",
+        "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
+        "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
         "tdf-hq-ui/src/components/AssetDialogs.tsx",
         "tdf-hq-ui/src/components/ChatNotificationChannels.tsx",
         "tdf-hq-ui/src/components/InAppBrowserNotice.tsx",
@@ -179560,9 +179562,7 @@
         "tdf-hq-ui/src/components/ReactionBar.tsx",
         "tdf-hq-ui/src/components/SidebarNav.tsx",
         "tdf-hq-ui/src/components/StreamingPlayer.tsx",
-        "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
-        "tdf-hq-ui/src/components/StudioGallery.test.tsx",
-        "tdf-hq-ui/src/components/StudioGallery.tsx"
+        "tdf-hq-ui/src/components/StripeCheckoutModal.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/merch.tsx",
