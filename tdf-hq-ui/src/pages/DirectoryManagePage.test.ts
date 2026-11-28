@@ -132,5 +132,12 @@ describe('Verificado por TDF request', () => {
   it('tells an already verified profile so instead of promising a new review', () => {
     expect(identityVerificationNotice({ status: 'verified' })).toBe('Este perfil ya está verificado por TDF.');
     expect(identityVerificationNotice({ status: 'submitted' })).toContain('Recibimos tu solicitud');
+    expect(identityVerificationNotice({ status: 'under_review' })).toContain('Recibimos tu solicitud');
+  });
+
+  it('does not promise a session when the earlier verification was rejected, expired or revoked', () => {
+    expect(identityVerificationNotice({ status: 'rejected' })).toContain('No se creó una solicitud nueva');
+    expect(identityVerificationNotice({ status: 'expired' })).not.toContain('Recibimos tu solicitud');
+    expect(identityVerificationNotice({ status: 'revoked' })).not.toContain('Recibimos tu solicitud');
   });
 });

@@ -164,17 +164,22 @@ function DirectoryManagement() {
 }
 
 // "Verificado por TDF" starts with the holder's own request. One key per
-// profile makes a repeated tap return the first request instead of creating a
-// second one, which the server rejects.
+// profile keeps a repeated tap from being treated as a different request.
 export const identityVerificationRequest = (profileId: string): { body: Parameters<typeof Directory.requestVerification>[0]; idempotencyKey: string } => ({
   body: { profileId, verificationType: 'identity', evidence: [{ requestedBy: 'profile_holder', program: 'verificado-por-tdf' }] },
   idempotencyKey: `verificado-por-tdf:${profileId}`,
 });
 
-export const identityVerificationNotice = (response: Record<string, unknown>): string =>
-  response['status'] === 'verified'
-    ? 'Este perfil ya está verificado por TDF.'
-    : 'Recibimos tu solicitud. TDF te escribirá para agendar la sesión en el estudio; la insignia aparece cuando la verificación esté aprobada.';
+// The server answers with the profile's one identity verification, new or
+// earlier. Only a request still awaiting review may promise a session.
+export const identityVerificationNotice = (response: Record<string, unknown>): string => {
+  const status = response['status'];
+  if (status === 'verified') return 'Este perfil ya está verificado por TDF.';
+  if (status === 'submitted' || status === 'under_review' || status === 'pending') {
+    return 'Recibimos tu solicitud. TDF te escribirá para agendar la sesión en el estudio; la insignia aparece cuando la verificación esté aprobada.';
+  }
+  return 'Este perfil tiene una verificación anterior que ya no está en revisión. No se creó una solicitud nueva; escribe a TDF para retomarla.';
+};
 
 function ProfilePanel({ profiles, loading, onCreate, onEdit, onRefresh, onNotice }: { profiles: ManagedDirectoryProfile[]; loading: boolean; onCreate: () => void; onEdit: (profile: ManagedDirectoryProfile) => void; onRefresh: () => Promise<unknown>; onNotice: (message: string) => void }) {
   const { t } = useTranslation();
@@ -185,7 +190,7 @@ function ProfilePanel({ profiles, loading, onCreate, onEdit, onRefresh, onNotice
       return Directory.requestVerification(request.body, request.idempotencyKey);
     },
     onSuccess: (response) => onNotice(identityVerificationNotice(response)),
-    onError: () => onNotice('No pudimos registrar la solicitud de verificación. Si ya la enviaste antes, sigue en revisión; si no, inténtalo de nuevo más tarde.'),
+    onError: () => onNotice('No pudimos registrar la solicitud de verificación. Inténtalo de nuevo más tarde.'),
   });
   if (loading) return <CircularProgress aria-label={t('auditAccessibility.loadingProfiles')} />;
   return <Stack spacing={2}>
