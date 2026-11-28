@@ -8395,8 +8395,6 @@
         "tdf-hq/sql/2026-09-16_music_correction_concurrency_rollback.sql",
         "tdf-hq/sql/2026-09-16_music_resource_graph_validation.sql",
         "tdf-hq/sql/2026-09-16_music_resource_graph_validation_rollback.sql",
-        "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
-        "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
         "tdf-hq/sql/2026-10-11_music_publication_isolation.sql",
         "tdf-hq/sql/2026-10-11_music_publication_isolation_rollback.sql"
       ],
@@ -30404,6 +30402,110 @@
         "reason": "Pure core, model and translation verified as stated; the handler wiring and the web switch have no HTTP-level or browser test."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "MKT-ANDROID-BETA-EMAIL-001",
+      "title": "Approved, capped email sequence for the Android closed test",
+      "statement": "The Android closed-test email campaign sends only to the exact audience and texts an approver accepted by SHA-256, at most five attempts in any 24 hours, never retries an attempt whose outcome is uncertain, sends nothing further to a contact after an opt-out, a bounce, an SMTP rejection, an uncertain attempt or a changed CRM address, and sends no reminder to a contact who replied.",
+      "domain": "MKT",
+      "authority": "inferred",
+      "source": "docs/release/android-beta-crm-email.md; scripts/android-beta-email.py (PR #765); owner confirmation of the intended behaviour pending",
+      "contract": "docs/release/android-beta-crm-email.md",
+      "property": "No message is attempted unless a campaign record exists whose plan hash equalled the approved hash at activation, the campaign is not paused, and fewer attempts than the plan's daily limit (five) were recorded in the preceding 24 hours; each contact and stage has at most one recorded attempt; invitations and reminders additionally need a recorded Play Console count below 12 and fewer verified testers than the larger of the batch goal and 12 minus that count.",
+      "actors": [
+        "Campaign operator",
+        "Audience and sequence approver",
+        "Scheduled systemd service running as the dedicated tdf-android-beta-email user",
+        "CRM contact invited to the closed test"
+      ],
+      "preconditions": [
+        "A private cohort CSV of party_id, email and permission_ref prepared by the operator; the CRM contacts API does not expose email consent, so eligibility is established outside the program.",
+        "A preview file whose SHA-256 the approver accepted, activated with that same hash.",
+        "A Play Console tester count recorded by the operator before recruiting.",
+        "TDF_CRM_TOKEN and mailbox credentials supplied through a root-owned mode 0600 environment file; the mailbox user equals the approved sender."
+      ],
+      "inputs": [
+        "Cohort CSV and sender address (preview)",
+        "Approved preview file and its SHA-256 (activate)",
+        "Operator records: console-count, requested, access, verified, installed, stop, withdrawn, pause, resume",
+        "CRM contact lookup by party id",
+        "Replies and bounces read from the campaign mailbox over IMAP"
+      ],
+      "state": {
+        "states": [
+          "no campaign",
+          "active",
+          "paused"
+        ],
+        "initial": "no campaign",
+        "terminal": [],
+        "contactStages": [
+          "invite",
+          "reminder",
+          "access",
+          "check-in"
+        ],
+        "deliveryStatus": [
+          "uncertain",
+          "accepted",
+          "rejected"
+        ]
+      },
+      "allowedTransitions": [
+        "no campaign -> active by activate with a plan whose hash equals the approved hash",
+        "active <-> paused by the operator",
+        "Per contact: invite, then one reminder after 72 hours without a reply, then an access message once the operator records access, then one check-in from day 7 and before day 14 of the verified enrolment",
+        "A delivery row is committed as uncertain before SMTP and then set to accepted or rejected"
+      ],
+      "forbiddenTransitions": [
+        "Sending without an activated plan, with a hash that differs from the approved one, or while paused",
+        "Activating a second or modified audience over an existing campaign",
+        "A sixth attempt within 24 hours",
+        "Retrying a contact and stage that already has a recorded attempt, including one left uncertain",
+        "Any further message to a contact that opted out, bounced, has a rejected or uncertain attempt, or whose CRM email no longer matches the approved one",
+        "An invitation or reminder to a contact who already replied, requested access or was given access",
+        "Recruiting when the recorded Play Console count is 12 or more or missing, or when verified testers reach the larger of the goal and 12 minus the count",
+        "Treating a reply claiming enrolment, or SMTP acceptance, as verified Google Play enrolment",
+        "Continuing a tick after a transport or configuration failure"
+      ],
+      "effects": [
+        "Email sent from the approved sender through SMTP",
+        "Private SQLite record of the plan, contacts, attempts and operator events",
+        "No write to the CRM; contacts are read by id only"
+      ],
+      "authorization": "Preview reads the CRM with the operator's token. Sending requires the approver's hash at activation and an operator-recorded Play Console count. The service runs as a dedicated unprivileged user with NoNewPrivileges and a strict read-only system view.",
+      "privacy": "The cohort, preview and state hold names, email addresses and Google account addresses and stay in private files with umask 0077 and a mode 0700 state directory. The journal reports counts of attempts and problems and does not list addresses. Every message carries an opt-out instruction.",
+      "concurrency": "One state file per campaign and one oneshot service started every 15 minutes; systemd does not start a second instance while one runs. Running replicas against different state files is outside the contract and is an operator error named in the runbook.",
+      "idempotency": "The attempt row is committed before SMTP and keyed by contact and stage, so a repeated tick, a crash or a restart cannot send the same stage twice.",
+      "failure": "An SMTP recipient refusal marks the delivery rejected and ends that contact's sequence. A transport or configuration error ends the tick, leaves that attempt uncertain (which also ends that contact's sequence until an operator reviews it) and reports a problem. A missing, organizational or changed CRM contact stops that contact as crm-changed.",
+      "recovery": "Uncertain attempts are reviewed by the operator in the mailbox and are never retried automatically. The operator can pause, resume, stop a contact, or record a reviewed request, access, verification, installation or withdrawal.",
+      "observability": "The status subcommand lists each contact's state and attempts; each tick prints the count of SMTP-accepted attempts and problems, which the service journal retains.",
+      "implementation": [
+        "scripts/android-beta-email.py",
+        "ops/hetzner/tdf-android-beta-email.service",
+        "ops/hetzner/tdf-android-beta-email.timer",
+        "docs/release/android-beta-crm-email.md"
+      ],
+      "tests": [
+        "scripts/test_android_beta_email.py",
+        "scripts/quality-repo.sh"
+      ],
+      "formalModels": [],
+      "verification": "Ten unit tests with an in-memory state, a stub CRM lookup and stub SMTP/IMAP: approval and Play-count gate, duplicate and updated audience refusal, single reminder, distinct request/access/claim/verification/installation states, duplicate Google account, stop at seven verified testers, daily cap, pause and transport failure, opt-out and failed mailbox, reply correlation and bounce detection, IMAP read without marking. No formal model; no test against a real SMTP or IMAP server or an installed timer.",
+      "evidence": "scripts/test_android_beta_email.py output at the reviewed revision.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "Source-derived contract and unit tests with stub transports; production installation and a live send are unverified.",
+      "ambiguity": [
+        "Email consent is not available from the CRM API; the permission_ref column is recorded but its validity rests on the operator and the approver.",
+        "The unit files are not installed by any release script; installation follows the runbook by hand.",
+        "The goal of seven verified testers and the ceiling of twelve are campaign parameters taken from the runbook, not from a Google Play policy citation in this repository."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The program and its unit tests correspond to the runbook; installed-timer behaviour, real mailbox handling and an owner-approved send have not been observed."
+      },
+      "historicalStatus": null
     }
   ],
   "sourceFingerprints": {
@@ -30426,11 +30528,12 @@
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "ba07af19198479dc67203e63b4125f14989f1db0cef2923e7472a50505ab8e3d",
+    "docs/catalog-persistence/catalog-list-decisions.json": "c7d966e7f448050413783f5fdade902d32401348c13b3f1dc161fd6f73fd0eb7",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
     "docs/music-directory/formal-model.yaml": "6fe6eb444ee62cd4912b47cecdd4e1354e0a42017b2d10a234b2d78f27a291ab",
+    "docs/release/android-beta-crm-email.md": "382ceec4a4f4feca5ef1be050e1f053a488430b08d5dffc08e70003c2472ade3",
     "docs/release/delivery-evidence-matrix.md": "6044ad469758e8e6459c413acd7d3fe290920af123a3ed29d388e88d133b2015",
     "docs/revenue-platform/formal-model.yaml": "9119bfe4dc9a50812b91b298bab6a6add0f936249f966d460bcd5aba1a217c01",
     "e2e/desktop/helpers/api-fixture.mjs": "67b6cd86c8383a4c7c6e8c228f5340aef5c43559c4987015ab031cc5e8792071",
@@ -30903,6 +31006,8 @@
     "ops/hetzner/recovery-tools.json": "a2427185433ece7d46514d9827eb788a223d09881b3d68adb259c1df44b6c2a4",
     "ops/hetzner/rehearse-postgres-restore.py": "66d134bd4510328d824375cfd72c25a89380b7c1360e0b00ca295bef78d6af7a",
     "ops/hetzner/release-journal.py": "1c9dccb95894a676582e27acee4f8191225dcbd33a776f773e12fc322289635d",
+    "ops/hetzner/tdf-android-beta-email.service": "aee35653165f468ab8123b6550a6661b2265184458eb5c25f2988bf37b595638",
+    "ops/hetzner/tdf-android-beta-email.timer": "2f8579e2d164151db93c09d2473429fbe122efb774f0741f8c261e37aa223c47",
     "ops/hetzner/tdf-postgres-backup.service": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
     "ops/hetzner/tdf-postgres-backup.timer": "d4a3a6e16b6ad1660d1e8c44a883d3e81198dada5db517547676ef60d5b4b3bc",
     "ops/privacy/request-workflow.json": "57ff7b2bf527cad61796b9b0d2abc608da34920d670fa135fcb720c5ce7e838d",
@@ -30926,7 +31031,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "fdbae96ed022b158a1d31fe439217e1d3c4f53857eb96e50ce68fb8123a82133",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "7c7c018e949ff0e28fe732bb024f0b254d71ec3f83ca0f186d12ee629dc1951f",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -31012,6 +31117,7 @@
     "scripts/__tests__/verification-evidence.test.mjs": "d844c7be68115d503729dc5fc97f7d86766d53d52f641e21f7eeb5c9b1fbe14b",
     "scripts/__tests__/video-campaign-access.test.mjs": "618dec9d2f28c82b786b66403ad33350ca97949a9abb37cb32f9ff03c9522b04",
     "scripts/__tests__/video-campaign-postgres-runner.test.mjs": "72e9e3fe9f0dad70d85a921b9b479465dcc60ba09dd34c7c564eb56af054c0a3",
+    "scripts/android-beta-email.py": "9fe01957c82ed7f69af530df95fadb187b219452d165161e040ed8718ea2af79",
     "scripts/artist-enrichment.mjs": "7cae285c8ffd2373048ab4d3e4ea2838046b7c62571e795163de86f22516809e",
     "scripts/artist-image-download.mjs": "012978206590de16a22c53b98ed29e5245a586dd2928ad26be34981005e3c20c",
     "scripts/artist-similarity-fixture.sql": "3a2bda3bb8c40e80ed8b3ec28906af1929810d7dee5007f803673b5736dd5df0",
@@ -31119,12 +31225,12 @@
     "scripts/process-music-release-audio.sh": "d5b33d6b6d605e2a7aaad3f9b89c7804136d1b9b71e1b418fb4bc4a50e63b505",
     "scripts/process-music-release-preview.sh": "51d1add10638e1c328f604602ceee22251f9b7e4dcd2bc9504cb7ac51da11260",
     "scripts/production-catalog-inventory.mjs": "24a26cec208edddba4c67010fe513bab0bc1f899f7932fb55a3eeedde9a061c7",
-    "scripts/production-migrations.json": "599e4f62707cd7aeb981422294333a6fabe4157a5c11abc798044da2be6e2613",
+    "scripts/production-migrations.json": "e43904645016e803690f27376d1eaf3d0ddeaa7f277b3595762b407b4e04dc06",
     "scripts/production-release.mjs": "ad0c935d3bcc523b875051f50582742baf566b3b6615e7c23f7fcab043f62a7e",
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
     "scripts/quality-mobile.sh": "f3303a22072b3882ed2e4612f7de7cd6fa93212daf1b33f24b451b226b984cc2",
-    "scripts/quality-repo.sh": "0af61bd6fd80e7c38365c2ed7de377bbc97f9b1f4a715788553c030d36522d61",
+    "scripts/quality-repo.sh": "f31cddfae26cdab8ebbee9e7d215429f39eed247c819a7ac140703b941582e90",
     "scripts/quality-ui.sh": "4361a3180ecaf177a227915374253d8c0e4ec9eb21e87fc52c52442e31d04fda",
     "scripts/recovery-time-boundaries.py": "3bdaaf72c0773a049eeb21bd200473f82f44c81555e3914bc2f44975acb98646",
     "scripts/refresh-messaging-token.mjs": "39a650fdb2bbb91cceb7132210aec9a967328d8703dd4240d9bbd077443550d7",
@@ -31235,8 +31341,8 @@
     "scripts/test-music-publication.sh": "51f8af48e80f50d7043f8f301f95c994ef2dd110358013c12ef0cae8cc623417",
     "scripts/test-music-purchase-asset-query.py": "0c806fcb2cb50ec1ecbe466ed0f4078c2968553792925eb86222cc857e415c93",
     "scripts/test-music-purchase.sh": "8350074dd1db51c06cee7b133f047c9376c004ee0e08deca0a4c70271ac55583",
-    "scripts/test-music-release-api-e2e.mjs": "c53450f4ca2a7e9d4295500f825454b2a1a7eef640623fc1501dae4ac8dd7562",
-    "scripts/test-music-release-api-e2e.sh": "d02d9ad48619258f4849318fdd4021e6d30e68c450e3e11405d08d00187b2ca1",
+    "scripts/test-music-release-api-e2e.mjs": "4de497fa218a19b4cd1101f35cadcbe63e8676b12917b4f053a08f07df1c656e",
+    "scripts/test-music-release-api-e2e.sh": "2b9370fcca6f4ee2208ea21eebc0bfe457639f8411d8cc421d08c6f19ee8c4c7",
     "scripts/test-music-release-artwork-pipeline.sh": "5bebd08d1b8863c166080ecd5e56437a9d957306f87c08c007c1dbc2ff68c73f",
     "scripts/test-music-release-audio-pipeline.sh": "872c969557cc8cde9e5e135d768cfa5da60937beacb954de5ad1301c5331b8de",
     "scripts/test-music-release-platform-migration.sh": "ff447aefbf0c12ceb562ae5e528678343e89b425c029a83562254265156bdbe4",
@@ -31300,6 +31406,7 @@
     "scripts/test-weekly-platform-metrics.py": "27de8dd96d8f852d06cb352580144f9a4c988500b876015384f578b99d52d10b",
     "scripts/test-whatsapp-consent.sh": "34e27aa7bd681b59f320432bdfbd0c698dc5b8745b7ad7f6f01739d46a0fedde",
     "scripts/test-whatsapp-redelivery.sh": "aef7f8634e93d2c8f5555d56b626b674e84a84a6a18829fb6d8e8e22541015c2",
+    "scripts/test_android_beta_email.py": "8589bcac04f42f35da744c617e54220f0dfc89f58182f26d886a89ada85f0c5e",
     "scripts/test_mail_deliverability_monitor.py": "7b8ba2c23a3b38bcac9934f79cf24a095be6fbd0b36b15d0c23e1f29d535685d",
     "scripts/test_production_access.py": "1f367bac229bbc1b6c6ffff4f83a11bbd110ed73e582c760a6d239045d881874",
     "scripts/upsert-course.mjs": "cd9c567c6b0a76fdbf73c8dc5a499e17d6accce56dc1e0d6ba69c734783efe8e",
@@ -31546,8 +31653,8 @@
     "tdf-hq-ui/src/components/ArtistProfileImage.test.tsx": "826bfe01af0ec470ce6a8096068960b87b61df5f6a582568bfbfadfcbc950b0a",
     "tdf-hq-ui/src/components/ArtistProfileImage.tsx": "3c8e49833a85f3220ca06125db816d25bfbd6a465abc82f300be2d0759cb1370",
     "tdf-hq-ui/src/components/ArtistProfileLink.tsx": "b320117e6d8108cad10a55c193ff7c05111a2abbaae149d4628499eef34ad15b",
-    "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx": "5dcab0089505cd3c7a6e207e40a966f64804f40d8dfe4310bc1357ff525d4a6f",
-    "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx": "12b5c7fbb55aaaa9df265c3feb6832c61d75bfe45050f1459304f73f3b21cbcc",
+    "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx": "5f4829b6aefa81f191e1c229c7ba17877f89ba8674b1275deb85f0142c8727e1",
+    "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
     "tdf-hq-ui/src/components/ChatKitLauncher.tsx": "2bc186583be3d8a932451aaba94ceadae09edfd5e730988f16252deee171faea",
     "tdf-hq-ui/src/components/ChatNotificationChannels.test.tsx": "f08be2fa42471413c6fd504b110e25f23c71ad3e2427fc2446bef9912f28eb26",
     "tdf-hq-ui/src/components/ChatNotificationChannels.tsx": "9491df1e5d6131d53888259c1334c57af6dd62f4ab5eaa13c1794fe974377033",
@@ -32329,8 +32436,6 @@
     "tdf-hq/sql/2026-11-24_unicode_genre_suggestion_keys.sql": "4f053514c5881c8b1a1dc0090f15b3968921031aa005b3f419e8c2a6c2ceb2ae",
     "tdf-hq/sql/2026-11-24_venue_coordinate_constraint.sql": "b8b072a0c8c62431c6795e13309e740501af4f5ef90f497396eb15f84477869c",
     "tdf-hq/sql/2026-11-24_venue_coordinate_constraint_rollback.sql": "10ed3efcf7e1cb08659689bde7e0114f58f0899090eeab164c63da99b59ee55d",
-    "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql": "cd087b9ee6be24938b498f8adaea88d91a2f25c6d922a391e51171ea7a6d0e75",
-    "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql": "a4d27de27d9c366e9dabd2d50824e3449046f2a0dfa7d392ed74651ff2bdaa08",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
     "tdf-hq/src/TDF/API.hs": "592125906f54eed359d051952ae946694fc4f905964a7700191e22b0a995c45a",
@@ -32493,9 +32598,9 @@
     "tdf-hq/src/TDF/Server/EventTicketSale.hs": "add3221a1221ad632c6587688312757d525615adbd239e7eb7ed9d1d21cb3323",
     "tdf-hq/src/TDF/Server/Merch.hs": "8c09adb2ece3fe388ee79a7f51a045e1755a1f8a16940d5c28e4953901b27875",
     "tdf-hq/src/TDF/Server/MerchReputation.hs": "7e350af012396bb5a846a13f29c91cf2a2f6b8a0d3498f73a050aa2d1d401fd9",
-    "tdf-hq/src/TDF/Server/MusicRelease.hs": "984916a5c55e88c3dc7a283419b2c10e4913429496e7dc4882b19aa42b72eb56",
+    "tdf-hq/src/TDF/Server/MusicRelease.hs": "836a829d89756b666ac355a369671fa31528df97749c755ae26f0b1da6674438",
     "tdf-hq/src/TDF/Server/MusicReleaseAssets.hs": "b8a242ab8938a53cefac018e4b8c5b0c529b3fbeb7752876549ebd1078cdc8d0",
-    "tdf-hq/src/TDF/Server/MusicReleaseCatalog.hs": "dd5b7364d2cb22d8571eb3abd9ed440671343e9d6915b23007d3b1c36a4329c7",
+    "tdf-hq/src/TDF/Server/MusicReleaseCatalog.hs": "2c848527dfcff004e724d1c32ce61ecc1b7279a996de43195b348de088e324f2",
     "tdf-hq/src/TDF/Server/MusicReleaseCommerce.hs": "603e2bc8e39a6fac1f8814fc7c5ce3e9440e47b76ce033bbe68fa9875fdbed8d",
     "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs": "803f46e01864c6b3afd56c46b106c9150251bfa7f2a54d980b3899c7dc5e5b70",
     "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs": "5aa65ff0b83eade6f0083a33a5403325f2a6af7525e25c69333b8978a5f0bc62",
@@ -33210,6 +33315,10 @@
       {
         "requirement": "SYS-ARCH-BOUNDARY-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "tests"
       }
     ],
     "scripts/delivery-matrix.mjs": [
@@ -43265,18 +43374,6 @@
       }
     ],
     "tdf-hq/sql/2026-09-16_music_resource_graph_validation_rollback.sql": [
-      {
-        "requirement": "MEDIA-MUSIC-RELEASE-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql": [
-      {
-        "requirement": "MEDIA-MUSIC-RELEASE-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql": [
       {
         "requirement": "MEDIA-MUSIC-RELEASE-001",
         "relationship": "implementation"
@@ -55083,6 +55180,36 @@
         "requirement": "EVT-AFFINITY-ORDER-001",
         "relationship": "formalModels"
       }
+    ],
+    "scripts/android-beta-email.py": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "implementation"
+      }
+    ],
+    "ops/hetzner/tdf-android-beta-email.service": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "implementation"
+      }
+    ],
+    "ops/hetzner/tdf-android-beta-email.timer": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "implementation"
+      }
+    ],
+    "docs/release/android-beta-crm-email.md": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "implementation"
+      }
+    ],
+    "scripts/test_android_beta_email.py": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "tests"
+      }
     ]
   },
   "surfaces": [
@@ -56885,6 +57012,30 @@
       ]
     },
     {
+      "id": "SURFACE-4c9e65087e7bdc29",
+      "path": "ops/hetzner/tdf-android-beta-email.service",
+      "sha256": "aee35653165f468ab8123b6550a6661b2265184458eb5c25f2988bf37b595638",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-b22cd92b352ffeb9",
+      "path": "ops/hetzner/tdf-android-beta-email.timer",
+      "sha256": "2f8579e2d164151db93c09d2473429fbe122efb774f0741f8c261e37aa223c47",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-8b539014a90ca8b5",
       "path": "ops/hetzner/tdf-postgres-backup.service",
       "sha256": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
@@ -57124,7 +57275,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "fdbae96ed022b158a1d31fe439217e1d3c4f53857eb96e50ce68fb8123a82133",
+      "sha256": "7c7c018e949ff0e28fe732bb024f0b254d71ec3f83ca0f186d12ee629dc1951f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58624,6 +58775,18 @@
       "sha256": "3324e70ac7fde43e30edd5f3c325c919363426b1764ffc7dd8a85a96933723e1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-0e466a59b4752a9d",
+      "path": "scripts/android-beta-email.py",
+      "sha256": "9fe01957c82ed7f69af530df95fadb187b219452d165161e040ed8718ea2af79",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-76fec67f22657bb4",
@@ -60443,7 +60606,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "599e4f62707cd7aeb981422294333a6fabe4157a5c11abc798044da2be6e2613",
+      "sha256": "e43904645016e803690f27376d1eaf3d0ddeaa7f277b3595762b407b4e04dc06",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -60646,7 +60809,7 @@
     {
       "id": "SURFACE-9342794dfd2ad228",
       "path": "scripts/quality-repo.sh",
-      "sha256": "0af61bd6fd80e7c38365c2ed7de377bbc97f9b1f4a715788553c030d36522d61",
+      "sha256": "f31cddfae26cdab8ebbee9e7d215429f39eed247c819a7ac140703b941582e90",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -60736,6 +60899,10 @@
         {
           "requirement": "SYS-ARCH-BOUNDARY-001",
           "relationship": "implementation"
+        },
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+          "relationship": "tests"
         }
       ]
     },
@@ -63040,7 +63207,7 @@
     {
       "id": "SURFACE-d3a3e80fe4c29da0",
       "path": "scripts/test-music-release-api-e2e.mjs",
-      "sha256": "c53450f4ca2a7e9d4295500f825454b2a1a7eef640623fc1501dae4ac8dd7562",
+      "sha256": "4de497fa218a19b4cd1101f35cadcbe63e8676b12917b4f053a08f07df1c656e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -63060,7 +63227,7 @@
     {
       "id": "SURFACE-6508907c85e1859b",
       "path": "scripts/test-music-release-api-e2e.sh",
-      "sha256": "d02d9ad48619258f4849318fdd4021e6d30e68c450e3e11405d08d00187b2ca1",
+      "sha256": "2b9370fcca6f4ee2208ea21eebc0bfe457639f8411d8cc421d08c6f19ee8c4c7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -64049,6 +64216,18 @@
       "requirements": [
         {
           "requirement": "MSG-WHATSAPP-REDELIVERY-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-8bd1e496c6893f83",
+      "path": "scripts/test_android_beta_email.py",
+      "sha256": "8589bcac04f42f35da744c617e54220f0dfc89f58182f26d886a89ada85f0c5e",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
           "relationship": "tests"
         }
       ]
@@ -68202,7 +68381,7 @@
     {
       "id": "SURFACE-52978cc467763ee4",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
-      "sha256": "5dcab0089505cd3c7a6e207e40a966f64804f40d8dfe4310bc1357ff525d4a6f",
+      "sha256": "5f4829b6aefa81f191e1c229c7ba17877f89ba8674b1275deb85f0142c8727e1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68214,7 +68393,7 @@
     {
       "id": "SURFACE-57b1a4ec1eee9541",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
-      "sha256": "12b5c7fbb55aaaa9df265c3feb6832c61d75bfe45050f1459304f73f3b21cbcc",
+      "sha256": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -83878,30 +84057,6 @@
       ]
     },
     {
-      "id": "SURFACE-4fe48c4681a2bb32",
-      "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
-      "sha256": "cd087b9ee6be24938b498f8adaea88d91a2f25c6d922a391e51171ea7a6d0e75",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "MEDIA-MUSIC-RELEASE-001",
-          "relationship": "implementation"
-        }
-      ]
-    },
-    {
-      "id": "SURFACE-dd50ef3807bc6a75",
-      "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
-      "sha256": "a4d27de27d9c366e9dabd2d50824e3449046f2a0dfa7d392ed74651ff2bdaa08",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "MEDIA-MUSIC-RELEASE-001",
-          "relationship": "implementation"
-        }
-      ]
-    },
-    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -87668,7 +87823,7 @@
     {
       "id": "SURFACE-83d8f1c82facfb02",
       "path": "tdf-hq/src/TDF/Server/MusicRelease.hs",
-      "sha256": "984916a5c55e88c3dc7a283419b2c10e4913429496e7dc4882b19aa42b72eb56",
+      "sha256": "836a829d89756b666ac355a369671fa31528df97749c755ae26f0b1da6674438",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -87744,7 +87899,7 @@
     {
       "id": "SURFACE-56f96dfa75d0a802",
       "path": "tdf-hq/src/TDF/Server/MusicReleaseCatalog.hs",
-      "sha256": "dd5b7364d2cb22d8571eb3abd9ed440671343e9d6915b23007d3b1c36a4329c7",
+      "sha256": "2c848527dfcff004e724d1c32ce61ecc1b7279a996de43195b348de088e324f2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -98924,7 +99079,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "3b9af43f9b2756b7986840792a1dd6e3ea17cf459d59f72c082f7a01b547bd99",
+      "sourceSha256": "33450cd21eb54efbfa4ca33d610cb866a87f55e9a71872d2dfb665cd906f7cbf",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -98952,7 +99107,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "3b9af43f9b2756b7986840792a1dd6e3ea17cf459d59f72c082f7a01b547bd99",
+      "sourceSha256": "33450cd21eb54efbfa4ca33d610cb866a87f55e9a71872d2dfb665cd906f7cbf",
       "definition": {
         "states": [
           "absent",
@@ -98982,7 +99137,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "3b9af43f9b2756b7986840792a1dd6e3ea17cf459d59f72c082f7a01b547bd99",
+      "sourceSha256": "33450cd21eb54efbfa4ca33d610cb866a87f55e9a71872d2dfb665cd906f7cbf",
       "definition": {
         "export": [
           "queued",
@@ -99039,7 +99194,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "3b9af43f9b2756b7986840792a1dd6e3ea17cf459d59f72c082f7a01b547bd99",
+      "sourceSha256": "33450cd21eb54efbfa4ca33d610cb866a87f55e9a71872d2dfb665cd906f7cbf",
       "definition": {
         "states": [
           "pending",
@@ -122767,7 +122922,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 243,
+    "PARTIAL": 244,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },
