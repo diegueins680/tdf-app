@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T19:52:47.477Z",
+  "generatedAt": "2026-11-28T22:42:15.903Z",
   "repositoryRoot": ".",
   "filesScanned": 2973,
   "candidateCount": 1536,
@@ -36639,7 +36639,7 @@
       "lines": [
         24
       ],
-      "consumerCount": 815,
+      "consumerCount": 816,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/config/default.env.example",
@@ -68676,7 +68676,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "roles",
-      "line": 428,
+      "line": 431,
       "values": [
         "Customer",
         "Artist"
@@ -68684,7 +68684,7 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        428
+        431
       ],
       "consumerCount": 232,
       "backendConsumers": [
@@ -68896,7 +68896,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modules",
-      "line": 429,
+      "line": 432,
       "values": [
         "Packages",
         "Scheduling"
@@ -68904,7 +68904,7 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        429
+        432
       ],
       "consumerCount": 177,
       "backendConsumers": [
@@ -69105,7 +69105,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "roles",
-      "line": 474,
+      "line": 477,
       "values": [
         "customer",
         "artist"
@@ -69113,7 +69113,7 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        474
+        477
       ],
       "consumerCount": 306,
       "backendConsumers": [
