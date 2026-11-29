@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T03:33:35.339Z",
+  "generatedAt": "2026-11-29T03:58:42.199Z",
   "repositoryRoot": ".",
   "filesScanned": 2975,
   "candidateCount": 1536,
@@ -10,7 +10,7 @@
     "governed-reference-data": 170,
     "security-system-registry": 278
   },
-  "exactDuplicateGroupCount": 208,
+  "exactDuplicateGroupCount": 209,
   "normalizedVariantGroupCount": 166,
   "normalizedVariants": [
     {
@@ -34225,7 +34225,9 @@
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
       "justification": "Existing generated notification destination registry adds trial_request: a positive trial request ID opens the fixed staff route /escuela/trial-lessons (public_trial_request staff alerts). No ID, arbitrary URL, permission or recipient entitlement is placed in the path; the trial lessons workspace keeps its own authorization.",
-      "exactDuplicateIds": [],
+      "exactDuplicateIds": [
+        "bfa23a488773e9074347"
+      ],
       "similarCandidateIds": []
     },
     {
@@ -195206,7 +195208,7 @@
       "similarCandidateIds": []
     },
     {
-      "id": "a84c7c55f0b3ab1c2c11",
+      "id": "bfa23a488773e9074347",
       "file": "tdf-mobile/src/navigation/notificationTarget.ts",
       "sourceKind": "production",
       "surface": "mobile",
@@ -195225,13 +195227,14 @@
         "intern_audit_plan",
         "internal_feedback_report",
         "booking",
+        "trial_request",
         "directory_application",
         "directory_invitation",
         "directory_review",
         "directory_alert",
         "music_release"
       ],
-      "valueCount": 15,
+      "valueCount": 16,
       "recommendedClassification": "security-system-registry",
       "lines": [
         15
@@ -195289,8 +195292,10 @@
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Generated Mobile notification destination registry adds booking with the same positive-ID guard and fixed /estudio/calendario route as the web resolver; arbitrary URL navigation remains rejected.",
-      "exactDuplicateIds": [],
+      "justification": "Generated copy of the web notification destination registry adds trial_request: a positive trial request ID resolves to the fixed staff route /escuela/trial-lessons (public_trial_request staff alerts). No ID, arbitrary URL, permission or recipient entitlement is placed in the path.",
+      "exactDuplicateIds": [
+        "1389dab0cdd9e145ffdc"
+      ],
       "similarCandidateIds": []
     },
     {
