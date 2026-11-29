@@ -688,6 +688,7 @@ import qualified TDF.ServerExtraSpec as ServerExtraSpec
 import qualified TDF.ServerFanClubSpec as ServerFanClubSpec
 import qualified TDF.Trials.SlotSuggestionsSpec as SlotSuggestionsSpec
 import qualified TDF.Fans.FeedAffinitySpec as FeedAffinitySpec
+import qualified TDF.Social.DiscoverAffinitySpec as DiscoverAffinitySpec
 import qualified TDF.Fans.ArtistRecommendationsSpec as ArtistRecommendationsSpec
 import qualified TDF.Fans.ArtistSimilaritySpec as ArtistSimilaritySpec
 import qualified TDF.Fans.EventAffinitySpec as EventAffinitySpec
@@ -18574,6 +18575,7 @@ main = hspec $ do
     ServerFanClubSpec.spec
     SlotSuggestionsSpec.spec
     FeedAffinitySpec.spec
+    DiscoverAffinitySpec.spec
     ArtistRecommendationsSpec.spec
     ArtistSimilaritySpec.spec
     EventAffinitySpec.spec

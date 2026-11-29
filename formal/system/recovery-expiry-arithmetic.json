@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "f32046ecdf9515ba4b84729dd701dfc3d75f9880f9b159645df48259cc019ec9",
+    "tdf-hq/tdf-hq.cabal": "b98d68a37017a3b35dd5266e9cfb4f1714dcec7e0cb8462a71257a9412713a3f",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1224,6 +1224,24 @@
       "qualification": "This review binds the build context for the existing verifier obligations."
     },
     {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c5a9e0331a96266f820e3d0fbd6be4ccad81557a",
+      "previousSha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+      "currentSha256": "f614519e22824f67041285b52c53f986b8ad059d83ad4a5155eb0562375b871c",
+      "change": "Register the new TDF.Social.DiscoverAffinity module in the library's other-modules and TDF.Social.DiscoverAffinitySpec in the test suite's other-modules (SOCIAL-DISCOVER-AFFINITY-001).",
+      "semanticReview": "The Cabal file differs from protected main's by exactly two added lines, the TDF.Social.DiscoverAffinity library module and its TDF.Social.DiscoverAffinitySpec test module. The library module holds the reference order of Discover and chooses which form of social_v2_discover a request runs; it is imported only by TDF.Social.Server. No dependency, flag, language extension or compiler option changes, and no other reviewed source changes.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "a2e76300d04d5ab791dc0da580780aabcd9a5f15",
+      "previousSha256": "db89d29de803b222b8365dce0fbe294e4e5ff1804fb874bab4c6db63cdb0cc7a",
+      "currentSha256": "781cf24f3d25b4e0f1d8f0e33ceab906543972819fac6e52e19b3bb910ce5513",
+      "change": "Reconcile protected main a2e76300d with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
+      "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the Discover affinity module and its spec): TDF.Social.DiscoverAffinity; TDF.Social.DiscoverAffinitySpec. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
       "source": "tdf-hq/src/TDF/ServerAuth.hs",
       "reviewedAgainst": "087f5aa8ae4fb728b4ecbc5a6009d60674f1fcee",
       "previousSha256": "48972a479cae7bb55ef55842ea33683cd5c49ebaacd54dead9ff6896dcdc2121",
@@ -1243,19 +1261,19 @@
     },
     {
       "source": "tdf-hq/src/TDF/ServerAuth.hs",
-      "reviewedAgainst": "c7aae58d849bdd8f4fdce4f8e4e6842206d7b4f3",
+      "reviewedAgainst": "04656e3918090c4a3f1faccee47c86ca6d4d009d",
       "previousSha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
       "currentSha256": "b95d75cdf6e5edb513c8abe21913f280db57ec3b97a08c1232f25becd6ca45cf",
-      "change": "Reconcile protected main c7aae58d8 with this branch's reviewed tdf-hq/src/TDF/ServerAuth.hs changes.",
+      "change": "Reconcile protected main 04656e391 with this branch's reviewed tdf-hq/src/TDF/ServerAuth.hs changes.",
       "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the lesson slot suggestion module, oracle executable and route): <> [\"LESSON_SLOT_SUGGESTIONS_ENABLED\" | lessonSlotSuggestionsEnabled cfg]. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
       "qualification": "This review covers the conditional solver source context."
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
-      "reviewedAgainst": "c7aae58d849bdd8f4fdce4f8e4e6842206d7b4f3",
-      "previousSha256": "db89d29de803b222b8365dce0fbe294e4e5ff1804fb874bab4c6db63cdb0cc7a",
-      "currentSha256": "f32046ecdf9515ba4b84729dd701dfc3d75f9880f9b159645df48259cc019ec9",
-      "change": "Reconcile protected main c7aae58d8 with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
+      "reviewedAgainst": "04656e3918090c4a3f1faccee47c86ca6d4d009d",
+      "previousSha256": "781cf24f3d25b4e0f1d8f0e33ceab906543972819fac6e52e19b3bb910ce5513",
+      "currentSha256": "b98d68a37017a3b35dd5266e9cfb4f1714dcec7e0cb8462a71257a9412713a3f",
+      "change": "Reconcile protected main 04656e391 with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
       "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the lesson slot suggestion module, oracle executable and route): TDF.Trials.SlotSuggestions; executable tdf-slot-suggestions-oracle; main-is:          SlotSuggestionsOracle.hs; hs-source-dirs:   app; default-language: Haskell2010; ghc-options:      -Wall -Wcompat -Wincomplete-uni-patterns -Wincomplete-record-updates -Wredundant-constraints; build-depends:; base                 >=4.14 && <5; , tdf-hq; , aeson; , bytestring; , text; , time; ; TDF.Trials.SlotSuggestionsSpec. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
       "qualification": "This review covers the conditional solver source context."
     }
