@@ -1010,14 +1010,6 @@
             "$historyRef": "sha256:d31259bc22cd0ebe7f87fa8f4c86866d34be5269ffbb750435ede08c8e84f1f9"
           }
         ]
-      },
-      {
-        "reason": "The studio gallery now renders the photos of the published CMS revision, so the bundled six-photo PHOTOS array in tdf-hq-ui/src/components/StudioGallery.tsx was deleted and this fingerprint has no current candidate. Its full reviewed decision is preserved here unchanged as history; no catalog values are affected.",
-        "decisions": [
-          {
-            "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
-          }
-        ]
       }
     ],
     "domoRefundMainF61520261107": {
@@ -33404,6 +33396,15 @@
       },
       {
         "$historyRef": "sha256:910995ba9252d7635c2159f4e1583166921b82a40e774e339e9d54cdd5103bfa"
+      }
+    ]
+  },
+  "studioGallerySourceRemoval": {
+    "sourceRevision": "79a78595ea7487d31050ed984d9347b5ef9b6aa5",
+    "reason": "The studio gallery now renders the photos of the published CMS revision, so the bundled six-photo PHOTOS array in tdf-hq-ui/src/components/StudioGallery.tsx was deleted and this fingerprint has no current candidate. Its full reviewed decision is preserved here unchanged as history; no catalog values are affected.",
+    "decisions": [
+      {
+        "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
       }
     ]
   }
