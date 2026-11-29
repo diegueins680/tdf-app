@@ -1099,6 +1099,7 @@
       "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx",
       "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx",
       "tdf-hq-ui/src/components/InAppBrowserNotice.tsx",
+      "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
       "tdf-hq-ui/src/components/InstagramEntryLinks.tsx",
       "tdf-hq-ui/src/components/KeyboardShortcutsDialog.tsx",
       "tdf-hq-ui/src/components/LazyPaginatedList.test.tsx",
@@ -9866,9 +9867,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-23066bebd8d037b7",
+      "path": "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
+      "sha256": "b22dc1a8b60f055752b0647cee961ce80801b68777d5ecdb07a9471778fa7531",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-19cebc297ff26373",
       "path": "tdf-hq-ui/src/components/InstagramEntryLinks.tsx",
-      "sha256": "b0f7c70bc37e4178d5a33e4104ad4083402da01262505a13d424f3299664fbfa",
+      "sha256": "3dd2d90dd27bfa5d99cd27a341673792abe957a1ab66e3b97e206ffef4169c78",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -33914,7 +33921,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
+      "sha256": "84795eb1d6522201959ea0cd41af14a5b1cf2cfdfdfe8cc30341dee8aa6aa9ee",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
