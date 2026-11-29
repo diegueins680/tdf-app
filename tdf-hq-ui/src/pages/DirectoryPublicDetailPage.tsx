@@ -24,6 +24,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import LoginIcon from '@mui/icons-material/Login';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import ShareIcon from '@mui/icons-material/Share';
+import VerifiedIcon from '@mui/icons-material/Verified';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -72,6 +73,19 @@ const formatEventDate = (value: unknown, locale: string, timezone?: string): str
     return parsed.toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short', ...(timezone ? { timeZone: timezone } : {}) });
   } catch {
     return parsed.toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' });
+  }
+};
+// "Verificado por TDF" states only that TDF checked the profile holder's
+// identity. Show the day it happened in Quito, whatever the visitor's zone.
+const formatVerifiedDate = (value: unknown, locale: string): string | undefined => {
+  const raw = text(value);
+  if (!raw) return undefined;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  try {
+    return parsed.toLocaleDateString(locale, { dateStyle: 'long', timeZone: 'America/Guayaquil' });
+  } catch {
+    return undefined;
   }
 };
 const PUBLIC_EVENT_ID = /^[1-9]\d{0,17}$/;
@@ -134,6 +148,24 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
   const { i18n } = useTranslation(undefined, { i18n: appI18n });
   const displayLocale = i18n.resolvedLanguage ?? i18n.language ?? 'es';
   const english = displayLocale.toLowerCase().startsWith('en');
+  // Other verification types (venue, ownership, credits) mean something else
+  // and must not appear under the identity badge.
+  const identityVerification = kind === 'profile'
+    ? rows(value['verification']).find((item) => item['type'] === 'identity' && item['status'] === 'verified')
+    : undefined;
+  let identityVerifiedNote: string | undefined;
+  if (identityVerification) {
+    const verifiedOn = formatVerifiedDate(identityVerification['verifiedAt'], displayLocale);
+    if (english) {
+      identityVerifiedNote = verifiedOn
+        ? `TDF checked the identity of the holder of this profile on ${verifiedOn}.`
+        : 'TDF checked the identity of the holder of this profile.';
+    } else {
+      identityVerifiedNote = verifiedOn
+        ? `TDF comprobó la identidad del titular de este perfil el ${verifiedOn}.`
+        : 'TDF comprobó la identidad del titular de este perfil.';
+    }
+  }
   const title = text(value['name']) ?? text(value['title']) ?? 'Directorio musical';
   const description = text(value['bio']) ?? text(value['description']) ?? text(value['creditsSummary']) ?? 'Perfil público en TDF.';
   const externalTickets = kind === 'event' ? findExternalTicketLink(text(value['description'])) : null;
@@ -339,8 +371,10 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                       {typeof slotsRemaining === 'number' && typeof slots === 'number' && <Chip variant="outlined" color={slotsRemaining === 0 ? 'default' : 'success'} label={slotsRemaining === 0 ? 'Cupos cubiertos' : `${slotsRemaining} de ${slots} cupo${slots === 1 ? '' : 's'} disponible${slotsRemaining === 1 ? '' : 's'}`} />}
                       {offerStats && number(offerStats['count']) ? <Chip variant="outlined" label={`${number(offerStats['count'])} oferta${number(offerStats['count']) === 1 ? '' : 's'} recibida${number(offerStats['count']) === 1 ? '' : 's'}`} /> : null}
                       {eventCancelled && <Chip color="error" label={english ? 'Cancelled' : 'Cancelado'} />}
+                      {identityVerification && <Chip color="success" variant="outlined" icon={<VerifiedIcon />} label={english ? 'Verified by TDF' : 'Verificado por TDF'} />}
                     </Stack>
                     <Typography component="h1" variant="h2" fontWeight={900} sx={{ fontSize: { xs: '2.2rem', md: '3.7rem' } }}>{title}</Typography>
+                    {identityVerifiedNote && <Typography variant="body2" color="text.secondary" mt={0.5}>{identityVerifiedNote}</Typography>}
                     {canManageEvent && (
                       <Button component={RouterLink} to={`/social/eventos/${identifier}`} variant="outlined" sx={{ mt: 1 }}>
                         {english ? 'Manage event' : 'Gestionar evento'}
