@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 550,
-    "named": 468,
+    "total": 551,
+    "named": 469,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 550
+    "covered": 551
   },
   "routes": [
     {
@@ -174,6 +174,14 @@
     {
       "method": "PUT",
       "path": "/admin/artists/releases/{releaseId}",
+      "basis": "named",
+      "requirements": [
+        "ART-ADMIN-CATALOG-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/admin/artists/{artistId}/connect/onboarding-link",
       "basis": "named",
       "requirements": [
         "ART-ADMIN-CATALOG-001"

@@ -90,6 +90,9 @@ type ArtistAdminAPI =
   :<|> "profiles" :> Capture "artistProfileId" Int64 :> "connect" :> "onboarding-link"
          :> ReqBody '[JSON] ConnectOnboardingLinkRequest
          :> Post '[JSON] ConnectOnboardingLinkResponse
+  :<|> Capture "artistId" Int64 :> "connect" :> "onboarding-link"
+         :> ReqBody '[JSON] ConnectOnboardingLinkRequest
+         :> Post '[JSON] ConnectOnboardingLinkResponse
   :<|> Capture "artistId" Int64 :> "promotions" :> ArtistPromotionAdminAPI
   :<|> "enrichment" :> ArtistEnrichmentAdminAPI
 
@@ -809,7 +812,8 @@ camelDrop n xs = case drop n xs of
   (c:cs) -> toLower c : cs
   []     -> []
 
--- | Body for `POST /admin/artists/profiles/:id/connect/onboarding-link`.
+-- | Body for `POST /admin/artists/profiles/:id/connect/onboarding-link` and
+-- its party-keyed sibling `POST /admin/artists/:artistId/connect/onboarding-link`.
 -- Both URLs must be absolute https URLs Stripe can redirect the artist to.
 data ConnectOnboardingLinkRequest = ConnectOnboardingLinkRequest
   { colRefreshUrl :: Text
