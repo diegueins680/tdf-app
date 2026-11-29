@@ -20186,7 +20186,7 @@
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/trials-routes.md.",
       "source": "formal/system/trials-routes.md",
       "contract": "formal/system/trials-routes.md",
-      "property": "Signup and trial requests need an Idempotency-Key (16..128 chars); under an advisory lock on (scope, key) an identical payload replays the stored response, a different one is 409, and the contact, lead or request plus the receipt are written in one transaction. Signup creates a Party and a signup lead; a trial request creates a Party and a Requested trial with 1..3 future non-overlapping slots for an active subject that has a free linked teacher (422 otherwise). Interests are written on a shared fallback party without a key. After a trial request commits (including a keyed replay), the person and staff are told once per request: the staff recipients (the existing parties listed in PUBLIC_BOOKING_ALERT_PARTY_IDS when it names any, otherwise every active Admin, Manager and StudioManager) get an in-app notification (public_trial_request, target trial_request) plus email and WhatsApp, and the person gets a receipt email stating the class is not confirmed. Under an advisory lock on the request, existing staff notifications for it mean it was already announced and nothing is sent. The in-app rows are written before the response; emails and WhatsApp are sent on a background thread after it. Each delivery is best-effort and logged. Where an installation keeps an allowlist of notification types, migration 2026-11-28_public_request_notification_types admits public_booking_request and public_trial_request; without it the in-app insert is refused and the staff email and WhatsApp alerts are not sent. In the web app the staff notification opens the trial lessons workspace (/escuela/trial-lessons).",
+      "property": "Signup and trial requests need an Idempotency-Key (16..128 chars); under an advisory lock on (scope, key) an identical payload replays the stored response, a different one is 409, and the contact, lead or request plus the receipt are written in one transaction. Signup creates a Party and a signup lead; a trial request creates a Party and a Requested trial with 1..3 future non-overlapping slots for an active subject that has a free linked teacher (422 otherwise). Interests are written on a shared fallback party without a key. After a trial request commits (including a keyed replay), the person and staff are told once per request: the staff recipients (the existing parties listed in PUBLIC_BOOKING_ALERT_PARTY_IDS when it names any, otherwise every active Admin, Manager and StudioManager) get an in-app notification (public_trial_request, target trial_request) plus email and WhatsApp, and the person gets a receipt email stating the class is not confirmed. Under an advisory lock on the request, existing staff notifications for it mean it was already announced and nothing is sent. The in-app rows are written before the response; emails and WhatsApp are sent on a background thread after it. Each delivery is best-effort and logged. Where an installation keeps an allowlist of notification types, migration 2026-11-28_public_request_notification_types admits public_booking_request and public_trial_request; without it the in-app insert is refused and the staff email and WhatsApp alerts are not sent. In the web app the staff notification opens the trial lessons workspace (/escuela/trial-lessons). That page lists the saved requests that are still Requested or Assigned with the person, subject, preferred times and notes, and lets school staff assign a teacher of the subject through the staff trial queue (SCHOOL-TRIAL-SCHEDULING-001); it shows nothing when no request is waiting.",
       "actors": [
         "Anonymous visitor"
       ],
@@ -20232,13 +20232,18 @@
         "tdf-hq/sql/2026-09-18_trial_identity_requests.sql",
         "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
         "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
-        "tdf-hq-ui/src/components/notificationTarget.ts"
+        "tdf-hq-ui/src/components/notificationTarget.ts",
+        "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
+        "tdf-hq-ui/src/pages/TrialLessonsPage.tsx",
+        "tdf-hq-ui/src/api/trials.ts"
       ],
       "tests": [
         "tdf-hq/test/TDF/TrialIdentitySpec.hs",
         "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
         "scripts/test-trial-identity.sh",
-        "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs"
+        "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
+        "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
+        "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -31713,6 +31718,7 @@
     "tdf-hq-ui/src/api/socialEvents.ts": "e42d404435c06419ecee6debf7b935b8de322e1afb26de72ad1290cc54fbc103",
     "tdf-hq-ui/src/api/socialV2.test.ts": "fe2b88bb9bd20e089e454b6aa661685b447d75e8c8a5dab94097091421cd2c14",
     "tdf-hq-ui/src/api/taxonomy.ts": "11edf7bd4d206c3a546d88969c3624078c10b16575e208c7b81d605e3d3f2ae3",
+    "tdf-hq-ui/src/api/trials.ts": "a8e09ab5b8d0821817869ce789a98c9c5e4b19c783970dd5a6203f4be7ac51f9",
     "tdf-hq-ui/src/api/types.ts": "cb9e4040eb1054466158552ac2a7bc0ed2a0f7f60db50f7f758dffede67d9c21",
     "tdf-hq-ui/src/api/uploadFailure.test.ts": "f1000f520cc6cfdc88fad9fbb03329ed4b58f93bc15d8b07928f54c90a69bb6e",
     "tdf-hq-ui/src/api/uploadFailure.ts": "634dd14ff7c3b25258bc4017cc6a82929675e517518170bd390877342313cfd1",
@@ -31785,6 +31791,8 @@
     "tdf-hq-ui/src/components/StudioGallery.tsx": "20cea2f374e690a0f3b65115628b2e76cfc080e31a96ac93cc5dfb2ab3e630b6",
     "tdf-hq-ui/src/components/TicketCredentialQR.tsx": "945e8a1f6c7857f2a961d8a5d241eaa82b4134f46282c94f5a1d8a05cb62c699",
     "tdf-hq-ui/src/components/TopBar.tsx": "a8004b80c8597e8a74dee21966b17d6438cba756572f3f338d114754f823c479",
+    "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx": "a87ce535013317b07d9d263eaa732a1a96abf3cfb9be8327d4941910cef6883b",
+    "tdf-hq-ui/src/components/TrialRequestQueue.tsx": "c1bea1361289b95346fd09e63b7f324cafb85a5cc4428727be885e5ce51a9d47",
     "tdf-hq-ui/src/components/UserProfileLink.test.tsx": "ba04e4f640c835620550e32ae875a32fcf18234f14792ff89551a1a260f633d6",
     "tdf-hq-ui/src/components/UserProfileLink.tsx": "9540c0320b675845453f0e24ec7120fd363b7f13f0361a35033d4af5f90c375c",
     "tdf-hq-ui/src/components/VeniceAssistant.tsx": "a637f1206e1b7dbc6daf7036423772f7a42c1b44b94e52d91ae16077757e1cc4",
@@ -32131,7 +32139,8 @@
     "tdf-hq-ui/src/pages/TeacherPortalPage.tsx": "bd6b1b8c0510f54d06b90a5575933a5bb1cb8c0eca5f11884d2252a5c6cacd60",
     "tdf-hq-ui/src/pages/TeachersPage.tsx": "3e918fcca8925bad9bea67a9efc0ca945b611fae395a6a2c49e737c8db51fe86",
     "tdf-hq-ui/src/pages/TidalAgentPage.tsx": "2c5455ea174897b544080558f2fb8543cb3b027974dbea39c821c676b8476bd9",
-    "tdf-hq-ui/src/pages/TrialLessonsPage.tsx": "4eefae7511a9e5a78e7d111e4b9543d3e97caadfc041eeffe98da75ef6178033",
+    "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx": "3f928c031bc07c9e567806dcce9f428bb5f11855d15e188810aea363e8f74bfa",
+    "tdf-hq-ui/src/pages/TrialLessonsPage.tsx": "3a466340d6bacfa0f88acf56bc706f3959527768f872973c911cfad2f45b8ba3",
     "tdf-hq-ui/src/pages/TrialsPage.tsx": "7fed11537de4c53134cfc85c273f14e030dd7bb2e17ad5ae7abb44f520ba4f16",
     "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.test.tsx": "4bee42296f99eb3ec62c521b1100e697015da025862383e1320f4db68af50b5f",
     "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx": "0804ec845122bebf1c656def01be46e236cc7b755c2d3146094375c9021a4cbd",
@@ -50143,6 +50152,10 @@
       {
         "requirement": "WEB-CONTENT-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/utils/markdownMentions.ts": [
@@ -51047,6 +51060,18 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-hq-ui/src/components/TrialRequestQueue.tsx": [
+      {
+        "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/trials.ts": [
+      {
+        "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
+      }
+    ],
     "tdf-hq/test/TDF/TrialIdentitySpec.hs": [
       {
         "requirement": "SCHOOL-PUBLIC-INTAKE-001",
@@ -51074,6 +51099,18 @@
       },
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx": [
+      {
+        "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx": [
+      {
+        "requirement": "SCHOOL-PUBLIC-INTAKE-001",
         "relationship": "tests"
       }
     ],
@@ -68172,9 +68209,14 @@
     {
       "id": "SURFACE-356a0fb82dec0531",
       "path": "tdf-hq-ui/src/api/trials.ts",
-      "sha256": "fca9409feb0bf923e58c3d814bfa9ad3390855c417898415d769d3da054b1da6",
+      "sha256": "a8e09ab5b8d0821817869ce789a98c9c5e4b19c783970dd5a6203f4be7ac51f9",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-9bac22f287db5deb",
@@ -69434,6 +69476,30 @@
       "requirements": [
         {
           "requirement": "DISCOVERY-NAV-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-39d93b5a6584aee4",
+      "path": "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
+      "sha256": "a87ce535013317b07d9d263eaa732a1a96abf3cfb9be8327d4941910cef6883b",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-ac7b10b6e0bef182",
+      "path": "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
+      "sha256": "c1bea1361289b95346fd09e63b7f324cafb85a5cc4428727be885e5ce51a9d47",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SCHOOL-PUBLIC-INTAKE-001",
           "relationship": "implementation"
         }
       ]
@@ -76010,18 +76076,27 @@
     {
       "id": "SURFACE-bedc5ce954edaf67",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx",
-      "sha256": "5ecb6c6daf3993ba44beb1f69d76fbd3da012594f97154f27432cf30a4985f8b",
+      "sha256": "3f928c031bc07c9e567806dcce9f428bb5f11855d15e188810aea363e8f74bfa",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-782201a2ba4f0447",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.tsx",
-      "sha256": "4eefae7511a9e5a78e7d111e4b9543d3e97caadfc041eeffe98da75ef6178033",
+      "sha256": "3a466340d6bacfa0f88acf56bc706f3959527768f872973c911cfad2f45b8ba3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "WEB-CONTENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SCHOOL-PUBLIC-INTAKE-001",
           "relationship": "implementation"
         }
       ]
@@ -96963,7 +97038,6 @@
     "SURFACE-44b36f2b091d43e1",
     "SURFACE-9e922e0be55cb4d9",
     "SURFACE-4db04fec7552683c",
-    "SURFACE-356a0fb82dec0531",
     "SURFACE-8843dbd0dcd5f79a",
     "SURFACE-8070ded38d77e27b",
     "SURFACE-7ea641b5f7015bf3",
@@ -97145,7 +97219,6 @@
     "SURFACE-0b8cce65eccd05df",
     "SURFACE-294273454f1df4be",
     "SURFACE-791bf979002005a3",
-    "SURFACE-bedc5ce954edaf67",
     "SURFACE-5ecc9358ac20703b",
     "SURFACE-ff6d0fcdcf1bb9fc",
     "SURFACE-c55988752b32c9a9",
@@ -99302,7 +99375,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "663d04d6c32c45e9f41674b8fde9563406255692e00d33bbbf2b4e527b2616ef",
+      "sourceSha256": "973f440fc38059f4d5517297a7e339ea938f91a30d43bcc579a3765f59468a3c",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -99330,7 +99403,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "663d04d6c32c45e9f41674b8fde9563406255692e00d33bbbf2b4e527b2616ef",
+      "sourceSha256": "973f440fc38059f4d5517297a7e339ea938f91a30d43bcc579a3765f59468a3c",
       "definition": {
         "states": [
           "absent",
@@ -99360,7 +99433,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "663d04d6c32c45e9f41674b8fde9563406255692e00d33bbbf2b4e527b2616ef",
+      "sourceSha256": "973f440fc38059f4d5517297a7e339ea938f91a30d43bcc579a3765f59468a3c",
       "definition": {
         "export": [
           "queued",
@@ -99417,7 +99490,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "663d04d6c32c45e9f41674b8fde9563406255692e00d33bbbf2b4e527b2616ef",
+      "sourceSha256": "973f440fc38059f4d5517297a7e339ea938f91a30d43bcc579a3765f59468a3c",
       "definition": {
         "states": [
           "pending",
