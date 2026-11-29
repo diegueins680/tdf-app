@@ -131,6 +131,8 @@ library
     TDF.Commerce.ProviderCapabilityStore
     TDF.Commerce.ProviderExecutionStore
     TDF.Commerce.ProviderReconciliation
+    TDF.Commerce.DatafastRecovery
+    TDF.Commerce.DatafastStatus
     TDF.Commerce.ProviderRuntimeConfig
     TDF.Commerce.DatafastConfig
     TDF.Commerce.DatafastClientIP
@@ -452,6 +454,7 @@ test-suite tdf-hq-test
     TDF.Commerce.CheckoutMoneySpec
     TDF.Commerce.PaymentArithmeticSpec
     TDF.Commerce.DatafastConfigSpec
+    TDF.Commerce.BuyerNetworkAddressSpec
     TDF.Commerce.DatafastClientIPSpec
     TDF.EmailHeadersSpec
     TDF.CorsSpec
