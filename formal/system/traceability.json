@@ -24760,7 +24760,7 @@
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/commerce-integration-routes.md.",
       "source": "formal/system/commerce-integration-routes.md",
       "contract": "formal/system/commerce-integration-routes.md",
-      "property": "The checkout id must be a UUID (400); X-Checkout-Lookup-Token (16..512) is hashed and matched to the checkout, which must be awaiting payment, processing or failed and unexpired (404); Idempotency-Key (16..128) and User-Agent are required (400); provider and method are validated (400); ticket checkouts need open sales (409, re-checked under the event lock); provider readiness and merchant configuration answer 503. The handler begins a guarded payment attempt and intent, prepares and claims a provider operation, calls the provider once, records the binding and result, and marks ambiguous outcomes (503) instead of retrying.",
+      "property": "The checkout id must be a UUID (400); X-Checkout-Lookup-Token (16..512) is hashed and matched to the checkout, which must be awaiting payment, processing or failed and unexpired (404); Idempotency-Key (16..128) and User-Agent are required (400); provider and method are validated (400); ticket checkouts need open sales (409, re-checked under the event lock); provider readiness and merchant configuration answer 503. The handler begins a guarded payment attempt and intent, prepares and claims a provider operation, calls the provider once, records the binding and result, and marks ambiguous outcomes (503) instead of retrying. The buyer network address sent to PlaceToPay is the transport-verified customer address of PAY-DATAFAST-001 (the dedicated X-TDF-Client-IP header, only from a proxy listed in DATAFAST_TRUSTED_PROXY_IPS, or a public peer itself) when it can be established; otherwise the socket peer is sent, never a client-written value.",
       "actors": [
         "Anonymous buyer"
       ],
@@ -24798,19 +24798,23 @@
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
       "observability": "HTTP status and stored rows only.",
       "implementation": [
-        "tdf-hq/src/TDF/Server/ProviderExecution.hs"
+        "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "tdf-hq/src/TDF/API/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Commerce/DatafastClientIP.hs"
       ],
       "tests": [
-        "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs"
+        "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs",
+        "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs"
       ],
       "formalModels": [],
-      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
+      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed. Added 2026-11-28: tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs drives the real route combinator and checks verifiedBuyerAddress (listed proxy header, public peer, unlisted proxy, missing/duplicate/chained/reserved header, invalid setting).",
       "evidence": "formal/system/commerce-integration-routes.md",
       "critical": true,
       "status": "implemented but unspecified",
       "confidence": "Descriptive: derived from code reading, not from an owner specification or a proof.",
       "ambiguity": [
-        "The lookup token is verified by SQL equality on its SHA-256 hash rather than a constant-time compare in the handler."
+        "The lookup token is verified by SQL equality on its SHA-256 hash rather than a constant-time compare in the handler.",
+        "Until DATAFAST_TRUSTED_PROXY_IPS lists the production reverse proxy, PlaceToPay still receives the proxy address instead of the buyer address (the payment is not refused, unlike Datafast)."
       ],
       "conformance": {
         "classification": "IMPLEMENTED BUT UNSPECIFIED",
@@ -30402,6 +30406,110 @@
         "reason": "Pure core, model and translation verified as stated; the handler wiring and the web switch have no HTTP-level or browser test."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "MKT-ANDROID-BETA-EMAIL-001",
+      "title": "Approved, capped email sequence for the Android closed test",
+      "statement": "The Android closed-test email campaign sends only to the exact audience and texts an approver accepted by SHA-256, at most five attempts in any 24 hours, never retries an attempt whose outcome is uncertain, sends nothing further to a contact after an opt-out, a bounce, an SMTP rejection, an uncertain attempt or a changed CRM address, and sends no reminder to a contact who replied.",
+      "domain": "MKT",
+      "authority": "inferred",
+      "source": "docs/release/android-beta-crm-email.md; scripts/android-beta-email.py (PR #765); owner confirmation of the intended behaviour pending",
+      "contract": "docs/release/android-beta-crm-email.md",
+      "property": "No message is attempted unless a campaign record exists whose plan hash equalled the approved hash at activation, the campaign is not paused, and fewer attempts than the plan's daily limit (five) were recorded in the preceding 24 hours; each contact and stage has at most one recorded attempt; invitations and reminders additionally need a recorded Play Console count below 12 and fewer verified testers than the larger of the batch goal and 12 minus that count.",
+      "actors": [
+        "Campaign operator",
+        "Audience and sequence approver",
+        "Scheduled systemd service running as the dedicated tdf-android-beta-email user",
+        "CRM contact invited to the closed test"
+      ],
+      "preconditions": [
+        "A private cohort CSV of party_id, email and permission_ref prepared by the operator; the CRM contacts API does not expose email consent, so eligibility is established outside the program.",
+        "A preview file whose SHA-256 the approver accepted, activated with that same hash.",
+        "A Play Console tester count recorded by the operator before recruiting.",
+        "TDF_CRM_TOKEN and mailbox credentials supplied through a root-owned mode 0600 environment file; the mailbox user equals the approved sender."
+      ],
+      "inputs": [
+        "Cohort CSV and sender address (preview)",
+        "Approved preview file and its SHA-256 (activate)",
+        "Operator records: console-count, requested, access, verified, installed, stop, withdrawn, pause, resume",
+        "CRM contact lookup by party id",
+        "Replies and bounces read from the campaign mailbox over IMAP"
+      ],
+      "state": {
+        "states": [
+          "no campaign",
+          "active",
+          "paused"
+        ],
+        "initial": "no campaign",
+        "terminal": [],
+        "contactStages": [
+          "invite",
+          "reminder",
+          "access",
+          "check-in"
+        ],
+        "deliveryStatus": [
+          "uncertain",
+          "accepted",
+          "rejected"
+        ]
+      },
+      "allowedTransitions": [
+        "no campaign -> active by activate with a plan whose hash equals the approved hash",
+        "active <-> paused by the operator",
+        "Per contact: invite, then one reminder after 72 hours without a reply, then an access message once the operator records access, then one check-in from day 7 and before day 14 of the verified enrolment",
+        "A delivery row is committed as uncertain before SMTP and then set to accepted or rejected"
+      ],
+      "forbiddenTransitions": [
+        "Sending without an activated plan, with a hash that differs from the approved one, or while paused",
+        "Activating a second or modified audience over an existing campaign",
+        "A sixth attempt within 24 hours",
+        "Retrying a contact and stage that already has a recorded attempt, including one left uncertain",
+        "Any further message to a contact that opted out, bounced, has a rejected or uncertain attempt, or whose CRM email no longer matches the approved one",
+        "An invitation or reminder to a contact who already replied, requested access or was given access",
+        "Recruiting when the recorded Play Console count is 12 or more or missing, or when verified testers reach the larger of the goal and 12 minus the count",
+        "Treating a reply claiming enrolment, or SMTP acceptance, as verified Google Play enrolment",
+        "Continuing a tick after a transport or configuration failure"
+      ],
+      "effects": [
+        "Email sent from the approved sender through SMTP",
+        "Private SQLite record of the plan, contacts, attempts and operator events",
+        "No write to the CRM; contacts are read by id only"
+      ],
+      "authorization": "Preview reads the CRM with the operator's token. Sending requires the approver's hash at activation and an operator-recorded Play Console count. The service runs as a dedicated unprivileged user with NoNewPrivileges and a strict read-only system view.",
+      "privacy": "The cohort, preview and state hold names, email addresses and Google account addresses and stay in private files with umask 0077 and a mode 0700 state directory. The journal reports counts of attempts and problems and does not list addresses. Every message carries an opt-out instruction.",
+      "concurrency": "One state file per campaign and one oneshot service started every 15 minutes; systemd does not start a second instance while one runs. Running replicas against different state files is outside the contract and is an operator error named in the runbook.",
+      "idempotency": "The attempt row is committed before SMTP and keyed by contact and stage, so a repeated tick, a crash or a restart cannot send the same stage twice.",
+      "failure": "An SMTP recipient refusal marks the delivery rejected and ends that contact's sequence. A transport or configuration error ends the tick, leaves that attempt uncertain (which also ends that contact's sequence until an operator reviews it) and reports a problem. A missing, organizational or changed CRM contact stops that contact as crm-changed.",
+      "recovery": "Uncertain attempts are reviewed by the operator in the mailbox and are never retried automatically. The operator can pause, resume, stop a contact, or record a reviewed request, access, verification, installation or withdrawal.",
+      "observability": "The status subcommand lists each contact's state and attempts; each tick prints the count of SMTP-accepted attempts and problems, which the service journal retains.",
+      "implementation": [
+        "scripts/android-beta-email.py",
+        "ops/hetzner/tdf-android-beta-email.service",
+        "ops/hetzner/tdf-android-beta-email.timer",
+        "docs/release/android-beta-crm-email.md"
+      ],
+      "tests": [
+        "scripts/test_android_beta_email.py",
+        "scripts/quality-repo.sh"
+      ],
+      "formalModels": [],
+      "verification": "Ten unit tests with an in-memory state, a stub CRM lookup and stub SMTP/IMAP: approval and Play-count gate, duplicate and updated audience refusal, single reminder, distinct request/access/claim/verification/installation states, duplicate Google account, stop at seven verified testers, daily cap, pause and transport failure, opt-out and failed mailbox, reply correlation and bounce detection, IMAP read without marking. No formal model; no test against a real SMTP or IMAP server or an installed timer.",
+      "evidence": "scripts/test_android_beta_email.py output at the reviewed revision.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "Source-derived contract and unit tests with stub transports; production installation and a live send are unverified.",
+      "ambiguity": [
+        "Email consent is not available from the CRM API; the permission_ref column is recorded but its validity rests on the operator and the approver.",
+        "The unit files are not installed by any release script; installation follows the runbook by hand.",
+        "The goal of seven verified testers and the ceiling of twelve are campaign parameters taken from the runbook, not from a Google Play policy citation in this repository."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The program and its unit tests correspond to the runbook; installed-timer behaviour, real mailbox handling and an owner-approved send have not been observed."
+      },
+      "historicalStatus": null
     }
   ],
   "sourceFingerprints": {
@@ -30429,6 +30537,7 @@
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
     "docs/music-directory/formal-model.yaml": "6fe6eb444ee62cd4912b47cecdd4e1354e0a42017b2d10a234b2d78f27a291ab",
+    "docs/release/android-beta-crm-email.md": "382ceec4a4f4feca5ef1be050e1f053a488430b08d5dffc08e70003c2472ade3",
     "docs/release/delivery-evidence-matrix.md": "6044ad469758e8e6459c413acd7d3fe290920af123a3ed29d388e88d133b2015",
     "docs/revenue-platform/formal-model.yaml": "9119bfe4dc9a50812b91b298bab6a6add0f936249f966d460bcd5aba1a217c01",
     "e2e/desktop/helpers/api-fixture.mjs": "67b6cd86c8383a4c7c6e8c228f5340aef5c43559c4987015ab031cc5e8792071",
@@ -30865,13 +30974,13 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "c1adcb16d675ed3ec6dc314fa9026c763e0461af7f1192d89cc0782fc7851cad",
+    "formal/system/compiled-api-surface.json": "a82505f0851547ba0182adf6105ebc2f27fedbce75259e234c159e26045ce938",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
     "formal/system/public-routes.json": "c2c6ccb156e5aec42bfecf84f6a248ccd5cae1a6c49790b5db11098e6c6274ee",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "364e0351dba750aeeab6cb08358e383a1601218768963fd8d8776c919e7b8082",
+    "formal/system/recovery-expiry-arithmetic.json": "684513364dd7db113205d37c506c366595e265d5c6177aff5d51bc5ae13b1b32",
     "formal/system/route-requirements.json": "12c62b58f05d244738fe6a498664b7dcc230c7dfc57b9fe83f92c3b74ec5904c",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
@@ -30901,6 +31010,8 @@
     "ops/hetzner/recovery-tools.json": "a2427185433ece7d46514d9827eb788a223d09881b3d68adb259c1df44b6c2a4",
     "ops/hetzner/rehearse-postgres-restore.py": "66d134bd4510328d824375cfd72c25a89380b7c1360e0b00ca295bef78d6af7a",
     "ops/hetzner/release-journal.py": "1c9dccb95894a676582e27acee4f8191225dcbd33a776f773e12fc322289635d",
+    "ops/hetzner/tdf-android-beta-email.service": "aee35653165f468ab8123b6550a6661b2265184458eb5c25f2988bf37b595638",
+    "ops/hetzner/tdf-android-beta-email.timer": "2f8579e2d164151db93c09d2473429fbe122efb774f0741f8c261e37aa223c47",
     "ops/hetzner/tdf-postgres-backup.service": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
     "ops/hetzner/tdf-postgres-backup.timer": "d4a3a6e16b6ad1660d1e8c44a883d3e81198dada5db517547676ef60d5b4b3bc",
     "ops/privacy/request-workflow.json": "57ff7b2bf527cad61796b9b0d2abc608da34920d670fa135fcb720c5ce7e838d",
@@ -30930,10 +31041,10 @@
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
     "scripts/__tests__/ci-job-admission.test.mjs": "21f9fcbd2e4137eec6442862ce49639423eba49712e28987bf99b562de85df6f",
     "scripts/__tests__/ci-pipeline.test.mjs": "91f2cab7cea81f7d4119f6c7e859c21ef71edba0e86dd725a0da549934903953",
-    "scripts/__tests__/compiled-api-surface.test.mjs": "d86d7c4db38bd1648dd981df2548e0b4eb02562c8b7ca0589259a6f79e4f48ec",
+    "scripts/__tests__/compiled-api-surface.test.mjs": "dcc8c9ca2af56f6787587377d09648da0780e3c4476e9d2f00e3c5d7ece325c4",
     "scripts/__tests__/content-storage-model.test.mjs": "ec3c939221c9a2470f0706c49ec6d2e52e91ebbc4b756419874beddbd8e501ea",
     "scripts/__tests__/content-storage-reconciliation.test.mjs": "e495bbdecb4c88ad8c178c8d06d17cfebafc71148e2fcebeca1423b4558c27da",
-    "scripts/__tests__/continuous-improvement-loop.test.mjs": "5af9e5dc2fda29168ecdaf142b4032214b07cb0b204d6da6f1e85b7a5e8ab382",
+    "scripts/__tests__/continuous-improvement-loop.test.mjs": "e6af0dc3c83c85e331a7d606e3c54626f7071e22e308bc56c004a0af365cb518",
     "scripts/__tests__/delivery-matrix.test.mjs": "37dfd759fd9d46dac0b539dc88e9b8d8d64a6c2f777b7034d1f60c541fc2aac9",
     "scripts/__tests__/dependency-security.test.mjs": "17dc6f24f9a2665485ed804f038b7ebb9a4228fda72118815d79a4335cce4b06",
     "scripts/__tests__/diagnose-social.test.mjs": "3392b144a1339b7e9b9946190b4e389937e5081eb6446869a592738511e1ac65",
@@ -31010,6 +31121,7 @@
     "scripts/__tests__/verification-evidence.test.mjs": "d844c7be68115d503729dc5fc97f7d86766d53d52f641e21f7eeb5c9b1fbe14b",
     "scripts/__tests__/video-campaign-access.test.mjs": "618dec9d2f28c82b786b66403ad33350ca97949a9abb37cb32f9ff03c9522b04",
     "scripts/__tests__/video-campaign-postgres-runner.test.mjs": "72e9e3fe9f0dad70d85a921b9b479465dcc60ba09dd34c7c564eb56af054c0a3",
+    "scripts/android-beta-email.py": "9fe01957c82ed7f69af530df95fadb187b219452d165161e040ed8718ea2af79",
     "scripts/artist-enrichment.mjs": "7cae285c8ffd2373048ab4d3e4ea2838046b7c62571e795163de86f22516809e",
     "scripts/artist-image-download.mjs": "012978206590de16a22c53b98ed29e5245a586dd2928ad26be34981005e3c20c",
     "scripts/artist-similarity-fixture.sql": "3a2bda3bb8c40e80ed8b3ec28906af1929810d7dee5007f803673b5736dd5df0",
@@ -31041,9 +31153,9 @@
     "scripts/content-storage-model.mjs": "cae41e9ce3b6cf072d9255e94932a237a52c3f5193e6b8def8d97447bc9240d1",
     "scripts/continuous-improvement-loop-supervisor.sh": "5f7ad2ee6a6070463e7fb8e5da4eeda56afc66c00015dc4eb6935b4a0ca4d7b4",
     "scripts/continuous-improvement-loop-verify.mjs": "cda066e5c99afe1f8d2018e559813afaf8814216c23ad7df7cb2b6d67a46be76",
-    "scripts/continuous-improvement-loop.codex.json": "bb03117ee8f488069cca81703f8e70f96fb7412902f9bfb78b7f1363ed9a1af2",
-    "scripts/continuous-improvement-loop.example.json": "6f0a787a68041a7413c53b447854f77ce09accaf37efb14aee92bc90334a2a3d",
-    "scripts/continuous-improvement-loop.mjs": "f2618194f28d356e0d5d9c856bf92397f7b69b7b6e2bbde1a2745ea58cbc79c6",
+    "scripts/continuous-improvement-loop.codex.json": "c831a6b49afc58ba3a84e58ee4739a5ede35c64079c5fdfea50654a77400e85e",
+    "scripts/continuous-improvement-loop.example.json": "00c741c2d02c4a55edc9a2af06eb4157d1cba1d9d9aee1c17feaf39681419d5a",
+    "scripts/continuous-improvement-loop.mjs": "8791db668bd1918d9baefe7bb6751fda083a2d0575b20886febc6ad393f2683b",
     "scripts/delivery-matrix.mjs": "b69aeaee6ffcfc23ea4a86a5060a6c170cbc2a60d80f4df77a9a744819536cf2",
     "scripts/deploy-stripe-ticketing.sh": "cef7e2bc4be849388db9dba0e0dbeac6d4a1385cf09c18a8f5394d01888412f1",
     "scripts/diagnose-instagram.mjs": "c1fce6823f7dcb9c958c74e19375b84c464cb99f282ac920c33f2ea7ccae299e",
@@ -31070,7 +31182,7 @@
     "scripts/lib/catalog-decision-history.mjs": "57c2b822b62515f22aaf324db783d46a0a83229b5ec3c32fe403da7444f383f7",
     "scripts/lib/compiled-api-surface.mjs": "71831644e36c3e2d5e2a51309d701aab8b08f5b3a43ca9ff4ea085b30aef1437",
     "scripts/lib/continuous-improvement-loop-verify.mjs": "3db41dd0683f33d1a03d46f402e6cd9c25a4e07cd2b690a179ba8e6744fc9f97",
-    "scripts/lib/continuous-improvement-loop.mjs": "658148df4d0bf1c8df6e19da2d1266673158ba934f2191186b3b57b5e2e36fae",
+    "scripts/lib/continuous-improvement-loop.mjs": "a6ded71c27c74488feec29a3b50069600b95fcc59ee3d0b3efc4f0830a106626",
     "scripts/lib/delivery-matrix.mjs": "0052f89b9b64323d3d7fa9fc14d9837087edbbbe602c479dfabc7125147ad8de",
     "scripts/lib/discovery.mjs": "347304302f3a0e0161a6b8fc95d311a1eca12b6cd11bb3ffec378b862878ac4b",
     "scripts/lib/disposable-postgres-url.mjs": "ca76274fbdc034370054719ead67a8d08c53255bd87786ee1cbe964d908be7a8",
@@ -31122,7 +31234,7 @@
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
     "scripts/quality-mobile.sh": "f3303a22072b3882ed2e4612f7de7cd6fa93212daf1b33f24b451b226b984cc2",
-    "scripts/quality-repo.sh": "0af61bd6fd80e7c38365c2ed7de377bbc97f9b1f4a715788553c030d36522d61",
+    "scripts/quality-repo.sh": "f31cddfae26cdab8ebbee9e7d215429f39eed247c819a7ac140703b941582e90",
     "scripts/quality-ui.sh": "4361a3180ecaf177a227915374253d8c0e4ec9eb21e87fc52c52442e31d04fda",
     "scripts/recovery-time-boundaries.py": "3bdaaf72c0773a049eeb21bd200473f82f44c81555e3914bc2f44975acb98646",
     "scripts/refresh-messaging-token.mjs": "39a650fdb2bbb91cceb7132210aec9a967328d8703dd4240d9bbd077443550d7",
@@ -31298,6 +31410,7 @@
     "scripts/test-weekly-platform-metrics.py": "27de8dd96d8f852d06cb352580144f9a4c988500b876015384f578b99d52d10b",
     "scripts/test-whatsapp-consent.sh": "34e27aa7bd681b59f320432bdfbd0c698dc5b8745b7ad7f6f01739d46a0fedde",
     "scripts/test-whatsapp-redelivery.sh": "aef7f8634e93d2c8f5555d56b626b674e84a84a6a18829fb6d8e8e22541015c2",
+    "scripts/test_android_beta_email.py": "8589bcac04f42f35da744c617e54220f0dfc89f58182f26d886a89ada85f0c5e",
     "scripts/test_mail_deliverability_monitor.py": "7b8ba2c23a3b38bcac9934f79cf24a095be6fbd0b36b15d0c23e1f29d535685d",
     "scripts/test_production_access.py": "1f367bac229bbc1b6c6ffff4f83a11bbd110ed73e582c760a6d239045d881874",
     "scripts/upsert-course.mjs": "cd9c567c6b0a76fdbf73c8dc5a499e17d6accce56dc1e0d6ba69c734783efe8e",
@@ -31539,13 +31652,13 @@
     "tdf-hq-ui/src/components/ArtistCoverPreview.tsx": "7ec230fec58cd0bf78d13c45f79e1293d273ae38307944c58ef6802f7110554d",
     "tdf-hq-ui/src/components/ArtistFansList.test.tsx": "bd3dab4df6469191bc1cdc53c951410c01fd9cf98bd874b1b55c3c88f8d92e8c",
     "tdf-hq-ui/src/components/ArtistFansList.tsx": "274c061bf5429a1a2e292f63a172d6ab237a214ea967afebe4f53620f6acd9d0",
-    "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx": "8f8f91271a67f1b9122b00076a85823ca32804b8b2b776bd31536e55539ff22e",
-    "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx": "17c32d75dcce72b280738b18daa461e6b3f01fb4b95a9d5a2f20ed218a99744c",
+    "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx": "891885762ef9df13163b50606214eef76c063c673d1ad16e58b7c8de3cbb10dd",
+    "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx": "b9dd75bb93c80ba47c81a8a21bf5a9ab5da5fe8b3a56fb94dfd136c67ace372f",
     "tdf-hq-ui/src/components/ArtistProfileImage.test.tsx": "826bfe01af0ec470ce6a8096068960b87b61df5f6a582568bfbfadfcbc950b0a",
     "tdf-hq-ui/src/components/ArtistProfileImage.tsx": "3c8e49833a85f3220ca06125db816d25bfbd6a465abc82f300be2d0759cb1370",
     "tdf-hq-ui/src/components/ArtistProfileLink.tsx": "b320117e6d8108cad10a55c193ff7c05111a2abbaae149d4628499eef34ad15b",
-    "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx": "5dcab0089505cd3c7a6e207e40a966f64804f40d8dfe4310bc1357ff525d4a6f",
-    "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx": "12b5c7fbb55aaaa9df265c3feb6832c61d75bfe45050f1459304f73f3b21cbcc",
+    "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx": "5f4829b6aefa81f191e1c229c7ba17877f89ba8674b1275deb85f0142c8727e1",
+    "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
     "tdf-hq-ui/src/components/ChatKitLauncher.tsx": "2bc186583be3d8a932451aaba94ceadae09edfd5e730988f16252deee171faea",
     "tdf-hq-ui/src/components/ChatNotificationChannels.test.tsx": "f08be2fa42471413c6fd504b110e25f23c71ad3e2427fc2446bef9912f28eb26",
     "tdf-hq-ui/src/components/ChatNotificationChannels.tsx": "9491df1e5d6131d53888259c1334c57af6dd62f4ab5eaa13c1794fe974377033",
@@ -32345,6 +32458,7 @@
     "tdf-hq/src/TDF/API/MerchReputation.hs": "84d721478ab6f904dee04ae3568a32d30f37a220937b703fc74a006c44995bdb",
     "tdf-hq/src/TDF/API/MusicRelease.hs": "6d25546ffeeb29a6ef8501b8f45dcaa590710312fdbd2f51db6a34181e25bd07",
     "tdf-hq/src/TDF/API/NotificationDelivery.hs": "5e3ae4c9ab2f8fc188b138288c7bcfd7d9597230aa9643492c020496773fc2e3",
+    "tdf-hq/src/TDF/API/ProviderExecution.hs": "655e7833a31fe2e21866b0740101464c80db934406547980932e02a3c557a1ab",
     "tdf-hq/src/TDF/API/Radio.hs": "3b01c772d15c8798d929bb0cfab1619bee8d58a363b8399cac3e5cf58b1e4906",
     "tdf-hq/src/TDF/API/ServiceStorefront.hs": "9695a49d51f2b9c62f4c9703f09266daa50698dfab767dc473e6e2e7186d8d25",
     "tdf-hq/src/TDF/API/SocialEventsAPI.hs": "518bbefbe360e85da7e0f0daf6f669d83e62a17a533193afec7d5177acbbb197",
@@ -32375,7 +32489,7 @@
     "tdf-hq/src/TDF/Commerce/ArtistTipStore.hs": "2963db1597da29ad46498dd329df42ed521f314ff091f03113d6cd6acb36e7af",
     "tdf-hq/src/TDF/Commerce/CheckoutStore.hs": "4e1031e6416fa416dafdd8da29d80cb383c96966a4b7a9b4981d975feecdbaa9",
     "tdf-hq/src/TDF/Commerce/CourseCheckout.hs": "89f7c69cf5cf176c890e0cd09f1a0e561ab0fe3e45e9f14fc738b9479a5df917",
-    "tdf-hq/src/TDF/Commerce/DatafastClientIP.hs": "ada9342fd3d6cd991870e28b5f117a4efaf9645868f47c3daf7a2d0a0350c88f",
+    "tdf-hq/src/TDF/Commerce/DatafastClientIP.hs": "c950cb8fcb5fea564e000a2ff7bcd43b9526f6d311fc3b8f3f4411c9fe0d4e7b",
     "tdf-hq/src/TDF/Commerce/DatafastConfig.hs": "fd9b7ef3181f883abfe4a52a96c632f8d8890111f8b956544ba7f250754ea136",
     "tdf-hq/src/TDF/Commerce/DatafastRecovery.hs": "96ac6c6295c068e2c7d7354129ce86fbdff767de683fd697d1b714f160e79729",
     "tdf-hq/src/TDF/Commerce/DatafastStatus.hs": "352aeb9dbd4f154d3a1554df1a4509f11540ab62642fdc317460fbbab8137e12",
@@ -32497,7 +32611,7 @@
     "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs": "5aa65ff0b83eade6f0083a33a5403325f2a6af7525e25c69333b8978a5f0bc62",
     "tdf-hq/src/TDF/Server/NotificationDelivery.hs": "d307fb3570a9cf510205f376f2ef96878b59bff9d9a2333ba69cd563ab308ea0",
     "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "b5c07724c67c4f02591abd0bec054547c47f45795f269b804318b7e85f062fae",
-    "tdf-hq/src/TDF/Server/ProviderExecution.hs": "e635917ea9b611e78acc7621d88a132ebd7bc3e5e7411e3170e925fa2272a58c",
+    "tdf-hq/src/TDF/Server/ProviderExecution.hs": "28594765bf7638203529b19a55493d631ccaceaba7adcae75ea42b266d950e0e",
     "tdf-hq/src/TDF/Server/ProviderTransport.hs": "e0a04ef1b4f99d5709d515f0be96d8071c510ebc5837d962e8ebe5f16d3f7ca6",
     "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "2febaf5e9291240b45ed6c2a0d29ef6bcc2bd2276e6f280eb3acfab18c5c999d",
     "tdf-hq/src/TDF/Server/PublicEventTicketSummary.hs": "9ec708b9886bc37b131a48003a35a2ae4ca97f1b09a2b78bd9d52587f5b10a6f",
@@ -32561,7 +32675,7 @@
     "tdf-hq/src/TDF/WhatsApp/History.hs": "758772747d261873ec0b7409f96c9f2318b9997dee3f851e2f7fcc897510460a",
     "tdf-hq/src/TDF/WhatsApp/Transport.hs": "a7efcd1ce4d11dc32d01f9d090097e9b99d6bdbbb4a2f862b1f8dc5d8528ab38",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
-    "tdf-hq/tdf-hq.cabal": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
+    "tdf-hq/tdf-hq.cabal": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
     "tdf-hq/test/ArtistSimilarityProbe.hs": "7cbbd2d3fadfb1890eee7ae27f838ce237dab93f317893926c9418248714a74a",
     "tdf-hq/test/EventOperationsHttpMain.hs": "44b34a362fa4e90172091d4311a22b05e48230e13d7b0bb7896f878b984393c8",
     "tdf-hq/test/MusicCorsProbeMain.hs": "3b3453d5fb07ced4e314a1045c7cf1b8059a9cd1a1b50c07fc0da04edb0a1d2d",
@@ -32570,7 +32684,7 @@
     "tdf-hq/test/MusicReleaseSpecMain.hs": "058a2a1d4ae855cc50042b0c581ba4376e0ec54f0dcee231ba22c123fed04864",
     "tdf-hq/test/MusicS3ProbeMain.hs": "55e8f6c3268ba11ee998becd9c799c807fc3120183f09231def2af138a104175",
     "tdf-hq/test/PaymentIntentExpiryProbe.hs": "e3db3255008f572978cbb14c9bdb8af94fb4fc940c0fa1547b0fe390676da9b5",
-    "tdf-hq/test/Spec.hs": "fca8a4905af7ffe1356185009935afbca887ee5d3f3f03423e7ff712446238d1",
+    "tdf-hq/test/Spec.hs": "bdd8734cdfede47bc6af8ba3c73477b5b489f1c63e9b58bff97d5bd69f829404",
     "tdf-hq/test/TDF/APITypesSpec.hs": "94e7d031e345db27fd18962236ece571c1df25ee4dcaa2cc1b002af3e2b001e7",
     "tdf-hq/test/TDF/AppleSignInSpec.hs": "c6ab00cc58d8c07476148aba02d766adca4eb4ebcb2f869cafd42eced8ff8535",
     "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs": "4713abb8742f6efd9afcb2e43d8c86148ae5e5aff8c8c5ddda5333e1325e387b",
@@ -32581,6 +32695,7 @@
     "tdf-hq/test/TDF/ChatDeliverySpec.hs": "9bc4fc31b9423e694ec6b6ae746909523d0d6caee6ddcf12737f5072334a9554",
     "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs": "ad485e08cc1c0433c8cfeb343d07feff37287d4fc63143126e827580776728c6",
     "tdf-hq/test/TDF/Commerce/ArtistTipStoreSpec.hs": "821455528e37e95f4baab3ec32621766ce289b8eefd5033186d03571c0cd875f",
+    "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs": "d42ae80a38eac27a83b133d882df9a481ef245f5e183e0e8b87377f60c1f2826",
     "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs": "429f22f2718232f686e1be542c6c29ab6fac7d97d2d029829a1a9328f6141c68",
     "tdf-hq/test/TDF/Commerce/DatafastClientIPSpec.hs": "5fde8c9e4727c48da2284064470a560a3b66e8573b3032178f766804105b4d7e",
     "tdf-hq/test/TDF/Commerce/DatafastConfigSpec.hs": "666470ccb0cb34da5456b28da49a666ac67e87b922071acd5efe459c563604f6",
@@ -32590,7 +32705,7 @@
     "tdf-hq/test/TDF/Commerce/DomoQuotePropertiesSpec.hs": "61dd0f6673c2132b50244e0a0a0b7b9342405e4fba03609b2ac21b7e265c9a7b",
     "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs": "05faa877282c56eb800f467ccbad1b53fe960adf65387cb07804df5d88a416e7",
     "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs": "5b0a405f5a8e81e439655b8aac0384c828258113c625cfa1f1d4acb0376a3cde",
-    "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs": "4f75c2bdf9996722c152e74d80b6ed31e24382300fc6312856c072b0babf8187",
+    "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs": "7e68ff786c9b70a4c79516576a3e3d5596eec39290b6af2c8aded4e9cd2ad046",
     "tdf-hq/test/TDF/Commerce/RefundRecoverySpec.hs": "ae1d310f45cdae97aefd053f7cc0907c993d7e32bedceac220558560460ef65d",
     "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs": "7e264a29dacc2345206bcbe3d9dbd1a8c2bf2c8d1d31007050908dbe802a0663",
     "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs": "135de88596c0230d902d294fcb47728f872f5a668d4bd51659c8f7b1e27ec425",
@@ -32664,7 +32779,7 @@
     "tdf-hq/test/TDF/Test/DisposablePostgres.hs": "dcca242fa644e9b6a4a3422e7107a1364659affbcbb86b8e9741ec125c6c14cd",
     "tdf-hq/test/TDF/TicketConfirmationSpec.hs": "d57960358b7aa404aff386e6b5fb319a61eef4162cffb5c2877f179360195845",
     "tdf-hq/test/TDF/TicketManualReviewSpec.hs": "787b4aca5216a0e5ee10906523087f49791ef9b86a2a59eb9d487478e97440e2",
-    "tdf-hq/test/TDF/TicketPaymentGateSpec.hs": "e39aced356e643801238fd0b935d1e3dd97f713c28fd1fa7722f639f516c8015",
+    "tdf-hq/test/TDF/TicketPaymentGateSpec.hs": "6b6118a5171b5da0b9678ff591b4c0473f3b46a3bedcdf3b46f651fa7cc1a8b1",
     "tdf-hq/test/TDF/TicketPaymentReceiptSpec.hs": "cec7960d91dcca1fdb69846eef1ed504824a0cda51c252aceb32e162ae5ef432",
     "tdf-hq/test/TDF/TrialIdentitySpec.hs": "b0aedc327dffadf0a90fa678a2a1baa4a5a619175585c0a8ad469c37fa4a2f63",
     "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs": "eebde69c59c367555188cf00435c64dadb9b0c0c99fa724f58cade0c427b2242",
@@ -33206,6 +33321,10 @@
       {
         "requirement": "SYS-ARCH-BOUNDARY-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "tests"
       }
     ],
     "scripts/delivery-matrix.mjs": [
@@ -51286,6 +51405,28 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-hq/src/TDF/API/ProviderExecution.hs": [
+      {
+        "requirement": "PAY-HOSTED-SESSION-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/src/TDF/Commerce/DatafastClientIP.hs": [
+      {
+        "requirement": "PAY-HOSTED-SESSION-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-DATAFAST-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs": [
+      {
+        "requirement": "PAY-HOSTED-SESSION-001",
+        "relationship": "tests"
+      }
+    ],
     "tdf-hq/src/TDF/Server/PaymentAvailability.hs": [
       {
         "requirement": "PAY-PAYPHONE-CARD-001",
@@ -52237,12 +52378,6 @@
       }
     ],
     "tdf-hq/src/TDF/Commerce/TicketBuyerContact.hs": [
-      {
-        "requirement": "PAY-DATAFAST-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-hq/src/TDF/Commerce/DatafastClientIP.hs": [
       {
         "requirement": "PAY-DATAFAST-001",
         "relationship": "implementation"
@@ -55067,6 +55202,36 @@
         "requirement": "EVT-AFFINITY-ORDER-001",
         "relationship": "formalModels"
       }
+    ],
+    "scripts/android-beta-email.py": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "implementation"
+      }
+    ],
+    "ops/hetzner/tdf-android-beta-email.service": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "implementation"
+      }
+    ],
+    "ops/hetzner/tdf-android-beta-email.timer": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "implementation"
+      }
+    ],
+    "docs/release/android-beta-crm-email.md": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "implementation"
+      }
+    ],
+    "scripts/test_android_beta_email.py": [
+      {
+        "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+        "relationship": "tests"
+      }
     ]
   },
   "surfaces": [
@@ -56869,6 +57034,30 @@
       ]
     },
     {
+      "id": "SURFACE-4c9e65087e7bdc29",
+      "path": "ops/hetzner/tdf-android-beta-email.service",
+      "sha256": "aee35653165f468ab8123b6550a6661b2265184458eb5c25f2988bf37b595638",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-b22cd92b352ffeb9",
+      "path": "ops/hetzner/tdf-android-beta-email.timer",
+      "sha256": "2f8579e2d164151db93c09d2473429fbe122efb774f0741f8c261e37aa223c47",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-8b539014a90ca8b5",
       "path": "ops/hetzner/tdf-postgres-backup.service",
       "sha256": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
@@ -57292,7 +57481,7 @@
     {
       "id": "SURFACE-336f05a0284b88b9",
       "path": "scripts/__tests__/compiled-api-surface.test.mjs",
-      "sha256": "d86d7c4db38bd1648dd981df2548e0b4eb02562c8b7ca0589259a6f79e4f48ec",
+      "sha256": "dcc8c9ca2af56f6787587377d09648da0780e3c4476e9d2f00e3c5d7ece325c4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -57336,7 +57525,7 @@
     {
       "id": "SURFACE-2a6db69bcc12b984",
       "path": "scripts/__tests__/continuous-improvement-loop.test.mjs",
-      "sha256": "5af9e5dc2fda29168ecdaf142b4032214b07cb0b204d6da6f1e85b7a5e8ab382",
+      "sha256": "e6af0dc3c83c85e331a7d606e3c54626f7071e22e308bc56c004a0af365cb518",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58610,6 +58799,18 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-0e466a59b4752a9d",
+      "path": "scripts/android-beta-email.py",
+      "sha256": "9fe01957c82ed7f69af530df95fadb187b219452d165161e040ed8718ea2af79",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-76fec67f22657bb4",
       "path": "scripts/archive/backfill-meta-inbox.sh",
       "sha256": "7e82c2e21042fd9a8d6049dda6da8473f97535f20c74455c57b99f9ab779ad12",
@@ -59141,7 +59342,7 @@
     {
       "id": "SURFACE-4866f83da6180efe",
       "path": "scripts/continuous-improvement-loop.codex.json",
-      "sha256": "bb03117ee8f488069cca81703f8e70f96fb7412902f9bfb78b7f1363ed9a1af2",
+      "sha256": "c831a6b49afc58ba3a84e58ee4739a5ede35c64079c5fdfea50654a77400e85e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59153,7 +59354,7 @@
     {
       "id": "SURFACE-587b06f07bbc17e1",
       "path": "scripts/continuous-improvement-loop.example.json",
-      "sha256": "6f0a787a68041a7413c53b447854f77ce09accaf37efb14aee92bc90334a2a3d",
+      "sha256": "00c741c2d02c4a55edc9a2af06eb4157d1cba1d9d9aee1c17feaf39681419d5a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59165,7 +59366,7 @@
     {
       "id": "SURFACE-655b9679c92bd422",
       "path": "scripts/continuous-improvement-loop.mjs",
-      "sha256": "f2618194f28d356e0d5d9c856bf92397f7b69b7b6e2bbde1a2745ea58cbc79c6",
+      "sha256": "8791db668bd1918d9baefe7bb6751fda083a2d0575b20886febc6ad393f2683b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59620,7 +59821,7 @@
     {
       "id": "SURFACE-596444d6be3be153",
       "path": "scripts/lib/continuous-improvement-loop.mjs",
-      "sha256": "658148df4d0bf1c8df6e19da2d1266673158ba934f2191186b3b57b5e2e36fae",
+      "sha256": "a6ded71c27c74488feec29a3b50069600b95fcc59ee3d0b3efc4f0830a106626",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -60630,7 +60831,7 @@
     {
       "id": "SURFACE-9342794dfd2ad228",
       "path": "scripts/quality-repo.sh",
-      "sha256": "0af61bd6fd80e7c38365c2ed7de377bbc97f9b1f4a715788553c030d36522d61",
+      "sha256": "f31cddfae26cdab8ebbee9e7d215429f39eed247c819a7ac140703b941582e90",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -60720,6 +60921,10 @@
         {
           "requirement": "SYS-ARCH-BOUNDARY-001",
           "relationship": "implementation"
+        },
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
+          "relationship": "tests"
         }
       ]
     },
@@ -64033,6 +64238,18 @@
       "requirements": [
         {
           "requirement": "MSG-WHATSAPP-REDELIVERY-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-8bd1e496c6893f83",
+      "path": "scripts/test_android_beta_email.py",
+      "sha256": "8589bcac04f42f35da744c617e54220f0dfc89f58182f26d886a89ada85f0c5e",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MKT-ANDROID-BETA-EMAIL-001",
           "relationship": "tests"
         }
       ]
@@ -68118,7 +68335,7 @@
     {
       "id": "SURFACE-fe47678f5e1d55b6",
       "path": "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx",
-      "sha256": "8f8f91271a67f1b9122b00076a85823ca32804b8b2b776bd31536e55539ff22e",
+      "sha256": "891885762ef9df13163b50606214eef76c063c673d1ad16e58b7c8de3cbb10dd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68134,7 +68351,7 @@
     {
       "id": "SURFACE-237fd771d24b44a0",
       "path": "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx",
-      "sha256": "17c32d75dcce72b280738b18daa461e6b3f01fb4b95a9d5a2f20ed218a99744c",
+      "sha256": "b9dd75bb93c80ba47c81a8a21bf5a9ab5da5fe8b3a56fb94dfd136c67ace372f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68186,7 +68403,7 @@
     {
       "id": "SURFACE-52978cc467763ee4",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
-      "sha256": "5dcab0089505cd3c7a6e207e40a966f64804f40d8dfe4310bc1357ff525d4a6f",
+      "sha256": "5f4829b6aefa81f191e1c229c7ba17877f89ba8674b1275deb85f0142c8727e1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68198,7 +68415,7 @@
     {
       "id": "SURFACE-57b1a4ec1eee9541",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
-      "sha256": "12b5c7fbb55aaaa9df265c3feb6832c61d75bfe45050f1459304f73f3b21cbcc",
+      "sha256": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -84345,9 +84562,14 @@
     {
       "id": "SURFACE-7372ceb0e4611b65",
       "path": "tdf-hq/src/TDF/API/ProviderExecution.hs",
-      "sha256": "e79761e4e026fee86108343d8e0ae9f263d188c537790cce6abad0518c75d004",
+      "sha256": "655e7833a31fe2e21866b0740101464c80db934406547980932e02a3c557a1ab",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "PAY-HOSTED-SESSION-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-9deb4ef00a69e5d0",
@@ -85014,9 +85236,13 @@
     {
       "id": "SURFACE-a8f3588b41804b8c",
       "path": "tdf-hq/src/TDF/Commerce/DatafastClientIP.hs",
-      "sha256": "ada9342fd3d6cd991870e28b5f117a4efaf9645868f47c3daf7a2d0a0350c88f",
+      "sha256": "c950cb8fcb5fea564e000a2ff7bcd43b9526f6d311fc3b8f3f4411c9fe0d4e7b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "PAY-HOSTED-SESSION-001",
+          "relationship": "implementation"
+        },
         {
           "requirement": "PAY-DATAFAST-001",
           "relationship": "implementation"
@@ -87823,7 +88049,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "e635917ea9b611e78acc7621d88a132ebd7bc3e5e7411e3170e925fa2272a58c",
+      "sha256": "28594765bf7638203529b19a55493d631ccaceaba7adcae75ea42b266d950e0e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89274,7 +89500,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
+      "sha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89489,7 +89715,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "fca8a4905af7ffe1356185009935afbca887ee5d3f3f03423e7ff712446238d1",
+      "sha256": "bdd8734cdfede47bc6af8ba3c73477b5b489f1c63e9b58bff97d5bd69f829404",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89833,6 +90059,18 @@
       ]
     },
     {
+      "id": "SURFACE-3721a5732333f0e7",
+      "path": "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs",
+      "sha256": "d42ae80a38eac27a83b133d882df9a481ef245f5e183e0e8b87377f60c1f2826",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-HOSTED-SESSION-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-841860cc12b9ab42",
       "path": "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs",
       "sha256": "429f22f2718232f686e1be542c6c29ab6fac7d97d2d029829a1a9328f6141c68",
@@ -89983,7 +90221,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "4f75c2bdf9996722c152e74d80b6ed31e24382300fc6312856c072b0babf8187",
+      "sha256": "7e68ff786c9b70a4c79516576a3e3d5596eec39290b6af2c8aded4e9cd2ad046",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91594,7 +91832,7 @@
     {
       "id": "SURFACE-b88bd7d333ae2b44",
       "path": "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-      "sha256": "e39aced356e643801238fd0b935d1e3dd97f713c28fd1fa7722f639f516c8015",
+      "sha256": "6b6118a5171b5da0b9678ff591b4c0473f3b46a3bedcdf3b46f651fa7cc1a8b1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -97167,7 +97405,6 @@
     "SURFACE-e454210d86a70f09",
     "SURFACE-4ec58002d2eff1e2",
     "SURFACE-bab78e6c1c75dd3b",
-    "SURFACE-7372ceb0e4611b65",
     "SURFACE-f4f87f692fd74e88",
     "SURFACE-4669c83019e74b2e",
     "SURFACE-6a44888932d60538",
@@ -98884,7 +99121,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "0592fcc138cab8d4d84c2ebf12d996a94159b227d5577155b2caeea88d67455b",
+      "sourceSha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -98912,7 +99149,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "0592fcc138cab8d4d84c2ebf12d996a94159b227d5577155b2caeea88d67455b",
+      "sourceSha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
       "definition": {
         "states": [
           "absent",
@@ -98942,7 +99179,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "0592fcc138cab8d4d84c2ebf12d996a94159b227d5577155b2caeea88d67455b",
+      "sourceSha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
       "definition": {
         "export": [
           "queued",
@@ -98999,7 +99236,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "0592fcc138cab8d4d84c2ebf12d996a94159b227d5577155b2caeea88d67455b",
+      "sourceSha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
       "definition": {
         "states": [
           "pending",
@@ -122727,7 +122964,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 243,
+    "PARTIAL": 244,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },

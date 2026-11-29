@@ -145,6 +145,8 @@
       "ops/hetzner/recovery-tools.json",
       "ops/hetzner/rehearse-postgres-restore.py",
       "ops/hetzner/release-journal.py",
+      "ops/hetzner/tdf-android-beta-email.service",
+      "ops/hetzner/tdf-android-beta-email.timer",
       "ops/hetzner/tdf-postgres-backup.service",
       "ops/hetzner/tdf-postgres-backup.timer",
       "ops/privacy/request-workflow.json"
@@ -283,6 +285,7 @@
       "scripts/__tests__/video-campaign-access.test.mjs",
       "scripts/__tests__/video-campaign-postgres-runner.test.mjs",
       "scripts/ai-workflow-doctor.mjs",
+      "scripts/android-beta-email.py",
       "scripts/archive/backfill-meta-inbox.sh",
       "scripts/archive/change-venue-to-domo.py",
       "scripts/archive/create-manual-shows.py",
@@ -730,6 +733,7 @@
       "scripts/test-weekly-platform-metrics.py",
       "scripts/test-whatsapp-consent.sh",
       "scripts/test-whatsapp-redelivery.sh",
+      "scripts/test_android_beta_email.py",
       "scripts/test_mail_deliverability_monitor.py",
       "scripts/test_production_access.py",
       "scripts/ui-static-audit.mjs",
@@ -2803,6 +2807,7 @@
       "tdf-hq/test/TDF/ChatDeliverySpec.hs",
       "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
       "tdf-hq/test/TDF/Commerce/ArtistTipStoreSpec.hs",
+      "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs",
       "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs",
       "tdf-hq/test/TDF/Commerce/DatafastClientIPSpec.hs",
       "tdf-hq/test/TDF/Commerce/DatafastConfigSpec.hs",
@@ -4207,6 +4212,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-4c9e65087e7bdc29",
+      "path": "ops/hetzner/tdf-android-beta-email.service",
+      "sha256": "aee35653165f468ab8123b6550a6661b2265184458eb5c25f2988bf37b595638",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b22cd92b352ffeb9",
+      "path": "ops/hetzner/tdf-android-beta-email.timer",
+      "sha256": "2f8579e2d164151db93c09d2473429fbe122efb774f0741f8c261e37aa223c47",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-8b539014a90ca8b5",
       "path": "ops/hetzner/tdf-postgres-backup.service",
       "sha256": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
@@ -4353,7 +4370,7 @@
     {
       "id": "SURFACE-336f05a0284b88b9",
       "path": "scripts/__tests__/compiled-api-surface.test.mjs",
-      "sha256": "d86d7c4db38bd1648dd981df2548e0b4eb02562c8b7ca0589259a6f79e4f48ec",
+      "sha256": "dcc8c9ca2af56f6787587377d09648da0780e3c4476e9d2f00e3c5d7ece325c4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4371,7 +4388,7 @@
     {
       "id": "SURFACE-2a6db69bcc12b984",
       "path": "scripts/__tests__/continuous-improvement-loop.test.mjs",
-      "sha256": "5af9e5dc2fda29168ecdaf142b4032214b07cb0b204d6da6f1e85b7a5e8ab382",
+      "sha256": "e6af0dc3c83c85e331a7d606e3c54626f7071e22e308bc56c004a0af365cb518",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4999,6 +5016,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0e466a59b4752a9d",
+      "path": "scripts/android-beta-email.py",
+      "sha256": "9fe01957c82ed7f69af530df95fadb187b219452d165161e040ed8718ea2af79",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-76fec67f22657bb4",
       "path": "scripts/archive/backfill-meta-inbox.sh",
       "sha256": "7e82c2e21042fd9a8d6049dda6da8473f97535f20c74455c57b99f9ab779ad12",
@@ -5277,19 +5300,19 @@
     {
       "id": "SURFACE-4866f83da6180efe",
       "path": "scripts/continuous-improvement-loop.codex.json",
-      "sha256": "bb03117ee8f488069cca81703f8e70f96fb7412902f9bfb78b7f1363ed9a1af2",
+      "sha256": "c831a6b49afc58ba3a84e58ee4739a5ede35c64079c5fdfea50654a77400e85e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-587b06f07bbc17e1",
       "path": "scripts/continuous-improvement-loop.example.json",
-      "sha256": "6f0a787a68041a7413c53b447854f77ce09accaf37efb14aee92bc90334a2a3d",
+      "sha256": "00c741c2d02c4a55edc9a2af06eb4157d1cba1d9d9aee1c17feaf39681419d5a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-655b9679c92bd422",
       "path": "scripts/continuous-improvement-loop.mjs",
-      "sha256": "f2618194f28d356e0d5d9c856bf92397f7b69b7b6e2bbde1a2745ea58cbc79c6",
+      "sha256": "8791db668bd1918d9baefe7bb6751fda083a2d0575b20886febc6ad393f2683b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5553,7 +5576,7 @@
     {
       "id": "SURFACE-596444d6be3be153",
       "path": "scripts/lib/continuous-improvement-loop.mjs",
-      "sha256": "658148df4d0bf1c8df6e19da2d1266673158ba934f2191186b3b57b5e2e36fae",
+      "sha256": "a6ded71c27c74488feec29a3b50069600b95fcc59ee3d0b3efc4f0830a106626",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5967,7 +5990,7 @@
     {
       "id": "SURFACE-9342794dfd2ad228",
       "path": "scripts/quality-repo.sh",
-      "sha256": "0af61bd6fd80e7c38365c2ed7de377bbc97f9b1f4a715788553c030d36522d61",
+      "sha256": "f31cddfae26cdab8ebbee9e7d215429f39eed247c819a7ac140703b941582e90",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7678,6 +7701,12 @@
       "id": "SURFACE-ee9a013c20ac0030",
       "path": "scripts/test-whatsapp-redelivery.sh",
       "sha256": "aef7f8634e93d2c8f5555d56b626b674e84a84a6a18829fb6d8e8e22541015c2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-8bd1e496c6893f83",
+      "path": "scripts/test_android_beta_email.py",
+      "sha256": "8589bcac04f42f35da744c617e54220f0dfc89f58182f26d886a89ada85f0c5e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9705,13 +9734,13 @@
     {
       "id": "SURFACE-fe47678f5e1d55b6",
       "path": "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx",
-      "sha256": "8f8f91271a67f1b9122b00076a85823ca32804b8b2b776bd31536e55539ff22e",
+      "sha256": "891885762ef9df13163b50606214eef76c063c673d1ad16e58b7c8de3cbb10dd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-237fd771d24b44a0",
       "path": "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx",
-      "sha256": "17c32d75dcce72b280738b18daa461e6b3f01fb4b95a9d5a2f20ed218a99744c",
+      "sha256": "b9dd75bb93c80ba47c81a8a21bf5a9ab5da5fe8b3a56fb94dfd136c67ace372f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9735,13 +9764,13 @@
     {
       "id": "SURFACE-52978cc467763ee4",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
-      "sha256": "5dcab0089505cd3c7a6e207e40a966f64804f40d8dfe4310bc1357ff525d4a6f",
+      "sha256": "5f4829b6aefa81f191e1c229c7ba17877f89ba8674b1275deb85f0142c8727e1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-57b1a4ec1eee9541",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
-      "sha256": "12b5c7fbb55aaaa9df265c3feb6832c61d75bfe45050f1459304f73f3b21cbcc",
+      "sha256": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18201,7 +18230,7 @@
     {
       "id": "SURFACE-7372ceb0e4611b65",
       "path": "tdf-hq/src/TDF/API/ProviderExecution.hs",
-      "sha256": "e79761e4e026fee86108343d8e0ae9f263d188c537790cce6abad0518c75d004",
+      "sha256": "655e7833a31fe2e21866b0740101464c80db934406547980932e02a3c557a1ab",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18471,7 +18500,7 @@
     {
       "id": "SURFACE-a8f3588b41804b8c",
       "path": "tdf-hq/src/TDF/Commerce/DatafastClientIP.hs",
-      "sha256": "ada9342fd3d6cd991870e28b5f117a4efaf9645868f47c3daf7a2d0a0350c88f",
+      "sha256": "c950cb8fcb5fea564e000a2ff7bcd43b9526f6d311fc3b8f3f4411c9fe0d4e7b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19413,7 +19442,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "e635917ea9b611e78acc7621d88a132ebd7bc3e5e7411e3170e925fa2272a58c",
+      "sha256": "28594765bf7638203529b19a55493d631ccaceaba7adcae75ea42b266d950e0e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19899,7 +19928,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
+      "sha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19983,7 +20012,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "fca8a4905af7ffe1356185009935afbca887ee5d3f3f03423e7ff712446238d1",
+      "sha256": "bdd8734cdfede47bc6af8ba3c73477b5b489f1c63e9b58bff97d5bd69f829404",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20059,6 +20088,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-3721a5732333f0e7",
+      "path": "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs",
+      "sha256": "d42ae80a38eac27a83b133d882df9a481ef245f5e183e0e8b87377f60c1f2826",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-841860cc12b9ab42",
       "path": "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs",
       "sha256": "429f22f2718232f686e1be542c6c29ab6fac7d97d2d029829a1a9328f6141c68",
@@ -20115,7 +20150,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "4f75c2bdf9996722c152e74d80b6ed31e24382300fc6312856c072b0babf8187",
+      "sha256": "7e68ff786c9b70a4c79516576a3e3d5596eec39290b6af2c8aded4e9cd2ad046",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20613,7 +20648,7 @@
     {
       "id": "SURFACE-b88bd7d333ae2b44",
       "path": "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-      "sha256": "e39aced356e643801238fd0b935d1e3dd97f713c28fd1fa7722f639f516c8015",
+      "sha256": "6b6118a5171b5da0b9678ff591b4c0473f3b46a3bedcdf3b46f651fa7cc1a8b1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23638,7 +23673,7 @@
   "artifacts": [
     {
       "path": "AI_WORKFLOW.md",
-      "sha256": "905a1dbf49d26cc640390b2b278fdfd8f55aba725d0aa0d1559a9a78bece3f1e",
+      "sha256": "c23bf537ca118d6da215393adf74f31242ca51cbecb9d3f243fa49009e9a3263",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26691,6 +26726,13 @@
     {
       "path": "docs/records-ingestion/youtube-provider.md",
       "sha256": "58f7f33b656c8c5b042bd2be4a46380ce95bf6ca28cc1f38098ffee07486a17b",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/release/android-beta-crm-email.md",
+      "sha256": "382ceec4a4f4feca5ef1be050e1f053a488430b08d5dffc08e70003c2472ade3",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -32535,7 +32577,7 @@
     },
     {
       "path": "formal/system/audit-2026-10-31-phase1.md",
-      "sha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "authority": "inferred",
       "authorityBasis": "Estado: 28 obligaciones de modelo en `verify:inductive-proofs` (cuatro modelos, todos con prueba inductiva y control negativo).",
       "kind": "requirement-candidate"
@@ -33627,7 +33669,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "0592fcc138cab8d4d84c2ebf12d996a94159b227d5577155b2caeea88d67455b",
+      "sha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -33866,6 +33908,13 @@
     {
       "path": "ops/hetzner/recovery-custody-setup.md",
       "sha256": "86f64f455746d38ede99401e8b2cd42657792c754dcb7fab78ec00fe16986c70",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "ops/hetzner/studio-release-compose-review.md",
+      "sha256": "186f87d2a2deb6624a75a253d2cf7947bcfc80dbad938b38d1650bc4ebff6f09",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -39589,7 +39638,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 118,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-01",
@@ -39620,7 +39669,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 119,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-02",
@@ -39651,7 +39700,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 120,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-03",
@@ -39682,7 +39731,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 121,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-04",
@@ -39713,7 +39762,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 122,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-05",
@@ -39744,7 +39793,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 123,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-06",
@@ -39775,7 +39824,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 124,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-07",
@@ -39806,7 +39855,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 125,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-08",
@@ -39837,7 +39886,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 126,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-09",
@@ -39868,7 +39917,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 127,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-10",
@@ -39899,7 +39948,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 128,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-11",
@@ -39930,7 +39979,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 162,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-12",
@@ -39959,7 +40008,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 163,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-13",
@@ -39988,7 +40037,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 195,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-14",
@@ -40017,7 +40066,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 196,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-15",
@@ -40046,7 +40095,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 197,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-16",
@@ -40075,7 +40124,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 205,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-17",
@@ -40104,7 +40153,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 211,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-18",
@@ -40133,7 +40182,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 212,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-19",
@@ -40162,7 +40211,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 222,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-21",
@@ -40191,7 +40240,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 223,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-22",
