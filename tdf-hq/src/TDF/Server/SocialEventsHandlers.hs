@@ -234,6 +234,7 @@ import Data.Time.Clock (addUTCTime)
 import TDF.API.SocialEventsAPI
 import qualified TDF.Ticketing.Admission as Admission
 import TDF.Ticketing.Issuance (finalizePaidTicketOrder, issueMissingTicketsForOrder)
+import TDF.Ticketing.ParticipantArtist (tierCodeWithoutImplicitParticipant)
 import qualified TDF.Server.EventAdminDelegation as EventAdmin
 import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPublicEventCard)
 import qualified TDF.Server.EventTicketSale as EventTicketSale
@@ -8846,7 +8847,7 @@ validateFinanceEntryCurrencyInput defaultCurrency rawCurrency =
 validateTicketTierCodeInput :: T.Text -> T.Text -> Either ServerError T.Text
 validateTicketTierCodeInput rawTierName rawCode =
     let source = fromMaybe (T.strip rawTierName) (cleanMaybeText (Just rawCode))
-        normalized = normalizeTicketTierCode source
+        normalized = tierCodeWithoutImplicitParticipant (cleanMaybeText (Just rawCode)) (normalizeTicketTierCode source)
      in if not (T.any isAlphaNum source)
             then Left err400{errBody = "ticket tier code must include at least one letter or digit"}
             else
