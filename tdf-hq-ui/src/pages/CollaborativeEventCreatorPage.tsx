@@ -189,6 +189,11 @@ function EventCreator({ jam }: { jam: boolean }) {
     queryFn: () => Catalogs.listPublicBatch(['event-types'], { locale, page: 1, pageSize: 200 }),
     staleTime: 5 * 60 * 1000,
   });
+  // A place typed that is not in the venue list would otherwise be dropped on
+  // blur. It is kept as the event's public address, where the organiser can see
+  // and edit it, unless they already wrote an address.
+  const [venueInput, setVenueInput] = useState('');
+  const [placeKeptAsAddress, setPlaceKeptAsAddress] = useState('');
   const selectedVenue = useMemo(
     () => (venuesQuery.data ?? []).find(
       (venue) => String(venue.venueId ?? '') === draft.venueId,
@@ -732,10 +737,19 @@ function EventCreator({ jam }: { jam: boolean }) {
                     options={venuesQuery.data ?? []}
                     loading={venuesQuery.isLoading}
                     value={selectedVenue}
-                    onChange={(_, venue) => updateDraft(
-                      'venueId',
-                      String(venue?.venueId ?? ''),
-                    )}
+                    onChange={(_, venue) => {
+                      updateDraft('venueId', String(venue?.venueId ?? ''));
+                      if (venue) setPlaceKeptAsAddress('');
+                    }}
+                    inputValue={venueInput}
+                    onInputChange={(_, value) => setVenueInput(value)}
+                    onBlur={() => {
+                      const typed = venueInput.trim();
+                      if (!typed || selectedVenue) return;
+                      if (!(draft.publicAddress ?? '').trim()) updateDraft('publicAddress', typed);
+                      setPlaceKeptAsAddress(typed);
+                    }}
+                    clearOnBlur={false}
                     getOptionLabel={(venue) =>
                       `${venue.venueName}${venue.venueCity ? ` · ${venue.venueCity}` : ''}`
                     }
@@ -747,10 +761,12 @@ function EventCreator({ jam }: { jam: boolean }) {
                         {...params}
                         label="Lugar (opcional)"
                         placeholder="Busca un venue"
-                        helperText="Puedes definirlo o cambiarlo más tarde."
+                        helperText={placeKeptAsAddress
+                          ? `«${placeKeptAsAddress}» no está en la lista de lugares; lo guardamos como dirección pública en «Detalles opcionales».`
+                          : 'Puedes definirlo o cambiarlo más tarde.'}
                       />
                     )}
-                    noOptionsText="No hay venues disponibles"
+                    noOptionsText="No está en la lista. Escríbelo igual y lo guardamos como dirección pública."
                   />
                 </Stack>
               </CardContent>

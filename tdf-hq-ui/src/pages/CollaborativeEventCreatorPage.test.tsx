@@ -101,6 +101,27 @@ describe('CollaborativeEventCreatorPage', () => {
     expect(localStorage.getItem(key)).toBe(saved);
   });
 
+  it('keeps a typed place that is not a listed venue as the public address', async () => {
+    renderPage();
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukara, La Floresta' } });
+    fireEvent.blur(place);
+    expect(await screen.findByText(/«Casa Pukara, La Floresta» no está en la lista de lugares/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));
+    expect((await screen.findByRole('textbox', { name: 'Dirección pública del evento' })).value)
+      .toBe('Casa Pukara, La Floresta');
+  });
+
+  it('never overwrites an address the organiser already wrote', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Dirección pública del evento' }), { target: { value: 'Av. Amazonas N24' } });
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukara' } });
+    fireEvent.blur(place);
+    expect((screen.getByRole('textbox', { name: 'Dirección pública del evento' })).value).toBe('Av. Amazonas N24');
+  });
+
   it('opens on the event art picker, ahead of every other field', () => {
     renderPage();
     const picker = screen.getByRole('button', { name: 'Subir el arte del evento' });
