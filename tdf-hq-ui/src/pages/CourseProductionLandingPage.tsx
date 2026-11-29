@@ -1043,7 +1043,12 @@ export default function CourseProductionLandingPage() {
               No tenemos una edición con inscripciones para este enlace. Puedes ver el curso que sí está
               abierto, pedir una clase de prueba o escribirnos para saber qué opción te sirve.
             </Typography>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              useFlexGap
+              sx={{ flexWrap: 'wrap', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
+            >
               <Button component={RouterLink} to="/curso/produccion-musical" variant="contained">
                 Ver Curso de Producción Musical
               </Button>
