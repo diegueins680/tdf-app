@@ -12,6 +12,7 @@ import qualified Data.Set as Set
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Time (fromGregorianValid)
+import Network.URI (URI(..), URIAuth(..), escapeURIString, isUnescapedInURI, parseURI)
 import Text.Read (readMaybe)
 
 -- | Mirrors @parseStudioGallery@ in the web client.
@@ -111,9 +112,21 @@ studioGalleryImageUrlAllowed url = bundledAsset || secureRemote
         Nothing -> False
     validStem stem =
       not (T.null stem) && T.all (\c -> isAsciiLower c || isDigit c || c == '-') stem
+    -- Parsed like the public client parses it, so a malformed host or port
+    -- cannot be published and then blank the public gallery.
     secureRemote =
-      T.toLower (T.take 8 url) == "https://"
-        && not (T.null authority)
-        && not (T.any (== '@') authority)
-        && not (T.any (\c -> isSpace c || isControl c) url)
-    authority = T.takeWhile (`notElem` ['/', '?', '#']) (T.drop 8 url)
+      not (T.any (\c -> isSpace c || isControl c) url)
+        && case parseURI (escapeURIString isUnescapedInURI (T.unpack url)) of
+             Just URI { uriScheme = scheme, uriAuthority = Just auth } ->
+               T.toLower (T.pack scheme) == "https:"
+                 && null (uriUserInfo auth)
+                 && not (null (uriRegName auth))
+                 && validPort (uriPort auth)
+             _ -> False
+    validPort :: String -> Bool
+    validPort [] = True
+    validPort (':' : digits) =
+      all isDigit digits
+        && length digits <= 5
+        && (null digits || maybe False (<= (65535 :: Int)) (readMaybe digits))
+    validPort _ = False

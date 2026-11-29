@@ -19808,7 +19808,7 @@
     {
       "id": "SURFACE-52fbce57aa68de29",
       "path": "tdf-hq/src/TDF/Studio/Gallery.hs",
-      "sha256": "cff513c8345fdbe6d45c607a7f75fc5c2292ad58e7387706baa7c342a240f209",
+      "sha256": "09e8d3f86ec69680a50f882258a7c0a5f12123fd67327935b093a7b93ef1c8ff",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20588,7 +20588,7 @@
     {
       "id": "SURFACE-85fdfa0ceef5e10d",
       "path": "tdf-hq/test/TDF/ServerSpec.hs",
-      "sha256": "9c9f0fe379421dd8cc16fd71bd77067135657d5878468ca9bf84145d18ff9226",
+      "sha256": "65886f2aa8c0fe7b6e136872796bf9ee494e48f683c3286739e635d96afa760d",
       "semanticConformance": "not-established-by-discovery"
     },
     {

@@ -4506,6 +4506,18 @@ spec = describe "TDF.Server helpers" $ do
                 `shouldBe` Right ()
             studioGalleryImageUrlAllowed "/assets/tdf-studio/sala-a-1280.webp" `shouldBe` True
             studioGalleryImageUrlAllowed "https://images.example.invalid/a.webp" `shouldBe` True
+            studioGalleryImageUrlAllowed "https://images.example.invalid:8443/a.webp?w=640#top" `shouldBe` True
+            studioGalleryImageUrlAllowed "https://images.example.invalid/fotos/sal\243n.webp" `shouldBe` True
+
+        it "rejects remote image URLs whose host or port a URL parser refuses" $ do
+            studioGalleryImageUrlAllowed "https://example.com:abc/photo.webp" `shouldBe` False
+            studioGalleryImageUrlAllowed "https://example.com:99999/photo.webp" `shouldBe` False
+            studioGalleryImageUrlAllowed "https:///photo.webp" `shouldBe` False
+            studioGalleryImageUrlAllowed "https://user:secret@example.com/photo.webp" `shouldBe` False
+            studioGalleryImageUrlAllowed "http://example.com/photo.webp" `shouldBe` False
+            validateStudioGalleryPayload False
+                (gallery [photoWith ["imageUrl" .= ("https://example.com:abc/photo.webp" :: Text)]])
+                `shouldSatisfy` isLeft
 
         it "rejects payloads the public gallery would refuse to render" $ do
             strict (object ["schemaVersion" .= (1 :: Int), "photos" .= ("invalid" :: Text)]) `shouldSatisfy` isLeft
