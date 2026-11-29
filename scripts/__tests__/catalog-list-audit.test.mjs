@@ -6642,6 +6642,40 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 
 // Qualify the new append against both published parents before running their historical assertions.
 // Compare historical compositions with the entire prefix preceding the verified Datafast append.
+// The school schedule occupancy append is the verified last entry; history below it is main's.
+async function manifestBeforeOccupancy(file) {
+  const manifest = await manifestBeforeTaxonomyIndexRepair(file);
+  const occupancy = manifest.migrations.at(-1);
+  assert.equal(occupancy.id, '2026-11-21_school_schedule_occupancy');
+  assert.deepEqual(occupancy, (await integrationParent('208e3a3b7438476ed8644e3b559554de8b0d9360', file)).migrations.at(-1));
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+
+function decisionBeforeOccupancy(decisions) {
+  const occupancy = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
+  assert.equal(occupancy.reviewBatch, 'lesson-slot-main-integration-20261129b');
+  assert.equal(occupancy.evidence.valueCount, occupancy.previousDecision.evidence.valueCount + 1);
+  assert.equal(occupancy.concurrentReviewHistory.length, 1);
+  assert.equal(occupancy.concurrentReviewHistory[0].reviewBatch, 'lesson-slot-main-integration-20261129');
+  return occupancy.previousDecision;
+}
+
+test('school schedule occupancy appends its original SQL after the protected manifest and keeps its decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const main = '38154744eb0d2585ac8884b32962eaf6ebf83ad2';
+  const current = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual({ ...current, migrations: current.migrations.slice(0, -1) }, await integrationParent(main, file));
+  await manifestBeforeOccupancy(file);
+  const entry = current.migrations.at(-1);
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  const readObject = objectPath => execFileSync('git', ['show', main + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(main, DECISIONS_FILE), readObject);
+  assert.deepEqual(decisionBeforeOccupancy(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
+});
+
 // MEDIA-MUSIC-RELEASE-001 appends one migration after the Discover affinity entry.
 // Earlier reviews are verified over the manifest and decision chain without it.
 const STAFF_NOTE_SCOPE_ENTRY = '2026-11-28_music_staff_note_submission_scope';
@@ -6649,12 +6683,12 @@ const STAFF_NOTE_SCOPE_BATCH = 'music-staff-note-scope-20261128';
 const isMigrationManifestDecision = row => (
   row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
 async function manifestBeforeStaffNoteScope(file) {
-  const manifest = await manifestBeforeTaxonomyIndexRepair(file);
+  const manifest = await manifestBeforeOccupancy(file);
   assert.equal(manifest.migrations.at(-1).id, STAFF_NOTE_SCOPE_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeStaffNoteScope(decisions) {
-  const tip = decisions.find(isMigrationManifestDecision);
+  const tip = decisionBeforeOccupancy(decisions);
   assert.equal(tip.reviewBatch, STAFF_NOTE_SCOPE_BATCH);
   return tip.previousDecision;
 }
@@ -6663,7 +6697,8 @@ test('staff note submission scope appends its original SQL last and nests the co
   const file = 'scripts/production-migrations.json';
   const base = '04656e3918090c4a3f1faccee47c86ca6d4d009d';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const withOccupancy = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = { ...withOccupancy, migrations: withOccupancy.migrations.slice(0, -1) };
   const added = manifest.migrations.at(-1);
   assert.equal(added.id, STAFF_NOTE_SCOPE_ENTRY);
   assert.equal(added.path, `tdf-hq/sql/${STAFF_NOTE_SCOPE_ENTRY}.sql`);
@@ -6673,7 +6708,7 @@ test('staff note submission scope appends its original SQL last and nests the co
   const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
-  const tip = readExpandedDecisions(integrationRoot).decisions.find(isMigrationManifestDecision);
+  const tip = decisionBeforeOccupancy(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(tip.reviewBatch, STAFF_NOTE_SCOPE_BATCH);
   assert.equal(tip.evidence.valueCount, manifest.migrations.length);
   assert.deepEqual(tip.previousDecision, prior.decisions.find(isMigrationManifestDecision));
