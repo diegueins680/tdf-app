@@ -25,6 +25,7 @@ module TDF.Commerce.ProviderEventStore
   , markProviderEventDeferred
   , providerEventDeferralSeconds
   , maxProviderEventAttempts
+  , providerEventWorkerEnabled
   , markProviderEventDeadLetter
   , validateProviderEventTimestamp
   , minimizeProviderEventPayload
@@ -692,6 +693,16 @@ markProviderEventDeferred eventRef attemptCount rawSummary now =
     , PersistText (providerEventReferenceId eventRef)
     , PersistInt64 (fromIntegral attemptCount)
     ]
+
+-- | Whether the inbox worker may take events of this environment. The same
+-- flag row gates 'listDueProviderEventReferences'; no environment bypasses it.
+providerEventWorkerEnabled :: Text -> SqlPersistT IO Bool
+providerEventWorkerEnabled environment = do
+  rows <- rawSql
+    "SELECT enabled FROM revenue_feature_flag\
+    \ WHERE flag_key = 'checkout.provider_event_worker' AND environment = ?"
+    [PersistText environment] :: SqlPersistT IO [Single Bool]
+  pure (rows == [Single True])
 
 markProviderEventDeadLetter
   :: ProviderEventReference

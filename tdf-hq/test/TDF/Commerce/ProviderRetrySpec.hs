@@ -442,6 +442,7 @@ spec = do
         notificationInboxSpec
         notificationIdentityInboxSpec
         buttonReturnSpec
+        buttonAvailabilitySpec
         reconciliationTransactionSpec
         fullDomainQuerySpec
         hostedServiceOrderSpec
@@ -3470,6 +3471,40 @@ buttonReturnSpec = it "reconciles a returned Button transaction through its orig
     clearCard :: ConnectionPool -> [Single Text] -> IO ()
     clearCard pool rows = forM_ rows $ \(Single row) -> runSqlPool (rawExecute
       "DELETE FROM commerce_provider_capability WHERE id=?::uuid AND source_reference='synthetic-button-test'"
+      [PersistText row]) pool
+
+-- Confirm needs the transaction ID that only the buyer return or PayPhone's
+-- notification carries: without that intake a paid Button charge would be
+-- reversed, so the route must not be offered.
+buttonAvailabilitySpec :: SpecWith ConnectionPool
+buttonAvailabilitySpec = it "offers the Button only while its return can be received and processed" $ \pool ->
+  withQueryRecovery pool Checkout.ProviderPayPhone $ \_ -> bracket (seedCard pool) (clearCard pool) $ \_ -> do
+    let offered = elem Checkout.ProviderPayPhone <$> completionRoutes pool (completionRequest MethodCard)
+        setInboxWorker enabled = runSqlPool (rawExecute
+          "UPDATE revenue_feature_flag SET enabled=?\
+          \ WHERE flag_key='checkout.provider_event_worker' AND environment='sandbox'"
+          [PersistBool enabled]) pool
+    offered `shouldReturn` True
+    bracket (setInboxWorker False) (const (setInboxWorker True)) (const (offered `shouldReturn` False))
+    offered `shouldReturn` True
+    setEnv "COMMERCE_EVENT_ENCRYPTION_KEY" "too-short"
+    offered `shouldReturn` False
+    setEnv "COMMERCE_EVENT_ENCRYPTION_KEY" (T.unpack recoveryEncryptionKey)
+    offered `shouldReturn` True
+    setEnv "COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED" "false"
+    offered `shouldReturn` False
+  where
+    seedCard :: ConnectionPool -> IO [Single Text]
+    seedCard pool = runSqlPool (rawSql
+      "INSERT INTO commerce_provider_capability\
+      \ (provider_account_id,payment_method,capability,verification_status,source_reference,verified_at)\
+      \ SELECT id,'card',capability,'sandbox_verified','synthetic-button-availability',NOW()\
+      \ FROM commerce_provider_account, (VALUES ('one_time'),('server_verification')) AS wanted(capability)\
+      \ WHERE environment='sandbox' AND provider='payphone'\
+      \ ON CONFLICT DO NOTHING RETURNING id::text" [] :: SqlPersistT IO [Single Text]) pool
+    clearCard :: ConnectionPool -> [Single Text] -> IO ()
+    clearCard pool rows = forM_ rows $ \(Single row) -> runSqlPool (rawExecute
+      "DELETE FROM commerce_provider_capability WHERE id=?::uuid AND source_reference='synthetic-button-availability'"
       [PersistText row]) pool
 
 reconciliationPipelineSpec :: SpecWith ConnectionPool

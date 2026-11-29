@@ -31,6 +31,7 @@ import           System.Environment (lookupEnv)
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import           TDF.Commerce.ProviderCapabilities
 import           TDF.Commerce.ProviderCapabilityStore (loadProviderActivations)
+import qualified TDF.Commerce.ProviderEventStore as ProviderEvent
 import qualified TDF.Commerce.ProviderExecutionStore as Execution
 import           TDF.Commerce.ProviderRuntimeConfig
   ( runtimeProviderMethodConfigured )
@@ -154,8 +155,13 @@ runtimeReady environment flow method activation = case paProvider activation of
           if installed
             then Execution.queryRecoveryReady Checkout.ProviderPayPhone environment merchantRef
             else pure False
-        intake <- liftIO $ runSqlPool
-          (Checkout.capabilityEnabledForEnvironment environment payPhoneNotificationCapability) pool
+        -- A stored return is confirmed only by the inbox worker, whose flag
+        -- has no sandbox bypass and is seeded disabled in production.
+        intake <- liftIO $ flip runSqlPool pool $ do
+          accepted <- Checkout.capabilityEnabledForEnvironment environment payPhoneNotificationCapability
+          processed <- ProviderEvent.providerEventWorkerEnabled
+            (Checkout.checkoutEnvironmentText environment)
+          pure (accepted && processed)
         inboxKey <- liftIO (minimumEnvLength 32 "COMMERCE_EVENT_ENCRYPTION_KEY")
         pure (payPhoneButtonConfirmationReady worker ready intake inboxKey)
 
