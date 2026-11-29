@@ -33,7 +33,6 @@ jest.unstable_mockModule('../api/trials', () => ({
     listTeachers: () => listTeachersMock(),
     listRequests: () => Promise.resolve([]),
     assignRequest: () => Promise.resolve({ requestId: 0, status: 'Assigned' }),
-    scheduleRequest: () => Promise.resolve({ requestId: 0, status: 'Scheduled' }),
     listClassSessions: (params?: ClassSessionFilters) => listClassSessionsMock(params),
     createClassSession: (payload: unknown) => createClassSessionMock(payload),
     updateClassSession: (classId: number, payload: unknown) => updateClassSessionMock(classId, payload),

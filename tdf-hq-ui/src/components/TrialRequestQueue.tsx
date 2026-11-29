@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
-import { Rooms } from '../api/rooms';
 import { Trials, type TrialQueueItem } from '../api/trials';
 import { formatDateForUser } from '../utils/formatters';
 
@@ -31,17 +30,8 @@ const loadOpenRequests = async (): Promise<TrialQueueItem[]> => {
 export default function TrialRequestQueue() {
   const qc = useQueryClient();
   const [teacherByRequest, setTeacherByRequest] = useState<Record<number, string>>({});
-  const [slotByRequest, setSlotByRequest] = useState<Record<number, string>>({});
-  const [roomByRequest, setRoomByRequest] = useState<Record<number, string>>({});
   const requestsQuery = useQuery({ queryKey: trialRequestQueueKey, queryFn: loadOpenRequests });
   const teachersQuery = useQuery({ queryKey: ['trial-teachers'], queryFn: Trials.listTeachers });
-  const roomsQuery = useQuery({ queryKey: ['rooms'], queryFn: Rooms.list });
-  // Scheduling records the class for the request, so it leaves this list.
-  const scheduleMutation = useMutation({
-    mutationFn: (payload: { requestId: number; teacherId: number; roomId: number; startAt: string; endAt: string }) =>
-      Trials.scheduleRequest(payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: trialRequestQueueKey }),
-  });
   const assignMutation = useMutation({
     mutationFn: ({ requestId, teacherId }: { requestId: number; teacherId: number }) =>
       Trials.assignRequest(requestId, { teacherId }),
@@ -68,27 +58,18 @@ export default function TrialRequestQueue() {
           Solicitudes por atender ({requests.length})
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Pedidos de clase de prueba recibidos desde el sitio. Elige profesor, horario y sala para agendar la clase; al agendarla, el pedido sale de esta lista.
+          Pedidos de clase de prueba recibidos desde el sitio. Asigna un profesor para que coordine la clase con la persona.
         </Typography>
         {assignMutation.isError && (
           <Alert severity="error">
             {assignMutation.error instanceof Error ? assignMutation.error.message : 'No pudimos asignar el profesor.'}
           </Alert>
         )}
-        {scheduleMutation.isError && (
-          <Alert severity="error">
-            {scheduleMutation.error instanceof Error ? scheduleMutation.error.message : 'No pudimos agendar la clase.'}
-          </Alert>
-        )}
-        {scheduleMutation.isSuccess && <Alert severity="success">Clase de prueba agendada.</Alert>}
         {requests.map((request) => {
           const teachers = (teachersQuery.data ?? []).filter((teacher) =>
             teacher.subjects.some((subject) => subject.subjectId === request.subjectId));
           const selected = teacherByRequest[request.requestId] ?? '';
           const assigned = request.status === 'Assigned';
-          const slot = request.preferred[Number(slotByRequest[request.requestId] ?? '0')];
-          const room = roomByRequest[request.requestId] ?? '';
-          const busy = assignMutation.isPending || scheduleMutation.isPending;
           return (
             <Paper
               key={request.requestId}
@@ -130,9 +111,9 @@ export default function TrialRequestQueue() {
                     ))}
                   </TextField>
                   <Button
+                    variant="contained"
                     size="small"
-                    variant="outlined"
-                    disabled={!selected || busy}
+                    disabled={!selected || assignMutation.isPending}
                     onClick={() => assignMutation.mutate({ requestId: request.requestId, teacherId: Number(selected) })}
                   >
                     {assigned ? 'Cambiar profesor' : 'Asignar profesor'}
@@ -142,56 +123,6 @@ export default function TrialRequestQueue() {
                       Ningún profesor tiene esta materia; agrégala en Profesores.
                     </Typography>
                   )}
-                </Stack>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }}>
-                  <TextField
-                    select
-                    size="small"
-                    label="Horario"
-                    value={slotByRequest[request.requestId] ?? '0'}
-                    onChange={(event) => setSlotByRequest((current) => ({ ...current, [request.requestId]: event.target.value }))}
-                    SelectProps={{ native: true }}
-                    InputLabelProps={{ shrink: true }}
-                    inputProps={{ 'aria-label': `Horario para la solicitud ${request.requestId}` }}
-                    sx={{ minWidth: 220 }}
-                  >
-                    {request.preferred.map((option, index) => (
-                      <option key={option.startAt} value={String(index)}>{formatSlot(option.startAt)}</option>
-                    ))}
-                  </TextField>
-                  <TextField
-                    select
-                    size="small"
-                    label="Sala"
-                    value={room}
-                    onChange={(event) => setRoomByRequest((current) => ({ ...current, [request.requestId]: event.target.value }))}
-                    SelectProps={{ native: true }}
-                    InputLabelProps={{ shrink: true }}
-                    inputProps={{ 'aria-label': `Sala para la solicitud ${request.requestId}` }}
-                    sx={{ minWidth: 180 }}
-                  >
-                    <option value="">Elige una sala</option>
-                    {(roomsQuery.data ?? []).filter((candidate) => candidate.rBookable).map((candidate) => (
-                      <option key={candidate.roomId} value={candidate.roomId}>{candidate.rName}</option>
-                    ))}
-                  </TextField>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    disabled={!selected || !room || !slot || busy}
-                    onClick={() => {
-                      if (!slot) return;
-                      scheduleMutation.mutate({
-                        requestId: request.requestId,
-                        teacherId: Number(selected),
-                        roomId: Number(room),
-                        startAt: slot.startAt,
-                        endAt: slot.endAt,
-                      });
-                    }}
-                  >
-                    Agendar clase
-                  </Button>
                 </Stack>
               </Stack>
             </Paper>

@@ -199,15 +199,6 @@ export const Trials = {
     post<TrialRequestResponse>(`${base}/trial-requests/${requirePositiveInteger(requestId, 'requestId')}/assign`, {
       teacherId: requirePositiveInteger(payload.teacherId, 'teacherId'),
     }),
-  // Records the class for a saved request and marks the request scheduled.
-  scheduleRequest: (payload: { requestId: number; teacherId: number; roomId: number; startAt: string; endAt: string }) =>
-    post<TrialRequestResponse>(`${base}/trial-assignments`, {
-      requestId: requirePositiveInteger(payload.requestId, 'requestId'),
-      teacherId: requirePositiveInteger(payload.teacherId, 'teacherId'),
-      roomId: requirePositiveInteger(payload.roomId, 'roomId'),
-      startAt: payload.startAt,
-      endAt: payload.endAt,
-    }),
   listTeachers: () => get<TeacherDTO[]>(`${base}/teachers`),
   listTeacherClasses: (teacherId: number, params?: { subjectId?: number; from?: string; to?: string }) => {
     const normalizedTeacherId = requirePositiveInteger(teacherId, 'teacherId');

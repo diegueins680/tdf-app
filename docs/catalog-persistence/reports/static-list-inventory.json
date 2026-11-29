@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T07:10:58.894Z",
+  "generatedAt": "2026-11-29T14:40:37.967Z",
   "repositoryRoot": ".",
   "filesScanned": 2977,
   "candidateCount": 1536,
@@ -8341,7 +8341,7 @@
       "lines": [
         166
       ],
-      "consumerCount": 51,
+      "consumerCount": 50,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
@@ -8364,7 +8364,6 @@
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/client.test.ts",
-        "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
         "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
         "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
         "tdf-hq-ui/src/pages/BookingsPage.tsx",
@@ -19291,7 +19290,7 @@
       "lines": [
         4
       ],
-      "consumerCount": 42,
+      "consumerCount": 40,
       "backendConsumers": [
         "tdf-hq/src/TDF/API/Future.hs",
         "tdf-hq/src/TDF/API/Rooms.hs",
@@ -19311,8 +19310,6 @@
         "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
         "tdf-hq-ui/src/api/client.test.ts",
         "tdf-hq-ui/src/api/rooms.ts",
-        "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
-        "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.test.tsx",
         "tdf-hq-ui/src/pages/BookingsPage.tsx",
         "tdf-hq-ui/src/pages/ClassesPage.tsx",
@@ -25162,7 +25159,7 @@
       "lines": [
         4
       ],
-      "consumerCount": 110,
+      "consumerCount": 108,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -25217,8 +25214,6 @@
         "tdf-hq-ui/src/__tests__/publicBookingRooms.test.ts",
         "tdf-hq-ui/src/api/musicReleases.ts",
         "tdf-hq-ui/src/components/AssetDialogs.tsx",
-        "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
-        "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.tsx",
         "tdf-hq-ui/src/pages/BookingsPage.tsx",
@@ -177950,7 +177945,7 @@
       "lines": [
         138
       ],
-      "consumerCount": 15,
+      "consumerCount": 13,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
@@ -177960,12 +177955,10 @@
         "tdf-hq/test/integration/pipeline_workflow_cutover_postgres.sql"
       ],
       "webConsumers": [
-        "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
         "tdf-hq-ui/src/components/__tests__/RefundManagementPanel.test.tsx",
         "tdf-hq-ui/src/i18n/locales/en.ts",
         "tdf-hq-ui/src/i18n/locales/taxonomyFilters.en.ts",
         "tdf-hq-ui/src/pages/AccessRequestsPage.tsx",
-        "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx",
         "tdf-hq-ui/src/utils/merch.ts"
       ],
       "mobileConsumers": [
