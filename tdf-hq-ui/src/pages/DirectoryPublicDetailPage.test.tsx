@@ -350,6 +350,44 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     view.queryClient.clear();
   });
 
+  it('shows the TDF verified badge with the day of the identity check', async () => {
+    profileMock.mockResolvedValue({ ...profile, verification: [{ type: 'identity', status: 'verified', verifiedAt: '2026-12-03T15:00:00Z' }] });
+    const view = renderPage('/directorio/ana');
+    expect(await screen.findByText('Verificado por TDF')).toBeTruthy();
+    expect(screen.getByText('TDF comprobó la identidad del titular de este perfil el 3 de diciembre de 2026.')).toBeTruthy();
+    view.unmount();
+    view.queryClient.clear();
+  });
+
+  it('shows the TDF verified badge in English when the visitor chose English', async () => {
+    await act(async () => { await appI18n.changeLanguage('en'); });
+    profileMock.mockResolvedValue({ ...profile, verification: [{ type: 'identity', status: 'verified', verifiedAt: '2026-12-03T15:00:00Z' }] });
+    const view = renderPage('/directorio/ana');
+    expect(await screen.findByText('Verified by TDF')).toBeTruthy();
+    expect(screen.getByText('TDF checked the identity of the holder of this profile on December 3, 2026.')).toBeTruthy();
+    view.unmount();
+    view.queryClient.clear();
+  });
+
+  it('keeps the TDF verified badge off a profile whose identity check is still under review', async () => {
+    profileMock.mockResolvedValue({ ...profile, verification: [{ type: 'identity', status: 'under_review', verifiedAt: null }] });
+    const view = renderPage('/directorio/ana');
+    await screen.findByRole('img', { name: 'Imagen de referencia de Ana Sintética' });
+    expect(screen.queryByText('Verificado por TDF')).toBeNull();
+    expect(screen.queryByText(/comprobó la identidad/)).toBeNull();
+    view.unmount();
+    view.queryClient.clear();
+  });
+
+  it('does not present another verification type as the TDF identity badge', async () => {
+    profileMock.mockResolvedValue({ ...profile, verification: [{ type: 'ownership', status: 'verified', verifiedAt: '2026-12-03T15:00:00Z' }] });
+    const view = renderPage('/directorio/ana');
+    await screen.findByRole('img', { name: 'Imagen de referencia de Ana Sintética' });
+    expect(screen.queryByText('Verificado por TDF')).toBeNull();
+    view.unmount();
+    view.queryClient.clear();
+  });
+
   it('shows the venue image from the public venue projection', async () => {
     profileMock.mockResolvedValue({
       id: 22,
