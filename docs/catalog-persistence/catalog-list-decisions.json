@@ -13854,28 +13854,6 @@
       "reviewed": true
     },
     {
-      "id": "5a14eed55bff18836c73",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-versioned-editorial-asset-manifest",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Publishing unapproved photos or attributing people/equipment availability from archive content.",
-      "justification": "This six-entry manifest identifies immutable bundled photo files and their accessible descriptions for one owner-approved studio gallery. Each ID resolves to a versioned local WebP with source/hash provenance; labels describe observed scenes rather than selectable rooms, services, inventory, identities or permissions. Persisted booking/service catalogs remain authoritative. Changes require a source change, renewed asset review and normal protected delivery; this does not grant editorial-CMS or provider authority.",
-      "reviewed": true,
-      "reviewMethod": "source-specific-editorial-asset-review",
-      "reviewBatch": "studio-gallery-owner-approved-2026-10-26",
-      "evidence": {
-        "file": "tdf-hq-ui/src/components/StudioGallery.tsx",
-        "line": 6,
-        "kind": "array",
-        "name": "PHOTOS",
-        "valueCount": 6,
-        "consumerCount": 0,
-        "exactDuplicateIds": [],
-        "similarCandidateIds": []
-      }
-    },
-    {
       "id": "5434d31cde115fdd283a",
       "classification": "security-system-registry",
       "disposition": "consumer-update",
@@ -32302,9 +32280,9 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "347b1f603a1f609e7037",
+      "id": "a2ba6b7752084b41b7c4",
       "reviewed": true,
-      "justification": "Append the migration that admits the public booking and trial request staff alerts where a notification type allowlist exists, after the Datafast recovery migration. The complete reviewed manifest history is preserved as the previous decision.",
+      "justification": "Append the migration that admits the public booking and trial request staff alerts where a notification type allowlist exists, after the staff note submission scope migration, the last of the 276 reviewed entries of protected main ede3b47f03d9be4d4b191fa1f9900e9890ae5d5a. The complete reviewed manifest history is preserved as the previous decision.",
       "reviewMethod": "successor-of-reviewed-decisions",
       "reviewBatch": "public-request-notification-types-20261128",
       "evidence": {
@@ -32312,10 +32290,10 @@
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 275
+        "valueCount": 277
       },
       "previousDecision": {
-        "$historyRef": "sha256:fa0bdd618299342caf890d2e92b05e1521f75b3d097515cc5a7b7f5e7d0c1a0b"
+        "$historyRef": "sha256:f84519fc71685b01d7106fc920aa269db4cfcd4dba9b0197f0ac47245cfb8cce"
       }
     },
     {
@@ -33381,6 +33359,15 @@
       },
       {
         "$historyRef": "sha256:910995ba9252d7635c2159f4e1583166921b82a40e774e339e9d54cdd5103bfa"
+      }
+    ]
+  },
+  "studioGallerySourceRemoval": {
+    "sourceRevision": "79a78595ea7487d31050ed984d9347b5ef9b6aa5",
+    "reason": "The studio gallery now renders the photos of the published CMS revision, so the bundled six-photo PHOTOS array in tdf-hq-ui/src/components/StudioGallery.tsx was deleted and this fingerprint has no current candidate. Its full reviewed decision is preserved here unchanged as history; no catalog values are affected.",
+    "decisions": [
+      {
+        "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
       }
     ]
   }

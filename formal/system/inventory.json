@@ -704,6 +704,8 @@
       "scripts/test-service-storefront-phase0-migration.sh",
       "scripts/test-session-invoice-issue.sh",
       "scripts/test-social-designation-postgres.sh",
+      "scripts/test-social-discover-affinity-postgres.sh",
+      "scripts/test-social-discover-affinity-sql.py",
       "scripts/test-social-event-optional-end-migration.sh",
       "scripts/test-specification-conformance.py",
       "scripts/test-specification-inventory.py",
@@ -995,6 +997,8 @@
       "tdf-hq-ui/src/api/merch.ts",
       "tdf-hq-ui/src/api/merchReputation.ts",
       "tdf-hq-ui/src/api/meta.ts",
+      "tdf-hq-ui/src/api/musicEntitlementSelection.test.ts",
+      "tdf-hq-ui/src/api/musicEntitlementSelection.ts",
       "tdf-hq-ui/src/api/musicLoudness.test.ts",
       "tdf-hq-ui/src/api/musicLoudness.ts",
       "tdf-hq-ui/src/api/musicReleases.money.test.ts",
@@ -1152,6 +1156,8 @@
       "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
       "tdf-hq-ui/src/components/StudioGallery.test.tsx",
       "tdf-hq-ui/src/components/StudioGallery.tsx",
+      "tdf-hq-ui/src/components/StudioGalleryEditor.tsx",
+      "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
       "tdf-hq-ui/src/components/TicketCredentialQR.tsx",
       "tdf-hq-ui/src/components/TicketQRDisplay.tsx",
       "tdf-hq-ui/src/components/TicketTransferDialog.tsx",
@@ -1759,6 +1765,7 @@
       "tdf-hq-ui/src/session/useOwnedTabDraft.ts",
       "tdf-hq-ui/src/session/useSessionOwner.ts",
       "tdf-hq-ui/src/test/accessibility.ts",
+      "tdf-hq-ui/src/testFixtures/studioGallery.ts",
       "tdf-hq-ui/src/theme/AppThemeProvider.test.tsx",
       "tdf-hq-ui/src/theme/AppThemeProvider.tsx",
       "tdf-hq-ui/src/theme/appTheme.ts",
@@ -1887,6 +1894,8 @@
       "tdf-hq-ui/src/utils/socialEventRoutes.ts",
       "tdf-hq-ui/src/utils/stringValues.test.ts",
       "tdf-hq-ui/src/utils/stringValues.ts",
+      "tdf-hq-ui/src/utils/studioGallery.test.ts",
+      "tdf-hq-ui/src/utils/studioGallery.ts",
       "tdf-hq-ui/src/utils/ticketPass.ts",
       "tdf-hq-ui/src/utils/torrentAudio.test.ts",
       "tdf-hq-ui/src/utils/torrentAudio.ts",
@@ -2462,6 +2471,10 @@
       "tdf-hq/sql/2026-11-24_unicode_genre_suggestion_keys.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint_rollback.sql",
+      "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
+      "tdf-hq/sql/2026-11-27_social_discover_affinity_rollback.sql",
+      "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
+      "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
       "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
@@ -2747,6 +2760,7 @@
       "tdf-hq/src/TDF/Social/AccountOwnership.hs",
       "tdf-hq/src/TDF/Social/AccountOwnershipStore.hs",
       "tdf-hq/src/TDF/Social/Chat.hs",
+      "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
       "tdf-hq/src/TDF/Social/FanEffects.hs",
       "tdf-hq/src/TDF/Social/Profiles.hs",
       "tdf-hq/src/TDF/Social/RelationshipReads.hs",
@@ -2757,6 +2771,7 @@
       "tdf-hq/src/TDF/Social/SuggestionStore.hs",
       "tdf-hq/src/TDF/SocialEventLifecycle.hs",
       "tdf-hq/src/TDF/StorageVault.hs",
+      "tdf-hq/src/TDF/Studio/Gallery.hs",
       "tdf-hq/src/TDF/Taxonomy/Filter.hs",
       "tdf-hq/src/TDF/Taxonomy/GenreSuggestion.hs",
       "tdf-hq/src/TDF/Ticketing/Admission.hs",
@@ -2892,6 +2907,7 @@
       "tdf-hq/test/TDF/Services/YouTubeSpec.hs",
       "tdf-hq/test/TDF/Social/AccountOwnershipSpec.hs",
       "tdf-hq/test/TDF/Social/AccountOwnershipStoreSpec.hs",
+      "tdf-hq/test/TDF/Social/DiscoverAffinitySpec.hs",
       "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
       "tdf-hq/test/TDF/Social/FollowSpec.hs",
       "tdf-hq/test/TDF/Social/SuggestionRankSpec.hs",
@@ -3485,7 +3501,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "7f8d14c5c33fab9fe02c55f1c8718bff300987597c432abcee0f431bb17dbbd5",
+      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3953,7 +3969,7 @@
     {
       "id": "SURFACE-a2826b2994431e77",
       "path": "e2e/web/public-welcome.spec.mjs",
-      "sha256": "d130bcf12fa24c19e0017fa14806c15f97c414550ab9402b7ccb51b89b1e2b6d",
+      "sha256": "5ea6929ff8fd2ed143d3b4820befbfc46825cb646aea12dafccd8ad9af3504bc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4163,7 +4179,7 @@
     {
       "id": "SURFACE-9b36cc4cd4e2a67a",
       "path": "ops/hetzner/inspect-runtime.py",
-      "sha256": "cddcd987080a30135610431a89d262e4543bd5d22006b1e7c0b75149875c49db",
+      "sha256": "f8598752c4dc49b8128aa9a190d269bb25847e6ba7234137fb42dd866e42ba47",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4337,7 +4353,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "ea40eb62e545fd6a1a27ac0db7a691225fb84c469b2d91bd4a91f73ef3799eea",
+      "sha256": "c1784b5e8acc94abbbdf92819a1c68cdf5fc228745ddfa072debf66fb964a66f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5957,7 +5973,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "7f3a177b46f5342a07a3b1e7022a6a4f14baaaf0b958e9510b43cbf865c4b65d",
+      "sha256": "2b02c049640d280f6809573164787008f91d8443e1b8d4bfef32e79bacb4d7c0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6617,7 +6633,7 @@
     {
       "id": "SURFACE-5786747bd405aa1a",
       "path": "scripts/test-automatic-migrations-production-schema.sh",
-      "sha256": "b8b82512bc54823e0cbff1eddd80445f043254fb0359d03eaa2c706a81e54362",
+      "sha256": "81fbb614a812a9c29821c54188bced22da2e11ef597b22212871bf601869983c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6851,7 +6867,7 @@
     {
       "id": "SURFACE-efadb35e0fa07952",
       "path": "scripts/test-event-operations-foundation-migration.sh",
-      "sha256": "2f1f98f22791d17e20e377db7f57c2607e50ac8bd35bd040f10c9393fac56ffc",
+      "sha256": "7dceab6634042f66f1ea0710925195cffa1dc108f040cfad21fa0b987cbf3f14",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7223,13 +7239,13 @@
     {
       "id": "SURFACE-d3a3e80fe4c29da0",
       "path": "scripts/test-music-release-api-e2e.mjs",
-      "sha256": "4de497fa218a19b4cd1101f35cadcbe63e8676b12917b4f053a08f07df1c656e",
+      "sha256": "27c2f738e6bf62c9055a09c71e487dbcb616a66d174392933532cd2a3639bb12",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-6508907c85e1859b",
       "path": "scripts/test-music-release-api-e2e.sh",
-      "sha256": "2b9370fcca6f4ee2208ea21eebc0bfe457639f8411d8cc421d08c6f19ee8c4c7",
+      "sha256": "d02d9ad48619258f4849318fdd4021e6d30e68c450e3e11405d08d00187b2ca1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7533,6 +7549,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-a1f0c08c290b3b34",
+      "path": "scripts/test-social-discover-affinity-postgres.sh",
+      "sha256": "63da681ed59431cec46c7a778cfa3474198aabfc08fd56f8df8ed52d0aa05800",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-69105dff74703851",
+      "path": "scripts/test-social-discover-affinity-sql.py",
+      "sha256": "6fdffcb70497b9778861fe58411b72cb0ae094a768034fd9ea74ada1464614c7",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-69baedf792a35920",
       "path": "scripts/test-social-event-optional-end-migration.sh",
       "sha256": "8ffafcc2f11defd17b188a03114a5693ff7130f5f64af439a55a5175bd9c72e9",
@@ -7823,7 +7851,7 @@
     {
       "id": "SURFACE-6df6b3721bdf6587",
       "path": "scripts/verify-inductive-proofs.sh",
-      "sha256": "f4ee5f279051c223cc05285467c731286e7dc815f7e855f261bdfbc0e3871b8e",
+      "sha256": "8f063921d18ded09fa39881d0396c2c2b27d9c8d0830ed3903fb7ca5b9549dba",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9231,6 +9259,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-d3a0ed32ffaa7a37",
+      "path": "tdf-hq-ui/src/api/musicEntitlementSelection.test.ts",
+      "sha256": "65e12553149dc52e21870d77e711b1afa8734ec40f1c2b2ab8e4072a9d0d15e9",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-5c34ac4ef1be557c",
+      "path": "tdf-hq-ui/src/api/musicEntitlementSelection.ts",
+      "sha256": "663852d81b92ef5c468797bcf4ee6bbcc0a1ce7d06af6110ae3518b9df1f616a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-104df448e1a5d3e8",
       "path": "tdf-hq-ui/src/api/musicLoudness.test.ts",
       "sha256": "bffcf41f8e9963081c9c6c050913543a851142c91ba3e646a142c4ca838d1e3b",
@@ -9263,7 +9303,7 @@
     {
       "id": "SURFACE-111a69931c7b0da3",
       "path": "tdf-hq-ui/src/api/musicReleases.ts",
-      "sha256": "d4d66d31fe2f704262ec3799441899e9ef5168a275a54506c34f9f331a60a8f9",
+      "sha256": "a96348bddf34b639fab0e91858b79823048f91fdbfc8bf52171c02ed921a19b7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10163,13 +10203,25 @@
     {
       "id": "SURFACE-428957fe77018d21",
       "path": "tdf-hq-ui/src/components/StudioGallery.test.tsx",
-      "sha256": "4f8ca422f7722415c00ccd70540824b25ea3eb5af73f60b34ea53857fa446a48",
+      "sha256": "a4a418f0084338e8fe10b1cee3d57fec1a80d95d523e8a0747d5f76a1344f9e6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-cf86306debf08604",
       "path": "tdf-hq-ui/src/components/StudioGallery.tsx",
-      "sha256": "20cea2f374e690a0f3b65115628b2e76cfc080e31a96ac93cc5dfb2ab3e630b6",
+      "sha256": "e32e4567ed798f570bc040ef189aa9dff8d7dd03e064195af7b060de82a8fd26",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b9a81b0af6c907f7",
+      "path": "tdf-hq-ui/src/components/StudioGalleryEditor.tsx",
+      "sha256": "cee4736a1bc141d0dc7b3aa8ab20703a0590b3e9904ab7057c8fac4eb4fe75d3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-3f41bba71c906727",
+      "path": "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
+      "sha256": "f38da6386e13b8a39ec04e38623cb3447d60d5bd52e8b1455f7dad38ef55bef4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11429,13 +11481,13 @@
     {
       "id": "SURFACE-becf808f14372711",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
-      "sha256": "f51a44e85dedfb110f2df206367c5a2124827522af413bed1876ff2086b4790c",
+      "sha256": "51e0d042ed618f69d7134449924ead8d4ddf0931bdf4caeff04d5085b06e2534",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-fd02ef36057b6b05",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
-      "sha256": "94480b73ee96a50de9b174cec1e74fbfea0cb4c8aeb112f107ad0c744c550cad",
+      "sha256": "8ca7d388fbfc584f7799ffbf3925a08a48385512dbd3757029367e3241b33641",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11945,13 +11997,13 @@
     {
       "id": "SURFACE-10a1b2ad11b92606",
       "path": "tdf-hq-ui/src/pages/CmsAdminPage.test.tsx",
-      "sha256": "f1b4937d79da58850ae2060e849acd4c7f85f69548db771a4819f2068b691827",
+      "sha256": "2ad04e5a94b7602f5f13745aaa199acd0a2caef6598811616f84088ef30d88a5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9ec3af8f42eacde2",
       "path": "tdf-hq-ui/src/pages/CmsAdminPage.tsx",
-      "sha256": "34d190a224e5011cc799fbb9c25c86d5a8cc98a56bfd01a4df7e718d728a5ec8",
+      "sha256": "624435824c982373ec0eb0d09f0c459c0bda1a1c9aae33f04942728c8cacf2e1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12077,25 +12129,25 @@
     {
       "id": "SURFACE-ac24f384b7949bc7",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts",
-      "sha256": "b68dae2863db9239158b04f5a6638623980b1eb23204a96c5cefe4512a50f9f3",
+      "sha256": "26d3ef47c4110c302867750ea134c566ddbbd7b4a3c9aa2fc9f5dc2df1ee50df",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-b1d115adebe79a56",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-      "sha256": "c0fe46cf4fd2921249219068f66a966a207d0608cd76db24ad3f7827f31c6d87",
+      "sha256": "225535634df99b732791a318dde418b3c135cec7f7a3060a32c62218366fe023",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-814a4782598cab3d",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
-      "sha256": "a82390c0bda44353dfe0a910b1eb9976dbe0f8a4243d4259f10e89e2d7559e75",
+      "sha256": "71d68b486ee8e9c8bc5f00c22441d929e181e0f33f4ba2af38733dda40918a1d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-3d4d10b4fbba7c54",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-      "sha256": "4d763cefb804af63ef3ad1627aedbef4befc42d41daeb48acdf9b668b5408ff9",
+      "sha256": "477edcf2f304c76ccb8e86407fca8eeaf03df411086713449dc47ed1b0c5a646",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12707,7 +12759,7 @@
     {
       "id": "SURFACE-474a81a2327740d9",
       "path": "tdf-hq-ui/src/pages/MusicReleasePublicPage.tsx",
-      "sha256": "02b7dc725ef0650d7eea8e4de55a144fc9252c0ad841297a8359b7120fc0503f",
+      "sha256": "724b1108908872f281ce51e0cdbdef1d06485a194c6af1e345b76f984cf72a3e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13815,6 +13867,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7c4fe7f1b409f809",
+      "path": "tdf-hq-ui/src/testFixtures/studioGallery.ts",
+      "sha256": "2d018881bd274f2e183b0f8c7049b8b342b729fc6bb227e5f032e405f3499c47",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-3ca67f521e3dc4c4",
       "path": "tdf-hq-ui/src/theme/AppThemeProvider.test.tsx",
       "sha256": "c754f819d6fa85a83c701c2c596bd1818911da85b39868c6dbfcd5df024c61a8",
@@ -14580,6 +14638,18 @@
       "id": "SURFACE-131656bc7b0c9088",
       "path": "tdf-hq-ui/src/utils/stringValues.ts",
       "sha256": "bb37dcd6a7ab5824a49761f9cee589aa43be29ca95a3bcef9b9aa356e69b5858",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-3d0c6eff29dbf059",
+      "path": "tdf-hq-ui/src/utils/studioGallery.test.ts",
+      "sha256": "2dfa1260a3a0052aaf0d58f850275fd75a1e66cdfc923665cd763f75ab4af02a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-2bcac04e555d45b3",
+      "path": "tdf-hq-ui/src/utils/studioGallery.ts",
+      "sha256": "bb811f20ee26490604c6db8c11e88a220d07e4b5d334e1d2e31e901acdee13b1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -17945,7 +18015,7 @@
     {
       "id": "SURFACE-849abcdada34a597",
       "path": "tdf-hq/sql/2026-11-21_location_genre_filters.sql",
-      "sha256": "e1712fe18f285960258cb8fb41c1ea13be44f648357d35a73e5a996f58a91fba",
+      "sha256": "c67fbe64fbce4b476e8387fc7dccecb2b0d778d6e2043ddbef52b85e07f78cc8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18018,6 +18088,30 @@
       "id": "SURFACE-def3a20cbc135f56",
       "path": "tdf-hq/sql/2026-11-24_venue_coordinate_constraint_rollback.sql",
       "sha256": "10ed3efcf7e1cb08659689bde7e0114f58f0899090eeab164c63da99b59ee55d",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-ab06e0759a46b0f6",
+      "path": "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
+      "sha256": "4c0d31ba37b784ec0cd318b71b665c0914f76a13ef7d9ff5c757f78120e25eb2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-8f1304a17d7b1b34",
+      "path": "tdf-hq/sql/2026-11-27_social_discover_affinity_rollback.sql",
+      "sha256": "bc373734e021f331be306eea85c59173909166d4588632836547f0275d5bfaa7",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-4fe48c4681a2bb32",
+      "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
+      "sha256": "cd087b9ee6be24938b498f8adaea88d91a2f25c6d922a391e51171ea7a6d0e75",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-dd50ef3807bc6a75",
+      "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
+      "sha256": "a4d27de27d9c366e9dabd2d50824e3449046f2a0dfa7d392ed74651ff2bdaa08",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18737,7 +18831,7 @@
     {
       "id": "SURFACE-5744413d2dc2ec2e",
       "path": "tdf-hq/src/TDF/Config.hs",
-      "sha256": "c15943b4cb85a74192f19d53f2dc3eed50c9599f3338d369407a8c394113a0f5",
+      "sha256": "89be38abab6eabeb7ec850a82217b96e713606652e6c8ddb83583189b07b31fd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19307,7 +19401,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "4cceac1001add529f40705b99364bb738b6818a7be6491d176a0cf53965bd92f",
+      "sha256": "f418b22566bd91ad7a6073283e877c2c2876e2770844ea632cc22eb0d9d2367e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19343,7 +19437,7 @@
     {
       "id": "SURFACE-0383785953b45d34",
       "path": "tdf-hq/src/TDF/Server/Directory.hs",
-      "sha256": "5b15626dff92eb0d75d4b3bb011ff08596f2cae373472ac592f386347d163e22",
+      "sha256": "567e4c7bebc85170ddc7d1c8ba6550f49e1ec75d043baf9d7ba5536557b26bb6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19409,7 +19503,7 @@
     {
       "id": "SURFACE-83d8f1c82facfb02",
       "path": "tdf-hq/src/TDF/Server/MusicRelease.hs",
-      "sha256": "836a829d89756b666ac355a369671fa31528df97749c755ae26f0b1da6674438",
+      "sha256": "984916a5c55e88c3dc7a283419b2c10e4913429496e7dc4882b19aa42b72eb56",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19421,13 +19515,13 @@
     {
       "id": "SURFACE-56f96dfa75d0a802",
       "path": "tdf-hq/src/TDF/Server/MusicReleaseCatalog.hs",
-      "sha256": "2c848527dfcff004e724d1c32ce61ecc1b7279a996de43195b348de088e324f2",
+      "sha256": "dd5b7364d2cb22d8571eb3abd9ed440671343e9d6915b23007d3b1c36a4329c7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-49f08c89b93fed12",
       "path": "tdf-hq/src/TDF/Server/MusicReleaseCommerce.hs",
-      "sha256": "603e2bc8e39a6fac1f8814fc7c5ce3e9440e47b76ce033bbe68fa9875fdbed8d",
+      "sha256": "4a3d8e67343f142bd8e43644ce217ecb3542e38ebd7be8e0b27cecb1302a0d71",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19731,6 +19825,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-bda2089c351de4f8",
+      "path": "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
+      "sha256": "d37a547b6e260debb2de3082325a7d07f969798164baba708c24b484f3f33000",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-b16b93ab1b670275",
       "path": "tdf-hq/src/TDF/Social/FanEffects.hs",
       "sha256": "a55587dcef94c2f5efe35da182a3cd934ca705dc5a685b5ab15eccb89f3a7b26",
@@ -19757,7 +19857,7 @@
     {
       "id": "SURFACE-f0cebaafb30d082c",
       "path": "tdf-hq/src/TDF/Social/Server.hs",
-      "sha256": "3b1b4af11566dd037bf44c8fd89b2c198a085171ee23d5d2b4d1f11ab630a731",
+      "sha256": "a318c388b50a207c124f3a3c43cbfcd12ef3a9bae09afb2779fc1b28cb9e4a90",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19788,6 +19888,12 @@
       "id": "SURFACE-094697e0ab92272f",
       "path": "tdf-hq/src/TDF/StorageVault.hs",
       "sha256": "7f5d13cfc664291e3d23044322859c95f359b1e4bb00fbc82a87794e5da1849b",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-52fbce57aa68de29",
+      "path": "tdf-hq/src/TDF/Studio/Gallery.hs",
+      "sha256": "09e8d3f86ec69680a50f882258a7c0a5f12123fd67327935b093a7b93ef1c8ff",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19949,7 +20055,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+      "sha256": "781cf24f3d25b4e0f1d8f0e33ceab906543972819fac6e52e19b3bb910ce5513",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20033,7 +20139,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "81364949db895991ae939c29eac0d9b3ce387c7368f7217938d6b3eb7160f1af",
+      "sha256": "6f5d778f0ea8490649bf60bcf6937cf83b7138a9a485229ae87c693f6da66aef",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20291,7 +20397,7 @@
     {
       "id": "SURFACE-6a2ebecd249230c2",
       "path": "tdf-hq/test/TDF/EventOperations/HttpTestConfig.hs",
-      "sha256": "c5b8518cba6ed23bb90620e9a5a7e84848730f399b712db55e3d70cf60a81580",
+      "sha256": "310da929db1b282576b178f308436fe25ef7f4984458780527eb1105bac33b11",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20567,7 +20673,7 @@
     {
       "id": "SURFACE-85fdfa0ceef5e10d",
       "path": "tdf-hq/test/TDF/ServerSpec.hs",
-      "sha256": "ba8ab42d9160fc3029ac41d3b2f957ef0032cf82dd49c4f7a034f99dac5f0358",
+      "sha256": "1bef1cbdda6cb709283d196507b6aa5936f127fd6c2eef2c8108d20f1a80f742",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20598,6 +20704,12 @@
       "id": "SURFACE-84995ad64af241c6",
       "path": "tdf-hq/test/TDF/Social/AccountOwnershipStoreSpec.hs",
       "sha256": "6383061eeafa7ea40eaba9dc8659c142c81b4489fc23dfbf9cd11454ee773b98",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-53fc718749574ac4",
+      "path": "tdf-hq/test/TDF/Social/DiscoverAffinitySpec.hs",
+      "sha256": "c369d32d0077f41476802b9316f24ca1fc28934188e236b576f4785015ce8403",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24695,7 +24807,7 @@
     },
     {
       "path": "docs/engineering/welcome-first-discovery-2026-10-25.md",
-      "sha256": "6949566c6119bc37c0bff69f0c06d3b7db2d5748743823d6f4e1d69fa3267576",
+      "sha256": "c6ada7c2aee8a0b2c8917c4fc9a20cb41d99bf36533d19f47be0fd74b405d075",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26859,6 +26971,104 @@
     {
       "path": "docs/revenue-platform/threat-model.md",
       "sha256": "506b0863903358dfdc5bcc9aaeef0103f8a7ff43fdb78bb55d2b61c0d8b26206",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/README.md",
+      "sha256": "dc92751aa80a4650a9e1007757dbe493c231921cf0204dd60e1cd0f75aac0a40",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/evento-cliente.en.md",
+      "sha256": "51c4ab7a47f3afcb86d38e42da73854fad116f64a3eaebe60b5838351d54c7aa",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/evento-cliente.md",
+      "sha256": "96c0d8a8fe381f3a2e85650b7830b700ae1f07f3874f425bd8b6c749b3c35549",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/musico-evento.en.md",
+      "sha256": "c96fe0b3947667df84ed8ab550096a4454b6578786b9b122433a03a9c64344df",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/musico-evento.md",
+      "sha256": "339fb32148e1c3f9648386d477951a3badc5fa7dea2a2e964d99e99b31de36e5",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/proveedor-marketplace.en.md",
+      "sha256": "11e01e214b06b647a5affd6df8be639ac0864473ad756757d548ab3f2e5a92f5",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/proveedor-marketplace.md",
+      "sha256": "0f002f211fcb6ab86919cb889c887c90624fe91dbd55d4ba85732c62b6c27022",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/decisions.md",
+      "sha256": "8e0ede733d9b68904ffb531e2044d1fae4e1cd4d8c3564d8d8e5495eabf99b66",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/operaciones/cobros.md",
+      "sha256": "2800a15de3d4272519daf33f44b4a8593fee4e6ed106f0dac99100979fe7ad33",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/operaciones/manual.md",
+      "sha256": "a36647bf54a50107f4fe69f133b34b26a4d1bb83ef7f24e9cc50fbeee7002608",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/plantillas/cotizacion-evento.md",
+      "sha256": "cde41b47ad9ed4eefb0227aacb66d44c46ab46d56de6fc406cfc3ef8129cff10",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/precios.md",
+      "sha256": "0c0ea5fa76b9834b9d0825f8cd02a16266e60f0fd7b9c43bb953b3b7f1cc2a07",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/terminos/tarjeta-de-regalo.md",
+      "sha256": "30729b998da9e043c2fcb1e318e3c37e26155f732dd3ece08497f295fff9cab6",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/terminos/verificado-por-tdf.md",
+      "sha256": "90c0b6d759b9980a8da36085ed040b164beb44ef9b48bb10a56ed1cd786c825a",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -32100,6 +32310,55 @@
       "kind": "model-configuration"
     },
     {
+      "path": "formal/social/DiscoverAffinity.cfg",
+      "sha256": "c1f1d6f1e4dfdbc9266d5cad019509fc149a21b260783d3d17266041d4524c0b",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinity.tla",
+      "sha256": "a34f1cd84a39a71297ac12211abd7129eef25c43600fb50d79e2fe2d1050d181",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "formal-model"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityGateOff.cfg",
+      "sha256": "8b7f40a7d00b986b0968cd3e87e72151ca58fd7b9193ebf1e5d69adacce809fc",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityNoCap.cfg",
+      "sha256": "4a4e1717eba3c3a8589d101055884877c6d7cfddc57f6b85efb0c2ec4d104f57",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityOptOutIgnored.cfg",
+      "sha256": "55fd191f9e74859cfe2a3338b95d3140733ee43698fa25465cdd491a762f36ee",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityThirdPartyEvidence.cfg",
+      "sha256": "64b787cb4a83dac048101540c035deee78bc0855d2a0e677077781a20b079853",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityUnfilteredEvidence.cfg",
+      "sha256": "bcc45a1fbf57fa7cf7ccea4ab6e9f4ecb84e94039f59b8f74efda0e8116a4849",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
       "path": "formal/social/DmReadTraces.cfg",
       "sha256": "def47d1e4052c5072c71f531d1da8a70f10c05ee59537593ef4e12e3a3763cb9",
       "authority": "inferred",
@@ -32535,7 +32794,7 @@
     },
     {
       "path": "formal/system/README.md",
-      "sha256": "f45a02dce7ae1a97256423f0b5dad822702d7cac5ceae72045a119900105a143",
+      "sha256": "bf096327da910c1dda6501d6489e53dc71a6ec4c8ecb925eab613479dc1d276c",
       "authority": "inferred",
       "authorityBasis": "Status: active reconciliation on consolidated main, 2026-10-13. **System-wide",
       "kind": "requirement-candidate"
@@ -33690,7 +33949,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "57b863f2cb40231a49c6177bb9ab828a7d22416c203fd603bc3789f7a47b7450",
+      "sha256": "08bb0432bb68d36f28a6b9522be5e9a840327ee5bc964a9f9f96cb3674bfc1e3",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -33719,6 +33978,13 @@
     {
       "path": "formal/system/session-query-isolation.md",
       "sha256": "2a3d72f757e9d8b5bde86bc778f0d1c9569b36c516771bb1699854d265806353",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "formal/system/social-discover-affinity.md",
+      "sha256": "573260658a89a41d493332e88cf526dc76a2d2a429662bcb86bbd4679b3da38b",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -50416,6 +50682,132 @@
         "SPECIFICATION Spec",
         "INVARIANTS TypeOK ConsentIntegrity OwnConsentOnly InactiveActorCannotMutate DeletedTargetCannotMutate StaleRelationshipCommandsDenied AuthoritativeDenial AuthorizedReadAvailable AtMostOnce RequestAdmission",
         "PROPERTY Progress"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinity.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityGateOff.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = FALSE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityNoCap.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = FALSE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityOptOutIgnored.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = FALSE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityThirdPartyEvidence.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = FALSE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityUnfilteredEvidence.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = FALSE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
       ],
       "result": "not-revalidated-by-inventory",
       "correspondence": "See domain traceability; discovery establishes no refinement"

@@ -528,7 +528,44 @@ const transition = (token, key, targetState, extra = {}) => request(
 
 assert.equal((await transition(artist.token, 'music-e2e-ready-1', 'ready_for_review')).state, 'ready_for_review');
 assert.equal((await transition(admin.token, 'music-e2e-review-1', 'in_review')).state, 'in_review');
-const changeRequest = await request(`/music/releases/${single.id}/versions/${single.versionId}/comments`, {
+// Staff-only editorial notes stay between strict admins: the artist team can
+// neither read them, reply to them nor resolve them (#514).
+const commentsPath = `/music/releases/${single.id}/versions/${single.versionId}/comments`;
+const versionPath = `/music/releases/${single.id}/versions/${single.versionId}`;
+const staffNote = await request(commentsPath, {
+  token: admin.token,
+  method: 'POST',
+  expected: 201,
+  json: {
+    parentId: null,
+    fieldPath: null,
+    body: 'Nota interna sintética: revisar titularidad antes de aprobar.',
+    staffOnly: true,
+    requestChanges: false,
+  },
+});
+assert.equal(staffNote.visibility, 'staff_only');
+for (const teamMember of [artist, member]) {
+  const visible = (await request(versionPath, { token: teamMember.token })).comments;
+  assert.equal(visible.some((comment) => comment.id === staffNote.id), false);
+  assert.equal(JSON.stringify(visible).includes('Nota interna sintética'), false);
+  await request(`${commentsPath}/${staffNote.id}/resolve`, { token: teamMember.token, method: 'POST', expected: 409 });
+  await request(commentsPath, {
+    token: teamMember.token,
+    method: 'POST',
+    expected: 404,
+    json: { parentId: staffNote.id, fieldPath: null, body: 'Respuesta a una nota interna.', staffOnly: false, requestChanges: false },
+  });
+}
+assert.equal(
+  sql(`SELECT resolution_state||':'||(SELECT count(*) FROM music_editorial_comment WHERE parent_comment_id='${staffNote.id}') FROM music_editorial_comment WHERE id='${staffNote.id}'`),
+  'open:0',
+);
+assert.equal(
+  (await request(versionPath, { token: admin.token })).comments.some((comment) => comment.id === staffNote.id),
+  true,
+);
+const changeRequest =await request(`/music/releases/${single.id}/versions/${single.versionId}/comments`, {
   token: admin.token,
   method: 'POST',
   expected: 201,
@@ -545,7 +582,14 @@ await request(
   `/music/releases/${single.id}/versions/${single.versionId}/comments/${changeRequest.id}/resolve`,
   { token: artist.token, method: 'POST' },
 );
+// The staff-only note is still open here. It must not count as an open change
+// request: the artist cannot see it and has no means to clear it.
+assert.equal(sql(`SELECT resolution_state FROM music_editorial_comment WHERE id='${staffNote.id}'`), 'open');
+assert.equal(sql(`SELECT count(*) FROM music_check_submission('${single.versionId}') WHERE error_code='open_change_requests'`), '0');
 assert.equal((await transition(artist.token, 'music-e2e-ready-2', 'ready_for_review')).state, 'ready_for_review');
+const resolvedStaffNote = await request(`${commentsPath}/${staffNote.id}/resolve`, { token: admin.token, method: 'POST' });
+assert.equal(resolvedStaffNote.resolutionState, 'resolved');
+console.log('PASS API staff-only editorial note → hidden from the artist team, no reply or resolve, no submission block, staff read and resolve');
 assert.equal((await transition(admin.token, 'music-e2e-review-2', 'in_review')).state, 'in_review');
 assert.equal((await transition(admin.token, 'music-e2e-approved', 'approved')).state, 'approved');
 const approval = JSON.parse(sql(`SELECT immutable_snapshot FROM music_release_version WHERE id='${single.versionId}'`));
@@ -829,6 +873,7 @@ sql(`
 let entitlements = await request('/music/entitlements', { token: member.token });
 assert.equal(entitlements.length, 1);
 assert.equal(entitlements[0].status, 'active');
+assert.equal(entitlements[0].purchaseOrderId, purchase.id);
 const downloadRequestId = randomUUID();
 await request(`/music/entitlements/${entitlements[0].id}/download`, {
   token: outsider.token, method: 'POST', expected: 404,
