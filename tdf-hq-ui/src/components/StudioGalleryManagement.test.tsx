@@ -131,8 +131,8 @@ it('saves visual edits through the versioned CMS API without publishing the auth
 it('saves a draft whose photo fields are still incomplete', async () => {
   queryView(<MemoryRouter initialEntries={['/configuracion/cms?slug=studio-gallery&locale=es']}><CmsAdminPage /></MemoryRouter>);
   fireEvent.click(await screen.findByRole('button', { name: /Usar versión en vivo|Traer versión en vivo|Cargar versión en vivo/ }));
+  // The first photo's fields are already open after loading the live gallery.
   const first = await screen.findByRole('region', { name: 'Foto 1: Procesadores y preamplificadores' });
-  fireEvent.click(within(first).getByRole('button', { name: 'Editar foto: Procesadores y preamplificadores' }));
   fireEvent.change(within(first).getByLabelText('Título de la foto'), { target: { value: '' } });
   const save = await screen.findByRole('button', { name: 'Guardar borrador' });
   await waitFor(() => expect(save).toBeEnabled());
