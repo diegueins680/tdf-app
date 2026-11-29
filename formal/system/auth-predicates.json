@@ -1112,7 +1112,7 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
-      "reviewedAgainst": "79a78595ea7487d31050ed984d9347b5ef9b6aa5",
+      "reviewedAgainst": "c13e015bc694cc2e408ae9ba3b2a60468a68ccc6",
       "previousSha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
       "currentSha256": "db89d29de803b222b8365dce0fbe294e4e5ff1804fb874bab4c6db63cdb0cc7a",
       "change": "Expose TDF.Studio.Gallery in the library exposed-modules list only; removing that exact line reproduces the previously reviewed Cabal manifest byte for byte.",

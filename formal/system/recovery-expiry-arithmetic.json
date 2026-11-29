@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/ServerAuth.hs": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+    "tdf-hq/src/TDF/ServerAuth.hs": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
@@ -1206,8 +1206,17 @@
       "qualification": "Author comparison only; no independent review. The source-bound solver checks were re-run against this composition."
     },
     {
-      "source": "tdf-hq/tdf-hq.cabal",
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
       "reviewedAgainst": "79a78595ea7487d31050ed984d9347b5ef9b6aa5",
+      "previousSha256": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+      "currentSha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
+      "change": "The login attempt-limit transaction moves out of the login handler into underLoginAttemptLimit, and googleLogin and appleLogin take the forwarded header and peer address and run a linkAccount password proof through it (providerLoginUnderAttemptLimit); the refused-link message becomes the constant providerLinkRefusedMessage with the same text.",
+      "semanticReview": "Compared with protected main, no added or removed line mentions password reset or recovery: issuance, confirmation and expiry code is identical. The change only adds a counter check before an existing password comparison on the provider sign-in routes and refactors the same check on password login. Reviewed by the change author only; no independent review was performed.",
+      "qualification": "Requires fresh source-bound SMT, serialized replay and mutation controls; full implementation/refinement remains UNPROVEN."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c13e015bc694cc2e408ae9ba3b2a60468a68ccc6",
       "previousSha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
       "currentSha256": "db89d29de803b222b8365dce0fbe294e4e5ff1804fb874bab4c6db63cdb0cc7a",
       "change": "Expose TDF.Studio.Gallery in the library exposed-modules list only; removing that exact line reproduces the previously reviewed Cabal manifest byte for byte.",
