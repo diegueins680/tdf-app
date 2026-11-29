@@ -704,6 +704,8 @@
       "scripts/test-service-storefront-phase0-migration.sh",
       "scripts/test-session-invoice-issue.sh",
       "scripts/test-social-designation-postgres.sh",
+      "scripts/test-social-discover-affinity-postgres.sh",
+      "scripts/test-social-discover-affinity-sql.py",
       "scripts/test-social-event-optional-end-migration.sh",
       "scripts/test-specification-conformance.py",
       "scripts/test-specification-inventory.py",
@@ -1152,6 +1154,8 @@
       "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
       "tdf-hq-ui/src/components/StudioGallery.test.tsx",
       "tdf-hq-ui/src/components/StudioGallery.tsx",
+      "tdf-hq-ui/src/components/StudioGalleryEditor.tsx",
+      "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
       "tdf-hq-ui/src/components/TicketCredentialQR.tsx",
       "tdf-hq-ui/src/components/TicketQRDisplay.tsx",
       "tdf-hq-ui/src/components/TicketTransferDialog.tsx",
@@ -1757,6 +1761,7 @@
       "tdf-hq-ui/src/session/useOwnedTabDraft.ts",
       "tdf-hq-ui/src/session/useSessionOwner.ts",
       "tdf-hq-ui/src/test/accessibility.ts",
+      "tdf-hq-ui/src/testFixtures/studioGallery.ts",
       "tdf-hq-ui/src/theme/AppThemeProvider.test.tsx",
       "tdf-hq-ui/src/theme/AppThemeProvider.tsx",
       "tdf-hq-ui/src/theme/appTheme.ts",
@@ -1885,6 +1890,8 @@
       "tdf-hq-ui/src/utils/socialEventRoutes.ts",
       "tdf-hq-ui/src/utils/stringValues.test.ts",
       "tdf-hq-ui/src/utils/stringValues.ts",
+      "tdf-hq-ui/src/utils/studioGallery.test.ts",
+      "tdf-hq-ui/src/utils/studioGallery.ts",
       "tdf-hq-ui/src/utils/ticketPass.ts",
       "tdf-hq-ui/src/utils/torrentAudio.test.ts",
       "tdf-hq-ui/src/utils/torrentAudio.ts",
@@ -2460,6 +2467,8 @@
       "tdf-hq/sql/2026-11-24_unicode_genre_suggestion_keys.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint_rollback.sql",
+      "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
+      "tdf-hq/sql/2026-11-27_social_discover_affinity_rollback.sql",
       "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
       "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
@@ -2746,6 +2755,7 @@
       "tdf-hq/src/TDF/Social/AccountOwnership.hs",
       "tdf-hq/src/TDF/Social/AccountOwnershipStore.hs",
       "tdf-hq/src/TDF/Social/Chat.hs",
+      "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
       "tdf-hq/src/TDF/Social/FanEffects.hs",
       "tdf-hq/src/TDF/Social/Profiles.hs",
       "tdf-hq/src/TDF/Social/RelationshipReads.hs",
@@ -2756,6 +2766,7 @@
       "tdf-hq/src/TDF/Social/SuggestionStore.hs",
       "tdf-hq/src/TDF/SocialEventLifecycle.hs",
       "tdf-hq/src/TDF/StorageVault.hs",
+      "tdf-hq/src/TDF/Studio/Gallery.hs",
       "tdf-hq/src/TDF/Taxonomy/Filter.hs",
       "tdf-hq/src/TDF/Taxonomy/GenreSuggestion.hs",
       "tdf-hq/src/TDF/Ticketing/Admission.hs",
@@ -2809,6 +2820,7 @@
       "tdf-hq/test/TDF/ChatDeliverySpec.hs",
       "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
       "tdf-hq/test/TDF/Commerce/ArtistTipStoreSpec.hs",
+      "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs",
       "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs",
       "tdf-hq/test/TDF/Commerce/DatafastClientIPSpec.hs",
       "tdf-hq/test/TDF/Commerce/DatafastConfigSpec.hs",
@@ -2890,6 +2902,7 @@
       "tdf-hq/test/TDF/Services/YouTubeSpec.hs",
       "tdf-hq/test/TDF/Social/AccountOwnershipSpec.hs",
       "tdf-hq/test/TDF/Social/AccountOwnershipStoreSpec.hs",
+      "tdf-hq/test/TDF/Social/DiscoverAffinitySpec.hs",
       "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
       "tdf-hq/test/TDF/Social/FollowSpec.hs",
       "tdf-hq/test/TDF/Social/SuggestionRankSpec.hs",
@@ -3483,7 +3496,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "7f8d14c5c33fab9fe02c55f1c8718bff300987597c432abcee0f431bb17dbbd5",
+      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3627,7 +3640,7 @@
     {
       "id": "SURFACE-8096aa6aaf7d328c",
       "path": "e2e/web/auth-landing.spec.mjs",
-      "sha256": "f69976e1516323adf28208deaed41806edb962be2f52fa1060c0518f5880cfba",
+      "sha256": "2fb4d9f5419632c816eca9262679ace1fcf7c053be5701c740f4df5e01183cd0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3951,7 +3964,7 @@
     {
       "id": "SURFACE-a2826b2994431e77",
       "path": "e2e/web/public-welcome.spec.mjs",
-      "sha256": "d130bcf12fa24c19e0017fa14806c15f97c414550ab9402b7ccb51b89b1e2b6d",
+      "sha256": "5ea6929ff8fd2ed143d3b4820befbfc46825cb646aea12dafccd8ad9af3504bc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4011,7 +4024,7 @@
     {
       "id": "SURFACE-d249a5ea8a3f2986",
       "path": "e2e/web/ticket-credential.spec.mjs",
-      "sha256": "6be28edd99800111f883bbf695d994c9a7114524a6d5d1de9f8c67fb7dc5056b",
+      "sha256": "528194375d72bebb95b66e27724b42a26968f5e32635877f217c70a05a869d1b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4161,7 +4174,7 @@
     {
       "id": "SURFACE-9b36cc4cd4e2a67a",
       "path": "ops/hetzner/inspect-runtime.py",
-      "sha256": "cddcd987080a30135610431a89d262e4543bd5d22006b1e7c0b75149875c49db",
+      "sha256": "f8598752c4dc49b8128aa9a190d269bb25847e6ba7234137fb42dd866e42ba47",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4335,7 +4348,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "fdbae96ed022b158a1d31fe439217e1d3c4f53857eb96e50ce68fb8123a82133",
+      "sha256": "9e29a7c1b6c3730e540b439b1b32da6fe37248d48ddc997adba1e18b21a1167c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4371,7 +4384,7 @@
     {
       "id": "SURFACE-336f05a0284b88b9",
       "path": "scripts/__tests__/compiled-api-surface.test.mjs",
-      "sha256": "d86d7c4db38bd1648dd981df2548e0b4eb02562c8b7ca0589259a6f79e4f48ec",
+      "sha256": "dcc8c9ca2af56f6787587377d09648da0780e3c4476e9d2f00e3c5d7ece325c4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4389,7 +4402,7 @@
     {
       "id": "SURFACE-2a6db69bcc12b984",
       "path": "scripts/__tests__/continuous-improvement-loop.test.mjs",
-      "sha256": "5af9e5dc2fda29168ecdaf142b4032214b07cb0b204d6da6f1e85b7a5e8ab382",
+      "sha256": "e6af0dc3c83c85e331a7d606e3c54626f7071e22e308bc56c004a0af365cb518",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5301,19 +5314,19 @@
     {
       "id": "SURFACE-4866f83da6180efe",
       "path": "scripts/continuous-improvement-loop.codex.json",
-      "sha256": "bb03117ee8f488069cca81703f8e70f96fb7412902f9bfb78b7f1363ed9a1af2",
+      "sha256": "c831a6b49afc58ba3a84e58ee4739a5ede35c64079c5fdfea50654a77400e85e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-587b06f07bbc17e1",
       "path": "scripts/continuous-improvement-loop.example.json",
-      "sha256": "6f0a787a68041a7413c53b447854f77ce09accaf37efb14aee92bc90334a2a3d",
+      "sha256": "00c741c2d02c4a55edc9a2af06eb4157d1cba1d9d9aee1c17feaf39681419d5a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-655b9679c92bd422",
       "path": "scripts/continuous-improvement-loop.mjs",
-      "sha256": "f2618194f28d356e0d5d9c856bf92397f7b69b7b6e2bbde1a2745ea58cbc79c6",
+      "sha256": "8791db668bd1918d9baefe7bb6751fda083a2d0575b20886febc6ad393f2683b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5577,7 +5590,7 @@
     {
       "id": "SURFACE-596444d6be3be153",
       "path": "scripts/lib/continuous-improvement-loop.mjs",
-      "sha256": "658148df4d0bf1c8df6e19da2d1266673158ba934f2191186b3b57b5e2e36fae",
+      "sha256": "a6ded71c27c74488feec29a3b50069600b95fcc59ee3d0b3efc4f0830a106626",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5955,7 +5968,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "599e4f62707cd7aeb981422294333a6fabe4157a5c11abc798044da2be6e2613",
+      "sha256": "da18198e74a11fd76e875747d5645377e7ad10b883b819df3d0aa5cdaf4f23d9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6615,7 +6628,7 @@
     {
       "id": "SURFACE-5786747bd405aa1a",
       "path": "scripts/test-automatic-migrations-production-schema.sh",
-      "sha256": "b8b82512bc54823e0cbff1eddd80445f043254fb0359d03eaa2c706a81e54362",
+      "sha256": "81fbb614a812a9c29821c54188bced22da2e11ef597b22212871bf601869983c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7531,6 +7544,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-a1f0c08c290b3b34",
+      "path": "scripts/test-social-discover-affinity-postgres.sh",
+      "sha256": "63da681ed59431cec46c7a778cfa3474198aabfc08fd56f8df8ed52d0aa05800",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-69105dff74703851",
+      "path": "scripts/test-social-discover-affinity-sql.py",
+      "sha256": "6fdffcb70497b9778861fe58411b72cb0ae094a768034fd9ea74ada1464614c7",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-69baedf792a35920",
       "path": "scripts/test-social-event-optional-end-migration.sh",
       "sha256": "8ffafcc2f11defd17b188a03114a5693ff7130f5f64af439a55a5175bd9c72e9",
@@ -7809,7 +7834,7 @@
     {
       "id": "SURFACE-0c79563c67a4f75d",
       "path": "scripts/verify-google-account-name.py",
-      "sha256": "db797f61655c32d3df0c6737a18514ea8d49312bfa245253e7c45e521d9ce4e9",
+      "sha256": "7f35b8dd6450d907905b76e76c9f689941ae0cc1a08f7bcb4611daf260698ea3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7821,7 +7846,7 @@
     {
       "id": "SURFACE-6df6b3721bdf6587",
       "path": "scripts/verify-inductive-proofs.sh",
-      "sha256": "f4ee5f279051c223cc05285467c731286e7dc815f7e855f261bdfbc0e3871b8e",
+      "sha256": "8f063921d18ded09fa39881d0396c2c2b27d9c8d0830ed3903fb7ca5b9549dba",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8865,7 +8890,7 @@
     {
       "id": "SURFACE-2e3549439fba7b8e",
       "path": "tdf-hq-ui/src/api/client.ts",
-      "sha256": "341b56ac7ceead3b110e3fdb58181730a05c10dc0925a5824ad73815e2a5d323",
+      "sha256": "85285706aed397034d2bfd9797ae9661f2adfbbe9ed13f81e23d2ea685a4b155",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8883,13 +8908,13 @@
     {
       "id": "SURFACE-4f1a575585c3cc83",
       "path": "tdf-hq-ui/src/api/commerceOperations.test.ts",
-      "sha256": "24fb56c61fa897f389edf3d2efdf72020f3dd3f16ce53559d8113d3c072c20fa",
+      "sha256": "db89fb6aced78a08f9e13cdc47da3d97b27317be3adf6480e0322cfca0f41b57",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-53e830f66e47cd69",
       "path": "tdf-hq-ui/src/api/commerceOperations.ts",
-      "sha256": "ebbfafeaffec0931711e16124eb58d1f3772d8d0c9782d8d99405d4c16abb97c",
+      "sha256": "6d0add34e48749816dd4626dcb9c7b6923931e2a200ac53444afb6489c62fc66",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9381,7 +9406,7 @@
     {
       "id": "SURFACE-d3dd73dc1f3e306b",
       "path": "tdf-hq-ui/src/api/providerPaymentSessions.ts",
-      "sha256": "ebbcb443862538d22387e45e19ee25ea83074f9d47987455e9bd9df0af90dade",
+      "sha256": "4e874a42856561f62892c62f380cfddb5ab4457d430b0f6d3d0f91673198a1d3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10161,13 +10186,25 @@
     {
       "id": "SURFACE-428957fe77018d21",
       "path": "tdf-hq-ui/src/components/StudioGallery.test.tsx",
-      "sha256": "4f8ca422f7722415c00ccd70540824b25ea3eb5af73f60b34ea53857fa446a48",
+      "sha256": "a4a418f0084338e8fe10b1cee3d57fec1a80d95d523e8a0747d5f76a1344f9e6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-cf86306debf08604",
       "path": "tdf-hq-ui/src/components/StudioGallery.tsx",
-      "sha256": "20cea2f374e690a0f3b65115628b2e76cfc080e31a96ac93cc5dfb2ab3e630b6",
+      "sha256": "e32e4567ed798f570bc040ef189aa9dff8d7dd03e064195af7b060de82a8fd26",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b9a81b0af6c907f7",
+      "path": "tdf-hq-ui/src/components/StudioGalleryEditor.tsx",
+      "sha256": "cee4736a1bc141d0dc7b3aa8ab20703a0590b3e9904ab7057c8fac4eb4fe75d3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-3f41bba71c906727",
+      "path": "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
+      "sha256": "f38da6386e13b8a39ec04e38623cb3447d60d5bd52e8b1455f7dad38ef55bef4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10641,13 +10678,13 @@
     {
       "id": "SURFACE-3b9b0b0c805d8c24",
       "path": "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
-      "sha256": "96285dd9f104f929731e47d6dee97f21834dddf9e01f79da642c3b2ec3350f85",
+      "sha256": "6827edfacd4e3545836bb1ec1e32246580a76455f520bf61e3d661f0d795d001",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-8ff97ac79f9014bb",
       "path": "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
-      "sha256": "a454d3ef63cbd0e5ff763ee4accc326af004b95f28888193ce18515d16a59e8d",
+      "sha256": "c49d13005c7a40dca009a9bd00d62f4ab02f2d3c4643a11f26387cc163e2cf01",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11415,13 +11452,13 @@
     {
       "id": "SURFACE-becf808f14372711",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
-      "sha256": "f51a44e85dedfb110f2df206367c5a2124827522af413bed1876ff2086b4790c",
+      "sha256": "51e0d042ed618f69d7134449924ead8d4ddf0931bdf4caeff04d5085b06e2534",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-fd02ef36057b6b05",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
-      "sha256": "94480b73ee96a50de9b174cec1e74fbfea0cb4c8aeb112f107ad0c744c550cad",
+      "sha256": "8ca7d388fbfc584f7799ffbf3925a08a48385512dbd3757029367e3241b33641",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11559,13 +11596,13 @@
     {
       "id": "SURFACE-f53988d1fb48e7e5",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
-      "sha256": "a8f13c131444f076000448b9f6773ebb623a60ed0a39e9b50d7fc28e75e8ba3e",
+      "sha256": "d0637de864bde975f24357b7ecc83c65cfe2bebe6d5e4a65e12c6eb194ff46ae",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-5f4d9e37c1aca5da",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
-      "sha256": "6f64ffa44c78e3f66719ed5e6462ad187dd6b29abb29c198a435c938afb10343",
+      "sha256": "9442a329a3e6bdacab998ffb0f1edc552182884d17eed0ba1b379c3bc054ed12",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11931,13 +11968,13 @@
     {
       "id": "SURFACE-10a1b2ad11b92606",
       "path": "tdf-hq-ui/src/pages/CmsAdminPage.test.tsx",
-      "sha256": "f1b4937d79da58850ae2060e849acd4c7f85f69548db771a4819f2068b691827",
+      "sha256": "2ad04e5a94b7602f5f13745aaa199acd0a2caef6598811616f84088ef30d88a5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9ec3af8f42eacde2",
       "path": "tdf-hq-ui/src/pages/CmsAdminPage.tsx",
-      "sha256": "34d190a224e5011cc799fbb9c25c86d5a8cc98a56bfd01a4df7e718d728a5ec8",
+      "sha256": "624435824c982373ec0eb0d09f0c459c0bda1a1c9aae33f04942728c8cacf2e1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11967,13 +12004,13 @@
     {
       "id": "SURFACE-39fe3c9e56197ba9",
       "path": "tdf-hq-ui/src/pages/CommerceProviderEventsPage.test.tsx",
-      "sha256": "24b4e9da00d5f6f970774d2300d85e78b3b6364988106b64b7226efe19d91c9c",
+      "sha256": "5c237e12aeb8516505d7b504df4cde75d3aa7565cc26e957c464e59b448f6b5d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-4863f94a96956295",
       "path": "tdf-hq-ui/src/pages/CommerceProviderEventsPage.tsx",
-      "sha256": "6f1e8487723dcc8da6f717139f89d71d2c4ffdba924a5709ec170a2a0634168c",
+      "sha256": "72be023b6167d16d705ca7231d9883f4a296f7a2b32d3d246a01306e6abdece3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12477,13 +12514,13 @@
     {
       "id": "SURFACE-2b469a2b395c027a",
       "path": "tdf-hq-ui/src/pages/LoginPage.test.tsx",
-      "sha256": "6ed621b8f1e8c7c9b8f6807390f7c275e3666eac178d7ec144c39019a8441d28",
+      "sha256": "bb6078e97918f5169b7d0764d449cff7e3f5042e95309beb4d504409412830a7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f46d0ae001744f15",
       "path": "tdf-hq-ui/src/pages/LoginPage.tsx",
-      "sha256": "ef4bd0e8bd17b65bc17210104dd10a8a631bb3a7a1c6485137983efc5d0cd27f",
+      "sha256": "907e370ca6cf8ee903b188ab8806d8b7043d6666fc60c99fd793eb4bdcdcc253",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12633,13 +12670,13 @@
     {
       "id": "SURFACE-bee40b89d7a09a1d",
       "path": "tdf-hq-ui/src/pages/MixingMasteringPage.test.tsx",
-      "sha256": "3dafbfa8fbbfdbd112b011cca5b6db49d3507f599277ae76527bb3cb23bda7a7",
+      "sha256": "f8f9ebafeae92cba1e64f21c5d1c93f1ff2fc19bb354bfd9b431f3557d0f8cb0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-4a562abbc0b9c284",
       "path": "tdf-hq-ui/src/pages/MixingMasteringPage.tsx",
-      "sha256": "71899b12b4b5a6cd8ed8c890670aa6b874aa0a34e4e34fb9f4551944b0c40022",
+      "sha256": "ec1e3f12362095f99138ba207e5363bc40191ecd2c156ba2a5f0a7d3df7ec7ab",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12825,13 +12862,13 @@
     {
       "id": "SURFACE-57d71f490b9a0d52",
       "path": "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx",
-      "sha256": "5f358b5c6ec7f9a42292fcfc6de984b66101976a5edcf3558abeb1148f4f19de",
+      "sha256": "25315ecc3aab4a0da1992c74ba82862fea6904bafa4b70a95f6c075e75f078a2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-6b97ed3a68e676f6",
       "path": "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
-      "sha256": "feedf51eab249474ab6e971bd6a9aef7c72d3be117f2b01f7cfe3aea19ca32e5",
+      "sha256": "626c607aa3224b8f62d6ff51425fefa35b2e6868332fb934bf5a879ff70bcb7f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13801,6 +13838,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7c4fe7f1b409f809",
+      "path": "tdf-hq-ui/src/testFixtures/studioGallery.ts",
+      "sha256": "2d018881bd274f2e183b0f8c7049b8b342b729fc6bb227e5f032e405f3499c47",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-3ca67f521e3dc4c4",
       "path": "tdf-hq-ui/src/theme/AppThemeProvider.test.tsx",
       "sha256": "c754f819d6fa85a83c701c2c596bd1818911da85b39868c6dbfcd5df024c61a8",
@@ -14457,13 +14500,13 @@
     {
       "id": "SURFACE-385779829756a659",
       "path": "tdf-hq-ui/src/utils/providerPaymentResume.test.ts",
-      "sha256": "103a2f73519a73ffb088df88e847789b4fc5f6afd07d9c38bdeafd0dbc4039e9",
+      "sha256": "7021794baee4e86ad068acd0f5c69f1c4c00fc6d4b50a68eff0c8a0484eff49c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-02c8cdf3d4eb64fb",
       "path": "tdf-hq-ui/src/utils/providerPaymentResume.ts",
-      "sha256": "27f2bbb6169784ba41aa14ddf9e2fade00617452594157fe8c74eed64ce3f0ba",
+      "sha256": "ad8fbd9b88aa8b65b4928e8f6d756e1a6a8fbb78b3294f7563c7dcdd734ceca5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14566,6 +14609,18 @@
       "id": "SURFACE-131656bc7b0c9088",
       "path": "tdf-hq-ui/src/utils/stringValues.ts",
       "sha256": "bb37dcd6a7ab5824a49761f9cee589aa43be29ca95a3bcef9b9aa356e69b5858",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-3d0c6eff29dbf059",
+      "path": "tdf-hq-ui/src/utils/studioGallery.test.ts",
+      "sha256": "2dfa1260a3a0052aaf0d58f850275fd75a1e66cdfc923665cd763f75ab4af02a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-2bcac04e555d45b3",
+      "path": "tdf-hq-ui/src/utils/studioGallery.ts",
+      "sha256": "bb811f20ee26490604c6db8c11e88a220d07e4b5d334e1d2e31e901acdee13b1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -17931,7 +17986,7 @@
     {
       "id": "SURFACE-849abcdada34a597",
       "path": "tdf-hq/sql/2026-11-21_location_genre_filters.sql",
-      "sha256": "e1712fe18f285960258cb8fb41c1ea13be44f648357d35a73e5a996f58a91fba",
+      "sha256": "c67fbe64fbce4b476e8387fc7dccecb2b0d778d6e2043ddbef52b85e07f78cc8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18007,6 +18062,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-ab06e0759a46b0f6",
+      "path": "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
+      "sha256": "4c0d31ba37b784ec0cd318b71b665c0914f76a13ef7d9ff5c757f78120e25eb2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-8f1304a17d7b1b34",
+      "path": "tdf-hq/sql/2026-11-27_social_discover_affinity_rollback.sql",
+      "sha256": "bc373734e021f331be306eea85c59173909166d4588632836547f0275d5bfaa7",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-4fe48c4681a2bb32",
       "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
       "sha256": "cd087b9ee6be24938b498f8adaea88d91a2f25c6d922a391e51171ea7a6d0e75",
@@ -18051,7 +18118,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "592125906f54eed359d051952ae946694fc4f905964a7700191e22b0a995c45a",
+      "sha256": "78e696788c6e605d937deb62268890f757b12c5a63c4e7dda58f949e65eb26f7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18243,7 +18310,7 @@
     {
       "id": "SURFACE-7372ceb0e4611b65",
       "path": "tdf-hq/src/TDF/API/ProviderExecution.hs",
-      "sha256": "e79761e4e026fee86108343d8e0ae9f263d188c537790cce6abad0518c75d004",
+      "sha256": "655e7833a31fe2e21866b0740101464c80db934406547980932e02a3c557a1ab",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18513,7 +18580,7 @@
     {
       "id": "SURFACE-a8f3588b41804b8c",
       "path": "tdf-hq/src/TDF/Commerce/DatafastClientIP.hs",
-      "sha256": "ada9342fd3d6cd991870e28b5f117a4efaf9645868f47c3daf7a2d0a0350c88f",
+      "sha256": "c950cb8fcb5fea564e000a2ff7bcd43b9526f6d311fc3b8f3f4411c9fe0d4e7b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18627,7 +18694,7 @@
     {
       "id": "SURFACE-1f329e23e5aba24d",
       "path": "tdf-hq/src/TDF/Commerce/ProviderAdapter.hs",
-      "sha256": "e6a563fa7b78d1386db2a378899752150086249dd112ecaad11fecbb4d9902c8",
+      "sha256": "fdc03435bfcebb7ddd9408f31083e4e1958d5adb1c6ff3fb6c88012854c8ee2f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18645,13 +18712,13 @@
     {
       "id": "SURFACE-9038b2dbdf428e2c",
       "path": "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
-      "sha256": "38bcf3bde4d2ef0ee7620c98b9586fb8b7db5c165207d34bbb28b8e73891244a",
+      "sha256": "53653f55e56f23da0bff668b49ea4f8cf52de37f459864aaa16bb03dac5d6744",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f3e27f9ed209afef",
       "path": "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
-      "sha256": "a4e9cf99c043b8d75235efc2e14f27472083b2bbc6e315503e37b9c586199e0f",
+      "sha256": "922b7fcdda23faaea1ea30f4339998f4e4741e8737020fbb4bdef404a16261da",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18669,25 +18736,25 @@
     {
       "id": "SURFACE-e499402b9aad0cfc",
       "path": "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs",
-      "sha256": "8a792c1acc5881f86cd99d27b8916bc021d95853f7bcde82cac290aebef2300d",
+      "sha256": "51f8db31f08294c26ece5028394a0fc880ea1f58716ed10f33a4cd7df34b8619",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-ec38793d0cc5b091",
       "path": "tdf-hq/src/TDF/Commerce/ProviderEventWorker.hs",
-      "sha256": "0e1b0135876e275cb5131236e7907060dca3f128b9e6341b2d6221141fee21e5",
+      "sha256": "4ca431b040f1303496411b8e07219bf8f9d5794c9ae805afef9b3433d038ec62",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-1d441708a9c7e070",
       "path": "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
-      "sha256": "983df8a6ae7a9054a8caa8626c55f0a6b6b1d7d2099330ded3efc6d48f6dc8e8",
+      "sha256": "a74ced685698399f55d2a78f8539ef012d95e6b355ae3342c212fb870678329d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-24ec334e6417bf04",
       "path": "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
-      "sha256": "91c8133e0e8ea041d17c0223e9efdce17bb8ab609a6a67ffefa7b218616a04b6",
+      "sha256": "ca1330087d425c2ff8b755db840caf7ac1fc41d1c3d0b77104dd984e384b59f5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18729,7 +18796,7 @@
     {
       "id": "SURFACE-5744413d2dc2ec2e",
       "path": "tdf-hq/src/TDF/Config.hs",
-      "sha256": "c15943b4cb85a74192f19d53f2dc3eed50c9599f3338d369407a8c394113a0f5",
+      "sha256": "89be38abab6eabeb7ec850a82217b96e713606652e6c8ddb83583189b07b31fd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19299,7 +19366,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "9b0fb59472cd3f64019648f69d8465203c32f845fe4a060d54a1a026fbb1e471",
+      "sha256": "95a9c2d32c2354094fbb5a2f5b729a8056fb3214ee3f2ea1457cf7f486a70e15",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19443,7 +19510,7 @@
     {
       "id": "SURFACE-576775b1139a1557",
       "path": "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
-      "sha256": "b5c07724c67c4f02591abd0bec054547c47f45795f269b804318b7e85f062fae",
+      "sha256": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19455,7 +19522,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "e635917ea9b611e78acc7621d88a132ebd7bc3e5e7411e3170e925fa2272a58c",
+      "sha256": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19575,7 +19642,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "48972a479cae7bb55ef55842ea33683cd5c49ebaacd54dead9ff6896dcdc2121",
+      "sha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19723,6 +19790,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-bda2089c351de4f8",
+      "path": "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
+      "sha256": "d37a547b6e260debb2de3082325a7d07f969798164baba708c24b484f3f33000",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-b16b93ab1b670275",
       "path": "tdf-hq/src/TDF/Social/FanEffects.hs",
       "sha256": "a55587dcef94c2f5efe35da182a3cd934ca705dc5a685b5ab15eccb89f3a7b26",
@@ -19749,7 +19822,7 @@
     {
       "id": "SURFACE-f0cebaafb30d082c",
       "path": "tdf-hq/src/TDF/Social/Server.hs",
-      "sha256": "3b1b4af11566dd037bf44c8fd89b2c198a085171ee23d5d2b4d1f11ab630a731",
+      "sha256": "a318c388b50a207c124f3a3c43cbfcd12ef3a9bae09afb2779fc1b28cb9e4a90",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19780,6 +19853,12 @@
       "id": "SURFACE-094697e0ab92272f",
       "path": "tdf-hq/src/TDF/StorageVault.hs",
       "sha256": "7f5d13cfc664291e3d23044322859c95f359b1e4bb00fbc82a87794e5da1849b",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-52fbce57aa68de29",
+      "path": "tdf-hq/src/TDF/Studio/Gallery.hs",
+      "sha256": "09e8d3f86ec69680a50f882258a7c0a5f12123fd67327935b093a7b93ef1c8ff",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19941,7 +20020,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
+      "sha256": "781cf24f3d25b4e0f1d8f0e33ceab906543972819fac6e52e19b3bb910ce5513",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20025,7 +20104,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "fca8a4905af7ffe1356185009935afbca887ee5d3f3f03423e7ff712446238d1",
+      "sha256": "6f5d778f0ea8490649bf60bcf6937cf83b7138a9a485229ae87c693f6da66aef",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20101,6 +20180,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-3721a5732333f0e7",
+      "path": "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs",
+      "sha256": "d42ae80a38eac27a83b133d882df9a481ef245f5e183e0e8b87377f60c1f2826",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-841860cc12b9ab42",
       "path": "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs",
       "sha256": "429f22f2718232f686e1be542c6c29ab6fac7d97d2d029829a1a9328f6141c68",
@@ -20151,13 +20236,13 @@
     {
       "id": "SURFACE-5d36ee6901338dab",
       "path": "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs",
-      "sha256": "5b0a405f5a8e81e439655b8aac0384c828258113c625cfa1f1d4acb0376a3cde",
+      "sha256": "427e5e58f1441e7f898847f5c37ba3d23f1a6b997f468e03a62a892333d13c7a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "4f75c2bdf9996722c152e74d80b6ed31e24382300fc6312856c072b0babf8187",
+      "sha256": "e0bb096c8d27c0d1bdf83d2501b615527ff08dff61a5fe3ed7b7cafce1918ece",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20211,7 +20296,7 @@
     {
       "id": "SURFACE-f0dabee697205b0c",
       "path": "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
-      "sha256": "04d0fee36364ca33b7e56a6540fd19a9015efe0da1492618c5e928762e8a656a",
+      "sha256": "d034554193df979a6bca21cbc04fe81989ca41e06e8933fbeead3a1ac0afa6bb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20277,7 +20362,7 @@
     {
       "id": "SURFACE-6a2ebecd249230c2",
       "path": "tdf-hq/test/TDF/EventOperations/HttpTestConfig.hs",
-      "sha256": "c5b8518cba6ed23bb90620e9a5a7e84848730f399b712db55e3d70cf60a81580",
+      "sha256": "310da929db1b282576b178f308436fe25ef7f4984458780527eb1105bac33b11",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20475,7 +20560,7 @@
     {
       "id": "SURFACE-2c52ef8d86b87df6",
       "path": "tdf-hq/test/TDF/ProviderIdentitySpec.hs",
-      "sha256": "28b44b8ff03ee17afcfb8d3d0ac3b0837e989eb5174c661bbfb28b026808ebbc",
+      "sha256": "68221ebd697e3b54efd6809f450ab03081b28f0d7362a266a5e4e5ebc3ff73fa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20529,7 +20614,7 @@
     {
       "id": "SURFACE-7c37a9a53d010234",
       "path": "tdf-hq/test/TDF/ServerAuthSpec.hs",
-      "sha256": "5a46228f35aa4916b548b27cee6bfb3830cdef1329b95972979cae7924bbb58f",
+      "sha256": "c8521e0423cde9fe12f564c9282f5a4540518be6b4271a0995452c0b0794b53d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20553,7 +20638,7 @@
     {
       "id": "SURFACE-85fdfa0ceef5e10d",
       "path": "tdf-hq/test/TDF/ServerSpec.hs",
-      "sha256": "ba8ab42d9160fc3029ac41d3b2f957ef0032cf82dd49c4f7a034f99dac5f0358",
+      "sha256": "1bef1cbdda6cb709283d196507b6aa5936f127fd6c2eef2c8108d20f1a80f742",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20584,6 +20669,12 @@
       "id": "SURFACE-84995ad64af241c6",
       "path": "tdf-hq/test/TDF/Social/AccountOwnershipStoreSpec.hs",
       "sha256": "6383061eeafa7ea40eaba9dc8659c142c81b4489fc23dfbf9cd11454ee773b98",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-53fc718749574ac4",
+      "path": "tdf-hq/test/TDF/Social/DiscoverAffinitySpec.hs",
+      "sha256": "c369d32d0077f41476802b9316f24ca1fc28934188e236b576f4785015ce8403",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20655,7 +20746,7 @@
     {
       "id": "SURFACE-b88bd7d333ae2b44",
       "path": "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-      "sha256": "e39aced356e643801238fd0b935d1e3dd97f713c28fd1fa7722f639f516c8015",
+      "sha256": "6b6118a5171b5da0b9678ff591b4c0473f3b46a3bedcdf3b46f651fa7cc1a8b1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23680,7 +23771,7 @@
   "artifacts": [
     {
       "path": "AI_WORKFLOW.md",
-      "sha256": "905a1dbf49d26cc640390b2b278fdfd8f55aba725d0aa0d1559a9a78bece3f1e",
+      "sha256": "c23bf537ca118d6da215393adf74f31242ca51cbecb9d3f243fa49009e9a3263",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -24681,7 +24772,7 @@
     },
     {
       "path": "docs/engineering/welcome-first-discovery-2026-10-25.md",
-      "sha256": "6949566c6119bc37c0bff69f0c06d3b7db2d5748743823d6f4e1d69fa3267576",
+      "sha256": "c6ada7c2aee8a0b2c8917c4fc9a20cb41d99bf36533d19f47be0fd74b405d075",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -25759,7 +25850,7 @@
     },
     {
       "path": "docs/marketplace/manual-gates.md",
-      "sha256": "9db184c3c03c0fcb99718eb41f793f8fc277146480099b2f91d471ca2401fa8f",
+      "sha256": "37b00434bd73cdde6e18ae10f83b0cc72d26653fbbc6a8a6dbd0938cf10cbbbf",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26396,7 +26487,7 @@
     },
     {
       "path": "docs/payments/ecuador-payment-review-2026-11-24.md",
-      "sha256": "b2be8605ff19dfeed20daac31f6e194eec8a6c244dc3b3e5419cf7841d5b4586",
+      "sha256": "e39b8e77de5549f9ffabad3748ee9b869eb510421c1d6d251426d3d011a681f5",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26480,7 +26571,7 @@
     },
     {
       "path": "docs/payments/operator-runbooks.md",
-      "sha256": "93bb6d80efda7caa0e068d6a77757b6975c41e711475d75811027a774c339430",
+      "sha256": "b332803388d25bd6a5882847beeaaff2f724fa2acb2734be643482cec3aac5c9",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -31751,7 +31842,7 @@
     },
     {
       "path": "formal/event-operations/refund-recovery-correspondence.md",
-      "sha256": "f0943b9df96f724b92825ea5b556ab9babbcece9dc3134368e033a17acb4611d",
+      "sha256": "252891f80c47f75ed53978d605e7abfee230d94b3aaf87b976a804e99c7d7d55",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -31968,7 +32059,7 @@
     },
     {
       "path": "formal/payments/README.md",
-      "sha256": "83a5b99dfe9f9316900121a07b47ce5fa3b5c6d19999697163c538d81a462367",
+      "sha256": "723a21580293fc61656edc466ecdf141d6419e2f846c613bc61ef6a8c481eaeb",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -32081,6 +32172,55 @@
     {
       "path": "formal/social/DeletedTarget.cfg",
       "sha256": "e80dbba4b3952499d2406fc9bf52d22bd0eb6f87d7b2141732e2e819ba2e2435",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinity.cfg",
+      "sha256": "c1f1d6f1e4dfdbc9266d5cad019509fc149a21b260783d3d17266041d4524c0b",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinity.tla",
+      "sha256": "a34f1cd84a39a71297ac12211abd7129eef25c43600fb50d79e2fe2d1050d181",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "formal-model"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityGateOff.cfg",
+      "sha256": "8b7f40a7d00b986b0968cd3e87e72151ca58fd7b9193ebf1e5d69adacce809fc",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityNoCap.cfg",
+      "sha256": "4a4e1717eba3c3a8589d101055884877c6d7cfddc57f6b85efb0c2ec4d104f57",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityOptOutIgnored.cfg",
+      "sha256": "55fd191f9e74859cfe2a3338b95d3140733ee43698fa25465cdd491a762f36ee",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityThirdPartyEvidence.cfg",
+      "sha256": "64b787cb4a83dac048101540c035deee78bc0855d2a0e677077781a20b079853",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityUnfilteredEvidence.cfg",
+      "sha256": "bcc45a1fbf57fa7cf7ccea4ab6e9f4ecb84e94039f59b8f74efda0e8116a4849",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "model-configuration"
@@ -32521,7 +32661,7 @@
     },
     {
       "path": "formal/system/README.md",
-      "sha256": "f45a02dce7ae1a97256423f0b5dad822702d7cac5ceae72045a119900105a143",
+      "sha256": "bf096327da910c1dda6501d6489e53dc71a6ec4c8ecb925eab613479dc1d276c",
       "authority": "inferred",
       "authorityBasis": "Status: active reconciliation on consolidated main, 2026-10-13. **System-wide",
       "kind": "requirement-candidate"
@@ -32584,7 +32724,7 @@
     },
     {
       "path": "formal/system/audit-2026-10-31-phase1.md",
-      "sha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "authority": "inferred",
       "authorityBasis": "Estado: 28 obligaciones de modelo en `verify:inductive-proofs` (cuatro modelos, todos con prueba inductiva y control negativo).",
       "kind": "requirement-candidate"
@@ -32717,7 +32857,7 @@
     },
     {
       "path": "formal/system/commerce-integration-routes.md",
-      "sha256": "bd9f6e171801a42db72d6fa91439569fa27ada6c4acf229b3df02df885fb4892",
+      "sha256": "70c4f4d7bf95c495690155cacff85e75b1e01341fe37bbeba33f35e764eb8384",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -33676,7 +33816,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "ccbdff91477aab91431b81f2356828acdf658dbc71d58885724b1412cb1df6d9",
+      "sha256": "a8136f3a82852771f135f15bb70bee1ecba30c769b9c2e7b03fcca0a4e8aca7a",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -33705,6 +33845,13 @@
     {
       "path": "formal/system/session-query-isolation.md",
       "sha256": "2a3d72f757e9d8b5bde86bc778f0d1c9569b36c516771bb1699854d265806353",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "formal/system/social-discover-affinity.md",
+      "sha256": "573260658a89a41d493332e88cf526dc76a2d2a429662bcb86bbd4679b3da38b",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -33915,6 +34062,13 @@
     {
       "path": "ops/hetzner/recovery-custody-setup.md",
       "sha256": "86f64f455746d38ede99401e8b2cd42657792c754dcb7fab78ec00fe16986c70",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "ops/hetzner/studio-release-compose-review.md",
+      "sha256": "186f87d2a2deb6624a75a253d2cf7947bcfc80dbad938b38d1650bc4ebff6f09",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -39638,7 +39792,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 118,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-01",
@@ -39669,7 +39823,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 119,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-02",
@@ -39700,7 +39854,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 120,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-03",
@@ -39731,7 +39885,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 121,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-04",
@@ -39762,7 +39916,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 122,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-05",
@@ -39793,7 +39947,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 123,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-06",
@@ -39824,7 +39978,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 124,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-07",
@@ -39855,7 +40009,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 125,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-08",
@@ -39886,7 +40040,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 126,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-09",
@@ -39917,7 +40071,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 127,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-10",
@@ -39948,7 +40102,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 128,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-11",
@@ -39979,7 +40133,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 162,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-12",
@@ -40008,7 +40162,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 163,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-13",
@@ -40037,7 +40191,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 195,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-14",
@@ -40066,7 +40220,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 196,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-15",
@@ -40095,7 +40249,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 197,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-16",
@@ -40124,7 +40278,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 205,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-17",
@@ -40153,7 +40307,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 211,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-18",
@@ -40182,7 +40336,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 212,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-19",
@@ -40211,7 +40365,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 222,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-21",
@@ -40240,7 +40394,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 223,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "553ddd6fd1bd4d18d7bbd91c84101a56f568d3abc339326be394e06184919e8e",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-22",
@@ -50395,6 +50549,132 @@
         "SPECIFICATION Spec",
         "INVARIANTS TypeOK ConsentIntegrity OwnConsentOnly InactiveActorCannotMutate DeletedTargetCannotMutate StaleRelationshipCommandsDenied AuthoritativeDenial AuthorizedReadAvailable AtMostOnce RequestAdmission",
         "PROPERTY Progress"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinity.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityGateOff.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = FALSE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityNoCap.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = FALSE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityOptOutIgnored.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = FALSE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityThirdPartyEvidence.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = FALSE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityUnfilteredEvidence.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = FALSE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
       ],
       "result": "not-revalidated-by-inventory",
       "correspondence": "See domain traceability; discovery establishes no refinement"

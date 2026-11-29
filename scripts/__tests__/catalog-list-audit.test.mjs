@@ -6605,16 +6605,51 @@ async function integrationSource(ref, file) {
 // Retain both original published parents and additionally guard latest published main.
 const INTEGRATION_PARENTS = ["b99ce783caa8446920c5950f5111865e7f05cfa3", "d5cb26bfd0ace6f606f827d81bfc4180acaebcf1", "5a81672285dc9c03130fc9fd8355e2b4c58e9e12"];
 
+// Production release 11 found that the taxonomy migration could not build its
+// venue index after backfilling venues. The repair is one statement, and the
+// reviewed bytes stay an accepted applied checksum. The historical compositions
+// below compare the manifest without that single reviewed addition.
+const TAXONOMY_MIGRATION_ID = '2026-11-21_location_genre_filters';
+const TAXONOMY_INDEX_REPAIR = `-- The venue backfill above queues the deferred search sync trigger
+-- (trg_directory_sync_venue_search) for every row it changes, and PostgreSQL
+-- refuses to build an index on a table with pending trigger events. Run the
+-- queued syncs now. Production release 11 (2026-11-27) applied exactly this
+-- statement at this position.
+SET CONSTRAINTS ALL IMMEDIATE;
+`;
+async function taxonomySourceBeforeIndexRepair(entry) {
+  const current = await fs.readFile(path.join(integrationRoot, entry.path), 'utf8');
+  assert.equal(current.split(TAXONOMY_INDEX_REPAIR).length, 2);
+  return current.replace(TAXONOMY_INDEX_REPAIR, '');
+}
+async function manifestBeforeTaxonomyIndexRepair(file) {
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const migrations = [];
+  for (const entry of manifest.migrations) {
+    if (entry.id !== TAXONOMY_MIGRATION_ID) { migrations.push(entry); continue; }
+    const { compatibleAppliedChecksums, ...reviewed } = entry;
+    const original = await integrationSource(reviewed.introducedBy, reviewed.path);
+    assert.equal(compatibleAppliedChecksums.length, 1);
+    assert.equal(compatibleAppliedChecksums[0], createHash('sha256').update(original).digest('hex'));
+    assert.equal(await taxonomySourceBeforeIndexRepair(reviewed), original);
+    assert.deepEqual(Object.keys(entry), ['id', 'path', 'compatibleAppliedChecksums', 'introducedBy']);
+    migrations.push(reviewed);
+  }
+  assert.equal(migrations.filter(entry => entry.compatibleAppliedChecksums === undefined).length,
+    manifest.migrations.filter(entry => entry.compatibleAppliedChecksums === undefined).length + 1);
+  return { ...manifest, migrations };
+}
+
 // Qualify the new append against both published parents before running their historical assertions.
 // Compare historical compositions with the entire prefix preceding the verified Datafast append.
-// MEDIA-MUSIC-RELEASE-001 appends one migration after the Datafast recovery entry.
+// MEDIA-MUSIC-RELEASE-001 appends one migration after the Discover affinity entry.
 // Earlier reviews are verified over the manifest and decision chain without it.
 const STAFF_NOTE_SCOPE_ENTRY = '2026-11-28_music_staff_note_submission_scope';
 const STAFF_NOTE_SCOPE_BATCH = 'music-staff-note-scope-20261128';
 const isMigrationManifestDecision = row => (
   row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
 async function manifestBeforeStaffNoteScope(file) {
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = await manifestBeforeTaxonomyIndexRepair(file);
   assert.equal(manifest.migrations.at(-1).id, STAFF_NOTE_SCOPE_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
@@ -6626,7 +6661,7 @@ function decisionBeforeStaffNoteScope(decisions) {
 
 test('staff note submission scope appends its original SQL last and nests the complete protected manifest decision', async () => {
   const file = 'scripts/production-migrations.json';
-  const base = '6ea600e5f4364d84380ae814acd12057f3541214';
+  const base = '04656e3918090c4a3f1faccee47c86ca6d4d009d';
   const parent = await integrationParent(base, file);
   const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
   const added = manifest.migrations.at(-1);
@@ -6644,8 +6679,48 @@ test('staff note submission scope appends its original SQL last and nests the co
   assert.deepEqual(tip.previousDecision, prior.decisions.find(isMigrationManifestDecision));
 });
 
-async function manifestBeforeDatafast(file) {
+// Protected main has since repaired the taxonomy migration in place. Like the other
+// historical compositions, the Discover affinity ones compare the manifest without
+// that single reviewed addition.
+async function manifestBeforeDiscoverAffinity(file) {
   const manifest = await manifestBeforeStaffNoteScope(file);
+  assert.equal(manifest.migrations.at(-1).id, '2026-11-27_social_discover_affinity');
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+
+// The manifest decision protected main held before the Discover affinity successor.
+function decisionBeforeDiscoverAffinity(decisions) {
+  const current = decisionBeforeStaffNoteScope(decisions);
+  assert.equal(current.reviewBatch, 'social-discover-affinity-20261127');
+  assert.equal(current.evidence.valueCount, current.previousDecision.evidence.valueCount + 1);
+  return current.previousDecision;
+}
+
+test('Discover affinity appends its original SQL after the protected manifest and keeps the protected decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = '42510396a7dfbc4d2b1f7e4f22f231b2a1a3c6c6';
+  const parent = await integrationParent(base, file);
+  const manifest = await manifestBeforeStaffNoteScope(file);
+  const added = {
+    id: '2026-11-27_social_discover_affinity',
+    path: 'tdf-hq/sql/2026-11-27_social_discover_affinity.sql',
+    introducedBy: '5def54821b047ba41a77815fed28b5fd37e489ea',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  assert.deepEqual(await manifestBeforeDiscoverAffinity(file), parent);
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const { decisions } = readExpandedDecisions(integrationRoot);
+  assert.equal(decisionBeforeStaffNoteScope(decisions).evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(decisionBeforeDiscoverAffinity(decisions), prior.decisions.find(isManifest));
+});
+
+async function manifestBeforeDatafast(file) {
+  const manifest = await manifestBeforeDiscoverAffinity(file);
   assert.equal(manifest.migrations.at(-1).id, '2026-11-24_datafast_recovery');
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
@@ -6654,7 +6729,7 @@ test('Datafast recovery appends its original SQL and preserves the complete prot
   const file = 'scripts/production-migrations.json';
   const base = '64ec5907337e4c1c1fea22760eac2f1b1a73bddb';
   const parent = await integrationParent(base, file);
-  const manifest = await manifestBeforeStaffNoteScope(file);
+  const manifest = await manifestBeforeDiscoverAffinity(file);
   const added = {
     id: '2026-11-24_datafast_recovery',
     path: 'tdf-hq/sql/2026-11-24_datafast_recovery.sql',
@@ -6667,7 +6742,7 @@ test('Datafast recovery appends its original SQL and preserves the complete prot
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = decisionBeforeStaffNoteScope(readExpandedDecisions(integrationRoot).decisions);
+  const current = decisionBeforeDiscoverAffinity(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, 'datafast-after-venue-coordinates');
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   const datafastParent = '8463e86eb3c5a92dd9d4e114c387e36f8e32912a';
@@ -6720,7 +6795,7 @@ test('taxonomy appends its original migration to the full loudness manifest', as
   const { migrations } = await integrationParent('be996410572a72f8f787b2cd5d345b30523ba1ea', file);
   const entry = migrations.at(-1);
   await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
-  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  assert.equal(await taxonomySourceBeforeIndexRepair(entry), await integrationSource(entry.introducedBy, entry.path));
 });
 
 async function manifestBeforeLoudness(file) {
@@ -6732,7 +6807,7 @@ async function manifestBeforeLoudness(file) {
 }
 
 function decisionBeforeLoudness(decisions) {
-  const merged = decisionBeforeStaffNoteScope(decisions).previousDecision;
+  const merged = decisionBeforeDiscoverAffinity(decisions).previousDecision;
   const suggestions = merged.previousDecision;
   assert.equal(suggestions.reviewBatch, 'friend-suggestions-main-integration-20261124');
   const [coordinates] = merged.concurrentReviewHistory;
@@ -7043,7 +7118,7 @@ test('friend suggestions append one original migration and preserve the protecte
   const published = await integrationParent(base, DECISIONS_FILE);
   const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath], { cwd: integrationRoot, encoding: 'utf8' });
   const manifestDecision = document => document.decisions.find(row => row.evidence?.file === file);
-  const coordinates = decisionBeforeStaffNoteScope(readExpandedDecisions(integrationRoot).decisions).previousDecision;
+  const coordinates = decisionBeforeDiscoverAffinity(readExpandedDecisions(integrationRoot).decisions).previousDecision;
   const tip = coordinates.previousDecision;
   assert.equal(tip.evidence.valueCount, current.migrations.length);
   assert.deepEqual(tip.previousDecision, manifestDecision(expandAtRevision(published, readObject)));
@@ -7051,7 +7126,7 @@ test('friend suggestions append one original migration and preserve the protecte
 
 test('the combined manifest retains both complete migration reviews', async () => {
   const manifestDecision = document => document.decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json');
-  const merged = decisionBeforeStaffNoteScope(readExpandedDecisions(integrationRoot).decisions).previousDecision;
+  const merged = decisionBeforeDiscoverAffinity(readExpandedDecisions(integrationRoot).decisions).previousDecision;
   assert.equal(merged.evidence.valueCount, 273);
   const parentReview = async ref => {
     const document = await integrationParent(ref, DECISIONS_FILE);
