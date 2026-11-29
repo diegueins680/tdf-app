@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "4b789f94b37a6df7d8fe9d098d2a89ceb520b4e4",
+  "mobileRevision": "a32caf89be54121112fb73647b58532931a4cba4",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -145,6 +145,8 @@
       "ops/hetzner/recovery-tools.json",
       "ops/hetzner/rehearse-postgres-restore.py",
       "ops/hetzner/release-journal.py",
+      "ops/hetzner/tdf-android-beta-email.service",
+      "ops/hetzner/tdf-android-beta-email.timer",
       "ops/hetzner/tdf-postgres-backup.service",
       "ops/hetzner/tdf-postgres-backup.timer",
       "ops/privacy/request-workflow.json"
@@ -283,6 +285,7 @@
       "scripts/__tests__/video-campaign-access.test.mjs",
       "scripts/__tests__/video-campaign-postgres-runner.test.mjs",
       "scripts/ai-workflow-doctor.mjs",
+      "scripts/android-beta-email.py",
       "scripts/archive/backfill-meta-inbox.sh",
       "scripts/archive/change-venue-to-domo.py",
       "scripts/archive/create-manual-shows.py",
@@ -730,6 +733,7 @@
       "scripts/test-weekly-platform-metrics.py",
       "scripts/test-whatsapp-consent.sh",
       "scripts/test-whatsapp-redelivery.sh",
+      "scripts/test_android_beta_email.py",
       "scripts/test_mail_deliverability_monitor.py",
       "scripts/test_production_access.py",
       "scripts/ui-static-audit.mjs",
@@ -1157,6 +1161,7 @@
       "tdf-hq-ui/src/components/UserProfileLink.tsx",
       "tdf-hq-ui/src/components/UserRoleManagement.test.tsx",
       "tdf-hq-ui/src/components/UserRoleManagement.tsx",
+      "tdf-hq-ui/src/components/VeniceAssistant.tsx",
       "tdf-hq-ui/src/components/WaitlistJoinDialog.logic.test.ts",
       "tdf-hq-ui/src/components/WaitlistJoinDialog.logic.ts",
       "tdf-hq-ui/src/components/WaitlistJoinDialog.tsx",
@@ -1361,7 +1366,6 @@
       "tdf-hq-ui/src/hooks/useAutoSave.test.ts",
       "tdf-hq-ui/src/hooks/useAutoSave.ts",
       "tdf-hq-ui/src/hooks/useBreakpoint.ts",
-      "tdf-hq-ui/src/hooks/useChatKitScript.ts",
       "tdf-hq-ui/src/hooks/useChatUnreadCount.ts",
       "tdf-hq-ui/src/hooks/useCmsContent.ts",
       "tdf-hq-ui/src/hooks/useContactCreation.test.ts",
@@ -1436,6 +1440,7 @@
       "tdf-hq-ui/src/pages/CampaignAutomationsPage.tsx",
       "tdf-hq-ui/src/pages/CatalogsPage.test.ts",
       "tdf-hq-ui/src/pages/CatalogsPage.tsx",
+      "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
       "tdf-hq-ui/src/pages/ChatKitPage.tsx",
       "tdf-hq-ui/src/pages/ChatPage.privacy.test.tsx",
       "tdf-hq-ui/src/pages/ChatPage.tsx",
@@ -1716,8 +1721,6 @@
       "tdf-hq-ui/src/routes/publicRoutes.tsx",
       "tdf-hq-ui/src/services/cartSummary.test.ts",
       "tdf-hq-ui/src/services/cartSummary.ts",
-      "tdf-hq-ui/src/services/chatkit.test.ts",
-      "tdf-hq-ui/src/services/chatkit.ts",
       "tdf-hq-ui/src/services/directoryPreviewImage.ts",
       "tdf-hq-ui/src/services/googleDrive.compatibility.test.ts",
       "tdf-hq-ui/src/services/googleDrive.recovery.test.ts",
@@ -2804,6 +2807,7 @@
       "tdf-hq/test/TDF/ChatDeliverySpec.hs",
       "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
       "tdf-hq/test/TDF/Commerce/ArtistTipStoreSpec.hs",
+      "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs",
       "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs",
       "tdf-hq/test/TDF/Commerce/DatafastClientIPSpec.hs",
       "tdf-hq/test/TDF/Commerce/DatafastConfigSpec.hs",
@@ -4000,7 +4004,7 @@
     {
       "id": "SURFACE-238c10bc24bd2a0a",
       "path": "e2e/web/taxonomy-filters.spec.mjs",
-      "sha256": "eb8dedc1fb2b6f342b229385ac7abcead7506a4a5cdaea96cccdb4f356be4db8",
+      "sha256": "31d3b43435d0c41695501e6331886ef65804460a0dfb8c2bae723b45fd45b83e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4208,6 +4212,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-4c9e65087e7bdc29",
+      "path": "ops/hetzner/tdf-android-beta-email.service",
+      "sha256": "aee35653165f468ab8123b6550a6661b2265184458eb5c25f2988bf37b595638",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b22cd92b352ffeb9",
+      "path": "ops/hetzner/tdf-android-beta-email.timer",
+      "sha256": "2f8579e2d164151db93c09d2473429fbe122efb774f0741f8c261e37aa223c47",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-8b539014a90ca8b5",
       "path": "ops/hetzner/tdf-postgres-backup.service",
       "sha256": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
@@ -4228,7 +4244,7 @@
     {
       "id": "SURFACE-053150b640a7ce75",
       "path": "package-lock.json",
-      "sha256": "f7c69d7d5fef627b68b1f4eae37b6117c98a9bbc5ed9b73cf2395cedd62db1a4",
+      "sha256": "e46db8282eff598a984400e92fc5b961d113c158cd661962370feaa8a1610701",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4354,7 +4370,7 @@
     {
       "id": "SURFACE-336f05a0284b88b9",
       "path": "scripts/__tests__/compiled-api-surface.test.mjs",
-      "sha256": "d86d7c4db38bd1648dd981df2548e0b4eb02562c8b7ca0589259a6f79e4f48ec",
+      "sha256": "dcc8c9ca2af56f6787587377d09648da0780e3c4476e9d2f00e3c5d7ece325c4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4372,7 +4388,7 @@
     {
       "id": "SURFACE-2a6db69bcc12b984",
       "path": "scripts/__tests__/continuous-improvement-loop.test.mjs",
-      "sha256": "5af9e5dc2fda29168ecdaf142b4032214b07cb0b204d6da6f1e85b7a5e8ab382",
+      "sha256": "e6af0dc3c83c85e331a7d606e3c54626f7071e22e308bc56c004a0af365cb518",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5000,6 +5016,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0e466a59b4752a9d",
+      "path": "scripts/android-beta-email.py",
+      "sha256": "9fe01957c82ed7f69af530df95fadb187b219452d165161e040ed8718ea2af79",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-76fec67f22657bb4",
       "path": "scripts/archive/backfill-meta-inbox.sh",
       "sha256": "7e82c2e21042fd9a8d6049dda6da8473f97535f20c74455c57b99f9ab779ad12",
@@ -5278,19 +5300,19 @@
     {
       "id": "SURFACE-4866f83da6180efe",
       "path": "scripts/continuous-improvement-loop.codex.json",
-      "sha256": "bb03117ee8f488069cca81703f8e70f96fb7412902f9bfb78b7f1363ed9a1af2",
+      "sha256": "c831a6b49afc58ba3a84e58ee4739a5ede35c64079c5fdfea50654a77400e85e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-587b06f07bbc17e1",
       "path": "scripts/continuous-improvement-loop.example.json",
-      "sha256": "6f0a787a68041a7413c53b447854f77ce09accaf37efb14aee92bc90334a2a3d",
+      "sha256": "00c741c2d02c4a55edc9a2af06eb4157d1cba1d9d9aee1c17feaf39681419d5a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-655b9679c92bd422",
       "path": "scripts/continuous-improvement-loop.mjs",
-      "sha256": "f2618194f28d356e0d5d9c856bf92397f7b69b7b6e2bbde1a2745ea58cbc79c6",
+      "sha256": "8791db668bd1918d9baefe7bb6751fda083a2d0575b20886febc6ad393f2683b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5554,7 +5576,7 @@
     {
       "id": "SURFACE-596444d6be3be153",
       "path": "scripts/lib/continuous-improvement-loop.mjs",
-      "sha256": "658148df4d0bf1c8df6e19da2d1266673158ba934f2191186b3b57b5e2e36fae",
+      "sha256": "a6ded71c27c74488feec29a3b50069600b95fcc59ee3d0b3efc4f0830a106626",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5968,7 +5990,7 @@
     {
       "id": "SURFACE-9342794dfd2ad228",
       "path": "scripts/quality-repo.sh",
-      "sha256": "0af61bd6fd80e7c38365c2ed7de377bbc97f9b1f4a715788553c030d36522d61",
+      "sha256": "f31cddfae26cdab8ebbee9e7d215429f39eed247c819a7ac140703b941582e90",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6604,7 +6626,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "2d51aa2f20c498e3c00990c27a5b972d8dfe28593fb668ebd292587131e259dc",
+      "sha256": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7682,6 +7704,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-8bd1e496c6893f83",
+      "path": "scripts/test_android_beta_email.py",
+      "sha256": "8589bcac04f42f35da744c617e54220f0dfc89f58182f26d886a89ada85f0c5e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-dcfbc3e06e8b9e4f",
       "path": "scripts/test_mail_deliverability_monitor.py",
       "sha256": "7b8ba2c23a3b38bcac9934f79cf24a095be6fbd0b36b15d0c23e1f29d535685d",
@@ -7780,7 +7808,7 @@
     {
       "id": "SURFACE-0c79563c67a4f75d",
       "path": "scripts/verify-google-account-name.py",
-      "sha256": "db797f61655c32d3df0c6737a18514ea8d49312bfa245253e7c45e521d9ce4e9",
+      "sha256": "7f35b8dd6450d907905b76e76c9f689941ae0cc1a08f7bcb4611daf260698ea3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8368,7 +8396,7 @@
     {
       "id": "SURFACE-52eaee55a9a4d661",
       "path": "tdf-hq-ui/package.json",
-      "sha256": "c257a4af51c56735996dd32138844e38718ba1431dc62a58f80151a219f3e236",
+      "sha256": "d1b87e228b73f0a5505e611e1b3ac95d271b6011e120b908fe2d5fbd72680185",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8446,13 +8474,13 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "076cb7a81ebfaec803ff40d3d9c4ebd48c8ecdd184a383ac4b80977500126b17",
+      "sha256": "f071b8a8e76b6ca9ce441f307e99b585cad08cf4f2a48d0952bb5d6ffadfd99c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-c13a12d2ea792bdf",
       "path": "tdf-hq-ui/public/privacy.html",
-      "sha256": "9d5fd58b762f6b5cf8198c0a2ef2c8a29ad994bd7565d5b5009420039ecb6819",
+      "sha256": "94be476e1bf8e621f99bb2d01d7a48b3f9b0a3b30a0fd6b503419ebd5589994f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9076,7 +9104,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "3a7be44565d79a724a3f6eee06971aedec47cecc9136cc4f62f180e8dbfddf9f",
+      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9610,13 +9638,13 @@
     {
       "id": "SURFACE-526786b1dccd2ea9",
       "path": "tdf-hq-ui/src/components/AccountDeletionQueue.test.tsx",
-      "sha256": "043c95c2ec03e39cff5513b872f25a1cc9ca9857b98a2469bc35abab28f62b03",
+      "sha256": "73856e76ad3f7c32f16a3e26a2f861bbf692d992c3cd811c0f4e807dea15f788",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-d0c4c8db8120be10",
       "path": "tdf-hq-ui/src/components/AccountDeletionQueue.tsx",
-      "sha256": "d78edfc4cef789c2a8f9b2d9d0eb29d43465ede2e3b98c23584364960c9fcd51",
+      "sha256": "3ade2bd302889e7c88090df67198aebd1d29bb225e5beebb9d3dc86597cf548e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9706,13 +9734,13 @@
     {
       "id": "SURFACE-fe47678f5e1d55b6",
       "path": "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx",
-      "sha256": "8f8f91271a67f1b9122b00076a85823ca32804b8b2b776bd31536e55539ff22e",
+      "sha256": "891885762ef9df13163b50606214eef76c063c673d1ad16e58b7c8de3cbb10dd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-237fd771d24b44a0",
       "path": "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx",
-      "sha256": "17c32d75dcce72b280738b18daa461e6b3f01fb4b95a9d5a2f20ed218a99744c",
+      "sha256": "b9dd75bb93c80ba47c81a8a21bf5a9ab5da5fe8b3a56fb94dfd136c67ace372f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9736,13 +9764,13 @@
     {
       "id": "SURFACE-52978cc467763ee4",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
-      "sha256": "5dcab0089505cd3c7a6e207e40a966f64804f40d8dfe4310bc1357ff525d4a6f",
+      "sha256": "5f4829b6aefa81f191e1c229c7ba17877f89ba8674b1275deb85f0142c8727e1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-57b1a4ec1eee9541",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
-      "sha256": "12b5c7fbb55aaaa9df265c3feb6832c61d75bfe45050f1459304f73f3b21cbcc",
+      "sha256": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9760,7 +9788,7 @@
     {
       "id": "SURFACE-85a789593d432274",
       "path": "tdf-hq-ui/src/components/ChatKitLauncher.tsx",
-      "sha256": "88d0bc910d5475efcacd80343a2ca22c26deeed0877a1a8b33ee776d2b9f7b74",
+      "sha256": "2bc186583be3d8a932451aaba94ceadae09edfd5e730988f16252deee171faea",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9970,7 +9998,7 @@
     {
       "id": "SURFACE-100603869e0d8848",
       "path": "tdf-hq-ui/src/components/PublicWelcome.tsx",
-      "sha256": "dfb4222b07e9831fe37f9339d83ae073a6a74bb20c9a9c0bc849515e6f4cd0c7",
+      "sha256": "2e0fd9187ec07890cdf7ca83b6605ec474b014364bed94519c07c48575a3a435",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10102,7 +10130,7 @@
     {
       "id": "SURFACE-eacab29ef41a9481",
       "path": "tdf-hq-ui/src/components/SidebarNav.tsx",
-      "sha256": "051caa33edea03eba70a277f80410cbff736c98aed5d621f980229df175b7f93",
+      "sha256": "67807946fee6c7699b12cdc6e2e34b848740737da83e173a9f2be159e362b8ab",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10193,6 +10221,12 @@
       "id": "SURFACE-2ee2512253184a55",
       "path": "tdf-hq-ui/src/components/UserRoleManagement.tsx",
       "sha256": "6ef73cb6cc00fedbc59017cafb01838c5261a3780e419030b6d2cb4f1e278d11",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-572988670cdd18ff",
+      "path": "tdf-hq-ui/src/components/VeniceAssistant.tsx",
+      "sha256": "a637f1206e1b7dbc6daf7036423772f7a42c1b44b94e52d91ae16077757e1cc4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10750,7 +10784,7 @@
     {
       "id": "SURFACE-88d4e0a7d6283fb4",
       "path": "tdf-hq-ui/src/components/taxonomyFilters/TaxonomyFilterBar.tsx",
-      "sha256": "b1edcb4b3f382c1eab4584a156ab6349cae01079e636e639f79f2a91eccfbbe0",
+      "sha256": "f41175c3f7c827a2f75448c4f031e47d83cbf73168f4c20c293d0587393255aa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11420,12 +11454,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-925beea0bce49282",
-      "path": "tdf-hq-ui/src/hooks/useChatKitScript.ts",
-      "sha256": "9709e7772a436e059b6444328e7aa82b24f19619e5fca3ee012931c1f0745cb0",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-ebefb66a9835f525",
       "path": "tdf-hq-ui/src/hooks/useChatUnreadCount.ts",
       "sha256": "81cbfa55a1156b2bdfb4a7d93832eeaaa6b2352b1a92b59c45d098f4fd8be23a",
@@ -11518,25 +11546,25 @@
     {
       "id": "SURFACE-c97910a5593293cd",
       "path": "tdf-hq-ui/src/i18n/locales/accountDeletion.en.ts",
-      "sha256": "90c52d854ae9f55a6dfce5daf80d8941e58590108fccff8063d12b6f369984e8",
+      "sha256": "3d3f31a7f996c2cae65ef00ac0c87f8dbca1a2f16c76d8434bf878f03ba0754d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-5e55534c6210f093",
       "path": "tdf-hq-ui/src/i18n/locales/accountDeletion.es.ts",
-      "sha256": "7ea99094df143618bdb77441db5b84a197d4570ac7f6b0bf5ebdd867ff1a9ee1",
+      "sha256": "955adc117a22842a12411607143fa81a156384b5be36339a51383d1abb853e3e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f53988d1fb48e7e5",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
-      "sha256": "a8f13c131444f076000448b9f6773ebb623a60ed0a39e9b50d7fc28e75e8ba3e",
+      "sha256": "d0637de864bde975f24357b7ecc83c65cfe2bebe6d5e4a65e12c6eb194ff46ae",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-5f4d9e37c1aca5da",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
-      "sha256": "6f64ffa44c78e3f66719ed5e6462ad187dd6b29abb29c198a435c938afb10343",
+      "sha256": "9442a329a3e6bdacab998ffb0f1edc552182884d17eed0ba1b379c3bc054ed12",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11548,13 +11576,13 @@
     {
       "id": "SURFACE-7e096967d3a00d3b",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
-      "sha256": "90952865128bbe26d21ff8ef4e5c161c87a2e12ba7b7ade6e236f8c2fe8f7cf1",
+      "sha256": "0b6e276c28371336fab3484e0ba0bedf5caa492f763b0c4dae2e04a884763a44",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-31dfb712c6445325",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
-      "sha256": "a2875fcbee6e0ea19032cee12a187aeff41a3d1597069fa2354755a215591842",
+      "sha256": "968c6a931d82acbc33a405de2bd5db86f64c205d0a05af4691dbf9f2ce7e05c6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11870,9 +11898,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-eea1a8dfb1cb4097",
+      "path": "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
+      "sha256": "2e3c12692805784a2e85cba6ff45d74b734448b2abc7a7ba127374bc7e193f29",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7dcbd0bbd9154a13",
       "path": "tdf-hq-ui/src/pages/ChatKitPage.tsx",
-      "sha256": "49d877385e03884964f5e846aa00ace2ae861c1d32e300be8488eeee471eab11",
+      "sha256": "dac800cb8fa291365601418fb6520d1ba01c4ba5d5c172f5d5fc0b3cf5729236",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12058,7 +12092,7 @@
     {
       "id": "SURFACE-5fd31c626962ad2f",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
-      "sha256": "44fc5164de8d794adfb89f8953f78e100ff45c6991f5e7c0bcec3d1f40aa43bd",
+      "sha256": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12442,13 +12476,13 @@
     {
       "id": "SURFACE-2b469a2b395c027a",
       "path": "tdf-hq-ui/src/pages/LoginPage.test.tsx",
-      "sha256": "6ed621b8f1e8c7c9b8f6807390f7c275e3666eac178d7ec144c39019a8441d28",
+      "sha256": "bb6078e97918f5169b7d0764d449cff7e3f5042e95309beb4d504409412830a7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f46d0ae001744f15",
       "path": "tdf-hq-ui/src/pages/LoginPage.tsx",
-      "sha256": "ef4bd0e8bd17b65bc17210104dd10a8a631bb3a7a1c6485137983efc5d0cd27f",
+      "sha256": "907e370ca6cf8ee903b188ab8806d8b7043d6666fc60c99fd793eb4bdcdcc253",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12610,7 +12644,7 @@
     {
       "id": "SURFACE-c6ff06a2e2277d3e",
       "path": "tdf-hq-ui/src/pages/MobileAppPage.tsx",
-      "sha256": "20deeb29468aac2b25a1df0b157134b9bf9f9fc99641d3f74cd7f8529712b39a",
+      "sha256": "42b5eed169c5054a34ddb074bdf076c60b3bcb47314f90c98b40e0b50a0aff9e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13120,7 +13154,7 @@
     {
       "id": "SURFACE-b3708173ec172c34",
       "path": "tdf-hq-ui/src/pages/TidalAgentPage.tsx",
-      "sha256": "6735c4b7da713b82c799b364caedae41543cf4f978bb8b3fe5ef3d73a9c9562b",
+      "sha256": "2c5455ea174897b544080558f2fb8543cb3b027974dbea39c821c676b8476bd9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13547,18 +13581,6 @@
       "id": "SURFACE-669e889a0ee796aa",
       "path": "tdf-hq-ui/src/services/cartSummary.ts",
       "sha256": "5a5aa5124166fcd225a1119be605a698f5790037a5c7158cd0fbf66092eee069",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-da584b04b98ddce4",
-      "path": "tdf-hq-ui/src/services/chatkit.test.ts",
-      "sha256": "1dccb3233df93d94bbc29dc1dd3c9aa5ae671932fad79b68a0c3b98c28df9e0f",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-ed8d6a15f76d1ff3",
-      "path": "tdf-hq-ui/src/services/chatkit.ts",
-      "sha256": "aa9d12f21b3cfdd2c4ff4ff34cac5c478994e8eff297ee7a32fe83e9c98fa9c7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14806,7 +14828,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "bc3d0b98805a65ab66bef71606cf3260ef274bbd775827326303ddec14c3e192",
+      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18016,7 +18038,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "59f9072aac0c821c25d7961afd6aba27f5d5b46f64da0517fc91fb50bc03c456",
+      "sha256": "592125906f54eed359d051952ae946694fc4f905964a7700191e22b0a995c45a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18208,7 +18230,7 @@
     {
       "id": "SURFACE-7372ceb0e4611b65",
       "path": "tdf-hq/src/TDF/API/ProviderExecution.hs",
-      "sha256": "e79761e4e026fee86108343d8e0ae9f263d188c537790cce6abad0518c75d004",
+      "sha256": "655e7833a31fe2e21866b0740101464c80db934406547980932e02a3c557a1ab",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18478,7 +18500,7 @@
     {
       "id": "SURFACE-a8f3588b41804b8c",
       "path": "tdf-hq/src/TDF/Commerce/DatafastClientIP.hs",
-      "sha256": "ada9342fd3d6cd991870e28b5f117a4efaf9645868f47c3daf7a2d0a0350c88f",
+      "sha256": "c950cb8fcb5fea564e000a2ff7bcd43b9526f6d311fc3b8f3f4411c9fe0d4e7b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18694,7 +18716,7 @@
     {
       "id": "SURFACE-5744413d2dc2ec2e",
       "path": "tdf-hq/src/TDF/Config.hs",
-      "sha256": "63b4437393fbe93ef8a5db568436f500f7761257f7941860ccf10102743dc5be",
+      "sha256": "c15943b4cb85a74192f19d53f2dc3eed50c9599f3338d369407a8c394113a0f5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18916,7 +18938,7 @@
     {
       "id": "SURFACE-65fa05e273480c4e",
       "path": "tdf-hq/src/TDF/Directory/SemanticSearch.hs",
-      "sha256": "b2cfca71b8778db49d8496ffe27f2354e12f0a725b766866b93fdec9378b26a3",
+      "sha256": "aa687f3167cfe3d73ce35df5ad62dd3f121d864d5136225b8a2e6af4645dbd60",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19210,7 +19232,7 @@
     {
       "id": "SURFACE-4d5b5b67e9af24f7",
       "path": "tdf-hq/src/TDF/RagStore.hs",
-      "sha256": "f76a6745947e7f2087606d2d78a2fb8309560fc43c7adb00da9f210b430bd4c6",
+      "sha256": "af2e414d4c295e9343c2a7917d32f1b55dffc388c3372a808078a13ea37ee2b3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19264,7 +19286,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "a866a4fce309f11c4b993979ce2497f85f9329042783cfd1d48b4a1ea5a36b67",
+      "sha256": "9b0fb59472cd3f64019648f69d8465203c32f845fe4a060d54a1a026fbb1e471",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19420,7 +19442,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "e635917ea9b611e78acc7621d88a132ebd7bc3e5e7411e3170e925fa2272a58c",
+      "sha256": "28594765bf7638203529b19a55493d631ccaceaba7adcae75ea42b266d950e0e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19540,7 +19562,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "48972a479cae7bb55ef55842ea33683cd5c49ebaacd54dead9ff6896dcdc2121",
+      "sha256": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19642,7 +19664,7 @@
     {
       "id": "SURFACE-e60c666298519425",
       "path": "tdf-hq/src/TDF/Services/LlmChat.hs",
-      "sha256": "9c2a181eb58e95a0e66ab55afc0c66f50ff5e2b04a5b7917c52ca844e6c1785b",
+      "sha256": "8957a50625f0fd10474ad1fae5651fd6da2a1becd20c2ad0dd3d4801a041b318",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19906,7 +19928,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
+      "sha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19990,7 +20012,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "3407a89b9b0005143e0233c261abd7eb747a1e56a371a930def7a8d4c8ab2cd6",
+      "sha256": "bdd8734cdfede47bc6af8ba3c73477b5b489f1c63e9b58bff97d5bd69f829404",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20066,6 +20088,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-3721a5732333f0e7",
+      "path": "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs",
+      "sha256": "d42ae80a38eac27a83b133d882df9a481ef245f5e183e0e8b87377f60c1f2826",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-841860cc12b9ab42",
       "path": "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs",
       "sha256": "429f22f2718232f686e1be542c6c29ab6fac7d97d2d029829a1a9328f6141c68",
@@ -20122,7 +20150,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "4f75c2bdf9996722c152e74d80b6ed31e24382300fc6312856c072b0babf8187",
+      "sha256": "7e68ff786c9b70a4c79516576a3e3d5596eec39290b6af2c8aded4e9cd2ad046",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20176,7 +20204,7 @@
     {
       "id": "SURFACE-f0dabee697205b0c",
       "path": "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
-      "sha256": "04d0fee36364ca33b7e56a6540fd19a9015efe0da1492618c5e928762e8a656a",
+      "sha256": "d034554193df979a6bca21cbc04fe81989ca41e06e8933fbeead3a1ac0afa6bb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20446,7 +20474,7 @@
     {
       "id": "SURFACE-7a8c25536f4eeac3",
       "path": "tdf-hq/test/TDF/RagIndexPrivacySpec.hs",
-      "sha256": "52081eaf4528c2149b352cc3e1f6d55dc0af2a89875112678217d9395aae91d0",
+      "sha256": "5514a3375d74d379fafbce1e3f449e79a794b118d04a300514de191a07a61088",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20494,7 +20522,7 @@
     {
       "id": "SURFACE-7c37a9a53d010234",
       "path": "tdf-hq/test/TDF/ServerAuthSpec.hs",
-      "sha256": "5a46228f35aa4916b548b27cee6bfb3830cdef1329b95972979cae7924bbb58f",
+      "sha256": "c8521e0423cde9fe12f564c9282f5a4540518be6b4271a0995452c0b0794b53d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20518,7 +20546,7 @@
     {
       "id": "SURFACE-85fdfa0ceef5e10d",
       "path": "tdf-hq/test/TDF/ServerSpec.hs",
-      "sha256": "e86514c17e9b0ca7a5310767d6294bd8a4a4a0c998ae4128c27bf0a9c6a531ab",
+      "sha256": "ba8ab42d9160fc3029ac41d3b2f957ef0032cf82dd49c4f7a034f99dac5f0358",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20620,7 +20648,7 @@
     {
       "id": "SURFACE-b88bd7d333ae2b44",
       "path": "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-      "sha256": "e39aced356e643801238fd0b935d1e3dd97f713c28fd1fa7722f639f516c8015",
+      "sha256": "6b6118a5171b5da0b9678ff591b4c0473f3b46a3bedcdf3b46f651fa7cc1a8b1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -22606,7 +22634,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "3a7be44565d79a724a3f6eee06971aedec47cecc9136cc4f62f180e8dbfddf9f",
+      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23626,7 +23654,7 @@
     {
       "id": "SURFACE-54bf47f9e4362775",
       "path": "tidal-agent/index.js",
-      "sha256": "ff34e046e7393bb9fce15b123f497351376641156336b96c6f9f3b9cedf40f05",
+      "sha256": "f6e1ea6c8ff9109020b652b2d09648e1866da89b9bd0c059d69df7ac8ab05e68",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23645,7 +23673,7 @@
   "artifacts": [
     {
       "path": "AI_WORKFLOW.md",
-      "sha256": "905a1dbf49d26cc640390b2b278fdfd8f55aba725d0aa0d1559a9a78bece3f1e",
+      "sha256": "c23bf537ca118d6da215393adf74f31242ca51cbecb9d3f243fa49009e9a3263",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -25773,7 +25801,7 @@
     },
     {
       "path": "docs/mobile-program/README.md",
-      "sha256": "decd831e8497ef5dad0bf81802a7707b1592d58b9fcfe8bc1483b6366bcf5bf7",
+      "sha256": "19ccfabda9add1983e7f48cbdc920ad6777fa106fd113676e4177c4e1e5a9d24",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26698,6 +26726,13 @@
     {
       "path": "docs/records-ingestion/youtube-provider.md",
       "sha256": "58f7f33b656c8c5b042bd2be4a46380ce95bf6ca28cc1f38098ffee07486a17b",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/release/android-beta-crm-email.md",
+      "sha256": "382ceec4a4f4feca5ef1be050e1f053a488430b08d5dffc08e70003c2472ade3",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -32542,7 +32577,7 @@
     },
     {
       "path": "formal/system/audit-2026-10-31-phase1.md",
-      "sha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "authority": "inferred",
       "authorityBasis": "Estado: 28 obligaciones de modelo en `verify:inductive-proofs` (cuatro modelos, todos con prueba inductiva y control negativo).",
       "kind": "requirement-candidate"
@@ -32794,7 +32829,7 @@
     },
     {
       "path": "formal/system/directory-semantic-search.md",
-      "sha256": "6ebbe0ff6bf1b3fc04d115b2a6e3fefb3bd7ce69c0634c4d287f922e3b90ca8a",
+      "sha256": "a59fd3f9e0009631a9d8f60ba34a1924758df30477c5e373d295ac2fb0645b84",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -33634,7 +33669,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "b3552bda8abdaa4971d25e75da3b2989c32eae853188006c4897f2c0a0df0936",
+      "sha256": "c0c99b0a5e2a25233fa6ed271ba6286c7843da1bd1372fc53eb613e10a33ab8a",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -33676,7 +33711,7 @@
     },
     {
       "path": "formal/system/social-messaging-routes.md",
-      "sha256": "c0d688d2ebc31b062fd790c4f3d7480f5954641bbf81cc4f583262274218e0b2",
+      "sha256": "e0a118125f6824d6bd16e239bdabfc69157ee3701ae5a3ea4085d88622d0c1df",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -33878,6 +33913,13 @@
       "kind": "requirement-candidate"
     },
     {
+      "path": "ops/hetzner/studio-release-compose-review.md",
+      "sha256": "186f87d2a2deb6624a75a253d2cf7947bcfc80dbad938b38d1650bc4ebff6f09",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
       "path": "ops/hetzner/validation-2026-09-28.md",
       "sha256": "949a2c0aed81223dcc9382f76c1d9ef94e223d0d7d2ad432c7825d6f90732d66",
       "authority": "inferred",
@@ -34012,7 +34054,7 @@
     },
     {
       "path": "tdf-hq-ui/public/privacy.html",
-      "sha256": "9d5fd58b762f6b5cf8198c0a2ef2c8a29ad994bd7565d5b5009420039ecb6819",
+      "sha256": "94be476e1bf8e621f99bb2d01d7a48b3f9b0a3b30a0fd6b503419ebd5589994f",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "published-product-page"
@@ -34082,7 +34124,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "bc3d0b98805a65ab66bef71606cf3260ef274bbd775827326303ddec14c3e192",
+      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
@@ -34404,7 +34446,7 @@
     },
     {
       "path": "tidal-agent/README.md",
-      "sha256": "4ead6479a46259b8bc5c14ccefb6c8a675a9f5c27cf3b6fae903297662577e92",
+      "sha256": "ee47f88f0a23202e204385ca82481aa2fbd374a60d048b7d70d25198c194bc01",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -39596,7 +39638,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 118,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-01",
@@ -39627,7 +39669,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 119,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-02",
@@ -39658,7 +39700,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 120,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-03",
@@ -39689,7 +39731,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 121,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-04",
@@ -39720,7 +39762,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 122,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-05",
@@ -39751,7 +39793,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 123,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-06",
@@ -39782,7 +39824,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 124,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-07",
@@ -39813,7 +39855,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 125,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-08",
@@ -39844,7 +39886,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 126,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-09",
@@ -39875,7 +39917,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 127,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-10",
@@ -39906,7 +39948,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 128,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-11",
@@ -39937,7 +39979,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 162,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-12",
@@ -39966,7 +40008,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 163,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-13",
@@ -39995,7 +40037,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 195,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-14",
@@ -40024,7 +40066,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 196,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-15",
@@ -40053,7 +40095,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 197,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-16",
@@ -40082,7 +40124,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 205,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-17",
@@ -40111,7 +40153,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 211,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-18",
@@ -40140,7 +40182,7 @@
       "statement": "error",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 212,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-19",
@@ -40169,7 +40211,7 @@
       "statement": "warning",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 222,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-21",
@@ -40198,7 +40240,7 @@
       "statement": "info",
       "source": "formal/system/audit-2026-10-31-phase1.md",
       "line": 223,
-      "sourceSha256": "6e808c03926d9654a3d8162012c58b362697baf5dedbde4237368e094ef3a3e0",
+      "sourceSha256": "dea2ce1186f3464dbba3123bd6e0ca581eded2bef4c352c8981ae156ae692ddd",
       "status": "inferred",
       "declarationColumns": {
         "ID": "F-22",
