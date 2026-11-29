@@ -20186,7 +20186,7 @@
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/trials-routes.md.",
       "source": "formal/system/trials-routes.md",
       "contract": "formal/system/trials-routes.md",
-      "property": "Signup and trial requests need an Idempotency-Key (16..128 chars); under an advisory lock on (scope, key) an identical payload replays the stored response, a different one is 409, and the contact, lead or request plus the receipt are written in one transaction. Signup creates a Party and a signup lead; a trial request creates a Party and a Requested trial with 1..3 future non-overlapping slots for an active subject that has a free linked teacher (422 otherwise). Interests are written on a shared fallback party without a key. After a trial request commits (including a keyed replay), the person and staff are told once per request: the staff recipients (the existing parties listed in PUBLIC_BOOKING_ALERT_PARTY_IDS when it names any, otherwise every active Admin, Manager and StudioManager) get an in-app notification (public_trial_request, target trial_request) plus email and WhatsApp, and the person gets a receipt email stating the class is not confirmed. Under an advisory lock on the request, existing staff notifications for it mean it was already announced and nothing is sent. The in-app rows are written before the response; emails and WhatsApp are sent on a background thread after it. Each delivery is best-effort and logged.",
+      "property": "Signup and trial requests need an Idempotency-Key (16..128 chars); under an advisory lock on (scope, key) an identical payload replays the stored response, a different one is 409, and the contact, lead or request plus the receipt are written in one transaction. Signup creates a Party and a signup lead; a trial request creates a Party and a Requested trial with 1..3 future non-overlapping slots for an active subject that has a free linked teacher (422 otherwise). Interests are written on a shared fallback party without a key. After a trial request commits (including a keyed replay), the person and staff are told once per request: the staff recipients (the existing parties listed in PUBLIC_BOOKING_ALERT_PARTY_IDS when it names any, otherwise every active Admin, Manager and StudioManager) get an in-app notification (public_trial_request, target trial_request) plus email and WhatsApp, and the person gets a receipt email stating the class is not confirmed. Under an advisory lock on the request, existing staff notifications for it mean it was already announced and nothing is sent. The in-app rows are written before the response; emails and WhatsApp are sent on a background thread after it. Each delivery is best-effort and logged. Where an installation keeps an allowlist of notification types, migration 2026-11-28_public_request_notification_types admits public_booking_request and public_trial_request; without it the in-app insert is refused and the staff email and WhatsApp alerts are not sent. In the web app the staff notification opens the trial lessons workspace (/escuela/trial-lessons).",
       "actors": [
         "Anonymous visitor"
       ],
@@ -20230,7 +20230,9 @@
         "tdf-hq/src/TDF/Trials/Server.hs",
         "tdf-hq/src/TDF/Trials/API.hs",
         "tdf-hq/sql/2026-09-18_trial_identity_requests.sql",
-        "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs"
+        "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
+        "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+        "tdf-hq-ui/src/components/notificationTarget.ts"
       ],
       "tests": [
         "tdf-hq/test/TDF/TrialIdentitySpec.hs",
@@ -22475,7 +22477,7 @@
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/bookings-routes.md.",
       "source": "formal/system/bookings-routes.md",
       "contract": "formal/system/bookings-routes.md",
-      "property": "Both need Idempotency-Key header (16..128 visible ASCII, 400 otherwise), full name, email, phone, a duration of 30..480 minutes in steps of 15, a start within the next 365 days (400), an active published offering (422) and the engineer rule (400). Under pg_advisory_xact_lock on the key an identical request replays the stored booking and a different one answers 409; resources are locked FOR UPDATE and a new party is always created. The legacy route inserts a Tentative booking whose resource allocation is reserved until its end with no checkout. The checkout route also needs termsAccepted (400), an approved policy (409) and the service_bookings domain (503), expires stale holds, and creates the service order (deposit_due), booking, canonical checkout for the deposit, runtime (hold = policy hold minutes), holding allocation and event, returning a lookup token. Calendar exclusion, lifecycle triggers and serialization aborts answer 409 (publicBookingSqlConflict); only a newly created legacy tentative booking notifies: the assigned engineer by email, the staff recipients (the existing parties listed in PUBLIC_BOOKING_ALERT_PARTY_IDS when it names any, otherwise every active Admin, Manager and StudioManager) by an in-app notification (public_booking_request, target booking) plus email and WhatsApp, and the customer by a receipt email stating the request is unconfirmed and records no payment, and that it holds its slot tentatively until staff confirm or release it only when the created booking was allocated rooms or resources; without allocations it says no slot is held (the staff email and the Domo request page make the same distinction). The in-app rows are written before the response; emails and WhatsApp are sent on a background thread after it, so provider latency never delays or fails the accepted request. Each delivery is best-effort and logged.",
+      "property": "Both need Idempotency-Key header (16..128 visible ASCII, 400 otherwise), full name, email, phone, a duration of 30..480 minutes in steps of 15, a start within the next 365 days (400), an active published offering (422) and the engineer rule (400). Under pg_advisory_xact_lock on the key an identical request replays the stored booking and a different one answers 409; resources are locked FOR UPDATE and a new party is always created. The legacy route inserts a Tentative booking whose resource allocation is reserved until its end with no checkout. The checkout route also needs termsAccepted (400), an approved policy (409) and the service_bookings domain (503), expires stale holds, and creates the service order (deposit_due), booking, canonical checkout for the deposit, runtime (hold = policy hold minutes), holding allocation and event, returning a lookup token. Calendar exclusion, lifecycle triggers and serialization aborts answer 409 (publicBookingSqlConflict); only a newly created legacy tentative booking notifies: the assigned engineer by email, the staff recipients (the existing parties listed in PUBLIC_BOOKING_ALERT_PARTY_IDS when it names any, otherwise every active Admin, Manager and StudioManager) by an in-app notification (public_booking_request, target booking) plus email and WhatsApp, and the customer by a receipt email stating the request is unconfirmed and records no payment, and that it holds its slot tentatively until staff confirm or release it only when the created booking was allocated rooms or resources; without allocations it says no slot is held (the staff email and the Domo request page make the same distinction). The in-app rows are written before the response; emails and WhatsApp are sent on a background thread after it, so provider latency never delays or fails the accepted request. Each delivery is best-effort and logged. Where an installation keeps an allowlist of notification types, migration 2026-11-28_public_request_notification_types admits public_booking_request and public_trial_request; without it the in-app insert is refused and the staff email and WhatsApp alerts are not sent.",
       "actors": [
         "Anonymous customer"
       ],
@@ -22529,7 +22531,8 @@
         "tdf-hq/src/TDF/Email/Service.hs",
         "tdf-hq-ui/src/components/notificationTarget.ts",
         "tdf-mobile/src/navigation/notificationTarget.ts",
-        "tdf-hq-ui/src/pages/DomoVenuePage.tsx"
+        "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
+        "tdf-hq/sql/2026-11-28_public_request_notification_types.sql"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
@@ -30540,7 +30543,7 @@
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "c7d966e7f448050413783f5fdade902d32401348c13b3f1dc161fd6f73fd0eb7",
+    "docs/catalog-persistence/catalog-list-decisions.json": "59335e2264f1d4ddc67874f006e258f6f1269c9807feaff702f181a62388b033",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31043,7 +31046,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "7c7c018e949ff0e28fe732bb024f0b254d71ec3f83ca0f186d12ee629dc1951f",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "ea40eb62e545fd6a1a27ac0db7a691225fb84c469b2d91bd4a91f73ef3799eea",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -31237,7 +31240,7 @@
     "scripts/process-music-release-audio.sh": "d5b33d6b6d605e2a7aaad3f9b89c7804136d1b9b71e1b418fb4bc4a50e63b505",
     "scripts/process-music-release-preview.sh": "51d1add10638e1c328f604602ceee22251f9b7e4dcd2bc9504cb7ac51da11260",
     "scripts/production-catalog-inventory.mjs": "24a26cec208edddba4c67010fe513bab0bc1f899f7932fb55a3eeedde9a061c7",
-    "scripts/production-migrations.json": "e43904645016e803690f27376d1eaf3d0ddeaa7f277b3595762b407b4e04dc06",
+    "scripts/production-migrations.json": "7f3a177b46f5342a07a3b1e7022a6a4f14baaaf0b958e9510b43cbf865c4b65d",
     "scripts/production-release.mjs": "ad0c935d3bcc523b875051f50582742baf566b3b6615e7c23f7fcab043f62a7e",
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
@@ -31767,8 +31770,8 @@
     "tdf-hq-ui/src/components/merch/VariantStockEditor.test.tsx": "d34b8f1df685b8abffaf36d0656488f0b8fa50d3faaf6a8413b7a39c39e3eb7d",
     "tdf-hq-ui/src/components/merch/VariantStockEditor.tsx": "2698aaf710c68c1e83879e3e64f913afce2856900d112f666b33b13ff73cd1e5",
     "tdf-hq-ui/src/components/navigationLabels.test.ts": "01028083246407c2dffe74f833aa4b263db10f2ad3ed99621e8fc9c478af90fb",
-    "tdf-hq-ui/src/components/notificationTarget.test.ts": "b4724a34b12b95b40ec3620bd73d132b39bf59b84bee2319d82167ad33fc3e53",
-    "tdf-hq-ui/src/components/notificationTarget.ts": "e21bceb245d6114eebee2644cb683e33549b3b3eb8a48c97cca2e89795053f0d",
+    "tdf-hq-ui/src/components/notificationTarget.test.ts": "56d55f1fdca4dd66d3a27181fd9133b191edb4928af47456d1eed210acf79d6b",
+    "tdf-hq-ui/src/components/notificationTarget.ts": "169a8dfbbadb10ee30a01ff08c5c6a5c93752c70fdf677e417062537b37b77fd",
     "tdf-hq-ui/src/components/party-selector/PartySelector.test.tsx": "5729ba7933e16f4d80835ea5d2151a732149860bb2153398a47b05e5c6d6d646",
     "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx": "96285dd9f104f929731e47d6dee97f21834dddf9e01f79da642c3b2ec3350f85",
     "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx": "a454d3ef63cbd0e5ff763ee4accc326af004b95f28888193ce18515d16a59e8d",
@@ -32448,6 +32451,7 @@
     "tdf-hq/sql/2026-11-24_unicode_genre_suggestion_keys.sql": "4f053514c5881c8b1a1dc0090f15b3968921031aa005b3f419e8c2a6c2ceb2ae",
     "tdf-hq/sql/2026-11-24_venue_coordinate_constraint.sql": "b8b072a0c8c62431c6795e13309e740501af4f5ef90f497396eb15f84477869c",
     "tdf-hq/sql/2026-11-24_venue_coordinate_constraint_rollback.sql": "10ed3efcf7e1cb08659689bde7e0114f58f0899090eeab164c63da99b59ee55d",
+    "tdf-hq/sql/2026-11-28_public_request_notification_types.sql": "8163beac7d94fe1ccb1ada0e429f13697886fe74f183d7b5392667e5be5b105f",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
     "tdf-hq/src/TDF/API.hs": "592125906f54eed359d051952ae946694fc4f905964a7700191e22b0a995c45a",
@@ -44439,6 +44443,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
         "relationship": "implementation"
       }
@@ -50955,6 +50963,16 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-hq/sql/2026-11-28_public_request_notification_types.sql": [
+      {
+        "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "BOOK-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
+      }
+    ],
     "tdf-hq/test/TDF/TrialIdentitySpec.hs": [
       {
         "requirement": "SCHOOL-PUBLIC-INTAKE-001",
@@ -57313,7 +57331,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "7c7c018e949ff0e28fe732bb024f0b254d71ec3f83ca0f186d12ee629dc1951f",
+      "sha256": "ea40eb62e545fd6a1a27ac0db7a691225fb84c469b2d91bd4a91f73ef3799eea",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -60644,7 +60662,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "e43904645016e803690f27376d1eaf3d0ddeaa7f277b3595762b407b4e04dc06",
+      "sha256": "7f3a177b46f5342a07a3b1e7022a6a4f14baaaf0b958e9510b43cbf865c4b65d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -70129,7 +70147,7 @@
     {
       "id": "SURFACE-5a528805907175e9",
       "path": "tdf-hq-ui/src/components/notificationTarget.test.ts",
-      "sha256": "b4724a34b12b95b40ec3620bd73d132b39bf59b84bee2319d82167ad33fc3e53",
+      "sha256": "56d55f1fdca4dd66d3a27181fd9133b191edb4928af47456d1eed210acf79d6b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -70153,7 +70171,7 @@
     {
       "id": "SURFACE-45942cefd314d415",
       "path": "tdf-hq-ui/src/components/notificationTarget.ts",
-      "sha256": "e21bceb245d6114eebee2644cb683e33549b3b3eb8a48c97cca2e89795053f0d",
+      "sha256": "169a8dfbbadb10ee30a01ff08c5c6a5c93752c70fdf677e417062537b37b77fd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -70166,6 +70184,10 @@
         },
         {
           "requirement": "SOCIAL-EVENT-INVITATION-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SCHOOL-PUBLIC-INTAKE-001",
           "relationship": "implementation"
         },
         {
@@ -84090,6 +84112,22 @@
       "requirements": [
         {
           "requirement": "EVT-VENUE-SEARCH-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-55de0a42c2956a64",
+      "path": "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+      "sha256": "8163beac7d94fe1ccb1ada0e429f13697886fe74f183d7b5392667e5be5b105f",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SCHOOL-PUBLIC-INTAKE-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "BOOK-PUBLIC-INTAKE-001",
           "relationship": "implementation"
         }
       ]
@@ -99145,7 +99183,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b744f830876d7fb844a6d3d7cc4a8dda32c0114806b21e3e18685aa719867a45",
+      "sourceSha256": "cf5e0986a0287a81e99fb538f223e1397e563713dec6683674e5c7613a71423d",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -99173,7 +99211,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b744f830876d7fb844a6d3d7cc4a8dda32c0114806b21e3e18685aa719867a45",
+      "sourceSha256": "cf5e0986a0287a81e99fb538f223e1397e563713dec6683674e5c7613a71423d",
       "definition": {
         "states": [
           "absent",
@@ -99203,7 +99241,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b744f830876d7fb844a6d3d7cc4a8dda32c0114806b21e3e18685aa719867a45",
+      "sourceSha256": "cf5e0986a0287a81e99fb538f223e1397e563713dec6683674e5c7613a71423d",
       "definition": {
         "export": [
           "queued",
@@ -99260,7 +99298,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b744f830876d7fb844a6d3d7cc4a8dda32c0114806b21e3e18685aa719867a45",
+      "sourceSha256": "cf5e0986a0287a81e99fb538f223e1397e563713dec6683674e5c7613a71423d",
       "definition": {
         "states": [
           "pending",
