@@ -1118,6 +1118,15 @@
       "change": "Register the new TDF.Social.DiscoverAffinity module in the library's other-modules and TDF.Social.DiscoverAffinitySpec in the test suite's other-modules (SOCIAL-DISCOVER-AFFINITY-001).",
       "semanticReview": "The Cabal file differs from protected main's by exactly two added lines, the TDF.Social.DiscoverAffinity library module and its TDF.Social.DiscoverAffinitySpec test module. The library module holds the reference order of Discover and chooses which form of social_v2_discover a request runs; it is imported only by TDF.Social.Server. No dependency, flag, language extension or compiler option changes, and no other reviewed source changes.",
       "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c13e015bc694cc2e408ae9ba3b2a60468a68ccc6",
+      "previousSha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+      "currentSha256": "f614519e22824f67041285b52c53f986b8ad059d83ad4a5155eb0562375b871c",
+      "change": "Reconcile protected main c13e015bc with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
+      "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the Discover affinity module and its spec): TDF.Social.DiscoverAffinity, TDF.Social.DiscoverAffinitySpec. Git merged them without conflicts, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "qualification": "This review covers the conditional solver source context."
     }
   ]
 }
