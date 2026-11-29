@@ -32,6 +32,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 
+import { entitlementForPurchase } from '../api/musicEntitlementSelection';
 import { musicReleases, type MusicPublicRelease } from '../api/musicReleases';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { PLAYER_LOAD_TRACK_EVENT, type PlayerTrack } from '../player/types';
@@ -152,7 +153,7 @@ export default function MusicReleasePublicPage() {
           const paid = await musicReleases.capturePaypalOrder(paypalPurchase.purchaseId, paypalPurchase.orderId, crypto.randomUUID());
           if (paid.state !== 'paid') throw new Error('El proveedor respondió, pero el servidor aún no confirmó el pago.');
           const entitlements = await musicReleases.listEntitlements();
-          const entitlement = entitlements.find((item) => item.releaseVersionId === paid.releaseVersionId && item.status === 'active' && item.sourceKind === 'purchase');
+          const entitlement = entitlementForPurchase(entitlements, paid);
           if (!entitlement) throw new Error('El pago fue verificado, pero el permiso de descarga aún no está disponible.');
           const access = await musicReleases.authorizeDownload(entitlement.id, crypto.randomUUID());
           openAuthorizedDownload(access.url);
