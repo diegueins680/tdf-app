@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/ServerAuth.hs": "efd96153044fbf0c01d44175c69af9de0650dc69b9628abc785a427b47164025",
+    "tdf-hq/src/TDF/ServerAuth.hs": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
@@ -1198,9 +1198,18 @@
     },
     {
       "source": "tdf-hq/src/TDF/ServerAuth.hs",
-      "reviewedAgainst": "c5a9e0331a96266f820e3d0fbd6be4ccad81557a",
+      "reviewedAgainst": "087f5aa8ae4fb728b4ecbc5a6009d60674f1fcee",
       "previousSha256": "48972a479cae7bb55ef55842ea33683cd5c49ebaacd54dead9ff6896dcdc2121",
-      "currentSha256": "efd96153044fbf0c01d44175c69af9de0650dc69b9628abc785a427b47164025",
+      "currentSha256": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+      "change": "Refuse provider account creation when the provider email already belongs to an account with a login.",
+      "semanticReview": "Compared with protected main, ServerAuth adds providerAccountEmailInUseError and one signupEmailExists check in completeProviderLogin before the consent check. Password reset issuance, confirmation and expiry code is identical to main.",
+      "qualification": "Author comparison only; no independent review. The source-bound solver checks were re-run against this composition."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "79a78595ea7487d31050ed984d9347b5ef9b6aa5",
+      "previousSha256": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+      "currentSha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
       "change": "The login attempt-limit transaction moves out of the login handler into underLoginAttemptLimit, and googleLogin and appleLogin take the forwarded header and peer address and run a linkAccount password proof through it (providerLoginUnderAttemptLimit); the refused-link message becomes the constant providerLinkRefusedMessage with the same text.",
       "semanticReview": "Compared with protected main, no added or removed line mentions password reset or recovery: issuance, confirmation and expiry code is identical. The change only adds a counter check before an existing password comparison on the provider sign-in routes and refactors the same check on password login. Reviewed by the change author only; no independent review was performed.",
       "qualification": "Requires fresh source-bound SMT, serialized replay and mutation controls; full implementation/refinement remains UNPROVEN."
