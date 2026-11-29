@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/ServerAuth.hs": "fde5f37b8de95795ff716753ac6dc0c86a7a4fb9662a39866c36c57a5d9d8c15",
+    "tdf-hq/src/TDF/ServerAuth.hs": "206c3c66ec94be6e96642f26fe4ff22674bf1897c8b22b33850cfe51448d3039",
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
+    "tdf-hq/tdf-hq.cabal": "781cf24f3d25b4e0f1d8f0e33ceab906543972819fac6e52e19b3bb910ce5513",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1188,6 +1188,15 @@
       "qualification": "Source-bound solver and mutation checks cover this composition."
     },
     {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "1e35601523cfb3362cfd57585d74ff8e4fa46965",
+      "previousSha256": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
+      "currentSha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+      "change": "Register TDF.Commerce.BuyerNetworkAddressSpec in the test-suite other-modules list only; removing that exact line reproduces the previously reviewed Cabal manifest byte for byte.",
+      "semanticReview": "No source search paths, compiler options, CPP flags, dependencies, extensions or toolchain changes. The module is a test of the PlaceToPay buyer address resolution; it imports no authorization or recovery module and introduces no authorization or recovery binding. Every other reviewed source is unchanged. Reviewed by the change author only; no independent review was performed.",
+      "qualification": "Requires fresh source-bound SMT, serialized replay and mutation controls; full implementation/refinement remains UNPROVEN."
+    },
+    {
       "source": "tdf-hq/src/TDF/ServerAuth.hs",
       "reviewedAgainst": "087f5aa8ae4fb728b4ecbc5a6009d60674f1fcee",
       "previousSha256": "48972a479cae7bb55ef55842ea33683cd5c49ebaacd54dead9ff6896dcdc2121",
@@ -1198,12 +1207,57 @@
     },
     {
       "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "79a78595ea7487d31050ed984d9347b5ef9b6aa5",
+      "previousSha256": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+      "currentSha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
+      "change": "The login attempt-limit transaction moves out of the login handler into underLoginAttemptLimit, and googleLogin and appleLogin take the forwarded header and peer address and run a linkAccount password proof through it (providerLoginUnderAttemptLimit); the refused-link message becomes the constant providerLinkRefusedMessage with the same text.",
+      "semanticReview": "Compared with protected main, no added or removed line mentions password reset or recovery: issuance, confirmation and expiry code is identical. The change only adds a counter check before an existing password comparison on the provider sign-in routes and refactors the same check on password login. Reviewed by the change author only; no independent review was performed.",
+      "qualification": "Requires fresh source-bound SMT, serialized replay and mutation controls; full implementation/refinement remains UNPROVEN."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c13e015bc694cc2e408ae9ba3b2a60468a68ccc6",
+      "previousSha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+      "currentSha256": "db89d29de803b222b8365dce0fbe294e4e5ff1804fb874bab4c6db63cdb0cc7a",
+      "change": "Expose TDF.Studio.Gallery in the library exposed-modules list only; removing that exact line reproduces the previously reviewed Cabal manifest byte for byte.",
+      "semanticReview": "The library exposes the studio gallery validation module. No source search paths, compiler options, CPP flags, dependencies, extensions or toolchain changes. The module implements no authorization or recovery predicate and the modules that do retain their reviewed definitions. Reviewed by the change author only; no independent review was performed.",
+      "qualification": "This review binds the build context for the existing verifier obligations."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c5a9e0331a96266f820e3d0fbd6be4ccad81557a",
+      "previousSha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+      "currentSha256": "f614519e22824f67041285b52c53f986b8ad059d83ad4a5155eb0562375b871c",
+      "change": "Register the new TDF.Social.DiscoverAffinity module in the library's other-modules and TDF.Social.DiscoverAffinitySpec in the test suite's other-modules (SOCIAL-DISCOVER-AFFINITY-001).",
+      "semanticReview": "The Cabal file differs from protected main's by exactly two added lines, the TDF.Social.DiscoverAffinity library module and its TDF.Social.DiscoverAffinitySpec test module. The library module holds the reference order of Discover and chooses which form of social_v2_discover a request runs; it is imported only by TDF.Social.Server. No dependency, flag, language extension or compiler option changes, and no other reviewed source changes.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "a2e76300d04d5ab791dc0da580780aabcd9a5f15",
+      "previousSha256": "db89d29de803b222b8365dce0fbe294e4e5ff1804fb874bab4c6db63cdb0cc7a",
+      "currentSha256": "781cf24f3d25b4e0f1d8f0e33ceab906543972819fac6e52e19b3bb910ce5513",
+      "change": "Reconcile protected main a2e76300d with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
+      "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the Discover affinity module and its spec): TDF.Social.DiscoverAffinity; TDF.Social.DiscoverAffinitySpec. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
       "reviewedAgainst": "0054bc7b8a4964a375c3b9355087ca3ae7747224",
       "previousSha256": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
       "currentSha256": "fde5f37b8de95795ff716753ac6dc0c86a7a4fb9662a39866c36c57a5d9d8c15",
       "change": "Serialize public account creation by email across password and external providers.",
       "semanticReview": "The diff changes account creation transactions and their duplicate-email check. Recovery issuance, confirmation and expiry expressions are unchanged.",
       "qualification": "Author comparison of source against the PR head. The recovery obligations do not cover concurrent signup."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "38154744eb0d2585ac8884b32962eaf6ebf83ad2",
+      "previousSha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
+      "currentSha256": "206c3c66ec94be6e96642f26fe4ff22674bf1897c8b22b33850cfe51448d3039",
+      "change": "Combines main's provider sign-in attempt limit with this branch's serialized account creation: googleLogin and appleLogin run providerLoginUnderAttemptLimit inside runAccountCreationTx (read committed, the email advisory lock taken by account creation) instead of a plain runSqlPool; every other line is main's version plus this branch's own changes.",
+      "semanticReview": "Compared with protected main, the only lines outside this branch's reviewed changes are the two provider sign-in transactions, which now use runAccountCreationTx; no added or removed line mentions password reset, recovery or expiry, so issuance, confirmation and expiry code is identical to main.",
+      "qualification": "Author comparison only; no independent review. The recovery obligations do not cover concurrent signup."
     }
   ]
 }

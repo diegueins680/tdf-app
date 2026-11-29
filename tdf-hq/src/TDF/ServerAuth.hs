@@ -20,6 +20,9 @@ module TDF.ServerAuth
   , googleLoginSpec
   , appleLoginSpec
   , resolveGoogleCredential
+  , underLoginAttemptLimit
+  , providerLoginUnderAttemptLimit
+  , providerLinkRefusedMessage
   , signup
   , runAccountCreationTx
   , runSignupDb
@@ -1621,29 +1624,10 @@ login forwardedFor peer rawRequest = do
   LoginRequest{..} <- either throwError pure (validateLoginRequest rawRequest)
   Env pool cfg <- ask
   address <- liftIO (ClientAddress.clientAddressKey peer forwardedFor)
-  -- Temporary lockout: once the failures recorded on any of the three
-  -- counters (identifier at this address, this address, identifier) use up
-  -- the window's limit, nothing is checked until the window ends.
-  -- The count check, the password check and the failure count run in one
-  -- transaction under the three counters' advisory locks, taken in a fixed
-  -- order, so concurrent attempts cannot all pass a count read before any of
-  -- them recorded its failure.
   attemptedAt <- liftIO getCurrentTime
-  let counters = [minBound .. maxBound] :: [Throttle.LoginCounter]
-  outcome <- liftIO $ flip runSqlPool pool $ do
-    mapM_ (\counter -> Throttle.lockLoginCounter counter username address) counters
-    recordedFailures <- mapM
-      (\counter -> (,) counter <$> Throttle.readLoginCounter counter username address attemptedAt)
-      counters
-    if Throttle.loginCountersLockedOut recordedFailures
-      then pure Nothing
-      else do
-        attempt <- runLogin (sessionTokenTtlFromConfig cfg) username password
-        case attempt of
-          Left msg | msg == loginInvalidMessage ->
-            mapM_ (\counter -> void (Throttle.consumeLoginCounter counter username address attemptedAt)) counters
-          _ -> pure ()
-        pure (Just attempt)
+  outcome <- liftIO $ flip runSqlPool pool $
+    underLoginAttemptLimit username address attemptedAt (either (== loginInvalidMessage) (const False))
+      (runLogin (sessionTokenTtlFromConfig cfg) username password)
   result <- maybe (throwError (authThrottleRefusal Throttle.ThrottleLoginFailure attemptedAt)) pure outcome
   case result of
     Left msg ->
@@ -1651,6 +1635,46 @@ login forwardedFor peer rawRequest = do
     Right res -> do
       recordAuthActivity "login_password" res Nothing Nothing
       withSessionCookie res
+
+-- | Run a password check under the login attempt limit.
+--
+-- Temporary lockout: once the failures recorded on any of the three counters
+-- (identifier at this address, this address, identifier) use up the window's
+-- limit, nothing is checked until the window ends and the answer is 'Nothing'.
+-- The count check, the password check and the failure count run in the
+-- caller's transaction under the three counters' advisory locks, taken in a
+-- fixed order and before any other lock, so concurrent attempts cannot all
+-- pass a count read before any of them recorded its failure.
+underLoginAttemptLimit
+  :: Text -> Text -> UTCTime -> (a -> Bool) -> SqlPersistT IO a -> SqlPersistT IO (Maybe a)
+underLoginAttemptLimit identifier address attemptedAt passwordRefused check = do
+  let counters = [minBound .. maxBound] :: [Throttle.LoginCounter]
+  mapM_ (\counter -> Throttle.lockLoginCounter counter identifier address) counters
+  recordedFailures <- mapM
+    (\counter -> (,) counter <$> Throttle.readLoginCounter counter identifier address attemptedAt)
+    counters
+  if Throttle.loginCountersLockedOut recordedFailures
+    then pure Nothing
+    else do
+      attempt <- check
+      when (passwordRefused attempt) $
+        mapM_ (\counter -> void (Throttle.consumeLoginCounter counter identifier address attemptedAt)) counters
+      pure (Just attempt)
+
+-- | A provider sign-in that carries an account password (@linkAccount@) is a
+-- password check like any other and runs under the same limit and the same
+-- counters as password login; without one it checks no password and is not
+-- limited. A refused link counts as a failed attempt for the named account.
+providerLoginUnderAttemptLimit
+  :: Text -> UTCTime -> Maybe LoginRequest -> SqlPersistT IO (Either Text a) -> SqlPersistT IO (Maybe (Either Text a))
+providerLoginUnderAttemptLimit address attemptedAt linkProof complete =
+  case linkProof of
+    Nothing -> Just <$> complete
+    Just LoginRequest{username = accountName} ->
+      underLoginAttemptLimit accountName address attemptedAt (either (== providerLinkRefusedMessage) (const False)) complete
+
+providerLinkRefusedMessage :: Text
+providerLinkRefusedMessage = "Unable to connect this account"
 
 -- | 429 with the seconds left in the current window.
 authThrottleRefusal :: Throttle.AuthThrottleScope -> UTCTime -> ServerError
@@ -1663,8 +1687,8 @@ authThrottleRefusal scope now =
         ]
     }
 
-googleLogin :: GoogleLoginRequest -> AppM (Api.SessionCookieHeaders LoginResponse)
-googleLogin GoogleLoginRequest{..} = do
+googleLogin :: Maybe Text -> SockAddr -> GoogleLoginRequest -> AppM (Api.SessionCookieHeaders LoginResponse)
+googleLogin forwardedFor peer GoogleLoginRequest{..} = do
   tokenClean <- either throwError pure (validateGoogleIdTokenInput idToken)
   acceptedTermsVersion <- either throwError pure (validateSignupTermsAcceptance termsAccepted termsVersion)
   onboardingIntentClean <- traverse (either throwError pure . validateOnboardingIntent) onboardingIntent
@@ -1678,7 +1702,12 @@ googleLogin GoogleLoginRequest{..} = do
   case verification of
     Left msg -> throwError err401 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }
     Right profile -> do
-      result <- liftIO $ runAccountCreationTx pool (completeGoogleLogin (sessionTokenTtlFromConfig cfg) createNewAccount acceptedTermsVersion marketingOptIn onboardingIntentClean linkAccountClean profile)
+      address <- liftIO (ClientAddress.clientAddressKey peer forwardedFor)
+      attemptedAt <- liftIO getCurrentTime
+      outcome <- liftIO $ runAccountCreationTx pool $
+        providerLoginUnderAttemptLimit address attemptedAt linkAccountClean
+          (completeGoogleLogin (sessionTokenTtlFromConfig cfg) createNewAccount acceptedTermsVersion marketingOptIn onboardingIntentClean linkAccountClean profile)
+      result <- maybe (throwError (authThrottleRefusal Throttle.ThrottleLoginFailure attemptedAt)) pure outcome
       case result of
         Left err -> throwError err401 { errBody = BL.fromStrict (TE.encodeUtf8 err) }
         Right resp -> do
@@ -1691,8 +1720,8 @@ sharedAppleKeyCache :: AppleKeyCache
 sharedAppleKeyCache = unsafePerformIO newAppleKeyCache
 {-# NOINLINE sharedAppleKeyCache #-}
 
-appleLogin :: AppleLoginRequest -> AppM (Api.SessionCookieHeaders LoginResponse)
-appleLogin AppleLoginRequest{..} = do
+appleLogin :: Maybe Text -> SockAddr -> AppleLoginRequest -> AppM (Api.SessionCookieHeaders LoginResponse)
+appleLogin forwardedFor peer AppleLoginRequest{..} = do
   tokenClean <- either throwError pure (validateAppleIdentityTokenInput identityToken)
   nonceClean <- traverse (either throwError pure . validateAppleNonceInput) nonce
   fullNameClean <- either throwError pure (validateAppleFullName fullName)
@@ -1721,7 +1750,11 @@ appleLogin AppleLoginRequest{..} = do
       case appleProfileFromIdentity fullNameClean identity of
         Left msg -> throwError err401 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }
         Right profile -> do
-          result <- liftIO $ runAccountCreationTx pool (completeAppleLogin (sessionTokenTtlFromConfig cfg) createNewAccount acceptedTermsVersion marketingOptIn onboardingIntentClean linkAccountClean profile)
+          address <- liftIO (ClientAddress.clientAddressKey peer forwardedFor)
+          outcome <- liftIO $ runAccountCreationTx pool $
+            providerLoginUnderAttemptLimit address now linkAccountClean
+              (completeAppleLogin (sessionTokenTtlFromConfig cfg) createNewAccount acceptedTermsVersion marketingOptIn onboardingIntentClean linkAccountClean profile)
+          result <- maybe (throwError (authThrottleRefusal Throttle.ThrottleLoginFailure now)) pure outcome
           case result of
             Left err -> throwError err401 { errBody = BL.fromStrict (TE.encodeUtf8 err) }
             Right resp -> do
@@ -2614,14 +2647,14 @@ resolveGoogleCredential issuer subject proof = do
         locked <- lockCredentialForSession credentialId
         pure $ case locked of
           Just credential@(Entity _ value) | userCredentialActive value -> Right (Just credential)
-          _ -> Left "Unable to connect this account"
-      _ -> pure (Left "Unable to connect this account")
+          _ -> Left providerLinkRefusedMessage
+      _ -> pure (Left providerLinkRefusedMessage)
     Just LoginRequest{username=accountName,password=accountPassword} -> do
       candidate <- lookupCredential accountName
       case candidate of
-        Nothing -> pure (Left "Unable to connect this account")
+        Nothing -> pure (Left providerLinkRefusedMessage)
         Just (Entity credentialId _) | not (null bound) && map entityKey bound /= [credentialId] ->
-          pure (Left "Unable to connect this account")
+          pure (Left providerLinkRefusedMessage)
         Just (Entity credentialId _) -> do
           locked <- lookupCredentialLocked accountName
           case locked of
@@ -2632,7 +2665,7 @@ resolveGoogleCredential issuer subject proof = do
               , null bound || map entityKey bound == [credentialId] -> do
                   bindGoogleCredential issuer subject credentialId "password-confirmed"
                   pure (Right (Just credential))
-            _ -> pure (Left "Unable to connect this account")
+            _ -> pure (Left providerLinkRefusedMessage)
 
 bindGoogleCredential :: Text -> Text -> UserCredentialId -> Text -> SqlPersistT IO ()
 bindGoogleCredential issuer subject credentialId method = do
