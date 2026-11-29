@@ -1878,219 +1878,6 @@
       },
       {
         "ordinal": 31,
-        "path": "/trials/v1/class-sessions/suggestions",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "teacherId",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "studentId",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "subjectId",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "roomId",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "durationMinutes",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "from",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "Data.Time.Clock.Internal.UTCTime",
-              "name": "UTCTime"
-            }
-          },
-          {
-            "in": "query",
-            "name": "days",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "preferredStart",
-            "repeated": true,
-            "type": {
-              "args": [],
-              "module": "Data.Time.Clock.Internal.UTCTime",
-              "name": "UTCTime"
-            }
-          },
-          {
-            "in": "query",
-            "name": "preferredEnd",
-            "repeated": true,
-            "type": {
-              "args": [],
-              "module": "Data.Time.Clock.Internal.UTCTime",
-              "name": "UTCTime"
-            }
-          }
-        ],
-        "bodies": [],
-        "authCombinators": [
-          "bearer-token"
-        ],
-        "internalInputs": [],
-        "method": "GET",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "JSON"
-          }
-        ],
-        "responseType": {
-          "args": [],
-          "module": "TDF.Trials.DTO",
-          "name": "SlotSuggestionsDTO"
-        }
-      },
-      {
-        "ordinal": 32,
         "path": "/version",
         "parameters": [],
         "bodies": [],
@@ -2112,7 +1899,7 @@
         }
       },
       {
-        "ordinal": 33,
+        "ordinal": 32,
         "path": "/health",
         "parameters": [],
         "bodies": [],
@@ -2194,7 +1981,7 @@
         }
       },
       {
-        "ordinal": 34,
+        "ordinal": 33,
         "path": "/mcp",
         "parameters": [],
         "bodies": [
@@ -2243,7 +2030,7 @@
         }
       },
       {
-        "ordinal": 35,
+        "ordinal": 34,
         "path": "/session",
         "parameters": [
           {
@@ -2314,7 +2101,7 @@
         }
       },
       {
-        "ordinal": 36,
+        "ordinal": 35,
         "path": "/session/logout",
         "parameters": [
           {
@@ -2439,7 +2226,7 @@
         }
       },
       {
-        "ordinal": 37,
+        "ordinal": 36,
         "path": "/session/preferences",
         "parameters": [
           {
@@ -2504,7 +2291,7 @@
         }
       },
       {
-        "ordinal": 38,
+        "ordinal": 37,
         "path": "/session/preferences",
         "parameters": [
           {
@@ -2596,7 +2383,7 @@
         }
       },
       {
-        "ordinal": 39,
+        "ordinal": 38,
         "path": "/session/currency-conversions",
         "parameters": [
           {
@@ -2688,7 +2475,7 @@
         }
       },
       {
-        "ordinal": 40,
+        "ordinal": 39,
         "path": "/session/onboarding",
         "parameters": [
           {
@@ -2753,7 +2540,7 @@
         }
       },
       {
-        "ordinal": 41,
+        "ordinal": 40,
         "path": "/session/onboarding/intent",
         "parameters": [
           {
@@ -2845,7 +2632,7 @@
         }
       },
       {
-        "ordinal": 42,
+        "ordinal": 41,
         "path": "/session/onboarding/complete",
         "parameters": [
           {
@@ -2937,7 +2724,7 @@
         }
       },
       {
-        "ordinal": 43,
+        "ordinal": 42,
         "path": "/session/onboarding/reconcile",
         "parameters": [
           {
@@ -3002,7 +2789,7 @@
         }
       },
       {
-        "ordinal": 44,
+        "ordinal": 43,
         "path": "/session/artist-invitation",
         "parameters": [
           {
@@ -3094,7 +2881,7 @@
         }
       },
       {
-        "ordinal": 45,
+        "ordinal": 44,
         "path": "/session/experiments/{experimentId}/assignment",
         "parameters": [
           {
@@ -3169,7 +2956,7 @@
         }
       },
       {
-        "ordinal": 46,
+        "ordinal": 45,
         "path": "/session/experiments/{experimentId}/exposure",
         "parameters": [
           {
@@ -3244,7 +3031,7 @@
         }
       },
       {
-        "ordinal": 47,
+        "ordinal": 46,
         "path": "/login",
         "parameters": [
           {
@@ -3377,9 +3164,31 @@
         }
       },
       {
-        "ordinal": 48,
+        "ordinal": 47,
         "path": "/login/google",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Forwarded-For",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
         "bodies": [
           {
             "modifiers": [
@@ -3409,7 +3218,142 @@
           }
         ],
         "authCombinators": [],
-        "internalInputs": [],
+        "internalInputs": [
+          "remote-host"
+        ],
+        "method": "POST",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "JSON"
+          }
+        ],
+        "responseType": {
+          "args": [
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "args": [],
+                          "module": "Servant.API.Modifiers",
+                          "name": "Optional"
+                        },
+                        {
+                          "args": [
+                            {
+                              "args": [],
+                              "module": "Servant.API.Modifiers",
+                              "name": "Strict"
+                            },
+                            {
+                              "args": [],
+                              "module": "GHC.Types",
+                              "name": "'[]"
+                            }
+                          ],
+                          "module": "GHC.Types",
+                          "name": "':"
+                        }
+                      ],
+                      "module": "GHC.Types",
+                      "name": "':"
+                    },
+                    {
+                      "args": [],
+                      "module": "GHC.TypeLits",
+                      "name": "\"Set-Cookie\""
+                    },
+                    {
+                      "args": [],
+                      "module": "Data.Text.Internal",
+                      "name": "Text"
+                    }
+                  ],
+                  "module": "Servant.API.Header",
+                  "name": "Header'"
+                },
+                {
+                  "args": [],
+                  "module": "GHC.Types",
+                  "name": "'[]"
+                }
+              ],
+              "module": "GHC.Types",
+              "name": "':"
+            },
+            {
+              "args": [],
+              "module": "TDF.DTO",
+              "name": "LoginResponse"
+            }
+          ],
+          "module": "Servant.API.ResponseHeaders",
+          "name": "Headers"
+        }
+      },
+      {
+        "ordinal": 48,
+        "path": "/login/apple",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Forwarded-For",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "TDF.DTO",
+              "name": "AppleLoginRequest"
+            }
+          }
+        ],
+        "authCombinators": [],
+        "internalInputs": [
+          "remote-host"
+        ],
         "method": "POST",
         "successStatus": 200,
         "contentTypes": [
@@ -3487,115 +3431,6 @@
       },
       {
         "ordinal": 49,
-        "path": "/login/apple",
-        "parameters": [],
-        "bodies": [
-          {
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Required"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "contentTypes": [
-              {
-                "args": [],
-                "module": "Servant.API.ContentTypes",
-                "name": "JSON"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "TDF.DTO",
-              "name": "AppleLoginRequest"
-            }
-          }
-        ],
-        "authCombinators": [],
-        "internalInputs": [],
-        "method": "POST",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "JSON"
-          }
-        ],
-        "responseType": {
-          "args": [
-            {
-              "args": [
-                {
-                  "args": [
-                    {
-                      "args": [
-                        {
-                          "args": [],
-                          "module": "Servant.API.Modifiers",
-                          "name": "Optional"
-                        },
-                        {
-                          "args": [
-                            {
-                              "args": [],
-                              "module": "Servant.API.Modifiers",
-                              "name": "Strict"
-                            },
-                            {
-                              "args": [],
-                              "module": "GHC.Types",
-                              "name": "'[]"
-                            }
-                          ],
-                          "module": "GHC.Types",
-                          "name": "':"
-                        }
-                      ],
-                      "module": "GHC.Types",
-                      "name": "':"
-                    },
-                    {
-                      "args": [],
-                      "module": "GHC.TypeLits",
-                      "name": "\"Set-Cookie\""
-                    },
-                    {
-                      "args": [],
-                      "module": "Data.Text.Internal",
-                      "name": "Text"
-                    }
-                  ],
-                  "module": "Servant.API.Header",
-                  "name": "Header'"
-                },
-                {
-                  "args": [],
-                  "module": "GHC.Types",
-                  "name": "'[]"
-                }
-              ],
-              "module": "GHC.Types",
-              "name": "':"
-            },
-            {
-              "args": [],
-              "module": "TDF.DTO",
-              "name": "LoginResponse"
-            }
-          ],
-          "module": "Servant.API.ResponseHeaders",
-          "name": "Headers"
-        }
-      },
-      {
-        "ordinal": 50,
         "path": "/signup",
         "parameters": [],
         "bodies": [
@@ -3704,7 +3539,7 @@
         }
       },
       {
-        "ordinal": 51,
+        "ordinal": 50,
         "path": "/password/change",
         "parameters": [
           {
@@ -3835,7 +3670,7 @@
         }
       },
       {
-        "ordinal": 52,
+        "ordinal": 51,
         "path": "/v1/signup",
         "parameters": [],
         "bodies": [
@@ -3944,7 +3779,7 @@
         }
       },
       {
-        "ordinal": 53,
+        "ordinal": 52,
         "path": "/v1/password-reset",
         "parameters": [
           {
@@ -4036,7 +3871,7 @@
         }
       },
       {
-        "ordinal": 54,
+        "ordinal": 53,
         "path": "/v1/password-reset/confirm",
         "parameters": [],
         "bodies": [
@@ -4145,7 +3980,7 @@
         }
       },
       {
-        "ordinal": 55,
+        "ordinal": 54,
         "path": "/v1/password/change",
         "parameters": [
           {
@@ -4276,7 +4111,7 @@
         }
       },
       {
-        "ordinal": 56,
+        "ordinal": 55,
         "path": "/fans/artists",
         "parameters": [],
         "bodies": [],
@@ -4304,7 +4139,7 @@
         }
       },
       {
-        "ordinal": 57,
+        "ordinal": 56,
         "path": "/fans/artists/{artistId}",
         "parameters": [
           {
@@ -4337,7 +4172,7 @@
         }
       },
       {
-        "ordinal": 58,
+        "ordinal": 57,
         "path": "/fans/artists/{artistId}/releases",
         "parameters": [
           {
@@ -4376,7 +4211,7 @@
         }
       },
       {
-        "ordinal": 59,
+        "ordinal": 58,
         "path": "/fans/artists/{artistId}/fans",
         "parameters": [
           {
@@ -4451,7 +4286,7 @@
         }
       },
       {
-        "ordinal": 60,
+        "ordinal": 59,
         "path": "/fans/artists/{artistId}/tips",
         "parameters": [
           {
@@ -4532,7 +4367,7 @@
         }
       },
       {
-        "ordinal": 61,
+        "ordinal": 60,
         "path": "/fans/clubs/{artistId}",
         "parameters": [
           {
@@ -4565,7 +4400,7 @@
         }
       },
       {
-        "ordinal": 62,
+        "ordinal": 61,
         "path": "/fans/clubs/{artistId}/events",
         "parameters": [
           {
@@ -4604,7 +4439,7 @@
         }
       },
       {
-        "ordinal": 63,
+        "ordinal": 62,
         "path": "/artists",
         "parameters": [],
         "bodies": [],
@@ -4632,7 +4467,7 @@
         }
       },
       {
-        "ordinal": 64,
+        "ordinal": 63,
         "path": "/artists/search",
         "parameters": [
           {
@@ -4724,7 +4559,7 @@
         }
       },
       {
-        "ordinal": 65,
+        "ordinal": 64,
         "path": "/artists/{artistRef}/public",
         "parameters": [
           {
@@ -4757,7 +4592,7 @@
         }
       },
       {
-        "ordinal": 66,
+        "ordinal": 65,
         "path": "/artists/{artistId}",
         "parameters": [
           {
@@ -4790,7 +4625,7 @@
         }
       },
       {
-        "ordinal": 67,
+        "ordinal": 66,
         "path": "/public/courses/{slug}",
         "parameters": [
           {
@@ -4823,7 +4658,7 @@
         }
       },
       {
-        "ordinal": 68,
+        "ordinal": 67,
         "path": "/public/courses/{slug}/registrations",
         "parameters": [
           {
@@ -4904,7 +4739,7 @@
         }
       },
       {
-        "ordinal": 69,
+        "ordinal": 68,
         "path": "/public/courses/{slug}/registrations/{registrationId}",
         "parameters": [
           {
@@ -4968,7 +4803,7 @@
         }
       },
       {
-        "ordinal": 70,
+        "ordinal": 69,
         "path": "/public/courses/{slug}/registrations/{registrationId}/datafast/checkout",
         "parameters": [
           {
@@ -5034,7 +4869,7 @@
         }
       },
       {
-        "ordinal": 71,
+        "ordinal": 70,
         "path": "/public/courses/{slug}/registrations/{registrationId}/datafast/status",
         "parameters": [
           {
@@ -5114,7 +4949,7 @@
         }
       },
       {
-        "ordinal": 72,
+        "ordinal": 71,
         "path": "/public/courses/{slug}/registrations/{registrationId}/paypal/create",
         "parameters": [
           {
@@ -5178,7 +5013,7 @@
         }
       },
       {
-        "ordinal": 73,
+        "ordinal": 72,
         "path": "/public/courses/{slug}/registrations/{registrationId}/paypal/capture",
         "parameters": [
           {
@@ -5269,7 +5104,7 @@
         }
       },
       {
-        "ordinal": 74,
+        "ordinal": 73,
         "path": "/public/domo",
         "parameters": [],
         "bodies": [],
@@ -5291,7 +5126,7 @@
         }
       },
       {
-        "ordinal": 75,
+        "ordinal": 74,
         "path": "/public/domo/quotes",
         "parameters": [
           {
@@ -5362,7 +5197,7 @@
         }
       },
       {
-        "ordinal": 76,
+        "ordinal": 75,
         "path": "/public/domo/quotes/{quoteId}",
         "parameters": [
           {
@@ -5416,7 +5251,7 @@
         }
       },
       {
-        "ordinal": 77,
+        "ordinal": 76,
         "path": "/public/domo/quotes/{quoteId}/accept",
         "parameters": [
           {
@@ -5497,7 +5332,7 @@
         }
       },
       {
-        "ordinal": 78,
+        "ordinal": 77,
         "path": "/public/domo/quotes/{quoteId}/datafast/checkout",
         "parameters": [
           {
@@ -5553,7 +5388,7 @@
         }
       },
       {
-        "ordinal": 79,
+        "ordinal": 78,
         "path": "/public/domo/quotes/{quoteId}/datafast/status",
         "parameters": [
           {
@@ -5623,7 +5458,7 @@
         }
       },
       {
-        "ordinal": 80,
+        "ordinal": 79,
         "path": "/public/domo/quotes/{quoteId}/paypal/create",
         "parameters": [
           {
@@ -5677,7 +5512,7 @@
         }
       },
       {
-        "ordinal": 81,
+        "ordinal": 80,
         "path": "/public/domo/quotes/{quoteId}/paypal/capture",
         "parameters": [
           {
@@ -5758,7 +5593,7 @@
         }
       },
       {
-        "ordinal": 82,
+        "ordinal": 81,
         "path": "/public/domo/quotes/{quoteId}/cancel",
         "parameters": [
           {
@@ -5839,7 +5674,7 @@
         }
       },
       {
-        "ordinal": 83,
+        "ordinal": 82,
         "path": "/public/events/{eventId}/tickets",
         "parameters": [
           {
@@ -5872,7 +5707,7 @@
         }
       },
       {
-        "ordinal": 84,
+        "ordinal": 83,
         "path": "/public/events/{eventId}/ticket-orders",
         "parameters": [
           {
@@ -5953,7 +5788,7 @@
         }
       },
       {
-        "ordinal": 85,
+        "ordinal": 84,
         "path": "/public/events/{eventId}/ticket-orders/{orderId}",
         "parameters": [
           {
@@ -6017,7 +5852,7 @@
         }
       },
       {
-        "ordinal": 86,
+        "ordinal": 85,
         "path": "/public/events/{eventId}/ticket-orders/{orderId}/datafast/checkout",
         "parameters": [
           {
@@ -6083,7 +5918,7 @@
         }
       },
       {
-        "ordinal": 87,
+        "ordinal": 86,
         "path": "/public/events/{eventId}/ticket-orders/{orderId}/datafast/status",
         "parameters": [
           {
@@ -6163,7 +5998,7 @@
         }
       },
       {
-        "ordinal": 88,
+        "ordinal": 87,
         "path": "/public/events/{eventId}/ticket-orders/{orderId}/paypal/create",
         "parameters": [
           {
@@ -6227,7 +6062,7 @@
         }
       },
       {
-        "ordinal": 89,
+        "ordinal": 88,
         "path": "/public/events/{eventId}/ticket-orders/{orderId}/paypal/capture",
         "parameters": [
           {
@@ -6318,7 +6153,7 @@
         }
       },
       {
-        "ordinal": 90,
+        "ordinal": 89,
         "path": "/public/events/{eventId}/ticket-orders/{orderId}/bank-transfer",
         "parameters": [
           {
@@ -6382,7 +6217,7 @@
         }
       },
       {
-        "ordinal": 91,
+        "ordinal": 90,
         "path": "/public/events/{eventId}/ticket-orders/{orderId}/bank-transfer/evidence",
         "parameters": [
           {
@@ -6473,7 +6308,7 @@
         }
       },
       {
-        "ordinal": 92,
+        "ordinal": 91,
         "path": "/instagram/webhook",
         "parameters": [
           {
@@ -6559,7 +6394,7 @@
         }
       },
       {
-        "ordinal": 93,
+        "ordinal": 92,
         "path": "/instagram/webhook",
         "parameters": [
           {
@@ -6627,6 +6462,92 @@
           "args": [],
           "module": "Servant.API.ContentTypes",
           "name": "NoContent"
+        }
+      },
+      {
+        "ordinal": 93,
+        "path": "/facebook/webhook",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hub.mode",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.verify_token",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.challenge",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
+        "bodies": [],
+        "authCombinators": [],
+        "internalInputs": [],
+        "method": "GET",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "PlainText"
+          }
+        ],
+        "responseType": {
+          "args": [],
+          "module": "Data.Text.Internal",
+          "name": "Text"
         }
       },
       {
@@ -6634,6 +6555,77 @@
         "path": "/facebook/webhook",
         "parameters": [
           {
+            "in": "header",
+            "name": "X-Hub-Signature-256",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "TDF.API.Types",
+                "name": "RawJSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.ByteString.Lazy.Internal",
+              "name": "ByteString"
+            }
+          }
+        ],
+        "authCombinators": [],
+        "internalInputs": [],
+        "method": "POST",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "JSON"
+          }
+        ],
+        "responseType": {
+          "args": [],
+          "module": "Servant.API.ContentTypes",
+          "name": "NoContent"
+        }
+      },
+      {
+        "ordinal": 95,
+        "path": "/hooks/whatsapp",
+        "parameters": [
+          {
             "in": "query",
             "name": "hub.mode",
             "modifiers": [
@@ -6713,77 +6705,6 @@
           "args": [],
           "module": "Data.Text.Internal",
           "name": "Text"
-        }
-      },
-      {
-        "ordinal": 95,
-        "path": "/facebook/webhook",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Hub-Signature-256",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "Data.Text.Internal",
-              "name": "Text"
-            }
-          }
-        ],
-        "bodies": [
-          {
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Required"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "contentTypes": [
-              {
-                "args": [],
-                "module": "TDF.API.Types",
-                "name": "RawJSON"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "Data.ByteString.Lazy.Internal",
-              "name": "ByteString"
-            }
-          }
-        ],
-        "authCombinators": [],
-        "internalInputs": [],
-        "method": "POST",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "JSON"
-          }
-        ],
-        "responseType": {
-          "args": [],
-          "module": "Servant.API.ContentTypes",
-          "name": "NoContent"
         }
       },
       {
@@ -6791,6 +6712,77 @@
         "path": "/hooks/whatsapp",
         "parameters": [
           {
+            "in": "header",
+            "name": "X-Hub-Signature-256",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "TDF.API.Types",
+                "name": "RawJSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.ByteString.Lazy.Internal",
+              "name": "ByteString"
+            }
+          }
+        ],
+        "authCombinators": [],
+        "internalInputs": [],
+        "method": "POST",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "JSON"
+          }
+        ],
+        "responseType": {
+          "args": [],
+          "module": "Servant.API.ContentTypes",
+          "name": "NoContent"
+        }
+      },
+      {
+        "ordinal": 97,
+        "path": "/webhooks/whatsapp",
+        "parameters": [
+          {
             "in": "query",
             "name": "hub.mode",
             "modifiers": [
@@ -6870,77 +6862,6 @@
           "args": [],
           "module": "Data.Text.Internal",
           "name": "Text"
-        }
-      },
-      {
-        "ordinal": 97,
-        "path": "/hooks/whatsapp",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Hub-Signature-256",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "Data.Text.Internal",
-              "name": "Text"
-            }
-          }
-        ],
-        "bodies": [
-          {
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Required"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "contentTypes": [
-              {
-                "args": [],
-                "module": "TDF.API.Types",
-                "name": "RawJSON"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "Data.ByteString.Lazy.Internal",
-              "name": "ByteString"
-            }
-          }
-        ],
-        "authCombinators": [],
-        "internalInputs": [],
-        "method": "POST",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "JSON"
-          }
-        ],
-        "responseType": {
-          "args": [],
-          "module": "Servant.API.ContentTypes",
-          "name": "NoContent"
         }
       },
       {
@@ -6948,92 +6869,6 @@
         "path": "/webhooks/whatsapp",
         "parameters": [
           {
-            "in": "query",
-            "name": "hub.mode",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "Data.Text.Internal",
-              "name": "Text"
-            }
-          },
-          {
-            "in": "query",
-            "name": "hub.verify_token",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "Data.Text.Internal",
-              "name": "Text"
-            }
-          },
-          {
-            "in": "query",
-            "name": "hub.challenge",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "Data.Text.Internal",
-              "name": "Text"
-            }
-          }
-        ],
-        "bodies": [],
-        "authCombinators": [],
-        "internalInputs": [],
-        "method": "GET",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "PlainText"
-          }
-        ],
-        "responseType": {
-          "args": [],
-          "module": "Data.Text.Internal",
-          "name": "Text"
-        }
-      },
-      {
-        "ordinal": 99,
-        "path": "/webhooks/whatsapp",
-        "parameters": [
-          {
             "in": "header",
             "name": "X-Hub-Signature-256",
             "modifiers": [
@@ -7101,7 +6936,7 @@
         }
       },
       {
-        "ordinal": 100,
+        "ordinal": 99,
         "path": "/openapi.yaml",
         "parameters": [],
         "bodies": [],
@@ -7123,7 +6958,7 @@
         }
       },
       {
-        "ordinal": 101,
+        "ordinal": 100,
         "path": "/docs",
         "parameters": [],
         "bodies": [],
@@ -7145,7 +6980,7 @@
         }
       },
       {
-        "ordinal": 102,
+        "ordinal": 101,
         "path": "/academy/microcourse/{slug}",
         "parameters": [
           {
@@ -7178,7 +7013,7 @@
         }
       },
       {
-        "ordinal": 103,
+        "ordinal": 102,
         "path": "/cohorts/next",
         "parameters": [],
         "bodies": [],
@@ -7200,7 +7035,7 @@
         }
       },
       {
-        "ordinal": 104,
+        "ordinal": 103,
         "path": "/seed",
         "parameters": [
           {
@@ -7246,7 +7081,7 @@
         }
       },
       {
-        "ordinal": 105,
+        "ordinal": 104,
         "path": "/input-list/inventory",
         "parameters": [
           {
@@ -7344,7 +7179,7 @@
         }
       },
       {
-        "ordinal": 106,
+        "ordinal": 105,
         "path": "/input-list/inventory/seed",
         "parameters": [
           {
@@ -7390,7 +7225,7 @@
         }
       },
       {
-        "ordinal": 107,
+        "ordinal": 106,
         "path": "/input-list/sessions/seed",
         "parameters": [
           {
@@ -7436,7 +7271,7 @@
         }
       },
       {
-        "ordinal": 108,
+        "ordinal": 107,
         "path": "/ads/inquiry",
         "parameters": [
           {
@@ -7507,7 +7342,7 @@
         }
       },
       {
-        "ordinal": 109,
+        "ordinal": 108,
         "path": "/cms/content",
         "parameters": [
           {
@@ -7572,7 +7407,7 @@
         }
       },
       {
-        "ordinal": 110,
+        "ordinal": 109,
         "path": "/cms/contents",
         "parameters": [
           {
@@ -7643,7 +7478,7 @@
         }
       },
       {
-        "ordinal": 111,
+        "ordinal": 110,
         "path": "/public/whatsapp/consent",
         "parameters": [],
         "bodies": [
@@ -7692,7 +7527,7 @@
         }
       },
       {
-        "ordinal": 112,
+        "ordinal": 111,
         "path": "/public/whatsapp/opt-out",
         "parameters": [],
         "bodies": [
@@ -7741,7 +7576,7 @@
         }
       },
       {
-        "ordinal": 113,
+        "ordinal": 112,
         "path": "/public/whatsapp/consent",
         "parameters": [
           {
@@ -7785,7 +7620,7 @@
         }
       },
       {
-        "ordinal": 114,
+        "ordinal": 113,
         "path": "/public/assets/qr/{token}",
         "parameters": [
           {
@@ -7818,7 +7653,7 @@
         }
       },
       {
-        "ordinal": 115,
+        "ordinal": 114,
         "path": "/public/assets/qr/{token}/checkout",
         "parameters": [
           {
@@ -7878,7 +7713,7 @@
         }
       },
       {
-        "ordinal": 116,
+        "ordinal": 115,
         "path": "/public/assets/qr/{token}/checkin",
         "parameters": [
           {
@@ -7938,7 +7773,7 @@
         }
       },
       {
-        "ordinal": 117,
+        "ordinal": 116,
         "path": "/public/assets/qr/{token}/upload",
         "parameters": [
           {
@@ -7986,7 +7821,7 @@
         }
       },
       {
-        "ordinal": 118,
+        "ordinal": 117,
         "path": "/feedback",
         "parameters": [
           {
@@ -8066,7 +7901,7 @@
         }
       },
       {
-        "ordinal": 119,
+        "ordinal": 118,
         "path": "/feedback/account-deletion",
         "parameters": [
           {
@@ -8167,7 +8002,7 @@
         }
       },
       {
-        "ordinal": 120,
+        "ordinal": 119,
         "path": "/catalogs/definitions",
         "parameters": [
           {
@@ -8217,7 +8052,7 @@
         }
       },
       {
-        "ordinal": 121,
+        "ordinal": 120,
         "path": "/catalogs/batch",
         "parameters": [
           {
@@ -8415,7 +8250,7 @@
         }
       },
       {
-        "ordinal": 122,
+        "ordinal": 121,
         "path": "/catalogs/{catalogCode}/items",
         "parameters": [
           {
@@ -8613,7 +8448,7 @@
         }
       },
       {
-        "ordinal": 123,
+        "ordinal": 122,
         "path": "/catalogs/{catalogCode}/items/{itemId}",
         "parameters": [
           {
@@ -8677,7 +8512,7 @@
         }
       },
       {
-        "ordinal": 124,
+        "ordinal": 123,
         "path": "/catalogs/workflows/{workflowCode}/states",
         "parameters": [
           {
@@ -8812,7 +8647,7 @@
         }
       },
       {
-        "ordinal": 125,
+        "ordinal": 124,
         "path": "/records/feed",
         "parameters": [
           {
@@ -8937,7 +8772,7 @@
         }
       },
       {
-        "ordinal": 126,
+        "ordinal": 125,
         "path": "/public/interactions/targets/{kind}/{entityKey}",
         "parameters": [
           {
@@ -9040,7 +8875,7 @@
         }
       },
       {
-        "ordinal": 127,
+        "ordinal": 126,
         "path": "/public/interactions/targets/{kind}/{entityKey}/comments",
         "parameters": [
           {
@@ -9227,7 +9062,7 @@
         }
       },
       {
-        "ordinal": 128,
+        "ordinal": 127,
         "path": "/public/interactions/targets/{kind}/{entityKey}/comments/{commentId}",
         "parameters": [
           {
@@ -9340,7 +9175,7 @@
         }
       },
       {
-        "ordinal": 129,
+        "ordinal": 128,
         "path": "/public/interactions/targets/{kind}/{entityKey}/reactors",
         "parameters": [
           {
@@ -9485,7 +9320,7 @@
         }
       },
       {
-        "ordinal": 130,
+        "ordinal": 129,
         "path": "/public/interactions/resolve/{destinationKind}/{destinationId}",
         "parameters": [
           {
@@ -9588,7 +9423,7 @@
         }
       },
       {
-        "ordinal": 131,
+        "ordinal": 130,
         "path": "/directory/search",
         "parameters": [
           {
@@ -10029,7 +9864,7 @@
         }
       },
       {
-        "ordinal": 132,
+        "ordinal": 131,
         "path": "/directory/suggestions",
         "parameters": [
           {
@@ -10100,7 +9935,7 @@
         }
       },
       {
-        "ordinal": 133,
+        "ordinal": 132,
         "path": "/directory/taxonomies",
         "parameters": [
           {
@@ -10144,7 +9979,7 @@
         }
       },
       {
-        "ordinal": 134,
+        "ordinal": 133,
         "path": "/directory/profiles/{slug}",
         "parameters": [
           {
@@ -10177,7 +10012,7 @@
         }
       },
       {
-        "ordinal": 135,
+        "ordinal": 134,
         "path": "/directory/party-profiles/{partyId}",
         "parameters": [
           {
@@ -10210,7 +10045,7 @@
         }
       },
       {
-        "ordinal": 136,
+        "ordinal": 135,
         "path": "/directory/profiles/{slug}/reviews",
         "parameters": [
           {
@@ -10285,7 +10120,7 @@
         }
       },
       {
-        "ordinal": 137,
+        "ordinal": 136,
         "path": "/directory/classifieds/{slug}",
         "parameters": [
           {
@@ -10318,7 +10153,7 @@
         }
       },
       {
-        "ordinal": 138,
+        "ordinal": 137,
         "path": "/directory/events/{eventId}",
         "parameters": [
           {
@@ -10351,7 +10186,7 @@
         }
       },
       {
-        "ordinal": 139,
+        "ordinal": 138,
         "path": "/directory/venues/{venueId}",
         "parameters": [
           {
@@ -10384,7 +10219,7 @@
         }
       },
       {
-        "ordinal": 140,
+        "ordinal": 139,
         "path": "/taxonomy/filter-options",
         "parameters": [],
         "bodies": [],
@@ -10406,7 +10241,7 @@
         }
       },
       {
-        "ordinal": 141,
+        "ordinal": 140,
         "path": "/merch/capabilities",
         "parameters": [],
         "bodies": [],
@@ -10428,7 +10263,7 @@
         }
       },
       {
-        "ordinal": 142,
+        "ordinal": 141,
         "path": "/merch/storefronts",
         "parameters": [
           {
@@ -10541,7 +10376,7 @@
         }
       },
       {
-        "ordinal": 143,
+        "ordinal": 142,
         "path": "/merch/storefronts/{storeSlug}",
         "parameters": [
           {
@@ -10574,7 +10409,7 @@
         }
       },
       {
-        "ordinal": 144,
+        "ordinal": 143,
         "path": "/merch/storefronts/{storeSlug}/products/{productSlug}",
         "parameters": [
           {
@@ -10617,7 +10452,7 @@
         }
       },
       {
-        "ordinal": 145,
+        "ordinal": 144,
         "path": "/merch/carts",
         "parameters": [],
         "bodies": [
@@ -10666,7 +10501,7 @@
         }
       },
       {
-        "ordinal": 146,
+        "ordinal": 145,
         "path": "/merch/carts/{cartId}",
         "parameters": [
           {
@@ -10720,7 +10555,7 @@
         }
       },
       {
-        "ordinal": 147,
+        "ordinal": 146,
         "path": "/merch/carts/{cartId}/items",
         "parameters": [
           {
@@ -10801,7 +10636,7 @@
         }
       },
       {
-        "ordinal": 148,
+        "ordinal": 147,
         "path": "/merch/carts/{cartId}/items/{variantId}",
         "parameters": [
           {
@@ -10865,7 +10700,7 @@
         }
       },
       {
-        "ordinal": 149,
+        "ordinal": 148,
         "path": "/merch/carts/{cartId}/checkout",
         "parameters": [
           {
@@ -10967,7 +10802,7 @@
         }
       },
       {
-        "ordinal": 150,
+        "ordinal": 149,
         "path": "/merch/orders/{orderId}",
         "parameters": [
           {
@@ -11021,7 +10856,7 @@
         }
       },
       {
-        "ordinal": 151,
+        "ordinal": 150,
         "path": "/merch/orders/{orderId}/issues",
         "parameters": [
           {
@@ -11123,7 +10958,7 @@
         }
       },
       {
-        "ordinal": 152,
+        "ordinal": 151,
         "path": "/merch/orders/{orderId}/cancel",
         "parameters": [
           {
@@ -11225,7 +11060,7 @@
         }
       },
       {
-        "ordinal": 153,
+        "ordinal": 152,
         "path": "/social-events/upcoming",
         "parameters": [
           {
@@ -11338,7 +11173,7 @@
         }
       },
       {
-        "ordinal": 154,
+        "ordinal": 153,
         "path": "/reputation/categories",
         "parameters": [
           {
@@ -11388,7 +11223,7 @@
         }
       },
       {
-        "ordinal": 155,
+        "ordinal": 154,
         "path": "/reputation/profiles/{partyId}",
         "parameters": [
           {
@@ -11421,7 +11256,7 @@
         }
       },
       {
-        "ordinal": 156,
+        "ordinal": 155,
         "path": "/reviews/{targetKind}/{targetId}",
         "parameters": [
           {
@@ -11506,7 +11341,7 @@
         }
       },
       {
-        "ordinal": 157,
+        "ordinal": 156,
         "path": "/commerce/payment-capabilities",
         "parameters": [
           {
@@ -11619,7 +11454,7 @@
         }
       },
       {
-        "ordinal": 158,
+        "ordinal": 157,
         "path": "/music/releases",
         "parameters": [
           {
@@ -11793,7 +11628,7 @@
         }
       },
       {
-        "ordinal": 159,
+        "ordinal": 158,
         "path": "/music/facets/releases",
         "parameters": [
           {
@@ -11919,7 +11754,7 @@
         }
       },
       {
-        "ordinal": 160,
+        "ordinal": 159,
         "path": "/music/releases/{slug}",
         "parameters": [
           {
@@ -11973,7 +11808,7 @@
         }
       },
       {
-        "ordinal": 161,
+        "ordinal": 160,
         "path": "/music/assets/{assetId}/access",
         "parameters": [
           {
@@ -12027,7 +11862,7 @@
         }
       },
       {
-        "ordinal": 162,
+        "ordinal": 161,
         "path": "/music/playback-events",
         "parameters": [
           {
@@ -12098,7 +11933,7 @@
         }
       },
       {
-        "ordinal": 163,
+        "ordinal": 162,
         "path": "/music/search",
         "parameters": [
           {
@@ -12311,7 +12146,7 @@
         }
       },
       {
-        "ordinal": 164,
+        "ordinal": 163,
         "path": "/music/artists/{artistPartyId}/featured-track",
         "parameters": [
           {
@@ -12425,7 +12260,7 @@
         }
       },
       {
-        "ordinal": 165,
+        "ordinal": 164,
         "path": "/music/legacy/{sourceId}/access",
         "parameters": [
           {
@@ -12518,7 +12353,7 @@
         }
       },
       {
-        "ordinal": 166,
+        "ordinal": 165,
         "path": "/commerce/checkouts/{checkoutId}/payment-sessions",
         "parameters": [
           {
@@ -12625,6 +12460,7 @@
         ],
         "authCombinators": [],
         "internalInputs": [
+          "datafast-client-request",
           "remote-host"
         ],
         "method": "POST",
@@ -12643,7 +12479,7 @@
         }
       },
       {
-        "ordinal": 167,
+        "ordinal": 166,
         "path": "/commerce/checkouts/{checkoutId}/payment-sessions/{attemptId}",
         "parameters": [
           {
@@ -12707,7 +12543,7 @@
         }
       },
       {
-        "ordinal": 168,
+        "ordinal": 167,
         "path": "/commerce/provider-notifications/placetopay",
         "parameters": [],
         "bodies": [
@@ -12756,7 +12592,7 @@
         }
       },
       {
-        "ordinal": 169,
+        "ordinal": 168,
         "path": "/commerce/provider-notifications/payphone",
         "parameters": [],
         "bodies": [
@@ -12805,7 +12641,7 @@
         }
       },
       {
-        "ordinal": 170,
+        "ordinal": 169,
         "path": "/NotificacionPago",
         "parameters": [],
         "bodies": [
@@ -12854,7 +12690,7 @@
         }
       },
       {
-        "ordinal": 171,
+        "ordinal": 170,
         "path": "/parties",
         "parameters": [
           {
@@ -12927,7 +12763,7 @@
         }
       },
       {
-        "ordinal": 172,
+        "ordinal": 171,
         "path": "/parties",
         "parameters": [
           {
@@ -13000,7 +12836,7 @@
         }
       },
       {
-        "ordinal": 173,
+        "ordinal": 172,
         "path": "/parties/search",
         "parameters": [
           {
@@ -13182,7 +13018,7 @@
         }
       },
       {
-        "ordinal": 174,
+        "ordinal": 173,
         "path": "/parties/{partyId}",
         "parameters": [
           {
@@ -13217,7 +13053,7 @@
         }
       },
       {
-        "ordinal": 175,
+        "ordinal": 174,
         "path": "/parties/{partyId}",
         "parameters": [
           {
@@ -13279,7 +13115,7 @@
         }
       },
       {
-        "ordinal": 176,
+        "ordinal": 175,
         "path": "/parties/{partyId}/related",
         "parameters": [
           {
@@ -13314,7 +13150,7 @@
         }
       },
       {
-        "ordinal": 177,
+        "ordinal": 176,
         "path": "/bookings",
         "parameters": [
           {
@@ -13408,7 +13244,7 @@
         }
       },
       {
-        "ordinal": 178,
+        "ordinal": 177,
         "path": "/bookings",
         "parameters": [],
         "bodies": [
@@ -13459,7 +13295,7 @@
         }
       },
       {
-        "ordinal": 179,
+        "ordinal": 178,
         "path": "/bookings/{bookingId}",
         "parameters": [
           {
@@ -13521,7 +13357,7 @@
         }
       },
       {
-        "ordinal": 180,
+        "ordinal": 179,
         "path": "/bookings/{bookingId}/commerce",
         "parameters": [
           {
@@ -13556,7 +13392,7 @@
         }
       },
       {
-        "ordinal": 181,
+        "ordinal": 180,
         "path": "/bookings/{bookingId}/manual-payment/review",
         "parameters": [
           {
@@ -13618,7 +13454,7 @@
         }
       },
       {
-        "ordinal": 182,
+        "ordinal": 181,
         "path": "/service-marketplace/ads",
         "parameters": [],
         "bodies": [],
@@ -13648,7 +13484,7 @@
         }
       },
       {
-        "ordinal": 183,
+        "ordinal": 182,
         "path": "/service-marketplace/ads",
         "parameters": [],
         "bodies": [
@@ -13699,7 +13535,7 @@
         }
       },
       {
-        "ordinal": 184,
+        "ordinal": 183,
         "path": "/service-marketplace/ads/{adId}/slots",
         "parameters": [
           {
@@ -13740,7 +13576,7 @@
         }
       },
       {
-        "ordinal": 185,
+        "ordinal": 184,
         "path": "/service-marketplace/ads/{adId}/slots",
         "parameters": [
           {
@@ -13802,7 +13638,7 @@
         }
       },
       {
-        "ordinal": 186,
+        "ordinal": 185,
         "path": "/service-marketplace/bookings",
         "parameters": [],
         "bodies": [
@@ -13853,7 +13689,7 @@
         }
       },
       {
-        "ordinal": 187,
+        "ordinal": 186,
         "path": "/service-marketplace/bookings/{bookingId}/complete",
         "parameters": [
           {
@@ -13888,7 +13724,7 @@
         }
       },
       {
-        "ordinal": 188,
+        "ordinal": 187,
         "path": "/service-marketplace/bookings/{bookingId}/escrow/release",
         "parameters": [
           {
@@ -13923,7 +13759,7 @@
         }
       },
       {
-        "ordinal": 189,
+        "ordinal": 188,
         "path": "/proposals",
         "parameters": [],
         "bodies": [],
@@ -13953,7 +13789,7 @@
         }
       },
       {
-        "ordinal": 190,
+        "ordinal": 189,
         "path": "/proposals",
         "parameters": [],
         "bodies": [
@@ -14004,7 +13840,7 @@
         }
       },
       {
-        "ordinal": 191,
+        "ordinal": 190,
         "path": "/proposals/{proposalId}",
         "parameters": [
           {
@@ -14039,7 +13875,7 @@
         }
       },
       {
-        "ordinal": 192,
+        "ordinal": 191,
         "path": "/proposals/{proposalId}",
         "parameters": [
           {
@@ -14101,7 +13937,7 @@
         }
       },
       {
-        "ordinal": 193,
+        "ordinal": 192,
         "path": "/proposals/{proposalId}/versions",
         "parameters": [
           {
@@ -14142,7 +13978,7 @@
         }
       },
       {
-        "ordinal": 194,
+        "ordinal": 193,
         "path": "/proposals/{proposalId}/versions",
         "parameters": [
           {
@@ -14204,7 +14040,7 @@
         }
       },
       {
-        "ordinal": 195,
+        "ordinal": 194,
         "path": "/proposals/{proposalId}/versions/{version}",
         "parameters": [
           {
@@ -14249,7 +14085,7 @@
         }
       },
       {
-        "ordinal": 196,
+        "ordinal": 195,
         "path": "/proposals/{proposalId}/pdf",
         "parameters": [
           {
@@ -14365,7 +14201,7 @@
         }
       },
       {
-        "ordinal": 197,
+        "ordinal": 196,
         "path": "/services/catalog",
         "parameters": [
           {
@@ -14513,7 +14349,7 @@
         }
       },
       {
-        "ordinal": 198,
+        "ordinal": 197,
         "path": "/packages/products",
         "parameters": [],
         "bodies": [],
@@ -14543,7 +14379,7 @@
         }
       },
       {
-        "ordinal": 199,
+        "ordinal": 198,
         "path": "/packages/purchases",
         "parameters": [],
         "bodies": [
@@ -14594,7 +14430,7 @@
         }
       },
       {
-        "ordinal": 200,
+        "ordinal": 199,
         "path": "/invoices",
         "parameters": [],
         "bodies": [],
@@ -14624,7 +14460,7 @@
         }
       },
       {
-        "ordinal": 201,
+        "ordinal": 200,
         "path": "/invoices",
         "parameters": [],
         "bodies": [
@@ -14675,7 +14511,7 @@
         }
       },
       {
-        "ordinal": 202,
+        "ordinal": 201,
         "path": "/invoices/{sessionId}/generate",
         "parameters": [
           {
@@ -14737,7 +14573,7 @@
         }
       },
       {
-        "ordinal": 203,
+        "ordinal": 202,
         "path": "/invoices/by-session/{sessionId}",
         "parameters": [
           {
@@ -14772,7 +14608,7 @@
         }
       },
       {
-        "ordinal": 204,
+        "ordinal": 203,
         "path": "/invoices/{invoiceId}",
         "parameters": [
           {
@@ -14807,7 +14643,7 @@
         }
       },
       {
-        "ordinal": 205,
+        "ordinal": 204,
         "path": "/receipts",
         "parameters": [],
         "bodies": [],
@@ -14837,7 +14673,7 @@
         }
       },
       {
-        "ordinal": 206,
+        "ordinal": 205,
         "path": "/receipts",
         "parameters": [],
         "bodies": [
@@ -14888,7 +14724,7 @@
         }
       },
       {
-        "ordinal": 207,
+        "ordinal": 206,
         "path": "/receipts/{receiptId}",
         "parameters": [
           {
@@ -14923,7 +14759,7 @@
         }
       },
       {
-        "ordinal": 208,
+        "ordinal": 207,
         "path": "/admin/seed",
         "parameters": [
           {
@@ -14969,7 +14805,7 @@
         }
       },
       {
-        "ordinal": 209,
+        "ordinal": 208,
         "path": "/admin/dropdowns/{category}",
         "parameters": [
           {
@@ -15031,7 +14867,7 @@
         }
       },
       {
-        "ordinal": 210,
+        "ordinal": 209,
         "path": "/admin/dropdowns/{category}",
         "parameters": [
           {
@@ -15093,7 +14929,7 @@
         }
       },
       {
-        "ordinal": 211,
+        "ordinal": 210,
         "path": "/admin/dropdowns/{category}/{optionId}",
         "parameters": [
           {
@@ -15165,7 +15001,7 @@
         }
       },
       {
-        "ordinal": 212,
+        "ordinal": 211,
         "path": "/admin/users",
         "parameters": [
           {
@@ -15217,7 +15053,7 @@
         }
       },
       {
-        "ordinal": 213,
+        "ordinal": 212,
         "path": "/admin/users",
         "parameters": [],
         "bodies": [
@@ -15268,7 +15104,7 @@
         }
       },
       {
-        "ordinal": 214,
+        "ordinal": 213,
         "path": "/admin/users/{userId}",
         "parameters": [
           {
@@ -15303,7 +15139,7 @@
         }
       },
       {
-        "ordinal": 215,
+        "ordinal": 214,
         "path": "/admin/users/{userId}",
         "parameters": [
           {
@@ -15365,7 +15201,7 @@
         }
       },
       {
-        "ordinal": 216,
+        "ordinal": 215,
         "path": "/admin/users/{userId}/communications",
         "parameters": [
           {
@@ -15421,7 +15257,7 @@
         }
       },
       {
-        "ordinal": 217,
+        "ordinal": 216,
         "path": "/admin/users/{userId}/communications/whatsapp",
         "parameters": [
           {
@@ -15483,7 +15319,7 @@
         }
       },
       {
-        "ordinal": 218,
+        "ordinal": 217,
         "path": "/admin/communications/whatsapp/{messageId}/resend",
         "parameters": [
           {
@@ -15545,7 +15381,7 @@
         }
       },
       {
-        "ordinal": 219,
+        "ordinal": 218,
         "path": "/admin/communications/email/registered-users",
         "parameters": [],
         "bodies": [
@@ -15596,7 +15432,7 @@
         }
       },
       {
-        "ordinal": 220,
+        "ordinal": 219,
         "path": "/admin/artists/profiles",
         "parameters": [],
         "bodies": [],
@@ -15626,7 +15462,7 @@
         }
       },
       {
-        "ordinal": 221,
+        "ordinal": 220,
         "path": "/admin/artists/profiles",
         "parameters": [],
         "bodies": [
@@ -15677,7 +15513,7 @@
         }
       },
       {
-        "ordinal": 222,
+        "ordinal": 221,
         "path": "/admin/artists/releases",
         "parameters": [],
         "bodies": [
@@ -15728,7 +15564,7 @@
         }
       },
       {
-        "ordinal": 223,
+        "ordinal": 222,
         "path": "/admin/artists/releases/{releaseId}",
         "parameters": [
           {
@@ -15790,7 +15626,7 @@
         }
       },
       {
-        "ordinal": 224,
+        "ordinal": 223,
         "path": "/admin/artists/profiles/{artistProfileId}/connect/onboarding-link",
         "parameters": [
           {
@@ -15852,7 +15688,7 @@
         }
       },
       {
-        "ordinal": 225,
+        "ordinal": 224,
         "path": "/admin/artists/{artistId}/promotions",
         "parameters": [
           {
@@ -15909,7 +15745,7 @@
         }
       },
       {
-        "ordinal": 226,
+        "ordinal": 225,
         "path": "/admin/artists/{artistId}/promotions",
         "parameters": [
           {
@@ -15971,7 +15807,7 @@
         }
       },
       {
-        "ordinal": 227,
+        "ordinal": 226,
         "path": "/admin/artists/{artistId}/promotions/{promotionId}",
         "parameters": [
           {
@@ -16043,7 +15879,7 @@
         }
       },
       {
-        "ordinal": 228,
+        "ordinal": 227,
         "path": "/admin/artists/{artistId}/promotions/{promotionId}",
         "parameters": [
           {
@@ -16088,7 +15924,7 @@
         }
       },
       {
-        "ordinal": 229,
+        "ordinal": 228,
         "path": "/admin/artists/{artistId}/promotions/report",
         "parameters": [
           {
@@ -16139,7 +15975,7 @@
         }
       },
       {
-        "ordinal": 230,
+        "ordinal": 229,
         "path": "/admin/artists/{artistId}/promotions/report/pdf",
         "parameters": [
           {
@@ -16250,7 +16086,7 @@
         }
       },
       {
-        "ordinal": 231,
+        "ordinal": 230,
         "path": "/admin/artists/enrichment/overview",
         "parameters": [
           {
@@ -16317,7 +16153,7 @@
         }
       },
       {
-        "ordinal": 232,
+        "ordinal": 231,
         "path": "/admin/artists/enrichment/runs",
         "parameters": [],
         "bodies": [],
@@ -16347,7 +16183,7 @@
         }
       },
       {
-        "ordinal": 233,
+        "ordinal": 232,
         "path": "/admin/artists/enrichment/runs",
         "parameters": [],
         "bodies": [
@@ -16398,7 +16234,7 @@
         }
       },
       {
-        "ordinal": 234,
+        "ordinal": 233,
         "path": "/admin/artists/enrichment/runs/{runId}",
         "parameters": [
           {
@@ -16460,7 +16296,7 @@
         }
       },
       {
-        "ordinal": 235,
+        "ordinal": 234,
         "path": "/admin/artists/enrichment/artists/{artistId}/rerun",
         "parameters": [
           {
@@ -16522,7 +16358,7 @@
         }
       },
       {
-        "ordinal": 236,
+        "ordinal": 235,
         "path": "/admin/artists/enrichment/sources",
         "parameters": [],
         "bodies": [
@@ -16573,7 +16409,7 @@
         }
       },
       {
-        "ordinal": 237,
+        "ordinal": 236,
         "path": "/admin/artists/enrichment/suggestions",
         "parameters": [],
         "bodies": [
@@ -16624,7 +16460,7 @@
         }
       },
       {
-        "ordinal": 238,
+        "ordinal": 237,
         "path": "/admin/artists/enrichment/suggestions/{suggestionId}",
         "parameters": [
           {
@@ -16686,7 +16522,7 @@
         }
       },
       {
-        "ordinal": 239,
+        "ordinal": 238,
         "path": "/admin/artists/enrichment/suggestion-sets/{artistId}",
         "parameters": [
           {
@@ -16754,7 +16590,7 @@
         }
       },
       {
-        "ordinal": 240,
+        "ordinal": 239,
         "path": "/admin/artists/enrichment/identity-candidates",
         "parameters": [],
         "bodies": [
@@ -16805,7 +16641,7 @@
         }
       },
       {
-        "ordinal": 241,
+        "ordinal": 240,
         "path": "/admin/artists/enrichment/identity-candidates/{candidateId}",
         "parameters": [
           {
@@ -16867,7 +16703,7 @@
         }
       },
       {
-        "ordinal": 242,
+        "ordinal": 241,
         "path": "/admin/artists/enrichment/media",
         "parameters": [],
         "bodies": [
@@ -16918,7 +16754,7 @@
         }
       },
       {
-        "ordinal": 243,
+        "ordinal": 242,
         "path": "/admin/logs",
         "parameters": [
           {
@@ -16970,7 +16806,7 @@
         }
       },
       {
-        "ordinal": 244,
+        "ordinal": 243,
         "path": "/admin/logs",
         "parameters": [],
         "bodies": [],
@@ -16994,7 +16830,7 @@
         }
       },
       {
-        "ordinal": 245,
+        "ordinal": 244,
         "path": "/admin/activity",
         "parameters": [
           {
@@ -17046,7 +16882,7 @@
         }
       },
       {
-        "ordinal": 246,
+        "ordinal": 245,
         "path": "/admin/email-test",
         "parameters": [],
         "bodies": [
@@ -17097,7 +16933,7 @@
         }
       },
       {
-        "ordinal": 247,
+        "ordinal": 246,
         "path": "/admin/brain/entries",
         "parameters": [
           {
@@ -17149,7 +16985,7 @@
         }
       },
       {
-        "ordinal": 248,
+        "ordinal": 247,
         "path": "/admin/brain/entries",
         "parameters": [],
         "bodies": [
@@ -17200,7 +17036,7 @@
         }
       },
       {
-        "ordinal": 249,
+        "ordinal": 248,
         "path": "/admin/brain/entries/{entryId}",
         "parameters": [
           {
@@ -17262,7 +17098,7 @@
         }
       },
       {
-        "ordinal": 250,
+        "ordinal": 249,
         "path": "/admin/rag/status",
         "parameters": [],
         "bodies": [],
@@ -17286,7 +17122,7 @@
         }
       },
       {
-        "ordinal": 251,
+        "ordinal": 250,
         "path": "/admin/rag/refresh",
         "parameters": [],
         "bodies": [],
@@ -17310,7 +17146,7 @@
         }
       },
       {
-        "ordinal": 252,
+        "ordinal": 251,
         "path": "/admin/social/unhold",
         "parameters": [],
         "bodies": [
@@ -17361,7 +17197,7 @@
         }
       },
       {
-        "ordinal": 253,
+        "ordinal": 252,
         "path": "/admin/social/status",
         "parameters": [],
         "bodies": [],
@@ -17385,7 +17221,7 @@
         }
       },
       {
-        "ordinal": 254,
+        "ordinal": 253,
         "path": "/admin/social/errors",
         "parameters": [
           {
@@ -17452,7 +17288,7 @@
         }
       },
       {
-        "ordinal": 255,
+        "ordinal": 254,
         "path": "/admin/social/accounts/{accountId}/delivery",
         "parameters": [
           {
@@ -17514,7 +17350,7 @@
         }
       },
       {
-        "ordinal": 256,
+        "ordinal": 255,
         "path": "/admin/domo/quotes/{quoteId}/cancel",
         "parameters": [
           {
@@ -17576,7 +17412,7 @@
         }
       },
       {
-        "ordinal": 257,
+        "ordinal": 256,
         "path": "/admin/domo/quotes/{quoteId}/refund",
         "parameters": [
           {
@@ -17611,7 +17447,7 @@
         }
       },
       {
-        "ordinal": 258,
+        "ordinal": 257,
         "path": "/admin/domo/quotes/{quoteId}/refund/approve",
         "parameters": [
           {
@@ -17646,7 +17482,7 @@
         }
       },
       {
-        "ordinal": 259,
+        "ordinal": 258,
         "path": "/admin/domo/quotes/{quoteId}/refund/execute",
         "parameters": [
           {
@@ -17681,7 +17517,7 @@
         }
       },
       {
-        "ordinal": 260,
+        "ordinal": 259,
         "path": "/admin/domo/quotes/{quoteId}/refund/reconcile",
         "parameters": [
           {
@@ -17716,7 +17552,7 @@
         }
       },
       {
-        "ordinal": 261,
+        "ordinal": 260,
         "path": "/admin/domo/quotes/{quoteId}/refund/manual-evidence",
         "parameters": [
           {
@@ -17778,7 +17614,7 @@
         }
       },
       {
-        "ordinal": 262,
+        "ordinal": 261,
         "path": "/admin/domo/quotes/{quoteId}/refund/confirm-manual",
         "parameters": [
           {
@@ -17813,7 +17649,7 @@
         }
       },
       {
-        "ordinal": 263,
+        "ordinal": 262,
         "path": "/admin/domo/quotes/{quoteId}/refund/provider-reference",
         "parameters": [
           {
@@ -17875,7 +17711,7 @@
         }
       },
       {
-        "ordinal": 264,
+        "ordinal": 263,
         "path": "/admin/records-ingestion",
         "parameters": [],
         "bodies": [],
@@ -17899,7 +17735,7 @@
         }
       },
       {
-        "ordinal": 265,
+        "ordinal": 264,
         "path": "/admin/records-ingestion/sources",
         "parameters": [],
         "bodies": [
@@ -17950,7 +17786,7 @@
         }
       },
       {
-        "ordinal": 266,
+        "ordinal": 265,
         "path": "/admin/records-ingestion/control",
         "parameters": [],
         "bodies": [
@@ -18001,7 +17837,7 @@
         }
       },
       {
-        "ordinal": 267,
+        "ordinal": 266,
         "path": "/admin/records-ingestion/runs",
         "parameters": [],
         "bodies": [
@@ -18052,7 +17888,7 @@
         }
       },
       {
-        "ordinal": 268,
+        "ordinal": 267,
         "path": "/api/users",
         "parameters": [],
         "bodies": [],
@@ -18082,7 +17918,7 @@
         }
       },
       {
-        "ordinal": 269,
+        "ordinal": 268,
         "path": "/fans/me/profile",
         "parameters": [],
         "bodies": [],
@@ -18106,7 +17942,7 @@
         }
       },
       {
-        "ordinal": 270,
+        "ordinal": 269,
         "path": "/fans/me/profile",
         "parameters": [],
         "bodies": [
@@ -18157,7 +17993,7 @@
         }
       },
       {
-        "ordinal": 271,
+        "ordinal": 270,
         "path": "/fans/me/follows",
         "parameters": [],
         "bodies": [],
@@ -18187,7 +18023,7 @@
         }
       },
       {
-        "ordinal": 272,
+        "ordinal": 271,
         "path": "/fans/me/follows/{artistId}",
         "parameters": [
           {
@@ -18222,7 +18058,7 @@
         }
       },
       {
-        "ordinal": 273,
+        "ordinal": 272,
         "path": "/fans/me/follows/{artistId}",
         "parameters": [
           {
@@ -18257,7 +18093,7 @@
         }
       },
       {
-        "ordinal": 274,
+        "ordinal": 273,
         "path": "/fans/me/recommendations",
         "parameters": [
           {
@@ -18309,7 +18145,7 @@
         }
       },
       {
-        "ordinal": 275,
+        "ordinal": 274,
         "path": "/fans/me/artist-profile",
         "parameters": [],
         "bodies": [],
@@ -18333,7 +18169,7 @@
         }
       },
       {
-        "ordinal": 276,
+        "ordinal": 275,
         "path": "/fans/me/artist-profile",
         "parameters": [],
         "bodies": [
@@ -18384,7 +18220,7 @@
         }
       },
       {
-        "ordinal": 277,
+        "ordinal": 276,
         "path": "/fans/me/notifications",
         "parameters": [
           {
@@ -18436,7 +18272,7 @@
         }
       },
       {
-        "ordinal": 278,
+        "ordinal": 277,
         "path": "/fans/me/notifications/count",
         "parameters": [],
         "bodies": [],
@@ -18460,7 +18296,7 @@
         }
       },
       {
-        "ordinal": 279,
+        "ordinal": 278,
         "path": "/fans/me/notifications/{notifId}",
         "parameters": [
           {
@@ -18495,7 +18331,7 @@
         }
       },
       {
-        "ordinal": 280,
+        "ordinal": 279,
         "path": "/fans/me/notifications/{notifId}/read",
         "parameters": [
           {
@@ -18530,7 +18366,7 @@
         }
       },
       {
-        "ordinal": 281,
+        "ordinal": 280,
         "path": "/fans/me/notifications/read-all",
         "parameters": [],
         "bodies": [],
@@ -18554,7 +18390,7 @@
         }
       },
       {
-        "ordinal": 282,
+        "ordinal": 281,
         "path": "/fans/me/role-request",
         "parameters": [],
         "bodies": [
@@ -18605,7 +18441,7 @@
         }
       },
       {
-        "ordinal": 283,
+        "ordinal": 282,
         "path": "/fans/discovery",
         "parameters": [
           {
@@ -18657,7 +18493,7 @@
         }
       },
       {
-        "ordinal": 284,
+        "ordinal": 283,
         "path": "/fans/me/clubs",
         "parameters": [],
         "bodies": [],
@@ -18687,7 +18523,7 @@
         }
       },
       {
-        "ordinal": 285,
+        "ordinal": 284,
         "path": "/fans/me/clubs/{artistId}",
         "parameters": [
           {
@@ -18722,7 +18558,7 @@
         }
       },
       {
-        "ordinal": 286,
+        "ordinal": 285,
         "path": "/fans/me/clubs/{artistId}/feed",
         "parameters": [
           {
@@ -18805,7 +18641,7 @@
         }
       },
       {
-        "ordinal": 287,
+        "ordinal": 286,
         "path": "/fans/me/clubs/{artistId}/posts",
         "parameters": [
           {
@@ -18846,7 +18682,7 @@
         }
       },
       {
-        "ordinal": 288,
+        "ordinal": 287,
         "path": "/fans/me/clubs/{artistId}/posts",
         "parameters": [
           {
@@ -18908,7 +18744,7 @@
         }
       },
       {
-        "ordinal": 289,
+        "ordinal": 288,
         "path": "/fans/me/clubs/{artistId}/posts/{postId}/pin",
         "parameters": [
           {
@@ -18953,7 +18789,7 @@
         }
       },
       {
-        "ordinal": 290,
+        "ordinal": 289,
         "path": "/fans/me/clubs/{artistId}/posts/{postId}/unpin",
         "parameters": [
           {
@@ -18998,7 +18834,7 @@
         }
       },
       {
-        "ordinal": 291,
+        "ordinal": 290,
         "path": "/fans/me/clubs/{artistId}/posts/{postId}/hide",
         "parameters": [
           {
@@ -19043,7 +18879,7 @@
         }
       },
       {
-        "ordinal": 292,
+        "ordinal": 291,
         "path": "/fans/me/clubs/{artistId}/posts/{postId}/unhide",
         "parameters": [
           {
@@ -19088,7 +18924,7 @@
         }
       },
       {
-        "ordinal": 293,
+        "ordinal": 292,
         "path": "/fans/me/clubs/{artistId}/posts/{postId}/react",
         "parameters": [
           {
@@ -19160,7 +18996,7 @@
         }
       },
       {
-        "ordinal": 294,
+        "ordinal": 293,
         "path": "/fans/me/clubs/{artistId}/memories/{memoryId}/react",
         "parameters": [
           {
@@ -19232,7 +19068,7 @@
         }
       },
       {
-        "ordinal": 295,
+        "ordinal": 294,
         "path": "/fans/me/clubs/{artistId}/leaderboard",
         "parameters": [
           {
@@ -19294,7 +19130,7 @@
         }
       },
       {
-        "ordinal": 296,
+        "ordinal": 295,
         "path": "/fans/me/clubs/{artistId}/spotlight",
         "parameters": [
           {
@@ -19335,7 +19171,7 @@
         }
       },
       {
-        "ordinal": 297,
+        "ordinal": 296,
         "path": "/fans/me/clubs/{artistId}/events",
         "parameters": [
           {
@@ -19376,7 +19212,7 @@
         }
       },
       {
-        "ordinal": 298,
+        "ordinal": 297,
         "path": "/fans/me/clubs/{artistId}/events",
         "parameters": [
           {
@@ -19438,7 +19274,7 @@
         }
       },
       {
-        "ordinal": 299,
+        "ordinal": 298,
         "path": "/fans/me/clubs/{artistId}/elections",
         "parameters": [
           {
@@ -19479,7 +19315,7 @@
         }
       },
       {
-        "ordinal": 300,
+        "ordinal": 299,
         "path": "/fans/me/clubs/{artistId}/elections",
         "parameters": [
           {
@@ -19541,7 +19377,7 @@
         }
       },
       {
-        "ordinal": 301,
+        "ordinal": 300,
         "path": "/fans/me/clubs/{artistId}/elections/{electionId}/candidacy",
         "parameters": [
           {
@@ -19613,7 +19449,7 @@
         }
       },
       {
-        "ordinal": 302,
+        "ordinal": 301,
         "path": "/fans/me/clubs/{artistId}/elections/{electionId}/vote",
         "parameters": [
           {
@@ -19685,7 +19521,7 @@
         }
       },
       {
-        "ordinal": 303,
+        "ordinal": 302,
         "path": "/fans/me/clubs/{artistId}/memories",
         "parameters": [
           {
@@ -19726,7 +19562,7 @@
         }
       },
       {
-        "ordinal": 304,
+        "ordinal": 303,
         "path": "/fans/me/clubs/{artistId}/memories",
         "parameters": [
           {
@@ -19788,7 +19624,7 @@
         }
       },
       {
-        "ordinal": 305,
+        "ordinal": 304,
         "path": "/fans/me/clubs/{artistId}/memories/{memoryId}/hide",
         "parameters": [
           {
@@ -19833,7 +19669,7 @@
         }
       },
       {
-        "ordinal": 306,
+        "ordinal": 305,
         "path": "/fans/me/clubs/{artistId}/memories/{memoryId}/unhide",
         "parameters": [
           {
@@ -19878,7 +19714,7 @@
         }
       },
       {
-        "ordinal": 307,
+        "ordinal": 306,
         "path": "/fans/me/clubs/{artistId}/memories/{memoryId}/delete",
         "parameters": [
           {
@@ -19923,7 +19759,7 @@
         }
       },
       {
-        "ordinal": 308,
+        "ordinal": 307,
         "path": "/fans/me/clubs/{artistId}/memories/{memoryId}/report",
         "parameters": [
           {
@@ -19995,7 +19831,7 @@
         }
       },
       {
-        "ordinal": 309,
+        "ordinal": 308,
         "path": "/fans/me/clubs/{artistId}/member-profiles",
         "parameters": [
           {
@@ -20036,7 +19872,7 @@
         }
       },
       {
-        "ordinal": 310,
+        "ordinal": 309,
         "path": "/fans/me/clubs/{artistId}/member-profiles/me",
         "parameters": [
           {
@@ -20071,7 +19907,7 @@
         }
       },
       {
-        "ordinal": 311,
+        "ordinal": 310,
         "path": "/fans/me/clubs/{artistId}/member-profiles/me",
         "parameters": [
           {
@@ -20133,7 +19969,7 @@
         }
       },
       {
-        "ordinal": 312,
+        "ordinal": 311,
         "path": "/fans/me/clubs/{artistId}/inbox",
         "parameters": [
           {
@@ -20174,7 +20010,7 @@
         }
       },
       {
-        "ordinal": 313,
+        "ordinal": 312,
         "path": "/fans/me/clubs/{artistId}/inbox",
         "parameters": [
           {
@@ -20236,7 +20072,7 @@
         }
       },
       {
-        "ordinal": 314,
+        "ordinal": 313,
         "path": "/fans/me/clubs/{artistId}/inbox/{messageId}",
         "parameters": [
           {
@@ -20281,7 +20117,7 @@
         }
       },
       {
-        "ordinal": 315,
+        "ordinal": 314,
         "path": "/fans/me/clubs/{artistId}/inbox/{messageId}/reply",
         "parameters": [
           {
@@ -20353,7 +20189,7 @@
         }
       },
       {
-        "ordinal": 316,
+        "ordinal": 315,
         "path": "/fans/me/clubs/{artistId}/inbox/{messageId}/status",
         "parameters": [
           {
@@ -20425,7 +20261,7 @@
         }
       },
       {
-        "ordinal": 317,
+        "ordinal": 316,
         "path": "/artists/me/activate",
         "parameters": [],
         "bodies": [],
@@ -20449,7 +20285,7 @@
         }
       },
       {
-        "ordinal": 318,
+        "ordinal": 317,
         "path": "/artists/me/profile",
         "parameters": [],
         "bodies": [],
@@ -20458,6 +20294,57 @@
         ],
         "internalInputs": [],
         "method": "GET",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "JSON"
+          }
+        ],
+        "responseType": {
+          "args": [],
+          "module": "TDF.DTO",
+          "name": "ArtistProfileDTO"
+        }
+      },
+      {
+        "ordinal": 318,
+        "path": "/artists/me/profile",
+        "parameters": [],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "TDF.DTO",
+              "name": "ArtistProfileUpsert"
+            }
+          }
+        ],
+        "authCombinators": [
+          "bearer-token"
+        ],
+        "internalInputs": [],
+        "method": "POST",
         "successStatus": 200,
         "contentTypes": [
           {
@@ -20508,57 +20395,6 @@
           "bearer-token"
         ],
         "internalInputs": [],
-        "method": "POST",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "JSON"
-          }
-        ],
-        "responseType": {
-          "args": [],
-          "module": "TDF.DTO",
-          "name": "ArtistProfileDTO"
-        }
-      },
-      {
-        "ordinal": 320,
-        "path": "/artists/me/profile",
-        "parameters": [],
-        "bodies": [
-          {
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Required"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "contentTypes": [
-              {
-                "args": [],
-                "module": "Servant.API.ContentTypes",
-                "name": "JSON"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "TDF.DTO",
-              "name": "ArtistProfileUpsert"
-            }
-          }
-        ],
-        "authCombinators": [
-          "bearer-token"
-        ],
-        "internalInputs": [],
         "method": "PUT",
         "successStatus": 200,
         "contentTypes": [
@@ -20575,7 +20411,7 @@
         }
       },
       {
-        "ordinal": 321,
+        "ordinal": 320,
         "path": "/artists/video-campaigns",
         "parameters": [
           {
@@ -20627,7 +20463,7 @@
         }
       },
       {
-        "ordinal": 322,
+        "ordinal": 321,
         "path": "/artists/video-campaigns/{campaignKey}",
         "parameters": [
           {
@@ -20710,7 +20546,7 @@
         }
       },
       {
-        "ordinal": 323,
+        "ordinal": 322,
         "path": "/artists/video-campaigns/{campaignKey}/metrics",
         "parameters": [
           {
@@ -20766,7 +20602,7 @@
         }
       },
       {
-        "ordinal": 324,
+        "ordinal": 323,
         "path": "/artists/video-campaigns/{campaignKey}/conversion",
         "parameters": [
           {
@@ -20849,7 +20685,7 @@
         }
       },
       {
-        "ordinal": 325,
+        "ordinal": 324,
         "path": "/artists/video-campaigns/{campaignKey}/feature",
         "parameters": [
           {
@@ -20932,7 +20768,7 @@
         }
       },
       {
-        "ordinal": 326,
+        "ordinal": 325,
         "path": "/artists/me/photo",
         "parameters": [],
         "bodies": [
@@ -20983,7 +20819,7 @@
         }
       },
       {
-        "ordinal": 327,
+        "ordinal": 326,
         "path": "/assets",
         "parameters": [
           {
@@ -21077,7 +20913,7 @@
         }
       },
       {
-        "ordinal": 328,
+        "ordinal": 327,
         "path": "/assets",
         "parameters": [],
         "bodies": [
@@ -21128,7 +20964,7 @@
         }
       },
       {
-        "ordinal": 329,
+        "ordinal": 328,
         "path": "/assets/upload",
         "parameters": [],
         "bodies": [
@@ -21167,7 +21003,7 @@
         }
       },
       {
-        "ordinal": 330,
+        "ordinal": 329,
         "path": "/assets/{id}",
         "parameters": [
           {
@@ -21202,7 +21038,7 @@
         }
       },
       {
-        "ordinal": 331,
+        "ordinal": 330,
         "path": "/assets/{id}",
         "parameters": [
           {
@@ -21264,7 +21100,7 @@
         }
       },
       {
-        "ordinal": 332,
+        "ordinal": 331,
         "path": "/assets/{id}",
         "parameters": [
           {
@@ -21289,7 +21125,7 @@
         "responseType": null
       },
       {
-        "ordinal": 333,
+        "ordinal": 332,
         "path": "/assets/{id}/checkout",
         "parameters": [
           {
@@ -21351,7 +21187,7 @@
         }
       },
       {
-        "ordinal": 334,
+        "ordinal": 333,
         "path": "/assets/{id}/checkin",
         "parameters": [
           {
@@ -21413,7 +21249,7 @@
         }
       },
       {
-        "ordinal": 335,
+        "ordinal": 334,
         "path": "/assets/{id}/history",
         "parameters": [
           {
@@ -21454,7 +21290,7 @@
         }
       },
       {
-        "ordinal": 336,
+        "ordinal": 335,
         "path": "/assets/{id}/qr",
         "parameters": [
           {
@@ -21489,7 +21325,7 @@
         }
       },
       {
-        "ordinal": 337,
+        "ordinal": 336,
         "path": "/assets/qr/{token}",
         "parameters": [
           {
@@ -21524,7 +21360,7 @@
         }
       },
       {
-        "ordinal": 338,
+        "ordinal": 337,
         "path": "/bands",
         "parameters": [
           {
@@ -21597,7 +21433,7 @@
         }
       },
       {
-        "ordinal": 339,
+        "ordinal": 338,
         "path": "/bands",
         "parameters": [],
         "bodies": [
@@ -21648,7 +21484,7 @@
         }
       },
       {
-        "ordinal": 340,
+        "ordinal": 339,
         "path": "/bands/options",
         "parameters": [],
         "bodies": [],
@@ -21672,7 +21508,7 @@
         }
       },
       {
-        "ordinal": 341,
+        "ordinal": 340,
         "path": "/bands/{id}",
         "parameters": [
           {
@@ -21707,7 +21543,7 @@
         }
       },
       {
-        "ordinal": 342,
+        "ordinal": 341,
         "path": "/sessions",
         "parameters": [
           {
@@ -21780,7 +21616,7 @@
         }
       },
       {
-        "ordinal": 343,
+        "ordinal": 342,
         "path": "/sessions",
         "parameters": [],
         "bodies": [
@@ -21831,7 +21667,7 @@
         }
       },
       {
-        "ordinal": 344,
+        "ordinal": 343,
         "path": "/sessions/options",
         "parameters": [],
         "bodies": [],
@@ -21855,7 +21691,7 @@
         }
       },
       {
-        "ordinal": 345,
+        "ordinal": 344,
         "path": "/sessions/{id}",
         "parameters": [
           {
@@ -21890,7 +21726,7 @@
         }
       },
       {
-        "ordinal": 346,
+        "ordinal": 345,
         "path": "/sessions/{id}",
         "parameters": [
           {
@@ -21952,7 +21788,7 @@
         }
       },
       {
-        "ordinal": 347,
+        "ordinal": 346,
         "path": "/sessions/{id}/input-list",
         "parameters": [
           {
@@ -21993,7 +21829,7 @@
         }
       },
       {
-        "ordinal": 348,
+        "ordinal": 347,
         "path": "/sessions/{id}/input-list.pdf",
         "parameters": [
           {
@@ -22088,7 +21924,7 @@
         }
       },
       {
-        "ordinal": 349,
+        "ordinal": 348,
         "path": "/pipelines/snapshot",
         "parameters": [],
         "bodies": [],
@@ -22112,7 +21948,7 @@
         }
       },
       {
-        "ordinal": 350,
+        "ordinal": 349,
         "path": "/pipelines/definitions",
         "parameters": [],
         "bodies": [],
@@ -22142,7 +21978,7 @@
         }
       },
       {
-        "ordinal": 351,
+        "ordinal": 350,
         "path": "/pipelines/{workflowId}",
         "parameters": [
           {
@@ -22183,7 +22019,7 @@
         }
       },
       {
-        "ordinal": 352,
+        "ordinal": 351,
         "path": "/pipelines/{workflowId}/stages",
         "parameters": [
           {
@@ -22224,7 +22060,7 @@
         }
       },
       {
-        "ordinal": 353,
+        "ordinal": 352,
         "path": "/pipelines/{workflowId}",
         "parameters": [
           {
@@ -22286,7 +22122,7 @@
         }
       },
       {
-        "ordinal": 354,
+        "ordinal": 353,
         "path": "/pipelines/{workflowId}/{cardId}",
         "parameters": [
           {
@@ -22331,7 +22167,7 @@
         }
       },
       {
-        "ordinal": 355,
+        "ordinal": 354,
         "path": "/pipelines/{workflowId}/{cardId}",
         "parameters": [
           {
@@ -22403,7 +22239,7 @@
         }
       },
       {
-        "ordinal": 356,
+        "ordinal": 355,
         "path": "/pipelines/{workflowId}/{cardId}",
         "parameters": [
           {
@@ -22438,7 +22274,7 @@
         "responseType": null
       },
       {
-        "ordinal": 357,
+        "ordinal": 356,
         "path": "/rooms",
         "parameters": [],
         "bodies": [],
@@ -22468,7 +22304,7 @@
         }
       },
       {
-        "ordinal": 358,
+        "ordinal": 357,
         "path": "/rooms",
         "parameters": [],
         "bodies": [
@@ -22519,7 +22355,7 @@
         }
       },
       {
-        "ordinal": 359,
+        "ordinal": 358,
         "path": "/rooms/{id}",
         "parameters": [
           {
@@ -22581,7 +22417,7 @@
         }
       },
       {
-        "ordinal": 360,
+        "ordinal": 359,
         "path": "/live-sessions/intake",
         "parameters": [
           {
@@ -22642,7 +22478,7 @@
         }
       },
       {
-        "ordinal": 361,
+        "ordinal": 360,
         "path": "/marketplace/{listingId}/rental-terms",
         "parameters": [
           {
@@ -22704,7 +22540,7 @@
         }
       },
       {
-        "ordinal": 362,
+        "ordinal": 361,
         "path": "/marketplace/orders",
         "parameters": [
           {
@@ -22798,7 +22634,7 @@
         }
       },
       {
-        "ordinal": 363,
+        "ordinal": 362,
         "path": "/marketplace/orders/{orderId}/commerce",
         "parameters": [
           {
@@ -22833,7 +22669,7 @@
         }
       },
       {
-        "ordinal": 364,
+        "ordinal": 363,
         "path": "/marketplace/orders/{orderId}/manual-payment/review",
         "parameters": [
           {
@@ -22895,7 +22731,7 @@
         }
       },
       {
-        "ordinal": 365,
+        "ordinal": 364,
         "path": "/marketplace/orders/{orderId}",
         "parameters": [
           {
@@ -22957,7 +22793,7 @@
         }
       },
       {
-        "ordinal": 366,
+        "ordinal": 365,
         "path": "/marketplace/orders/{orderId}/fulfillment",
         "parameters": [
           {
@@ -23019,7 +22855,7 @@
         }
       },
       {
-        "ordinal": 367,
+        "ordinal": 366,
         "path": "/marketplace/orders/{orderId}/rental",
         "parameters": [
           {
@@ -23081,7 +22917,7 @@
         }
       },
       {
-        "ordinal": 368,
+        "ordinal": 367,
         "path": "/marketplace/orders/{orderId}/customer-requests",
         "parameters": [
           {
@@ -23122,7 +22958,7 @@
         }
       },
       {
-        "ordinal": 369,
+        "ordinal": 368,
         "path": "/marketplace/orders/{orderId}/customer-requests/{requestId}/review",
         "parameters": [
           {
@@ -23194,7 +23030,7 @@
         }
       },
       {
-        "ordinal": 370,
+        "ordinal": 369,
         "path": "/marketplace/orders/{orderId}/deposit-settlements",
         "parameters": [
           {
@@ -23235,7 +23071,7 @@
         }
       },
       {
-        "ordinal": 371,
+        "ordinal": 370,
         "path": "/marketplace/orders/{orderId}/deposit-settlements",
         "parameters": [
           {
@@ -23318,7 +23154,7 @@
         }
       },
       {
-        "ordinal": 372,
+        "ordinal": 371,
         "path": "/marketplace/orders/{orderId}/deposit-settlements/{settlementId}/review",
         "parameters": [
           {
@@ -23390,7 +23226,7 @@
         }
       },
       {
-        "ordinal": 373,
+        "ordinal": 372,
         "path": "/payments",
         "parameters": [
           {
@@ -23442,7 +23278,7 @@
         }
       },
       {
-        "ordinal": 374,
+        "ordinal": 373,
         "path": "/payments",
         "parameters": [],
         "bodies": [
@@ -23498,7 +23334,7 @@
         }
       },
       {
-        "ordinal": 375,
+        "ordinal": 374,
         "path": "/payments/{paymentId}",
         "parameters": [
           {
@@ -23533,7 +23369,7 @@
         }
       },
       {
-        "ordinal": 376,
+        "ordinal": 375,
         "path": "/instagram/reply",
         "parameters": [],
         "bodies": [
@@ -23584,7 +23420,7 @@
         }
       },
       {
-        "ordinal": 377,
+        "ordinal": 376,
         "path": "/instagram/messages",
         "parameters": [
           {
@@ -23672,7 +23508,7 @@
         }
       },
       {
-        "ordinal": 378,
+        "ordinal": 377,
         "path": "/facebook/reply",
         "parameters": [],
         "bodies": [
@@ -23723,7 +23559,7 @@
         }
       },
       {
-        "ordinal": 379,
+        "ordinal": 378,
         "path": "/facebook/messages",
         "parameters": [
           {
@@ -23811,7 +23647,7 @@
         }
       },
       {
-        "ordinal": 380,
+        "ordinal": 379,
         "path": "/instagram/oauth/exchange",
         "parameters": [],
         "bodies": [
@@ -23862,7 +23698,7 @@
         }
       },
       {
-        "ordinal": 381,
+        "ordinal": 380,
         "path": "/whatsapp/messages",
         "parameters": [
           {
@@ -23950,7 +23786,7 @@
         }
       },
       {
-        "ordinal": 382,
+        "ordinal": 381,
         "path": "/whatsapp/reply",
         "parameters": [],
         "bodies": [
@@ -24001,7 +23837,7 @@
         }
       },
       {
-        "ordinal": 383,
+        "ordinal": 382,
         "path": "/whatsapp/operator-question",
         "parameters": [],
         "bodies": [
@@ -24052,7 +23888,7 @@
         }
       },
       {
-        "ordinal": 384,
+        "ordinal": 383,
         "path": "/whatsapp/consent",
         "parameters": [],
         "bodies": [
@@ -24103,7 +23939,7 @@
         }
       },
       {
-        "ordinal": 385,
+        "ordinal": 384,
         "path": "/whatsapp/opt-out",
         "parameters": [],
         "bodies": [
@@ -24154,7 +23990,7 @@
         }
       },
       {
-        "ordinal": 386,
+        "ordinal": 385,
         "path": "/whatsapp/consent",
         "parameters": [
           {
@@ -24200,7 +24036,7 @@
         }
       },
       {
-        "ordinal": 387,
+        "ordinal": 386,
         "path": "/social/followers",
         "parameters": [],
         "bodies": [],
@@ -24230,7 +24066,7 @@
         }
       },
       {
-        "ordinal": 388,
+        "ordinal": 387,
         "path": "/social/following",
         "parameters": [],
         "bodies": [],
@@ -24260,7 +24096,7 @@
         }
       },
       {
-        "ordinal": 389,
+        "ordinal": 388,
         "path": "/social/vcard-exchange",
         "parameters": [],
         "bodies": [
@@ -24317,7 +24153,7 @@
         }
       },
       {
-        "ordinal": 390,
+        "ordinal": 389,
         "path": "/social/friends",
         "parameters": [],
         "bodies": [],
@@ -24347,7 +24183,7 @@
         }
       },
       {
-        "ordinal": 391,
+        "ordinal": 390,
         "path": "/social/friends/{partyId}",
         "parameters": [
           {
@@ -24388,7 +24224,7 @@
         }
       },
       {
-        "ordinal": 392,
+        "ordinal": 391,
         "path": "/social/friends/{partyId}",
         "parameters": [
           {
@@ -24423,7 +24259,7 @@
         }
       },
       {
-        "ordinal": 393,
+        "ordinal": 392,
         "path": "/social/profiles",
         "parameters": [
           {
@@ -24464,7 +24300,7 @@
         }
       },
       {
-        "ordinal": 394,
+        "ordinal": 393,
         "path": "/social/profiles/{partyId}",
         "parameters": [
           {
@@ -24499,7 +24335,7 @@
         }
       },
       {
-        "ordinal": 395,
+        "ordinal": 394,
         "path": "/social/suggestions",
         "parameters": [
           {
@@ -24535,7 +24371,7 @@
         }
       },
       {
-        "ordinal": 396,
+        "ordinal": 395,
         "path": "/social/v2/me",
         "parameters": [],
         "bodies": [],
@@ -24559,7 +24395,7 @@
         }
       },
       {
-        "ordinal": 397,
+        "ordinal": 396,
         "path": "/social/v2/relationships/{partyId}",
         "parameters": [
           {
@@ -24594,7 +24430,7 @@
         }
       },
       {
-        "ordinal": 398,
+        "ordinal": 397,
         "path": "/social/v2/relationships/{partyId}",
         "parameters": [
           {
@@ -24656,7 +24492,7 @@
         }
       },
       {
-        "ordinal": 399,
+        "ordinal": 398,
         "path": "/social/v2/preferences",
         "parameters": [],
         "bodies": [
@@ -24707,7 +24543,7 @@
         }
       },
       {
-        "ordinal": 400,
+        "ordinal": 399,
         "path": "/social/v2/following",
         "parameters": [
           {
@@ -24774,7 +24610,7 @@
         }
       },
       {
-        "ordinal": 401,
+        "ordinal": 400,
         "path": "/social/v2/discover",
         "parameters": [
           {
@@ -24820,7 +24656,7 @@
         }
       },
       {
-        "ordinal": 402,
+        "ordinal": 401,
         "path": "/chat/threads",
         "parameters": [],
         "bodies": [],
@@ -24850,7 +24686,7 @@
         }
       },
       {
-        "ordinal": 403,
+        "ordinal": 402,
         "path": "/chat/threads/dm/{otherPartyId}",
         "parameters": [
           {
@@ -24885,7 +24721,7 @@
         }
       },
       {
-        "ordinal": 404,
+        "ordinal": 403,
         "path": "/chat/threads/{threadId}/messages",
         "parameters": [
           {
@@ -24989,7 +24825,7 @@
         }
       },
       {
-        "ordinal": 405,
+        "ordinal": 404,
         "path": "/chat/threads/{threadId}/messages",
         "parameters": [
           {
@@ -25051,7 +24887,7 @@
         }
       },
       {
-        "ordinal": 406,
+        "ordinal": 405,
         "path": "/notifications/push-subscriptions",
         "parameters": [],
         "bodies": [
@@ -25102,7 +24938,7 @@
         }
       },
       {
-        "ordinal": 407,
+        "ordinal": 406,
         "path": "/notifications/push-subscriptions/revoke",
         "parameters": [],
         "bodies": [
@@ -25153,7 +24989,7 @@
         }
       },
       {
-        "ordinal": 408,
+        "ordinal": 407,
         "path": "/notifications/channels",
         "parameters": [],
         "bodies": [],
@@ -25177,7 +25013,7 @@
         }
       },
       {
-        "ordinal": 409,
+        "ordinal": 408,
         "path": "/notifications/channels",
         "parameters": [],
         "bodies": [
@@ -25228,7 +25064,7 @@
         }
       },
       {
-        "ordinal": 410,
+        "ordinal": 409,
         "path": "/chat/threads/{threadId}/read",
         "parameters": [
           {
@@ -25287,6 +25123,63 @@
           "args": [],
           "module": "Servant.API.ContentTypes",
           "name": "NoContent"
+        }
+      },
+      {
+        "ordinal": 410,
+        "path": "/assistant/chat",
+        "parameters": [],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [
+                {
+                  "args": [],
+                  "module": "Data.Text.Internal",
+                  "name": "Text"
+                }
+              ],
+              "module": "GHC.Types",
+              "name": "List"
+            }
+          }
+        ],
+        "authCombinators": [
+          "bearer-token"
+        ],
+        "internalInputs": [],
+        "method": "POST",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "JSON"
+          }
+        ],
+        "responseType": {
+          "args": [],
+          "module": "Data.Text.Internal",
+          "name": "Text"
         }
       },
       {

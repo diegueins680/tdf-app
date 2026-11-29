@@ -8,10 +8,12 @@ Two pinned regions are translated:
     authThrottleLockedOut and authThrottleOverLimit;
     and the three login counters: loginCounterLimit and
     loginCountersLockedOut;
-  * tdf-hq/src/TDF/ServerAuth.hs, the login handler's transaction: lock the
-    three counters (identifier at the client address, client address,
-    identifier), read their failure counts, refuse when any is used up,
-    otherwise check the password and count a failure on all three.
+  * tdf-hq/src/TDF/ServerAuth.hs, underLoginAttemptLimit, the transaction of
+    every password check (password login, and the linkAccount proof of a
+    Google or Apple sign-in): lock the three counters (identifier at the
+    client address, client address, identifier), read their failure counts,
+    refuse when any is used up, otherwise check the password and count a
+    failure on all three.
 
 Time is a real number of POSIX seconds; the window start is
 floor(t) - floor(t) mod W, as in the source. One attempt's counters in one
@@ -49,7 +51,9 @@ Not covered: that the advisory lock serializes (PostgreSQL behaviour), the
 subject hash, the SQL upsert, a timestamp taken before the lock is granted
 (the attempt is counted in the window of its own timestamp), and how the
 client address is derived (TDF.Auth.ClientAddress, unit- and HTTP-tested:
-the last X-Forwarded-For entry behind a private peer, else the peer).
+the last X-Forwarded-For entry behind a private peer, else the peer), and
+that each caller classifies its refusal correctly (login: the invalid
+credentials answer; provider link: the refused-link answer; DB-tested).
 
 Run with the pinned solver of formal/system/requirements-verification.txt
 (z3-solver 4.13.3.0).
@@ -68,13 +72,13 @@ REGIONS = (
      '-- | Create the counter table when the backend migrates its own schema',
      'PIN_POLICY'),
     ('tdf-hq/src/TDF/ServerAuth.hs',
-     'login :: Maybe Text -> SockAddr -> LoginRequest -> AppM (Api.SessionCookieHeaders LoginResponse)',
-     '-- | 429 with the seconds left in the current window.',
+     'underLoginAttemptLimit\n  :: Text -> Text -> UTCTime',
+     '-- | A provider sign-in that carries an account password',
      'PIN_LOGIN'),
 )
 PINS = {
     'PIN_POLICY': 'e0372e05c5867eb572ecf814fd4927dcd7a7aa2ec0e7b79dbd7f638872a6b85e',
-    'PIN_LOGIN': '804a0fb26c6520c58fab8084bc31b7c3e5c7df9c412d7aa1c8241939703cd140',
+    'PIN_LOGIN': 'ad1e8b364e9b56fa2b84739d1da53b1de63641bb7bd83948306148a0c3cd6234',
 }
 
 # authThrottleLimit / authThrottleWindowSeconds (the login limit is the pair's)
