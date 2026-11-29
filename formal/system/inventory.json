@@ -3472,7 +3472,7 @@
     {
       "id": "SURFACE-b803fcb7f17ed923",
       "path": ".github/workflows/ci.yml",
-      "sha256": "60a98a18c206a9def1ef19cc22d40f6db2f08ac3975b05fc18905b91729c2741",
+      "sha256": "6bff83d732bf58c0c6c47af3d57746b740cb8b31109669bdc46ae5950cfd61ea",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -33592,7 +33592,7 @@
     },
     {
       "path": "formal/system/music-loudness-check.md",
-      "sha256": "53a65e6610df9bb77f855047843071708da4b96fe5988a5aa2f45647102104bf",
+      "sha256": "1669fa8cbfa059157d81209d4420804e46043ca8c9fe774b6e7ce338f2516d3b",
       "authority": "inferred",
       "authorityBasis": "Status: specified and implemented behind a disabled flag. The owner answered",
       "kind": "requirement-candidate"

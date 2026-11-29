@@ -95,6 +95,8 @@ for my $signal (qw(TERM INT HUP)) {
 }
 
 my ($head, $tail) = ('', '');
+my $decoder_failed = 0;
+my $DECODER_FAILURE = qr/Error processing packet in decoder|Decoding error:|Error while decoding stream|Decoder thread returned error/;
 my ($status, $reaped, $drained) = (0, 0, 0);
 my $watched = '';
 vec($watched, fileno($reader), 1) = 1;
@@ -133,6 +135,12 @@ while (1) {
       if (defined $count && $count > 0) {
         $head .= substr($chunk, 0, $HEAD_BYTES - length $head) if length $head < $HEAD_BYTES;
         $tail .= $chunk;
+        # Some FFmpeg builds (6.1 among them) report a decoder failure, stop
+        # reading and still exit 0 under -xerror, with a summary of the part
+        # they decoded. Remember the report wherever it occurs in the log.
+        my $window = length($chunk) + 256;
+        $decoder_failed = 1
+          if substr($tail, length $tail > $window ? -$window : 0) =~ $DECODER_FAILURE;
         $tail = substr($tail, -$TAIL_BYTES) if length $tail > $TAIL_BYTES;
       } elsif (defined $count || $! != EINTR) {
         $drained = 1;
@@ -150,7 +158,7 @@ my %common = (version => $version);
 emit(%common, state => 'failed', reason => 'timeout') if $timed_out;
 emit(%common, state => 'failed', reason => 'tool_unavailable')
   if WIFEXITED($status) && WEXITSTATUS($status) == 127;
-emit(%common, state => 'failed', reason => 'decode_error') if $status != 0;
+emit(%common, state => 'failed', reason => 'decode_error') if $status != 0 || $decoder_failed;
 
 my $position = rindex $tail, 'Summary:';
 emit(%common, state => 'failed', reason => 'no_summary') if $position < 0;

@@ -415,6 +415,15 @@ jobs:
       - name: Verify bounded SSRF-safe media probes
         run: python3 scripts/test-music-media-health.py
 
+      - name: Verify the loudness measurement the handler reads on PostgreSQL
+        env:
+          TDF_MUSIC_WORKER_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_music_loudness_test
+        run: node scripts/test-music-loudness-query.mjs
+
+      - name: Verify the loudness wrapper against EBU Tech 3341 signals and malformed input
+        timeout-minutes: 10
+        run: node scripts/test-music-loudness-wrapper.mjs
+
       - name: Verify authorized recording search and metadata boundaries
         env:
           TDF_MUSIC_WORKER_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_music_search_test
