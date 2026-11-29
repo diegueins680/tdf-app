@@ -17887,12 +17887,12 @@
     {
       "id": "ART-ADMIN-CATALOG-001",
       "title": "Administrator artist profiles, releases, promotions and payout onboarding",
-      "statement": "An Admin-module holder upserts artist profiles, manages legacy releases and promotion slots, and creates a Stripe Connect onboarding link for an artist, addressed by artist profile id or by the artist's party id; the web artist administration page starts it per artist by party id. Routes: POST /admin/artists/profiles; POST /admin/artists/profiles/{artistProfileId}/connect/onboarding-link; POST /admin/artists/{artistId}/connect/onboarding-link; POST /admin/artists/releases; PUT /admin/artists/releases/{releaseId}; POST /admin/artists/{artistId}/promotions; PUT /admin/artists/{artistId}/promotions/{promotionId}; DELETE /admin/artists/{artistId}/promotions/{promotionId}.",
+      "statement": "An Admin-module holder upserts artist profiles, manages legacy releases and promotion slots, and creates a Stripe Connect onboarding link for an artist. Routes: POST /admin/artists/profiles; POST /admin/artists/profiles/{artistProfileId}/connect/onboarding-link; POST /admin/artists/releases; PUT /admin/artists/releases/{releaseId}; POST /admin/artists/{artistId}/promotions; PUT /admin/artists/{artistId}/promotions/{promotionId}; DELETE /admin/artists/{artistId}/promotions/{promotionId}.",
       "domain": "ART",
       "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/admin-routes.md.",
       "source": "formal/system/admin-routes.md",
       "contract": "formal/system/admin-routes.md",
-      "property": "Profiles: slug, URL and published-genre checks, full replace of the profile and the party display name. Onboarding: https refresh and return URLs, creates the Connect account if missing and an account link; the party-keyed route resolves the artist profile by party id (404 if none) and then runs the same steps as the profile-keyed route. Releases and promotions check that the record belongs to the artist.",
+      "property": "Profiles: slug, URL and published-genre checks, full replace of the profile and the party display name. Onboarding: https refresh and return URLs, creates the Connect account if missing and an account link. Releases and promotions check that the record belongs to the artist.",
       "actors": [
         "Admin-module holder"
       ],
@@ -17902,7 +17902,6 @@
       "inputs": [
         "POST /admin/artists/profiles",
         "POST /admin/artists/profiles/{artistProfileId}/connect/onboarding-link",
-        "POST /admin/artists/{artistId}/connect/onboarding-link",
         "POST /admin/artists/releases",
         "PUT /admin/artists/releases/{releaseId}",
         "POST /admin/artists/{artistId}/promotions",
@@ -17938,19 +17937,12 @@
       "observability": "HTTP status and stored rows only.",
       "implementation": [
         "tdf-hq/src/TDF/ServerAdmin.hs",
-        "tdf-hq/src/TDF/API/Admin.hs",
         "tdf-hq/src/TDF/Profiles/Artist.hs",
-        "tdf-hq/src/TDF/Artists/Promotion.hs",
-        "tdf-hq-ui/src/api/admin.ts",
-        "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.tsx",
-        "tdf-hq-ui/src/pages/LabelArtistsPage.tsx"
+        "tdf-hq/src/TDF/Artists/Promotion.hs"
       ],
       "tests": [
         "tdf-hq/test/TDF/Artists/PromotionSpec.hs",
-        "tdf-hq/test/TDF/ServerAdminSpec.hs",
-        "tdf-hq-ui/src/api/admin.connectOnboarding.test.ts",
-        "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.test.tsx",
-        "tdf-hq-ui/src/pages/LabelArtistsPage.test.tsx"
+        "tdf-hq/test/TDF/ServerAdminSpec.hs"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -23890,7 +23882,7 @@
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/identity-routes.md.",
       "source": "formal/system/identity-routes.md",
       "contract": "formal/system/identity-routes.md",
-      "property": "Login validates username (254) and password (72 bytes) shape (400), locks the party and credential, refuses with 429 and Retry-After once invalid-credential answers in the current 15-minute window reach the limit of any of three counters (auth_rate_limit, whether or not the account exists): ten for the normalized identifier at the client address, fifty for the client address across identifiers, one hundred for the identifier from every address; the client address is the last X-Forwarded-For entry when the TCP peer is a loopback or private address (the reverse proxy) and the peer otherwise, IPv6 keyed by /64 (TDF.Auth.ClientAddress); the count checks, the password check and the counts run in one transaction under the three counters' advisory locks taken in a fixed order, so concurrent attempts cannot pass a limit together, checks the password before the active flag and answers 401 \"Invalid username or password\" alike for an unknown identifier, a wrong password and a disabled account, and mints an api_token (ID-SESSION-004) plus a login activity row without revoking other sessions. Google login validates the ID token shape, terms and intent (400), needs a configured client id (500), verifies the token with Google (401 on any failure, audience, issuer, expiry, verified email), serializes on an advisory lock per issuer and subject, and either logs the bound credential in, links an unbound identity to a password-confirmed TDF account, or creates a new party, customer role by policy, fan profile, credential and identity when createNewAccount and terms are given (401 otherwise). Signup normalizes the email, requires a password of at least 8 characters, the current terms version, a first or last name and an optional E.164 phone (400), refuses claimArtistId (403, ID-ARTIST-CLAIM-001) and unknown fanArtistIds (422), answers 409 when the email exists, inserts party, policy role, follows, credential, fan profile and token in one transaction and emails a welcome. Signup consumes a per-email counter before creating anything and answers 429 past five requests in an hour.",
+      "property": "Login validates username (254) and password (72 bytes) shape (400), locks the party and credential, refuses with 429 and Retry-After once invalid-credential answers in the current 15-minute window reach the limit of any of three counters (auth_rate_limit, whether or not the account exists): ten for the normalized identifier at the client address, fifty for the client address across identifiers, one hundred for the identifier from every address; the client address is the last X-Forwarded-For entry when the TCP peer is a loopback or private address (the reverse proxy) and the peer otherwise, IPv6 keyed by /64 (TDF.Auth.ClientAddress); the count checks, the password check and the counts run in one transaction under the three counters' advisory locks taken in a fixed order, so concurrent attempts cannot pass a limit together, checks the password before the active flag and answers 401 \"Invalid username or password\" alike for an unknown identifier, a wrong password and a disabled account, and mints an api_token (ID-SESSION-004) plus a login activity row without revoking other sessions. Google login validates the ID token shape, terms and intent (400), needs a configured client id (500), verifies the token with Google (401 on any failure, audience, issuer, expiry, verified email), serializes on an advisory lock per issuer and subject, and either logs the bound credential in, links an unbound identity to a password-confirmed TDF account (the linkAccount password check runs under the same three login counters, lock order and 429 as password login, keyed by the named account and the client address, and a refused link counts as a failure; a sign-in without linkAccount checks no password and is not limited), or creates a new party, customer role by policy, fan profile, credential and identity when createNewAccount and terms are given (401 otherwise). Signup normalizes the email, requires a password of at least 8 characters, the current terms version, a first or last name and an optional E.164 phone (400), refuses claimArtistId (403, ID-ARTIST-CLAIM-001) and unknown fanArtistIds (422), answers 409 when the email exists, inserts party, policy role, follows, credential, fan profile and token in one transaction and emails a welcome. Signup consumes a per-email counter before creating anything and answers 429 past five requests in an hour.",
       "actors": [
         "Anonymous visitor"
       ],
@@ -23949,12 +23941,14 @@
         "tdf-hq/test/TDF/Auth/GoogleProfileNameSpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "scripts/test-auth-throttle-http.sh",
-        "scripts/lib/auth_throttle_http.py"
+        "scripts/lib/auth_throttle_http.py",
+        "tdf-hq/test/TDF/ProviderIdentitySpec.hs",
+        "scripts/test-provider-identity.sh"
       ],
       "formalModels": [
         "formal/auth/credential_throttle.py"
       ],
-      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed. Added 2026-11-10 (owner decision): the throttle policy (subject normalization, fixed windows, lockout and over-limit thresholds, Retry-After) is unit-tested in tdf-hq/test/TDF/ServerSpec.hs; scripts/test-auth-throttle-http.sh drives the compiled backend over HTTP on PostgreSQL: the sixth signup for an email answers 429, a disabled account and an unknown identifier answer exactly like a wrong password, the eleventh attempt answers 429 with Retry-After even with the right password, forty concurrent wrong passwords have exactly ten checked, and seven reset requests issue five challenges. Added 2026-11-18: the same script (each scenario with its own forwarded address) checks that the owner at another address still signs in after ten failures from one address, that fifty failures from one address across identifiers refuse that address only, that one hundred failures from ten addresses refuse the account from a fresh address, and that only the last forwarded entry counts; the three counters and the client address derivation are unit-tested in ServerSpec. The startup migration creates auth_rate_limit with the migration's own statements (ensureAuthThrottleSchema). Z3 proof credential_throttle.py (translation of the pure policy of TDF.Auth.Throttle and of the login transaction, pinned by the hash of those two regions; attempts on one subject assumed serialized by the advisory lock): each of the three login counters never exceeds its limit (10, 50, 100) and a failed check moves all three by one, a locked-out attempt checks no password, the owner at a fresh address is refused only by the identifier counter, which needs ten addresses, signup admits exactly the first five requests of a window, Retry-After is between one second and the window and reaches the next window; guard necessity checked.",
+      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed. Added 2026-11-10 (owner decision): the throttle policy (subject normalization, fixed windows, lockout and over-limit thresholds, Retry-After) is unit-tested in tdf-hq/test/TDF/ServerSpec.hs; scripts/test-auth-throttle-http.sh drives the compiled backend over HTTP on PostgreSQL: the sixth signup for an email answers 429, a disabled account and an unknown identifier answer exactly like a wrong password, the eleventh attempt answers 429 with Retry-After even with the right password, forty concurrent wrong passwords have exactly ten checked, and seven reset requests issue five challenges. Added 2026-11-18: the same script (each scenario with its own forwarded address) checks that the owner at another address still signs in after ten failures from one address, that fifty failures from one address across identifiers refuse that address only, that one hundred failures from ten addresses refuse the account from a fresh address, and that only the last forwarded entry counts; the three counters and the client address derivation are unit-tested in ServerSpec. The startup migration creates auth_rate_limit with the migration's own statements (ensureAuthThrottleSchema). Z3 proof credential_throttle.py (translation of the pure policy of TDF.Auth.Throttle and of the login transaction, pinned by the hash of those two regions; attempts on one subject assumed serialized by the advisory lock): each of the three login counters never exceeds its limit (10, 50, 100) and a failed check moves all three by one, a locked-out attempt checks no password, the owner at a fresh address is refused only by the identifier counter, which needs ten addresses, signup admits exactly the first five requests of a window, Retry-After is between one second and the window and reaches the next window; guard necessity checked. Added 2026-11-29: the linkAccount proof of a Google or Apple sign-in, until then an unlimited password check, runs through the same underLoginAttemptLimit transaction as password login (the region the Z3 model pins); tdf-hq/test/TDF/ProviderIdentitySpec.hs (scripts/test-provider-identity.sh, PostgreSQL) checks that after ten refused links for one account from one address the right password is refused there without being checked or bound, that a differently cased or padded account name shares the counters, that a sign-in without a proof is not limited, and that the owner links from another address. Not tested over HTTP: the route needs a token signed by the provider.",
       "evidence": "formal/system/identity-routes.md",
       "critical": true,
       "status": "implemented but unspecified",
@@ -27999,7 +27993,8 @@
         "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
         "scripts/__tests__/catalog-list-audit.test.mjs",
         "tdf-mobile/__tests__/nativeAppleAuthentication.test.ts",
-        "scripts/__tests__/fixtures/apple-provider-issuer-schema-mutants.json"
+        "scripts/__tests__/fixtures/apple-provider-issuer-schema-mutants.json",
+        "tdf-hq/test/TDF/ProviderIdentitySpec.hs"
       ],
       "formalModels": [],
       "status": "specified and implemented",
@@ -28014,7 +28009,7 @@
       },
       "critical": true,
       "property": "NoSessionWithoutVerifiedAppleToken and ExplicitConsentBeforeCreation",
-      "verification": "AppleSignInSpec negative controls (signature, issuer, audience, expiry, nonce, kid, alg=none), ServerAuthSpec input and consent tests, config tests. Injected-clock/fetch cache controls cover the 899/900 second boundary, withdrawn keys with fresh claims, stale failure/empty/cancel cooldown, concurrent refresh and clock rollback; these finite cases are not a universal revocation proof.",
+      "verification": "AppleSignInSpec negative controls (signature, issuer, audience, expiry, nonce, kid, alg=none), ServerAuthSpec input and consent tests, config tests. Injected-clock/fetch cache controls cover the 899/900 second boundary, withdrawn keys with fresh claims, stale failure/empty/cancel cooldown, concurrent refresh and clock rollback; these finite cases are not a universal revocation proof. Added 2026-11-29: a linkAccount password proof on POST /login/apple runs under the login attempt limit of AUTH-CREDENTIAL-INTAKE-001 (429 with Retry-After once any of the three counters is used up); tested in tdf-hq/test/TDF/ProviderIdentitySpec.hs through the shared providerLoginUnderAttemptLimit.",
       "evidence": "tdf-hq-test AppleSignInSpec, ServerAuthSpec, Spec config cases.",
       "contract": "tdf-hq/docs/openapi/api.yaml"
     },
@@ -30695,7 +30690,7 @@
     "formal/auth/LogoutIntentLegacy.cfg": "a89e41350ca46b7e087f4dd3a99858ca54518951d98e653d858051591e788d4e",
     "formal/auth/SessionExpiry.tla": "bc8137a81818acbb2053db4492e7d12f1d07e776778011132b456d2497f94be5",
     "formal/auth/calendar_token_storage.py": "cb26bc885fd084694c46974db37a300406584e2ff716f85f021b425292fb3595",
-    "formal/auth/credential_throttle.py": "abebf07f01f7218cced6d201cced72fff679dd8378fe7262db2cd9d6d966a0b2",
+    "formal/auth/credential_throttle.py": "0703cb0c80b3b8616f9115e7a5f18cd351df0f12b2e2d7d4f3faaa3f7e581e3c",
     "formal/auth/meta_webhook_admission.py": "a97549ca7408a57529b348bb71cff0e28508d113edfdfcc231be2cd77c38b741",
     "formal/directory/DirectoryEmbeddingIndex.cfg": "608705695c43198aa32855832210d8a44299e182a012d0aa654044175dfb1807",
     "formal/directory/DirectoryEmbeddingIndex.tla": "09a9e8c85ed17becf82457bb6c0f7ca8ac4365c8587d500306eb95b595bf4b6b",
@@ -31051,14 +31046,14 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "ac99e7cf49e992941946c852f62cdd02745da83d8bb83c15a847a7e32c1d471c",
+    "formal/system/compiled-api-surface.json": "dabafd5a6e2ba9875e5cdee128ad25e88dca83a71ee0f9e05c05f2e6e34c6546",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
     "formal/system/public-routes.json": "c2c6ccb156e5aec42bfecf84f6a248ccd5cae1a6c49790b5db11098e6c6274ee",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "fecc53f689a36cdd86c4ef20138c36e215fc84d528d38c66a8244068b6b713b8",
-    "formal/system/route-requirements.json": "9fe458d631cc38f9aab31dec7b63edd4a26dbb50dfcdb43f6fc3646bab0eee14",
+    "formal/system/recovery-expiry-arithmetic.json": "544883c16ca46b5d4f441bd6e83d5ecac3e912b4267a1726bd71766277a8fbc1",
+    "formal/system/route-requirements.json": "12c62b58f05d244738fe6a498664b7dcc230c7dfc57b9fe83f92c3b74ec5904c",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
@@ -31445,6 +31440,7 @@
     "scripts/test-provider-domain-binding.py": "dde27908fb2bebe25c14c022cc2bf7cc123e03b4236d94e43971699272c9ba77",
     "scripts/test-provider-domain-harness.py": "1724bf07b1531dc9a52ac5b0df68875c51390bc598988a493cc2a9a050ce6191",
     "scripts/test-provider-event-operations-migration.sh": "62d337f21e58ec877346901403ae3690d0e9365e69c78d60049d9a72d4f624f1",
+    "scripts/test-provider-identity.sh": "aa8dd865b2851b7898f4b7d9e6cd76d5f32c03e07a58cda9ef0e690fb5fb8650",
     "scripts/test-provider-retry-runtime.sh": "1a0c7d6c1df4bed918bfff6c91a81add3275e2bcf003c82fd2748d93a12c7e38",
     "scripts/test-public-booking-http-concurrency.sh": "6bcbfa2634384f4288b10b140c9e1aa0a518c5ffa7beb0347bac988d9b92fb60",
     "scripts/test-public-booking-tentative-idempotency-migration.sh": "38afada9051290eabf477e2558badbcf0a5c6a0207761f82a7a364db4018030b",
@@ -31637,8 +31633,7 @@
     "tdf-hq-ui/src/api/accessRequests.ts": "cf15b50d5059fcf4e4e959819aa6d335c7bbc55d436251b5cd305c802a16365b",
     "tdf-hq-ui/src/api/accountDeletion.test.ts": "5a039f2ef3658b1aabee56a51f1f1e4a23c2e895ed22d863879fd245e95a4785",
     "tdf-hq-ui/src/api/accountDeletion.ts": "7d9983a96e95229e1ecf8a2470712214ad62ce525a206a0cb0a8c5ff3a3805ff",
-    "tdf-hq-ui/src/api/admin.connectOnboarding.test.ts": "8aeb47710d9d8de6bbf1f65e80b5322a092ec1c8f23894722a4c1a23f3e05efb",
-    "tdf-hq-ui/src/api/admin.ts": "be0523ac0947504d093528e24a34df42af28081d2d370c532b0a2ad441e2adc7",
+    "tdf-hq-ui/src/api/admin.ts": "61f5d4bce6561301d7ab6d9630a5334fb37ec794d3ceaeeebab02769a44e7cfd",
     "tdf-hq-ui/src/api/artistCatalog.test.ts": "1ac8ee9be045c1bd56511e8bdedbf19c560ad4629bf84953297246d96eac0155",
     "tdf-hq-ui/src/api/artistCatalog.ts": "013a487fccc8b72de36e74ab2be912343b8afc350553ef9c378f7fcbd6c965cb",
     "tdf-hq-ui/src/api/artistInvitations.ts": "22b382c361b9ee99744c24a7ebb2888ac7037482cc607460a84a353614937a17",
@@ -31728,8 +31723,6 @@
     "tdf-hq-ui/src/components/AccountDeletionQueue.test.tsx": "73856e76ad3f7c32f16a3e26a2f861bbf692d992c3cd811c0f4e807dea15f788",
     "tdf-hq-ui/src/components/AccountDeletionQueue.tsx": "3ade2bd302889e7c88090df67198aebd1d29bb225e5beebb9d3dc86597cf548e",
     "tdf-hq-ui/src/components/AdminUserCommunicationDialog.tsx": "8c057855c1c9a5d11d6f0d54425d49d1eb5b3e1787d104710180cb34110e8cdf",
-    "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.test.tsx": "54e7f011ef832f1fd6713ece5925d630a6f7b1ba9b7dd458468c37865d246a92",
-    "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.tsx": "5e045fc88435565801628d32ca23b779fd4e4fd8f4c5943ea8c2ebd9a3b98967",
     "tdf-hq-ui/src/components/ArtistCoverPreview.test.tsx": "06395a1892e95b4d05a90098e954daca051517b77ceb7e17fd5826abc37534ba",
     "tdf-hq-ui/src/components/ArtistCoverPreview.tsx": "7ec230fec58cd0bf78d13c45f79e1293d273ae38307944c58ef6802f7110554d",
     "tdf-hq-ui/src/components/ArtistFansList.test.tsx": "bd3dab4df6469191bc1cdc53c951410c01fd9cf98bd874b1b55c3c88f8d92e8c",
@@ -32039,8 +32032,8 @@
     "tdf-hq-ui/src/pages/InternalFeedbackPage.tsx": "d9ecc9467c11b2aef9026e2f3f4156ecca840eaef8f6a657ea1eba4bc332fdf3",
     "tdf-hq-ui/src/pages/InternshipsPage.tsx": "2004b6936dabf44274f00c1f6025bfacf55fa7adaaf6d2d2c5b34a825e875ff1",
     "tdf-hq-ui/src/pages/InventoryPage.tsx": "eeb799e5ef1e9139bddc8b0f90dee10e3b77c63f8c0abbe26076be95891bd4bd",
-    "tdf-hq-ui/src/pages/LabelArtistsPage.test.tsx": "7c4f4619271abd368b3d0a4ae6d50d20627c05d7442082a0680f5a9821353d9c",
-    "tdf-hq-ui/src/pages/LabelArtistsPage.tsx": "3599cc20f2e466e225fbfa97eb75054aeac8462602103dffc7bb090e9eb3a146",
+    "tdf-hq-ui/src/pages/LabelArtistsPage.test.tsx": "5bf37c8fc363b406b689146f65e932fb3364d62c954be5c23a6b5a44a9e2a26e",
+    "tdf-hq-ui/src/pages/LabelArtistsPage.tsx": "69153915cc6fe006a7e3ed9ee31fa849a57943bb5f5d1d8fa2eb54b13bce155d",
     "tdf-hq-ui/src/pages/LabelAssetsPage.test.tsx": "75cfbd54aa2a556b3d7d09a1fcee2bd479a4b6c2ac1e18f3173e850e17e20ba9",
     "tdf-hq-ui/src/pages/LabelAssetsPage.tsx": "e99b58d699ef63f0a51d91450dea034229fde9f79b2cc262d619de1ddc7f7876",
     "tdf-hq-ui/src/pages/LabelProjectsPage.tsx": "742e76d1e66f1aa3abb0c42bdc90982b4c8f91b0e70cec2d727edbc93aa6e6f4",
@@ -32526,8 +32519,8 @@
     "tdf-hq/sql/2026-11-24_venue_coordinate_constraint_rollback.sql": "10ed3efcf7e1cb08659689bde7e0114f58f0899090eeab164c63da99b59ee55d",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
-    "tdf-hq/src/TDF/API.hs": "592125906f54eed359d051952ae946694fc4f905964a7700191e22b0a995c45a",
-    "tdf-hq/src/TDF/API/Admin.hs": "c0eaee7a26331693c78156ac8843bb12440159019e2831db139a578e1f33d1b0",
+    "tdf-hq/src/TDF/API.hs": "78e696788c6e605d937deb62268890f757b12c5a63c4e7dda58f949e65eb26f7",
+    "tdf-hq/src/TDF/API/Admin.hs": "6bdbea3f4b2cccc20247f1e4d9a77dcefe0545b4158ff546312ffe7d59db825e",
     "tdf-hq/src/TDF/API/Catalog.hs": "a062b9681db64a9f68114888a0c296935944903efcbfedd672de2a3991e9d781",
     "tdf-hq/src/TDF/API/ContentStorage.hs": "252b724cba9b5a963757472792a4073f8562e7e1819b6e6840ca270dc5bf9f9b",
     "tdf-hq/src/TDF/API/DDEX.hs": "fabccc8cc1a53dd1eda3d9d743f6b40d85c882c32e5a4d938cc0d55415a9675d",
@@ -32714,8 +32707,8 @@
     "tdf-hq/src/TDF/Server/TicketRefunds.hs": "456b9333bf591befa32058f57a5ff2ebd78b796bceac7c49bc579fe42bd7089e",
     "tdf-hq/src/TDF/Server/TicketSalesWindow.hs": "fd215386f1396fb5dc12414bae565889b31f196de8efcc431037df4f9517fa9a",
     "tdf-hq/src/TDF/Server/TicketTaxDocuments.hs": "dd6e8fb2c4abd47630fb49b14b662a90c0da10e060600cf9293fd82fa2bd1027",
-    "tdf-hq/src/TDF/ServerAdmin.hs": "58e5605245bee4d4d0038717e5dea0cf1e4964a4bae749ab39f5934d1560a248",
-    "tdf-hq/src/TDF/ServerAuth.hs": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+    "tdf-hq/src/TDF/ServerAdmin.hs": "275d926b7861b10ac4022f8d6f3ddf7d1348fcce214ec9416938cf6e2c43f645",
+    "tdf-hq/src/TDF/ServerAuth.hs": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
     "tdf-hq/src/TDF/ServerExtra.hs": "8d687b85c57102a16614ec245ba96c2d1d53f8a9ac2e63ac61d3a5ad1d5cd892",
     "tdf-hq/src/TDF/ServerFanClub.hs": "33f33ace3dea49738921abd7dc4b09b84bca0d1b0d7556300d8050f5eb3a4300",
     "tdf-hq/src/TDF/ServerFeedback.hs": "b63cb0496c917a5dfa9f058cb13d2cd22a526054c89f8b1554de74c29ec9676c",
@@ -32839,12 +32832,12 @@
     "tdf-hq/test/TDF/OperationsInboundCaptureSpec.hs": "3a3aeb59ce2c378361aa9a9ff9787deb3eb51ce164643b61ae37b2c575b3ea39",
     "tdf-hq/test/TDF/Profiles/ArtistActivationSpec.hs": "800836782553cecc8a7715636eec74e9fad398c772e4653b05a43e9766ff070e",
     "tdf-hq/test/TDF/Profiles/ArtistSpec.hs": "012311f9c2954e1611e71c80b53eb4107a8f24cc8b1955a1b692265267f06429",
-    "tdf-hq/test/TDF/ProviderIdentitySpec.hs": "28b44b8ff03ee17afcfb8d3d0ac3b0837e989eb5174c661bbfb28b026808ebbc",
+    "tdf-hq/test/TDF/ProviderIdentitySpec.hs": "68221ebd697e3b54efd6809f450ab03081b28f0d7362a266a5e4e5ebc3ff73fa",
     "tdf-hq/test/TDF/RagIndexPrivacySpec.hs": "5514a3375d74d379fafbce1e3f449e79a794b118d04a300514de191a07a61088",
     "tdf-hq/test/TDF/ReadinessSpec.hs": "0adb461cbd4a97585d68188117c817d279704c5fbab04d34c04ea4ea679b4cb1",
     "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs": "c1e56db036f4c22d0eeb9b54216cd7178071a03a60f27f3609308432f438d53b",
     "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs": "020dd1d269b9c5841f390dd1e60767a824af1846a18e130a99394d39cf3d70ef",
-    "tdf-hq/test/TDF/ServerAdminSpec.hs": "ea914a34239aff915a6fbf7cb2650449965cdd1d68c7a1ef5fb4b64a205a5210",
+    "tdf-hq/test/TDF/ServerAdminSpec.hs": "e7a0734ee48ad1e74fd70aae7b82928001c36512bc1de5f6aebaa2c80bc283b8",
     "tdf-hq/test/TDF/ServerAuthSpec.hs": "c8521e0423cde9fe12f564c9282f5a4540518be6b4271a0995452c0b0794b53d",
     "tdf-hq/test/TDF/ServerExtraSpec.hs": "4746db879d19f0d2387b5198f6d402b7262b7ed2f50b4ec7772b6585172ae474",
     "tdf-hq/test/TDF/ServerFanClubSpec.hs": "0cff8f4196afbd1c7247802a051a70a720eb53ef135d2bc5f5f789efd37f1162",
@@ -35918,6 +35911,14 @@
     "tdf-hq/test/TDF/ProviderIdentitySpec.hs": [
       {
         "requirement": "ID-SESSION-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "AUTH-CREDENTIAL-INTAKE-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "AUTH-APPLE-SIGNIN-001",
         "relationship": "tests"
       }
     ],
@@ -49457,10 +49458,6 @@
       {
         "requirement": "PAY-DOMO-CANCEL-001",
         "relationship": "implementation"
-      },
-      {
-        "requirement": "ART-ADMIN-CATALOG-001",
-        "relationship": "implementation"
       }
     ],
     "tdf-hq/src/TDF/Cron.hs": [
@@ -49989,10 +49986,6 @@
         "relationship": "implementation"
       },
       {
-        "requirement": "ART-ADMIN-CATALOG-001",
-        "relationship": "implementation"
-      },
-      {
         "requirement": "ART-PROFILE-MEDIA-001",
         "relationship": "implementation"
       },
@@ -50317,10 +50310,6 @@
         "relationship": "tests"
       },
       {
-        "requirement": "ART-ADMIN-CATALOG-001",
-        "relationship": "tests"
-      },
-      {
         "requirement": "ART-PROFILE-MEDIA-001",
         "relationship": "tests"
       },
@@ -50603,35 +50592,7 @@
         "relationship": "implementation"
       }
     ],
-    "tdf-hq-ui/src/api/admin.ts": [
-      {
-        "requirement": "ART-ADMIN-CATALOG-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "ART-PROFILE-MEDIA-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.tsx": [
-      {
-        "requirement": "ART-ADMIN-CATALOG-001",
-        "relationship": "implementation"
-      }
-    ],
     "tdf-hq/test/TDF/Artists/PromotionSpec.hs": [
-      {
-        "requirement": "ART-ADMIN-CATALOG-001",
-        "relationship": "tests"
-      }
-    ],
-    "tdf-hq-ui/src/api/admin.connectOnboarding.test.ts": [
-      {
-        "requirement": "ART-ADMIN-CATALOG-001",
-        "relationship": "tests"
-      }
-    ],
-    "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.test.tsx": [
       {
         "requirement": "ART-ADMIN-CATALOG-001",
         "relationship": "tests"
@@ -51435,6 +51396,12 @@
         "relationship": "tests"
       }
     ],
+    "scripts/test-provider-identity.sh": [
+      {
+        "requirement": "AUTH-CREDENTIAL-INTAKE-001",
+        "relationship": "tests"
+      }
+    ],
     "formal/auth/credential_throttle.py": [
       {
         "requirement": "AUTH-CREDENTIAL-INTAKE-001",
@@ -52082,6 +52049,12 @@
       }
     ],
     "tdf-hq-ui/src/components/ArtistCoverPreview.tsx": [
+      {
+        "requirement": "ART-PROFILE-MEDIA-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/admin.ts": [
       {
         "requirement": "ART-PROFILE-MEDIA-001",
         "relationship": "implementation"
@@ -63732,7 +63705,12 @@
       "path": "scripts/test-provider-identity.sh",
       "sha256": "aa8dd865b2851b7898f4b7d9e6cd76d5f32c03e07a58cda9ef0e690fb5fb8650",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "AUTH-CREDENTIAL-INTAKE-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-1aa70e99c086e23f",
@@ -66579,27 +66557,11 @@
       ]
     },
     {
-      "id": "SURFACE-550f940538b5239e",
-      "path": "tdf-hq-ui/src/api/admin.connectOnboarding.test.ts",
-      "sha256": "8aeb47710d9d8de6bbf1f65e80b5322a092ec1c8f23894722a4c1a23f3e05efb",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "ART-ADMIN-CATALOG-001",
-          "relationship": "tests"
-        }
-      ]
-    },
-    {
       "id": "SURFACE-c708f44fd07aaecc",
       "path": "tdf-hq-ui/src/api/admin.ts",
-      "sha256": "be0523ac0947504d093528e24a34df42af28081d2d370c532b0a2ad441e2adc7",
+      "sha256": "61f5d4bce6561301d7ab6d9630a5334fb37ec794d3ceaeeebab02769a44e7cfd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
-        {
-          "requirement": "ART-ADMIN-CATALOG-001",
-          "relationship": "implementation"
-        },
         {
           "requirement": "ART-PROFILE-MEDIA-001",
           "relationship": "implementation"
@@ -68455,30 +68417,6 @@
       "sha256": "7feb0b63d407cd665cb92418ade779feadcdaaf0c51dfdcb7e4c76aa76831ad3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
-    },
-    {
-      "id": "SURFACE-49a6c4cbebf6c821",
-      "path": "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.test.tsx",
-      "sha256": "54e7f011ef832f1fd6713ece5925d630a6f7b1ba9b7dd458468c37865d246a92",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "ART-ADMIN-CATALOG-001",
-          "relationship": "tests"
-        }
-      ]
-    },
-    {
-      "id": "SURFACE-10db8da354a62e08",
-      "path": "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.tsx",
-      "sha256": "5e045fc88435565801628d32ca23b779fd4e4fd8f4c5943ea8c2ebd9a3b98967",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "ART-ADMIN-CATALOG-001",
-          "relationship": "implementation"
-        }
-      ]
     },
     {
       "id": "SURFACE-8e1723edf220f689",
@@ -74186,15 +74124,11 @@
     {
       "id": "SURFACE-6c5ad1714500a7c5",
       "path": "tdf-hq-ui/src/pages/LabelArtistsPage.test.tsx",
-      "sha256": "7c4f4619271abd368b3d0a4ae6d50d20627c05d7442082a0680f5a9821353d9c",
+      "sha256": "5bf37c8fc363b406b689146f65e932fb3364d62c954be5c23a6b5a44a9e2a26e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MEDIA-ARTIST-CATALOG-001",
-          "relationship": "tests"
-        },
-        {
-          "requirement": "ART-ADMIN-CATALOG-001",
           "relationship": "tests"
         },
         {
@@ -74210,7 +74144,7 @@
     {
       "id": "SURFACE-c9de0ed930b9721b",
       "path": "tdf-hq-ui/src/pages/LabelArtistsPage.tsx",
-      "sha256": "3599cc20f2e466e225fbfa97eb75054aeac8462602103dffc7bb090e9eb3a146",
+      "sha256": "69153915cc6fe006a7e3ed9ee31fa849a57943bb5f5d1d8fa2eb54b13bce155d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74219,10 +74153,6 @@
         },
         {
           "requirement": "MEDIA-ARTIST-CATALOG-001",
-          "relationship": "implementation"
-        },
-        {
-          "requirement": "ART-ADMIN-CATALOG-001",
           "relationship": "implementation"
         },
         {
@@ -84344,7 +84274,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "592125906f54eed359d051952ae946694fc4f905964a7700191e22b0a995c45a",
+      "sha256": "78e696788c6e605d937deb62268890f757b12c5a63c4e7dda58f949e65eb26f7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -84404,7 +84334,7 @@
     {
       "id": "SURFACE-dfe3755c60d368f8",
       "path": "tdf-hq/src/TDF/API/Admin.hs",
-      "sha256": "c0eaee7a26331693c78156ac8843bb12440159019e2831db139a578e1f33d1b0",
+      "sha256": "6bdbea3f4b2cccc20247f1e4d9a77dcefe0545b4158ff546312ffe7d59db825e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -84413,10 +84343,6 @@
         },
         {
           "requirement": "PAY-DOMO-CANCEL-001",
-          "relationship": "implementation"
-        },
-        {
-          "requirement": "ART-ADMIN-CATALOG-001",
           "relationship": "implementation"
         }
       ]
@@ -88755,7 +88681,7 @@
     {
       "id": "SURFACE-b79d63603a30c4ce",
       "path": "tdf-hq/src/TDF/ServerAdmin.hs",
-      "sha256": "58e5605245bee4d4d0038717e5dea0cf1e4964a4bae749ab39f5934d1560a248",
+      "sha256": "275d926b7861b10ac4022f8d6f3ddf7d1348fcce214ec9416938cf6e2c43f645",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88819,7 +88745,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "09d82dfe517305d232220ddb69c0de90ddd8507369a7eabd6ae5b522411bf868",
+      "sha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91288,11 +91214,19 @@
     {
       "id": "SURFACE-2c52ef8d86b87df6",
       "path": "tdf-hq/test/TDF/ProviderIdentitySpec.hs",
-      "sha256": "28b44b8ff03ee17afcfb8d3d0ac3b0837e989eb5174c661bbfb28b026808ebbc",
+      "sha256": "68221ebd697e3b54efd6809f450ab03081b28f0d7362a266a5e4e5ebc3ff73fa",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "ID-SESSION-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "AUTH-CREDENTIAL-INTAKE-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "AUTH-APPLE-SIGNIN-001",
           "relationship": "tests"
         }
       ]
@@ -91409,7 +91343,7 @@
     {
       "id": "SURFACE-9c08dc84fc4d951b",
       "path": "tdf-hq/test/TDF/ServerAdminSpec.hs",
-      "sha256": "ea914a34239aff915a6fbf7cb2650449965cdd1d68c7a1ef5fb4b64a205a5210",
+      "sha256": "e7a0734ee48ad1e74fd70aae7b82928001c36512bc1de5f6aebaa2c80bc283b8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -96901,7 +96835,6 @@
     "SURFACE-9649a5eac5beddfa",
     "SURFACE-c135b76cb25cf121",
     "SURFACE-821047b31f93bf41",
-    "SURFACE-78456e994088870b",
     "SURFACE-29ef09e19740f877",
     "SURFACE-28c67c7120c30700",
     "SURFACE-b888f3a6579f797c",
@@ -99340,7 +99273,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "23fefdd5390de8f9f11de21f9f5a68bfb7ecc9a3e594e01e66f2e056bb89b350",
+      "sourceSha256": "c926f17cd64d7529b42dd33744ac3d13c35e650f9105b0b3c67524696b95a6c9",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -99368,7 +99301,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "23fefdd5390de8f9f11de21f9f5a68bfb7ecc9a3e594e01e66f2e056bb89b350",
+      "sourceSha256": "c926f17cd64d7529b42dd33744ac3d13c35e650f9105b0b3c67524696b95a6c9",
       "definition": {
         "states": [
           "absent",
@@ -99398,7 +99331,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "23fefdd5390de8f9f11de21f9f5a68bfb7ecc9a3e594e01e66f2e056bb89b350",
+      "sourceSha256": "c926f17cd64d7529b42dd33744ac3d13c35e650f9105b0b3c67524696b95a6c9",
       "definition": {
         "export": [
           "queued",
@@ -99455,7 +99388,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "23fefdd5390de8f9f11de21f9f5a68bfb7ecc9a3e594e01e66f2e056bb89b350",
+      "sourceSha256": "c926f17cd64d7529b42dd33744ac3d13c35e650f9105b0b3c67524696b95a6c9",
       "definition": {
         "states": [
           "pending",
