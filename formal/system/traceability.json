@@ -32387,7 +32387,7 @@
     "tdf-hq-ui/src/utils/jamCircuit.ts": "9037580926c00df4e86c302d1753ccdaaef9776a21c36ca59bb9aef76d226f30",
     "tdf-hq-ui/src/utils/lazyWithReload.test.ts": "710b76b6d5597703cc8372d533766c1c5742604613411107d829e3af0de0209c",
     "tdf-hq-ui/src/utils/lazyWithReload.ts": "ece64362135f716df791766c2bf113654b91a9e7a4c682e06c1d0d65300be3db",
-    "tdf-hq-ui/src/utils/loginRouting.test.ts": "5c479a65858ca142eb22d5314b00b86b28cdef4d4637386ca001abebf150778e",
+    "tdf-hq-ui/src/utils/loginRouting.test.ts": "c294b94ad5ecd0114c3b744dfb3ab63f5f2583e093f9348e2368f049c2a81e0d",
     "tdf-hq-ui/src/utils/loginRouting.ts": "d66e41d819a407a04dbbe6d4a35824ec444aa4a119ea013bd7263db435ca6593",
     "tdf-hq-ui/src/utils/markdownMentions.ts": "de382e370625d8f4da61c55d8352f87afb69a1aab083adf998ee26941e93e79d",
     "tdf-hq-ui/src/utils/marketplace.test.ts": "e971f6b9783151fb2fedd48160e02497071d0570949432499a2d35a65fc53a57",
@@ -78663,7 +78663,7 @@
     {
       "id": "SURFACE-f57ff394c49a306f",
       "path": "tdf-hq-ui/src/utils/loginRouting.test.ts",
-      "sha256": "5c479a65858ca142eb22d5314b00b86b28cdef4d4637386ca001abebf150778e",
+      "sha256": "c294b94ad5ecd0114c3b744dfb3ab63f5f2583e093f9348e2368f049c2a81e0d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
