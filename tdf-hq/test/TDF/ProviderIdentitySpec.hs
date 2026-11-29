@@ -3,20 +3,23 @@ module TDF.ProviderIdentitySpec (spec) where
 
 import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar)
 import Control.Exception (SomeException, try)
-import Control.Monad (forM, void)
+import Control.Monad (forM, forM_, void)
 import Control.Monad.Logger (runNoLoggingT)
 import qualified Data.ByteString.Char8 as BS
 import Data.Either (isLeft)
 import Data.Int (Int64)
 import Data.List (isInfixOf)
 import Data.Text (Text)
+import Data.Time (UTCTime)
+import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import Database.Persist (Entity(..))
 import Database.Persist.Postgresql (createPostgresqlPool)
-import Database.Persist.Sql (ConnectionPool, Single(..), fromSqlKey, rawExecute, rawSql, runSqlPool)
+import Database.Persist.Sql (ConnectionPool, Single(..), fromSqlKey, rawExecute, rawSql, runSqlPool, toPersistValue)
 import System.Environment (lookupEnv)
 import Test.Hspec
 import TDF.DTO (LoginRequest(..))
-import TDF.ServerAuth (resolveGoogleCredential)
+import qualified TDF.Auth.Throttle as Throttle
+import TDF.ServerAuth (providerLoginUnderAttemptLimit, resolveGoogleCredential)
 
 spec :: Spec
 spec = describe "provider-identity-postgresql" $ do
@@ -67,6 +70,34 @@ spec = describe "provider-identity-postgresql" $ do
       it "denies an inactive bound credential without returning it" $ \pool -> do
         runSqlPool (rawExecute "UPDATE user_credential SET active=false WHERE id=1" []) pool
         resolve pool "subject-one" Nothing >>= (`shouldSatisfy` isLeft)
+      -- AUTH-CREDENTIAL-INTAKE-001: a link proof is a password check under
+      -- the login attempt limit; a sign-in without one is not limited.
+      it "limits link-proof password checks per account and address like password login" $ \pool -> do
+        runSqlPool Throttle.ensureAuthThrottleSchema pool
+        let limit = Throttle.loginCounterLimit Throttle.LoginIdentifierAtAddress
+            attacker = "198.51.100.7"
+        forM_ [1 .. limit] $ \_ ->
+          limited pool attacker "limit-subject" (proof "two" "wrong") >>= (`shouldSatisfy` maybe False isLeft)
+        limited pool attacker "limit-subject" (proof "two" "correct-password") `shouldReturn` Nothing
+        limited pool attacker "limit-subject" (proof " TWO " "correct-password") `shouldReturn` Nothing
+        countBindingsFor pool "limit-subject" `shouldReturn` 0
+        limited pool attacker "subject-two" Nothing `shouldReturn` Just (Right (Just 2))
+        limited pool "198.51.100.8" "limit-subject" (proof "two" "correct-password") `shouldReturn` Just (Right (Just 2))
+        limited pool "198.51.100.8" "limit-subject" (proof "two" "correct-password") `shouldReturn` Just (Right (Just 2))
+        rows <- runSqlPool (rawSql "SELECT request_count FROM auth_rate_limit WHERE scope='login-failure' ORDER BY request_count" []) pool
+        rows `shouldBe` replicate 3 (Single (fromIntegral limit :: Int64))
+
+limited :: ConnectionPool -> Text -> Text -> Maybe LoginRequest -> IO (Maybe (Either Text (Maybe Int64)))
+limited pool address subject p = fmap (fmap (fmap (fmap (\(Entity key _) -> fromSqlKey key)))) $
+  runSqlPool (providerLoginUnderAttemptLimit address attemptTime p (resolveGoogleCredential "https://accounts.google.com" subject p)) pool
+attemptTime :: UTCTime
+attemptTime = posixSecondsToUTCTime 1800000000
+countBindingsFor :: ConnectionPool -> Text -> IO Int64
+countBindingsFor pool subject = do
+  rows <- runSqlPool (rawSql "SELECT count(*) FROM auth_provider_identity WHERE subject=?" [toPersistValue subject]) pool
+  case rows of
+    [Single n] -> pure n
+    _ -> fail "Expected binding count"
 
 proof :: Text -> Text -> Maybe LoginRequest
 proof name passwordValue = Just (LoginRequest name passwordValue)
