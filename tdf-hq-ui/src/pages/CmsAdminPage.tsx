@@ -267,7 +267,8 @@ export default function CmsAdminPage() {
   useEffect(() => {
     try {
       const parsed = JSON.parse(payload);
-      if (isStudioGallery) parseStudioGallery(parsed);
+      // Versions are saved as drafts; completeness is enforced when publishing.
+      if (isStudioGallery) parseStudioGallery(parsed, true);
       setPayloadError(null);
       setFormattedPayload(JSON.stringify(parsed, null, 2));
     } catch (err) {
@@ -366,7 +367,8 @@ export default function CmsAdminPage() {
     let parsed: unknown = null;
     try {
       parsed = JSON.parse(payload);
-      if (isStudioGallery) parseStudioGallery(parsed);
+      // Versions are saved as drafts; completeness is enforced when publishing.
+      if (isStudioGallery) parseStudioGallery(parsed, true);
     } catch {
       return;
     }

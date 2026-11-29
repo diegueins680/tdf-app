@@ -128,6 +128,19 @@ it('saves visual edits through the versioned CMS API without publishing the auth
 });
 
 
+it('saves a draft whose photo fields are still incomplete', async () => {
+  queryView(<MemoryRouter initialEntries={['/configuracion/cms?slug=studio-gallery&locale=es']}><CmsAdminPage /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: /Usar versión en vivo|Traer versión en vivo|Cargar versión en vivo/ }));
+  const first = await screen.findByRole('region', { name: 'Foto 1: Procesadores y preamplificadores' });
+  fireEvent.click(within(first).getByRole('button', { name: 'Editar foto: Procesadores y preamplificadores' }));
+  fireEvent.change(within(first).getByLabelText('Título de la foto'), { target: { value: '' } });
+  const save = await screen.findByRole('button', { name: 'Guardar borrador' });
+  await waitFor(() => expect(save).toBeEnabled());
+  fireEvent.click(save);
+  await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+  expect(parseStudioGallery(create.mock.calls[0]![0].cciPayload, true).photos[0]!.title).toBe('');
+});
+
 it('keeps the full-size preview when an optional thumbnail is an empty string', () => {
   const photo = { ...studioGallerySeed.photos[0]!, thumbnailUrl: '' };
   const view = render(<StudioGalleryEditor value={{ schemaVersion: 1, photos: [photo] }} onChange={jest.fn()} onBusyChange={jest.fn()} />);
