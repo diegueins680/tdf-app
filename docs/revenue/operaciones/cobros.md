@@ -60,7 +60,9 @@ Lo que necesita el servidor de producción:
 
 1. Los secretos `PAYPHONE_TOKEN`, `PAYPHONE_STORE_ID` y `PAYPHONE_RESPONSE_URL`, cargados según `ops/hetzner/README.md`.
 2. El trabajador de consultas activo: `COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED=true` y el flag `checkout.provider_query_recovery`. Sin él no se ofrece el Botón, porque PayPhone revierte un pago que no se confirma en 5 minutos.
-3. La cuenta del proveedor lista y la evidencia de capacidades registrada como `production_verified`.
+3. La recepción de notificaciones activa: los flags `checkout.payphone.notifications` y `checkout.provider_event_worker` habilitados para producción. Los dos se crean deshabilitados. El regreso del navegador y el aviso de PayPhone entran por ahí; sin ellos un pago no tendría cómo confirmarse y el Botón no se ofrece.
+4. El secreto `COMMERCE_EVENT_ENCRYPTION_KEY`, de 32 a 256 caracteres y distinto de los demás. Con él se guardan cifradas las notificaciones.
+5. La cuenta del proveedor lista y la evidencia de capacidades registrada como `production_verified`.
 
 Comprobación antes de ofrecerlo al público, con aprobación del dueño para un cobro real:
 
@@ -148,7 +150,9 @@ What the production server needs:
 
 1. The secrets `PAYPHONE_TOKEN`, `PAYPHONE_STORE_ID` and `PAYPHONE_RESPONSE_URL`, loaded as described in `ops/hetzner/README.md`.
 2. The query worker running: `COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED=true` and the `checkout.provider_query_recovery` flag. Without it the Botón is not offered, because PayPhone reverses a payment that is not confirmed within 5 minutes.
-3. The provider account ready and the capability evidence recorded as `production_verified`.
+3. Notification intake running: the `checkout.payphone.notifications` and `checkout.provider_event_worker` flags enabled for production. Both are created disabled. The browser return and PayPhone's callback come in through it; without them a payment would have no way to be confirmed and the Botón is not offered.
+4. The `COMMERCE_EVENT_ENCRYPTION_KEY` secret, 32 to 256 characters long and different from the others. Notifications are stored encrypted with it.
+5. The provider account ready and the capability evidence recorded as `production_verified`.
 
 Check before offering it to the public, with the owner's approval for a real charge:
 

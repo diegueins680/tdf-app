@@ -26844,7 +26844,7 @@
     },
     {
       "path": "docs/revenue/README.md",
-      "sha256": "dc92751aa80a4650a9e1007757dbe493c231921cf0204dd60e1cd0f75aac0a40",
+      "sha256": "a6b09c472fefe185d1954580169345bcd0a085e43308be5b1fbfdd3b9d199624",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26893,14 +26893,14 @@
     },
     {
       "path": "docs/revenue/decisions.md",
-      "sha256": "8e0ede733d9b68904ffb531e2044d1fae4e1cd4d8c3564d8d8e5495eabf99b66",
+      "sha256": "b86f9cc396fc804ff552f1e167ad94046e6fc70b0199eb5325dcc61796847e9c",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
     },
     {
       "path": "docs/revenue/operaciones/cobros.md",
-      "sha256": "2800a15de3d4272519daf33f44b4a8593fee4e6ed106f0dac99100979fe7ad33",
+      "sha256": "770c81c49fe9b88eb1d14256b41708b0679dc0858185fa4100ab0f2e6ce8b955",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26921,14 +26921,21 @@
     },
     {
       "path": "docs/revenue/precios.md",
-      "sha256": "0c0ea5fa76b9834b9d0825f8cd02a16266e60f0fd7b9c43bb953b3b7f1cc2a07",
+      "sha256": "4695c2da50f09a3ffcb39dbcc737bad03efb8981ff6ca6f20493f514f1ede4df",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/terminos/reservas-y-cancelaciones.md",
+      "sha256": "0bd975e8c6da30990b2c3356d0bb494da069fe55e6bb60448d6702953f312e05",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
     },
     {
       "path": "docs/revenue/terminos/tarjeta-de-regalo.md",
-      "sha256": "30729b998da9e043c2fcb1e318e3c37e26155f732dd3ece08497f295fff9cab6",
+      "sha256": "c4fa8f6ab0f9acb17eadbd28cf9d1751813712811417585fcb4bcd37852bbb1c",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
