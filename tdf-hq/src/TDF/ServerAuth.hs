@@ -56,6 +56,7 @@ module TDF.ServerAuth
   , validateGoogleAccountCreationTerms
   , validateAppleAccountCreationTerms
   , validateProviderAccountCreationTerms
+  , providerAccountEmailInUseError
   , validateAppleIdentityTokenInput
   , validateAppleNonceInput
   , validateAppleFullName
@@ -101,6 +102,7 @@ import Data.Char
 import Data.Foldable (for_)
 import Data.Int (Int64)
 import GHC.Generics (Generic)
+import TDF.Auth.EmailVerification (recordVerifiedEmail)
 import Data.List (nub)
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, mapMaybe)
 import qualified Data.Set as Set
@@ -510,6 +512,14 @@ validateProviderAccountCreationTerms _ (Just True) (Just version)
   | version == supportedAccountTermsVersion = Right ()
 validateProviderAccountCreationTerms providerLabel _ _ =
   Left ("Accept the terms and privacy policy through the signup flow before creating a " <> providerLabel <> " account")
+
+-- | Refusal shown when an unbound provider identity carries the email of an
+-- existing TDF account. Clients match this exact text to offer password
+-- linking instead of account creation.
+providerAccountEmailInUseError :: Text -> Text
+providerAccountEmailInUseError providerLabel =
+  "Ya existe una cuenta TDF con este correo. Inicia sesión con tu contraseña para conectar "
+    <> providerLabel <> "."
 
 normalizeAuthPhoneNumber :: Text -> Maybe Text
 normalizeAuthPhoneNumber raw =
@@ -2328,8 +2338,7 @@ validateGoogleIdTokenInfo :: Maybe Text -> GoogleIdTokenInfo -> Either Text Goog
 validateGoogleIdTokenInfo mExpectedClientId info
   | not (gitEmailVerified info) =
       Left "Tu correo de Google debe estar verificado."
-  | Just expected <- mExpectedClientId
-  , gitAud info /= expected =
+  | gitAud info `notElem` acceptedAudiences =
       Left "El token de Google no coincide con el cliente configurado."
   | not (issuerAllowed (gitIss info)) =
       Left "El token de Google proviene de un emisor no permitido."
@@ -2353,6 +2362,14 @@ validateGoogleIdTokenInfo mExpectedClientId info
                 }
            in Right profile
   where
+    -- The released mobile apps request a Google ID token for their own web client.
+    -- Trust that audience only alongside the corresponding TDF production web client.
+    acceptedAudiences = case mExpectedClientId of
+      Just web | web == tdfWebClient -> [web, tdfMobileWebClient]
+      Just configured -> [configured]
+      Nothing -> []
+    tdfWebClient = "3700622137-4mvs5oc77n07e09pk32hk6n4ol07cjpl.apps.googleusercontent.com"
+    tdfMobileWebClient = "1016946267087-mvr22vuc8dql37fem7aa1msdnatjvhh4.apps.googleusercontent.com"
     subject = T.strip (gitSub info)
 
 issuerAllowed :: Maybe Text -> Bool
@@ -2429,10 +2446,15 @@ completeProviderLogin ttl ProviderLoginSpec{..} creationIntent acceptedTermsVers
               case mUser of
                 Nothing -> transactionUndo >> pure (Left "No pudimos cargar tu perfil.")
                 Just user -> pure (Right ((toLoginResponse sessionToken user) { accountCreated = Just False }))
-        Nothing ->
-          case validateProviderAccountCreationTerms plsProviderLabel creationIntent acceptedTermsVersion of
-            Left consentError -> pure (Left consentError)
-            Right () ->
+        Nothing -> do
+          -- An unbound subject never becomes a second account for an email that
+          -- already signs in to TDF. The email grants no access to that account:
+          -- the caller is sent to the password-proof linking path instead.
+          emailInUse <- maybe (pure False) signupEmailExists ppEmail
+          case (emailInUse, validateProviderAccountCreationTerms plsProviderLabel creationIntent acceptedTermsVersion) of
+            (True, _) -> pure (Left (providerAccountEmailInUseError plsProviderLabel))
+            (False, Left consentError) -> pure (Left consentError)
+            (False, Right ()) ->
               case ppEmail of
                 Nothing -> pure (Left plsMissingEmailError)
                 Just primaryEmail -> do
@@ -2767,6 +2789,9 @@ runPasswordResetConfirm ttl tokenVal passwordVal = do
                                   hashed <- liftIO (hashPasswordText passwordVal)
                                   update credId [UserCredentialPasswordHash =. hashed]
                                   revokeInteractiveSessions (userCredentialPartyId cred)
+                                  -- The token was delivered to the party's address, so
+                                  -- consuming it shows control of that address.
+                                  recordVerifiedEmail (fromSqlKey (userCredentialPartyId cred))
                                   sessionToken <- createSessionToken ttl (userCredentialPartyId cred) (userCredentialUsername cred)
                                   mUser <- loadAuthedUser sessionToken
                                   case mUser of
