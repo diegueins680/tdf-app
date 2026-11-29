@@ -5513,26 +5513,23 @@ ensureCurrentProductionCourseMetadata cfg waEnv today requestedSlug
   | not (isProductionCoursePublicSlug cfg requestedSlug) = pure Nothing
   | otherwise = do
       productionMetas <- loadProductionCourseMetadatasFromDB cfg waEnv
-      let hasRequiredLead meta =
-            CoursePublic.hasRequiredProductionLead today (firstCourseSessionDate meta)
-          mRequestedValid =
+      -- A dated link keeps serving its own course while that course is on the
+      -- published schedule and open for enrolment. Every other production link
+      -- serves the course currently on offer, whose start date is fixed.
+      let isOpenCohort meta =
+            CoursePublic.isOpenProductionCohort today (firstCourseSessionDate meta)
+          mRequestedOpen =
             find
-              (\meta -> normalizeSlug (courseMetaSlug meta) == requestedSlug && hasRequiredLead meta)
+              (\meta -> normalizeSlug (courseMetaSlug meta) == requestedSlug && isOpenCohort meta)
               productionMetas
-          mEarliestValid =
-            listToMaybe
-              (sortOn
-                (fromMaybe (fromGregorian 9999 12 31) . firstCourseSessionDate)
-                (filter hasRequiredLead productionMetas))
-      case mRequestedValid <|> mEarliestValid of
+      case mRequestedOpen of
         Just meta -> pure (Just meta)
-        Nothing -> do
-          meta <- createProductionCourseForStartDate
+        Nothing ->
+          Just <$> createProductionCourseForStartDate
             cfg
             waEnv
-            (ProductionCourse.nextProductionCourseStartDate today)
+            (ProductionCourse.offeredProductionCourseStartDate today)
             productionMetas
-          pure (Just meta)
 
 isProductionCoursePublicSlug :: AppConfig -> Text -> Bool
 isProductionCoursePublicSlug cfg =
