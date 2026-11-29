@@ -12716,7 +12716,7 @@
       ],
       "preconditions": [
         "Migration tdf-hq/sql/2026-11-21_directory_semantic_search.sql applied on a database with the vector extension",
-        "DIRECTORY_SEMANTIC_SEARCH_ENABLED=true and an OPENAI_EMBED_MODEL of 1536 dimensions; otherwise the behaviour is DIR-SEARCH-SYNC-001 unchanged"
+        "DIRECTORY_SEMANTIC_SEARCH_ENABLED=true and a VENICE_EMBED_MODEL of 1536 dimensions; otherwise the behaviour is DIR-SEARCH-SYNC-001 unchanged"
       ],
       "inputs": [
         "GET /directory/search (existing parameters)",
@@ -19719,7 +19719,8 @@
         "tdf-hq/test/TDF/Fans/ArtistSimilaritySpec.hs",
         "tdf-hq/test/ArtistSimilarityProbe.hs",
         "scripts/test-artist-similarity-postgres.sh",
-        "scripts/artist-similarity-fixture.sql"
+        "scripts/artist-similarity-fixture.sql",
+        "scripts/test-ranking-flags-http.py"
       ],
       "formalModels": [
         "formal/fans/ArtistSimilarity.tla",
@@ -20151,7 +20152,8 @@
         "scripts/test-feed-affinity-sql.py",
         "scripts/test-feed-affinity-postgres.sh",
         "scripts/verify-inductive-proofs.sh",
-        "formal/social/feed_affinity_arithmetic.py"
+        "formal/social/feed_affinity_arithmetic.py",
+        "scripts/test-ranking-flags-http.py"
       ],
       "formalModels": [
         "formal/social/FeedAffinity.tla",
@@ -30401,7 +30403,8 @@
       "tests": [
         "tdf-hq/test/TDF/Fans/EventAffinitySpec.hs",
         "tdf-hq/test/ArtistSimilarityProbe.hs",
-        "tdf-hq-ui/src/pages/eventDiscoveryFilters.test.ts"
+        "tdf-hq-ui/src/pages/eventDiscoveryFilters.test.ts",
+        "scripts/test-ranking-flags-http.py"
       ],
       "formalModels": [
         "formal/fans/EventAffinity.tla",
@@ -30662,7 +30665,8 @@
         "scripts/test-social-discover-affinity-postgres.sh",
         "scripts/verify-inductive-proofs.sh",
         "formal/social/discover_affinity_arithmetic.py",
-        "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx"
+        "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
+        "scripts/test-ranking-flags-http.py"
       ],
       "formalModels": [
         "formal/social/DiscoverAffinity.tla",
@@ -30706,7 +30710,7 @@
     ".github/workflows/check-messaging-token.yml": "68ee6bacc89bb3d49176cd023a289b68c5fcaabf616fe599c645be7b34a20ddf",
     ".github/workflows/check-mobile-distribution.yml": "a02130cf5379c4a451ec8588b989a057a683dcf275fd3d6638b275aaec0ba599",
     ".github/workflows/ci-safe-install.yml": "57ba42c33f22512b669951996633641dedd9f598198ba320bf4bdd51a915547a",
-    ".github/workflows/ci.yml": "60a98a18c206a9def1ef19cc22d40f6db2f08ac3975b05fc18905b91729c2741",
+    ".github/workflows/ci.yml": "193bf13d9ab7e9429fb9aa6d604098b3c8792f26ac8efef36b2a14a2ebfa3c4b",
     ".github/workflows/datadog-synthetics.yml": "c51ae1a581d96eb197af0576ddd18ae9a063e5bf8b6f1763e0a89af0dcd6c637",
     ".github/workflows/desktop.yml": "ebe24b5faa892133cb7150fe1d2830c0d0654ae005f03f41d1ff6c00be7ff13a",
     ".github/workflows/domo-refund-validation.yml": "436ee524abb8d61b216bfb4ab716be30e02be6caf72b04aa301ca25f375c3d1c",
@@ -31410,7 +31414,7 @@
     "scripts/lib/whatsapp_consent_conformance.py": "e7e6f0221bb7bcf5ef631827e2dfa6c329d5b4c16733fa5bca6e61bdb748c4a8",
     "scripts/load-payment-test-schema.sh": "8f8e8385a59b6b118c049ab7ac5f48e5525152c45fc8a15d882c37f78b0330d7",
     "scripts/mail-deliverability-monitor.py": "8882eea9a8b415b10225075e66f3eaf874a49c41f13d3795b97d1a16550f4c0a",
-    "scripts/measure-music-loudness.pl": "ec2bbe5cf90795329648787d2eddbc5479f12f9dc315cc1ab9f3d31b8b6815ae",
+    "scripts/measure-music-loudness.pl": "676074564882ac870c986be2fc31d01a829e58ad8bed3775d64cd5e32e54bd56",
     "scripts/merge-admission.py": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
     "scripts/mobile-publishing-admin-audit.sh": "6443db3bbfc3a044fc95206b5742aa4800137af1dbe1e94656818f275bacd3ad",
     "scripts/music-media-health.py": "2b80bf8d0f812abea2057b364f6384dffcb7d2a4c7275509c02fd7a8d2a0e5c8",
@@ -31572,6 +31576,7 @@
     "scripts/test-public-routes.py": "fc959608bfb70097b378625bbc914645db7f87237fa7df536b851a967607f4fb",
     "scripts/test-public-ticket-checkout-runtime-migration.sh": "15748f87c2da0c89a785901853ddfaae6d86aee56e129c63b76e867637849f3d",
     "scripts/test-rag-index-privacy.sh": "d7086eccde1db152d9a6b0df4d7f9c806157aed92f654b489d4e677fcfb00ce9",
+    "scripts/test-ranking-flags-http.py": "412cc92fe7ec142e3bc4a62713b93e1882b3cfd5b9183fba4d2fcf363315ef72",
     "scripts/test-recovery-envelope.py": "730f6d41789ac414c6578b1e19d9be44f47e19299e9c5826dc831248291d59d0",
     "scripts/test-recovery-expiry-verifier.py": "9a192af0a5839dee66ad4b9f636e4ecbe58451d21087926893e3eaab87668d4e",
     "scripts/test-recovery-files.py": "3da1087e55ecc127cc9a45eb20f6a3fe6f714c7719b1ad09fdde15b4feea2299",
@@ -51157,6 +51162,24 @@
         "relationship": "tests"
       }
     ],
+    "scripts/test-ranking-flags-http.py": [
+      {
+        "requirement": "COMMUNITY-ARTIST-SIMILARITY-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "COMMUNITY-FEED-AFFINITY-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "EVT-AFFINITY-ORDER-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "SOCIAL-DISCOVER-AFFINITY-001",
+        "relationship": "tests"
+      }
+    ],
     "formal/fans/ArtistSimilarity.tla": [
       {
         "requirement": "COMMUNITY-ARTIST-SIMILARITY-001",
@@ -55756,7 +55779,7 @@
     {
       "id": "SURFACE-b803fcb7f17ed923",
       "path": ".github/workflows/ci.yml",
-      "sha256": "60a98a18c206a9def1ef19cc22d40f6db2f08ac3975b05fc18905b91729c2741",
+      "sha256": "193bf13d9ab7e9429fb9aa6d604098b3c8792f26ac8efef36b2a14a2ebfa3c4b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -64160,6 +64183,30 @@
       "requirements": [
         {
           "requirement": "PRIV-RAG-002",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-197f6482b3f662c0",
+      "path": "scripts/test-ranking-flags-http.py",
+      "sha256": "412cc92fe7ec142e3bc4a62713b93e1882b3cfd5b9183fba4d2fcf363315ef72",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "COMMUNITY-ARTIST-SIMILARITY-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "COMMUNITY-FEED-AFFINITY-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "EVT-AFFINITY-ORDER-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "SOCIAL-DISCOVER-AFFINITY-001",
           "relationship": "tests"
         }
       ]
@@ -99784,7 +99831,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
+      "sourceSha256": "7c2a753b24644929fc86223bb1cbc618a43c53cf1ca397bfb796aa9e4d8e885c",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -99812,7 +99859,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
+      "sourceSha256": "7c2a753b24644929fc86223bb1cbc618a43c53cf1ca397bfb796aa9e4d8e885c",
       "definition": {
         "states": [
           "absent",
@@ -99842,7 +99889,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
+      "sourceSha256": "7c2a753b24644929fc86223bb1cbc618a43c53cf1ca397bfb796aa9e4d8e885c",
       "definition": {
         "export": [
           "queued",
@@ -99899,7 +99946,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
+      "sourceSha256": "7c2a753b24644929fc86223bb1cbc618a43c53cf1ca397bfb796aa9e4d8e885c",
       "definition": {
         "states": [
           "pending",
