@@ -12715,7 +12715,7 @@
       ],
       "preconditions": [
         "Migration tdf-hq/sql/2026-11-21_directory_semantic_search.sql applied on a database with the vector extension",
-        "DIRECTORY_SEMANTIC_SEARCH_ENABLED=true and an OPENAI_EMBED_MODEL of 1536 dimensions; otherwise the behaviour is DIR-SEARCH-SYNC-001 unchanged"
+        "DIRECTORY_SEMANTIC_SEARCH_ENABLED=true and a VENICE_EMBED_MODEL of 1536 dimensions; otherwise the behaviour is DIR-SEARCH-SYNC-001 unchanged"
       ],
       "inputs": [
         "GET /directory/search (existing parameters)",

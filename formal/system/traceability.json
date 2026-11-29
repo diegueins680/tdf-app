@@ -12716,7 +12716,7 @@
       ],
       "preconditions": [
         "Migration tdf-hq/sql/2026-11-21_directory_semantic_search.sql applied on a database with the vector extension",
-        "DIRECTORY_SEMANTIC_SEARCH_ENABLED=true and an OPENAI_EMBED_MODEL of 1536 dimensions; otherwise the behaviour is DIR-SEARCH-SYNC-001 unchanged"
+        "DIRECTORY_SEMANTIC_SEARCH_ENABLED=true and a VENICE_EMBED_MODEL of 1536 dimensions; otherwise the behaviour is DIR-SEARCH-SYNC-001 unchanged"
       ],
       "inputs": [
         "GET /directory/search (existing parameters)",
@@ -99784,7 +99784,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
+      "sourceSha256": "e171f7e81e9672533ef1ba87029045c945fe29a7c79a01b4253eefa404eeb4d6",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -99812,7 +99812,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
+      "sourceSha256": "e171f7e81e9672533ef1ba87029045c945fe29a7c79a01b4253eefa404eeb4d6",
       "definition": {
         "states": [
           "absent",
@@ -99842,7 +99842,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
+      "sourceSha256": "e171f7e81e9672533ef1ba87029045c945fe29a7c79a01b4253eefa404eeb4d6",
       "definition": {
         "export": [
           "queued",
@@ -99899,7 +99899,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
+      "sourceSha256": "e171f7e81e9672533ef1ba87029045c945fe29a7c79a01b4253eefa404eeb4d6",
       "definition": {
         "states": [
           "pending",
