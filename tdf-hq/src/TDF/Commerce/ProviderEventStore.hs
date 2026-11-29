@@ -22,6 +22,10 @@ module TDF.Commerce.ProviderEventStore
   , markProviderEventProcessed
   , markProviderEventIgnored
   , markProviderEventRetry
+  , markProviderEventDeferred
+  , providerEventDeferralSeconds
+  , maxProviderEventAttempts
+  , providerEventWorkerEnabled
   , markProviderEventDeadLetter
   , validateProviderEventTimestamp
   , minimizeProviderEventPayload
@@ -652,6 +656,53 @@ markProviderEventRetry eventRef attemptCount rawSummary now = do
     , PersistInt64 (fromIntegral attemptCount)
     ]
   pure exhausted
+
+-- | One window of the shared authoritative-query budget.
+providerEventDeferralSeconds :: NominalDiffTime
+providerEventDeferralSeconds = 10
+
+-- | Put a claimed event back because the shared authoritative-query budget was
+-- taken, not because anything failed. It is offered again after one budget
+-- window instead of the failure backoff, so a burst of confirmations queues
+-- behind the budget rather than past a provider's confirmation deadline.
+-- While the event is younger than ten minutes the claim is not counted as an
+-- attempt; an older event keeps its count and so still reaches the limit.
+-- Fenced like every other outcome by the claim's attempt count. Returning a
+-- count cannot hand it to a second holder: a lease is reclaimed only after
+-- fifteen minutes of processing, by which time the event is older than the
+-- ten-minute window and its count is kept.
+markProviderEventDeferred
+  :: ProviderEventReference
+  -> Int
+  -> Text
+  -> UTCTime
+  -> SqlPersistT IO ()
+markProviderEventDeferred eventRef attemptCount rawSummary now =
+  rawExecute
+    "UPDATE commerce_provider_event_inbox\
+    \ SET processing_status = 'retry', next_attempt_at = ?, error_summary = ?,\
+    \ processing_started_at = NULL,\
+    \ attempt_count = CASE\
+    \ WHEN received_at > ?::timestamptz - INTERVAL '10 minutes'\
+    \ THEN GREATEST(attempt_count - 1, 0) ELSE attempt_count END\
+    \ WHERE id = ?::uuid AND processing_status = 'processing'\
+    \ AND attempt_count = ?"
+    [ PersistUTCTime (addUTCTime providerEventDeferralSeconds now)
+    , PersistText (safeErrorSummary rawSummary)
+    , PersistUTCTime now
+    , PersistText (providerEventReferenceId eventRef)
+    , PersistInt64 (fromIntegral attemptCount)
+    ]
+
+-- | Whether the inbox worker may take events of this environment. The same
+-- flag row gates 'listDueProviderEventReferences'; no environment bypasses it.
+providerEventWorkerEnabled :: Text -> SqlPersistT IO Bool
+providerEventWorkerEnabled environment = do
+  rows <- rawSql
+    "SELECT enabled FROM revenue_feature_flag\
+    \ WHERE flag_key = 'checkout.provider_event_worker' AND environment = ?"
+    [PersistText environment] :: SqlPersistT IO [Single Bool]
+  pure (rows == [Single True])
 
 markProviderEventDeadLetter
   :: ProviderEventReference

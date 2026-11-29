@@ -8,7 +8,7 @@ module TDF.Server.MusicRelease
   ) where
 
 import Control.Exception (throwIO, try)
-import Control.Monad (unless, when)
+import Control.Monad (forM_, unless, when)
 import Control.Monad.Except (catchError)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (ReaderT, asks)
@@ -529,6 +529,13 @@ createEditorialComment user releaseId versionId MusicReleaseCommentRequest{..} =
     then unless (hasStrictAdminAccess user) (throwError err403)
     else requireOwnerPermission user releaseId "release.edit"
   ensureVersion releaseId versionId
+  -- A reply must stay inside this version, and only staff may thread onto a
+  -- staff-only note; otherwise its existence leaks through the reply.
+  forM_ musicCommentParentId $ \parentId -> do
+    parentVisible <- booleanQuery
+      "SELECT EXISTS(SELECT 1 FROM music_editorial_comment WHERE id=?::uuid AND release_version_id=?::uuid AND (?::boolean OR visibility<>'staff_only'))"
+      [toPersistValue parentId, toPersistValue versionId, PersistBool (hasStrictAdminAccess user)]
+    unless parentVisible (throwError err404)
   let body = T.strip musicCommentBody
   unless (validRequiredText 10000 body) (throwError (badRequest "Comment body is required and limited to 10000 characters"))
   let params =
@@ -554,8 +561,8 @@ resolveEditorialComment user releaseId versionId commentId = do
   requireOwnerPermission user releaseId "release.edit"
   ensureVersion releaseId versionId
   value <- jsonOne (conflict "The change request is not open or does not belong to this version")
-    "UPDATE music_editorial_comment SET resolution_state='resolved',resolved_by=?,resolved_at=NOW() WHERE id=?::uuid AND release_version_id=?::uuid AND resolution_state='open' RETURNING jsonb_build_object('id',id,'releaseVersionId',release_version_id,'parentCommentId',parent_comment_id,'fieldPath',field_path,'body',body,'visibility',visibility,'resolutionState',resolution_state,'createdBy',created_by,'createdAt',created_at,'resolvedBy',resolved_by,'resolvedAt',resolved_at)"
-    [PersistInt64 (currentPartyId user),toPersistValue commentId,toPersistValue versionId]
+    "UPDATE music_editorial_comment SET resolution_state='resolved',resolved_by=?,resolved_at=NOW() WHERE id=?::uuid AND release_version_id=?::uuid AND (?::boolean OR visibility<>'staff_only') AND resolution_state='open' RETURNING jsonb_build_object('id',id,'releaseVersionId',release_version_id,'parentCommentId',parent_comment_id,'fieldPath',field_path,'body',body,'visibility',visibility,'resolutionState',resolution_state,'createdBy',created_by,'createdAt',created_at,'resolvedBy',resolved_by,'resolvedAt',resolved_at)"
+    [PersistInt64 (currentPartyId user),toPersistValue commentId,toPersistValue versionId,PersistBool (hasStrictAdminAccess user)]
   runDB $ rawExecute
     "INSERT INTO music_release_audit_event(release_id,release_version_id,actor_party_id,event_type,data) VALUES(?::uuid,?::uuid,?,'change_request_resolved',jsonb_build_object('comment_id',?::uuid))"
     [toPersistValue releaseId,toPersistValue versionId,PersistInt64 (currentPartyId user),toPersistValue commentId]

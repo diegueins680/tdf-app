@@ -13867,28 +13867,6 @@
       "reviewed": true
     },
     {
-      "id": "5a14eed55bff18836c73",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-versioned-editorial-asset-manifest",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Publishing unapproved photos or attributing people/equipment availability from archive content.",
-      "justification": "This six-entry manifest identifies immutable bundled photo files and their accessible descriptions for one owner-approved studio gallery. Each ID resolves to a versioned local WebP with source/hash provenance; labels describe observed scenes rather than selectable rooms, services, inventory, identities or permissions. Persisted booking/service catalogs remain authoritative. Changes require a source change, renewed asset review and normal protected delivery; this does not grant editorial-CMS or provider authority.",
-      "reviewed": true,
-      "reviewMethod": "source-specific-editorial-asset-review",
-      "reviewBatch": "studio-gallery-owner-approved-2026-10-26",
-      "evidence": {
-        "file": "tdf-hq-ui/src/components/StudioGallery.tsx",
-        "line": 6,
-        "kind": "array",
-        "name": "PHOTOS",
-        "valueCount": 6,
-        "consumerCount": 0,
-        "exactDuplicateIds": [],
-        "similarCandidateIds": []
-      }
-    },
-    {
       "id": "5434d31cde115fdd283a",
       "classification": "security-system-registry",
       "disposition": "consumer-update",
@@ -28095,14 +28073,17 @@
       }
     },
     {
-      "id": "30c79af4e927f1a899d4",
+      "id": "158359a9f0c18e0e4c1f",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P0-security",
       "risk": "Conflating transport ambiguity with binding mismatch could authorize unsafe retry or suppress a required operator review.",
-      "justification": "This private Haskell sum type makes query construction, transport failure and binding validation exhaustive without persisting provider payloads. It is not an externally governed status catalog or a customer-editable setting; all failures preserve no-blind-fallback behavior.",
-      "reviewed": true
+      "justification": "QueryFailure enumerates private reconciliation results. QueryAwaitingReturn waits for an authenticated confirmation and preserves the checkout hold. Operators cannot configure these program states.",
+      "reviewed": true,
+      "previousDecision": {
+        "$historyRef": "sha256:592ddb7b97395dc15ccc094dbddf08b93fee89a6cae72bda6b4aef96eae1c894"
+      }
     },
     {
       "id": "66196051bb56eaae5750",
@@ -32331,26 +32312,21 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "03614141201ef3733794",
+      "id": "8d496c608cfd845d270e",
       "reviewed": true,
-      "justification": "Append the original Datafast recovery migration after the protected venue coordinate constraint. Preserve the complete protected and Datafast review histories.",
+      "justification": "Append 2026-11-28_music_staff_note_submission_scope (MEDIA-MUSIC-RELEASE-001) after the Discover affinity entry, leaving the 275 reviewed migration objects of protected main 04656e3918090c4a3f1faccee47c86ca6d4d009d in their exact order with unchanged introduction metadata and SQL. The new migration only wraps music_check_submission so that open staff-only editorial notes are not reported as open change requests; it creates no table, moves no data and has a rollback that restores the wrapped definition.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "datafast-after-venue-coordinates",
+      "reviewBatch": "music-staff-note-scope-20261128",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 274
+        "valueCount": 276
       },
       "previousDecision": {
-        "$historyRef": "sha256:3b42872026a6cb8dd7840cf348c950ab7136fc038fc6ce538662f521d5c153d5"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:1917fda2f25576b0fe50dc2154572cf83b4e8c1b3f1fc1a52e975cdac911cb78"
-        }
-      ]
+        "$historyRef": "sha256:ac0f802f357ca4de4ad6e2ec1bc20934fcd32823b906455697e3e22a6ec1de66"
+      }
     },
     {
       "id": "02f33c240b0c77ab47d1",
@@ -33415,6 +33391,15 @@
       },
       {
         "$historyRef": "sha256:910995ba9252d7635c2159f4e1583166921b82a40e774e339e9d54cdd5103bfa"
+      }
+    ]
+  },
+  "studioGallerySourceRemoval": {
+    "sourceRevision": "79a78595ea7487d31050ed984d9347b5ef9b6aa5",
+    "reason": "The studio gallery now renders the photos of the published CMS revision, so the bundled six-photo PHOTOS array in tdf-hq-ui/src/components/StudioGallery.tsx was deleted and this fingerprint has no current candidate. Its full reviewed decision is preserved here unchanged as history; no catalog values are affected.",
+    "decisions": [
+      {
+        "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
       }
     ]
   }
