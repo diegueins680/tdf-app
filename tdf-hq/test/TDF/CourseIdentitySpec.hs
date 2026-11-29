@@ -223,6 +223,6 @@ routeWithLegacy :: ConnectionPool -> Text -> C.CourseRegistrationRequest
 routeWithLegacy pool key body legacy = do
   cfg <- loadConfig
   result <- runHandler $ runReaderT
-    (Checkout.createCourseCheckoutRegistration legacy "identity-paid-course" (Just key) body)
+    (Checkout.createCourseCheckoutRegistration legacy pure "identity-paid-course" (Just key) body)
     (Env pool (cfg { emailConfig = Nothing }))
   pure (either (Left . errHTTPCode) Right result)

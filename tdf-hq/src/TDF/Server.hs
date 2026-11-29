@@ -1420,7 +1420,11 @@ coursesPublicServer =
       pure meta { Courses.checkoutTerms = terms }
     registrationH slug idempotencyKey payload =
       CourseCheckoutServer.createCourseCheckoutRegistration
-        createOrUpdateRegistration slug idempotencyKey payload
+        createOrUpdateRegistration openCourseSlug slug idempotencyKey payload
+    -- The course a new registration lands in: the requested one while it is
+    -- open, otherwise the production course currently on offer.
+    openCourseSlug requested =
+      normalizeSlug . courseMetaSlug <$> loadCourseMetadata requested
     registrationStatusH = CourseCheckoutServer.getPublicCourseCheckout
     datafastCheckoutH = CourseCheckoutServer.createPublicCourseDatafastCheckout
     datafastStatusH = CourseCheckoutServer.confirmPublicCourseDatafastStatus
