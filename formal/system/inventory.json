@@ -18656,7 +18656,7 @@
     {
       "id": "SURFACE-e499402b9aad0cfc",
       "path": "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs",
-      "sha256": "48f93c313ce32b1bea01623f5ee41ea06afbacfd8535045e5ec3d59261bf6220",
+      "sha256": "51f8db31f08294c26ece5028394a0fc880ea1f58716ed10f33a4cd7df34b8619",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19430,7 +19430,7 @@
     {
       "id": "SURFACE-576775b1139a1557",
       "path": "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
-      "sha256": "61be2846a8dd12437b87d87fccd2ac3abc1fb97a9576073e43798a4044b29345",
+      "sha256": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20150,7 +20150,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "1b9620ca4c2b7f743693ac96ab9f1a0a3652ff732e297286d5e915c5254b0812",
+      "sha256": "e0bb096c8d27c0d1bdf83d2501b615527ff08dff61a5fe3ed7b7cafce1918ece",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -25752,7 +25752,7 @@
     },
     {
       "path": "docs/marketplace/manual-gates.md",
-      "sha256": "9db184c3c03c0fcb99718eb41f793f8fc277146480099b2f91d471ca2401fa8f",
+      "sha256": "37b00434bd73cdde6e18ae10f83b0cc72d26653fbbc6a8a6dbd0938cf10cbbbf",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"

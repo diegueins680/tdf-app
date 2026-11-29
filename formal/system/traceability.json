@@ -31018,7 +31018,7 @@
     "formal/payments/domo_cancellation_refund.py": "6c0c8bdca1c70caff40c8f46f645aa482cc943ee9f1ac3ec6cef333c41b4bc40",
     "formal/payments/domo_quote_arithmetic.py": "992b9afd58dc3cc30c25754d760624ac6bab041f524d1dfcc885b32fa8b79537",
     "formal/payments/domo_refund_lifecycle.py": "ca0da8fef73251f843d12fb126a5fffa5ff6005cdd2a07ade3930a7a7f10eaf4",
-    "formal/payments/hosted_dead_letter_review.py": "4e92a644bf10134b0f934dabb7735d0fdca0e203d0949aefe1ed776c3a00e77c",
+    "formal/payments/hosted_dead_letter_review.py": "5e6c39912d7aab8ef2fc546ea66978d5c9672fa232189a7ab66512c31ce002eb",
     "formal/payments/merch_money_arithmetic.py": "9692bf9be55ea1082982a4c7a099ca1968b3b1a2fb90bbd4a8e97e6fbf6cec31",
     "formal/payments/placetopay_query_admission.py": "5ef077fdba88f492395730c8808cdda974c89cb62a67a9dd8f6fa14c4a2e4a93",
     "formal/payments/provider_binding_admission.py": "dba36ddd9614166b7c5257399f755e71874ef86619c64b9ee1c308a7d74d350a",
@@ -32581,7 +32581,7 @@
     "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs": "53653f55e56f23da0bff668b49ea4f8cf52de37f459864aaa16bb03dac5d6744",
     "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs": "922b7fcdda23faaea1ea30f4339998f4e4741e8737020fbb4bdef404a16261da",
     "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs": "eafb32778abc9e483394275a25a7c042e69600acfb4532fed2722578ab870d11",
-    "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs": "48f93c313ce32b1bea01623f5ee41ea06afbacfd8535045e5ec3d59261bf6220",
+    "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs": "51f8db31f08294c26ece5028394a0fc880ea1f58716ed10f33a4cd7df34b8619",
     "tdf-hq/src/TDF/Commerce/ProviderEventWorker.hs": "4ca431b040f1303496411b8e07219bf8f9d5794c9ae805afef9b3433d038ec62",
     "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs": "a74ced685698399f55d2a78f8539ef012d95e6b355ae3342c212fb870678329d",
     "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs": "ca1330087d425c2ff8b755db840caf7ac1fc41d1c3d0b77104dd984e384b59f5",
@@ -32680,7 +32680,7 @@
     "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs": "803f46e01864c6b3afd56c46b106c9150251bfa7f2a54d980b3899c7dc5e5b70",
     "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs": "5aa65ff0b83eade6f0083a33a5403325f2a6af7525e25c69333b8978a5f0bc62",
     "tdf-hq/src/TDF/Server/NotificationDelivery.hs": "d307fb3570a9cf510205f376f2ef96878b59bff9d9a2333ba69cd563ab308ea0",
-    "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "61be2846a8dd12437b87d87fccd2ac3abc1fb97a9576073e43798a4044b29345",
+    "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
     "tdf-hq/src/TDF/Server/ProviderExecution.hs": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
     "tdf-hq/src/TDF/Server/ProviderTransport.hs": "e0a04ef1b4f99d5709d515f0be96d8071c510ebc5837d962e8ebe5f16d3f7ca6",
     "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "2febaf5e9291240b45ed6c2a0d29ef6bcc2bd2276e6f280eb3acfab18c5c999d",
@@ -32775,7 +32775,7 @@
     "tdf-hq/test/TDF/Commerce/DomoQuotePropertiesSpec.hs": "61dd0f6673c2132b50244e0a0a0b7b9342405e4fba03609b2ac21b7e265c9a7b",
     "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs": "05faa877282c56eb800f467ccbad1b53fe960adf65387cb07804df5d88a416e7",
     "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs": "427e5e58f1441e7f898847f5c37ba3d23f1a6b997f468e03a62a892333d13c7a",
-    "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs": "1b9620ca4c2b7f743693ac96ab9f1a0a3652ff732e297286d5e915c5254b0812",
+    "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs": "e0bb096c8d27c0d1bdf83d2501b615527ff08dff61a5fe3ed7b7cafce1918ece",
     "tdf-hq/test/TDF/Commerce/RefundRecoverySpec.hs": "ae1d310f45cdae97aefd053f7cc0907c993d7e32bedceac220558560460ef65d",
     "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs": "7e264a29dacc2345206bcbe3d9dbd1a8c2bf2c8d1d31007050908dbe802a0663",
     "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs": "135de88596c0230d902d294fcb47728f872f5a668d4bd51659c8f7b1e27ec425",
@@ -85714,7 +85714,7 @@
     {
       "id": "SURFACE-e499402b9aad0cfc",
       "path": "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs",
-      "sha256": "48f93c313ce32b1bea01623f5ee41ea06afbacfd8535045e5ec3d59261bf6220",
+      "sha256": "51f8db31f08294c26ece5028394a0fc880ea1f58716ed10f33a4cd7df34b8619",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88148,7 +88148,7 @@
     {
       "id": "SURFACE-576775b1139a1557",
       "path": "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
-      "sha256": "61be2846a8dd12437b87d87fccd2ac3abc1fb97a9576073e43798a4044b29345",
+      "sha256": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90343,7 +90343,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "1b9620ca4c2b7f743693ac96ab9f1a0a3652ff732e297286d5e915c5254b0812",
+      "sha256": "e0bb096c8d27c0d1bdf83d2501b615527ff08dff61a5fe3ed7b7cafce1918ece",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
