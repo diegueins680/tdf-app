@@ -77,7 +77,7 @@ import qualified TDF.Commerce.RefundReconciliation as TicketRecovery
 import qualified TDF.Commerce.ProviderAdapter.PayPalRefund as TicketQuery
 import qualified TDF.Server.TicketRefunds as TicketRefundAPI
 import           TDF.Commerce.StateMachine (PaymentEvent(..))
-import           TDF.Server.ProviderExecution (createPaymentSession, providerReference, providerExecutionServer, providerReturnUrl)
+import           TDF.Server.ProviderExecution (createPaymentSession, providerReferenceFor, providerReference, providerExecutionServer, providerReturnUrl)
 import qualified TDF.Ticketing.Refund as TicketRefund
 import qualified TDF.Ticketing.Admission as Admission
 import qualified TDF.Ticketing.Inventory as TicketInventory
@@ -441,6 +441,8 @@ spec = do
         noChargeReplaySpec
         notificationInboxSpec
         notificationIdentityInboxSpec
+        buttonReturnSpec
+        buttonAvailabilitySpec
         reconciliationTransactionSpec
         fullDomainQuerySpec
         hostedServiceOrderSpec
@@ -1010,6 +1012,37 @@ notificationIdentityInboxSpec = describe "PlaceToPay signed identity inbox" $ do
     Event.pesInserted replay `shouldBe` False
     runSqlPool (Event.claimProviderEvent (Event.pesReference replay) notificationTime) pool
       `shouldReturn` Event.ProviderEventAlreadyHandled "processed"
+
+  it "reschedules a budget deferral one window ahead without charging a young event" $ \pool -> do
+    -- A burst of Button returns queues behind the shared query budget instead
+    -- of running into the failure backoff past PayPhone's five-minute deadline.
+    creation <- newNotification Checkout.ProviderPlaceToPay
+    stored <- storeNotification pool creation >>= requireRight
+    let ref = Event.pesReference stored
+        oneWindowLater = addUTCTime Event.providerEventDeferralSeconds notificationTime
+        elevenMinutesLater = addUTCTime (11 * 60) notificationTime
+        inboxState = runSqlPool (rawSql
+          "SELECT processing_status, attempt_count, COALESCE(next_attempt_at = ?::timestamptz, FALSE)\
+          \ FROM commerce_provider_event_inbox WHERE id = ?::uuid"
+          [PersistUTCTime oneWindowLater, PersistText (Event.providerEventReferenceId ref)]) pool
+          :: IO [(Single Text, Single Int, Single Bool)]
+    runSqlPool (Event.claimProviderEvent ref notificationTime) pool
+      `shouldReturn` Event.ProviderEventClaimed 1
+    -- A write fenced by another claim's count changes nothing.
+    runSqlPool (Event.markProviderEventDeferred ref 2 "budget" notificationTime) pool
+    inboxState `shouldReturn` [(Single "processing", Single 1, Single False)]
+    runSqlPool (Event.markProviderEventDeferred ref 1 "budget" notificationTime) pool
+    inboxState `shouldReturn` [(Single "retry", Single 0, Single True)]
+    -- The next claim is the first attempt again.
+    runSqlPool (Event.claimProviderEvent ref oneWindowLater) pool
+      `shouldReturn` Event.ProviderEventClaimed 1
+    -- An event that has waited past ten minutes keeps its count, so it still
+    -- reaches the attempt limit.
+    runSqlPool (Event.markProviderEventDeferred ref 1 "budget" elevenMinutesLater) pool
+    runSqlPool (rawSql
+      "SELECT processing_status, attempt_count FROM commerce_provider_event_inbox WHERE id = ?::uuid"
+      [PersistText (Event.providerEventReferenceId ref)]) pool
+      `shouldReturn` [(Single ("retry" :: Text), Single (1 :: Int))]
 
   it "fences a reclaimed stale lease against the former holder's late writes" $ \pool -> do
     -- PAY-PROVIDER-INBOX-001 / formal/payments/ProviderInbox.tla
@@ -3203,11 +3236,24 @@ fullDomainQuerySpec = describe "full-schema domain query settlement" $
         runSqlPool (Reconciliation.applyQueryResult payment result "domain-query" now) pool
           `shouldReturn` Right Reconciliation.ReconciliationProcessed
         assertPaymentPosted pool payment
+        let verifyTicket = when (domain == "event_ticket_order") $ do
+              tickets <- runSqlPool (rawSql
+                "SELECT r.fulfillment_status,o.status,o.quantity,\
+                \ (SELECT count(*) FROM event_ticket t WHERE t.order_ref_id=o.id AND t.status='issued'),\
+                \ (SELECT count(*) FROM event_ticket_confirmation_delivery d WHERE d.order_id=o.id),\
+                \ (SELECT count(*) FROM event_ticket_fulfillment_event e WHERE e.order_id=o.id AND e.to_status='issued')\
+                \ FROM event_ticket_checkout_runtime r JOIN event_ticket_order o ON o.id=r.order_id\
+                \ WHERE r.checkout_id=?::uuid"
+                [PersistText checkoutId]) pool
+                :: IO [(Single Text, Single Text, Single Int64, Single Int64, Single Int64, Single Int64)]
+              tickets `shouldBe` [(Single "issued", Single "paid", Single 1, Single 1, Single 1, Single 1)]
+        verifyTicket
         paid <- runSqlPool (paymentSnapshot payment) pool
         outcomes <- concurrently (replicate 4 (runSqlPool
           (Reconciliation.applyQueryResult payment result "domain-query-replay" now) pool))
         outcomes `shouldBe` replicate 4 (Right Reconciliation.ReconciliationProcessed)
         runSqlPool (paymentSnapshot payment) pool `shouldReturn` paid
+        verifyTicket
 
 reconciliationTransactionSpec :: SpecWith ConnectionPool
 reconciliationTransactionSpec = describe "authoritative query transaction ownership" $ do
@@ -3366,6 +3412,100 @@ reconciliationTransactionSpec = describe "authoritative query transaction owners
       runSqlPool (Reconciliation.applyQueryResult payment pendingResult { Adapter.adapterResultState = state }
         "unsupported-query" notificationTime) pool >>= (`shouldSatisfy` isLeft)
     runSqlPool (paymentSnapshot payment) pool `shouldReturn` snapshot
+
+buttonReturnSpec :: SpecWith ConnectionPool
+buttonReturnSpec = it "reconciles a returned Button transaction through its original preparation exactly once" $ \pool ->
+  withNotificationEnvironment $ bracket (seedCard pool) (clearCard pool) $ \_ -> do
+    let provider = Checkout.ProviderPayPhone
+        env = Env pool (error "Sandbox Button test must not access AppConfig")
+    resetQueryBudget pool provider
+    seed <- newCheckoutForDomain "service_booking" pool
+    let creation = seed { Checkout.pacProvider = provider
+                        , Checkout.pacMerchantRef = "synthetic-provider-retry-merchant" }
+        reference = providerReferenceFor provider MethodCard (Checkout.checkoutReferenceId (Checkout.pacCheckout creation))
+    (_, operation, _) <- prepareReplayForMethod pool creation MethodCard
+    payment <- bindReconciliationFixture pool creation operation reference
+    let txId = 98765432 :: Int64
+        raw = A.encode (A.object ["TransactionId" A..= txId, "ClientTransactionId" A..= reference])
+        _ :<|> _ :<|> _ :<|> receive :<|> _ = providerExecutionServer
+        receiveHint = runHandler (runReaderT (receive raw) env) >>= requireRight
+        eventKey = "payphone-button-" <> digestText (reference <> ":" <> T.pack (show txId))
+    _ <- receiveHint
+    _ <- receiveHint
+    [Single rowId] <- runSqlPool (rawSql
+      "SELECT id::text FROM commerce_provider_event_inbox WHERE provider_event_id=?"
+      [PersistText eventKey]) pool
+    event <- requireRight (Event.parseProviderEventReference rowId)
+    now <- getCurrentTime
+    runSqlPool (Event.claimProviderEvent event now) pool `shouldReturn` Event.ProviderEventClaimed 1
+    payload <- runSqlPool (Event.loadProviderEventPayload event recoveryEncryptionKey) pool >>= requireRight
+    calls <- newIORef (0 :: Int)
+    let fetch request = do
+          modifyIORef' calls (+1)
+          Adapter.arUrl request `shouldBe` "https://pay.payphonetodoesposible.com/api/button/V2/Confirm"
+          Adapter.arBody request `shouldBe` Just (A.object ["id" A..= txId, "clientTxId" A..= reference])
+          pure (Right (A.object [ "transactionId" A..= txId, "clientTransactionId" A..= reference
+                                , "amount" A..= Execution.bppAmountMinor payment
+                                , "currency" A..= Execution.bppCurrency payment, "statusCode" A..= (3 :: Int) ]))
+    before <- runSqlPool (paymentSnapshot payment) pool
+    let wrong = A.object [ "transactionId" A..= txId, "clientTransactionId" A..= ("TDFC-other" :: Text)
+                         , "amount" A..= Execution.bppAmountMinor payment, "currency" A..= ("USD" :: Text)
+                         , "statusCode" A..= (2 :: Int) ]
+    mismatch <- Reconciliation.processProviderEventWith (const (pure (Right wrong))) getCurrentTime env payload now
+    Reconciliation.prrDisposition mismatch `shouldBe` Reconciliation.ReconciliationDeadLetter
+    Reconciliation.prrReview mismatch `shouldBe` Nothing
+    runSqlPool (paymentSnapshot payment) pool `shouldReturn` before
+    resetQueryBudget pool provider
+    result <- Reconciliation.processProviderEventWith fetch getCurrentTime env payload now
+    Reconciliation.prrDisposition result `shouldBe` Reconciliation.ReconciliationProcessed
+    readIORef calls `shouldReturn` 1
+    assertPaymentPosted pool payment
+  where
+    seedCard :: ConnectionPool -> IO [Single Text]
+    seedCard pool = runSqlPool (rawSql
+      "INSERT INTO commerce_provider_capability\
+      \ (provider_account_id,payment_method,capability,verification_status,source_reference,verified_at)\
+      \ SELECT id,'card','one_time','sandbox_verified','synthetic-button-test',NOW()\
+      \ FROM commerce_provider_account WHERE environment='sandbox' AND provider='payphone'\
+      \ ON CONFLICT DO NOTHING RETURNING id::text" [] :: SqlPersistT IO [Single Text]) pool
+    clearCard :: ConnectionPool -> [Single Text] -> IO ()
+    clearCard pool rows = forM_ rows $ \(Single row) -> runSqlPool (rawExecute
+      "DELETE FROM commerce_provider_capability WHERE id=?::uuid AND source_reference='synthetic-button-test'"
+      [PersistText row]) pool
+
+-- Confirm needs the transaction ID that only the buyer return or PayPhone's
+-- notification carries: without that intake a paid Button charge would be
+-- reversed, so the route must not be offered.
+buttonAvailabilitySpec :: SpecWith ConnectionPool
+buttonAvailabilitySpec = it "offers the Button only while its return can be received and processed" $ \pool ->
+  withQueryRecovery pool Checkout.ProviderPayPhone $ \_ -> bracket (seedCard pool) (clearCard pool) $ \_ -> do
+    let offered = elem Checkout.ProviderPayPhone <$> completionRoutes pool (completionRequest MethodCard)
+        setInboxWorker enabled = runSqlPool (rawExecute
+          "UPDATE revenue_feature_flag SET enabled=?\
+          \ WHERE flag_key='checkout.provider_event_worker' AND environment='sandbox'"
+          [PersistBool enabled]) pool
+    offered `shouldReturn` True
+    bracket (setInboxWorker False) (const (setInboxWorker True)) (const (offered `shouldReturn` False))
+    offered `shouldReturn` True
+    setEnv "COMMERCE_EVENT_ENCRYPTION_KEY" "too-short"
+    offered `shouldReturn` False
+    setEnv "COMMERCE_EVENT_ENCRYPTION_KEY" (T.unpack recoveryEncryptionKey)
+    offered `shouldReturn` True
+    setEnv "COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED" "false"
+    offered `shouldReturn` False
+  where
+    seedCard :: ConnectionPool -> IO [Single Text]
+    seedCard pool = runSqlPool (rawSql
+      "INSERT INTO commerce_provider_capability\
+      \ (provider_account_id,payment_method,capability,verification_status,source_reference,verified_at)\
+      \ SELECT id,'card',capability,'sandbox_verified','synthetic-button-availability',NOW()\
+      \ FROM commerce_provider_account, (VALUES ('one_time'),('server_verification')) AS wanted(capability)\
+      \ WHERE environment='sandbox' AND provider='payphone'\
+      \ ON CONFLICT DO NOTHING RETURNING id::text" [] :: SqlPersistT IO [Single Text]) pool
+    clearCard :: ConnectionPool -> [Single Text] -> IO ()
+    clearCard pool rows = forM_ rows $ \(Single row) -> runSqlPool (rawExecute
+      "DELETE FROM commerce_provider_capability WHERE id=?::uuid AND source_reference='synthetic-button-availability'"
+      [PersistText row]) pool
 
 reconciliationPipelineSpec :: SpecWith ConnectionPool
 reconciliationPipelineSpec = describe "persisted callback to authoritative query" $
@@ -3546,12 +3686,14 @@ bindReconciliationFixture pool creation operation reference = do
   let checkoutId = Checkout.checkoutReferenceId (Checkout.pacCheckout creation)
       attempt = Execution.porAttempt operation
       provider = Checkout.pacProvider creation
-      state = if provider == Checkout.ProviderPlaceToPay
+      state = if provider == Checkout.ProviderPlaceToPay || "TDFC-" `T.isPrefixOf` reference
         then Adapter.AdapterRequiresCustomerAction else Adapter.AdapterPending
   resourceUuid <- toText <$> nextRandom
-  resource <- case readHex (T.unpack (T.take 12 (T.filter (/= '-') resourceUuid))) of
-    [(number, "")] -> pure (T.pack (show (number + 1 :: Int64)))
-    _ -> fail "Expected synthetic numeric provider resource"
+  resource <- if "TDFC-" `T.isPrefixOf` reference
+    then pure ("prepare-" <> resourceUuid)
+    else case readHex (T.unpack (T.take 12 (T.filter (/= '-') resourceUuid))) of
+      [(number, "")] -> pure (T.pack (show (number + 1 :: Int64)))
+      _ -> fail "Expected synthetic numeric provider resource"
   checkout <- runSqlPool (Execution.loadAuthorizedCheckout checkoutId (digestText checkoutId)
     (Checkout.pacCreatedAt creation)) pool >>= requireRight
   _ <- runSqlPool (Execution.claimProviderOperation (Execution.porReference operation)
@@ -3682,16 +3824,19 @@ checkoutCreation pool provider checkoutId = do
 
 prepareReplayCreation :: ConnectionPool -> Checkout.PaymentAttemptCreation
   -> IO (Checkout.PaymentAttemptCreation, Execution.ProviderOperationRecord, PaymentSessionCreateDTO)
-prepareReplayCreation pool creation = do
+prepareReplayCreation pool creation = prepareReplayForMethod pool creation
+  (if Checkout.pacProvider creation == Checkout.ProviderPayPhone then MethodPayPhoneWallet else MethodCard)
+
+prepareReplayForMethod :: ConnectionPool -> Checkout.PaymentAttemptCreation -> PaymentMethod
+  -> IO (Checkout.PaymentAttemptCreation, Execution.ProviderOperationRecord, PaymentSessionCreateDTO)
+prepareReplayForMethod pool creation method = do
   let provider = Checkout.pacProvider creation
       checkoutId = Checkout.checkoutReferenceId (Checkout.pacCheckout creation)
-      method = if provider == Checkout.ProviderPayPhone then MethodPayPhoneWallet else MethodCard
-      phone = if provider == Checkout.ProviderPayPhone then Just "991234567" else Nothing
-      country = if provider == Checkout.ProviderPayPhone then Just "593" else Nothing
+      phone = if method == MethodPayPhoneWallet then Just "991234567" else Nothing
+      country = if method == MethodPayPhoneWallet then Just "593" else Nothing
       request = PaymentSessionCreateDTO (Checkout.paymentProviderText provider)
-        (if provider == Checkout.ProviderPayPhone then "payphone_wallet" else "card") phone country
-      -- Exercise pre-upgrade checkout-derived references, not only new UUID refs.
-      reference = providerReference provider checkoutId
+        (if method == MethodPayPhoneWallet then "payphone_wallet" else "card") phone country
+      reference = providerReferenceFor provider method checkoutId
   runSqlPool (rawExecute
     "UPDATE commerce_checkout_session SET lookup_token_hash=? WHERE id=?::uuid"
     [PersistText (digestText checkoutId), PersistText checkoutId]) pool
