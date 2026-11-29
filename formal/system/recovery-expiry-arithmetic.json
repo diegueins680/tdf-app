@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/ServerAuth.hs": "206c3c66ec94be6e96642f26fe4ff22674bf1897c8b22b33850cfe51448d3039",
+    "tdf-hq/src/TDF/ServerAuth.hs": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
@@ -1258,6 +1258,15 @@
       "change": "Combines main's provider sign-in attempt limit with this branch's serialized account creation: googleLogin and appleLogin run providerLoginUnderAttemptLimit inside runAccountCreationTx (read committed, the email advisory lock taken by account creation) instead of a plain runSqlPool; every other line is main's version plus this branch's own changes.",
       "semanticReview": "Compared with protected main, the only lines outside this branch's reviewed changes are the two provider sign-in transactions, which now use runAccountCreationTx; no added or removed line mentions password reset, recovery or expiry, so issuance, confirmation and expiry code is identical to main.",
       "qualification": "Author comparison only; no independent review. The recovery obligations do not cover concurrent signup."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "6f2edf0bdb24068525da2be69c05d6df359e9327",
+      "previousSha256": "206c3c66ec94be6e96642f26fe4ff22674bf1897c8b22b33850cfe51448d3039",
+      "currentSha256": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
+      "change": "Layout only, to keep the file within its 3000-line ceiling: the three new exports share one line, the Database.Persist.Sql import returns to a single line, and the advisory lock comment and query are shortened.",
+      "semanticReview": "No expression changes: the same names are exported and imported, and the lock query text and parameters are identical. Password reset issuance, confirmation and expiry code is untouched.",
+      "qualification": "Author comparison only; no independent review."
     }
   ]
 }

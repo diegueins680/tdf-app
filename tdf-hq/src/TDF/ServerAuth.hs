@@ -24,9 +24,7 @@ module TDF.ServerAuth
   , providerLoginUnderAttemptLimit
   , providerLinkRefusedMessage
   , signup
-  , runAccountCreationTx
-  , runSignupDb
-  , SignupDbError(SignupEmailExists)
+  , runAccountCreationTx, runSignupDb, SignupDbError(SignupEmailExists)
   , changePassword
   , passwordReset
   , passwordResetConfirm
@@ -121,11 +119,7 @@ import Data.Time (NominalDiffTime, UTCTime, addUTCTime, getCurrentTime)
 import Data.UUID (UUID, fromText, toText)
 import Data.UUID.V4 (nextRandom)
 import Database.Persist (Entity (..), SelectOpt (Asc), get, getBy, getEntity, insert, insert_, insertBy, insertUnique, selectFirst, selectList, toPersistValue, update, upsert, upsertBy, (=.), (==.), (<=.), (>=.), (<-.))
-import Database.Persist.Sql
-  ( IsolationLevel(ReadCommitted), Single(..), SqlPersistT, fromSqlKey
-  , rawExecute, rawSql, runSqlPool, runSqlPoolWithIsolation, toSqlKey, transactionUndo
-  , updateWhereCount
-  )
+import Database.Persist.Sql (IsolationLevel (ReadCommitted), Single (..), fromSqlKey, rawExecute, rawSql, runSqlPool, runSqlPoolWithIsolation, toSqlKey, transactionUndo, updateWhereCount, SqlPersistT)
 import Database.Persist.Types (PersistValue (PersistBool, PersistText, PersistInt64))
 import Database.Persist.SqlBackend (getRDBMS)
 import Network.HTTP.Client (Manager, Response, httpLbs, parseRequest, responseBody, responseStatus)
@@ -2339,14 +2333,12 @@ isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-'
 runAccountCreationTx :: ConnectionPool -> SqlPersistT IO a -> IO a
 runAccountCreationTx pool action = runSqlPoolWithIsolation action pool ReadCommitted
 
--- The two-int advisory key space is separate from the bigint subject lock.
--- Providers already hold that subject lock here. Password signup takes only
--- the email lock. Use PostgreSQL's lower() just as the lookup does.
+-- Two-int advisory keys stay apart from the bigint subject lock providers hold;
+-- password signup takes only this email lock, lower()ed like the lookup.
 signupEmailExistsForCreation :: Text -> SqlPersistT IO Bool
 signupEmailExistsForCreation rawEmail = do
   let email = T.strip rawEmail
-  _ <- rawSql
-    "SELECT 1::bigint FROM pg_advisory_xact_lock(hashtext('tdf.auth.signup-email'), hashtext(lower(?)))"
+  _ <- rawSql "SELECT 1::bigint FROM pg_advisory_xact_lock(hashtext('tdf.auth.signup-email'), hashtext(lower(?)))"
     [PersistText email] :: SqlPersistT IO [Single Int64]
   signupEmailExists email
 
