@@ -24913,7 +24913,7 @@
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/commerce-integration-routes.md.",
       "source": "formal/system/commerce-integration-routes.md",
       "contract": "formal/system/commerce-integration-routes.md",
-      "property": "PlaceToPay needs the feature flag (503), a body of at most 1 MiB (400) and a sha256 signature over requestId, status, date and the secret compared in constant time (401); the event is stored signature-verified with an encrypted payload. PayPhone callbacks (both paths) carry no signature: the adapter classifies them untrusted and query-required (400 otherwise), any supplied store ID must match (400). Wallet IDs must match their binding. A Button return must identify one existing preparation by account, environment and merchant reference (404 otherwise). Its numeric transaction ID remains provisional until Button Confirm verifies the ID, reference, amount and currency (PAY-ADAPTER-BINDING-001). A provisional ID cannot open a financial exception on the order. An event with an established binding that ends as a dead letter without an exception of its own (refused admission, unsupported or unavailable query, a payment the provider still reports pending or unknown when retries run out) leaves one open provider_event_dead_letter reconciliation exception, written in the dead-letter transaction and only if the inbox row is a dead letter at that attempt.",
+      "property": "PlaceToPay needs the feature flag (503), a body of at most 1 MiB (400) and a sha256 signature over requestId, status, date and the secret compared in constant time (401); the event is stored signature-verified with an encrypted payload. PayPhone callbacks (both paths) carry no signature: the adapter classifies them untrusted and query-required (400 otherwise), any supplied store ID must match (400). Wallet IDs must match their binding. A Button return must identify one existing preparation by account, environment and merchant reference (404 otherwise). Its numeric transaction ID remains provisional until Button Confirm verifies the ID, reference, amount and currency (PAY-ADAPTER-BINDING-001). A provisional ID cannot open a financial exception on the order. An event with an established binding that ends as a dead letter without an exception of its own (refused admission, unsupported or unavailable query, a payment the provider still reports pending or unknown when retries run out) leaves one open provider_event_dead_letter reconciliation exception, written in the dead-letter transaction and only if the inbox row is a dead letter at that attempt. The PayPhone Button is offered only while its whole confirmation path is available: notification intake enabled for the environment (the flag checkout.payphone.notifications), the event encryption key, the query worker and query permission for the account. A confirmation that finds the shared authoritative-query budget taken is not a failed attempt: the inbox event is offered again after one budget window (10 s) and, while it is younger than ten minutes, the claim is not counted, so a burst of returns is confirmed inside PayPhone's five-minute deadline instead of meeting the exponential failure backoff.",
       "actors": [
         "PlaceToPay",
         "PayPhone"
@@ -32581,10 +32581,10 @@
     "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs": "53653f55e56f23da0bff668b49ea4f8cf52de37f459864aaa16bb03dac5d6744",
     "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs": "922b7fcdda23faaea1ea30f4339998f4e4741e8737020fbb4bdef404a16261da",
     "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs": "eafb32778abc9e483394275a25a7c042e69600acfb4532fed2722578ab870d11",
-    "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs": "8a792c1acc5881f86cd99d27b8916bc021d95853f7bcde82cac290aebef2300d",
-    "tdf-hq/src/TDF/Commerce/ProviderEventWorker.hs": "0e1b0135876e275cb5131236e7907060dca3f128b9e6341b2d6221141fee21e5",
+    "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs": "48f93c313ce32b1bea01623f5ee41ea06afbacfd8535045e5ec3d59261bf6220",
+    "tdf-hq/src/TDF/Commerce/ProviderEventWorker.hs": "4ca431b040f1303496411b8e07219bf8f9d5794c9ae805afef9b3433d038ec62",
     "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs": "a74ced685698399f55d2a78f8539ef012d95e6b355ae3342c212fb870678329d",
-    "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs": "63bf53a2618cd997da65a755a0eff9764128d1eadf1f3a5201d60fc754002c02",
+    "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs": "ca1330087d425c2ff8b755db840caf7ac1fc41d1c3d0b77104dd984e384b59f5",
     "tdf-hq/src/TDF/Commerce/ProviderRuntimeConfig.hs": "6352a40de1dd0aa01c67502609c0a06b51205eeb851c3efaabca6babfa3fbb88",
     "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs": "92c1c8b67ba216a4a5a3f563260f4a83beef6628cfdbbbcb9711b9f6b8bf55ec",
     "tdf-hq/src/TDF/Commerce/RefundStore.hs": "7b33d92413ab2ef23d3f4064257448e8ff87109da4098308b752828b679a6edc",
@@ -32680,8 +32680,8 @@
     "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs": "803f46e01864c6b3afd56c46b106c9150251bfa7f2a54d980b3899c7dc5e5b70",
     "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs": "5aa65ff0b83eade6f0083a33a5403325f2a6af7525e25c69333b8978a5f0bc62",
     "tdf-hq/src/TDF/Server/NotificationDelivery.hs": "d307fb3570a9cf510205f376f2ef96878b59bff9d9a2333ba69cd563ab308ea0",
-    "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "b5c07724c67c4f02591abd0bec054547c47f45795f269b804318b7e85f062fae",
-    "tdf-hq/src/TDF/Server/ProviderExecution.hs": "9ed0f7f732718dea2b82b2343a787e37a3c98b687985bca6f92e95ff6be8c0d8",
+    "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "61be2846a8dd12437b87d87fccd2ac3abc1fb97a9576073e43798a4044b29345",
+    "tdf-hq/src/TDF/Server/ProviderExecution.hs": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
     "tdf-hq/src/TDF/Server/ProviderTransport.hs": "e0a04ef1b4f99d5709d515f0be96d8071c510ebc5837d962e8ebe5f16d3f7ca6",
     "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "2febaf5e9291240b45ed6c2a0d29ef6bcc2bd2276e6f280eb3acfab18c5c999d",
     "tdf-hq/src/TDF/Server/PublicEventTicketSummary.hs": "9ec708b9886bc37b131a48003a35a2ae4ca97f1b09a2b78bd9d52587f5b10a6f",
@@ -32754,7 +32754,7 @@
     "tdf-hq/test/MusicReleaseSpecMain.hs": "058a2a1d4ae855cc50042b0c581ba4376e0ec54f0dcee231ba22c123fed04864",
     "tdf-hq/test/MusicS3ProbeMain.hs": "55e8f6c3268ba11ee998becd9c799c807fc3120183f09231def2af138a104175",
     "tdf-hq/test/PaymentIntentExpiryProbe.hs": "e3db3255008f572978cbb14c9bdb8af94fb4fc940c0fa1547b0fe390676da9b5",
-    "tdf-hq/test/Spec.hs": "5a71a4d15eaa745e9921bc35f84d0b3def3d31660f61eed830624b6ef7e249e9",
+    "tdf-hq/test/Spec.hs": "81364949db895991ae939c29eac0d9b3ce387c7368f7217938d6b3eb7160f1af",
     "tdf-hq/test/TDF/APITypesSpec.hs": "94e7d031e345db27fd18962236ece571c1df25ee4dcaa2cc1b002af3e2b001e7",
     "tdf-hq/test/TDF/AppleSignInSpec.hs": "c6ab00cc58d8c07476148aba02d766adca4eb4ebcb2f869cafd42eced8ff8535",
     "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs": "4713abb8742f6efd9afcb2e43d8c86148ae5e5aff8c8c5ddda5333e1325e387b",
@@ -32775,7 +32775,7 @@
     "tdf-hq/test/TDF/Commerce/DomoQuotePropertiesSpec.hs": "61dd0f6673c2132b50244e0a0a0b7b9342405e4fba03609b2ac21b7e265c9a7b",
     "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs": "05faa877282c56eb800f467ccbad1b53fe960adf65387cb07804df5d88a416e7",
     "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs": "427e5e58f1441e7f898847f5c37ba3d23f1a6b997f468e03a62a892333d13c7a",
-    "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs": "9b26158345582638dcc64574369dc43df66f953406be29334d89fe8cdcf78443",
+    "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs": "1b9620ca4c2b7f743693ac96ab9f1a0a3652ff732e297286d5e915c5254b0812",
     "tdf-hq/test/TDF/Commerce/RefundRecoverySpec.hs": "ae1d310f45cdae97aefd053f7cc0907c993d7e32bedceac220558560460ef65d",
     "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs": "7e264a29dacc2345206bcbe3d9dbd1a8c2bf2c8d1d31007050908dbe802a0663",
     "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs": "135de88596c0230d902d294fcb47728f872f5a668d4bd51659c8f7b1e27ec425",
@@ -85714,7 +85714,7 @@
     {
       "id": "SURFACE-e499402b9aad0cfc",
       "path": "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs",
-      "sha256": "8a792c1acc5881f86cd99d27b8916bc021d95853f7bcde82cac290aebef2300d",
+      "sha256": "48f93c313ce32b1bea01623f5ee41ea06afbacfd8535045e5ec3d59261bf6220",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -85738,7 +85738,7 @@
     {
       "id": "SURFACE-ec38793d0cc5b091",
       "path": "tdf-hq/src/TDF/Commerce/ProviderEventWorker.hs",
-      "sha256": "0e1b0135876e275cb5131236e7907060dca3f128b9e6341b2d6221141fee21e5",
+      "sha256": "4ca431b040f1303496411b8e07219bf8f9d5794c9ae805afef9b3433d038ec62",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -85774,7 +85774,7 @@
     {
       "id": "SURFACE-24ec334e6417bf04",
       "path": "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
-      "sha256": "63bf53a2618cd997da65a755a0eff9764128d1eadf1f3a5201d60fc754002c02",
+      "sha256": "ca1330087d425c2ff8b755db840caf7ac1fc41d1c3d0b77104dd984e384b59f5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88148,7 +88148,7 @@
     {
       "id": "SURFACE-576775b1139a1557",
       "path": "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
-      "sha256": "b5c07724c67c4f02591abd0bec054547c47f45795f269b804318b7e85f062fae",
+      "sha256": "61be2846a8dd12437b87d87fccd2ac3abc1fb97a9576073e43798a4044b29345",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88171,7 +88171,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "9ed0f7f732718dea2b82b2343a787e37a3c98b687985bca6f92e95ff6be8c0d8",
+      "sha256": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89837,7 +89837,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "5a71a4d15eaa745e9921bc35f84d0b3def3d31660f61eed830624b6ef7e249e9",
+      "sha256": "81364949db895991ae939c29eac0d9b3ce387c7368f7217938d6b3eb7160f1af",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90343,7 +90343,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "9b26158345582638dcc64574369dc43df66f953406be29334d89fe8cdcf78443",
+      "sha256": "1b9620ca4c2b7f743693ac96ab9f1a0a3652ff732e297286d5e915c5254b0812",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -99240,7 +99240,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "f36f3646f1fb98713199b3a6e074696e6b6ef3ebf400103c27cc8e134a9b72a3",
+      "sourceSha256": "edb06e702def50232afb2f9a40384c19cc9dd82ec865a4213771991218353a54",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -99268,7 +99268,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "f36f3646f1fb98713199b3a6e074696e6b6ef3ebf400103c27cc8e134a9b72a3",
+      "sourceSha256": "edb06e702def50232afb2f9a40384c19cc9dd82ec865a4213771991218353a54",
       "definition": {
         "states": [
           "absent",
@@ -99298,7 +99298,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "f36f3646f1fb98713199b3a6e074696e6b6ef3ebf400103c27cc8e134a9b72a3",
+      "sourceSha256": "edb06e702def50232afb2f9a40384c19cc9dd82ec865a4213771991218353a54",
       "definition": {
         "export": [
           "queued",
@@ -99355,7 +99355,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "f36f3646f1fb98713199b3a6e074696e6b6ef3ebf400103c27cc8e134a9b72a3",
+      "sourceSha256": "edb06e702def50232afb2f9a40384c19cc9dd82ec865a4213771991218353a54",
       "definition": {
         "states": [
           "pending",

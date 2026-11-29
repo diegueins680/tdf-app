@@ -2426,6 +2426,16 @@ main = hspec $ do
                 PaymentAvailability.payPhoneButtonSplitReady flow False
                     `shouldBe` (flow /= ProviderCapabilities.FlowMarketplace)
 
+    describe "PayPhone Button confirmation readiness" $ do
+        it "offers the Button only when every part of its confirmation path is available" $ do
+            PaymentAvailability.payPhoneButtonConfirmationReady True True True True `shouldBe` True
+            -- Without notification intake a paid Button has no confirmation path.
+            PaymentAvailability.payPhoneButtonConfirmationReady True True False True `shouldBe` False
+            PaymentAvailability.payPhoneButtonConfirmationReady False True True True `shouldBe` False
+            PaymentAvailability.payPhoneButtonConfirmationReady True False True True `shouldBe` False
+            PaymentAvailability.payPhoneButtonConfirmationReady True True True False `shouldBe` False
+            PaymentAvailability.payPhoneNotificationCapability `shouldBe` "checkout.payphone.notifications"
+
     describe "marketplace contact checkout boundary" $ do
         it "retains checkout preparation without selecting a payment rail or changing payment state" $ do
             source <- readFile "src/TDF/Server.hs"

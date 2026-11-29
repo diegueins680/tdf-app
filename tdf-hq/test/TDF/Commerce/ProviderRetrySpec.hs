@@ -1012,6 +1012,37 @@ notificationIdentityInboxSpec = describe "PlaceToPay signed identity inbox" $ do
     runSqlPool (Event.claimProviderEvent (Event.pesReference replay) notificationTime) pool
       `shouldReturn` Event.ProviderEventAlreadyHandled "processed"
 
+  it "reschedules a budget deferral one window ahead without charging a young event" $ \pool -> do
+    -- A burst of Button returns queues behind the shared query budget instead
+    -- of running into the failure backoff past PayPhone's five-minute deadline.
+    creation <- newNotification Checkout.ProviderPlaceToPay
+    stored <- storeNotification pool creation >>= requireRight
+    let ref = Event.pesReference stored
+        oneWindowLater = addUTCTime Event.providerEventDeferralSeconds notificationTime
+        elevenMinutesLater = addUTCTime (11 * 60) notificationTime
+        inboxState = runSqlPool (rawSql
+          "SELECT processing_status, attempt_count, COALESCE(next_attempt_at = ?::timestamptz, FALSE)\
+          \ FROM commerce_provider_event_inbox WHERE id = ?::uuid"
+          [PersistUTCTime oneWindowLater, PersistText (Event.providerEventReferenceId ref)]) pool
+          :: IO [(Single Text, Single Int, Single Bool)]
+    runSqlPool (Event.claimProviderEvent ref notificationTime) pool
+      `shouldReturn` Event.ProviderEventClaimed 1
+    -- A write fenced by another claim's count changes nothing.
+    runSqlPool (Event.markProviderEventDeferred ref 2 "budget" notificationTime) pool
+    inboxState `shouldReturn` [(Single "processing", Single 1, Single False)]
+    runSqlPool (Event.markProviderEventDeferred ref 1 "budget" notificationTime) pool
+    inboxState `shouldReturn` [(Single "retry", Single 0, Single True)]
+    -- The next claim is the first attempt again.
+    runSqlPool (Event.claimProviderEvent ref oneWindowLater) pool
+      `shouldReturn` Event.ProviderEventClaimed 1
+    -- An event that has waited past ten minutes keeps its count, so it still
+    -- reaches the attempt limit.
+    runSqlPool (Event.markProviderEventDeferred ref 1 "budget" elevenMinutesLater) pool
+    runSqlPool (rawSql
+      "SELECT processing_status, attempt_count FROM commerce_provider_event_inbox WHERE id = ?::uuid"
+      [PersistText (Event.providerEventReferenceId ref)]) pool
+      `shouldReturn` [(Single ("retry" :: Text), Single (1 :: Int))]
+
   it "fences a reclaimed stale lease against the former holder's late writes" $ \pool -> do
     -- PAY-PROVIDER-INBOX-001 / formal/payments/ProviderInbox.tla
     creation <- newNotification Checkout.ProviderPlaceToPay

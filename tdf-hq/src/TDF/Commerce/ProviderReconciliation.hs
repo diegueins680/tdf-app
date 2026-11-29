@@ -64,6 +64,10 @@ data ProviderReconciliationResult = ProviderReconciliationResult
     -- exception of its own. If the inbox event ends as a dead letter the
     -- worker records one from it (PAY-CAPTURE-RECON-001).
   , prrReview      :: Maybe Execution.BoundProviderPayment
+    -- | A retry that only waits for the shared authoritative-query budget.
+    -- The worker offers the event again after one budget window instead of
+    -- the failure backoff.
+  , prrBudgetDeferred :: Bool
   } deriving (Eq, Show)
 
 processProviderEventIO
@@ -137,7 +141,12 @@ queryAndApply fetch appliedAt Env{envPool} adapter payload assessment payment no
   granted <- runSqlPool (Execution.reserveProviderQueryBudget
     (Execution.bppProvider payment) (Execution.bppEnvironment payment)) envPool
   if not granted
+    -- Another confirmation holds this window. Waiting for the next one is not
+    -- a failure: PayPhone reverses a Button payment left unconfirmed for five
+    -- minutes, which the exponential failure backoff would exceed for the
+    -- fifth return of a burst.
     then pure (retry "Authoritative query budget is temporarily unavailable" review)
+      { prrBudgetDeferred = True }
     else do
       queried <- queryProviderWith fetch adapter payment (Just assessment) now
       observedAt <- appliedAt
@@ -579,6 +588,7 @@ resultFor disposition payment = ProviderReconciliationResult
   , prrCheckoutId = Checkout.checkoutReferenceId . Execution.bppCheckout <$> payment
   , prrAttemptId = Checkout.paymentAttemptReferenceId . Execution.bppAttempt <$> payment
   , prrReview = payment
+  , prrBudgetDeferred = False
   }
 
 deadLetterReviewExceptionType :: Text

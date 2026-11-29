@@ -47,7 +47,7 @@ import qualified TDF.Commerce.ProviderExecutionStore as Store
 import           TDF.Commerce.ProviderRuntimeConfig
 import           TDF.DB (Env(..))
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckout
-import           TDF.Server.PaymentAvailability (loadRuntimeReadyRoutes)
+import           TDF.Server.PaymentAvailability (loadRuntimeReadyRoutes, payPhoneNotificationCapability)
 import           TDF.Server.PaymentCapabilities (parsePaymentMethod)
 
 type AppM = ReaderT Env Handler
@@ -349,7 +349,7 @@ payPhoneNotification rawBody = do
   Env{envPool} <- ask
   (environment, merchantRef, runtime, encryptionKey) <-
     loadNotificationContext Checkout.ProviderPayPhone
-      "checkout.payphone.notifications"
+      payPhoneNotificationCapability
   value <- either (throwError . badRequest) pure
     (decodeProviderNotification rawBody)
   assessment <- either
