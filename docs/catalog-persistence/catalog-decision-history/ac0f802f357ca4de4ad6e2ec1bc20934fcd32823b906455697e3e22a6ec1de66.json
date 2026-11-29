@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "6b45dd0d2e84027499b9",
+  "reviewed": true,
+  "justification": "Append the original Discover affinity migration (SOCIAL-DISCOVER-AFFINITY-001) after the protected Datafast recovery migration. It adds a three-argument form of social_v2_discover and two indexes, changes no applied SQL and leaves the order of the earlier entries as reviewed. Preserve the complete protected review history.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "social-discover-affinity-20261127",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 275
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:fa0bdd618299342caf890d2e92b05e1521f75b3d097515cc5a7b7f5e7d0c1a0b"
+  }
+}

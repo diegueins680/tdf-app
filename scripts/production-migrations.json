@@ -1401,6 +1401,11 @@
       "id": "2026-11-27_social_discover_affinity",
       "path": "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
       "introducedBy": "5def54821b047ba41a77815fed28b5fd37e489ea"
+    },
+    {
+      "id": "2026-11-28_music_staff_note_submission_scope",
+      "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
+      "introducedBy": "4593f9f0a1c28bf8888ac6ec371914feb6c445d1"
     }
   ]
 }
