@@ -873,6 +873,7 @@ sql(`
 let entitlements = await request('/music/entitlements', { token: member.token });
 assert.equal(entitlements.length, 1);
 assert.equal(entitlements[0].status, 'active');
+assert.equal(entitlements[0].purchaseOrderId, purchase.id);
 const downloadRequestId = randomUUID();
 await request(`/music/entitlements/${entitlements[0].id}/download`, {
   token: outsider.token, method: 'POST', expected: 404,
