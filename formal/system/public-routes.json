@@ -763,6 +763,16 @@
   },
   {
    "method": "GET",
+   "path": "/public/events/{eventId}/tournament",
+   "boundary": "public-read"
+  },
+  {
+   "method": "POST",
+   "path": "/public/events/{eventId}/tournament/registrations",
+   "boundary": "public-intake"
+  },
+  {
+   "method": "GET",
    "path": "/public/interactions/resolve/{destinationKind}/{destinationId}",
    "boundary": "public-read"
   },

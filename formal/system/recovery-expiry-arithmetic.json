@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+    "tdf-hq/tdf-hq.cabal": "9e8881751a8f0cee0d8ccb5096bad127b936f45986585172d39e8b2097b53546",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1204,6 +1204,15 @@
       "change": "Refuse provider account creation when the provider email already belongs to an account with a login.",
       "semanticReview": "Compared with protected main, ServerAuth adds providerAccountEmailInUseError and one signupEmailExists check in completeProviderLogin before the consent check. Password reset issuance, confirmation and expiry code is identical to main.",
       "qualification": "Author comparison only; no independent review. The source-bound solver checks were re-run against this composition."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "63d3e1ebdbaedf491d4f4d5b3d3de8466935ad72",
+      "previousSha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+      "currentSha256": "9e8881751a8f0cee0d8ccb5096bad127b936f45986585172d39e8b2097b53546",
+      "change": "Register the event pairs tournament (EVT-TOURNAMENT-001): four library modules, TDF.Server.EventTournament, TDF.Events.TournamentBracket, TDF.Models.EventTournament and TDF.Routes.EventTournament, and two test modules, TDF.EventTournamentBracketSpec and TDF.EventTournamentSpec.",
+      "semanticReview": "The Cabal file differs from protected main's by exactly six added lines: four entries in the library's exposed-modules and two in the test suite's other-modules. TournamentBracket is pure and imports only base and text. Models.EventTournament declares three Persistent entities. Routes.EventTournament declares transfer types and two Servant route types. Server.EventTournament holds the tournament handlers and transactions; from this package it imports TDF.Auth (the AuthedUser type and hasStrictAdminAccess, both unchanged), TDF.DB, TDF.Server.EventAdminDelegation and the three modules above, and is imported only by TDF.Server. No dependency, flag, extension, source path or build option changes, and no module read by the authentication or recovery extraction is edited, so the conditional import, binding and translation context is unchanged.",
+      "qualification": "This review covers the conditional solver source context."
     }
   ]
 }

@@ -286,7 +286,9 @@ runAllMigrations cfg = do
   -- their foreign keys and validates legacy reference columns. This ordering
   -- is required for a clean database as well as an in-place upgrade.
   runMigration migrateSocialEvents
-  -- The pairs tournament references social_event (EVT-TOURNAMENT-001).
+  -- The pairs tournament references social_event (EVT-TOURNAMENT-001). Its three
+  -- tables are new, so it has no retained column for the preflight to refuse
+  -- and is not listed in automaticMigrationPlans.
   runMigration migrateEventTournament
   -- Upgrade validation functions before seeding values that use newly
   -- recognized policy triggers. This keeps rolling upgrades restartable when
@@ -313,7 +315,6 @@ automaticMigrationPlans =
   , ("ddex", Ddex.migrateDdex)
   , ("operations", migrateExtra)
   , ("social-events", migrateSocialEvents)
-  , ("event-tournament", migrateEventTournament)
   , ("trials", migrateTrials)
   ]
 

@@ -1393,6 +1393,11 @@
       "id": "2026-11-24_datafast_recovery",
       "path": "tdf-hq/sql/2026-11-24_datafast_recovery.sql",
       "introducedBy": "918c883d204b46fa6bf0ded53f3d854065e13bb4"
+    },
+    {
+      "id": "2026-11-28_event_tournament",
+      "path": "tdf-hq/sql/2026-11-28_event_tournament.sql",
+      "introducedBy": "97617213c75882b01a848368ec58a99c1be91866"
     }
   ]
 }

@@ -967,6 +967,8 @@
       "tdf-hq-ui/src/api/eventTaskCompletion.transport.test.ts",
       "tdf-hq-ui/src/api/eventTickets.test.ts",
       "tdf-hq-ui/src/api/eventTickets.ts",
+      "tdf-hq-ui/src/api/eventTournament.test.ts",
+      "tdf-hq-ui/src/api/eventTournament.ts",
       "tdf-hq-ui/src/api/fans.test.ts",
       "tdf-hq-ui/src/api/fans.ts",
       "tdf-hq-ui/src/api/feedback.test.ts",
@@ -1206,6 +1208,10 @@
       "tdf-hq-ui/src/components/events/EventTicketSaleCard.tsx",
       "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.test.tsx",
       "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.tsx",
+      "tdf-hq-ui/src/components/events/EventTournamentBracket.test.tsx",
+      "tdf-hq-ui/src/components/events/EventTournamentBracket.tsx",
+      "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
+      "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
       "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx",
       "tdf-hq-ui/src/components/events/MyEventsPanel.tsx",
       "tdf-hq-ui/src/components/events/TicketPaymentReceiptDialog.tsx",
@@ -1487,6 +1493,8 @@
       "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
       "tdf-hq-ui/src/pages/EventTaskPage.test.tsx",
       "tdf-hq-ui/src/pages/EventTaskPage.tsx",
+      "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx",
+      "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
       "tdf-hq-ui/src/pages/FanClubMemberProfilePage.tsx",
       "tdf-hq-ui/src/pages/FanClubPage.publication.test.tsx",
       "tdf-hq-ui/src/pages/FanClubPage.recovery.test.tsx",
@@ -2460,6 +2468,8 @@
       "tdf-hq/sql/2026-11-24_unicode_genre_suggestion_keys.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint_rollback.sql",
+      "tdf-hq/sql/2026-11-28_event_tournament.sql",
+      "tdf-hq/sql/2026-11-28_event_tournament_rollback.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
       "tdf-hq/sql/preflight_security_emergency_readiness.sql",
@@ -2625,6 +2635,7 @@
       "tdf-hq/src/TDF/EventOperations/DatabaseBoundary.hs",
       "tdf-hq/src/TDF/EventOperations/Server.hs",
       "tdf-hq/src/TDF/EventOperations/Types.hs",
+      "tdf-hq/src/TDF/Events/TournamentBracket.hs",
       "tdf-hq/src/TDF/Fans/ArtistRecommendations.hs",
       "tdf-hq/src/TDF/Fans/ArtistSimilarity.hs",
       "tdf-hq/src/TDF/Fans/EventAffinity.hs",
@@ -2647,6 +2658,7 @@
       "tdf-hq/src/TDF/Merch/Reputation.hs",
       "tdf-hq/src/TDF/Meta.hs",
       "tdf-hq/src/TDF/Models.hs",
+      "tdf-hq/src/TDF/Models/EventTournament.hs",
       "tdf-hq/src/TDF/Models/SocialEventsModels.hs",
       "tdf-hq/src/TDF/ModelsExtra.hs",
       "tdf-hq/src/TDF/MusicRelease/ContentValidation.hs",
@@ -2672,6 +2684,7 @@
       "tdf-hq/src/TDF/Routes/DomoQuotes.hs",
       "tdf-hq/src/TDF/Routes/DomoRefunds.hs",
       "tdf-hq/src/TDF/Routes/EventTickets.hs",
+      "tdf-hq/src/TDF/Routes/EventTournament.hs",
       "tdf-hq/src/TDF/Seed.hs",
       "tdf-hq/src/TDF/Server.hs",
       "tdf-hq/src/TDF/Server/Catalog.hs",
@@ -2688,6 +2701,7 @@
       "tdf-hq/src/TDF/Server/EventResearch.hs",
       "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
       "tdf-hq/src/TDF/Server/EventTicketSale.hs",
+      "tdf-hq/src/TDF/Server/EventTournament.hs",
       "tdf-hq/src/TDF/Server/Merch.hs",
       "tdf-hq/src/TDF/Server/MerchReputation.hs",
       "tdf-hq/src/TDF/Server/MusicRelease.hs",
@@ -2842,6 +2856,8 @@
       "tdf-hq/test/TDF/EventOperations/TypesSpec.hs",
       "tdf-hq/test/TDF/EventOrganizerSpec.hs",
       "tdf-hq/test/TDF/EventTicketSaleSpec.hs",
+      "tdf-hq/test/TDF/EventTournamentBracketSpec.hs",
+      "tdf-hq/test/TDF/EventTournamentSpec.hs",
       "tdf-hq/test/TDF/FailureBoundarySpec.hs",
       "tdf-hq/test/TDF/Fans/ArtistRecommendationsSpec.hs",
       "tdf-hq/test/TDF/Fans/ArtistSimilaritySpec.hs",
@@ -4334,7 +4350,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "7c7c018e949ff0e28fe732bb024f0b254d71ec3f83ca0f186d12ee629dc1951f",
+      "sha256": "22d1da41e40eb5405a2dfc5d654c36f259653ba49a990ff2a015d75816c587d3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5954,7 +5970,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "e43904645016e803690f27376d1eaf3d0ddeaa7f277b3595762b407b4e04dc06",
+      "sha256": "4e693aaa1ff7346386553ef07512ae1da494a9bc9d840bb1c604fdc10eae0f60",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9060,6 +9076,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-570c8717f3abd8e5",
+      "path": "tdf-hq-ui/src/api/eventTournament.test.ts",
+      "sha256": "d576c433345c3bf852d0b21a720c70ef862d1edd334ea11e69a0105b33b87928",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-7b7406c949a9ed29",
+      "path": "tdf-hq-ui/src/api/eventTournament.ts",
+      "sha256": "7f00035890de6fc05c0cc316148af867c7b0fbf523897117aabd02d8e66ef63d",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-743e4202864493ee",
       "path": "tdf-hq-ui/src/api/fans.test.ts",
       "sha256": "c3db1d5ad738382a954094ff375a67ce23eb98dd3f2205ab74f9ed158a5ff1e7",
@@ -10491,6 +10519,30 @@
       "id": "SURFACE-6c91311f8afd3bb6",
       "path": "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.tsx",
       "sha256": "22df9abd1df78caaa80142edbe1310ed4840094bee98aa6290f4466a994cdc52",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-e09afac86d01e1d1",
+      "path": "tdf-hq-ui/src/components/events/EventTournamentBracket.test.tsx",
+      "sha256": "1a629243637b9cf971c69db441bc55c51f79c38f522bf535fa0028cffc2b290a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-798182bfabe34d77",
+      "path": "tdf-hq-ui/src/components/events/EventTournamentBracket.tsx",
+      "sha256": "c573c67e1ce87c11e5e66cde24ef7206293c2cd07c180b4d32e6d07713772524",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-1e284143794d4910",
+      "path": "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
+      "sha256": "cdd4fcac114781590d83695177faba6e56735999b9f69116496c4928ea28f068",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-2a5741093931a563",
+      "path": "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
+      "sha256": "0873a838eeba4fd8359b2af54d20d64495483c38b62d11480ca02a6db012868b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12074,13 +12126,13 @@
     {
       "id": "SURFACE-814a4782598cab3d",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
-      "sha256": "a82390c0bda44353dfe0a910b1eb9976dbe0f8a4243d4259f10e89e2d7559e75",
+      "sha256": "fc89e1b48688429d5e4a3fa9e0c4bab0b83fbac023caf2c26318ad568f1cf951",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-3d4d10b4fbba7c54",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-      "sha256": "4d763cefb804af63ef3ad1627aedbef4befc42d41daeb48acdf9b668b5408ff9",
+      "sha256": "129a040ecfc4aaff28396f2cd8d88467fadd69fe532245c74a653dd8fa9144f8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12177,6 +12229,18 @@
       "id": "SURFACE-63a292b2e11fa9e9",
       "path": "tdf-hq-ui/src/pages/EventTaskPage.tsx",
       "sha256": "ad593218eca4fc5a7186bca18f663281b7e671e8516d571eb60a9db9f10680cd",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-773886b21123c3ef",
+      "path": "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx",
+      "sha256": "407cffe41a61efbba05aa2d693135281d5f8896e951b896a1bf58dc1e14993fb",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-c9ca2a68cf0e4b20",
+      "path": "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
+      "sha256": "17895773263198a3a4e2a09740844176d5c6a29ce6be5fae4b72b64074c5d9df",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13040,25 +13104,25 @@
     {
       "id": "SURFACE-edc6714214dc4ca9",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx",
-      "sha256": "68f7a68e44a96a32446a50aad3e730170f8890e6423b8c8a9a73d6e30b09f6d6",
+      "sha256": "2083cfbe19bc7288d2540b7a85d7b0f792c636b2873eaf28cbb40144a7ee7e87",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-8b0fd4775d1e81e0",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
-      "sha256": "39d8d5afb9e62580964f7d301e37fdd14c608ba7987a76075b14ca5707492401",
+      "sha256": "8b19168f47c0ea6d4ed781d03f755a1a881ccba9eab9bd74d5fee9b543d7561c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9adc2b202007eacf",
       "path": "tdf-hq-ui/src/pages/SocialEventWorkspacePage.test.tsx",
-      "sha256": "82a9ba466749caeea381933e338c02018cecb47714a70b5ee95598be7040d5d7",
+      "sha256": "b1fb4f6cf80efa333a779273e7c19e47aa42bb2352daf3d17155810e5202d387",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-81d3da97ed29847f",
       "path": "tdf-hq-ui/src/pages/SocialEventWorkspacePage.tsx",
-      "sha256": "63f3a400d3929f9baa0d9c12c126e16c5f332e80d57bcbe8bdd1d31f4cec5fc2",
+      "sha256": "0ac7ecc6dc2687dbf2a9b6ce87aeed7c9383abfc9ed37af3c3ac84d4016decbe",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18006,6 +18070,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-041fe00e8ff08da8",
+      "path": "tdf-hq/sql/2026-11-28_event_tournament.sql",
+      "sha256": "83736cdec629b32f9f3a739ee6159d3cf1804b48aaba3141b596f412ec2db273",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-cc58fba43bf870c6",
+      "path": "tdf-hq/sql/2026-11-28_event_tournament_rollback.sql",
+      "sha256": "fdbefcfd8b6f902c606dfe67fce99a10fdad3ef8b7aa0182119da9f12c689248",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -18038,7 +18114,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "592125906f54eed359d051952ae946694fc4f905964a7700191e22b0a995c45a",
+      "sha256": "19da941e8757cb6de52d4cd0104e663d6c80fd0a03e292da7869b16be9663b7d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18332,7 +18408,7 @@
     {
       "id": "SURFACE-b36aba9e72486f8c",
       "path": "tdf-hq/src/TDF/App/Boot.hs",
-      "sha256": "7260323ae062fc41f078e3b3aaa46b4afcf1f1491515d141da8de8add3acd807",
+      "sha256": "995908f46eb00f49b18c5da3c798995788e0df701124a9d1194c17fb170ceee4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18996,6 +19072,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-9f9da4d72f431113",
+      "path": "tdf-hq/src/TDF/Events/TournamentBracket.hs",
+      "sha256": "7564ba71aa5557700ec236a665caf12d57c8693c9484b801afe270df5ffabb56",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-a014c1742322a2bb",
       "path": "tdf-hq/src/TDF/Fans/ArtistRecommendations.hs",
       "sha256": "e6713f11b2332969c4808e196ba6b118b043674d1103a11deee0dfe45aa2edfc",
@@ -19125,6 +19207,12 @@
       "id": "SURFACE-a97719441b71656b",
       "path": "tdf-hq/src/TDF/Models.hs",
       "sha256": "0ba4227346e64f32a08e46bc3ad1b03eb5d739e4d7df65bf4ec0279af58b8a4a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-3676fb182f18bc93",
+      "path": "tdf-hq/src/TDF/Models/EventTournament.hs",
+      "sha256": "6e7f3ceb7afc75be22547abf0c9b290068addf2ff87ccb6119158dc6e19d01cb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19278,6 +19366,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-3de930e789788d3f",
+      "path": "tdf-hq/src/TDF/Routes/EventTournament.hs",
+      "sha256": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-6076c182710c4ad6",
       "path": "tdf-hq/src/TDF/Seed.hs",
       "sha256": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
@@ -19286,7 +19380,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "9b0fb59472cd3f64019648f69d8465203c32f845fe4a060d54a1a026fbb1e471",
+      "sha256": "08137502b3c9760b22363969850756f779bef7fd200f8c927b5bf46c7e1a41b9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19371,6 +19465,12 @@
       "id": "SURFACE-861bcff9b9aafb09",
       "path": "tdf-hq/src/TDF/Server/EventTicketSale.hs",
       "sha256": "add3221a1221ad632c6587688312757d525615adbd239e7eb7ed9d1d21cb3323",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-d31b213f74a5bd3e",
+      "path": "tdf-hq/src/TDF/Server/EventTournament.hs",
+      "sha256": "1cc627c2c8f532c35a03abc6b2bb660b640e6cf25bacbc2b688fc7c407f3299a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19928,7 +20028,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+      "sha256": "9e8881751a8f0cee0d8ccb5096bad127b936f45986585172d39e8b2097b53546",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20012,7 +20112,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "bdd8734cdfede47bc6af8ba3c73477b5b489f1c63e9b58bff97d5bd69f829404",
+      "sha256": "b393c61faf0a0f688aefd646f1250bc860e2396de7fcda7e0608c53f98895810",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20295,6 +20395,18 @@
       "id": "SURFACE-78bfd9d40d6ce29d",
       "path": "tdf-hq/test/TDF/EventTicketSaleSpec.hs",
       "sha256": "c0645218656951aee61012df54df63ec2f9128b8d787d6899fcd323bc90294dd",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-fa33b7dad9aacb37",
+      "path": "tdf-hq/test/TDF/EventTournamentBracketSpec.hs",
+      "sha256": "a8e8dd459dddd7e6ab7fbf8945409de951753940fe2459b5a55f759cd127a891",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-8963d02817ecf4da",
+      "path": "tdf-hq/test/TDF/EventTournamentSpec.hs",
+      "sha256": "ab6233107e718b066ddcc621d03143dabda0190ede4f825c51997aec6c314740",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -32940,6 +33052,13 @@
       "kind": "requirement-candidate"
     },
     {
+      "path": "formal/system/event-pairs-tournament.md",
+      "sha256": "5cd7788a32d90c6538cfaccbcc3fd94c9f631cc698014f1840d9a1fcbee75ef0",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
       "path": "formal/system/event-planning-ux.md",
       "sha256": "dafa8fea1fc99b1057fbfab0bd07d37a82c2e7895058095ce1963a4df3cd40db",
       "authority": "inferred",
@@ -33669,7 +33788,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "c0c99b0a5e2a25233fa6ed271ba6286c7843da1bd1372fc53eb613e10a33ab8a",
+      "sha256": "fdf599b7077b8bff30afa4970d48399cbcee894b47071c3c9566857a14c974d0",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

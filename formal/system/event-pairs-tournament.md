@@ -166,6 +166,11 @@ as semi-finalists.
 tournament and bracket, but the database refuses the deletion while the
 tournament holds pairs.
 
+Production runs with `RUN_MIGRATIONS=false`, so that SQL file is its only
+source. A development or test database created by the Persistent migration
+(`migrateEventTournament`) holds the same tables and columns without the check
+constraints, the partial unique index and the cascade from the event.
+
 ## Concurrency
 
 Every write locks the tournament row (`SELECT … FOR UPDATE`) in its
@@ -195,7 +200,9 @@ constraint on the event, and the loser receives 409.
   validation, podium, normalisation).
 - `tdf-hq/test/TDF/EventTournamentSpec.hs`: the transactions on SQLite
   (configuration, sign-up, limits, manager actions, draw, results, reset).
-  The row lock and the partial unique index exist only on PostgreSQL and are
-  not exercised by these tests.
+  With `TDF_EVENT_TOURNAMENT_DATABASE_URL` naming a disposable PostgreSQL
+  database that has the migration, the same examples run under its
+  constraints; no CI step sets it. Each example uses one connection, so two
+  requests racing for the row lock are not exercised.
 - Jest tests of the web client, the public section, the bracket and the
   organizer page.
