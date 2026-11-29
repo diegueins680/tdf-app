@@ -11597,7 +11597,7 @@
     {
       "id": "SYS-CI-DB-001",
       "title": "Event-operations API fixtures wait for final PostgreSQL readiness",
-      "statement": "The owned event-operations API migration test must authenticate a successful query through the container loopback TCP listener before applying fixtures or migrations; a query against the image’s temporary initialization socket server is insufficient.",
+      "statement": "The owned event-operations API and foundation migration tests must each authenticate a successful query through the container loopback TCP listener before applying fixtures or migrations; a query against the image’s temporary initialization socket server is insufficient.",
       "domain": "SYS",
       "actors": [
         "CI fixture runner",
@@ -11640,11 +11640,12 @@
       "recovery": "Repair fixture startup and rerun the complete Linux migration job; no SQL assertion or audit policy is waived.",
       "observability": "Actual PostgreSQL controls: the original socket probe accepts initialization; the authenticated TCP probe rejects initialization/stopped phases and missing/wrong client credentials, then accepts the final SCRAM listener and permits the first real fixture.",
       "authority": "inferred",
-      "source": "Failed hosted postgres-api run 39712279548; official postgres image initialization lifecycle; local PostgreSQL 16 socket/TCP reproduction on 2026-10-21. PostgreSQL 16 libpq environment-variable and initdb authentication documentation; password-authenticated protocol controls on 2026-10-22.",
+      "source": "Failed hosted postgres-api run 39712279548 and postgres-foundation run 46185227437 (2026-11-28, foundation test); official postgres image initialization lifecycle; local PostgreSQL 16 socket/TCP reproduction on 2026-10-21. PostgreSQL 16 libpq environment-variable and initdb authentication documentation; password-authenticated protocol controls on 2026-10-22.",
       "property": "Initialization-only PostgreSQL cannot admit the API fixture SQL.",
       "contract": "formal/system/test-database-readiness.md",
       "implementation": [
-        "scripts/test-event-operations-api-migration.sh"
+        "scripts/test-event-operations-api-migration.sh",
+        "scripts/test-event-operations-foundation-migration.sh"
       ],
       "tests": [
         ".github/workflows/event-operations-formal.yml"
@@ -31497,6 +31498,7 @@
     "scripts/test-event-memory-source-moderation.sh": "2b95ee5a0974fceb0be5f136bdd8d74695ebb112b8435689d6ba072ff8c8e8b0",
     "scripts/test-event-memory-source-permissions.py": "97d8944b7f043879ca56fa4503027195ed99fbf2482ea874634bbbdcdb67d30c",
     "scripts/test-event-operations-api-migration.sh": "1f922530f655fb6477a7c634cd9d35aa6e5113744e40fc81ef80c41b656540f1",
+    "scripts/test-event-operations-foundation-migration.sh": "7dceab6634042f66f1ea0710925195cffa1dc108f040cfad21fa0b987cbf3f14",
     "scripts/test-event-organizer.sh": "0439a458ebcfc99b55954c7cae158f885c4aab415add0027d83343a4b4b1c660",
     "scripts/test-event-raci-browser.sh": "1f5732fd0fd9fb56085843be0c3746d92dab1f337973447fec44adca6e8afbd5",
     "scripts/test-event-ticket-sale.sh": "c0c48f9127eaad19269847d29dafb7b056ba433936e81e96a32f252dc60c5c64",
@@ -47817,6 +47819,12 @@
         "relationship": "implementation"
       }
     ],
+    "scripts/test-event-operations-foundation-migration.sh": [
+      {
+        "requirement": "SYS-CI-DB-001",
+        "relationship": "implementation"
+      }
+    ],
     "scripts/verify-playwright-image.mjs": [
       {
         "requirement": "SYS-CI-BROWSER-001",
@@ -62932,9 +62940,14 @@
     {
       "id": "SURFACE-efadb35e0fa07952",
       "path": "scripts/test-event-operations-foundation-migration.sh",
-      "sha256": "2f1f98f22791d17e20e377db7f57c2607e50ac8bd35bd040f10c9393fac56ffc",
+      "sha256": "7dceab6634042f66f1ea0710925195cffa1dc108f040cfad21fa0b987cbf3f14",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "SYS-CI-DB-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-8222f17ff103ec51",
@@ -97308,7 +97321,6 @@
     "SURFACE-b574af41738316b9",
     "SURFACE-c3644dae3f31864c",
     "SURFACE-c83ef025ca87e555",
-    "SURFACE-efadb35e0fa07952",
     "SURFACE-8222f17ff103ec51",
     "SURFACE-536b0c7c569b3f6b",
     "SURFACE-7a2fc258dcf6f81d",
@@ -99772,7 +99784,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a8136f3a82852771f135f15bb70bee1ecba30c769b9c2e7b03fcca0a4e8aca7a",
+      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -99800,7 +99812,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a8136f3a82852771f135f15bb70bee1ecba30c769b9c2e7b03fcca0a4e8aca7a",
+      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
       "definition": {
         "states": [
           "absent",
@@ -99830,7 +99842,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a8136f3a82852771f135f15bb70bee1ecba30c769b9c2e7b03fcca0a4e8aca7a",
+      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
       "definition": {
         "export": [
           "queued",
@@ -99887,7 +99899,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a8136f3a82852771f135f15bb70bee1ecba30c769b9c2e7b03fcca0a4e8aca7a",
+      "sourceSha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
       "definition": {
         "states": [
           "pending",

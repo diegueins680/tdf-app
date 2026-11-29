@@ -6862,7 +6862,7 @@
     {
       "id": "SURFACE-efadb35e0fa07952",
       "path": "scripts/test-event-operations-foundation-migration.sh",
-      "sha256": "2f1f98f22791d17e20e377db7f57c2607e50ac8bd35bd040f10c9393fac56ffc",
+      "sha256": "7dceab6634042f66f1ea0710925195cffa1dc108f040cfad21fa0b987cbf3f14",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -33816,7 +33816,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "a8136f3a82852771f135f15bb70bee1ecba30c769b9c2e7b03fcca0a4e8aca7a",
+      "sha256": "35e8012d6dab84f8d3a110c2f3ff85f55f577b3296cbc8052eb827150cba05cd",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
