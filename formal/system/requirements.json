@@ -14626,7 +14626,7 @@
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/MusicReleaseCommerce.hs"
       ],
-      "verification": "Bounded TLC with a negative control reproducing the pre-change race under perfect clocks; Apalache inductive proof (initiation, consecution, implication); Hspec for the pure reconciliation decision. Music purchases (added 2026-11-07): recordMusicVerifiedPayment now uses recordVerifiedPaymentOrReconcile; MusicPurchaseSpec (PostgreSQL) shows a COMPLETED capture into an expired checkout is refused and leaves an open verified_payment_not_admitted exception. Before the change the music capture and Datafast status paths answered 502 with no record. Legacy and hosted paths (added 2026-11-10): the legacy Stripe ticket webhook records an exception for a succeeded capture it refuses (PAY-STRIPE-WEBHOOK-001), and a bound PlaceToPay or PayPhone event that dead-letters leaves a provider_event_dead_letter exception (PAY-HOSTED-NOTIFICATIONS-001); on the hosted path the exception is written at the dead letter, not in the refusing transaction. Z3 proof stripe_ticket_capture.py covers the legacy ticket webhook's two exception writes (see PAY-STRIPE-WEBHOOK-001). Z3 proof hosted_dead_letter_review.py covers the hosted dead-letter review (see PAY-HOSTED-NOTIFICATIONS-001).",
+      "verification": "Bounded TLC with a negative control reproducing the pre-change race under perfect clocks; Apalache inductive proof (initiation, consecution, implication); Hspec for the pure reconciliation decision. Music purchases (added 2026-11-07): recordMusicVerifiedPayment now uses recordVerifiedPaymentOrReconcile; MusicPurchaseSpec (PostgreSQL) shows a COMPLETED capture into an expired checkout is refused and leaves an open verified_payment_not_admitted exception. Before the change the music capture and Datafast status paths answered 502 with no record. Legacy and hosted paths (added 2026-11-10): the legacy Stripe ticket webhook records an exception for a succeeded capture it refuses (PAY-STRIPE-WEBHOOK-001), and a PlaceToPay or PayPhone event with an established binding that dead-letters leaves a review or its own reconciliation exception (PAY-HOSTED-NOTIFICATIONS-001); on the hosted path the exception is written at the dead letter, not in the refusing transaction. Z3 proof stripe_ticket_capture.py covers the legacy ticket webhook's two exception writes (see PAY-STRIPE-WEBHOOK-001). Z3 proof hosted_dead_letter_review.py covers the hosted dead-letter review (see PAY-HOSTED-NOTIFICATIONS-001).",
       "evidence": "scripts/verify-inductive-proofs.sh output; tdf-hq-test DomoQuotePropertiesSpec run.",
       "status": "specified and implemented",
       "historicalStatus": null,
@@ -24922,7 +24922,7 @@
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/commerce-integration-routes.md.",
       "source": "formal/system/commerce-integration-routes.md",
       "contract": "formal/system/commerce-integration-routes.md",
-      "property": "PlaceToPay needs the feature flag (503), a body of at most 1 MiB (400) and a sha256 signature over requestId, status, date and the secret compared in constant time (401); the event is stored signature-verified with an encrypted payload. PayPhone callbacks (both paths) carry no signature: the adapter classifies them untrusted and query-required (400 otherwise), the store id must match (400) and the transaction ids must already match an immutable binding (404) before the event is stored untrusted; the worker queries the provider before admitting money (PAY-ADAPTER-BINDING-001). A bound event that ends as a dead letter without an exception of its own (refused admission, unsupported or unavailable query, a payment the provider still reports pending or unknown when retries run out) leaves one open provider_event_dead_letter reconciliation exception, written in the dead-letter transaction and only if the inbox row is a dead letter at that attempt.",
+      "property": "PlaceToPay needs the feature flag (503), a body of at most 1 MiB (400) and a sha256 signature over requestId, status, date and the secret compared in constant time (401); the event is stored signature-verified with an encrypted payload. PayPhone callbacks (both paths) carry no signature: the adapter classifies them untrusted and query-required (400 otherwise), any supplied store ID must match (400). Wallet IDs must match their binding. A Button return must identify one existing preparation by account, environment and merchant reference (404 otherwise). Its numeric transaction ID remains provisional until Button Confirm verifies the ID, reference, amount and currency (PAY-ADAPTER-BINDING-001). A provisional ID cannot open a financial exception on the order. An event with an established binding that ends as a dead letter without an exception of its own (refused admission, unsupported or unavailable query, a payment the provider still reports pending or unknown when retries run out) leaves one open provider_event_dead_letter reconciliation exception, written in the dead-letter transaction and only if the inbox row is a dead letter at that attempt. The PayPhone Button is offered only while its whole confirmation path is available: notification intake enabled for the environment (the flag checkout.payphone.notifications), the event encryption key, the query worker and query permission for the account. A confirmation that finds the shared authoritative-query budget taken is not a failed attempt: the inbox event is offered again after one budget window (10 s) and, while it is younger than ten minutes, the claim is not counted, so a burst of returns is confirmed inside PayPhone's five-minute deadline instead of meeting the exponential failure backoff.",
       "actors": [
         "PlaceToPay",
         "PayPhone"
@@ -24970,7 +24970,7 @@
       "formalModels": [
         "formal/payments/hosted_dead_letter_review.py"
       ],
-      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed. Added 2026-11-10: ProviderRetrySpec (PostgreSQL) checks that an unavailable query carries the bound payment for review, that the fenced recorder writes nothing while the event is leased and exactly one exception once it is a dead letter, and that a recorded query mismatch adds no second one. Z3 proof hosted_dead_letter_review.py (translation of processProviderEventWith, queryAndApply, recordDeadLetterReview, processHostedPayload and markRetry, pinned by the hash of those regions): a bound event that an attempt turns into a dead letter always leaves the dead-letter review or the exception its own stage wrote; the review is written only for a bound event that is a dead letter at that attempt, never for an unbound one and never on top of the stage's own exception; a worker that lost its lease records nothing; guard necessity checked. Added 2026-11-12: a failure thrown after the event is bound keeps the binding (it used to retry without it, so an event that exhausted its retries that way dead-lettered with no exception); ProviderRetrySpec (PostgreSQL) covers it.",
+      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed. Added 2026-11-10: ProviderRetrySpec (PostgreSQL) checks that an unavailable query carries the bound payment for review, that the fenced recorder writes nothing while the event is leased and exactly one exception once it is a dead letter, and that a recorded query mismatch adds no second one. Z3 proof hosted_dead_letter_review.py (translation of processProviderEventWith, queryAndApply, recordDeadLetterReview, processHostedPayload and markRetry, pinned by the hash of those regions): an event with an established binding that an attempt turns into a dead letter leaves the dead-letter review or the exception its own stage wrote; the review is written only for a bound event that is a dead letter at that attempt, never for an unbound one and never on top of the stage's own exception; a worker that lost its lease records nothing; guard necessity checked. Added 2026-11-12: a failure thrown for an event with an established binding keeps that binding (it used to retry without it, so an event that exhausted its retries that way dead-lettered with no exception); ProviderRetrySpec (PostgreSQL) covers it.",
       "evidence": "formal/system/commerce-integration-routes.md",
       "critical": true,
       "status": "implemented but unspecified",
@@ -30416,6 +30416,72 @@
         "reason": "Pure core, model and translation verified as stated; the handler wiring and the web switch have no HTTP-level or browser test."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "PAY-COMMERCE-OVERVIEW-PRECISION-001",
+      "title": "Display exact signed minor units in the commerce operations overview",
+      "domain": "PAY",
+      "critical": true,
+      "statement": "Each monetary field in the administrative commerce overview displays the signed Int64 minor-unit value for its reported currency or an unavailable marker.",
+      "authority": "Payment operations reporting and financial accuracy requirements for the Ecuador payment review.",
+      "source": "docs/payments/ecuador-payment-review-2026-11-24.md",
+      "contract": "docs/payments/ecuador-payment-review-2026-11-24.md",
+      "property": "For an admitted signed Int64 value n and currency with d default fraction digits, the displayed amount represents n / 10^d exactly, including negative subunit amounts.",
+      "actors": [
+        "Authorized commerce operations reader"
+      ],
+      "preconditions": [
+        "The report supplies an integer number of minor units and a currency. The browser supports BigInt and Intl.NumberFormat."
+      ],
+      "inputs": [
+        "Overview JSON fields ending in Minor, currency code and display locale"
+      ],
+      "state": {
+        "read": "Raw JSON or cached overview value",
+        "terminal": [
+          "Exact localized amount",
+          "Unavailable amount"
+        ]
+      },
+      "allowedTransitions": [
+        "Read a safe JSON integer directly or retain its exact raw integer token when available.",
+        "Validate signed range and split minor units into integer and fractional components for rendering."
+      ],
+      "forbiddenTransitions": [
+        "Display a decoded unsafe number as an exact amount without its source token.",
+        "Round a signed integer balance through a floating-point conversion to major units."
+      ],
+      "effects": [
+        "Read and render the existing administrative overview."
+      ],
+      "authorization": "The existing administrative route controls access to the report.",
+      "privacy": "The regression suite uses synthetic financial totals.",
+      "concurrency": "Each response is interpreted independently. The read establishes no cross-report snapshot.",
+      "idempotency": "Repeated rendering of the same values and locale yields the same amount without financial side effects.",
+      "failure": "Out-of-range, malformed or unrecoverably imprecise values render an em dash.",
+      "recovery": "Refresh the authorized report from its original source. Existing financial records retain their historical values.",
+      "observability": "Regression cases verify JSON source preservation, both signed limits, negative subunit display, zero- and three-decimal currencies and unavailable values.",
+      "implementation": [
+        "tdf-hq-ui/src/api/client.ts",
+        "tdf-hq-ui/src/api/commerceOperations.ts",
+        "tdf-hq-ui/src/pages/CommerceProviderEventsPage.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/api/commerceOperations.test.ts",
+        "tdf-hq-ui/src/pages/CommerceProviderEventsPage.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "Jest tests of the overview reader and its formatter. TypeScript checks the finance consumer.",
+      "evidence": "docs/payments/ecuador-payment-review-2026-11-24.md",
+      "status": "specified and implemented",
+      "confidence": "Local regression coverage of the documented representations and currencies.",
+      "ambiguity": [
+        "If a producer rounds a value before serialization, the browser cannot reconstruct the original integer."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Finite parser and display tests. Bank reconciliation and production acceptance require separate merchant evidence."
+      }
     },
     {
       "id": "MKT-ANDROID-BETA-EMAIL-001",
