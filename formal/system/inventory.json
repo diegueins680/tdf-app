@@ -19366,7 +19366,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "5823f6f9ee3ec46e4f5c54f40674c6351be225415b211bea989bc3bceab6299b",
+      "sha256": "f0a93b1021ddb2781457b2cece74c6acf431ca84c3f1a69a31a18bd637c0c4f9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19384,7 +19384,7 @@
     {
       "id": "SURFACE-2834bdf776fa3c23",
       "path": "tdf-hq/src/TDF/Server/CourseCheckout.hs",
-      "sha256": "9f2007243635c0ae0294961ea3cf69cdc98cff0da88f2af86f5484bbdd764544",
+      "sha256": "6815ef533ed91ad4daf45497d97ed94062dff18d2763921f01480268bcd9947c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20284,7 +20284,7 @@
     {
       "id": "SURFACE-d181bc4924c66a49",
       "path": "tdf-hq/test/TDF/CourseIdentitySpec.hs",
-      "sha256": "b2a85128b237876bf57fcf54a8e1d0047032bf68f3591ed6bb5203df28f10203",
+      "sha256": "82539b87c687fe620190619b11466e5eca611fe4950ab459bb3c8a019c36b283",
       "semanticConformance": "not-established-by-discovery"
     },
     {

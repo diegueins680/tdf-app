@@ -32797,10 +32797,10 @@
     "tdf-hq/src/TDF/Routes/DomoRefunds.hs": "b30e9a615d9ea754e2ffe29a257e272d4fc7342d17ec919e1235a199aeff34fd",
     "tdf-hq/src/TDF/Routes/EventTickets.hs": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
     "tdf-hq/src/TDF/Seed.hs": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
-    "tdf-hq/src/TDF/Server.hs": "5823f6f9ee3ec46e4f5c54f40674c6351be225415b211bea989bc3bceab6299b",
+    "tdf-hq/src/TDF/Server.hs": "f0a93b1021ddb2781457b2cece74c6acf431ca84c3f1a69a31a18bd637c0c4f9",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
-    "tdf-hq/src/TDF/Server/CourseCheckout.hs": "9f2007243635c0ae0294961ea3cf69cdc98cff0da88f2af86f5484bbdd764544",
+    "tdf-hq/src/TDF/Server/CourseCheckout.hs": "6815ef533ed91ad4daf45497d97ed94062dff18d2763921f01480268bcd9947c",
     "tdf-hq/src/TDF/Server/DDEX.hs": "745907d1f8c1d965bd3c095a9acc6784d0cda2aaee0589460d31a0e9a3d99ea0",
     "tdf-hq/src/TDF/Server/DatafastCheckoutContext.hs": "9a97fe04a57add6ba76518a1dd9dc5342951a7f0bf060ad8964ed1a417f3855b",
     "tdf-hq/src/TDF/Server/Directory.hs": "567e4c7bebc85170ddc7d1c8ba6550f49e1ec75d043baf9d7ba5536557b26bb6",
@@ -32925,7 +32925,7 @@
     "tdf-hq/test/TDF/Contracts/StoreSpec.hs": "302ab1c3c85ff1bfa9b3b514ed4373d13197df7bc1f12b78283b3a24cbf23579",
     "tdf-hq/test/TDF/CorsPropertiesSpec.hs": "11c733a22ba58b1c482169e4e30e6726795abb29fdd2946466c3adbcd1179990",
     "tdf-hq/test/TDF/CorsSpec.hs": "8663de653f6eb0ba12b8889b2645a537fc6ec0f6dad951cb340f674aa3838357",
-    "tdf-hq/test/TDF/CourseIdentitySpec.hs": "b2a85128b237876bf57fcf54a8e1d0047032bf68f3591ed6bb5203df28f10203",
+    "tdf-hq/test/TDF/CourseIdentitySpec.hs": "82539b87c687fe620190619b11466e5eca611fe4950ab459bb3c8a019c36b283",
     "tdf-hq/test/TDF/CoursePublicMetadataSpec.hs": "950476f863a56157f09bf99d07c410a7203b17c05272e9b74dab2826e89d9ca5",
     "tdf-hq/test/TDF/CredentialLifecycleSpec.hs": "d034554193df979a6bca21cbc04fe81989ca41e06e8933fbeead3a1ac0afa6bb",
     "tdf-hq/test/TDF/DDEX/ERN/V432/BusinessRulesSpec.hs": "dd1168717766515274065c45da50d0f6da23e824ccc7a2e49055e2977fb95ddd",
@@ -87790,7 +87790,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "5823f6f9ee3ec46e4f5c54f40674c6351be225415b211bea989bc3bceab6299b",
+      "sha256": "f0a93b1021ddb2781457b2cece74c6acf431ca84c3f1a69a31a18bd637c0c4f9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88122,7 +88122,7 @@
     {
       "id": "SURFACE-2834bdf776fa3c23",
       "path": "tdf-hq/src/TDF/Server/CourseCheckout.hs",
-      "sha256": "9f2007243635c0ae0294961ea3cf69cdc98cff0da88f2af86f5484bbdd764544",
+      "sha256": "6815ef533ed91ad4daf45497d97ed94062dff18d2763921f01480268bcd9947c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91025,7 +91025,7 @@
     {
       "id": "SURFACE-d181bc4924c66a49",
       "path": "tdf-hq/test/TDF/CourseIdentitySpec.hs",
-      "sha256": "b2a85128b237876bf57fcf54a8e1d0047032bf68f3591ed6bb5203df28f10203",
+      "sha256": "82539b87c687fe620190619b11466e5eca611fe4950ab459bb3c8a019c36b283",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
