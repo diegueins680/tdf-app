@@ -2195,8 +2195,8 @@ createVerification user idempotency request@VerificationCreateRequest{profileId,
     throwError err400 {errBody="invalid verificationType"}
   requireJsonArray "evidence" evidence
   verificationId <- reserveIdempotency user "verification.create" idempotency request "verification"
-  runDB $ rawExecute "INSERT INTO directory_verification(id,profile_id,verification_type,status,evidence) VALUES (?,?,?,'submitted',?::jsonb) ON CONFLICT(id) DO NOTHING" [toPersistValue verificationId,toPersistValue profileId,PersistText verificationType,PersistText (decodeJsonText evidence)]
-  jsonOne err500 "SELECT jsonb_build_object('id',id,'profileId',profile_id,'verificationType',verification_type,'status',status,'createdAt',created_at) FROM directory_verification WHERE id=?" [toPersistValue verificationId]
+  runDB $ rawExecute "INSERT INTO directory_verification(id,profile_id,verification_type,status,evidence) VALUES (?,?,?,'submitted',?::jsonb) ON CONFLICT DO NOTHING" [toPersistValue verificationId,toPersistValue profileId,PersistText verificationType,PersistText (decodeJsonText evidence)]
+  jsonOne err500 "SELECT jsonb_build_object('id',id,'profileId',profile_id,'verificationType',verification_type,'status',status,'createdAt',created_at) FROM directory_verification WHERE profile_id=? AND verification_type=? AND coalesce(scope,'')=''" [toPersistValue profileId,PersistText verificationType]
 
 createReport user idempotency request@ReportCreateRequest{targetKind,targetId,reasonCode,details} = do
   validateReportTarget targetKind targetId
