@@ -19718,7 +19718,8 @@
         "tdf-hq/test/TDF/Fans/ArtistSimilaritySpec.hs",
         "tdf-hq/test/ArtistSimilarityProbe.hs",
         "scripts/test-artist-similarity-postgres.sh",
-        "scripts/artist-similarity-fixture.sql"
+        "scripts/artist-similarity-fixture.sql",
+        "scripts/test-ranking-flags-http.py"
       ],
       "formalModels": [
         "formal/fans/ArtistSimilarity.tla",
@@ -20150,7 +20151,8 @@
         "scripts/test-feed-affinity-sql.py",
         "scripts/test-feed-affinity-postgres.sh",
         "scripts/verify-inductive-proofs.sh",
-        "formal/social/feed_affinity_arithmetic.py"
+        "formal/social/feed_affinity_arithmetic.py",
+        "scripts/test-ranking-flags-http.py"
       ],
       "formalModels": [
         "formal/social/FeedAffinity.tla",
@@ -30400,7 +30402,8 @@
       "tests": [
         "tdf-hq/test/TDF/Fans/EventAffinitySpec.hs",
         "tdf-hq/test/ArtistSimilarityProbe.hs",
-        "tdf-hq-ui/src/pages/eventDiscoveryFilters.test.ts"
+        "tdf-hq-ui/src/pages/eventDiscoveryFilters.test.ts",
+        "scripts/test-ranking-flags-http.py"
       ],
       "formalModels": [
         "formal/fans/EventAffinity.tla",
@@ -30661,7 +30664,8 @@
         "scripts/test-social-discover-affinity-postgres.sh",
         "scripts/verify-inductive-proofs.sh",
         "formal/social/discover_affinity_arithmetic.py",
-        "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx"
+        "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
+        "scripts/test-ranking-flags-http.py"
       ],
       "formalModels": [
         "formal/social/DiscoverAffinity.tla",
