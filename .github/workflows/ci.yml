@@ -392,6 +392,12 @@ jobs:
           --binary "$BACKEND_BINARY_OUT"
           --output tmp/specification/public-event-card-tickets
 
+      - name: Verify the flag-gated rankings through the actual API with their flags on
+        run: >-
+          python3 scripts/test-ranking-flags-http.py
+          --binary "$BACKEND_BINARY_OUT"
+          --output tmp/specification/ranking-flags
+
       - name: Verify authorized music catalog recording search
         env:
           TDF_MUSIC_WORKER_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_music_search_test
