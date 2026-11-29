@@ -3166,7 +3166,29 @@
       {
         "ordinal": 47,
         "path": "/login/google",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Forwarded-For",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
         "bodies": [
           {
             "modifiers": [
@@ -3196,7 +3218,9 @@
           }
         ],
         "authCombinators": [],
-        "internalInputs": [],
+        "internalInputs": [
+          "remote-host"
+        ],
         "method": "POST",
         "successStatus": 200,
         "contentTypes": [
@@ -3275,7 +3299,29 @@
       {
         "ordinal": 48,
         "path": "/login/apple",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Forwarded-For",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
         "bodies": [
           {
             "modifiers": [
@@ -3305,7 +3351,9 @@
           }
         ],
         "authCombinators": [],
-        "internalInputs": [],
+        "internalInputs": [
+          "remote-host"
+        ],
         "method": "POST",
         "successStatus": 200,
         "contentTypes": [
