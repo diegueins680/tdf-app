@@ -8378,6 +8378,7 @@
         "tdf-hq/src/TDF/Server/MusicRelease.hs",
         "tdf-hq/src/TDF/Server/MusicReleaseCatalog.hs",
         "tdf-hq-ui/src/api/musicReleases.ts",
+        "tdf-hq-ui/src/api/musicEntitlementSelection.ts",
         "tdf-hq-ui/src/pages/MusicReleaseStudioPage.tsx",
         "tdf-hq-ui/src/pages/LabelReleasesPage.tsx",
         "scripts/scan-music-legacy-releases.sh",
@@ -8399,6 +8400,7 @@
         "tdf-hq/sql/2026-10-11_music_publication_isolation_rollback.sql"
       ],
       "tests": [
+        "tdf-hq-ui/src/api/musicEntitlementSelection.test.ts",
         "tdf-hq/test/TDF/MusicRelease/DomainSpec.hs",
         "tdf-hq/test/TDF/MusicRelease/ContentSpec.hs",
         "tdf-hq/test/MusicReleaseSpecMain.hs",
@@ -31345,7 +31347,7 @@
     "scripts/test-music-publication.sh": "51f8af48e80f50d7043f8f301f95c994ef2dd110358013c12ef0cae8cc623417",
     "scripts/test-music-purchase-asset-query.py": "0c806fcb2cb50ec1ecbe466ed0f4078c2968553792925eb86222cc857e415c93",
     "scripts/test-music-purchase.sh": "8350074dd1db51c06cee7b133f047c9376c004ee0e08deca0a4c70271ac55583",
-    "scripts/test-music-release-api-e2e.mjs": "4de497fa218a19b4cd1101f35cadcbe63e8676b12917b4f053a08f07df1c656e",
+    "scripts/test-music-release-api-e2e.mjs": "d741c9eb73673a431f1871fd3f3c32aeceea32841dc0689970f82a49fe647214",
     "scripts/test-music-release-api-e2e.sh": "2b9370fcca6f4ee2208ea21eebc0bfe457639f8411d8cc421d08c6f19ee8c4c7",
     "scripts/test-music-release-artwork-pipeline.sh": "5bebd08d1b8863c166080ecd5e56437a9d957306f87c08c007c1dbc2ff68c73f",
     "scripts/test-music-release-audio-pipeline.sh": "872c969557cc8cde9e5e135d768cfa5da60937beacb954de5ad1301c5331b8de",
@@ -31605,12 +31607,14 @@
     "tdf-hq-ui/src/api/logoutIntent.test.ts": "24354ac1497779a12eba6b88bedb4f472636924f3aa508b7b1d95456589b7e33",
     "tdf-hq-ui/src/api/marketplace.test.ts": "dbd4f9f1c2b7037070e56a4107a8a3bd89cdceae1e8cd708756df66caf28c702",
     "tdf-hq-ui/src/api/merchReputation.ts": "bfffe41b92b69806b4721ff6148e3b5d1427e8b695751552734bf9eb7355b9d5",
+    "tdf-hq-ui/src/api/musicEntitlementSelection.test.ts": "65e12553149dc52e21870d77e711b1afa8734ec40f1c2b2ab8e4072a9d0d15e9",
+    "tdf-hq-ui/src/api/musicEntitlementSelection.ts": "663852d81b92ef5c468797bcf4ee6bbcc0a1ce7d06af6110ae3518b9df1f616a",
     "tdf-hq-ui/src/api/musicLoudness.test.ts": "bffcf41f8e9963081c9c6c050913543a851142c91ba3e646a142c4ca838d1e3b",
     "tdf-hq-ui/src/api/musicLoudness.ts": "36c66678d847a8aba687332eaf1ae862abf00377b5e0889a9fc068d742e9962c",
     "tdf-hq-ui/src/api/musicReleases.money.test.ts": "dd10351e9e57dd83732f10c0b53d02c15dcef75f5b90afccda8235d65ccf75fe",
     "tdf-hq-ui/src/api/musicReleases.pagination.test.ts": "e1b83d693a268efebd2121a899cf6fa422d39994895425abddb68054056b652e",
     "tdf-hq-ui/src/api/musicReleases.search.test.ts": "669c73a1f2882d218c8b1054f19512fbc1c9dd1aaed3cd9568b20597db2c9eda",
-    "tdf-hq-ui/src/api/musicReleases.ts": "d4d66d31fe2f704262ec3799441899e9ef5168a275a54506c34f9f331a60a8f9",
+    "tdf-hq-ui/src/api/musicReleases.ts": "a96348bddf34b639fab0e91858b79823048f91fdbfc8bf52171c02ed921a19b7",
     "tdf-hq-ui/src/api/musicReleases.upload.test.ts": "8f3721fed84de4ad71f0f087f1f5dc25de44c6c170ad17a091915486d7deab40",
     "tdf-hq-ui/src/api/musicStorageResponse.test.ts": "4d173a68d03907dd1106b079b472a92d6212b2938e8421b360cb78a315797b8f",
     "tdf-hq-ui/src/api/musicStorageResponse.ts": "8f48adb2834adc89083f4ef643dde01dcfae051815f42121ac21bb1e6e233e78",
@@ -31997,7 +32001,7 @@
     "tdf-hq-ui/src/pages/MusicMakerPage.tsx": "d495e6d8db40d2bb0865169b3f6fe5260db2c58eb217282267196498fda3ea97",
     "tdf-hq-ui/src/pages/MusicPlaybackSelection.test.tsx": "9a38d743806d57f1ed655cfe93a2db264c21dd0672db93afbc06c422e4b8698d",
     "tdf-hq-ui/src/pages/MusicReleasePublicPage.login.test.tsx": "82bb2a837450ba66c5139d899fe44023c79ed3972657f2343929c82861e31ff7",
-    "tdf-hq-ui/src/pages/MusicReleasePublicPage.tsx": "02b7dc725ef0650d7eea8e4de55a144fc9252c0ad841297a8359b7120fc0503f",
+    "tdf-hq-ui/src/pages/MusicReleasePublicPage.tsx": "724b1108908872f281ce51e0cdbdef1d06485a194c6af1e345b76f984cf72a3e",
     "tdf-hq-ui/src/pages/MusicReleaseStudioPage.persistence.test.tsx": "7b160dfffa455085526a541c537a233ce30d8da09de3e29eca117b921e8f6dd2",
     "tdf-hq-ui/src/pages/MusicReleaseStudioPage.test.ts": "26ae645bd78e98a19c1659bfad09c7a953aa8ae16bcc95632258380882285dde",
     "tdf-hq-ui/src/pages/MusicReleaseStudioPage.tsx": "5942ea5ba020480adb3022dcb4609fee6989fe10a2dcf77f324773ca30a76536",
@@ -32606,7 +32610,7 @@
     "tdf-hq/src/TDF/Server/MusicRelease.hs": "836a829d89756b666ac355a369671fa31528df97749c755ae26f0b1da6674438",
     "tdf-hq/src/TDF/Server/MusicReleaseAssets.hs": "b8a242ab8938a53cefac018e4b8c5b0c529b3fbeb7752876549ebd1078cdc8d0",
     "tdf-hq/src/TDF/Server/MusicReleaseCatalog.hs": "2c848527dfcff004e724d1c32ce61ecc1b7279a996de43195b348de088e324f2",
-    "tdf-hq/src/TDF/Server/MusicReleaseCommerce.hs": "603e2bc8e39a6fac1f8814fc7c5ce3e9440e47b76ce033bbe68fa9875fdbed8d",
+    "tdf-hq/src/TDF/Server/MusicReleaseCommerce.hs": "4a3d8e67343f142bd8e43644ce217ecb3542e38ebd7be8e0b27cecb1302a0d71",
     "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs": "803f46e01864c6b3afd56c46b106c9150251bfa7f2a54d980b3899c7dc5e5b70",
     "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs": "5aa65ff0b83eade6f0083a33a5403325f2a6af7525e25c69333b8978a5f0bc62",
     "tdf-hq/src/TDF/Server/NotificationDelivery.hs": "d307fb3570a9cf510205f376f2ef96878b59bff9d9a2333ba69cd563ab308ea0",
@@ -43247,6 +43251,12 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-hq-ui/src/api/musicEntitlementSelection.ts": [
+      {
+        "requirement": "MEDIA-MUSIC-RELEASE-001",
+        "relationship": "implementation"
+      }
+    ],
     "tdf-hq-ui/src/pages/MusicReleaseStudioPage.tsx": [
       {
         "requirement": "MEDIA-MUSIC-RELEASE-001",
@@ -43395,6 +43405,12 @@
       {
         "requirement": "MEDIA-MUSIC-RELEASE-001",
         "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/musicEntitlementSelection.test.ts": [
+      {
+        "requirement": "MEDIA-MUSIC-RELEASE-001",
+        "relationship": "tests"
       }
     ],
     "tdf-hq/test/TDF/MusicRelease/DomainSpec.hs": [
@@ -63229,7 +63245,7 @@
     {
       "id": "SURFACE-d3a3e80fe4c29da0",
       "path": "scripts/test-music-release-api-e2e.mjs",
-      "sha256": "4de497fa218a19b4cd1101f35cadcbe63e8676b12917b4f053a08f07df1c656e",
+      "sha256": "d741c9eb73673a431f1871fd3f3c32aeceea32841dc0689970f82a49fe647214",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67402,6 +67418,30 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-d3a0ed32ffaa7a37",
+      "path": "tdf-hq-ui/src/api/musicEntitlementSelection.test.ts",
+      "sha256": "65e12553149dc52e21870d77e711b1afa8734ec40f1c2b2ab8e4072a9d0d15e9",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MEDIA-MUSIC-RELEASE-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-5c34ac4ef1be557c",
+      "path": "tdf-hq-ui/src/api/musicEntitlementSelection.ts",
+      "sha256": "663852d81b92ef5c468797bcf4ee6bbcc0a1ce7d06af6110ae3518b9df1f616a",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MEDIA-MUSIC-RELEASE-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-104df448e1a5d3e8",
       "path": "tdf-hq-ui/src/api/musicLoudness.test.ts",
       "sha256": "bffcf41f8e9963081c9c6c050913543a851142c91ba3e646a142c4ca838d1e3b",
@@ -67468,7 +67508,7 @@
     {
       "id": "SURFACE-111a69931c7b0da3",
       "path": "tdf-hq-ui/src/api/musicReleases.ts",
-      "sha256": "d4d66d31fe2f704262ec3799441899e9ef5168a275a54506c34f9f331a60a8f9",
+      "sha256": "a96348bddf34b639fab0e91858b79823048f91fdbfc8bf52171c02ed921a19b7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74723,7 +74763,7 @@
     {
       "id": "SURFACE-474a81a2327740d9",
       "path": "tdf-hq-ui/src/pages/MusicReleasePublicPage.tsx",
-      "sha256": "02b7dc725ef0650d7eea8e4de55a144fc9252c0ad841297a8359b7120fc0503f",
+      "sha256": "724b1108908872f281ce51e0cdbdef1d06485a194c6af1e345b76f984cf72a3e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -87950,7 +87990,7 @@
     {
       "id": "SURFACE-49f08c89b93fed12",
       "path": "tdf-hq/src/TDF/Server/MusicReleaseCommerce.hs",
-      "sha256": "603e2bc8e39a6fac1f8814fc7c5ce3e9440e47b76ce033bbe68fa9875fdbed8d",
+      "sha256": "4a3d8e67343f142bd8e43644ce217ecb3542e38ebd7be8e0b27cecb1302a0d71",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -99121,7 +99161,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
+      "sourceSha256": "f924d7e39f142187db29f48404ba2f7f3b3af0b17858faadf66b086292b9f018",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -99149,7 +99189,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
+      "sourceSha256": "f924d7e39f142187db29f48404ba2f7f3b3af0b17858faadf66b086292b9f018",
       "definition": {
         "states": [
           "absent",
@@ -99179,7 +99219,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
+      "sourceSha256": "f924d7e39f142187db29f48404ba2f7f3b3af0b17858faadf66b086292b9f018",
       "definition": {
         "export": [
           "queued",
@@ -99236,7 +99276,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "e3e1e09496f73238e2fdc531854eaabc118f527121d4e0a2aeded1e5c265f9b5",
+      "sourceSha256": "f924d7e39f142187db29f48404ba2f7f3b3af0b17858faadf66b086292b9f018",
       "definition": {
         "states": [
           "pending",
