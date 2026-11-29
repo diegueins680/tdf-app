@@ -704,8 +704,6 @@
       "scripts/test-service-storefront-phase0-migration.sh",
       "scripts/test-session-invoice-issue.sh",
       "scripts/test-social-designation-postgres.sh",
-      "scripts/test-social-discover-affinity-postgres.sh",
-      "scripts/test-social-discover-affinity-sql.py",
       "scripts/test-social-event-optional-end-migration.sh",
       "scripts/test-specification-conformance.py",
       "scripts/test-specification-inventory.py",
@@ -1154,6 +1152,8 @@
       "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
       "tdf-hq-ui/src/components/StudioGallery.test.tsx",
       "tdf-hq-ui/src/components/StudioGallery.tsx",
+      "tdf-hq-ui/src/components/StudioGalleryEditor.tsx",
+      "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
       "tdf-hq-ui/src/components/TicketCredentialQR.tsx",
       "tdf-hq-ui/src/components/TicketQRDisplay.tsx",
       "tdf-hq-ui/src/components/TicketTransferDialog.tsx",
@@ -1759,6 +1759,7 @@
       "tdf-hq-ui/src/session/useOwnedTabDraft.ts",
       "tdf-hq-ui/src/session/useSessionOwner.ts",
       "tdf-hq-ui/src/test/accessibility.ts",
+      "tdf-hq-ui/src/testFixtures/studioGallery.ts",
       "tdf-hq-ui/src/theme/AppThemeProvider.test.tsx",
       "tdf-hq-ui/src/theme/AppThemeProvider.tsx",
       "tdf-hq-ui/src/theme/appTheme.ts",
@@ -1887,6 +1888,8 @@
       "tdf-hq-ui/src/utils/socialEventRoutes.ts",
       "tdf-hq-ui/src/utils/stringValues.test.ts",
       "tdf-hq-ui/src/utils/stringValues.ts",
+      "tdf-hq-ui/src/utils/studioGallery.test.ts",
+      "tdf-hq-ui/src/utils/studioGallery.ts",
       "tdf-hq-ui/src/utils/ticketPass.ts",
       "tdf-hq-ui/src/utils/torrentAudio.test.ts",
       "tdf-hq-ui/src/utils/torrentAudio.ts",
@@ -2462,8 +2465,6 @@
       "tdf-hq/sql/2026-11-24_unicode_genre_suggestion_keys.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint_rollback.sql",
-      "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
-      "tdf-hq/sql/2026-11-27_social_discover_affinity_rollback.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
       "tdf-hq/sql/preflight_security_emergency_readiness.sql",
@@ -2748,7 +2749,6 @@
       "tdf-hq/src/TDF/Social/AccountOwnership.hs",
       "tdf-hq/src/TDF/Social/AccountOwnershipStore.hs",
       "tdf-hq/src/TDF/Social/Chat.hs",
-      "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
       "tdf-hq/src/TDF/Social/FanEffects.hs",
       "tdf-hq/src/TDF/Social/Profiles.hs",
       "tdf-hq/src/TDF/Social/RelationshipReads.hs",
@@ -2759,6 +2759,7 @@
       "tdf-hq/src/TDF/Social/SuggestionStore.hs",
       "tdf-hq/src/TDF/SocialEventLifecycle.hs",
       "tdf-hq/src/TDF/StorageVault.hs",
+      "tdf-hq/src/TDF/Studio/Gallery.hs",
       "tdf-hq/src/TDF/Taxonomy/Filter.hs",
       "tdf-hq/src/TDF/Taxonomy/GenreSuggestion.hs",
       "tdf-hq/src/TDF/Ticketing/Admission.hs",
@@ -2894,7 +2895,6 @@
       "tdf-hq/test/TDF/Services/YouTubeSpec.hs",
       "tdf-hq/test/TDF/Social/AccountOwnershipSpec.hs",
       "tdf-hq/test/TDF/Social/AccountOwnershipStoreSpec.hs",
-      "tdf-hq/test/TDF/Social/DiscoverAffinitySpec.hs",
       "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
       "tdf-hq/test/TDF/Social/FollowSpec.hs",
       "tdf-hq/test/TDF/Social/SuggestionRankSpec.hs",
@@ -3488,7 +3488,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
+      "sha256": "7f8d14c5c33fab9fe02c55f1c8718bff300987597c432abcee0f431bb17dbbd5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3956,7 +3956,7 @@
     {
       "id": "SURFACE-a2826b2994431e77",
       "path": "e2e/web/public-welcome.spec.mjs",
-      "sha256": "d130bcf12fa24c19e0017fa14806c15f97c414550ab9402b7ccb51b89b1e2b6d",
+      "sha256": "5ea6929ff8fd2ed143d3b4820befbfc46825cb646aea12dafccd8ad9af3504bc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4166,7 +4166,7 @@
     {
       "id": "SURFACE-9b36cc4cd4e2a67a",
       "path": "ops/hetzner/inspect-runtime.py",
-      "sha256": "f8598752c4dc49b8128aa9a190d269bb25847e6ba7234137fb42dd866e42ba47",
+      "sha256": "cddcd987080a30135610431a89d262e4543bd5d22006b1e7c0b75149875c49db",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4340,7 +4340,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "e660473d77bff9f195b8d67069bc03d2ec1d0a9616e79cdc2bf92e94c50c07e6",
+      "sha256": "7c7c018e949ff0e28fe732bb024f0b254d71ec3f83ca0f186d12ee629dc1951f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5960,7 +5960,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "4c74b26352aefdd6722c2d9869229db1e825fd1aa39dd30f7fbd4d7004963ed1",
+      "sha256": "e43904645016e803690f27376d1eaf3d0ddeaa7f277b3595762b407b4e04dc06",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7536,18 +7536,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-a1f0c08c290b3b34",
-      "path": "scripts/test-social-discover-affinity-postgres.sh",
-      "sha256": "63da681ed59431cec46c7a778cfa3474198aabfc08fd56f8df8ed52d0aa05800",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-69105dff74703851",
-      "path": "scripts/test-social-discover-affinity-sql.py",
-      "sha256": "6fdffcb70497b9778861fe58411b72cb0ae094a768034fd9ea74ada1464614c7",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-69baedf792a35920",
       "path": "scripts/test-social-event-optional-end-migration.sh",
       "sha256": "8ffafcc2f11defd17b188a03114a5693ff7130f5f64af439a55a5175bd9c72e9",
@@ -7838,7 +7826,7 @@
     {
       "id": "SURFACE-6df6b3721bdf6587",
       "path": "scripts/verify-inductive-proofs.sh",
-      "sha256": "8f063921d18ded09fa39881d0396c2c2b27d9c8d0830ed3903fb7ca5b9549dba",
+      "sha256": "f4ee5f279051c223cc05285467c731286e7dc815f7e855f261bdfbc0e3871b8e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10178,13 +10166,25 @@
     {
       "id": "SURFACE-428957fe77018d21",
       "path": "tdf-hq-ui/src/components/StudioGallery.test.tsx",
-      "sha256": "4f8ca422f7722415c00ccd70540824b25ea3eb5af73f60b34ea53857fa446a48",
+      "sha256": "a4a418f0084338e8fe10b1cee3d57fec1a80d95d523e8a0747d5f76a1344f9e6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-cf86306debf08604",
       "path": "tdf-hq-ui/src/components/StudioGallery.tsx",
-      "sha256": "20cea2f374e690a0f3b65115628b2e76cfc080e31a96ac93cc5dfb2ab3e630b6",
+      "sha256": "e32e4567ed798f570bc040ef189aa9dff8d7dd03e064195af7b060de82a8fd26",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b9a81b0af6c907f7",
+      "path": "tdf-hq-ui/src/components/StudioGalleryEditor.tsx",
+      "sha256": "cee4736a1bc141d0dc7b3aa8ab20703a0590b3e9904ab7057c8fac4eb4fe75d3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-3f41bba71c906727",
+      "path": "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
+      "sha256": "f38da6386e13b8a39ec04e38623cb3447d60d5bd52e8b1455f7dad38ef55bef4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11432,13 +11432,13 @@
     {
       "id": "SURFACE-becf808f14372711",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
-      "sha256": "51e0d042ed618f69d7134449924ead8d4ddf0931bdf4caeff04d5085b06e2534",
+      "sha256": "f51a44e85dedfb110f2df206367c5a2124827522af413bed1876ff2086b4790c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-fd02ef36057b6b05",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
-      "sha256": "8ca7d388fbfc584f7799ffbf3925a08a48385512dbd3757029367e3241b33641",
+      "sha256": "94480b73ee96a50de9b174cec1e74fbfea0cb4c8aeb112f107ad0c744c550cad",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11948,13 +11948,13 @@
     {
       "id": "SURFACE-10a1b2ad11b92606",
       "path": "tdf-hq-ui/src/pages/CmsAdminPage.test.tsx",
-      "sha256": "f1b4937d79da58850ae2060e849acd4c7f85f69548db771a4819f2068b691827",
+      "sha256": "2ad04e5a94b7602f5f13745aaa199acd0a2caef6598811616f84088ef30d88a5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9ec3af8f42eacde2",
       "path": "tdf-hq-ui/src/pages/CmsAdminPage.tsx",
-      "sha256": "34d190a224e5011cc799fbb9c25c86d5a8cc98a56bfd01a4df7e718d728a5ec8",
+      "sha256": "624435824c982373ec0eb0d09f0c459c0bda1a1c9aae33f04942728c8cacf2e1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13818,6 +13818,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7c4fe7f1b409f809",
+      "path": "tdf-hq-ui/src/testFixtures/studioGallery.ts",
+      "sha256": "2d018881bd274f2e183b0f8c7049b8b342b729fc6bb227e5f032e405f3499c47",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-3ca67f521e3dc4c4",
       "path": "tdf-hq-ui/src/theme/AppThemeProvider.test.tsx",
       "sha256": "c754f819d6fa85a83c701c2c596bd1818911da85b39868c6dbfcd5df024c61a8",
@@ -14583,6 +14589,18 @@
       "id": "SURFACE-131656bc7b0c9088",
       "path": "tdf-hq-ui/src/utils/stringValues.ts",
       "sha256": "bb37dcd6a7ab5824a49761f9cee589aa43be29ca95a3bcef9b9aa356e69b5858",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-3d0c6eff29dbf059",
+      "path": "tdf-hq-ui/src/utils/studioGallery.test.ts",
+      "sha256": "2dfa1260a3a0052aaf0d58f850275fd75a1e66cdfc923665cd763f75ab4af02a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-2bcac04e555d45b3",
+      "path": "tdf-hq-ui/src/utils/studioGallery.ts",
+      "sha256": "bb811f20ee26490604c6db8c11e88a220d07e4b5d334e1d2e31e901acdee13b1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18024,18 +18042,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-ab06e0759a46b0f6",
-      "path": "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
-      "sha256": "4c0d31ba37b784ec0cd318b71b665c0914f76a13ef7d9ff5c757f78120e25eb2",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-8f1304a17d7b1b34",
-      "path": "tdf-hq/sql/2026-11-27_social_discover_affinity_rollback.sql",
-      "sha256": "bc373734e021f331be306eea85c59173909166d4588632836547f0275d5bfaa7",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -18746,7 +18752,7 @@
     {
       "id": "SURFACE-5744413d2dc2ec2e",
       "path": "tdf-hq/src/TDF/Config.hs",
-      "sha256": "89be38abab6eabeb7ec850a82217b96e713606652e6c8ddb83583189b07b31fd",
+      "sha256": "c15943b4cb85a74192f19d53f2dc3eed50c9599f3338d369407a8c394113a0f5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19316,7 +19322,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "9b0fb59472cd3f64019648f69d8465203c32f845fe4a060d54a1a026fbb1e471",
+      "sha256": "95a9c2d32c2354094fbb5a2f5b729a8056fb3214ee3f2ea1457cf7f486a70e15",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19740,12 +19746,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-bda2089c351de4f8",
-      "path": "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
-      "sha256": "d37a547b6e260debb2de3082325a7d07f969798164baba708c24b484f3f33000",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-b16b93ab1b670275",
       "path": "tdf-hq/src/TDF/Social/FanEffects.hs",
       "sha256": "a55587dcef94c2f5efe35da182a3cd934ca705dc5a685b5ab15eccb89f3a7b26",
@@ -19772,7 +19772,7 @@
     {
       "id": "SURFACE-f0cebaafb30d082c",
       "path": "tdf-hq/src/TDF/Social/Server.hs",
-      "sha256": "a318c388b50a207c124f3a3c43cbfcd12ef3a9bae09afb2779fc1b28cb9e4a90",
+      "sha256": "3b1b4af11566dd037bf44c8fd89b2c198a085171ee23d5d2b4d1f11ab630a731",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19803,6 +19803,12 @@
       "id": "SURFACE-094697e0ab92272f",
       "path": "tdf-hq/src/TDF/StorageVault.hs",
       "sha256": "7f5d13cfc664291e3d23044322859c95f359b1e4bb00fbc82a87794e5da1849b",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-52fbce57aa68de29",
+      "path": "tdf-hq/src/TDF/Studio/Gallery.hs",
+      "sha256": "09e8d3f86ec69680a50f882258a7c0a5f12123fd67327935b093a7b93ef1c8ff",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19964,7 +19970,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "f614519e22824f67041285b52c53f986b8ad059d83ad4a5155eb0562375b871c",
+      "sha256": "db89d29de803b222b8365dce0fbe294e4e5ff1804fb874bab4c6db63cdb0cc7a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20048,7 +20054,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "6f5d778f0ea8490649bf60bcf6937cf83b7138a9a485229ae87c693f6da66aef",
+      "sha256": "81364949db895991ae939c29eac0d9b3ce387c7368f7217938d6b3eb7160f1af",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20306,7 +20312,7 @@
     {
       "id": "SURFACE-6a2ebecd249230c2",
       "path": "tdf-hq/test/TDF/EventOperations/HttpTestConfig.hs",
-      "sha256": "310da929db1b282576b178f308436fe25ef7f4984458780527eb1105bac33b11",
+      "sha256": "c5b8518cba6ed23bb90620e9a5a7e84848730f399b712db55e3d70cf60a81580",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20582,7 +20588,7 @@
     {
       "id": "SURFACE-85fdfa0ceef5e10d",
       "path": "tdf-hq/test/TDF/ServerSpec.hs",
-      "sha256": "df268a0f54598d9a2c756a7f0b9791f2964766a4023dcf926ce8a1f788988235",
+      "sha256": "65886f2aa8c0fe7b6e136872796bf9ee494e48f683c3286739e635d96afa760d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20613,12 +20619,6 @@
       "id": "SURFACE-84995ad64af241c6",
       "path": "tdf-hq/test/TDF/Social/AccountOwnershipStoreSpec.hs",
       "sha256": "6383061eeafa7ea40eaba9dc8659c142c81b4489fc23dfbf9cd11454ee773b98",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-53fc718749574ac4",
-      "path": "tdf-hq/test/TDF/Social/DiscoverAffinitySpec.hs",
-      "sha256": "c369d32d0077f41476802b9316f24ca1fc28934188e236b576f4785015ce8403",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24716,7 +24716,7 @@
     },
     {
       "path": "docs/engineering/welcome-first-discovery-2026-10-25.md",
-      "sha256": "6949566c6119bc37c0bff69f0c06d3b7db2d5748743823d6f4e1d69fa3267576",
+      "sha256": "c6ada7c2aee8a0b2c8917c4fc9a20cb41d99bf36533d19f47be0fd74b405d075",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -32121,55 +32121,6 @@
       "kind": "model-configuration"
     },
     {
-      "path": "formal/social/DiscoverAffinity.cfg",
-      "sha256": "c1f1d6f1e4dfdbc9266d5cad019509fc149a21b260783d3d17266041d4524c0b",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/social/DiscoverAffinity.tla",
-      "sha256": "a34f1cd84a39a71297ac12211abd7129eef25c43600fb50d79e2fe2d1050d181",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "formal-model"
-    },
-    {
-      "path": "formal/social/DiscoverAffinityGateOff.cfg",
-      "sha256": "8b7f40a7d00b986b0968cd3e87e72151ca58fd7b9193ebf1e5d69adacce809fc",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/social/DiscoverAffinityNoCap.cfg",
-      "sha256": "4a4e1717eba3c3a8589d101055884877c6d7cfddc57f6b85efb0c2ec4d104f57",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/social/DiscoverAffinityOptOutIgnored.cfg",
-      "sha256": "55fd191f9e74859cfe2a3338b95d3140733ee43698fa25465cdd491a762f36ee",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/social/DiscoverAffinityThirdPartyEvidence.cfg",
-      "sha256": "64b787cb4a83dac048101540c035deee78bc0855d2a0e677077781a20b079853",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/social/DiscoverAffinityUnfilteredEvidence.cfg",
-      "sha256": "bcc45a1fbf57fa7cf7ccea4ab6e9f4ecb84e94039f59b8f74efda0e8116a4849",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
       "path": "formal/social/DmReadTraces.cfg",
       "sha256": "def47d1e4052c5072c71f531d1da8a70f10c05ee59537593ef4e12e3a3763cb9",
       "authority": "inferred",
@@ -32605,7 +32556,7 @@
     },
     {
       "path": "formal/system/README.md",
-      "sha256": "bf096327da910c1dda6501d6489e53dc71a6ec4c8ecb925eab613479dc1d276c",
+      "sha256": "f45a02dce7ae1a97256423f0b5dad822702d7cac5ceae72045a119900105a143",
       "authority": "inferred",
       "authorityBasis": "Status: active reconciliation on consolidated main, 2026-10-13. **System-wide",
       "kind": "requirement-candidate"
@@ -33760,7 +33711,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "ad5faa9298432e4496b6e683b67ae2df46630dcdebaf1d4e70d4da78d0a707be",
+      "sha256": "af38c1a69dd14daa4fd7ba9f7ac5113cee5c8151e306d537475b4610cedf8f52",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -33789,13 +33740,6 @@
     {
       "path": "formal/system/session-query-isolation.md",
       "sha256": "2a3d72f757e9d8b5bde86bc778f0d1c9569b36c516771bb1699854d265806353",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "requirement-candidate"
-    },
-    {
-      "path": "formal/system/social-discover-affinity.md",
-      "sha256": "573260658a89a41d493332e88cf526dc76a2d2a429662bcb86bbd4679b3da38b",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -50493,132 +50437,6 @@
         "SPECIFICATION Spec",
         "INVARIANTS TypeOK ConsentIntegrity OwnConsentOnly InactiveActorCannotMutate DeletedTargetCannotMutate StaleRelationshipCommandsDenied AuthoritativeDenial AuthorizedReadAvailable AtMostOnce RequestAdmission",
         "PROPERTY Progress"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/social/DiscoverAffinity.cfg",
-      "declarations": [
-        "CONSTANTS",
-        "  Parties = {1, 2, 3}",
-        "  Posts = {1, 2}",
-        "  KeyValues = {0, 1}",
-        "  Half = 1",
-        "  Gate = TRUE",
-        "  HonourOptOut = TRUE",
-        "  FilterEvidence = TRUE",
-        "  OwnEvidenceOnly = TRUE",
-        "  CapPromotion = TRUE",
-        "INIT Init",
-        "NEXT Next",
-        "INVARIANTS TypeOK Safe",
-        "CHECK_DEADLOCK FALSE"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/social/DiscoverAffinityGateOff.cfg",
-      "declarations": [
-        "CONSTANTS",
-        "  Parties = {1, 2, 3}",
-        "  Posts = {1, 2}",
-        "  KeyValues = {0, 1}",
-        "  Half = 1",
-        "  Gate = FALSE",
-        "  HonourOptOut = TRUE",
-        "  FilterEvidence = TRUE",
-        "  OwnEvidenceOnly = TRUE",
-        "  CapPromotion = TRUE",
-        "INIT Init",
-        "NEXT Next",
-        "INVARIANTS TypeOK Safe",
-        "CHECK_DEADLOCK FALSE"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/social/DiscoverAffinityNoCap.cfg",
-      "declarations": [
-        "CONSTANTS",
-        "  Parties = {1, 2, 3}",
-        "  Posts = {1, 2}",
-        "  KeyValues = {0, 1}",
-        "  Half = 1",
-        "  Gate = TRUE",
-        "  HonourOptOut = TRUE",
-        "  FilterEvidence = TRUE",
-        "  OwnEvidenceOnly = TRUE",
-        "  CapPromotion = FALSE",
-        "INIT Init",
-        "NEXT Next",
-        "INVARIANTS TypeOK Safe",
-        "CHECK_DEADLOCK FALSE"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/social/DiscoverAffinityOptOutIgnored.cfg",
-      "declarations": [
-        "CONSTANTS",
-        "  Parties = {1, 2, 3}",
-        "  Posts = {1, 2}",
-        "  KeyValues = {0, 1}",
-        "  Half = 1",
-        "  Gate = TRUE",
-        "  HonourOptOut = FALSE",
-        "  FilterEvidence = TRUE",
-        "  OwnEvidenceOnly = TRUE",
-        "  CapPromotion = TRUE",
-        "INIT Init",
-        "NEXT Next",
-        "INVARIANTS TypeOK Safe",
-        "CHECK_DEADLOCK FALSE"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/social/DiscoverAffinityThirdPartyEvidence.cfg",
-      "declarations": [
-        "CONSTANTS",
-        "  Parties = {1, 2, 3}",
-        "  Posts = {1, 2}",
-        "  KeyValues = {0, 1}",
-        "  Half = 1",
-        "  Gate = TRUE",
-        "  HonourOptOut = TRUE",
-        "  FilterEvidence = TRUE",
-        "  OwnEvidenceOnly = FALSE",
-        "  CapPromotion = TRUE",
-        "INIT Init",
-        "NEXT Next",
-        "INVARIANTS TypeOK Safe",
-        "CHECK_DEADLOCK FALSE"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/social/DiscoverAffinityUnfilteredEvidence.cfg",
-      "declarations": [
-        "CONSTANTS",
-        "  Parties = {1, 2, 3}",
-        "  Posts = {1, 2}",
-        "  KeyValues = {0, 1}",
-        "  Half = 1",
-        "  Gate = TRUE",
-        "  HonourOptOut = TRUE",
-        "  FilterEvidence = FALSE",
-        "  OwnEvidenceOnly = TRUE",
-        "  CapPromotion = TRUE",
-        "INIT Init",
-        "NEXT Next",
-        "INVARIANTS TypeOK Safe",
-        "CHECK_DEADLOCK FALSE"
       ],
       "result": "not-revalidated-by-inventory",
       "correspondence": "See domain traceability; discovery establishes no refinement"
