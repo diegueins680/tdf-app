@@ -19497,7 +19497,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "c295c3468f728027545a6b0bb38ac070b115903784cb9880a131a175cb136400",
+      "sha256": "6b028a4c7bf033663160991612e299f385e57a7c6f9f0cb5cbba44bc4b6ab569",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19815,7 +19815,7 @@
     {
       "id": "SURFACE-9af30fe53768298b",
       "path": "tdf-hq/src/TDF/Ticketing/ParticipantArtist.hs",
-      "sha256": "0bb4beb34b6c56459abe3376f0b0b28904dd238736ae7043df6d6226cd8b6831",
+      "sha256": "a88acb8f9fb73273efe6d848772112ec50fda7c14a63e53d9a07e71132cb72b5",
       "semanticConformance": "not-established-by-discovery"
     },
     {

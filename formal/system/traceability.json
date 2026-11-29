@@ -32694,7 +32694,7 @@
     "tdf-hq/src/TDF/Server/ServiceStorefront.hs": "4f0276870c13154efee96ccb7396e81e065e35e1f7be7eb3cafaeb9e40a8c901",
     "tdf-hq/src/TDF/Server/SocialArtistOwnership.hs": "d6900b5226644c608988dc840a8138ee85973add27284f5763092d39ea50835f",
     "tdf-hq/src/TDF/Server/SocialDiscovery.hs": "fde6d33d4c212c327406565c94fb42818ebc0f1e6926d6e5e026124643340a4c",
-    "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs": "c295c3468f728027545a6b0bb38ac070b115903784cb9880a131a175cb136400",
+    "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs": "6b028a4c7bf033663160991612e299f385e57a7c6f9f0cb5cbba44bc4b6ab569",
     "tdf-hq/src/TDF/Server/SocialEventsTaxonomy.hs": "b0ded6258823c504b7d298b649ab4dfed2e5919cca74c44d5b337009b05c15df",
     "tdf-hq/src/TDF/Server/SocialSync.hs": "59e1fb4047fe3879d65f93037da9d8907855fac764f335530ffae78abbfce8f0",
     "tdf-hq/src/TDF/Server/StripeTicketCapture.hs": "b2a93b8ef71726410abeb79ec0ec07ef8e96d845ada7d7c0a401fda9b5b7c842",
@@ -32737,7 +32737,7 @@
     "tdf-hq/src/TDF/Ticketing/Inventory.hs": "7debfcbb6f15e152edc32c62292093625ec358b107344a6c450dcdfdb4ffb6d2",
     "tdf-hq/src/TDF/Ticketing/Issuance.hs": "728c68222e6ce7f1af8a3019a6a1916fe9bc5d89a68dea361d752b95e2b43c4d",
     "tdf-hq/src/TDF/Ticketing/LookupToken.hs": "a3698541dc758077f54fe9027d9888a933be209d976bbcf381f49eda48639958",
-    "tdf-hq/src/TDF/Ticketing/ParticipantArtist.hs": "0bb4beb34b6c56459abe3376f0b0b28904dd238736ae7043df6d6226cd8b6831",
+    "tdf-hq/src/TDF/Ticketing/ParticipantArtist.hs": "a88acb8f9fb73273efe6d848772112ec50fda7c14a63e53d9a07e71132cb72b5",
     "tdf-hq/src/TDF/Ticketing/Refund.hs": "fffa6d4c96c372218fa827af114cacdcc43d6ac9aa2c84bfc5e1552a9e72dc29",
     "tdf-hq/src/TDF/Ticketing/Transfer.hs": "edfefec16e7943820a62c0f655677db2045a311ee6b324b63b7999b5501e8791",
     "tdf-hq/src/TDF/Trials/API.hs": "93f67c233d78fcf4108fc76d8351fb91dfd8d8b21a8fc50ecbfa56aa85e25ea5",
@@ -88370,7 +88370,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "c295c3468f728027545a6b0bb38ac070b115903784cb9880a131a175cb136400",
+      "sha256": "6b028a4c7bf033663160991612e299f385e57a7c6f9f0cb5cbba44bc4b6ab569",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89384,7 +89384,7 @@
     {
       "id": "SURFACE-9af30fe53768298b",
       "path": "tdf-hq/src/TDF/Ticketing/ParticipantArtist.hs",
-      "sha256": "0bb4beb34b6c56459abe3376f0b0b28904dd238736ae7043df6d6226cd8b6831",
+      "sha256": "a88acb8f9fb73273efe6d848772112ec50fda7c14a63e53d9a07e71132cb72b5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
