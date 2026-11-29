@@ -47,7 +47,7 @@ import qualified TDF.Commerce.ProviderExecutionStore as Store
 import           TDF.Commerce.ProviderRuntimeConfig
 import           TDF.DB (Env(..))
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckout
-import           TDF.Server.PaymentAvailability (loadRuntimeReadyRoutes)
+import           TDF.Server.PaymentAvailability (loadRuntimeReadyRoutes, payPhoneNotificationCapability)
 import           TDF.Server.PaymentCapabilities (parsePaymentMethod)
 
 type AppM = ReaderT Env Handler
@@ -349,7 +349,7 @@ payPhoneNotification rawBody = do
   Env{envPool} <- ask
   (environment, merchantRef, runtime, encryptionKey) <-
     loadNotificationContext Checkout.ProviderPayPhone
-      "checkout.payphone.notifications"
+      payPhoneNotificationCapability
   value <- either (throwError . badRequest) pure
     (decodeProviderNotification rawBody)
   assessment <- either
@@ -360,7 +360,7 @@ payPhoneNotification rawBody = do
       && notificationRequiresQuery assessment) $
     throwError (badRequest "PayPhone notification trust classification is invalid")
   bound <- liftIO (runSqlPool
-      (Store.loadBoundProviderPayment
+      (Store.loadNotificationPayment
         Checkout.ProviderPayPhone environment merchantRef
         (notificationExternalId assessment)
         (notificationMerchantReference assessment)) envPool)
@@ -372,7 +372,10 @@ payPhoneNotification rawBody = do
       , ProviderEvent.pecEnvironment = environment
       , ProviderEvent.pecMerchantRef = merchantRef
       , ProviderEvent.pecProviderEventId =
-          "payphone-" <> notificationExternalId assessment
+          case notificationMerchantReference assessment of
+            Just ref | PayPhone.payPhoneButtonReferencePrefix `T.isPrefixOf` ref ->
+              "payphone-button-" <> sha256Text (ref <> ":" <> notificationExternalId assessment)
+            _ -> "payphone-" <> notificationExternalId assessment
       , ProviderEvent.pecEventType = "PAYMENT_NOTIFICATION"
       , ProviderEvent.pecProviderCreatedAt = Nothing
       , ProviderEvent.pecProviderResource =
