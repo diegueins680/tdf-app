@@ -17886,12 +17886,12 @@
     {
       "id": "ART-ADMIN-CATALOG-001",
       "title": "Administrator artist profiles, releases, promotions and payout onboarding",
-      "statement": "An Admin-module holder upserts artist profiles, manages legacy releases and promotion slots, and creates a Stripe Connect onboarding link for an artist. Routes: POST /admin/artists/profiles; POST /admin/artists/profiles/{artistProfileId}/connect/onboarding-link; POST /admin/artists/releases; PUT /admin/artists/releases/{releaseId}; POST /admin/artists/{artistId}/promotions; PUT /admin/artists/{artistId}/promotions/{promotionId}; DELETE /admin/artists/{artistId}/promotions/{promotionId}.",
+      "statement": "An Admin-module holder upserts artist profiles, manages legacy releases and promotion slots, and creates a Stripe Connect onboarding link for an artist, addressed by artist profile id or by the artist's party id; the web artist administration page starts it per artist by party id. Routes: POST /admin/artists/profiles; POST /admin/artists/profiles/{artistProfileId}/connect/onboarding-link; POST /admin/artists/{artistId}/connect/onboarding-link; POST /admin/artists/releases; PUT /admin/artists/releases/{releaseId}; POST /admin/artists/{artistId}/promotions; PUT /admin/artists/{artistId}/promotions/{promotionId}; DELETE /admin/artists/{artistId}/promotions/{promotionId}.",
       "domain": "ART",
       "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/admin-routes.md.",
       "source": "formal/system/admin-routes.md",
       "contract": "formal/system/admin-routes.md",
-      "property": "Profiles: slug, URL and published-genre checks, full replace of the profile and the party display name. Onboarding: https refresh and return URLs, creates the Connect account if missing and an account link. Releases and promotions check that the record belongs to the artist.",
+      "property": "Profiles: slug, URL and published-genre checks, full replace of the profile and the party display name. Onboarding: https refresh and return URLs, creates the Connect account if missing and an account link; the party-keyed route resolves the artist profile by party id (404 if none) and then runs the same steps as the profile-keyed route. Releases and promotions check that the record belongs to the artist.",
       "actors": [
         "Admin-module holder"
       ],
@@ -17901,6 +17901,7 @@
       "inputs": [
         "POST /admin/artists/profiles",
         "POST /admin/artists/profiles/{artistProfileId}/connect/onboarding-link",
+        "POST /admin/artists/{artistId}/connect/onboarding-link",
         "POST /admin/artists/releases",
         "PUT /admin/artists/releases/{releaseId}",
         "POST /admin/artists/{artistId}/promotions",
@@ -17936,12 +17937,19 @@
       "observability": "HTTP status and stored rows only.",
       "implementation": [
         "tdf-hq/src/TDF/ServerAdmin.hs",
+        "tdf-hq/src/TDF/API/Admin.hs",
         "tdf-hq/src/TDF/Profiles/Artist.hs",
-        "tdf-hq/src/TDF/Artists/Promotion.hs"
+        "tdf-hq/src/TDF/Artists/Promotion.hs",
+        "tdf-hq-ui/src/api/admin.ts",
+        "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.tsx",
+        "tdf-hq-ui/src/pages/LabelArtistsPage.tsx"
       ],
       "tests": [
         "tdf-hq/test/TDF/Artists/PromotionSpec.hs",
-        "tdf-hq/test/TDF/ServerAdminSpec.hs"
+        "tdf-hq/test/TDF/ServerAdminSpec.hs",
+        "tdf-hq-ui/src/api/admin.connectOnboarding.test.ts",
+        "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.test.tsx",
+        "tdf-hq-ui/src/pages/LabelArtistsPage.test.tsx"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",

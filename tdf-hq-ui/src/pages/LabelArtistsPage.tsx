@@ -1,4 +1,5 @@
 import { getAuthSessionEpoch } from '../auth/authEvents';
+import ArtistConnectOnboardingDialog from '../components/ArtistConnectOnboardingDialog';
 import ArtistProfileLink from '../components/ArtistProfileLink';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useState } from 'react';
@@ -34,6 +35,7 @@ import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SearchIcon from '@mui/icons-material/Search';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import PaymentsIcon from '@mui/icons-material/Payments';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import GoogleDriveUploadWidget from '../components/GoogleDriveUploadWidget';
 import PageShell, { EmptyState, SkeletonCards } from '../components/PageShell';
@@ -317,6 +319,7 @@ export default function LabelArtistsPage() {
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedArtist, setSelectedArtist] = useState<ArtistProfileDTO | null>(null);
+  const [connectArtist, setConnectArtist] = useState<ArtistProfileDTO | null>(null);
   const [selectedParty, setSelectedParty] = useState<PartySelectorOption | null>(null);
   const recoverySession = useOptionalSession();
   const draftOwnerId = recoverySession?.loading ? null : recoverySession?.session?.partyId ?? null;
@@ -956,6 +959,15 @@ export default function LabelArtistsPage() {
                           </Stack>
                         </TableCell>
                         <TableCell align="right">
+                          <Tooltip title="Conectar pagos">
+                            <IconButton
+                              size="small"
+                              onClick={() => setConnectArtist(artist)}
+                              aria-label={`Conectar pagos de ${artist.apDisplayName || `artista ${artist.apArtistId}`}`}
+                            >
+                              <PaymentsIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                           <Tooltip title="Editar perfil">
                             <IconButton
                               size="small"
@@ -1270,6 +1282,18 @@ export default function LabelArtistsPage() {
           </CardContent>
         </Card>
       )}
+
+      <ArtistConnectOnboardingDialog
+        artist={
+          connectArtist
+            ? {
+                artistId: connectArtist.apArtistId,
+                displayName: connectArtist.apDisplayName || `artista ${connectArtist.apArtistId}`,
+              }
+            : null
+        }
+        onClose={() => setConnectArtist(null)}
+      />
 
       <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="md" fullWidth>
         <DialogTitle>{selectedArtist ? 'Editar perfil de artista' : 'Nuevo perfil de artista'}</DialogTitle>
