@@ -423,6 +423,7 @@ export default function SocialEventDetailPage() {
             Compartir entradas
           </Button>
         )}
+        {session && (canManageEvent || hasStrictAdminAccess(session.roles, session.modules)) && <Button component={RouterLink} to={`/social/eventos/${eventId}?torneo=1`} variant="outlined">Torneo</Button>}
         {session && showPlanningLink && <Button component={RouterLink} to={`/social/eventos/${eventId}/logistica`} startIcon={<RouteIcon />} variant="contained">Logística</Button>}
       </Stack>}
     >

@@ -15,6 +15,8 @@ const directoryRsvpFeedMock = jest.fn(async () => ({ feedItems: [], feedNextCurs
 // test says otherwise it rejects, which the page treats as "not sold here".
 const storefrontMock = jest.fn<(eventId: number) => Promise<Record<string, unknown>>>();
 const adminAccessMock = jest.fn(async (_eventId: string) => ({ eaaAccess: 'none' }));
+// EVT-TOURNAMENT-001: most events have no tournament, so the default is none.
+const tournamentMock = jest.fn<(eventId: number) => Promise<Record<string, unknown> | null>>(async () => null);
 let sessionMock: {
   username: string;
   displayName: string;
@@ -57,6 +59,11 @@ jest.unstable_mockModule('../session/SessionContext', () => ({
 jest.unstable_mockModule('../hooks/useMetaTags', () => ({ useMetaTags: jest.fn() }));
 jest.unstable_mockModule('../api/eventAttendees', () => ({ listAttendees: jest.fn() }));
 jest.unstable_mockModule('../api/eventTickets', () => ({ EventTickets: { getStorefront: storefrontMock } }));
+jest.unstable_mockModule('../api/eventTournament', () => ({
+  EventTournamentAPI: { getPublic: tournamentMock, signUp: jest.fn() },
+  tournamentErrorCode: () => null,
+  tournamentPublicQueryKey: (eventId: number) => ['event-tournament-public', eventId],
+}));
 // Keep the real feed component while isolating its explicit domain API boundary.
 // Do not invent successful low-level transport methods merely to satisfy imports.
 jest.unstable_mockModule('../api/socialEvents', () => ({
@@ -379,6 +386,28 @@ describe('canonical public event authentication fallback', () => {
     renderPage('/eventos/141', '/login?redirect=event');
     expect(await screen.findByText(expected)).toBeTruthy();
     expect(screen.queryByText(/ubicación pública es aproximada/i)).toBeNull();
+  });
+
+  it('shows the pairs tournament of an event that has one, and none on a cancelled event', async () => {
+    const tournament = {
+      eventId: 141, title: 'Torneo de 40', status: 'registration', registrationOpen: true, closedReason: null,
+      registrationDeadline: '2026-12-02T04:59:59Z', feeMinor: 2000, currency: 'USD', maxPairs: null, pairsRegistered: 0,
+      placesLeft: null, chicasToWin: 2, rulesText: null, prizeText: null, thirdPlace: false, rounds: 0, matches: [], podium: null,
+    };
+    tournamentMock.mockResolvedValue(tournament);
+    profileMock.mockResolvedValueOnce({ ...event, workflowStateCode: 'published' });
+    const view = renderPage('/eventos/141');
+    expect((await screen.findByRole('region', { name: 'Torneo de 40' })).textContent).toContain('USD 20,00 por pareja');
+    expect(tournamentMock).toHaveBeenCalledWith(141);
+    expect(screen.queryByRole('link', { name: 'Administrar torneo' })).toBeNull();
+    view.unmount();
+    tournamentMock.mockClear();
+    profileMock.mockResolvedValueOnce({ ...event, workflowStateCode: 'cancelled' });
+    renderPage('/eventos/141');
+    expect(await screen.findByText(event.title)).toBeTruthy();
+    expect(tournamentMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'Torneo de 40' })).toBeNull();
+    tournamentMock.mockReset().mockResolvedValue(null);
   });
 
   it.each([401, 403, 404])('retains the original protected target when public metadata is unavailable (%s)', async status => {

@@ -93,6 +93,7 @@ import TDF.Models (
     migrateAll,
     roleFromText,
   )
+import TDF.Models.EventTournament (migrateEventTournament)
 import TDF.Models.SocialEventsModels (migrateSocialEvents)
 import TDF.ModelsExtra (migrateExtra)
 import TDF.Directory.SemanticIndex (startDirectorySemanticIndexWorker)
@@ -285,6 +286,8 @@ runAllMigrations cfg = do
   -- their foreign keys and validates legacy reference columns. This ordering
   -- is required for a clean database as well as an in-place upgrade.
   runMigration migrateSocialEvents
+  -- The pairs tournament references social_event (EVT-TOURNAMENT-001).
+  runMigration migrateEventTournament
   -- Upgrade validation functions before seeding values that use newly
   -- recognized policy triggers. This keeps rolling upgrades restartable when
   -- an older trigger is already installed in the target database.
@@ -310,6 +313,7 @@ automaticMigrationPlans =
   , ("ddex", Ddex.migrateDdex)
   , ("operations", migrateExtra)
   , ("social-events", migrateSocialEvents)
+  , ("event-tournament", migrateEventTournament)
   , ("trials", migrateTrials)
   ]
 
