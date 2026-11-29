@@ -742,7 +742,7 @@ mkApp env =
       combinedProxy = Proxy :: Proxy CombinedAPI
       ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request AuthedUser]
       ctx      = authContext env
-      trials   = TrialsServer.trialsServer (envPool env)
+      trials   = TrialsServer.trialsServer (PublicBookingNotifications.notifyPublicTrialRequest env) (envPool env)
       apiSrv   = hoistServerWithContext apiProxy ctxProxy (nt env) (server env)
   in musicCredentialCache $ serveWithContext combinedProxy ctx (trials :<|> apiSrv)
 
