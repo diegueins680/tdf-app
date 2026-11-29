@@ -10,6 +10,7 @@
 module TDF.Ticketing.ParticipantArtist
     ( registerParticipantArtistForOrder
     , isParticipantTierCode
+    , tierCodeWithoutImplicitParticipant
     , participantTierCode
     , participantArtistName
     , maxListedEventArtists
@@ -34,6 +35,13 @@ participantTierCode = "MUSICO"
 
 isParticipantTierCode :: T.Text -> Bool
 isParticipantTierCode code = T.toUpper (T.strip code) == participantTierCode
+
+-- | The musician code is an explicit opt-in: a code derived from a tier's
+-- name (no explicit code given) never takes it.
+tierCodeWithoutImplicitParticipant :: Maybe T.Text -> T.Text -> T.Text
+tierCodeWithoutImplicitParticipant explicit derived
+    | isNothing explicit && isParticipantTierCode derived = derived <> "-GENERAL"
+    | otherwise = derived
 
 -- | Same ceiling the event editor enforces for an event's artist list.
 maxListedEventArtists :: Int
