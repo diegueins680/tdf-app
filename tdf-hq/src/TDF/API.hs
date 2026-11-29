@@ -84,6 +84,7 @@ import           TDF.API.CommerceOperations (CommerceOperationsAPI)
 import           TDF.API.PaymentCapabilities (PaymentCapabilitiesAPI)
 import           TDF.API.ProviderExecution (ProviderExecutionAPI)
 import           TDF.API.Directory (DirectoryPublicAPI, DirectoryProtectedAPI)
+import           TDF.API.Taxonomy (TaxonomyPublicAPI, TaxonomyProtectedAPI)
 import           TDF.API.Reviews (ReviewsPublicAPI, ReviewsProtectedAPI)
 import           TDF.Operations.API (OperationsAPI)
 import           TDF.EventOperations.API (EventOperationsAPI)
@@ -193,6 +194,7 @@ type SocialAPI =
 type ChatAPI = Chat.ChatAPI
 
 type ChatKitSessionAPI =
+       ("assistant" :> "chat" :> ReqBody '[JSON] [Text] :> Post '[JSON] Text) :<|>
        "chatkit" :> "sessions" :> ReqBody '[JSON] ChatKitSessionRequest :> Post '[JSON] ChatKitSessionResponse
 
 type TidalAgentAPI =
@@ -663,6 +665,7 @@ type ProtectedAPI =
   :<|> "artist-invitations" :> ArtistInvitationsAPI
   :<|> "navigation" :> "preferences" :> NavigationPreferencesAPI
   :<|> DirectoryProtectedAPI
+  :<|> TaxonomyProtectedAPI
   :<|> MerchProtectedAPI
   :<|> OperationsAPI
   :<|> EventOperationsAPI
@@ -703,6 +706,7 @@ type API =
   :<|> PublicCatalogAPI
   :<|> PublicInteractionsAPI
   :<|> DirectoryPublicAPI
+  :<|> TaxonomyPublicAPI
   :<|> MerchPublicAPI
   :<|> PublicUpcomingEventsAPI
   :<|> ReviewsPublicAPI

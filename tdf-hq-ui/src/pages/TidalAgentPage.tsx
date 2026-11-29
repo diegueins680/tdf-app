@@ -21,7 +21,7 @@ import {
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import LazyPaginatedList from '../components/LazyPaginatedList';
-import { buildDefaultConfig, extractTidalCode, tidalAgentRequest } from '../utils/tidalAgent';
+import { buildDefaultConfig, extractTidalCode, tidalAgentRequest } from '../services/tidalAgent';
 
 interface HistoryItem {
   prompt: string;
@@ -408,7 +408,7 @@ export default function TidalAgentPage() {
         </Card>
 
         <Alert severity="info" variant="outlined">
-          Env vars: `VITE_API_BASE` en el frontend, `OPENAI_API_KEY` en el backend. Opcional `VITE_TIDAL_AGENT_MODEL`.
+          Env vars: `VITE_API_BASE` en el frontend, `VENICE_API_KEY` en el backend. Opcional `VITE_TIDAL_AGENT_MODEL`.
         </Alert>
       </Stack>
     </Box>

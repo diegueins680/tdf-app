@@ -1,7 +1,7 @@
 const directorySearch = {
   music: {
     heading: 'Music results',
-    scope: 'Published tracks available to listen. Directory filters do not apply to music.',
+    scope: 'Published tracks available to listen. Only the place and genre filters apply to music.',
     prompt: 'Enter a track title, release or artist to search music.',
     loading: 'Searching music…',
     error: 'Music search is currently unavailable. You can retry without losing directory results.',
@@ -20,6 +20,7 @@ const directorySearch = {
   "welcomeImageAlt": "A person beside a mixing console, instruments and audio equipment",
   "welcomeSearch": "Search artists and professionals",
   "welcomeWork": "Watch sessions and discover releases",
+  "tryAndroid": "Try the Android app",
   "welcomeStudio": "Explore TDF and its services",
   "welcomePrivacy": "Explore at your own pace, without signing up.",
   "welcomeBody": "We love sound and everything we can create together. Get to know the studio, discover our work and find music and people to connect with.",

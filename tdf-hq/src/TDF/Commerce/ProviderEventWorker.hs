@@ -180,8 +180,17 @@ processHostedPayload env envPool eventRef attemptCount now stats payload = do
             (ProviderEvent.markProviderEventProcessed eventRef attemptCount
               prrCheckoutId prrAttemptId Nothing now) envPool
           pure stats { pewProcessed = pewProcessed stats + 1 }
-        Reconciliation.ReconciliationRetry ->
-          markRetry envPool eventRef attemptCount prrSummary prrReview now stats
+        Reconciliation.ReconciliationRetry
+          -- Waiting for the shared query budget is rescheduled one window
+          -- ahead. At the attempt limit it takes the ordinary path, which
+          -- ends the event and records its review.
+          | prrBudgetDeferred && attemptCount < ProviderEvent.maxProviderEventAttempts -> do
+              runSqlPool
+                (ProviderEvent.markProviderEventDeferred eventRef attemptCount prrSummary now)
+                envPool
+              pure stats { pewRetried = pewRetried stats + 1 }
+          | otherwise ->
+              markRetry envPool eventRef attemptCount prrSummary prrReview now stats
         Reconciliation.ReconciliationDeadLetter -> do
           runSqlPool
             (do

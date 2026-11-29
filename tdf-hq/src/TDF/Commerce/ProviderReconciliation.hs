@@ -22,19 +22,22 @@ import           Control.Concurrent (forkIO, threadDelay)
 import           Control.Exception.Safe (tryAny)
 import           Control.Monad (forever, void, when)
 import qualified Data.Aeson as A
+import           Data.Int (Int64)
 import           Data.Text (Text)
 import qualified Data.Text as T
 import           Data.Time (UTCTime, getCurrentTime)
 import           Database.Persist (PersistValue(..))
 import           Database.Persist.Sql
-  ( Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool )
+  ( Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool, toSqlKey )
 import           System.Entropy (getEntropy)
 import           System.Environment (lookupEnv)
 import           System.IO (hPutStrLn, stderr)
 
+import qualified TDF.Commerce.DatafastRecovery as Datafast
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import qualified TDF.Commerce.PaymentIntentStore as Intent
 import           TDF.Commerce.ProviderAdapter
+import           TDF.Commerce.ProviderAdapter.PayPhone (payPhoneButtonReferencePrefix)
 import           TDF.Commerce.ProviderAdapter.Http
   ( AdapterTransportError(..), executeAdapterRequest, sharedProviderManager )
 import qualified TDF.Commerce.ProviderEventStore as ProviderEvent
@@ -44,6 +47,7 @@ import           TDF.Commerce.ProviderRuntimeConfig
   ( RuntimeProviderAdapter(..), loadRuntimeProviderAdapter, loadConfiguredCheckoutEnvironment )
 import           TDF.Commerce.StateMachine (PaymentEvent(..))
 import           TDF.DB (Env(..))
+import qualified TDF.Ticketing.Issuance as Issuance
 
 data ReconciliationDisposition
   = ReconciliationProcessed
@@ -60,6 +64,10 @@ data ProviderReconciliationResult = ProviderReconciliationResult
     -- exception of its own. If the inbox event ends as a dead letter the
     -- worker records one from it (PAY-CAPTURE-RECON-001).
   , prrReview      :: Maybe Execution.BoundProviderPayment
+    -- | A retry that only waits for the shared authoritative-query budget.
+    -- The worker offers the event again after one budget window instead of
+    -- the failure backoff.
+  , prrBudgetDeferred :: Bool
   } deriving (Eq, Show)
 
 processProviderEventIO
@@ -95,7 +103,7 @@ processProviderEventWith fetch appliedAt env@Env{envPool} payload now =
                 Left problem -> pure (deadLetter problem Nothing)
                 Right () -> do
                   boundResult <- runSqlPool
-                    (Execution.loadBoundProviderPayment
+                    (Execution.loadNotificationPayment
                       provider environment (ProviderEvent.pepMerchantRef payload)
                       (notificationExternalId assessment)
                       (notificationMerchantReference assessment))
@@ -103,12 +111,20 @@ processProviderEventWith fetch appliedAt env@Env{envPool} payload now =
                   case boundResult of
                     Left _ -> pure (retry
                       "Provider callback has no available immutable binding yet" Nothing)
-                    -- Once the event is bound, a failure of the query or of its
-                    -- application keeps the binding: an event that runs out of
-                    -- retries this way still leaves its review exception.
+                    -- A Button return identifies the preparation by reference.
+                    -- Its transaction ID becomes evidence only after Confirm.
                     Right payment ->
-                      either (const (retry "Hosted provider reconciliation failed" (Just payment))) id
-                        <$> tryAny (queryAndApply fetch appliedAt env rpaAdapter payload payment now)
+                      either (const (retry "Hosted provider reconciliation failed" (preConfirmationReview payment))) id
+                        <$> tryAny (queryAndApply fetch appliedAt env rpaAdapter payload assessment payment now)
+
+-- The returned Button ID is only a hint until PayPhone confirms the pair.
+-- An unrelated ID must not open an exception against the referenced order.
+-- Its scheduled job still escalates a genuinely unresolved attempt.
+preConfirmationReview :: Execution.BoundProviderPayment -> Maybe Execution.BoundProviderPayment
+preConfirmationReview payment
+  | Execution.bppProvider payment == Checkout.ProviderPayPhone
+  , payPhoneButtonReferencePrefix `T.isPrefixOf` Execution.bppProviderReference payment = Nothing
+  | otherwise = Just payment
 
 queryAndApply
   :: (AdapterRequest -> IO (Either AdapterTransportError A.Value))
@@ -116,25 +132,35 @@ queryAndApply
   -> Env
   -> ProviderAdapter
   -> ProviderEvent.ProviderEventPayload
+  -> NotificationAssessment
   -> Execution.BoundProviderPayment
   -> UTCTime
   -> IO ProviderReconciliationResult
-queryAndApply fetch appliedAt Env{envPool} adapter payload payment now = do
+queryAndApply fetch appliedAt Env{envPool} adapter payload assessment payment now = do
+  let review = preConfirmationReview payment
   granted <- runSqlPool (Execution.reserveProviderQueryBudget
     (Execution.bppProvider payment) (Execution.bppEnvironment payment)) envPool
   if not granted
-    then pure (retry "Authoritative query budget is temporarily unavailable" (Just payment))
+    -- Another confirmation holds this window. Waiting for the next one is not
+    -- a failure: PayPhone reverses a Button payment left unconfirmed for five
+    -- minutes, which the exponential failure backoff would exceed for the
+    -- fifth return of a burst.
+    then pure (retry "Authoritative query budget is temporarily unavailable" review)
+      { prrBudgetDeferred = True }
     else do
-      queried <- queryProviderWith fetch adapter payment now
+      queried <- queryProviderWith fetch adapter payment (Just assessment) now
       observedAt <- appliedAt
       case queried of
+        Left QueryBindingMismatch | Nothing <- review ->
+          pure (deadLetter "Button confirmation did not match the returned transaction" Nothing)
         Left QueryBindingMismatch -> do
           runSqlPool (recordQueryMismatch payment observedAt) envPool
           -- The mismatch exception was just recorded; no second one is needed.
           pure (deadLetter "Authoritative query did not match its immutable binding" (Just payment))
             { prrReview = Nothing }
-        Left QueryUnsupported -> pure (deadLetter "Stored binding cannot form a safe query" (Just payment))
-        Left QueryUnavailable -> pure (retry "Authoritative provider query is temporarily unavailable" (Just payment))
+        Left QueryAwaitingReturn -> pure (retry "Waiting for a provider transaction ID" review)
+        Left QueryUnsupported -> pure (deadLetter "Stored binding cannot form a safe query" review)
+        Left QueryUnavailable -> pure (retry "Authoritative provider query is temporarily unavailable" review)
         Right result -> do
           applied <- runSqlPool (applyQueryResult payment result
             (ProviderEvent.providerEventReferenceId (ProviderEvent.pepReference payload)) observedAt) envPool
@@ -146,13 +172,13 @@ queryAndApply fetch appliedAt Env{envPool} adapter payload payment now = do
             (\disposition -> (resultFor disposition (Just payment))
               { prrReview = if disposition == ReconciliationRetry then Just payment else Nothing }) applied
 
-data QueryFailure = QueryUnsupported | QueryUnavailable | QueryBindingMismatch
+data QueryFailure = QueryUnsupported | QueryUnavailable | QueryBindingMismatch | QueryAwaitingReturn
 
 queryProviderWith
   :: (AdapterRequest -> IO (Either AdapterTransportError A.Value))
-  -> ProviderAdapter -> Execution.BoundProviderPayment -> UTCTime
+  -> ProviderAdapter -> Execution.BoundProviderPayment -> Maybe NotificationAssessment -> UTCTime
   -> IO (Either QueryFailure AdapterResult)
-queryProviderWith fetch adapter payment now = do
+queryProviderWith fetch adapter payment assessment now = do
   nonce <- getEntropy 32
   let locator = PaymentLocator
         { plExternalId = Execution.bppProviderResourceId payment
@@ -163,25 +189,15 @@ queryProviderWith fetch adapter payment now = do
             }
         }
       context = AdapterContext now nonce
-      parse value = either (const (Left QueryBindingMismatch)) Right
-        (adapterParseResponse adapter AdapterQuery locator value)
-  case adapterBuildQuery adapter context locator of
+  case adapterBuildQuery adapter context locator assessment of
     Left _ -> pure (Left QueryUnsupported)
-    Right request -> do
-      response <- fetch request
-      case response of
-        Left AdapterTransportError{} -> pure (Left QueryUnavailable)
-        Right value -> case adapterQueryFollowUp adapter context locator value of
-          Left _ -> pure (Left QueryBindingMismatch)
-          Right Nothing -> pure (parse value)
-          -- The provider's own follow-up (PayPhone's Button confirmation)
-          -- answers for the payment; the first answer is never applied.
-          Right (Just followUp) -> do
-            confirmed <- fetch (followUpRequest followUp)
-            pure $ case confirmed of
-              Left AdapterTransportError{} -> Left QueryUnavailable
-              Right answer -> either (const (Left QueryBindingMismatch)) Right
-                (parseFollowUpResponse followUp answer)
+    Right Nothing -> pure (Left QueryAwaitingReturn)
+    Right (Just query) -> do
+      response <- fetch (statusRequest query)
+      pure $ case response of
+        Left AdapterTransportError{} -> Left QueryUnavailable
+        Right value -> either (const (Left QueryBindingMismatch)) Right
+          (parseStatusResponse query value)
 
 -- No thread is started by default. The process switch is also reread each
 -- tick; the database gate and account qualification remain independently required.
@@ -223,7 +239,8 @@ providerQueryWorkerTickWith fetch env@Env{envPool} = do
       if not installed then pure 0 else do
         placeToPay <- tickProvider environment Checkout.ProviderPlaceToPay
         payPhone <- tickProvider environment Checkout.ProviderPayPhone
-        pure (placeToPay + payPhone)
+        datafast <- Datafast.recoverOne fetch env environment
+        pure (placeToPay + payPhone + datafast)
   where
     tickProvider environment provider = do
       runtime <- loadRuntimeProviderAdapter environment provider
@@ -245,7 +262,7 @@ processQueryClaimWith fetch Env{envPool} adapter claim = do
     Nothing -> pure ()
     Just payment -> do
       now <- getCurrentTime
-      queried <- queryProviderWith fetch adapter payment now
+      queried <- queryProviderWith fetch adapter payment Nothing now
       observedAt <- getCurrentTime
       processEnabled <- queryWorkerEnabled
       runSqlPool (do
@@ -256,6 +273,7 @@ processQueryClaimWith fetch Env{envPool} adapter claim = do
             | not processEnabled -> finish "retry" "process_switch_disabled"
             | bound /= payment -> finish "dead_letter" "binding_changed"
             | otherwise -> case queried of
+                Left QueryAwaitingReturn -> finish "retry" "awaiting_provider_return"
                 Left QueryUnavailable -> finish "retry" "query_unavailable"
                 Left QueryUnsupported -> finish "dead_letter" "query_unsupported"
                 Left QueryBindingMismatch -> finish "dead_letter" "query_binding_mismatch"
@@ -377,7 +395,7 @@ applyUnheldQueryResult payment result eventId now = do
           }
         case verified of
           Left problem -> pure (Left problem)
-          Right _ -> synchronizeServiceOrder payment now
+          Right _ -> synchronizePaidOrder payment now
       AdapterDeclined -> confirmNoCharge payment PaymentFailureConfirmed
         "provider_declined" eventId now
       AdapterCancelled -> confirmNoCharge payment PaymentCancellationRequested
@@ -406,14 +424,29 @@ applyUnheldQueryResult payment result eventId now = do
 -- order rejects the entire capture, including its ledger, receipt and intent.
 -- The checkout/attempt locks serialize replays; the order lock also preserves
 -- fulfillment progress made by operators after the original payment.
-synchronizeServiceOrder
+synchronizePaidOrder
   :: Execution.BoundProviderPayment -> UTCTime
   -> SqlPersistT IO (Either Text ReconciliationDisposition)
-synchronizeServiceOrder payment now = do
-  domains <- rawSql "SELECT domain_type FROM commerce_checkout_session WHERE id=?::uuid"
-    [checkoutParam] :: SqlPersistT IO [Single Text]
+synchronizePaidOrder payment now = do
+  domains <- rawSql "SELECT domain_type,status FROM commerce_checkout_session WHERE id=?::uuid"
+    [checkoutParam] :: SqlPersistT IO [(Single Text, Single Text)]
   case domains of
-    [Single "mixing_mastering"] -> do
+    [(Single "event_ticket_order", Single "paid")] -> do
+      tickets <- rawSql
+        "SELECT order_id,fulfillment_status,issued_at FROM event_ticket_checkout_runtime\
+        \ WHERE checkout_id=?::uuid AND order_id::text=? AND checkout_total_minor=? AND currency=?\
+        \ AND payment_status='paid' FOR UPDATE"
+        [checkoutParam, orderParam, PersistInt64 (Execution.bppAmountMinor payment),
+          PersistText (Execution.bppCurrency payment)]
+        :: SqlPersistT IO [(Single Int64, Single Text, Single (Maybe UTCTime))]
+      case tickets of
+        [(Single orderId, Single "seat_held", Single Nothing)] -> do
+          void (Issuance.finalizePaidTicketOrder now (toSqlKey orderId))
+          pure (Right ReconciliationProcessed)
+        -- Delivery or transfer may have progressed since the first confirmation.
+        [(_, _, Single (Just _))] -> pure (Right ReconciliationProcessed)
+        _ -> pure (Left "Ticket order does not match an issuable verified checkout")
+    [(Single "mixing_mastering", _)] -> do
       orders <- rawSql
         "SELECT status,paid_at FROM service_storefront_order\
         \ WHERE id=?::uuid AND checkout_id=?::uuid AND price_usd_cents=? AND currency=? FOR UPDATE"
@@ -555,6 +588,7 @@ resultFor disposition payment = ProviderReconciliationResult
   , prrCheckoutId = Checkout.checkoutReferenceId . Execution.bppCheckout <$> payment
   , prrAttemptId = Checkout.paymentAttemptReferenceId . Execution.bppAttempt <$> payment
   , prrReview = payment
+  , prrBudgetDeferred = False
   }
 
 deadLetterReviewExceptionType :: Text

@@ -75,6 +75,19 @@ jest.unstable_mockModule('../api/client', () => ({ API_BASE_URL: 'https://api.td
 
 await i18n.use(initReactI18next).init({ lng: 'es', fallbackLng: 'es', interpolation: { escapeValue: false }, resources: { es: { translation: { directorySearch: esDirectory } }, en: { translation: { directorySearch: enDirectory } } } });
 
+// TAX-FILTER-001: shared filter options and the profile-city default are not under test here.
+jest.unstable_mockModule('../api/taxonomy', () => ({
+  Taxonomy: {
+    filterOptions: jest.fn(async () => ({ countries: [], regions: [], cities: [], genres: [] })),
+    radioFacets: jest.fn(async () => ({})), musicReleaseFacets: jest.fn(async () => ({})), eventFacets: jest.fn(async () => ({})),
+    myGenreSuggestions: jest.fn(async () => []), checkGenreSuggestion: jest.fn(), submitGenreSuggestion: jest.fn(),
+  },
+  appendTaxonomyParams: (params: URLSearchParams, selection?: Record<string, string[]>) => {
+    Object.entries(selection ?? {}).forEach(([key, values]) => (values ?? []).forEach((value) => params.append(key, value)));
+    return params;
+  },
+}));
+jest.unstable_mockModule('../components/taxonomyFilters/useProfileCityDefault', () => ({ useProfileCityDefault: () => undefined }));
 const { default: DirectorySearchPage } = await import('./DirectorySearchPage');
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -121,6 +134,26 @@ describe('DirectorySearchPage', () => {
       }
     } finally {
       await act(async () => root.unmount()); container.remove(); queryClient.clear();
+    }
+  });
+
+  it.each([
+    ['2026-11-28T22:59:59Z', true],
+    ['2026-11-30T04:59:59Z', true],
+    ['2026-11-30T05:00:00Z', false],
+  ] as const)('features the Android testing link, and no paused Psique tickets, at %s', async (instant, android) => {
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.parse(instant));
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    try {
+      await act(async () => { root.render(<QueryClientProvider client={queryClient}><MemoryRouter initialEntries={['/inicio']}><DirectorySearchPage /></MemoryRouter></QueryClientProvider>); });
+      expect(container.querySelector('a[href="/eventos/216/entradas"]')).toBeNull();
+      expect(Boolean(container.querySelector('a[href="/app?platform=android"]'))).toBe(android);
+    } finally {
+      await act(async () => root.unmount());
+      queryClient.clear();
+      clock.mockRestore();
     }
   });
 
@@ -544,9 +577,10 @@ describe('DirectorySearchPage', () => {
       expect(container.querySelector('a[href="/eventos/42"]')).not.toBeNull();
       // The city select shows Quito once the taxonomy has loaded.
       await waitFor(() => expect(container.querySelector('#directory-city-label + div')?.textContent).toContain('Quito'));
-      // People-only filters are not offered for events; the genre filter stays.
+      // People-only filters are not offered for events; the shared location and
+      // genre filters (TAX-FILTER-001) stay.
       expect(container.querySelector('#directory-profession-label')).toBeNull();
-      expect(container.querySelector('#directory-genre-label')).not.toBeNull();
+      expect(container.querySelector('[data-testid="directory-taxonomy-filters"]')).not.toBeNull();
       expect(container.textContent).toContain('no aplican a eventos ni venues');
     } finally {
       await act(async () => root.unmount());

@@ -49,12 +49,14 @@ import System.IO.Temp (withSystemTempDirectory, withSystemTempFile)
 import Test.Hspec
 import qualified TDF.StorageSecuritySpec as StorageSecuritySpec
 import qualified TDF.VideoCampaignsSpec as VideoCampaignsSpec
+import qualified TDF.Venues.SearchSpec as VenueSearchSpec
 import qualified TDF.Auth.AccountNameSpec as AccountNameSpec
 import qualified TDF.Auth.GoogleProfileNameSpec as GoogleProfileNameSpec
 import qualified TDF.Commerce.WorkerLoggingSpec as WorkerLoggingSpec
 import qualified TDF.Commerce.CheckoutMoneySpec as CheckoutMoneySpec
 import qualified TDF.Commerce.PaymentArithmeticSpec as PaymentArithmeticSpec
 import qualified TDF.Commerce.DatafastConfigSpec as DatafastConfigSpec
+import qualified TDF.Commerce.BuyerNetworkAddressSpec as BuyerNetworkAddressSpec
 import qualified TDF.Commerce.DatafastClientIPSpec as DatafastClientIPSpec
 import qualified TDF.EmailHeadersSpec as EmailHeadersSpec
 import qualified TDF.TicketConfirmationSpec as TicketConfirmationSpec
@@ -189,6 +191,10 @@ import qualified TDF.Catalog.RecordsSpec as CatalogRecordsSpec
 import qualified TDF.Catalog.SecuritySpec as CatalogSecuritySpec
 import qualified TDF.Catalog.PipelineSpec as CatalogPipelineSpec
 import qualified TDF.Directory.PolicySpec as DirectoryPolicySpec
+import qualified TDF.Directory.SemanticSearchPostgresSpec as DirectorySemanticSearchPostgresSpec
+import qualified TDF.Directory.SemanticSearchSpec as DirectorySemanticSearchSpec
+import qualified TDF.Taxonomy.FilterSpec as TaxonomyFilterSpec
+import qualified TDF.Taxonomy.GenreSuggestionSpec as GenreSuggestionSpec
 import TDF.Email (accountCreatedEmailContent, resolveRefundTimelineMessage, passwordResetLink, passwordResetLinkWithLocale, passwordResetEmailContent)
 import TDF.Services.InstagramSync (buildUserMediaRequestUrl)
 import qualified TDF.Services.EventDiscoverySpec as EventDiscoverySpec
@@ -672,6 +678,7 @@ import qualified TDF.MusicPurchaseSpec as MusicPurchaseSpec
 import qualified TDF.MusicCredentialCacheSpec as MusicCredentialCacheSpec
 import qualified TDF.MusicRelease.DomainSpec as MusicDomainSpec
 import qualified TDF.MusicRelease.ContentSpec as MusicContentSpec
+import qualified TDF.MusicRelease.LoudnessSpec as MusicLoudnessSpec
 import qualified TDF.MusicRelease.DDEX.ERN432Spec as MusicErn432Spec
 import qualified TDF.MusicRelease.Storage.S3Spec as MusicS3Spec
 import qualified TDF.DriveReplaySpec as DriveReplaySpec
@@ -679,10 +686,16 @@ import qualified TDF.WhatsAppRedeliverySpec as WhatsAppRedeliverySpec
 import qualified TDF.ServerSpec as ServerSpec
 import qualified TDF.ServerExtraSpec as ServerExtraSpec
 import qualified TDF.ServerFanClubSpec as ServerFanClubSpec
+import qualified TDF.Fans.FeedAffinitySpec as FeedAffinitySpec
 import qualified TDF.Fans.ArtistRecommendationsSpec as ArtistRecommendationsSpec
+import qualified TDF.Fans.ArtistSimilaritySpec as ArtistSimilaritySpec
+import qualified TDF.Fans.EventAffinitySpec as EventAffinitySpec
 import qualified TDF.Social.FollowHandlerSpec as FollowHandlerSpec
 import qualified TDF.Server.EventRelationsSpec as EventRelationsSpec
+import qualified TDF.Server.PublicBookingNotificationsSpec as PublicBookingNotificationsSpec
 import qualified TDF.Social.FollowSpec as FollowSpec
+import qualified TDF.Social.SuggestionRankSpec as SuggestionRankSpec
+import qualified TDF.Social.SuggestionStoreSpec as SuggestionStoreSpec
 import qualified TDF.Trials.PublicLeadSpec as PublicLeadSpec
 import qualified TDF.Trials.DTO as TrialsDTO
 import qualified TDF.WhatsApp.Client as WhatsAppClient
@@ -929,6 +942,7 @@ main = hspec $ do
     WorkerLoggingSpec.spec
     PaymentArithmeticSpec.spec
     DatafastConfigSpec.spec
+    BuyerNetworkAddressSpec.spec
     DatafastClientIPSpec.spec
     CheckoutMoneySpec.spec
     EmailHeadersSpec.spec
@@ -2412,6 +2426,16 @@ main = hspec $ do
                 PaymentAvailability.payPhoneButtonSplitReady flow False
                     `shouldBe` (flow /= ProviderCapabilities.FlowMarketplace)
 
+    describe "PayPhone Button confirmation readiness" $ do
+        it "offers the Button only when every part of its confirmation path is available" $ do
+            PaymentAvailability.payPhoneButtonConfirmationReady True True True True `shouldBe` True
+            -- Without notification intake a paid Button has no confirmation path.
+            PaymentAvailability.payPhoneButtonConfirmationReady True True False True `shouldBe` False
+            PaymentAvailability.payPhoneButtonConfirmationReady False True True True `shouldBe` False
+            PaymentAvailability.payPhoneButtonConfirmationReady True False True True `shouldBe` False
+            PaymentAvailability.payPhoneButtonConfirmationReady True True True False `shouldBe` False
+            PaymentAvailability.payPhoneNotificationCapability `shouldBe` "checkout.payphone.notifications"
+
     describe "marketplace contact checkout boundary" $ do
         it "retains checkout preparation without selecting a payment rail or changing payment state" $ do
             source <- readFile "src/TDF/Server.hs"
@@ -3200,8 +3224,10 @@ main = hspec $ do
                   , "payWithCard" .= ("https://pay.payphonetodoesposible.com/PayWithCard/abc" :: Text)
                   , "payWithPayPhone" .= ("https://pay.payphonetodoesposible.com/PayWithPayPhone/abc" :: Text)
                   ]
+                buttonLocator = locator { ProviderAdapter.plExpected = expected
+                  { ProviderAdapter.epReference = ProviderAdapter.cpReference buttonPayment } }
                 parsed = ProviderAdapter.adapterParseResponse payPhoneSplit
-                  ProviderAdapter.AdapterCreate locator prepared
+                  ProviderAdapter.AdapterCreate buttonLocator prepared
             -- The documented preparation ID is opaque text, never the transaction ID.
             fmap ProviderAdapter.adapterResultExternalId parsed `shouldBe` Right "GSizecyUkIAkxTj3SQ"
             fmap ProviderAdapter.adapterResultState parsed
@@ -3210,7 +3236,7 @@ main = hspec $ do
               `shouldBe` Right (Just "https://pay.payphonetodoesposible.com/PayWithCard/abc")
             fmap ProviderAdapter.adapterResultCertainty parsed
               `shouldBe` Right ProviderCapabilities.ProviderAmbiguous
-            ProviderAdapter.adapterParseResponse payPhoneSplit ProviderAdapter.AdapterCreate locator
+            ProviderAdapter.adapterParseResponse payPhoneSplit ProviderAdapter.AdapterCreate buttonLocator
               (A.object
                 [ "paymentId" .= (23178284 :: Int)
                 , "payWithCard" .= ("https://pay.example.com@evil.test/PayWithCard" :: Text)
@@ -3246,111 +3272,61 @@ main = hspec $ do
             build ptp buttonPayment { ProviderAdapter.cpReference = "TDF-payment-001" }
               `shouldSatisfy` isLeft
 
-        it "finds a PayPhone Button charge by its reference and confirms it before applying it (ADR 0136)" $ do
-            let buttonLocator = locator
-                  { ProviderAdapter.plExternalId = "GSizecyUkIAkxTj3SQ"
-                  , ProviderAdapter.plExpected = expected
-                      { ProviderAdapter.epReference = "TDFC-0123456789abcdef0123456789a" }
-                  }
-                status transactionId statusCode amount = A.object
-                  [ "transactionId" .= (transactionId :: Int)
-                  , "clientTransactionId" .= ("TDFC-0123456789abcdef0123456789a" :: Text)
-                  , "amount" .= (amount :: Int)
-                  , "currency" .= ("USD" :: Text)
-                  , "statusCode" .= (statusCode :: Int)
-                  , "transactionStatus" .= ("Approved" :: Text)
-                  ]
-                followUp = ProviderAdapter.adapterQueryFollowUp payPhoneSplit adapterContext
-                summary = fmap (fmap (ProviderAdapter.safeRequestSummary . ProviderAdapter.followUpRequest))
-            -- The preparation ID is not a transaction: the status read uses the reference.
-            fmap ProviderAdapter.arUrl
-              (ProviderAdapter.adapterBuildQuery payPhoneSplit adapterContext buttonLocator)
-              `shouldBe` Right
-                "https://pay.payphonetodoesposible.com/api/Sale/client/TDFC-0123456789abcdef0123456789a"
-            -- An approved, matching answer is confirmed with its transaction ID first.
-            confirm <- case followUp buttonLocator (status 23178284 3 12515) of
-              Right (Just step) -> pure step
-              _ -> fail "Expected a PayPhone confirmation request for the approved status"
-            let request = ProviderAdapter.followUpRequest confirm
-            ProviderAdapter.arUrl request
-              `shouldBe` "https://pay.payphonetodoesposible.com/api/button/V2/Confirm"
-            ProviderAdapter.arBody request `shouldBe` Just (A.object
-              [ "id" .= (23178284 :: Int)
-              , "clientTxId" .= ("TDFC-0123456789abcdef0123456789a" :: Text) ])
-            -- A cancelled answer is final; a mismatched one is never confirmed.
-            summary (followUp buttonLocator (status 23178284 2 12515)) `shouldBe` Right Nothing
-            summary (followUp buttonLocator (status 23178284 3 100)) `shouldSatisfy` isLeft
-            -- API Sale answers are final as they are.
-            summary (followUp locator (status 23178284 3 12515)) `shouldBe` Right Nothing
-            -- The confirmation answer settles the Button binding by its preparation ID.
-            let settled transactionId code =
-                  ProviderAdapter.parseFollowUpResponse confirm (status transactionId code 12515)
-            fmap ProviderAdapter.adapterResultState (settled 23178284 3)
-              `shouldBe` Right ProviderAdapter.AdapterSucceeded
-            fmap ProviderAdapter.adapterResultExternalId (settled 23178284 3)
-              `shouldBe` Right "GSizecyUkIAkxTj3SQ"
-            fmap ProviderAdapter.adapterResultState (settled 23178284 2)
-              `shouldBe` Right ProviderAdapter.AdapterCancelled
-            -- Even with the same merchant reference, amount and currency, a different
-            -- transaction can neither settle this order nor release it for another charge.
-            forM_ [2, 3] $ \code ->
-              settled 23178285 code `shouldSatisfy` isLeft
-            ProviderAdapter.parseFollowUpResponse confirm (status 23178284 3 100)
-              `shouldSatisfy` isLeft
-            ProviderAdapter.adapterParseResponse payPhoneSplit ProviderAdapter.AdapterQuery
-              buttonLocator (status 23178284 3 12515) `shouldSatisfy` isLeft
-            -- A Button charge is never cancelled through API Sale.
-            (ProviderAdapter.safeRequestSummary
-              <$> ProviderAdapter.adapterBuildCancel payPhoneSplit adapterContext buttonLocator)
-              `shouldSatisfy` isLeft
-            -- API Sale references keep the API Sale status query.
-            fmap ProviderAdapter.arUrl (ProviderAdapter.adapterBuildQuery payPhoneSplit adapterContext locator)
-              `shouldSatisfy` either (const False) ("/api/Sale/client/" `Data.Text.isInfixOf`)
-
-        it "reads the JSON array PayPhone returns for a Button status query" $ do
-            -- Shape observed in the PayPhone sandbox on 2026-11-17: the status read
-            -- of a Button payment is a list, not an object.
+        it "confirms a Button transaction using the returned ID and its original reference" $ do
             let reference = "TDFC-0123456789abcdef0123456789a" :: Text
                 buttonLocator = locator
-                  { ProviderAdapter.plExternalId = "GSizecyUkIAkxTj3SQ"
+                  { ProviderAdapter.plExternalId = "opaque-prepare-id"
                   , ProviderAdapter.plExpected = expected { ProviderAdapter.epReference = reference }
                   }
-                transaction ref transactionId statusCode = A.object
-                  [ "transactionId" .= (transactionId :: Int)
-                  , "clientTransactionId" .= (ref :: Text)
-                  , "amount" .= (12515 :: Int)
-                  , "currency" .= ("USD" :: Text)
-                  , "statusCode" .= (statusCode :: Int)
-                  ]
-                followUp = ProviderAdapter.adapterQueryFollowUp payPhone adapterContext buttonLocator
-                query = ProviderAdapter.adapterParseResponse payPhone ProviderAdapter.AdapterQuery buttonLocator
-                followUpUrl = fmap (fmap (ProviderAdapter.arUrl . ProviderAdapter.followUpRequest))
-            -- An approved single-item list is confirmed with its transaction ID.
-            followUpUrl (followUp (A.toJSON [transaction reference 93776650 3]))
-              `shouldBe` Right (Just "https://pay.payphonetodoesposible.com/api/button/V2/Confirm")
-            -- Pending and canceled lists are read as they are, never as success.
-            fmap ProviderAdapter.adapterResultState (query (A.toJSON [transaction reference 93776650 1]))
-              `shouldBe` Right ProviderAdapter.AdapterPending
-            fmap ProviderAdapter.adapterResultState (query (A.toJSON [transaction reference 93776650 2]))
-              `shouldBe` Right ProviderAdapter.AdapterCancelled
-            query (A.toJSON [transaction reference 93776650 3]) `shouldSatisfy` isLeft
-            -- Entries for other references are ignored; an empty or ambiguous list is rejected.
-            fmap ProviderAdapter.adapterResultState
-              (query (A.toJSON [transaction "TDFC-other" 1 3, transaction reference 93776650 1]))
-              `shouldBe` Right ProviderAdapter.AdapterPending
-            query (A.toJSON ([] :: [A.Value])) `shouldSatisfy` isLeft
-            query (A.toJSON [transaction reference 93776650 2, transaction reference 93776651 1])
-              `shouldSatisfy` isLeft
-            followUpUrl (followUp (A.toJSON [transaction reference 93776650 3, transaction reference 93776651 3]))
-              `shouldSatisfy` isLeft
-            -- The Button no longer needs the coding password when there is no split.
-            fmap ProviderAdapter.arUrl (ProviderAdapter.adapterBuildCreate payPhone adapterContext
-              createPayment
-                { ProviderAdapter.cpReference = reference
-                , ProviderAdapter.cpPaymentMethod = ProviderCapabilities.MethodCard })
-              `shouldBe` Right "https://pay.payphonetodoesposible.com/api/button/Prepare"
+                query = ProviderAdapter.adapterBuildQuery payPhoneSplit adapterContext buttonLocator
+                notice = ProviderAdapter.NotificationAssessment "12345" (Just reference) Nothing False True
+                response tx ref amount currency code = A.object
+                  [ "transactionId" .= (tx :: Int), "clientTransactionId" .= (ref :: Text)
+                  , "amount" .= (amount :: Int), "currency" .= (currency :: Text)
+                  , "statusCode" .= (code :: Int) ]
+                valid code = response 12345 reference 12515 "USD" code
+            fmap (fmap (ProviderAdapter.arUrl . ProviderAdapter.statusRequest)) (query Nothing) `shouldBe` Right Nothing
+            confirm <- case query (Just notice) of
+              Right (Just plan) -> pure plan
+              _ -> fail "Expected Button Confirm"
+            let request = ProviderAdapter.statusRequest confirm
+                parse = ProviderAdapter.parseStatusResponse confirm
+            ProviderAdapter.arMethod request `shouldBe` ProviderAdapter.AdapterPost
+            ProviderAdapter.arUrl request `shouldBe` "https://pay.payphonetodoesposible.com/api/button/V2/Confirm"
+            ProviderAdapter.arBody request `shouldBe` Just (A.object ["id" .= (12345 :: Int), "clientTxId" .= reference])
+            forM_ [(2, ProviderAdapter.AdapterCancelled), (3, ProviderAdapter.AdapterSucceeded)] $ \(code, result) -> do
+              fmap ProviderAdapter.adapterResultState (parse (valid code)) `shouldBe` Right result
+              fmap ProviderAdapter.adapterResultExternalId (parse (valid code)) `shouldBe` Right "opaque-prepare-id"
+              forM_ [ response 12346 reference 12515 "USD" code
+                    , response 12345 "TDFC-other" 12515 "USD" code
+                    , response 12345 reference 1 "USD" code
+                    , response 12345 reference 12515 "EUR" code
+                    , A.toJSON [valid code] ] $ \mismatch -> parse mismatch `shouldSatisfy` isLeft
+              ProviderAdapter.adapterParseResponse payPhoneSplit ProviderAdapter.AdapterQuery
+                buttonLocator (valid code) `shouldSatisfy` isLeft
+            forM_ [ notice { ProviderAdapter.notificationExternalId = "0" }
+                  , notice { ProviderAdapter.notificationExternalId = "opaque-prepare-id" }
+                  , notice { ProviderAdapter.notificationMerchantReference = Just "TDFC-other" } ] $ \invalid ->
+              fmap (fmap (ProviderAdapter.arUrl . ProviderAdapter.statusRequest)) (query (Just invalid)) `shouldSatisfy` isLeft
+            fmap ProviderAdapter.safeRequestSummary
+              (ProviderAdapter.adapterBuildCancel payPhoneSplit adapterContext buttonLocator) `shouldSatisfy` isLeft
 
-        it "confirms a PayPhone Button charge every minute instead of backing off (ADR 0136)" $ do
+        it "keeps wallet queries on API Sale and binds the response to the stored sale" $ do
+            plan <- case ProviderAdapter.adapterBuildQuery payPhone adapterContext locator Nothing of
+              Right (Just value) -> pure value
+              _ -> fail "Expected wallet Sale query"
+            ProviderAdapter.arUrl (ProviderAdapter.statusRequest plan)
+              `shouldBe` "https://pay.payphonetodoesposible.com/api/Sale/client/TDF-payment-001"
+            let transaction tx = A.object
+                  [ "transactionId" .= (tx :: Int), "clientTransactionId" .= ("TDF-payment-001" :: Text)
+                  , "amount" .= (12515 :: Int), "currency" .= ("USD" :: Text), "statusCode" .= (2 :: Int) ]
+                parse = ProviderAdapter.parseStatusResponse plan
+            fmap ProviderAdapter.adapterResultState (parse (A.toJSON [transaction 45441137]))
+              `shouldBe` Right ProviderAdapter.AdapterCancelled
+            parse (transaction 1) `shouldSatisfy` isLeft
+            parse (A.toJSON [transaction 45441137, transaction 45441137]) `shouldSatisfy` isLeft
+
+        it "checks for an outstanding Button return every minute before manual review" $ do
             let delay = ProviderExecutionStore.providerQueryRetryDelaySeconds
             map (delay "TDFC-0123456789abcdef0123456789a") [1, 8, 24] `shouldBe` [60, 60, 60]
             -- 24 attempts a minute apart outlast the ten-minute form plus the
@@ -5530,7 +5506,7 @@ main = hspec $ do
             let providerApiBaseText = llmProviderApiBase llmProvider
                 providerApiBase = Data.Text.unpack providerApiBaseText
             withEnvOverrides
-                [ ("CHATKIT_API_BASE", Just (" " <> providerApiBase <> "/ "))
+                [ ("VENICE_API_BASE", Just (" " <> providerApiBase <> "/ "))
                 , ("FACEBOOK_GRAPH_BASE", Just " https://graph.facebook.com/v21.0/ ")
                 , ( "FACEBOOK_MESSAGING_API_BASE"
                   , Just " https://graph.facebook.com/v22.0/ "
@@ -5553,7 +5529,7 @@ main = hspec $ do
         it "rejects malformed outbound API base URLs before token-bearing requests are built" $ do
             let providerApiBase = Data.Text.unpack (llmProviderApiBase llmProvider)
             let apiBaseKeys =
-                    [ "CHATKIT_API_BASE"
+                    [ "VENICE_API_BASE"
                     , "FACEBOOK_GRAPH_BASE"
                     , "FACEBOOK_MESSAGING_API_BASE"
                     , "INSTAGRAM_GRAPH_BASE"
@@ -5580,13 +5556,13 @@ main = hspec $ do
                 "https://192.0.2.10/v20.0"
                 "FACEBOOK_GRAPH_BASE must be an absolute https URL"
             assertInvalid
-                "CHATKIT_API_BASE"
+                "VENICE_API_BASE"
                 "   "
-                "CHATKIT_API_BASE is configured but blank; unset it to use the default"
+                "VENICE_API_BASE is configured but blank; unset it to use the default"
             assertInvalid
-                "CHATKIT_API_BASE"
+                "VENICE_API_BASE"
                 (providerApiBase <> "?proxy=1")
-                "CHATKIT_API_BASE must be an absolute https URL without query or fragment"
+                "VENICE_API_BASE must be an absolute https URL without query or fragment"
             assertInvalid
                 "FACEBOOK_MESSAGING_API_BASE"
                 "https://graph.facebook.com//v20.0"
@@ -5600,13 +5576,18 @@ main = hspec $ do
                 "https://graph.facebook.com/v20.0/../debug"
                 "FACEBOOK_GRAPH_BASE path must not start with // or contain backslashes, empty, dot, or dot-dot segments"
             assertInvalid
-                "CHATKIT_API_BASE"
+                "VENICE_API_BASE"
                 (providerApiBase <> "/v1//chat")
-                "CHATKIT_API_BASE path must not start with // or contain backslashes, empty, dot, or dot-dot segments"
+                "VENICE_API_BASE path must not start with // or contain backslashes, empty, dot, or dot-dot segments"
             assertInvalid
-                "CHATKIT_API_BASE"
-                (providerApiBase <> ":0443")
-                "CHATKIT_API_BASE must be an absolute https URL"
+                "VENICE_API_BASE"
+                "https://api.venice.ai:0443/api"
+                "VENICE_API_BASE must be an absolute https URL"
+
+            assertInvalid
+                "VENICE_API_BASE"
+                (providerApiBase <> "/unexpected")
+                "VENICE_API_BASE must be https://api.venice.ai/api"
 
         it "normalizes configured Graph messaging node ids before building send URLs" $
             withEnvOverrides
@@ -5818,39 +5799,39 @@ main = hspec $ do
 
         it "normalizes configured OpenAI embedding models before sizing RAG storage" $
             withEnvOverrides
-                [ ("OPENAI_EMBED_MODEL", Just " TEXT-EMBEDDING-3-LARGE ") ]
+                [ ("VENICE_EMBED_MODEL", Just " TEXT-EMBEDDING-3-LARGE ") ]
                 $ do
                     cfg <- loadConfig
                     openAiEmbedModel cfg `shouldBe` "text-embedding-3-large"
 
         it "rejects unknown OpenAI embedding models instead of defaulting RAG dimensions" $
             withEnvOverrides
-                [ ("OPENAI_EMBED_MODEL", Just "text-embedding-unknown") ]
+                [ ("VENICE_EMBED_MODEL", Just "text-embedding-unknown") ]
                 $ loadConfig `shouldThrow` \err ->
-                    "OPENAI_EMBED_MODEL must be one of"
+                    "VENICE_EMBED_MODEL must be one of"
                         `isInfixOf` show (err :: IOException)
 
         it "rejects malformed OpenAI embedding model ids before sizing RAG storage" $ do
             let assertInvalid rawModel expectedMessage =
                     withEnvOverrides
-                        [ ("OPENAI_EMBED_MODEL", Just rawModel) ]
+                        [ ("VENICE_EMBED_MODEL", Just rawModel) ]
                         $ loadConfig `shouldThrow` \err ->
                             expectedMessage `isInfixOf` show (err :: IOException)
             assertInvalid
                 "text-embedding-3-small debug"
-                "OPENAI_EMBED_MODEL must not contain whitespace"
+                "VENICE_EMBED_MODEL must not contain whitespace"
             assertInvalid
                 "text-embedding-3-small/path"
-                "OPENAI_EMBED_MODEL must use only ASCII letters"
+                "VENICE_EMBED_MODEL must use only ASCII letters"
             assertInvalid
                 ("text-embedding-3-small" <> Data.Text.unpack (Data.Text.singleton '\x202E'))
-                "OPENAI_EMBED_MODEL must use only ASCII letters"
+                "VENICE_EMBED_MODEL must use only ASCII letters"
 
         it "normalizes configured OpenAI chat models before fallback requests are built" $ do
             let providerChatModelText = llmProviderDefaultChatModel llmProvider
                 providerChatModel = Data.Text.unpack providerChatModelText
             withEnvOverrides
-                [ ("OPENAI_MODEL", Just (" " <> providerChatModel <> " ")) ]
+                [ ("VENICE_MODEL", Just (" " <> providerChatModel <> " ")) ]
                 $ do
                     cfg <- loadConfig
                     openAiModel cfg `shouldBe` providerChatModelText
@@ -5859,49 +5840,49 @@ main = hspec $ do
             let providerChatModel = Data.Text.unpack (llmProviderDefaultChatModel llmProvider)
             let assertInvalid rawModel expectedMessage =
                     withEnvOverrides
-                        [ ("OPENAI_MODEL", Just rawModel) ]
+                        [ ("VENICE_MODEL", Just rawModel) ]
                         $ loadConfig `shouldThrow` \err ->
                             expectedMessage `isInfixOf` show (err :: IOException)
             assertInvalid
                 "gpt 4.1"
-                "OPENAI_MODEL must not contain whitespace"
+                "VENICE_MODEL must not contain whitespace"
             assertInvalid
                 (providerChatModel <> "\nsource")
-                "OPENAI_MODEL must not contain whitespace"
+                "VENICE_MODEL must not contain whitespace"
             assertInvalid
                 "gpt/4?debug=1"
-                "OPENAI_MODEL must use only ASCII letters"
+                "VENICE_MODEL must use only ASCII letters"
             assertInvalid
                 (Data.Text.unpack (Data.Text.replicate 257 "a"))
-                "OPENAI_MODEL must be 256 characters or fewer"
+                "VENICE_MODEL must be 256 characters or fewer"
 
         it "rejects malformed OpenAI API keys before bearer requests are built" $ do
             withEnvOverrides
-                [ ("OPENAI_API_KEY", Just " sk-test_123 ") ]
+                [ ("VENICE_API_KEY", Just " sk-test_123 ") ]
                 $ do
                     cfg <- loadConfig
                     openAiApiKey cfg `shouldBe` Just "sk-test_123"
 
             let assertInvalid rawKey expectedMessage =
                     withEnvOverrides
-                        [ ("OPENAI_API_KEY", Just rawKey) ]
+                        [ ("VENICE_API_KEY", Just rawKey) ]
                         $ loadConfig `shouldThrow` \err ->
                             expectedMessage `isInfixOf` show (err :: IOException)
             assertInvalid
                 "sk test"
-                "OPENAI_API_KEY must not contain whitespace or control characters"
+                "VENICE_API_KEY must not contain whitespace or control characters"
             assertInvalid
                 "sk-test\nInjected: value"
-                "OPENAI_API_KEY must not contain whitespace or control characters"
+                "VENICE_API_KEY must not contain whitespace or control characters"
             assertInvalid
                 ("sk-test" <> Data.Text.unpack (Data.Text.singleton '\x202E'))
-                "OPENAI_API_KEY must not contain hidden formatting characters"
+                "VENICE_API_KEY must not contain hidden formatting characters"
             assertInvalid
                 "sk-tést"
-                "OPENAI_API_KEY must contain visible ASCII characters only"
+                "VENICE_API_KEY must contain visible ASCII characters only"
             assertInvalid
                 (Data.Text.unpack (Data.Text.replicate 4097 "a"))
-                "OPENAI_API_KEY must be 4096 characters or fewer"
+                "VENICE_API_KEY must be 4096 characters or fewer"
 
         it "does not hide OpenAI billing failures behind model fallback retries" $ do
             shouldRetryWithFallbackModel
@@ -14804,6 +14785,7 @@ main = hspec $ do
                         }
                 _autoStopOptions
                     :<|> _searchStreams
+                    :<|> _streamFacets
                     :<|> _upsertActive
                     :<|> _importStreams
                     :<|> _refreshMetadata
@@ -14852,6 +14834,7 @@ main = hspec $ do
                         }
                 _autoStopOptions
                     :<|> _searchStreams
+                    :<|> _streamFacets
                     :<|> _upsertActive
                     :<|> _importStreams
                     :<|> _refreshMetadata
@@ -16328,8 +16311,8 @@ main = hspec $ do
         it "returns sanitized request exceptions as errors so embedding fallback can handle them" $
             withEnvOverrides
                 ( clearRagEnv
-                    ++ [ ("OPENAI_API_KEY", Just "sk-test")
-                       , ("OPENAI_EMBED_MODEL", Just "text-embedding-3-small")
+                    ++ [ ("VENICE_API_KEY", Just "sk-test")
+                       , ("VENICE_EMBED_MODEL", Just "text-embedding-3-small")
                        ]
                 )
                 $ do
@@ -16362,8 +16345,8 @@ main = hspec $ do
         it "redacts upstream embedding secrets before fallback error handling exposes them" $
             withEnvOverrides
                 ( clearRagEnv
-                    ++ [ ("OPENAI_API_KEY", Just "sk-test")
-                       , ("OPENAI_EMBED_MODEL", Just "text-embedding-3-small")
+                    ++ [ ("VENICE_API_KEY", Just "sk-test")
+                       , ("VENICE_EMBED_MODEL", Just "text-embedding-3-small")
                        ]
                 )
                 $ do
@@ -18544,6 +18527,10 @@ main = hspec $ do
     DDEXParseSpec.spec
     DDEXBusinessRulesSpec.spec
     DirectoryPolicySpec.spec
+    DirectorySemanticSearchSpec.spec
+    DirectorySemanticSearchPostgresSpec.spec
+    TaxonomyFilterSpec.spec
+    GenreSuggestionSpec.spec
     EventDiscoverySpec.spec
     RecordsIngestion.spec
     YouTubeSpec.spec
@@ -18551,6 +18538,7 @@ main = hspec $ do
     EventOperationsDatabaseBoundarySpec.spec
     EventResearchSpec.spec
     VideoCampaignsSpec.spec
+    VenueSearchSpec.spec
     ArtistSpec.spec
     ArtistActivationSpec.spec
     ServerAuthSpec.spec
@@ -18570,6 +18558,7 @@ main = hspec $ do
       describe "music-unit-ddex" MusicErn432Spec.spec
       describe "music-unit-storage" MusicS3Spec.spec
       describe "music-unit-credential-cache" MusicCredentialCacheSpec.spec
+      describe "music-unit-loudness" MusicLoudnessSpec.spec
     StorageSecuritySpec.spec
     DriveReplaySpec.spec
     WhatsAppRedeliverySpec.spec
@@ -18586,10 +18575,16 @@ main = hspec $ do
     ServerProposalsSpec.spec
     ServerExtraSpec.spec
     ServerFanClubSpec.spec
+    FeedAffinitySpec.spec
     ArtistRecommendationsSpec.spec
+    ArtistSimilaritySpec.spec
+    EventAffinitySpec.spec
     FollowSpec.spec
+    SuggestionRankSpec.spec
+    SuggestionStoreSpec.spec
     FollowHandlerSpec.spec
     EventRelationsSpec.spec
+    PublicBookingNotificationsSpec.spec
     PublicLeadSpec.spec
     WhatsAppHistorySpec.spec
 

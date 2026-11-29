@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { isDeepStrictEqual, promisify } from 'node:util';
+import { DECISIONS_FILE, expandAtRevision, readExpandedDecisions } from '../lib/catalog-decision-history.mjs';
 
 // Complete retained parent assertions; dated inputs are explicitly projected.
 {
@@ -857,6 +858,12 @@ test('dated-UX-parent: main-parent: decision reconciliation preserves reviewed e
       reviewedByPolicy: 3,
       removedStaleDecisions: 1,
       reviewBatch: 'unit-test-review',
+      // The removed review is kept as retirement provenance, so any history it
+      // references stays reachable in the content-addressed store.
+      sourceRemovalRetirements: [{
+        reason: 'Catalog refresh unit-test-review: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.',
+        decisions: [{ ...preserved, id: 'stale-id' }],
+      }],
     });
   } finally {
     await fs.rm(tempRoot, { recursive: true, force: true });
@@ -2462,6 +2469,12 @@ test('dated-UX-parent: UX-parent: decision reconciliation preserves reviewed ent
       reviewedByPolicy: 3,
       removedStaleDecisions: 1,
       reviewBatch: 'unit-test-review',
+      // The removed review is kept as retirement provenance, so any history it
+      // references stays reachable in the content-addressed store.
+      sourceRemovalRetirements: [{
+        reason: 'Catalog refresh unit-test-review: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.',
+        decisions: [{ ...preserved, id: 'stale-id' }],
+      }],
     });
   } finally {
     await fs.rm(tempRoot, { recursive: true, force: true });
@@ -4102,6 +4115,12 @@ test('dated-storage-parent: refund-parent: decision reconciliation preserves rev
       reviewedByPolicy: 3,
       removedStaleDecisions: 1,
       reviewBatch: 'unit-test-review',
+      // The removed review is kept as retirement provenance, so any history it
+      // references stays reachable in the content-addressed store.
+      sourceRemovalRetirements: [{
+        reason: 'Catalog refresh unit-test-review: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.',
+        decisions: [{ ...preserved, id: 'stale-id' }],
+      }],
     });
   } finally {
     await fs.rm(tempRoot, { recursive: true, force: true });
@@ -5707,6 +5726,12 @@ test('dated-storage-parent: storage-parent: decision reconciliation preserves re
       reviewedByPolicy: 3,
       removedStaleDecisions: 1,
       reviewBatch: 'unit-test-review',
+      // The removed review is kept as retirement provenance, so any history it
+      // references stays reachable in the content-addressed store.
+      sourceRemovalRetirements: [{
+        reason: 'Catalog refresh unit-test-review: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.',
+        decisions: [{ ...preserved, id: 'stale-id' }],
+      }],
     });
   } finally {
     await fs.rm(tempRoot, { recursive: true, force: true });
@@ -6498,20 +6523,32 @@ const integrationFiles = new Map([
   ['docs/catalog-persistence/event-catalog-current-successors.json', 'successors'],
   ['docs/catalog-persistence/event-integration-retirements.json', 'retirements'],
 ]);
-const integrationCanonical = value => JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
-  ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item);
+// Index small object shapes so each lookup compares only plausible matches.
+// Serializing each entire subtree here duplicates the expanded review history.
+function integrationLookupKey(node) {
+  if (Array.isArray(node)) return `array/${node.length}`;
+  return JSON.stringify([Object.keys(node).sort(), node.id ?? null, node.name ?? null]);
+}
+
 function integrationFind(value, expected) {
-  if (!value || typeof value !== 'object') return undefined;
+  if (!value || typeof value !== 'object' || !expected || typeof expected !== 'object') return undefined;
   if (!integrationIndexes.has(value)) {
     const index = new Map();
+    const visited = new WeakSet();
     const visit = node => {
-      if (!node || typeof node !== 'object') return;
-      index.set(integrationCanonical(node), node);
+      if (!node || typeof node !== 'object' || visited.has(node)) return;
+      visited.add(node);
+      const key = integrationLookupKey(node);
+      const bucket = index.get(key);
+      if (bucket) bucket.push(node);
+      else index.set(key, [node]);
       for (const child of Object.values(node)) visit(child);
     };
-    visit(value); integrationIndexes.set(value, index);
+    visit(value);
+    integrationIndexes.set(value, index);
   }
-  return integrationIndexes.get(value).get(integrationCanonical(expected));
+  const candidates = integrationIndexes.get(value).get(integrationLookupKey(expected)) ?? [];
+  return candidates.find(node => isDeepStrictEqual(node, expected));
 }
 async function integrationParent(ref, file) {
   const key = `${ref}:${file}`;
@@ -6519,22 +6556,32 @@ async function integrationParent(ref, file) {
     { cwd: integrationRoot, maxBuffer: 64 * 1024 * 1024 }).then(({ stdout }) => JSON.parse(stdout)));
   return integrationCache.get(key);
 }
-async function integrationRead(ref, file, encoding) {
-  const actualBytes = await fs.readFile(path.join(integrationRoot, file), encoding);
-  if (file === 'scripts/production-migrations.json' || integrationFiles.has(file)) {
-    if (!integrationCurrentFiles.has(file)) integrationCurrentFiles.set(file, { bytes: actualBytes, value: JSON.parse(actualBytes) });
-    assert.equal(integrationCurrentFiles.get(file).bytes, actualBytes, `Composed source changed during parent assertions: ${file}`);
+// Read the compact bytes for change detection. Keep the expanded decisions as
+// a graph so shared historical reviews are indexed only once.
+async function integrationCurrentValue(file) {
+  const bytes = await fs.readFile(path.join(integrationRoot, file), 'utf8');
+  if (!integrationCurrentFiles.has(file)) {
+    const value = file === DECISIONS_FILE ? readExpandedDecisions(integrationRoot) : JSON.parse(bytes);
+    integrationCurrentFiles.set(file, { bytes, value });
   }
+  const snapshot = integrationCurrentFiles.get(file);
+  assert.equal(snapshot.bytes, bytes, `Composed source changed during parent assertions: ${file}`);
+  return snapshot.value;
+}
+async function integrationRead(ref, file, encoding) {
+  const key = integrationFiles.get(file);
+  if (!key && file !== 'scripts/production-migrations.json') {
+    return fs.readFile(path.join(integrationRoot, file), encoding);
+  }
+  const actual = await integrationCurrentValue(file);
   if (file === 'scripts/production-migrations.json') {
-    const actual = integrationCurrentFiles.get(file).value; const parent = await integrationParent(ref, file);
+    const parent = await integrationParent(ref, file);
     return JSON.stringify({ ...parent, migrations: parent.migrations.map(row => {
       const found = actual.migrations.find(item => item.id === row.id);
       assert.deepEqual(found, row, `Dated migration changed: ${ref}:${row.id}`); return found;
     }) });
   }
-  const key = integrationFiles.get(file);
-  if (!key) return actualBytes;
-  const actual = integrationCurrentFiles.get(file).value; const parent = await integrationParent(ref, file);
+  const parent = await integrationParent(ref, file);
   return JSON.stringify({ ...parent, [key]: parent[key].map(row => {
     const found = integrationFind(actual, row);
     assert.ok(found, `Lost whole parent review/resolution: ${ref}:${file}:${row.id ?? row.name}`);
@@ -6557,6 +6604,159 @@ async function integrationSource(ref, file) {
 
 // Retain both original published parents and additionally guard latest published main.
 const INTEGRATION_PARENTS = ["b99ce783caa8446920c5950f5111865e7f05cfa3", "d5cb26bfd0ace6f606f827d81bfc4180acaebcf1", "5a81672285dc9c03130fc9fd8355e2b4c58e9e12"];
+
+// Qualify the new append against both published parents before running their historical assertions.
+// Compare historical compositions with the entire prefix preceding the verified Datafast append.
+async function manifestBeforeDatafast(file) {
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.equal(manifest.migrations.at(-1).id, '2026-11-24_datafast_recovery');
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+
+test('Datafast recovery appends its original SQL and preserves the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = '64ec5907337e4c1c1fea22760eac2f1b1a73bddb';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = {
+    id: '2026-11-24_datafast_recovery',
+    path: 'tdf-hq/sql/2026-11-24_datafast_recovery.sql',
+    introducedBy: '918c883d204b46fa6bf0ded53f3d854065e13bb4',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  assert.equal(current.reviewBatch, 'datafast-after-venue-coordinates');
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  const datafastParent = '8463e86eb3c5a92dd9d4e114c387e36f8e32912a';
+  const readDatafastObject = objectPath => execFileSync('git', ['show', datafastParent + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const datafast = expandAtRevision(await integrationParent(datafastParent, DECISIONS_FILE), readDatafastObject);
+  assert.deepEqual(current.concurrentReviewHistory, [datafast.decisions.find(isManifest)]);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
+});
+
+async function manifestBeforeVenueCoordinates(file) {
+  const current = await manifestBeforeDatafast(file);
+  const entry = current.migrations.at(-1);
+  const original = (await integrationParent('218797e0c3c8d4c5af839f10c42b3549d4f7f7c5', file)).migrations.at(-1);
+  assert.equal(entry.id, '2026-11-24_venue_coordinate_constraint');
+  assert.deepEqual(entry, original);
+  return { ...current, migrations: current.migrations.slice(0, -1) };
+}
+
+test('venue coordinates append the original SQL after the protected migration sequence', async () => {
+  const file = 'scripts/production-migrations.json';
+  const parent = await integrationParent('422a524684ca068b2b4f609688f0ba838919effb', file);
+  assert.deepEqual(await manifestBeforeVenueCoordinates(file), parent);
+  const { migrations } = await integrationParent('218797e0c3c8d4c5af839f10c42b3549d4f7f7c5', file);
+  const entry = migrations.at(-1);
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+});
+
+async function manifestBeforeTaxonomy(file) {
+  const suggestions = await manifestBeforeVenueCoordinates(file);
+  assert.equal(suggestions.migrations.at(-1).id, '2026-11-21_social_friend_suggestions');
+  const current = { ...suggestions, migrations: suggestions.migrations.slice(0, -1) };
+  const original = (await integrationParent('be996410572a72f8f787b2cd5d345b30523ba1ea', file)).migrations.at(-1);
+  assert.equal(original.id, '2026-11-21_location_genre_filters');
+  assert.deepEqual(current.migrations.at(-3), original);
+  const additions = current.migrations.slice(-2);
+  assert.deepEqual(additions.map(entry => entry.id), ['2026-11-24_unicode_genre_suggestion_keys', '2026-11-24_preserve_selected_genre_ids']);
+  for (const entry of additions) {
+    assert.equal(entry.path, `tdf-hq/sql/${entry.id}.sql`);
+    assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+    await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  }
+  return { ...current, migrations: current.migrations.slice(0, -3) };
+}
+
+test('taxonomy appends its original migration to the full loudness manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  assert.deepEqual(await manifestBeforeTaxonomy(file), await integrationParent('228ab63e448b93970aa0bb32af6320c4cfb88e57', file));
+  const { migrations } = await integrationParent('be996410572a72f8f787b2cd5d345b30523ba1ea', file);
+  const entry = migrations.at(-1);
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+});
+
+async function manifestBeforeLoudness(file) {
+  const current = await manifestBeforeTaxonomy(file);
+  const original = (await integrationParent('f008ebb18d9aa7c2e892301ddf435d0da6020e2f', file)).migrations.at(-1);
+  assert.equal(original.id, '2026-11-21_music_audio_measurement');
+  assert.deepEqual(current.migrations.at(-1), original);
+  return { ...current, migrations: current.migrations.slice(0, -1) };
+}
+
+function decisionBeforeLoudness(decisions) {
+  const merged = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations').previousDecision;
+  const suggestions = merged.previousDecision;
+  assert.equal(suggestions.reviewBatch, 'friend-suggestions-main-integration-20261124');
+  const [coordinates] = merged.concurrentReviewHistory;
+  assert.equal(coordinates.reviewBatch, 'venue-coordinate-constraint-main-integration-20261124');
+  assert.equal(coordinates.evidence.valueCount, coordinates.previousDecision.evidence.valueCount + 1);
+  assert.equal(coordinates.concurrentReviewHistory[0].reviewBatch, 'venue-coordinate-constraint-20261124');
+  assert.deepEqual(suggestions.previousDecision, coordinates.previousDecision);
+  const taxonomy = suggestions.previousDecision;
+  assert.equal(taxonomy.reviewBatch, 'taxonomy-filters-main-integration-20261124');
+  assert.equal(taxonomy.evidence.valueCount, taxonomy.previousDecision.evidence.valueCount + 3);
+  assert.equal(taxonomy.concurrentReviewHistory[0].evidence.file, 'scripts/production-migrations.json');
+  const tip = taxonomy.previousDecision;
+  assert.equal(tip.reviewBatch, 'music-loudness-main-integration-20261124');
+  assert.equal(tip.evidence.valueCount, tip.previousDecision.evidence.valueCount + 1);
+  assert.equal(tip.concurrentReviewHistory[0].reviewBatch, 'music-loudness-check-20261121');
+  return tip.previousDecision;
+}
+
+test('music loudness appends the original SQL migration to the complete main manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  const parent = await integrationParent('39935739e2def3817eaa2b84229cc2cc4b4941f1', file);
+  assert.deepEqual(await manifestBeforeLoudness(file), parent);
+  const { migrations } = await manifestBeforeTaxonomy(file);
+  const { introducedBy, path: sql } = migrations.at(-1);
+  await integrationExec('git', ['merge-base', '--is-ancestor', introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, sql), 'utf8'), await integrationSource(introducedBy, sql));
+});
+
+// EVT-VENUE-SEARCH-001 appends one migration after the directory semantic search entry.
+// Earlier reviews are verified over the manifest without that entry.
+const VENUE_SEARCH_ENTRY = '2026-11-21_venue_search_sql';
+const withoutVenueSearch = manifest => (
+  { ...manifest, migrations: manifest.migrations.filter(row => row.id !== VENUE_SEARCH_ENTRY) });
+
+// COMMUNITY-ARTIST-SIMILARITY-001 (2026-11-21) appends one reviewed migration
+// after the venue search entry; it has its own test below and nests the venue
+// search review unchanged. Earlier reviews are verified without that entry.
+const ARTIST_SIMILARITY_ENTRY = '2026-11-21_artist_similarity';
+const ARTIST_SIMILARITY_BATCH = 'artist-similarity-2026-11-21';
+const withoutArtistSimilarity = manifest => (
+  { ...manifest, migrations: manifest.migrations.filter(row => row.id !== ARTIST_SIMILARITY_ENTRY) });
+const beforeArtistSimilarity = decision => (
+  decision.reviewBatch === ARTIST_SIMILARITY_BATCH ? decision.previousDecision : decision);
+
+test('venue search appends its migration last, unchanged since its introduction, with the previous review nested', async () => {
+  const file = 'scripts/production-migrations.json';
+  const manifest = withoutArtistSimilarity(await manifestBeforeLoudness(file));
+  const entry = manifest.migrations.at(-1);
+  assert.equal(entry.id, VENUE_SEARCH_ENTRY);
+  assert.equal(manifest.migrations.filter(row => row.id === VENUE_SEARCH_ENTRY).length, 1);
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  const { stdout } = await integrationExec('git', ['show', entry.introducedBy + ':' + entry.path], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), stdout);
+  const decisions = readExpandedDecisions(integrationRoot).decisions;
+  const tip = beforeArtistSimilarity(decisionBeforeLoudness(decisions));
+  assert.equal(tip.reviewBatch, 'venue-search-sql-20261121');
+  assert.equal(tip.evidence.valueCount, manifest.migrations.length);
+  assert.equal(tip.previousDecision.evidence.valueCount, manifest.migrations.length - 1);
+  assert.equal(tip.classification, tip.previousDecision.classification);
+  assert.equal(tip.disposition, tip.previousDecision.disposition);
+});
 
 // Course follow-up reminders append one migration after the studio gallery.
 // Verify it is the original, unchanged entry, then compare the rest as before.
@@ -6583,7 +6783,11 @@ async function withoutChatDelivery(manifest) {
 
 test('actual UX/storage composition preserves current main, immutable SQL and both complete review graphs', async () => {
   const file = 'scripts/production-migrations.json';
-  const combined = await withoutCourseReminder(await withoutChatDelivery(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'))));
+  const raw = withoutVenueSearch(withoutArtistSimilarity(await manifestBeforeLoudness(file)));
+  // The directory semantic search migration (DIR-SEMANTIC-SEARCH-001) is the
+  // last reviewed append; it has its own test below.
+  assert.equal(raw.migrations.at(-1).id, '2026-11-21_directory_semantic_search');
+  const combined = await withoutCourseReminder(await withoutChatDelivery({ ...raw, migrations: raw.migrations.slice(0, -1) }));
   assert.equal(combined.migrations.at(-1).id, '2026-11-07_studio_gallery');
   const actual = { ...combined, migrations: combined.migrations.slice(0, -1) };
   const [ux, main] = await Promise.all(INTEGRATION_PARENTS.map(ref => integrationParent(ref, file)));
@@ -6597,7 +6801,7 @@ test('actual UX/storage composition preserves current main, immutable SQL and bo
     await integrationExec('git', ['merge-base', '--is-ancestor', row.introducedBy, 'HEAD'], { cwd: integrationRoot });
   }
   for (const [reviewFile, key] of integrationFiles) {
-    const current = JSON.parse(await fs.readFile(path.join(integrationRoot, reviewFile), 'utf8'));
+    const current = await integrationCurrentValue(reviewFile);
     for (const ref of INTEGRATION_PARENTS) {
       const prior = await integrationParent(ref, reviewFile);
       for (const row of prior[key]) assert.ok(integrationFind(current, row), `Lost whole parent object: ${ref}:${reviewFile}`);
@@ -6617,13 +6821,16 @@ test('studio gallery appends its original migration and preserves both complete 
   const gallery = '279c1fa994e9cada3e39dc6953a8ef24a6faf7ea';
   const before = await integrationParent(base, file);
   const original = (await integrationParent(gallery, file)).migrations.at(-1);
-  const current = await withoutCourseReminder(await withoutChatDelivery(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'))));
+  const raw = withoutVenueSearch(withoutArtistSimilarity(await manifestBeforeLoudness(file)));
   assert.equal(original.id, '2026-11-07_studio_gallery');
+  // The directory semantic search migration is appended last (next test).
+  assert.equal(raw.migrations.at(-1).id, '2026-11-21_directory_semantic_search');
+  const current = await withoutCourseReminder(await withoutChatDelivery({ ...raw, migrations: raw.migrations.slice(0, -1) }));
   assert.deepEqual(current, { ...before, migrations: [...before.migrations, original] });
   const { stdout } = await integrationExec('git', ['show', original.introducedBy + ':' + original.path], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, original.path), 'utf8'), stdout);
   for (const [reviewFile, key] of integrationFiles) {
-    const currentReview = JSON.parse(await fs.readFile(path.join(integrationRoot, reviewFile), 'utf8'));
+    const currentReview = await integrationCurrentValue(reviewFile);
     for (const parent of [base, gallery]) {
       const old = await integrationParent(parent, reviewFile);
       const row = old[key].find(r => r.evidence?.file === file || r.name === 'migrations' || r.source?.name === 'migrations');
@@ -6632,12 +6839,67 @@ test('studio gallery appends its original migration and preserves both complete 
   }
 });
 
+test('directory semantic search appends its migration after the chat delivery migration and keeps the reviewed manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const main = '6142acf4cb33bee1aff32daf4c283210344feb4b';
+  const before = await integrationParent(main, file);
+  const current = withoutVenueSearch(withoutArtistSimilarity(await manifestBeforeLoudness(file)));
+  const added = current.migrations.at(-1);
+  assert.deepEqual(added, {
+    id: '2026-11-21_directory_semantic_search',
+    path: 'tdf-hq/sql/2026-11-21_directory_semantic_search.sql',
+    introducedBy: 'd48fd5f1117f6778759185ac2e6ba559937bc360',
+  });
+  assert.deepEqual(current, { ...before, migrations: [...before.migrations, added] });
+  const { stdout } = await integrationExec('git', ['show', added.introducedBy + ':' + added.path], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), stdout);
+  const reviewFile = 'docs/catalog-persistence/catalog-list-decisions.json';
+  const decisions = readExpandedDecisions(integrationRoot).decisions;
+  // The register on main is larger than the shared helper's buffer.
+  const published = await integrationExec('git', ['show', main + ':' + reviewFile],
+    { cwd: integrationRoot, maxBuffer: 512 * 1024 * 1024 });
+  const previous = JSON.parse(published.stdout).decisions
+    .find(row => row.evidence?.file === file && row.evidence?.name === 'migrations');
+  const tip = beforeArtistSimilarity(decisionBeforeLoudness(decisions));
+  // EVT-VENUE-SEARCH-001 reviews the next append and nests this review unchanged.
+  const successor = tip.reviewBatch === 'venue-search-sql-20261121' ? tip.previousDecision : tip;
+  assert.equal(successor.evidence.valueCount, before.migrations.length + 1);
+  assert.deepEqual(successor.previousDecision, previous);
+});
+
+test('artist similarity appends exactly one migration after venue search and nests the reviewed manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const main = '1184f9ffeffa2fd5f280fad2f026c12ab7224f4d';
+  const before = await integrationParent(main, file);
+  const current = await manifestBeforeLoudness(file);
+  const added = current.migrations.at(-1);
+  assert.deepEqual(added, {
+    id: ARTIST_SIMILARITY_ENTRY,
+    path: 'tdf-hq/sql/2026-11-21_artist_similarity.sql',
+    introducedBy: '89d467302501d47ce53c1551b031c46cb7bb1162',
+  });
+  assert.deepEqual(current, { ...before, migrations: [...before.migrations, added] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  const { stdout } = await integrationExec('git', ['show', added.introducedBy + ':' + added.path], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), stdout);
+  const reviewFile = 'docs/catalog-persistence/catalog-list-decisions.json';
+  const published = await integrationExec('git', ['show', main + ':' + reviewFile],
+    { cwd: integrationRoot, maxBuffer: 512 * 1024 * 1024 });
+  const readObject = (objectPath) => execFileSync('git', ['show', main + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const previous = expandAtRevision(JSON.parse(published.stdout), readObject).decisions
+    .find(row => row.evidence?.file === file && row.evidence?.name === 'migrations');
+  const successor = decisionBeforeLoudness(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(previous.reviewBatch, 'venue-search-sql-20261121');
+  assert.equal(successor.evidence.valueCount, before.migrations.length + 1);
+  assert.equal(successor.reviewBatch, ARTIST_SIMILARITY_BATCH);
+  assert.deepEqual(successor.previousDecision, previous);
+});
 
 test('My tickets retains both complete published review graphs and immutable migrations', async () => {
   const assertParent = async (ref) => {
     for (const [file, key] of integrationFiles) {
-      const current = integrationCurrentFiles.get(file)?.value
-        ?? JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+      const current = await integrationCurrentValue(file);
       const before = await integrationParent(ref, file);
       for (const row of before[key]) {
         assert.ok(integrationFind(current, row), `Lost whole ticket parent object: ${ref}:${file}`);
@@ -6699,13 +6961,16 @@ test('current My tickets mirror matches its generator and rejects the prior main
     await integrationExec('git', ['add', '--', file], { cwd: repo });
     const report = JSON.parse(await fs.readFile(path.join(integrationRoot, 'docs/catalog-persistence/reports/static-list-inventory.json'), 'utf8'));
     const ids = new Set(report.candidates.filter(row => row.file === file).map(row => row.id));
-    const register = JSON.parse(await fs.readFile(path.join(integrationRoot, 'docs/catalog-persistence/catalog-list-decisions.json'), 'utf8'));
+    const register = readExpandedDecisions(integrationRoot);
     const selected = register.decisions.filter(row => ids.has(row.id));
     assert.equal(selected.length, ids.size);
     const current = selected.find(row => row.evidence?.name === 'mobileFeatureRegistry');
     assert.ok(current);
-    assert.equal(current.id, '105fd7b2786498f6bb56');
-    assert.equal(current.previousDecision.id, 'ea29c6e8a6cd165802a8');
+    // The taxonomy filters successor (one appended feature) keeps the My
+    // tickets review whole as its predecessor.
+    assert.equal(current.id, 'd2149b0cbd417238e171');
+    assert.equal(current.previousDecision.id, '105fd7b2786498f6bb56');
+    assert.equal(current.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
     const decisions = path.join(temporary, 'decisions.json');
     await fs.writeFile(decisions, JSON.stringify(selected));
     const args = [path.join(integrationRoot, 'scripts/catalog-list-audit.mjs'), '--root', repo, '--decisions', decisions, '--fail-on-unreviewed'];
@@ -6716,4 +6981,46 @@ test('current My tickets mirror matches its generator and rejects the prior main
   } finally {
     await fs.rm(temporary, { recursive: true, force: true });
   }
+});
+
+test('sidebar and tab lists retain their six individually reviewed decisions', async () => {
+  const batch = 'cognitive-load-owner-decisions-20261116';
+  const published = await integrationParent('f5dd1736c0d01605e5c7e17914b065bbc782119b', DECISIONS_FILE);
+  const reviewed = published.decisions.filter(row => row.reviewBatch === batch);
+  assert.equal(reviewed.length, 6);
+  assert.deepEqual(readExpandedDecisions(integrationRoot).decisions.filter(row => row.reviewBatch === batch), reviewed);
+});
+
+test('friend suggestions append one original migration and preserve the protected main review', async () => {
+  const base = 'bddc0a2a6c18ef101db3c7750a4ec7fe7f01b4d8';
+  const file = 'scripts/production-migrations.json';
+  const before = await integrationParent(base, file);
+  const current = await manifestBeforeVenueCoordinates(file);
+  const added = current.migrations.at(-1);
+  assert.deepEqual(current, { ...before, migrations: [...before.migrations, added] });
+  assert.equal(new Set(current.migrations.map(row => row.id)).size, current.migrations.length);
+  assert.equal(added.id, '2026-11-21_social_friend_suggestions');
+  assert.equal(added.path, 'tdf-hq/sql/2026-11-21_social_friend_suggestions.sql');
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  const published = await integrationParent(base, DECISIONS_FILE);
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath], { cwd: integrationRoot, encoding: 'utf8' });
+  const manifestDecision = document => document.decisions.find(row => row.evidence?.file === file);
+  const coordinates = manifestDecision(readExpandedDecisions(integrationRoot)).previousDecision;
+  const tip = coordinates.previousDecision;
+  assert.equal(tip.evidence.valueCount, current.migrations.length);
+  assert.deepEqual(tip.previousDecision, manifestDecision(expandAtRevision(published, readObject)));
+});
+
+test('the combined manifest retains both complete migration reviews', async () => {
+  const manifestDecision = document => document.decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json');
+  const merged = manifestDecision(readExpandedDecisions(integrationRoot)).previousDecision;
+  assert.equal(merged.evidence.valueCount, 273);
+  const parentReview = async ref => {
+    const document = await integrationParent(ref, DECISIONS_FILE);
+    const readObject = file => execFileSync('git', ['show', ref + ':' + file], { cwd: integrationRoot, encoding: 'utf8' });
+    return manifestDecision(expandAtRevision(document, readObject));
+  };
+  assert.deepEqual(merged.previousDecision, await parentReview('422a524684ca068b2b4f609688f0ba838919effb'));
+  assert.deepEqual(merged.concurrentReviewHistory, [await parentReview('83e3c864cab056800b833cf82dac94fc8463645d')]);
 });

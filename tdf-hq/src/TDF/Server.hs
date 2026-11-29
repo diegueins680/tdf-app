@@ -22,7 +22,9 @@ import           TDF.Server.NotificationDelivery (notificationDeliveryServer)
 import qualified TDF.CoursePhone as CoursePhone
 import qualified TDF.Social.FanEffects as FanEffects
 import qualified TDF.Fans.ArtistRecommendations as ArtistRecommendations
+import qualified TDF.Fans.ArtistSimilarity as ArtistSimilarity
 import qualified TDF.Social.RelationshipReads as SocialReads
+import qualified TDF.Social.SuggestionStore as SocialSuggestions
 import qualified TDF.Social.RelationshipWrites as SocialWrites
 import qualified TDF.Social.Profiles as SocialProfiles
 import TDF.Social.Server (socialV2Server)
@@ -225,6 +227,7 @@ import qualified TDF.Commerce.MarketplaceRentals as MarketplaceRentals
 import qualified TDF.Commerce.MarketplaceOperations as MarketplaceOperations
 import qualified TDF.Commerce.ServiceBookings as ServiceBookings
 import qualified TDF.Server.Directory as DirectoryServer
+import qualified TDF.Server.Taxonomy as TaxonomyServer
 import qualified TDF.Server.Merch as MerchServer
 import qualified TDF.Server.MusicRelease as MusicReleaseServer
 import TDF.MusicRelease.CredentialCache (musicCredentialCache)
@@ -782,6 +785,7 @@ server env =
   :<|> CatalogServer.publicCatalogServer
   :<|> InteractionsServer.publicInteractionsServer
   :<|> DirectoryServer.directoryPublicServer
+  :<|> TaxonomyServer.taxonomyPublicServer
   :<|> MerchServer.merchPublicServer
   :<|> publicUpcomingEventsServer
   :<|> ReviewsServer.reviewsPublicServer
@@ -3251,7 +3255,8 @@ socialServer user =
   :<|> socialRemoveFriend user
   :<|> SocialProfiles.profileList user (socialListProfiles user)
   :<|> SocialProfiles.profileGet user (socialGetProfile user)
-  :<|> SocialReads.suggestions user (socialListSuggestedFriends user)
+  :<|> SocialSuggestions.suggestions user
+         (SocialReads.suggestions user (socialListSuggestedFriends user))
   :<|> socialV2Server user
 
 chatServer :: AuthedUser -> ServerT ChatAPI AppM
@@ -3975,7 +3980,7 @@ protectedServer user =
   :<|> socialServer user
   :<|> chatServer user
   :<|> notificationDeliveryServer user
-  :<|> chatkitSessionServer user
+  :<|> (assistantChatServer user :<|> chatkitSessionServer user)
   :<|> tidalAgentServer user
   :<|> socialSyncServer user
   :<|> socialDiscoveryServer user
@@ -4000,6 +4005,7 @@ protectedServer user =
   :<|> AuthServer.artistInvitationsServer user
   :<|> navigationPreferencesServer user
   :<|> DirectoryServer.directoryProtectedServer user
+  :<|> TaxonomyServer.taxonomyProtectedServer user
   :<|> MerchServer.merchProtectedServer user
   :<|> OperationsServer.operationsServer user
   :<|> EventOperationsServer.eventOperationsServer user
@@ -7916,15 +7922,23 @@ fanListFollows user = do
     profileMap <- fetchArtistProfileMap artistIds
     pure (map (fanFollowEntityToDTO nameMap profileMap) follows)
 
--- | GET /fans/me/recommendations (COMMUNITY-FAN-RECOMMENDATION-001).
+-- | GET /fans/me/recommendations (COMMUNITY-FAN-RECOMMENDATION-001). With
+-- FAN_MULTI_SIGNAL_RECOMMENDATIONS_ENABLED the ranking reads the stored
+-- multi-signal similarity (COMMUNITY-ARTIST-SIMILARITY-001); otherwise it is
+-- the follows-only ranking.
 fanListRecommendations :: AuthedUser -> Maybe Int -> AppM [ArtistRecommendationDTO]
 fanListRecommendations user mLimit = do
   requireFanAccess user
-  Env pool _ <- ask
+  Env pool cfg <- ask
+  let limit = ArtistRecommendations.clampRecommendationLimit mLimit
   recommendations <- liftIO $ flip runSqlPool pool $
-    ArtistRecommendations.loadArtistRecommendations
-      (auPartyId user)
-      (ArtistRecommendations.clampRecommendationLimit mLimit)
+    if fanMultiSignalRecommendationsEnabled cfg
+      then
+        ArtistSimilarity.loadSimilarityRecommendations
+          ArtistSimilarity.StoredGeneration
+          (auPartyId user)
+          limit
+      else ArtistRecommendations.loadArtistRecommendations (auPartyId user) limit
   pure
     [ ArtistRecommendationDTO
         { arecArtistId = ArtistRecommendations.recArtistId item
@@ -8220,6 +8234,7 @@ socialListSuggestedFriends user = do
           [ SuggestedFriendDTO
               { sfPartyId = fromSqlKey candidateId
               , sfMutualCount = mutuals
+              , sfReason = Nothing
               }
           | (candidateId, mutuals) <- ordered
           ]
@@ -14357,7 +14372,7 @@ resolveAdsAssistFinalReply cfg (Left err)
 
 shouldUseAdsAssistNoAiFallback :: Text -> Bool
 shouldUseAdsAssistNoAiFallback rawError =
-  errorMessage == "openai_api_key no configurada"
+  errorMessage == "venice_api_key no configurada"
     || errorMessage == "no pude generar una respuesta automática en este momento."
     || shouldRetryWithFallbackModel 404 rawError
   where
@@ -14754,7 +14769,7 @@ tidalAgentServer user TidalAgentRequest{..} = do
   when (T.any isUnsupportedTidalAgentPromptChar prompt) $
     throwBadRequest "Prompt contiene caracteres de control o formato no soportados"
   apiKey <- case openAiApiKey envConfig of
-    Nothing -> throwError err503 { errBody = "OPENAI_API_KEY no configurada" }
+    Nothing -> throwError err503 { errBody = "VENICE_API_KEY no configurada" }
     Just key -> pure key
   let model = fromMaybe (openAiModel envConfig) (taModel >>= nonEmptyText)
       apiBase = normalizeLlmApiBase (chatKitApiBase envConfig)
@@ -14770,7 +14785,8 @@ tidalAgentServer user TidalAgentRequest{..} = do
         ]
       req =
         reqBase
-          { method = "POST"
+          { redirectCount = 0
+          , method = "POST"
           , requestHeaders =
               [ ("Content-Type", "application/json")
               , ("Authorization", "Bearer " <> TE.encodeUtf8 apiKey)
@@ -14798,53 +14814,21 @@ tidalAgentServer user TidalAgentRequest{..} = do
             Left _ -> baseMsg
       throwError err502 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }
 
-chatkitSessionServer :: AuthedUser -> ChatKitSessionRequest -> AppM ChatKitSessionResponse
-chatkitSessionServer user ChatKitSessionRequest{..} = do
-  unless (hasAiToolingAccess user) $
-    throwError err403 { errBody = "Missing required module access" }
+assistantChatServer :: AuthedUser -> [Text] -> AppM Text
+assistantChatServer user turns = do
+  unless (hasAiToolingAccess user) $ throwError err403
+  when (null turns || even (length turns) || length turns > 21
+        || any (T.null . T.strip) turns || sum (map T.length turns) > 32000) $
+    throwBadRequest "Conversación inválida o demasiado larga"
   Env{..} <- ask
-  let cfg = envConfig
-  workflowId <- either throwError pure (resolveWorkflowId cksWorkflowId (chatKitWorkflowId cfg))
-  apiKey <- case openAiApiKey cfg of
-    Nothing -> throwError err503 { errBody = "OPENAI_API_KEY no configurada" }
-    Just key -> pure key
-  let userId = T.pack (show (fromSqlKey (auPartyId user)))
-      apiBase = normalizeLlmApiBase (chatKitApiBase cfg)
-  manager <- pure sharedTlsManager
-  reqBase <- liftIO $ parseRequest (T.unpack (apiBase <> "/v1/chatkit/sessions"))
-  let body = encode $ object
-        [ "workflow" .= object ["id" .= workflowId]
-        , "user" .= userId
-        ]
-      req =
-        reqBase
-          { method = "POST"
-          , requestHeaders =
-              [ ("Content-Type", "application/json")
-              , ("Authorization", "Bearer " <> TE.encodeUtf8 apiKey)
-              , ("OpenAI-Beta", "chatkit_beta=v1")
-              ]
-          , requestBody = RequestBodyLBS body
-          }
-  resp <- liftIO $ httpLbs req manager
-  let status = statusCode (responseStatus resp)
-      raw = responseBody resp
-  if status >= 200 && status < 300
-    then case (eitherDecode raw :: Either String Value) of
-      Left err ->
-        throwError err502 { errBody = BL.fromStrict (TE.encodeUtf8 (T.pack err)) }
-      Right payload ->
-        case validateChatKitSessionPayload payload of
-          Right (secret, expiresAfter) ->
-            pure ChatKitSessionResponse
-              { ckrClientSecret = secret
-              , ckrExpiresAfter = expiresAfter
-              }
-          Left msg ->
-            throwError err502 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }
-    else do
-      let msg = chatKitSessionErrorMessage status raw
-      throwError err502 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }
+  let messages = zipWith OpenAIChatMessage (cycle ["user", "assistant"]) turns
+  reply <- liftIO $ callOpenAIChat envConfig messages
+  either (const $ throwError err502 { errBody = "Venice no pudo responder" }) pure reply
+
+chatkitSessionServer :: AuthedUser -> ChatKitSessionRequest -> AppM ChatKitSessionResponse
+chatkitSessionServer user _ = do
+  unless (hasAiToolingAccess user) $ throwError err403
+  throwError err410 { errBody = "Usa /assistant/chat" }
 
 chatKitSessionErrorMessage :: Int -> BL.ByteString -> Text
 chatKitSessionErrorMessage status raw =

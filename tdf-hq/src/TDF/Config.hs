@@ -109,8 +109,10 @@ data AppConfig = AppConfig
   , stripePublishableKey :: Maybe Text
   , stripeWebhookSecret :: Maybe Text
   , contextualReputationEnabled :: Bool
+  , directorySemanticSearchEnabled :: Bool
   , publicReputationProjectionEnabled :: Bool
   , singleFeatureOnboardingExperimentEnabled :: Bool
+  , fanFeedAffinityEnabled :: Bool
   , eventDiscoveryEnabled :: Bool
   , eventDiscoveryAutoPublish :: Bool
   , eventDiscoveryPilotLimit :: Int
@@ -124,6 +126,8 @@ data AppConfig = AppConfig
   , googleRoutesApiBase :: Text
   , eventLogisticsRecheckEnabled :: Bool
   , artistEnrichmentEnabled :: Bool
+  , fanMultiSignalRecommendationsEnabled :: Bool
+  , eventAffinityOrderEnabled :: Bool
   , artistEnrichmentAutoPublish :: Bool
   , artistEnrichmentHourLocal :: Int
   , artistEnrichmentBatchSize :: Int
@@ -147,16 +151,11 @@ data LlmProviderConfig = LlmProviderConfig
 llmProvider :: LlmProviderConfig
 llmProvider =
   LlmProviderConfig
-    { llmProviderName = "openai"
-    , llmProviderApiBase = "https://api.openai.com"
-    , llmProviderDefaultChatModel = "gpt-4.1-mini"
-    , llmProviderChatFallbackModels =
-        [ "gpt-4.1-mini"
-        , "gpt-4o-mini"
-        , "gpt-4.1"
-        , "gpt-4o"
-        ]
-    , llmProviderDefaultEmbedModel = "text-embedding-3-small"
+    { llmProviderName = "venice"
+    , llmProviderApiBase = "https://api.venice.ai/api"
+    , llmProviderDefaultChatModel = "qwen-3-8-27b"
+    , llmProviderChatFallbackModels = ["qwen3-235b-a22b-instruct-2507"]
+    , llmProviderDefaultEmbedModel = "text-embedding-qwen3-8b"
     }
 
 llmChatModelCandidates :: Text -> [Text]
@@ -173,6 +172,7 @@ normalizeLlmApiBase base =
 openAiEmbedDimensions :: Text -> Maybe Int
 openAiEmbedDimensions model =
   case T.toLower (T.strip model) of
+    "text-embedding-qwen3-8b" -> Just 1536
     "text-embedding-3-small" -> Just 1536
     "text-embedding-3-large" -> Just 3072
     "text-embedding-ada-002" -> Just 1536
@@ -767,12 +767,12 @@ loadConfig = do
   courseSlugEnv <- lookupEnv "COURSE_DEFAULT_SLUG"
   courseMapEnv <- lookupEnv "COURSE_DEFAULT_MAP_URL"
   courseInstructorAvatarEnv <- lookupEnv "COURSE_DEFAULT_INSTRUCTOR_AVATAR"
-  openAiKeyEnv <- lookupEnv "OPENAI_API_KEY"
-  openAiModelEnv <- lookupEnv "OPENAI_MODEL"
-  openAiEmbedModelEnv <- lookupEnv "OPENAI_EMBED_MODEL"
+  openAiKeyEnv <- lookupEnv "VENICE_API_KEY"
+  openAiModelEnv <- lookupEnv "VENICE_MODEL"
+  openAiEmbedModelEnv <- lookupEnv "VENICE_EMBED_MODEL"
   chatKitWorkflowEnv <- lookupUniqueNamedEnv
     ["CHATKIT_WORKFLOW_ID", "VITE_CHATKIT_WORKFLOW_ID"]
-  chatKitApiBaseEnv <- lookupEnv "CHATKIT_API_BASE"
+  chatKitApiBaseEnv <- lookupEnv "VENICE_API_BASE"
   ragTopKEnv <- lookupEnv "RAG_TOP_K"
   ragChunkWordsEnv <- lookupEnv "RAG_CHUNK_WORDS"
   ragChunkOverlapEnv <- lookupEnv "RAG_CHUNK_OVERLAP"
@@ -807,8 +807,10 @@ loadConfig = do
   stripePublishableKeyEnv <- lookupEnv "STRIPE_PUBLISHABLE_KEY"
   stripeWebhookSecretEnv <- lookupEnv "STRIPE_WEBHOOK_SECRET"
   contextualReputationEnabledEnv <- lookupEnv "CONTEXTUAL_REPUTATION_ENABLED"
+  directorySemanticSearchEnabledEnv <- lookupEnv "DIRECTORY_SEMANTIC_SEARCH_ENABLED"
   publicReputationProjectionEnabledEnv <- lookupEnv "PUBLIC_REPUTATION_PROJECTION_ENABLED"
   singleFeatureOnboardingExperimentEnabledEnv <- lookupEnv "SINGLE_FEATURE_ONBOARDING_EXPERIMENT_ENABLED"
+  fanFeedAffinityEnabledEnv <- lookupEnv "FAN_FEED_AFFINITY_ENABLED"
   eventDiscoveryEnabledEnv <- lookupEnv "EVENT_DISCOVERY_ENABLED"
   eventDiscoveryAutoPublishEnv <- lookupEnv "EVENT_DISCOVERY_AUTO_PUBLISH"
   eventDiscoveryPilotLimitEnv <- lookupEnv "EVENT_DISCOVERY_PILOT_LIMIT"
@@ -822,6 +824,10 @@ loadConfig = do
   googleRoutesApiBaseEnv <- lookupEnv "GOOGLE_ROUTES_API_BASE"
   eventLogisticsRecheckEnabledEnv <- lookupEnv "EVENT_LOGISTICS_RECHECK_ENABLED"
   artistEnrichmentEnabledEnv <- lookupEnv "ARTIST_ENRICHMENT_ENABLED"
+  fanMultiSignalRecommendationsEnabledEnv <-
+    lookupEnv "FAN_MULTI_SIGNAL_RECOMMENDATIONS_ENABLED"
+  eventAffinityOrderEnabledEnv <-
+    lookupEnv "EVENT_AFFINITY_ORDER_ENABLED"
   artistEnrichmentAutoPublishEnv <- lookupEnv "ARTIST_ENRICHMENT_AUTO_PUBLISH"
   artistEnrichmentHourEnv <- lookupEnv "ARTIST_ENRICHMENT_HOUR_LOCAL"
   artistEnrichmentBatchSizeEnv <- lookupEnv "ARTIST_ENRICHMENT_BATCH_SIZE"
@@ -840,9 +846,11 @@ loadConfig = do
   courseInstructorAvatar <- validateConfiguredHttpsUrl "COURSE_DEFAULT_INSTRUCTOR_AVATAR" courseInstructorAvatarEnv
   chatKitApiBaseVal <-
     validateConfiguredApiBaseUrl
-      "CHATKIT_API_BASE"
+      "VENICE_API_BASE"
       (llmProviderApiBase llmProvider)
       chatKitApiBaseEnv
+  when (chatKitApiBaseVal /= llmProviderApiBase llmProvider) $
+    fail "VENICE_API_BASE must be https://api.venice.ai/api"
   chatKitWorkflowIdVal <-
     validateConfiguredChatKitWorkflowId chatKitWorkflowEnv
   googleClientIdVal <-
@@ -876,6 +884,11 @@ loadConfig = do
   resetDbVal <- validateStartupBooleanFlag "RESET_DB" False rdbEnv
   seedDatabaseVal <- validateStartupBooleanFlag "SEED_DB" False sdbEnv
   runMigrationsVal <- validateStartupBooleanFlag "RUN_MIGRATIONS" True migEnv
+  directorySemanticSearchEnabledVal <-
+    validateStartupBooleanFlag
+      "DIRECTORY_SEMANTIC_SEARCH_ENABLED"
+      False
+      directorySemanticSearchEnabledEnv
   contextualReputationEnabledVal <-
     validateStartupBooleanFlag
       "CONTEXTUAL_REPUTATION_ENABLED"
@@ -891,6 +904,11 @@ loadConfig = do
       "SINGLE_FEATURE_ONBOARDING_EXPERIMENT_ENABLED"
       False
       singleFeatureOnboardingExperimentEnabledEnv
+  fanFeedAffinityEnabledVal <-
+    validateStartupBooleanFlag
+      "FAN_FEED_AFFINITY_ENABLED"
+      False
+      fanFeedAffinityEnabledEnv
   eventDiscoveryEnabledVal <-
     validateStartupBooleanFlag
       "EVENT_DISCOVERY_ENABLED"
@@ -954,6 +972,16 @@ loadConfig = do
       "ARTIST_ENRICHMENT_ENABLED"
       False
       artistEnrichmentEnabledEnv
+  fanMultiSignalRecommendationsEnabledVal <-
+    validateStartupBooleanFlag
+      "FAN_MULTI_SIGNAL_RECOMMENDATIONS_ENABLED"
+      False
+      fanMultiSignalRecommendationsEnabledEnv
+  eventAffinityOrderEnabledVal <-
+    validateStartupBooleanFlag
+      "EVENT_AFFINITY_ORDER_ENABLED"
+      False
+      eventAffinityOrderEnabledEnv
   artistEnrichmentAutoPublishVal <-
     validateStartupBooleanFlag
       "ARTIST_ENRICHMENT_AUTO_PUBLISH"
@@ -1100,8 +1128,10 @@ loadConfig = do
     , stripePublishableKey = fmap T.pack stripePublishableKeyEnv
     , stripeWebhookSecret = fmap T.pack stripeWebhookSecretEnv
     , contextualReputationEnabled = contextualReputationEnabledVal
+    , directorySemanticSearchEnabled = directorySemanticSearchEnabledVal
     , publicReputationProjectionEnabled = publicReputationProjectionEnabledVal
     , singleFeatureOnboardingExperimentEnabled = singleFeatureOnboardingExperimentEnabledVal
+    , fanFeedAffinityEnabled = fanFeedAffinityEnabledVal
     , eventDiscoveryEnabled = eventDiscoveryEnabledVal
     , eventDiscoveryAutoPublish = eventDiscoveryAutoPublishVal
     , eventDiscoveryPilotLimit = eventDiscoveryPilotLimitVal
@@ -1115,6 +1145,8 @@ loadConfig = do
     , googleRoutesApiBase = googleRoutesApiBaseVal
     , eventLogisticsRecheckEnabled = eventLogisticsRecheckEnabledVal
     , artistEnrichmentEnabled = artistEnrichmentEnabledVal
+    , fanMultiSignalRecommendationsEnabled = fanMultiSignalRecommendationsEnabledVal
+    , eventAffinityOrderEnabled = eventAffinityOrderEnabledVal
     , artistEnrichmentAutoPublish = artistEnrichmentAutoPublishVal
     , artistEnrichmentHourLocal = artistEnrichmentHourVal
     , artistEnrichmentBatchSize = artistEnrichmentBatchSizeVal
@@ -1633,7 +1665,7 @@ validateConfiguredNamedGraphAccessToken (Just (envName, rawToken)) =
 validateConfiguredOpenAiModel :: Maybe String -> IO Text
 validateConfiguredOpenAiModel Nothing = pure defaultOpenAiModel
 validateConfiguredOpenAiModel (Just rawModel) =
-  case normalizeConfiguredOpenAiModel "OPENAI_MODEL" rawModel of
+  case normalizeConfiguredOpenAiModel "VENICE_MODEL" rawModel of
     Left msg -> fail msg
     Right Nothing -> pure defaultOpenAiModel
     Right (Just model) -> pure model
@@ -1641,7 +1673,7 @@ validateConfiguredOpenAiModel (Just rawModel) =
 validateConfiguredOpenAiEmbedModel :: Maybe String -> IO Text
 validateConfiguredOpenAiEmbedModel Nothing = pure defaultOpenAiEmbedModel
 validateConfiguredOpenAiEmbedModel (Just rawModel) =
-  case normalizeConfiguredOpenAiModel "OPENAI_EMBED_MODEL" rawModel of
+  case normalizeConfiguredOpenAiModel "VENICE_EMBED_MODEL" rawModel of
     Left msg -> fail msg
     Right Nothing -> pure defaultOpenAiEmbedModel
     Right (Just rawModelId) ->
@@ -1650,14 +1682,14 @@ validateConfiguredOpenAiEmbedModel (Just rawModel) =
         Just _ -> pure model
         Nothing ->
           fail
-            ( "OPENAI_EMBED_MODEL must be one of: text-embedding-3-small, "
+            ( "VENICE_EMBED_MODEL must be one of: text-embedding-qwen3-8b, text-embedding-3-small, "
               <> "text-embedding-3-large, text-embedding-ada-002"
             )
 
 validateConfiguredOpenAiApiKey :: Maybe String -> IO (Maybe Text)
 validateConfiguredOpenAiApiKey Nothing = pure Nothing
 validateConfiguredOpenAiApiKey (Just rawKey) =
-  case normalizeConfiguredOpenAiApiKey "OPENAI_API_KEY" rawKey of
+  case normalizeConfiguredOpenAiApiKey "VENICE_API_KEY" rawKey of
     Left msg -> fail msg
     Right apiKey -> pure apiKey
 
