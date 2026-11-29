@@ -11,6 +11,8 @@ module TDF.Server.PaymentAvailability
   , publicPaymentRouteLabel
   , bankTransferInstructionsReady
   , payPhoneButtonSplitReady
+  , payPhoneButtonConfirmationReady
+  , payPhoneNotificationCapability
   , manualTransferInstructionsConfigured
   ) where
 
@@ -29,6 +31,7 @@ import           System.Environment (lookupEnv)
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import           TDF.Commerce.ProviderCapabilities
 import           TDF.Commerce.ProviderCapabilityStore (loadProviderActivations)
+import qualified TDF.Commerce.ProviderEventStore as ProviderEvent
 import qualified TDF.Commerce.ProviderExecutionStore as Execution
 import           TDF.Commerce.ProviderRuntimeConfig
   ( runtimeProviderMethodConfigured )
@@ -116,8 +119,9 @@ runtimeReady environment flow method activation = case paProvider activation of
     liftIO (runtimeProviderMethodConfigured environment Checkout.ProviderPlaceToPay
       method)
   Checkout.ProviderPayPhone -> do
-    -- The Button ('MethodCard') is confirmed only by the query worker, so the
-    -- card route also needs that worker (ADR 0136); the wallet does not.
+    -- The Button ('MethodCard') is confirmed from its return through
+    -- notification intake and an authoritative query, so the card route also
+    -- needs both (ADR 0136); the wallet does not.
     configured <- liftIO (runtimeProviderMethodConfigured environment
       Checkout.ProviderPayPhone method)
     if configured && method == MethodCard
@@ -135,8 +139,12 @@ runtimeReady environment flow method activation = case paProvider activation of
     merchantMatches configured =
       not (T.null (T.strip configured)) && paMerchantRef activation == Just configured
     -- PayPhone reverses a Button payment that is not confirmed within five
-    -- minutes, and only the query worker confirms it (ADR 0136): the Button is
-    -- offered only while that worker runs and may query this account.
+    -- minutes (ADR 0136). The browser return and the provider callback both
+    -- enter through notification intake, and the confirmation is an
+    -- authoritative query, so the Button is offered only while intake accepts
+    -- PayPhone notifications and can store them, and while the query worker
+    -- runs and may query this account. Without intake a buyer could pay and
+    -- have no confirmation path at all.
     buttonConfirmationReady = case paMerchantRef activation of
       Nothing -> pure False
       Just merchantRef -> do
@@ -147,7 +155,27 @@ runtimeReady environment flow method activation = case paProvider activation of
           if installed
             then Execution.queryRecoveryReady Checkout.ProviderPayPhone environment merchantRef
             else pure False
-        pure (worker && ready)
+        -- A stored return is confirmed only by the inbox worker, whose flag
+        -- has no sandbox bypass and is seeded disabled in production.
+        intake <- liftIO $ flip runSqlPool pool $ do
+          accepted <- Checkout.capabilityEnabledForEnvironment environment payPhoneNotificationCapability
+          processed <- ProviderEvent.providerEventWorkerEnabled
+            (Checkout.checkoutEnvironmentText environment)
+          pure (accepted && processed)
+        inboxKey <- liftIO (minimumEnvLength 32 "COMMERCE_EVENT_ENCRYPTION_KEY")
+        pure (payPhoneButtonConfirmationReady worker ready intake inboxKey)
+
+-- The feature flag PayPhone notification intake requires; see
+-- 'TDF.Server.ProviderExecution.payPhoneNotification'.
+payPhoneNotificationCapability :: Text
+payPhoneNotificationCapability = "checkout.payphone.notifications"
+
+-- A Button payment has a confirmation path only when every part of it is
+-- available: the query worker, permission to query the account, notification
+-- intake, and the key intake stores its events with.
+payPhoneButtonConfirmationReady :: Bool -> Bool -> Bool -> Bool -> Bool
+payPhoneButtonConfirmationReady queryWorker queryPermitted notificationIntake inboxKey =
+  queryWorker && queryPermitted && notificationIntake && inboxKey
 
 -- A marketplace Button charge always carries a split (ADR 0136), and the
 -- adapter refuses a split without the store's coding password before any
