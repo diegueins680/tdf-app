@@ -9563,7 +9563,7 @@
     {
       "id": "SURFACE-356a0fb82dec0531",
       "path": "tdf-hq-ui/src/api/trials.ts",
-      "sha256": "a8e09ab5b8d0821817869ce789a98c9c5e4b19c783970dd5a6203f4be7ac51f9",
+      "sha256": "66d9a897f0269532f19c7722ed04f13f876bb225858fda381ad44b26a2f32cf9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10205,13 +10205,13 @@
     {
       "id": "SURFACE-39d93b5a6584aee4",
       "path": "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
-      "sha256": "a87ce535013317b07d9d263eaa732a1a96abf3cfb9be8327d4941910cef6883b",
+      "sha256": "61c8dbf3f26862c7f6dc34dd0f2cd4cc78ec4f09cae2d4f63afaff7a50fcbaaf",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-ac7b10b6e0bef182",
       "path": "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
-      "sha256": "c1bea1361289b95346fd09e63b7f324cafb85a5cc4428727be885e5ce51a9d47",
+      "sha256": "b473a69d22e219ab49d01d2edf5ed06eca6791e53a967a7eb92f29b256c44c33",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13121,7 +13121,7 @@
     {
       "id": "SURFACE-fd4ee51751a45569",
       "path": "tdf-hq-ui/src/pages/StudentCreationDialogs.test.tsx",
-      "sha256": "fd1a3e19cff7df04981ef75bc8e74cd5d13cf20d5db45a2a4e29bab224215463",
+      "sha256": "b1cf40548bd1041ecf90a5c7dd1355722d7e72030be48c5661b8f8a75b74652f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13175,7 +13175,7 @@
     {
       "id": "SURFACE-bedc5ce954edaf67",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx",
-      "sha256": "3f928c031bc07c9e567806dcce9f428bb5f11855d15e188810aea363e8f74bfa",
+      "sha256": "d8b2fdd7d26256f728d3a0a98d0ff82411fa0f18eb82e104e4caf2a23243309f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -33690,7 +33690,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "32f7a6d9f89ae243d53b9ff5701c7d75b72d077c048fab6c117f235ac6f38e14",
+      "sha256": "263891480fd8329083db6bfea7d59c5deeea2ffd5ccbccd45ec887a134c95271",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
