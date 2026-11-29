@@ -197,6 +197,7 @@ export interface MusicEntitlement {
   releaseVersionId: string;
   assetId: string;
   sourceKind: 'free_grant' | 'purchase' | 'staff_grant';
+  purchaseOrderId: string | null;
   status: 'active' | 'revoked' | 'refunded' | 'expired';
   maxDownloads: number | null;
   downloadCount: number;
