@@ -21,7 +21,7 @@ import TDF.Config (AppConfig(..), loadConfig)
 import TDF.DB (Env(..))
 import qualified TDF.ModelsExtra as ME
 import qualified TDF.Routes.Courses as C
-import TDF.Server (createCourseRegistrationInScope, courseEmailSentWithinLast24Hours)
+import TDF.Server (createCourseRegistrationInScope, courseEmailSentWithinLast24Hours, loadCourseMetadata)
 import qualified TDF.Server.CourseCheckout as Checkout
 
 spec :: Spec
@@ -208,6 +208,30 @@ spec = describe "course-identity-postgresql" $ do
         fmap C.registrationId retried `shouldBe` fmap C.registrationId first
         fmap C.checkoutId retried `shouldBe` Right Nothing
         scalar pool "SELECT count(*) FROM course_registration" `shouldReturn` (before+1)
+      it "replays an alias lead after its actual destination receives an approved policy" $ \pool -> do
+        setCheckoutEnabled pool True
+        let alias = "produccion-musical"
+            key = "course-alias-policy-retry"
+            leadPayload = payload { C.acceptedTermsVersion = Nothing }
+            resolveActual requested = do
+              C.CourseMetadata { C.slug = resolved } <- loadCourseMetadata requested
+              pure resolved
+        before <- scalar pool "SELECT count(*) FROM course_registration"
+        beforeCheckout <- scalar pool "SELECT count(*) FROM course_registration_checkout_runtime"
+        first <- routeFrom pool resolveActual alias key leadPayload
+        either (const True) C.checkoutAvailable first `shouldBe` False
+        either (const 0) C.registrationId first `shouldSatisfy` (> 0)
+        runSqlPool (rawExecute "INSERT INTO course_checkout_policy(course_id,policy_version,currency,price_minor,terms_version,terms_summary,cancellation_policy,approval_status,active,approved_at,approved_by) SELECT course.id,'identity-alias-policy-v1',upper(course.currency),course.price_cents,'identity-alias-terms-v1','Synthetic terms','Synthetic cancellation','approved',TRUE,now(),'synthetic-test' FROM course JOIN course_registration registration ON registration.course_slug=course.slug JOIN identity_course_registration_request receipt ON receipt.registration_id=registration.id WHERE receipt.request_scope='public-course:produccion-musical' AND receipt.request_key='course-alias-policy-retry'" []) pool
+        scalar pool "SELECT count(*) FROM course_checkout_policy WHERE policy_version='identity-alias-policy-v1' AND active AND approval_status='approved'" `shouldReturn` 1
+        -- A fresh request now requires terms; the saved request must not.
+        fresh <- routeFrom pool resolveActual alias "course-alias-policy-fresh" leadPayload
+        either id (const 0) fresh `shouldBe` 400
+        retried <- routeFrom pool resolveActual alias key leadPayload
+        fmap C.registrationId retried `shouldBe` fmap C.registrationId first
+        fmap C.checkoutId retried `shouldBe` Right Nothing
+        scalar pool "SELECT count(*) FROM course_registration" `shouldReturn` (before+1)
+        scalar pool "SELECT count(*) FROM course_registration_checkout_runtime" `shouldReturn` beforeCheckout
+        runSqlPool (rawExecute "UPDATE course_checkout_policy SET active=false WHERE policy_version='identity-alias-policy-v1'" []) pool
       it "sells the seat in the course on offer when the closed course linked has no policy" $ \pool -> do
         setCheckoutEnabled pool True
         sold <- routeFrom pool (const (pure "identity-open-course")) "identity-closed-course" "course-closed-no-policy" payload
