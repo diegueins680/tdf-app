@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type FocusEvent } from 'react';
 import { Alert, Button, Stack, TextField } from '@mui/material';
 import ShareIcon from '@mui/icons-material/Share';
 import { getAnalyticsClient } from '../analytics/posthog';
@@ -62,7 +62,7 @@ export default function ArtistProfileShare({ artistId, slug, name, locale }: Pro
       {native && !manual ? (english ? 'Share artist' : 'Compartir artista') : (english ? 'Copy artist link' : 'Copiar enlace del artista')}
     </Button>
     {manual && <TextField size="small" label={english ? 'Public artist link' : 'Enlace público del artista'}
-      value={url} slotProps={{ htmlInput: { readOnly: true, onFocus: (event) => event.currentTarget.select() } }} />}
+      value={url} slotProps={{ htmlInput: { readOnly: true, onFocus: (event: FocusEvent<HTMLInputElement>) => event.currentTarget.select() } }} />}
     {feedback && <Alert severity={feedback === 'failed' ? 'warning' : feedback === 'copied' ? 'success' : 'info'} role="status"
       onClose={() => setFeedback(null)}>
       {feedback === 'copied' ? (english ? 'Link copied.' : 'Enlace copiado.')

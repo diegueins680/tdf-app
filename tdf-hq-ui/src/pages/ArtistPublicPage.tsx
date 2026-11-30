@@ -501,7 +501,7 @@ export default function ArtistPublicPage() {
                     {isFollowing ? 'Dejar de seguir' : resumeFollow ? t('artistFollow.resumeAction') : 'Seguir'}
                   </Button>
                 )}
-                {profileLink && <ArtistProfileShare key={artist.apArtistId} artistId={artist.apArtistId} slug={artist.apSlug} name={artist.apDisplayName} locale={i18n.language} />}
+                {profileLink && <ArtistProfileShare key={artist.apArtistId} artistId={artist.apArtistId} slug={artist.apSlug} name={artist.apDisplayName} locale={i18n?.language} />}
                 {isSelf && (
                   <Button variant="outlined" component={RouterLink} to="/mi-artista" startIcon={<LaunchIcon />} sx={{ textTransform: 'none' }}>
                     Editar perfil
