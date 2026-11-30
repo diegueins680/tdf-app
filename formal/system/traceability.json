@@ -32112,7 +32112,7 @@
     "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx": "7e0ee88d2948fd9269780928d5b42625f2f67d3adebadf0288321721726de049",
     "tdf-hq-ui/src/components/events/EventRsvpControls.tsx": "9f8d3a1000a59d5a1606916a99815c98f954a040d38bbb4471026a7328a3b446",
     "tdf-hq-ui/src/components/events/EventTaxDocumentsPanel.tsx": "c725918bac99cf25192be966f3231ddc8fd8bfb44e01634bcb63edc39a2d30d6",
-    "tdf-hq-ui/src/components/events/EventTicketCheckIn.test.tsx": "17fd188800a575bf6b4292b42eb95f13c85f1985181b07836f3d86f49d7e60c7",
+    "tdf-hq-ui/src/components/events/EventTicketCheckIn.test.tsx": "66d8fae7246e7f8fb6c2c86b6be20f21108fccb8968fe37796eddf0609921d19",
     "tdf-hq-ui/src/components/events/EventTicketCheckIn.tsx": "839fd4bfa1eff7e2fd7d25448e39dd41a669b1b0c1ad88b03f9c558c5d421e20",
     "tdf-hq-ui/src/components/events/EventTicketSaleCard.test.tsx": "abeb518ad9ba0fed947777c091ee5387c35ea9c312f3acdf9c28892cb82ffe06",
     "tdf-hq-ui/src/components/events/EventTicketSaleCard.tsx": "0918c0a57274cea5e57dc1e2eb358745d5642bdb1739d8a5591fc85cd327ab6b",
@@ -32124,14 +32124,14 @@
     "tdf-hq-ui/src/components/events/EventTournamentSection.tsx": "0873a838eeba4fd8359b2af54d20d64495483c38b62d11480ca02a6db012868b",
     "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx": "65f904a6cf8e33ce7401154167a2ae697e6603beedc52e7fbe1dbe4bdcb7746d",
     "tdf-hq-ui/src/components/events/MyEventsPanel.tsx": "239e397d3fafdbf8176572370f759a4d15be707791a9fc0cac4d0793521a1272",
-    "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx": "c17bfaa1777e27aab7979440f9bcd57a0b331cc83a85bbbb13b0bf61a342ce2d",
+    "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx": "65ae1b466c780eea36b79044d86fed447f928537973a2bbd4c05d0fdd145419c",
     "tdf-hq-ui/src/components/events/TicketPaymentReceiptDialog.tsx": "e2e493ac45bdff3c02d9ecf97d71c43f879984079009bda1cdc9582542022ee7",
     "tdf-hq-ui/src/components/events/TicketPricePreview.tsx": "168852f9c75ee621dbc6c673d26d1b48443c85c45fd75f0ec86c1375b425b5e1",
     "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx": "b8a4ced50af5e53275f2cafadf144437eec15dbc5e013eecec0cf92ed3cd2efe",
     "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx": "bdcfb14c801239f68d83f361f71277a888fdeccb0d8ea021bb330635744befb2",
     "tdf-hq-ui/src/components/events/eventRsvpQueryKeys.ts": "86da5182e76873a793d6c6637948d169c7b21b6ee989cc521e5600001cd11811",
     "tdf-hq-ui/src/components/events/ticketCheckInScan.test.ts": "1354a2693a70bfbf579c8d71dfcf2f7078a25745eadaf78f29fb23d9df79a953",
-    "tdf-hq-ui/src/components/events/ticketCheckInScan.ts": "ae913ad359c2fa5ac27be399b9babca0609e9e98633295450acec3d98d526425",
+    "tdf-hq-ui/src/components/events/ticketCheckInScan.ts": "258514c811b4c87c742b90614cfa944d4a19396cf4208f3992546699546bb505",
     "tdf-hq-ui/src/components/events/ticketSaleQueryKeys.ts": "2a9a68f51b204c8dcb4e13761c6a2f00a17e7c7c82585589f8ef884ef6f477d5",
     "tdf-hq-ui/src/components/events/useSaveTicketTier.ts": "1fa417aea895ebb15eb308ee3f212a4aab69089eef5d748e9f9bed78051ba4fa",
     "tdf-hq-ui/src/components/legal/LegalDisclosure.test.tsx": "c7093d440d5f07d9fa1857faf664da102dbd9e10977e7bb6a19fc8bbd273c6df",
@@ -70894,7 +70894,7 @@
     {
       "id": "SURFACE-140bd012e63e11a5",
       "path": "tdf-hq-ui/src/components/events/EventTicketCheckIn.test.tsx",
-      "sha256": "17fd188800a575bf6b4292b42eb95f13c85f1985181b07836f3d86f49d7e60c7",
+      "sha256": "66d8fae7246e7f8fb6c2c86b6be20f21108fccb8968fe37796eddf0609921d19",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71038,7 +71038,7 @@
     {
       "id": "SURFACE-aa6b341fa87ea234",
       "path": "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx",
-      "sha256": "c17bfaa1777e27aab7979440f9bcd57a0b331cc83a85bbbb13b0bf61a342ce2d",
+      "sha256": "65ae1b466c780eea36b79044d86fed447f928537973a2bbd4c05d0fdd145419c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71142,7 +71142,7 @@
     {
       "id": "SURFACE-e995a04bb7198f46",
       "path": "tdf-hq-ui/src/components/events/ticketCheckInScan.ts",
-      "sha256": "ae913ad359c2fa5ac27be399b9babca0609e9e98633295450acec3d98d526425",
+      "sha256": "258514c811b4c87c742b90614cfa944d4a19396cf4208f3992546699546bb505",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
