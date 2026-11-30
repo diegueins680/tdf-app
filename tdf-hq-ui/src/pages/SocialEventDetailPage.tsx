@@ -1,3 +1,4 @@
+import EditorialPublication from '../components/events/EditorialPublication';
 import { buildArtistPublicPath } from '../utils/artistIdentity';
 import MarkdownText from '../components/MarkdownText';
 import { InteractionPanel } from '../features/interactions/InteractionPanel';
@@ -554,6 +555,8 @@ export default function SocialEventDetailPage() {
         {event && <ExperienceReviews targetKind="event" targetId={eventId} title="Reseñas del evento" />}
 
         {!eventEnded && memories}
+        {event?.eventOrganizerPartyId === 'system:event-discovery' && !event.eventIsPublic && hasStrictAdminAccess(session?.roles, session?.modules) &&
+          <EditorialPublication key={editorScope} id={eventId} scope={editorScope} onPublished={() => { void eventQuery.refetch(); }} />}
         <EventMemoryInvitationControls eventId={eventId} organizer={isOrganizer} />
         <EventMemoryModerationPanel eventId={eventId} organizer={isOrganizer} />
         <Dialog open={ownAction !== null} onClose={() => { if (!ownMutation.isPending) setOwnAction(null); }} aria-labelledby="own-memory-action">
