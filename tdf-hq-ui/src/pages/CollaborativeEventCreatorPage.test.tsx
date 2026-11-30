@@ -124,6 +124,23 @@ describe('CollaborativeEventCreatorPage', () => {
     expect((await screen.findByRole('textbox', { name: 'Dirección pública del evento' })).value).toBe('Casa Pukara');
   });
 
+  it('still replaces the copied address with a corrected place after a reload', async () => {
+    const first = renderPage();
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukra' } });
+    fireEvent.blur(place);
+    await screen.findByText(/«Casa Pukra» no está en la lista de lugares/);
+    first.unmount();
+
+    renderPage();
+    const reloaded = screen.getByRole('combobox', { name: /Lugar/ });
+    expect((reloaded as HTMLInputElement).value).toBe('Casa Pukra');
+    fireEvent.change(reloaded, { target: { value: 'Casa Pukara' } });
+    fireEvent.blur(reloaded);
+    fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));
+    expect((await screen.findByRole('textbox', { name: 'Dirección pública del evento' })).value).toBe('Casa Pukara');
+  });
+
   it('never overwrites an address the organiser already wrote', async () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));

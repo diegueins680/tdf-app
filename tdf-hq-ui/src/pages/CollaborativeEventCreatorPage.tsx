@@ -76,6 +76,20 @@ const DURATION_OPTIONS = [
   { value: 480, label: '8 horas' },
 ];
 
+// The unlisted place copied into the public address is kept beside the draft,
+// so a later correction still replaces that copy after a reload.
+const copiedPlaceKey = (draftKey: string) => `${draftKey}:copied-place`;
+
+const loadCopiedPlace = (draftKey: string, publicAddress: string | undefined): string => {
+  if (typeof window === 'undefined') return '';
+  try {
+    const stored = window.localStorage.getItem(copiedPlaceKey(draftKey)) ?? '';
+    return stored && stored === (publicAddress ?? '').trim() ? stored : '';
+  } catch {
+    return '';
+  }
+};
+
 const loadDraft = (timezone: string, draftKey: string): CollaborativeEventDraft => {
   const initial = buildInitialCollaborativeEventDraft(DateTime.now().setZone(timezone));
   if (typeof window === 'undefined') return initial;
@@ -192,8 +206,10 @@ function EventCreator({ jam }: { jam: boolean }) {
   // A place typed that is not in the venue list would otherwise be dropped on
   // blur. It is kept as the event's public address, where the organiser can see
   // and edit it, unless they already wrote an address.
-  const [venueInput, setVenueInput] = useState('');
-  const [placeKeptAsAddress, setPlaceKeptAsAddress] = useState('');
+  const [placeKeptAsAddress, setPlaceKeptAsAddress] = useState(
+    () => loadCopiedPlace(draftKey, draft.publicAddress),
+  );
+  const [venueInput, setVenueInput] = useState(placeKeptAsAddress);
   const selectedVenue = useMemo(
     () => (venuesQuery.data ?? []).find(
       (venue) => String(venue.venueId ?? '') === draft.venueId,
@@ -220,10 +236,12 @@ function EventCreator({ jam }: { jam: boolean }) {
     if (typeof window === 'undefined' || creationResult) return;
     try {
       window.localStorage.setItem(draftKey, JSON.stringify(draft));
+      if (placeKeptAsAddress) window.localStorage.setItem(copiedPlaceKey(draftKey), placeKeptAsAddress);
+      else window.localStorage.removeItem(copiedPlaceKey(draftKey));
     } catch {
       // Draft persistence is a convenience; storage restrictions must not block creation.
     }
-  }, [creationResult, draft, draftKey]);
+  }, [creationResult, draft, draftKey, placeKeptAsAddress]);
 
   const eventDraft = jam && !mentionsJamCircuit(draft.description)
     ? { ...draft, description: [draft.description.trim(), jamCircuitName].filter(Boolean).join('\n\n') }
@@ -243,6 +261,7 @@ function EventCreator({ jam }: { jam: boolean }) {
       setCreationResult(result);
       try {
         window.localStorage.removeItem(draftKey);
+        window.localStorage.removeItem(copiedPlaceKey(draftKey));
       } catch {
         // Ignore storage restrictions after the server has accepted the event.
       }
