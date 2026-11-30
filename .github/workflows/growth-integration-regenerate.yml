@@ -21,6 +21,7 @@ jobs:
           GIT_CONFIG_VALUE_0: checkout
         with:
           submodules: recursive
+          fetch-depth: 10
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
@@ -29,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "91b0c4a8bc879c6a80152a8a597d8c37972b4609"
+          test "$(git rev-parse HEAD^)" = "8a41ebe6a71cff73fc660c88efb3b446fff87c06"
           git rm .github/workflows/growth-integration-regenerate.yml
           python -m pip install -r formal/system/requirements-verification.txt
           python scripts/specification-inventory.py
