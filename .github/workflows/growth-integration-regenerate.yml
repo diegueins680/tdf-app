@@ -1,0 +1,45 @@
+name: Growth candidate index regeneration
+
+on:
+  push:
+    branches:
+      - growth/integrated-qualification-20261130
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate:
+    if: github.repository == 'diegueins680/tdf-app' && github.ref == 'refs/heads/growth/integrated-qualification-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: submodule.tdf-mobile.update
+          GIT_CONFIG_VALUE_0: checkout
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Rebuild canonical indexes using existing generators
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "91b0c4a8bc879c6a80152a8a597d8c37972b4609"
+          git rm .github/workflows/growth-integration-regenerate.yml
+          python -m pip install -r formal/system/requirements-verification.txt
+          python scripts/specification-inventory.py
+          python scripts/specification-conformance.py
+          python scripts/specification-inventory.py --check
+          python scripts/specification-conformance.py --check
+          python scripts/test-specification-inventory.py
+          python scripts/test-specification-conformance.py
+          python scripts/test-weekly-platform-metrics.py
+          git add formal/system/inventory.json formal/system/traceability.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Regenerate exact growth candidate indexes and remove temporary generator'
+          python scripts/check-new-specification-surfaces.py --base 8283a55ac4e76172c36704d813c12d0631464bb5
+          git push origin HEAD:refs/heads/growth/integrated-qualification-20261130
