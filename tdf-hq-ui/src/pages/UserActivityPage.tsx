@@ -20,6 +20,8 @@ import {
   Typography,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import { get } from '../api/client';
+import type { operations } from '../api/generated/types';
 import { Admin, type UserActivity } from '../api/admin';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { EmptyState } from '../components/PageShell';
@@ -109,12 +111,27 @@ export default function UserActivityPage() {
     refetchInterval: 15000,
   });
 
+  const referralSummary = useQuery({
+    queryKey: ['admin', 'community-referrals', session?.partyId],
+    queryFn: () => get<operations['getCommunityReferralSummary']['responses'][200]['content']['application/json']>(
+      '/community-referrals/summary',
+    ),
+    enabled: showGrowth,
+  });
+
   const activities = useMemo(() => activityQuery.data ?? [], [activityQuery.data]);
   const summaries = useMemo(() => summarizeActivityByActor(activities), [activities]);
   const hasActivity = activities.length > 0;
 
   return (
     <Stack spacing={3}>
+      {showGrowth && <Paper component="section" sx={{ p: 2 }}>
+        <Typography variant="h6">Referidos de la comunidad</Typography>
+        {referralSummary.isError ? <Alert severity="warning">No se pudieron cargar los totales de referidos.</Alert>
+          : referralSummary.data ? <Typography>
+            Cuentas referidas: {referralSummary.data.referredAccounts} · Con primera acción verificada en 24 horas: {referralSummary.data.activatedAccounts}
+          </Typography> : <Typography>Cargando totales…</Typography>}
+      </Paper>}
       {showGrowth && <GrowthCohortPanel key={session?.partyId} />}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} justifyContent="space-between">
         <Stack spacing={0.25}>

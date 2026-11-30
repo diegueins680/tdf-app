@@ -1416,6 +1416,11 @@
       "id": "2026-11-28_event_tournament",
       "path": "tdf-hq/sql/2026-11-28_event_tournament.sql",
       "introducedBy": "97617213c75882b01a848368ec58a99c1be91866"
+    },
+    {
+      "id": "2026-11-30_community_referrals",
+      "path": "tdf-hq/sql/2026-11-30_community_referrals.sql",
+      "introducedBy": "e67d8cfbc06f7d47ada1cea99eaeccadcdaa3aaf"
     }
   ]
 }

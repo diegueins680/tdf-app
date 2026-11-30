@@ -53,6 +53,7 @@ import type { ArtistProfileUpsert } from '../api/types';
 import type { DriveFileInfo } from '../services/googleDrive';
 import { Fans } from '../api/fans';
 import { Admin } from '../api/admin';
+import CommunityReferralPanel from '../components/CommunityReferralPanel';
 import { getActiveSession, useSession } from '../session/SessionContext';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { useCmsContent } from '../hooks/useCmsContent';
@@ -2034,6 +2035,8 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
             starterArtists={hasFollows ? [] : suggestedArtists}
           />
         )}
+
+        {!isHomeManagerView && viewerId && !sessionLoading && <CommunityReferralPanel key={viewerId} />}
 
         {!isHomeManagerView && showCatalogFilters && (
           <Stack spacing={1} sx={{ mb: 2 }}>

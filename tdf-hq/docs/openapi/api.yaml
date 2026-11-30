@@ -9476,6 +9476,57 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { description: Authentication required }
         '404': { description: Resource unavailable to this account }
+  /community-referrals/code:
+    post:
+      operationId: issueCommunityReferralCode
+      summary: Get the signed-in party's reusable invitation code
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }]
+      responses:
+        '200':
+          description: Referral code
+          content:
+            application/json:
+              schema: { type: string, format: uuid }
+        '401': { description: Authentication required }
+  /community-referrals/claim:
+    post:
+      operationId: claimCommunityReferral
+      summary: Attribute the current new account to an inviter
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [referralToken, consentToAttribution]
+              properties:
+                referralToken: { type: string, format: uuid }
+                consentToAttribution: { type: boolean }
+      responses:
+        '204': { description: Accepted or previously accepted for the same inviter }
+        '400': { description: Invalid request or missing consent }
+        '401': { description: Authentication required }
+        '409': { description: Ineligible account or code }
+  /community-referrals/summary:
+    get:
+      operationId: getCommunityReferralSummary
+      summary: Get aggregate referral and activation counts as an administrator
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }]
+      responses:
+        '200':
+          description: All-time totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [referredAccounts, activatedAccounts]
+                properties:
+                  referredAccounts: { type: integer, format: int64 }
+                  activatedAccounts: { type: integer, format: int64 }
+        '401': { description: Authentication required }
+        '403': { description: Administrator required }
   /artist-invitations:
     get:
       tags: [Access requests]

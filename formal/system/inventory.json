@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "45df9363dec303dc060ad14c0e7235da04944f73",
+  "mobileRevision": "1e17a3daa30ef0f74bcb0756178c539c59486176",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -1099,6 +1099,8 @@
       "tdf-hq-ui/src/components/ChatKitLauncher.tsx",
       "tdf-hq-ui/src/components/ChatNotificationChannels.test.tsx",
       "tdf-hq-ui/src/components/ChatNotificationChannels.tsx",
+      "tdf-hq-ui/src/components/CommunityReferralPanel.test.tsx",
+      "tdf-hq-ui/src/components/CommunityReferralPanel.tsx",
       "tdf-hq-ui/src/components/ConfirmDialog.tsx",
       "tdf-hq-ui/src/components/EnrollmentSuccessDialog.tsx",
       "tdf-hq-ui/src/components/FollowUpCalendarActions.tsx",
@@ -2493,6 +2495,7 @@
       "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
       "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
       "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+      "tdf-hq/sql/2026-11-30_community_referrals.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
       "tdf-hq/sql/preflight_security_emergency_readiness.sql",
@@ -3041,6 +3044,7 @@
       "tdf-hq/test/integration/ticket_manual_review_fixture.sql",
       "tdf-hq/test/integration/ticket_order_quantity_limit.sql",
       "tdf-hq/test/integration/ticket_tax_invoices.sql",
+      "tdf-hq/test/sql/community_referrals.sql",
       "tdf-hq/test/sql/content_storage_archived_identity.sql",
       "tdf-hq/test/sql/event_ingestion_boundaries.sql",
       "tdf-hq/test/sql/identity_reconciliation.sql",
@@ -3500,7 +3504,7 @@
     {
       "id": "SURFACE-b803fcb7f17ed923",
       "path": ".github/workflows/ci.yml",
-      "sha256": "60a98a18c206a9def1ef19cc22d40f6db2f08ac3975b05fc18905b91729c2741",
+      "sha256": "8f9f31f260b526bd4aeca9164ea07f3ce69719713f58942476d027438dfdc595",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5996,7 +6000,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "81b45e16ba17f3d80f8050a2e406717411df482ca3ac28e34bf7575704dc2ba5",
+      "sha256": "eddca963a30d1c96ba81916f9225e3b894a7dbd24eb0c4d105327b22c9dd32ea",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9176,7 +9180,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "9f776ab7869a8117b7c16ef1a84a474f6d9c39246ba48f417e54c43aac6849b2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9891,6 +9895,18 @@
       "id": "SURFACE-fc3b4035b6e66ac0",
       "path": "tdf-hq-ui/src/components/ChatNotificationChannels.tsx",
       "sha256": "9491df1e5d6131d53888259c1334c57af6dd62f4ab5eaa13c1794fe974377033",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-856bbf2054d55f64",
+      "path": "tdf-hq-ui/src/components/CommunityReferralPanel.test.tsx",
+      "sha256": "78e0247a03e4f9eb7a14743d72d816c3e131875127765047b2b77a717bdbd9c1",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b2c9e48a8440954a",
+      "path": "tdf-hq-ui/src/components/CommunityReferralPanel.tsx",
+      "sha256": "5f108fb16b5fdd943a673422f9f3088a1e6aea8e240247d347f84da9fa8e5f58",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12398,7 +12414,7 @@
     {
       "id": "SURFACE-a6c4ec4bd3a29d80",
       "path": "tdf-hq-ui/src/pages/FanHubPage.tsx",
-      "sha256": "50c31aa82c55eb2e3b9de8ba7e4e77532833a74a2ef1e50c0abe1a55b9a00598",
+      "sha256": "763c4cdfa01ed97faff640d78ddfbc2fae6a6b461eeb303c62c8ea4c38a05249",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13358,7 +13374,7 @@
     {
       "id": "SURFACE-5ecc9358ac20703b",
       "path": "tdf-hq-ui/src/pages/UserActivityPage.tsx",
-      "sha256": "fc10f629bd7ae4988c5ab710da27c27c3385423e90d9fc6d6e3d50884dcde519",
+      "sha256": "543a3a0a2ae60984f98ecb1a9fa0bede8a5a90be53995766af9e5cb22276fd63",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15026,7 +15042,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "37b92c00146823f711ba207ceda3841fd76e123c36d11b388580d423942ba7b0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18246,6 +18262,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-f6b13e5825071c16",
+      "path": "tdf-hq/sql/2026-11-30_community_referrals.sql",
+      "sha256": "f486132871c2534c9c3b0e83a4494e8d1400ecc7bc6ffae91c40fc1c2bd90953",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -18278,7 +18300,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "1506c0d6a8086d90f3c78f5edc1e4321aeae526e98659102618ec1196b50d86a",
+      "sha256": "49230ae8501ff882c3ed538ab06d273e4df5787007ea8d691a111919ce89ab63",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19124,7 +19146,7 @@
     {
       "id": "SURFACE-70ca6d20ed6232ae",
       "path": "tdf-hq/src/TDF/DTO.hs",
-      "sha256": "edbc8deaf065d3b975ed365ab552038c43b89197d90100517fcf6afcf02b2dfc",
+      "sha256": "6b657199fa76fb418c2be097fb4c9a79e68cb573021ce98e764941ecc6faed4c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19544,7 +19566,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "b366ae862d5abad56a005f60bf46724c8530c652f29f115987b47e8f15a5d08f",
+      "sha256": "7b778b439b37d6f41efcc76f08ac2bae5aea5c5eeaefd6d1e729f881b03805ce",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19826,7 +19848,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
+      "sha256": "669407e1e8884d48d62cf9637ce5d962a035d689debec30f2394b21b008ddce8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21534,6 +21556,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-4ecf035f52061157",
+      "path": "tdf-hq/test/sql/community_referrals.sql",
+      "sha256": "ebc7bafe0d34b4f985b6a1ef81428ed07365946ba0f4a297bfa0995bf0df0c9c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-3f9ce26958d16012",
       "path": "tdf-hq/test/sql/content_storage_archived_identity.sql",
       "sha256": "f85caa8748e827dab0ce77d4ac5860705a08c0feda0e51609d2d9caa705fd319",
@@ -22928,7 +22956,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "9f776ab7869a8117b7c16ef1a84a474f6d9c39246ba48f417e54c43aac6849b2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24604,7 +24632,7 @@
     },
     {
       "path": "docs/analytics/referral-telemetry-boundary.md",
-      "sha256": "9e9a404283c82ae43daab7a4e9c996155c90e2646313bb0fbd7a44730135c74e",
+      "sha256": "cd301ee7dadff7ae3f36fbc15a127e490e394e093f43a08dc0296e0327e39d30",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34159,7 +34187,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "087b96029567258938d7178bbfdf9457761b12efec546f5a992c16f32a657a68",
+      "sha256": "49ae3bc73361dd314c3626c80839ce43249c4722301be710e6dd65317e01734b",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34621,7 +34649,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "37b92c00146823f711ba207ceda3841fd76e123c36d11b388580d423942ba7b0",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"

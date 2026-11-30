@@ -31213,6 +31213,85 @@
       "evidence": [
         "Source PR #873; historical branch check is not integrated proof."
       ]
+    },
+    {
+      "id": "GROWTH-VERIFIED-REFERRALS-001",
+      "title": "Consented account referral attribution",
+      "statement": "One consenting new party may be attributed to one distinct issuing party, and only a backend first value after consent within the signup window counts as activated.",
+      "property": "One consenting new party may be attributed to one distinct issuing party, and only a backend first value after consent within the signup window counts as activated.",
+      "authority": "Growth execution plan and request to continue verified referrals",
+      "domain": "growth",
+      "actors": [
+        "Signed-in inviter",
+        "Signed-in recipient",
+        "Strict administrator"
+      ],
+      "preconditions": [
+        "Known signup time and incomplete onboarding for initial claim"
+      ],
+      "inputs": [
+        "POST /community-referrals/code issues a reusable code for the caller.",
+        "POST /community-referrals/claim requires a server-issued UUID and explicit affirmative consent."
+      ],
+      "state": {
+        "scope": "per authenticated party"
+      },
+      "allowedTransitions": [
+        "Unclaimed to attributed",
+        "Attributed to verified first value"
+      ],
+      "forbiddenTransitions": [
+        "Self-referral",
+        "Reassignment",
+        "Activation from a client label"
+      ],
+      "effects": [
+        "Record consenting party pair and consent timestamp"
+      ],
+      "authorization": "Authenticated account issues and claims. Strict administrators read aggregate counts.",
+      "privacy": "Administrative summary contains counts only.",
+      "concurrency": "Primary key serializes competing claims.",
+      "idempotency": "Repeated claim by the same recipient for the same issuer succeeds.",
+      "failure": "Reject invalid codes, missing consent and ineligible claims.",
+      "recovery": "Retry the original claim after a lost response.",
+      "observability": "Aggregate counts reflect reconciled onboarding evidence.",
+      "source": "docs/analytics/referral-telemetry-boundary.md",
+      "contract": "docs/analytics/referral-telemetry-boundary.md",
+      "implementation": [
+        ".github/workflows/ci.yml",
+        "scripts/production-migrations.json",
+        "tdf-hq/sql/2026-11-30_community_referrals.sql",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/DTO.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/components/CommunityReferralPanel.tsx",
+        "tdf-hq-ui/src/pages/FanHubPage.tsx",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/pages/UserActivityPage.tsx",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/sql/community_referrals.sql",
+        "tdf-hq-ui/src/components/CommunityReferralPanel.test.tsx"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Local database assertions exercise account rules and counting.",
+      "ambiguity": [
+        "Account uniqueness does not establish human uniqueness."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Production and cross-platform validation remain open."
+      },
+      "critical": false,
+      "verification": "Run the PostgreSQL fixture and web panel tests.",
+      "evidence": [
+        "PostgreSQL 16 fixture with real migration and onboarding constraints",
+        "CommunityReferralPanel Jest regression"
+      ]
     }
   ]
 }

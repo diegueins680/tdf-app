@@ -1125,6 +1125,7 @@ jobs:
 
       - name: Create production baseline fixture
         run: |
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -f tdf-hq/test/sql/community_referrals.sql
           psql "$PGURL" -v ON_ERROR_STOP=1 -f scripts/__tests__/fixtures/production-schema-20260814.sql
           psql "$PGURL" -v ON_ERROR_STOP=1 -f scripts/__tests__/fixtures/catalog-production-source-fixture.sql
 
