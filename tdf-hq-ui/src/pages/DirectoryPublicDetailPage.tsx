@@ -491,7 +491,7 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                   <Typography id="directory-profile-rsvp-activity" variant="h5" fontWeight={800} mb={1.5}>
                     {english ? 'Activity' : 'Actividad'}
                   </Typography>
-                  <EventRsvpFeed directorySlug={identifier} isSelf={false} locale={displayLocale} />
+                  <EventRsvpFeed directorySlug={identifier} isSelf={false} viewerId={session?.partyId} locale={displayLocale} />
                 </Box>
               )}
 
