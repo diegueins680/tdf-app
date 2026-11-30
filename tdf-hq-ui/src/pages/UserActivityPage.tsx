@@ -25,6 +25,9 @@ import LazyPaginatedList from '../components/LazyPaginatedList';
 import { EmptyState } from '../components/PageShell';
 import HistoryIcon from '@mui/icons-material/History';
 import { formatTimestampForDisplay } from '../utils/dateTime';
+import GrowthCohortPanel from '../features/growth/GrowthCohortPanel';
+import { useSession } from '../session/SessionContext';
+import { hasStrictAdminAccess } from '../utils/accessControl';
 
 interface ActorActivitySummary {
   key: string;
@@ -96,6 +99,8 @@ const summarizeActivityByActor = (items: readonly UserActivity[]): ActorActivity
 
 export default function UserActivityPage() {
   const { t } = useTranslation();
+  const { session } = useSession();
+  const showGrowth = Boolean(session?.partyId && hasStrictAdminAccess(session.roles, session.modules));
   const [limit, setLimit] = useState(200);
 
   const activityQuery = useQuery<UserActivity[]>({
@@ -110,6 +115,7 @@ export default function UserActivityPage() {
 
   return (
     <Stack spacing={3}>
+      {showGrowth && <GrowthCohortPanel key={session?.partyId} />}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} justifyContent="space-between">
         <Stack spacing={0.25}>
           <Typography variant="h5" component="h1">
