@@ -31275,7 +31275,8 @@
       ],
       "tests": [
         "tdf-hq/test/sql/community_referrals.sql",
-        "tdf-hq-ui/src/components/CommunityReferralPanel.test.tsx"
+        "tdf-hq-ui/src/components/CommunityReferralPanel.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
       ],
       "formalModels": [],
       "status": "specified and implemented",
@@ -31315,7 +31316,7 @@
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "c7fcf8c2b18855d3f4d26c29336f24561d557fcbc4a912d2609559f7dd52f0bb",
+    "docs/catalog-persistence/catalog-list-decisions.json": "51fdc3e8a94f8b9836e2fec51471123f3b223f2eef56fdac68a39b6d6e1e3241",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31765,14 +31766,14 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "8c9268d74a157b51287fbb2ca0c222dd4c78ce20f0a50c35a37ce30b84a1af91",
+    "formal/system/compiled-api-surface.json": "181f1c063055165cdefa5b34ee6c8cd1863840dac705933871acb571548adc38",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
     "formal/system/public-routes.json": "0aa1021f5889ec2c90677bc6aca382253d740c0a4902386bde5655afe3dfbc6a",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
     "formal/system/recovery-expiry-arithmetic.json": "a9e682fefca7d37f4f2aa9c8c11691d35d3fd387fa6a7b70af4c2c2a60c5dac0",
-    "formal/system/route-requirements.json": "2922ee04862b436c1236afc28816965cf56d860879cd46d3c979cd477c1a6612",
+    "formal/system/route-requirements.json": "3b136d43efbafa40b68bbb2a8878d6f469d839436960ae82e5631c009b9eba90",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
@@ -31826,7 +31827,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "b6c1bde2e332049813e3891cf07f67c0abfa2612728dd4c61c868915607b85fa",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "333dfc314934fcc53d4849fcdb48d917a232b8038f833f5d08af0defc59d139d",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -35793,6 +35794,10 @@
       },
       {
         "requirement": "EVT-TOURNAMENT-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "GROWTH-VERIFIED-REFERRALS-001",
         "relationship": "tests"
       }
     ],
@@ -58760,7 +58765,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "b6c1bde2e332049813e3891cf07f67c0abfa2612728dd4c61c868915607b85fa",
+      "sha256": "333dfc314934fcc53d4849fcdb48d917a232b8038f833f5d08af0defc59d139d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58809,6 +58814,10 @@
         },
         {
           "requirement": "EVT-TOURNAMENT-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "GROWTH-VERIFIED-REFERRALS-001",
           "relationship": "tests"
         }
       ]
@@ -101381,7 +101390,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "49ae3bc73361dd314c3626c80839ce43249c4722301be710e6dd65317e01734b",
+      "sourceSha256": "444f960907b80204175bff66ced6673930b9d64e642720524b5aa671a0f990ce",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101409,7 +101418,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "49ae3bc73361dd314c3626c80839ce43249c4722301be710e6dd65317e01734b",
+      "sourceSha256": "444f960907b80204175bff66ced6673930b9d64e642720524b5aa671a0f990ce",
       "definition": {
         "states": [
           "absent",
@@ -101439,7 +101448,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "49ae3bc73361dd314c3626c80839ce43249c4722301be710e6dd65317e01734b",
+      "sourceSha256": "444f960907b80204175bff66ced6673930b9d64e642720524b5aa671a0f990ce",
       "definition": {
         "export": [
           "queued",
@@ -101496,7 +101505,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "49ae3bc73361dd314c3626c80839ce43249c4722301be710e6dd65317e01734b",
+      "sourceSha256": "444f960907b80204175bff66ced6673930b9d64e642720524b5aa671a0f990ce",
       "definition": {
         "states": [
           "pending",

@@ -4380,7 +4380,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "b6c1bde2e332049813e3891cf07f67c0abfa2612728dd4c61c868915607b85fa",
+      "sha256": "333dfc314934fcc53d4849fcdb48d917a232b8038f833f5d08af0defc59d139d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34187,7 +34187,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "49ae3bc73361dd314c3626c80839ce43249c4722301be710e6dd65317e01734b",
+      "sha256": "444f960907b80204175bff66ced6673930b9d64e642720524b5aa671a0f990ce",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

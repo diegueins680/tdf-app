@@ -31274,7 +31274,8 @@
       ],
       "tests": [
         "tdf-hq/test/sql/community_referrals.sql",
-        "tdf-hq-ui/src/components/CommunityReferralPanel.test.tsx"
+        "tdf-hq-ui/src/components/CommunityReferralPanel.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
       ],
       "formalModels": [],
       "status": "specified and implemented",
