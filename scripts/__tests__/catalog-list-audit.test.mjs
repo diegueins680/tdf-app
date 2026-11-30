@@ -6642,22 +6642,64 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 
 // Qualify the new append against both published parents before running their historical assertions.
 // Compare historical compositions with the entire prefix preceding the verified Datafast append.
-// The public request alert types are the last reviewed append; every earlier
-// composition is compared with the prefix that precedes it.
+// EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
+// public request alert types entry. Earlier assertions compare the manifest and the decision
+// chain that precede it.
+const TOURNAMENT_ENTRY = '2026-11-28_event_tournament';
+const TOURNAMENT_BATCH = 'event-tournament-20261128';
+function withoutTournamentEntry(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, TOURNAMENT_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function decisionBeforeTournament(decisions) {
+  const tip = decisions.find(row => (
+    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  assert.equal(tip.reviewBatch, TOURNAMENT_BATCH);
+  return tip.previousDecision;
+}
+
+test('the event tournament appends its original SQL and keeps the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = '064cfd151d7c5f3087f0d24764051f0eb58acf89';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = {
+    id: TOURNAMENT_ENTRY,
+    path: 'tdf-hq/sql/2026-11-28_event_tournament.sql',
+    introducedBy: '97617213c75882b01a848368ec58a99c1be91866',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  assert.deepEqual(withoutTournamentEntry(manifest), parent);
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  assert.equal(current.reviewBatch, TOURNAMENT_BATCH);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
+  assert.deepEqual(decisionBeforeTournament(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
+});
+
+// The public request alert types precede the event tournament append; every earlier
+// composition is compared with the prefix that precedes them.
 const PUBLIC_REQUEST_ALERTS_BATCH = 'public-request-notification-types-20261128';
 async function manifestBeforePublicRequestAlerts(file) {
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutTournamentEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.equal(manifest.migrations.at(-1).id, '2026-11-28_public_request_notification_types');
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function manifestDecisionBeforePublicRequestAlerts(decisions) {
-  const current = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
+  const current = decisionBeforeTournament(decisions);
   assert.equal(current.reviewBatch, PUBLIC_REQUEST_ALERTS_BATCH);
   return current.previousDecision;
 }
 // The same prefix for the compositions that also predate the taxonomy index repair.
 async function manifestBeforePublicRequestAlertsAndTaxonomyRepair(file) {
-  const manifest = await manifestBeforeTaxonomyIndexRepair(file);
+  const manifest = withoutTournamentEntry(await manifestBeforeTaxonomyIndexRepair(file));
   assert.equal(manifest.migrations.at(-1).id, '2026-11-28_public_request_notification_types');
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
@@ -6666,7 +6708,7 @@ test('public request alert types append one migration after the staff note scope
   const file = 'scripts/production-migrations.json';
   const base = 'ede3b47f03d9be4d4b191fa1f9900e9890ae5d5a';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutTournamentEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: '2026-11-28_public_request_notification_types',
     path: 'tdf-hq/sql/2026-11-28_public_request_notification_types.sql',
@@ -6679,7 +6721,7 @@ test('public request alert types append one migration after the staff note scope
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = decisionBeforeTournament(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, PUBLIC_REQUEST_ALERTS_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);

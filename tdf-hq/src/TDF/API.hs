@@ -63,6 +63,7 @@ import qualified TDF.ModelsExtra  as ME
 import           TDF.Routes.Academy (AcademyAPI, AcademyAccountAPI)
 import           TDF.Routes.Courses (CoursesPublicAPI, CoursesAdminAPI, WhatsAppHooksAPI, WhatsAppWebhookAPI)
 import           TDF.Routes.EventTickets (PublicEventTicketsAPI)
+import           TDF.Routes.EventTournament (EventTournamentAdminAPI, PublicEventTournamentAPI)
 import           TDF.Routes.DomoQuotes (PublicDomoQuotesAPI)
 import           TDF.API.LiveSessions (LiveSessionsAPI)
 import           TDF.API.Feedback    (FeedbackAPI, InternalFeedbackAPI)
@@ -731,6 +732,9 @@ type API =
   :<|> AssetsAPI
   :<|> AssetsServeAPI
   :<|> StripeWebhookAPI
+  -- EVT-TOURNAMENT-001: appended last so no earlier route changes position.
+  :<|> PublicEventTournamentAPI
+  :<|> AuthProtect "bearer-token" :> EventTournamentAdminAPI
 
 data HealthStatus = HealthStatus { status :: String, db :: String }
 
