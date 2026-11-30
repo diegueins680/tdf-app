@@ -276,4 +276,20 @@ describe('CollaborativeEventCreatorPage', () => {
     }));
     expect(createEvent).toHaveBeenCalledTimes(1);
   });
+
+  it('starts another event without the previous unlisted place', async () => {
+    renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: /Nombre del evento/ }), { target: { value: 'Noche Modular' } });
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukara' } });
+    fireEvent.blur(place);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear evento' }));
+    await publishDialog();
+    await keepPlanning();
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear otro' }));
+    const freshPlace = await screen.findByRole('combobox', { name: /Lugar/ });
+    expect((freshPlace as HTMLInputElement).value).toBe('');
+    expect(screen.queryByText(/no está en la lista de lugares/)).toBeNull();
+  });
 });

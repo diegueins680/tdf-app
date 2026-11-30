@@ -374,6 +374,8 @@ function EventCreator({ jam }: { jam: boolean }) {
     setDraft(buildInitialCollaborativeEventDraft(DateTime.now().setZone(timezone)));
     setArtFile(null);
     setArtProblem('');
+    setVenueInput('');
+    setPlaceKeptAsAddress('');
     setCreationResult(null);
   };
 
