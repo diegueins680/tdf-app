@@ -522,13 +522,16 @@ export default function CourseProductionLandingPage() {
       clearEnrollmentDraft(selectedSlug);
       setCheckout(response);
       setCheckoutAvailabilityUnknown(false);
+      // A seat requested through a closed course's link is held in the course on
+      // offer; the order lives under that course's slug, not the one requested.
+      const orderSlug = response.courseSlug.trim() || selectedSlug;
       const token = response.lookupToken?.trim();
-      if (token) saveCourseLookupToken(selectedSlug, response.registrationId, token);
+      if (token) saveCourseLookupToken(orderSlug, response.registrationId, token);
       if (response.checkoutAvailable) {
         // The payment step lives on the order page; close the sheet and bring the order into view.
         enrollTriggerRef.current = null;
         returnFocusOnExitRef.current = false;
-        const orderPath = `/curso/${encodeURIComponent(selectedSlug)}/orden/${response.registrationId}`;
+        const orderPath = `/curso/${encodeURIComponent(orderSlug)}/orden/${response.registrationId}`;
         if (enrollmentPresentRef.current) {
           checkoutNavigationOnExitRef.current = orderPath;
           setEnrollOpen(false);
