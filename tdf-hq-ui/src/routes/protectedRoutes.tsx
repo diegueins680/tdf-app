@@ -170,7 +170,8 @@ export function renderProtectedRoutes() {
         <Route path="/crm" element={<Outlet />}>
           <Route path="contactos" element={<PartiesPage />} />
           <Route path="empresas" element={<CompaniesPage />} />
-          <Route path="leads" element={<LeadsPage />} />
+          <Route path="leads" element={<LeadsPage key="general" />} />
+          <Route path="tecnologia" element={<LeadsPage key="technology" technology />} />
           <Route index element={<Navigate to="contactos" replace />} />
         </Route>
 

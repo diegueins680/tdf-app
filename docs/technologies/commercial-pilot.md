@@ -1,6 +1,6 @@
 # TDF Technologies — commercial validation pilot
 
-Status: proposed, not production verified. No client information belongs in this public repository.
+Status: brand and international market approved by owner on 2026-11-30; owner leads sales meetings. Merge/deploy authorized only after successful testing and review. No client information belongs in this public repository.
 
 ## Offer and scope
 
@@ -10,7 +10,7 @@ Start with fixed-scope automation, business management systems, and custom platf
 
 The public /tecnologia page prepares a consultation email in the visitor's mail client, with explicit disclosure that nothing has been submitted or booked. The visitor must send the email. Confirm that the public inbox is monitored and that a named sales owner responds before promoting the page.
 
-Staff should check for existing contacts by email/phone in /crm/contactos before creating or updating a contact in /crm/leads. Use the source TDF Technologies. Store only necessary information in authorized CRM records, not public GitHub or analytics. Do not treat a consultation as marketing consent. Do not overwrite unrelated contact notes. Track the following pilot stages using the current lead notes field:
+Staff should check for existing contacts by email/phone in /crm/contactos before creating or updating a contact. The protected /crm/tecnologia view reuses /crm/leads with exact stage/source-prefix filtering and fixed TDF Technologies source on creation. Existing contacts must be reviewed and updated manually without losing unrelated notes; this view is not a separate permission boundary. Preserve the stage/source prefix when editing. The generic CRM remains unchanged in behavior. Use the source TDF Technologies. Store only necessary information in authorized CRM records, not public GitHub or analytics. Do not treat a consultation as marketing consent. Do not overwrite unrelated contact notes. Track the following pilot stages using the current lead notes field:
 
 - Nuevo: inquiry received, owner and next action assigned.
 - Contactado: two-way contact established or outreach recorded.
@@ -52,3 +52,7 @@ Suggested discovery agenda: current tools, repetitive tasks, frequency, business
 ## Review before release
 
 Run frontend typecheck, lint and focused tests; verify both languages, navigation, mobile layout, mail client handoff, real mailbox ownership and manual CRM intake. No production changes or real messages were made by the patch author. Publishing requires review of provisional brand, indicative prices, and sales ownership.
+
+## International selling
+
+Start with Ecuador direct clients, Spain and Miami creative-agency partners, and Colombia regional agency partners. Owner handles discovery, scope and approval. Research organization-level contacts from official websites; an observed workflow is a sales hypothesis, not evidence of pain, budget or consent. Keep prospect details in private working files or authorized CRM, not in this repository. No automated cold outreach, no invented references or ROI, and no promises of delivery before capacity and scope review. For international contracts clarify currency, taxes, IP, data processing, acceptance, support hours, security and third-party costs.
