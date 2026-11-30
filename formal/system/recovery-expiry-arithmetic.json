@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "781cf24f3d25b4e0f1d8f0e33ceab906543972819fac6e52e19b3bb910ce5513",
+    "tdf-hq/tdf-hq.cabal": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1239,6 +1239,15 @@
       "currentSha256": "781cf24f3d25b4e0f1d8f0e33ceab906543972819fac6e52e19b3bb910ce5513",
       "change": "Reconcile protected main a2e76300d with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
       "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the Discover affinity module and its spec): TDF.Social.DiscoverAffinity; TDF.Social.DiscoverAffinitySpec. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "83a34187b9aa90ec30c277d214d6a8b406bd125d",
+      "previousSha256": "781cf24f3d25b4e0f1d8f0e33ceab906543972819fac6e52e19b3bb910ce5513",
+      "currentSha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
+      "change": "Register the event pairs tournament (EVT-TOURNAMENT-001): four library modules, TDF.Server.EventTournament, TDF.Events.TournamentBracket, TDF.Models.EventTournament and TDF.Routes.EventTournament, and two test modules, TDF.EventTournamentBracketSpec and TDF.EventTournamentSpec.",
+      "semanticReview": "Re-reviewed after merging protected main 83a34187b9aa90ec30c277d214d6a8b406bd125d. The Cabal file differs from that main's by exactly six added lines: four entries in the library's exposed-modules and two in the test suite's other-modules. TournamentBracket is pure and imports only base and text. Models.EventTournament declares three Persistent entities. Routes.EventTournament declares transfer types and two Servant route types. Server.EventTournament holds the tournament handlers and transactions; from this package it imports TDF.Auth (the AuthedUser type and hasStrictAdminAccess, both unchanged), TDF.DB, TDF.Server.EventAdminDelegation and the three modules above, and is imported only by TDF.Server. No dependency, flag, extension, source path or build option changes, and no module read by the authentication or recovery extraction is edited, so the conditional import, binding and translation context is unchanged. Reviewed by the change author only.",
       "qualification": "This review covers the conditional solver source context."
     },
     {

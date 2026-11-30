@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "a2ba6b7752084b41b7c4",
+  "reviewed": true,
+  "justification": "Append the migration that admits the public booking and trial request staff alerts where a notification type allowlist exists, after the staff note submission scope migration, the last of the 276 reviewed entries of protected main ede3b47f03d9be4d4b191fa1f9900e9890ae5d5a. The complete reviewed manifest history is preserved as the previous decision.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "public-request-notification-types-20261128",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 277
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:f84519fc71685b01d7106fc920aa269db4cfcd4dba9b0197f0ac47245cfb8cce"
+  }
+}

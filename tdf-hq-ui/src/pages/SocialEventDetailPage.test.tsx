@@ -226,6 +226,8 @@ describe('SocialEventDetailPage ticket sharing', () => {
 
     await screen.findByRole('heading', { name: eventFixture.eventTitle });
     expect(screen.getByRole('link', { name: 'Logística' }).getAttribute('href')).toBe('/social/eventos/121/logistica');
+    // EVT-TOURNAMENT-001: the organizer reaches the tournament tools from here.
+    expect(screen.getByRole('link', { name: 'Torneo' }).getAttribute('href')).toBe('/social/eventos/121?torneo=1');
     view.unmount();
   });
 
@@ -242,6 +244,7 @@ describe('SocialEventDetailPage ticket sharing', () => {
     expect(screen.getByText('Todavía no hay publicaciones')).toBeTruthy();
     // A signed-in visitor who neither manages the event nor has scheduling access is not offered planning.
     expect(screen.queryByRole('link', { name: 'Logística' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Torneo' })).toBeNull();
     expect(listMomentsMock).toHaveBeenCalledWith('121');
     view.unmount();
   });

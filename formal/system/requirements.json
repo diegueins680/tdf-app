@@ -30712,6 +30712,145 @@
         "reason": "Rule proved on the model and over the integers and tested on the SQL; correspondence of the SQL to the model, the migrated production schema and an HTTP-level affinity response are not established."
       },
       "historicalStatus": "new"
+    },
+    {
+      "id": "EVT-TOURNAMENT-001",
+      "title": "Pairs tournament of an event: public sign-up, organizer tools and single-elimination bracket",
+      "domain": "EVT",
+      "statement": "An event may hold one single-elimination tournament played by pairs (for example a Torneo de 40). While the tournament is enabled, in registration, not past its deadline and below its maximum, anyone signs up a pair without an account by giving two different full names, a contact phone, optionally a pair name and an email, and accepting the terms; the pair is stored with payment pending and receives a registration code, and no payment is taken. The same phone with the same two names in either order is refused while that pair is registered. Anyone reads the registration state and, once drawn, the bracket with rounds, tables, results and podium, in which a pair appears only as its pair name or its two players' names. The event's stored organizer, an administrator delegated by the organizer, or a strict administrator configures the tournament, lists pairs with contact data, marks them paid or unpaid, withdraws, restores and adds pairs until the draw, draws the bracket from a stored seed among paid pairs (or all registered pairs on request), assigns tables, records, corrects and clears results, and resets a draw that has no result. Routes: GET /public/events/{eventId}/tournament; POST /public/events/{eventId}/tournament/registrations; GET /social-events/events/{eventId}/tournament; PUT /social-events/events/{eventId}/tournament; POST /social-events/events/{eventId}/tournament/pairs; PATCH /social-events/events/{eventId}/tournament/pairs/{pairId}; POST /social-events/events/{eventId}/tournament/draw; DELETE /social-events/events/{eventId}/tournament/draw; PATCH /social-events/events/{eventId}/tournament/matches/{matchId}.",
+      "authority": "Owner request of 2026-11-28 for event 220 (Quito en lo Alto, 5 December 2026): \"Implement the signup and the tournament dynamics and utilities in the system.\" The event poster fixes registration until 1 December, USD 20 per pair and prizes for the winners. Single elimination, the default of 2 chicas, the bounds on names, phones, fees and pairs, the sign-up limits (60 per event per hour, 5 per phone per day), the seeding order and the rule that results change only while the next match is unplayed are implementation choices of formal/system/event-pairs-tournament.md; owner confirmation is pending.",
+      "source": "formal/system/event-pairs-tournament.md",
+      "contract": "tdf-hq/src/TDF/Events/TournamentBracket.hs",
+      "property": "For a draw of n pairs, 2 <= n <= 256, with size = least power of two >= n and seed order s = shuffle(seed, pairs by ascending id): every pair occupies exactly one first-round slot; first-round match i joins seedOrder(size)[2i] and seedOrder(size)[2i+1], whose seeds add up to size + 1; a slot whose seed exceeds n is a bye, there are size - n byes, no match holds two byes, and the pair opposite a bye is the winner of that match and already occupies the slot (round 2, i div 2, side A if i even else B). planBracket(third, seed, pairs) is a function of its arguments only. A stored result has exactly one side with chicas = chicasToWin and the other side in 0..chicasToWin-1, and winner = that side. recordResult(m) and clearResult(m) are refused when the match fed by m, or the third-place match fed by a semi-final m, has a winner. status = finished <=> the final has a winner and every third-place match has a winner. A public sign-up is stored only if enabled, status = registration, now <= deadline when one is set, registered < maxPairs when one is set, and no registered pair of the tournament has the same duplicate key. No field of the public view derives from contact_phone, contact_email or code.",
+      "actors": [
+        "Visitor without an account",
+        "Event organizer",
+        "Delegated event administrator",
+        "Strict administrator",
+        "Other signed-in account"
+      ],
+      "preconditions": [
+        "Migration tdf-hq/sql/2026-11-28_event_tournament.sql applied",
+        "Public routes: the event is in the public event projection (directory_public_rsvp_event) and its import is not suppressed; otherwise 404",
+        "Organizer routes: authenticated bearer session (AuthProtect) of the event's stored organizer, a delegated administrator of the event, or a strict administrator",
+        "A tournament row exists for every route except the configuration save, which creates it"
+      ],
+      "inputs": [
+        "GET /public/events/{eventId}/tournament",
+        "POST /public/events/{eventId}/tournament/registrations",
+        "GET /social-events/events/{eventId}/tournament",
+        "PUT /social-events/events/{eventId}/tournament",
+        "POST /social-events/events/{eventId}/tournament/pairs",
+        "PATCH /social-events/events/{eventId}/tournament/pairs/{pairId}",
+        "POST /social-events/events/{eventId}/tournament/draw",
+        "DELETE /social-events/events/{eventId}/tournament/draw",
+        "PATCH /social-events/events/{eventId}/tournament/matches/{matchId}",
+        "Sign-up and manual pair: player names of 2 to 80 characters after trimming and collapsing spaces, different from each other ignoring case; contact phone of 7 to 15 digits with an optional leading plus; optional pair name up to 60 characters; optional email; termsAccepted true on the public route",
+        "Configuration: enabled, title of 1 to 80 characters, optional registration deadline, fee of 0 to 1000000 minor units, three-letter currency, optional maximum of 2 to 256 pairs, 1 to 5 chicas to win, third-place match, optional rules (4000 characters) and prizes (1000 characters)",
+        "Pair action: mark_paid, mark_unpaid, withdraw or restore",
+        "Draw: includePending and thirdPlace",
+        "Match update: result with chicasA and chicasB and optional points of 0 to 9999, clear_result, or table with an optional number of 1 to 999"
+      ],
+      "state": {
+        "boundary": "event_tournament (one row per event), event_tournament_pair and event_tournament_match rows of that tournament",
+        "authority": "PostgreSQL rows read and written under the event_tournament row lock; unique (event_id), unique (code), unique (tournament_id, round, position) and a partial unique index on (tournament_id, dedupe_key) for registered pairs",
+        "tournamentStatus": "registration, drawn or finished",
+        "pairStatus": "registered or withdrawn; payment pending or paid"
+      },
+      "allowedTransitions": [
+        "No tournament -> registration, by a manager saving the configuration",
+        "Visitor sign-up while registration is open -> registered pair with payment pending",
+        "Manager adds a pair in registration, whatever the deadline -> registered pair, pending or paid",
+        "Pair pending <-> paid, by a manager",
+        "Pair registered <-> withdrawn, by a manager, in registration",
+        "registration -> drawn, by a manager, with 2 to 256 eligible pairs: seed stored, matches created, byes advanced",
+        "drawn -> registration, by a manager resetting a draw in which no match has a result",
+        "Match without result -> match with result, winner placed in the match it feeds and a semi-final loser in the third-place match",
+        "Match with result -> corrected or cleared, while the matches it feeds have no result",
+        "drawn -> finished when the final and any third-place match are decided; finished -> drawn when one of them is cleared"
+      ],
+      "forbiddenTransitions": [
+        "Store a public sign-up when the tournament is not enabled, is drawn, is past its deadline or is full",
+        "Store a second registered pair with the same phone and the same two names in one tournament",
+        "Return a phone, an email or a registration code on a public route",
+        "Read or change the organizer view as an account that is neither the organizer, a delegated administrator of the event nor a strict administrator",
+        "Take or record an online payment",
+        "Withdraw, restore or add a pair after the draw",
+        "Draw fewer than 2 or more than 256 pairs, or draw twice without a reset",
+        "Place two byes in one match, or leave a drawn pair out of the first round",
+        "Store a result in which no side or both sides reach the chicas to win, or a result for a bye or for a match missing a pair",
+        "Change or clear a result after the match it feeds was played",
+        "Reset a draw that has a result",
+        "Change the chicas to win or the third-place choice after the draw"
+      ],
+      "effects": [
+        "Sign-up or manual pair: one event_tournament_pair row with a random registration code",
+        "Configuration save: insert or update the event's event_tournament row",
+        "Pair action: update payment_status and paid_at, or status, of one pair",
+        "Draw: set seed_position on drawn pairs, insert the event_tournament_match rows, set status drawn, draw_seed and drawn_at",
+        "Reset: delete the tournament's matches, clear seed positions, set status registration",
+        "Match update: update one match and the slot it feeds in the next match and the third-place match; recompute drawn or finished",
+        "No email, message or notification is sent and no payment, order or invoice row is written"
+      ],
+      "authorization": "Public routes need no session and check only that the event is publicly visible. Organizer routes sit behind AuthProtect; requireTournamentManager admits a strict administrator, and otherwise applies eventManagerPartyFor and requireEventManager of EVT-ADMIN-DELEGATION-001, so the stored organizer and a delegated administrator of that event pass and every other account receives 403. The pair and match identifiers of a request are accepted only when their row belongs to the tournament of the event in the path.",
+      "privacy": "A pair's contact phone, email and registration code are returned only on the organizer routes. The public view shows a pair as its pair name or as its two players' names; the sign-up form says that the names appear in the public bracket, and the terms must be accepted. The public view shows the count of registered pairs and no pair list before the draw. A duplicate refusal reveals to the sender that the exact pair and phone they typed is already registered. No analytics event carries sign-up data.",
+      "concurrency": "Every write runs in one transaction that first locks the event_tournament row FOR UPDATE and reads pairs and matches under it, so sign-ups, capacity, the draw and results of one tournament are serialised. A partial unique index backs the duplicate rule and the unique (event_id) constraint resolves two simultaneous first configuration saves; a unique violation is answered as 409. The manager check is read before the transaction, so a delegation removed in between does not stop the one request already in flight.",
+      "idempotency": "A repeated sign-up of the same pair is refused as a duplicate and writes nothing. mark_paid, mark_unpaid, restoring a registered pair, clearing an empty result and saving the same configuration succeed without further change. A draw is not repeatable without a reset; each draw picks a new seed.",
+      "failure": "400 invalid input or terms not accepted; 401 no session on an organizer route; 403 not a manager of the event; 404 event not public (public routes) or missing, no tournament, pair or match not in this tournament; 409 registration closed, tournament full, duplicate pair, or an action the tournament state refuses; 429 sign-up limit reached. Every refusal body starts with a stable code (tournament_...). A refused request writes nothing.",
+      "recovery": "A manager withdraws a mistaken pair and restores one withdrawn by mistake, marks a payment back to pending, clears or corrects a result while the next match is unplayed, and resets the draw before any result. Disabling the tournament hides it and stops sign-ups without deleting data. tdf-hq/sql/2026-11-28_event_tournament_rollback.sql drops the three tables and every registration with them.",
+      "observability": "HTTP status and the refusal code; the rows themselves carry created_at, updated_at, paid_at, terms_accepted_at, drawn_at, the draw seed and played_at. No metric, log line or audit row is added, and a pair action does not record which manager made it.",
+      "implementation": [
+        "tdf-hq/sql/2026-11-28_event_tournament.sql",
+        "tdf-hq/sql/2026-11-28_event_tournament_rollback.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq/src/TDF/Models/EventTournament.hs",
+        "tdf-hq/src/TDF/Events/TournamentBracket.hs",
+        "tdf-hq/src/TDF/Routes/EventTournament.hs",
+        "tdf-hq/src/TDF/Server/EventTournament.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/App/Boot.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq-ui/src/api/eventTournament.ts",
+        "tdf-hq-ui/src/components/events/EventTournamentBracket.tsx",
+        "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
+        "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
+        "tdf-hq-ui/src/pages/SocialEventWorkspacePage.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/EventTournamentBracketSpec.hs",
+        "tdf-hq/test/TDF/EventTournamentSpec.hs",
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq-ui/src/api/eventTournament.test.ts",
+        "tdf-hq-ui/src/components/events/EventTournamentBracket.test.tsx",
+        "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
+        "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx",
+        "tdf-hq-ui/src/pages/SocialEventWorkspacePage.test.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [],
+      "verification": "TESTED (Hspec and QuickCheck, tdf-hq/test/TDF/EventTournamentBracketSpec.hs, 34 examples): bracket size and round count, the seeding order and its size + 1 sums, the shuffle as a seed-determined permutation with one pinned order, every pair placed once, exactly size - n byes with none paired together, the per-round match counts, each bye's pair already in the slot its match feeds, plans reproduced by seed, winner and loser targets, score validation including a generated comparison with the rule, the podium and the finished rule, and the normalisation of names, phones, emails, duplicate keys and labels. TESTED (Hspec, tdf-hq/test/TDF/EventTournamentSpec.hs, 21 examples, on SQLite by default): configuration bounds and upsert, the public view absent until enabled, sign-up with payment pending, the public JSON free of phone, email and code, duplicates in either name order and phone spelling, closure by deadline, capacity and draw, both sign-up limits, walk-ins after the deadline, payment marks, withdraw and restore, paid-only and all-pair draws, the stored bracket equal to planBracket for the stored seed, refusals after the draw, reset, advancement into the final and the third-place match, correction and clearing until the next match is played, invalid scores, points and tables. The same 21 examples run against the tables of the migration when TDF_EVENT_TOURNAMENT_DATABASE_URL names a disposable PostgreSQL database; no CI step sets it. TESTED (Jest): the client paths and payloads, the public section (fee, deadline, form validation, submission, confirmation, refusals, closed states, bracket and podium), the bracket and podium components, the organizer page (configuration, pairs, walk-in, draw, result, table, reset, access refusal) and the entry points on the public page, the event overview and the workspace selector. NOT TESTED automatically: two requests racing for the tournament row lock; the handlers' authorization and public-visibility checks through HTTP (exercised once by hand, see evidence); the migration against a copy of production. NOT PROVED: nothing here is a proof and there is no model.",
+      "evidence": "formal/system/event-pairs-tournament.md. Local runs on 2026-11-28 against a GHC 9.10.3 build of the library: the two Hspec modules on SQLite (55 examples, 0 failures); the transaction module on PostgreSQL 16.13 with the migration's tables (21 examples, 0 failures); the migration applied twice without change and applied to the production-schema fixture database that scripts/test-automatic-migrations-production-schema.sh builds. One manual HTTP session against that database with the built executable: the public routes on a listed, a cancelled, a planning and a missing event; the organizer routes as stored organizer, delegated administrator, strict administrator, an unrelated account and without a session (200, 200, 200, 403, 401); sign-up, duplicate, draw with byes and a third-place match, result, clear and reset. The Jest files named in tests. No hosted CI run has been observed yet.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "The pure rules are covered by properties over generated sizes and seeds, and the transactions by examples that pass on SQLite and, locally, on PostgreSQL with the migration's constraints. The HTTP authorization and public-visibility path was read and exercised once by hand, not by an automated test, and concurrent requests were not exercised at all.",
+      "ambiguity": [
+        "Single elimination, 2 chicas by default, the seeding order, the sign-up limits and every bound are implementation choices awaiting the owner's confirmation; the poster fixes only the deadline, the fee and that there are prizes.",
+        "After the draw a pair cannot be withdrawn; a walkover is recorded as an ordinary result for the opponent. Whether a walkover needs its own state is undecided.",
+        "A strict administrator may manage any event's tournament; EVT-ADMIN-DELEGATION-001 gives strict administrators nothing on its own routes.",
+        "Deleting an event is refused by the database while its tournament holds pairs; the event deletion handler does not explain that refusal.",
+        "The sign-up limits count stored pairs only; there is no CAPTCHA or per-address limit, so a determined sender can fill an hour's quota with junk pairs.",
+        "The tournament has no Mobile client and is not in the feature registry; the organizer page is reached with ?torneo=1 on the existing event page."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
+      },
+      "historicalStatus": null
     }
   ]
 }
