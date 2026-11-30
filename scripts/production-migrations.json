@@ -1406,6 +1406,11 @@
       "id": "2026-11-28_music_staff_note_submission_scope",
       "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
       "introducedBy": "4593f9f0a1c28bf8888ac6ec371914feb6c445d1"
+    },
+    {
+      "id": "2026-11-28_public_request_notification_types",
+      "path": "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+      "introducedBy": "35f291342ac260b68b1820fed5691348d64181d1"
     }
   ]
 }
