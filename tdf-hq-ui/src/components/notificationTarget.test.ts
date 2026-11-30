@@ -75,3 +75,9 @@ it('opens a public booking request notification in the studio calendar', () => {
   expect(notificationTargetPath(notification({ nType: 'public_booking_request', nTargetType: 'booking', nTargetId: 0 }))).toBeNull();
   expect(notificationFallbackPath(notification({ nTargetType: 'booking' }))).toBe('/estudio/calendario');
 });
+
+it('opens a public trial request notification in the trial lessons workspace', () => {
+  expect(notificationTargetPath(notification({ nType: 'public_trial_request', nTargetType: 'trial_request', nTargetId: 7 }))).toBe('/escuela/trial-lessons');
+  expect(notificationTargetPath(notification({ nType: 'public_trial_request', nTargetType: 'trial_request', nTargetId: 0 }))).toBeNull();
+  expect(notificationFallbackPath(notification({ nTargetType: 'trial_request' }))).toBe('/escuela/trial-lessons');
+});
