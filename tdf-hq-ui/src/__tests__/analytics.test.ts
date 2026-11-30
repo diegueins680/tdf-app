@@ -356,6 +356,19 @@ describe('analytics/posthog (web)', () => {
     expect(new URL(campaign).searchParams.get('utm_campaign')).toBe('#release');
   });
 
+  test('redacts malformed referral values even on SDK-generated public URL and person properties', () => {
+    for (const key of ['ref', 'referral', 'referral_code']) {
+      const invalid = 'private@example.test';
+      const rawUrl = 'https://tdf.test/eventos/141?' + key + '=' + encodeURIComponent(invalid);
+      const safe = sanitizeAnalyticsProperties({ $current_url: rawUrl, $set_once: { $initial_referral_code: invalid }, referral_code: invalid });
+      expect(JSON.stringify(safe)).not.toContain(invalid);
+      expect(JSON.stringify(safe)).not.toContain(encodeURIComponent(invalid));
+      expect(new URL(safe.$current_url).searchParams.get(key)).toBe('[REDACTED]');
+      expect(safe.referral_code).toBe('[REDACTED]');
+    }
+    expect(sanitizeAnalyticsProperties({ referral_code: 'TDF-01' }).referral_code).toBe('TDF-01');
+  });
+
   test('preserves ordinary fragment-like campaign names outside URL values', async () => {
     expect(sanitizeAnalyticsProperties({ attribution_campaign: '#release' }))
       .toEqual({ attribution_campaign: '#release' });

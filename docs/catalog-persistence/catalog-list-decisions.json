@@ -32637,6 +32637,25 @@
         "name": "Side",
         "valueCount": 2
       }
+    },
+    {
+      "id": "1ca9819e81e898f6adf2",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Incorrect transport classification would corrupt sharing telemetry.",
+      "justification": "The two branches directly identify browser native share and clipboard APIs. This is a closed technical transport discriminator, not configurable music or commercial catalog data, user segmentation or entitlement.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "growth-integration-20261130",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/artistSharing.ts",
+        "line": 3,
+        "kind": "literal-union",
+        "name": "ArtistShareMethod",
+        "valueCount": 2
+      }
     }
   ],
   "sourceContextHistory": [

@@ -30850,6 +30850,369 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "GROWTH-RSVP-001",
+      "title": "Voluntary positive RSVP sharing",
+      "statement": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Known previous response and authoritative successful RSVP receipt; public share eligibility."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Successful positive transition -> optional prompt; decline/removal/dismissal -> clear."
+      ],
+      "forbiddenTransitions": [
+        "Privacy edit or failure -> conversion; sharing -> compulsory message."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "Existing RSVP authorization and public URL eligibility remain authoritative.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/growth-execution-2026-11-30.md",
+      "implementation": [
+        "tdf-hq-ui/src/components/events/EventRsvpControls.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Client deduplication is local; cross-device authority and mobile parity remain open."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt.",
+      "contract": "docs/growth-execution-2026-11-30.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #868; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-COHORT-001",
+      "title": "Mature comparable activation cohorts",
+      "statement": "The opt-in schema v2 compares two fully observed recorded-signup cohorts. First value must be within the account-specific half-open 168-hour window beginning at signup. Empty denominators are unknown; activation is not retention or verified human growth.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Explicit timezone-aware cutoff and aggregate-only export."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Cutoff -> bounded read-only SQL; valid aggregate -> comparable rates."
+      ],
+      "forbiddenTransitions": [
+        "Numerator above denominator -> valid report; unavailable metric -> invented number."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "No identity, credentials or network connection; operator executes query through authorized read-only source.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/weekly-platform-metrics.md",
+      "implementation": [
+        "scripts/weekly-platform-metrics.py"
+      ],
+      "tests": [
+        "scripts/test-weekly-platform-metrics.py"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Production grants and new PostgreSQL v2 qualification remain open."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "The opt-in schema v2 compares two fully observed recorded-signup cohorts. First value must be within the account-specific half-open 168-hour window beginning at signup. Empty denominators are unknown; activation is not retention or verified human growth.",
+      "contract": "docs/analytics/weekly-platform-metrics.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #869; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-ARTIST-SHARE-001",
+      "title": "Canonical artist profile sharing",
+      "statement": "Offer voluntary native share, clipboard and manual fallback for the canonical public artist profile with fixed campaign tags. Do not forward inbound query or fragment. Observe explicit share outcomes, tagged profile views and confirmed new follows; do not infer delivery, individual referrals or rewards.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Canonical public artist identity and existing follow reconciliation."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Explicit share -> transport attempt; tagged confirmed follow -> contextual observation."
+      ],
+      "forbiddenTransitions": [
+        "Inbound private query -> share URL; transport outcome -> delivered message."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "Public canonical identity and bounded tags only.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/artist-profile-sharing.md",
+      "implementation": [
+        "tdf-hq-ui/src/components/ArtistProfileShare.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
+        "tdf-hq-ui/src/utils/artistSharing.ts"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/utils/artistSharing.test.ts"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Client deduplication and aggregate tags are not a verified referral ledger."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Offer voluntary native share, clipboard and manual fallback for the canonical public artist profile with fixed campaign tags. Do not forward inbound query or fragment. Observe explicit share outcomes, tagged profile views and confirmed new follows; do not infer delivery, individual referrals or rewards.",
+      "contract": "docs/analytics/artist-profile-sharing.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #870; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-REFERRAL-PRIVACY-001",
+      "title": "Referral telemetry label boundary",
+      "statement": "Recognized web referral labels must match the documented bounded ASCII marketing-label grammar and contain at least one letter. Drop malformed values from attribution storage and mask them in recognized analytics properties and URLs. Valid syntax is not proof of issuer or entitlement.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Existing web acquisition and telemetry serializer."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Valid label -> observation; invalid label -> omission/redaction."
+      ],
+      "forbiddenTransitions": [
+        "Contact-like or malformed label -> unredacted recognized referral telemetry; label -> authority."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "No financial or access capability; opaque syntactically valid secrets remain out of scope.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/referral-telemetry-boundary.md",
+      "implementation": [
+        "tdf-hq-ui/src/analytics/growthAttribution.ts",
+        "tdf-hq-ui/src/analytics/posthog.ts",
+        "tdf-hq-ui/src/analytics/referralLabel.ts"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/__tests__/analytics.test.ts",
+        "tdf-hq-ui/src/analytics/growthAttribution.test.ts"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Historical events, Mobile parity and arbitrary personal information in free text remain open."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Recognized web referral labels must match the documented bounded ASCII marketing-label grammar and contain at least one letter. Drop malformed values from attribution storage and mask them in recognized analytics properties and URLs. Valid syntax is not proof of issuer or entitlement.",
+      "contract": "docs/analytics/referral-telemetry-boundary.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #871; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-HISTORY-001",
+      "title": "Viewer-scoped and truthful profile history",
+      "statement": "Scope profile RSVP cache by target and viewer/self and preserve shared invalidation. Other people's RSVPs and past/cancelled events use neutral sharing text; clipboard fallback reports its actual transport. Intent is not attendance.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Existing backend visibility and public-event rules."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Viewer change -> separate cache; other/past/cancelled event -> neutral sharing."
+      ],
+      "forbiddenTransitions": [
+        "Owner cached history -> another viewer; RSVP -> verified attendance."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "No new publication or visibility permission.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/profile-experience-history.md",
+      "implementation": [
+        "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/PublicProfilePage.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/components/events/EventRsvpFeed.test.tsx"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Cross-session in-flight binding and consented verified musical diary/export remain open."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Scope profile RSVP cache by target and viewer/self and preserve shared invalidation. Other people's RSVPs and past/cancelled events use neutral sharing text; clipboard fallback reports its actual transport. Intent is not attendance.",
+      "contract": "docs/analytics/profile-experience-history.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #872; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-DASHBOARD-001",
+      "title": "Local administrator cohort dashboard",
+      "statement": "Strict administrators may explicitly select a bounded aggregate schema v2 report, validate counts, rates and cohort windows, and display supplied provenance and unknown metrics. Clear/account changes discard the local panel; no upload or persistence. Supplied values are not independently verified.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Existing strict admin access and authorized operator-generated aggregate."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Valid local file -> aggregate panel; invalid file -> error; clear -> reset."
+      ],
+      "forbiddenTransitions": [
+        "Inconsistent report -> valid panel; file -> upload; unavailable metric -> estimated number."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "Browser-local processing only; no individual identities or raw report storage.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/growth-intelligence-dashboard.md",
+      "implementation": [
+        "tdf-hq-ui/src/features/growth/GrowthCohortPanel.tsx",
+        "tdf-hq-ui/src/features/growth/growthCohortReport.ts",
+        "tdf-hq-ui/src/pages/UserActivityPage.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/features/growth/growthCohortReport.test.ts"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "No live backend or PostHog reconciliation; provenance remains operator responsibility."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Strict administrators may explicitly select a bounded aggregate schema v2 report, validate counts, rates and cohort windows, and display supplied provenance and unknown metrics. Clear/account changes discard the local panel; no upload or persistence. Supplied values are not independently verified.",
+      "contract": "docs/analytics/growth-intelligence-dashboard.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #873; historical branch check is not integrated proof."
+      ]
     }
   ]
 }
