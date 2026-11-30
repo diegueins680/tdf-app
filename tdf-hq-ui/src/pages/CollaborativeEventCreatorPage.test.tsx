@@ -112,6 +112,18 @@ describe('CollaborativeEventCreatorPage', () => {
       .toBe('Casa Pukara, La Floresta');
   });
 
+  it('updates the copied address when the organiser corrects the place', async () => {
+    renderPage();
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukra' } });
+    fireEvent.blur(place);
+    fireEvent.change(place, { target: { value: 'Casa Pukara' } });
+    fireEvent.blur(place);
+    expect(await screen.findByText(/«Casa Pukara» no está en la lista de lugares/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));
+    expect((await screen.findByRole('textbox', { name: 'Dirección pública del evento' })).value).toBe('Casa Pukara');
+  });
+
   it('never overwrites an address the organiser already wrote', async () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));

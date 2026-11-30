@@ -739,15 +739,31 @@ function EventCreator({ jam }: { jam: boolean }) {
                     value={selectedVenue}
                     onChange={(_, venue) => {
                       updateDraft('venueId', String(venue?.venueId ?? ''));
-                      if (venue) setPlaceKeptAsAddress('');
+                      if (venue && placeKeptAsAddress) {
+                        if ((draft.publicAddress ?? '').trim() === placeKeptAsAddress) {
+                          updateDraft('publicAddress', '');
+                        }
+                        setPlaceKeptAsAddress('');
+                      }
                     }}
                     inputValue={venueInput}
                     onInputChange={(_, value) => setVenueInput(value)}
                     onBlur={() => {
+                      if (selectedVenue) return;
                       const typed = venueInput.trim();
-                      if (!typed || selectedVenue) return;
-                      if (!(draft.publicAddress ?? '').trim()) updateDraft('publicAddress', typed);
-                      setPlaceKeptAsAddress(typed);
+                      const currentAddress = (draft.publicAddress ?? '').trim();
+                      // Only overwrite an address we copied ourselves, never one
+                      // the organiser typed under «Detalles opcionales».
+                      const addressIsOurs = !currentAddress || currentAddress === placeKeptAsAddress;
+                      if (!typed) {
+                        if (placeKeptAsAddress && addressIsOurs) updateDraft('publicAddress', '');
+                        setPlaceKeptAsAddress('');
+                        return;
+                      }
+                      if (addressIsOurs) {
+                        updateDraft('publicAddress', typed);
+                        setPlaceKeptAsAddress(typed);
+                      }
                     }}
                     clearOnBlur={false}
                     getOptionLabel={(venue) =>
