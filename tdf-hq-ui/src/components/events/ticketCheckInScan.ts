@@ -53,9 +53,14 @@ export function createRecentCodeGate(windowMs = 4000) {
 }
 
 export interface ScanOutcome {
-  severity: 'success' | 'warning' | 'error';
+  severity: 'info' | 'success' | 'warning' | 'error';
   title: string;
   detail?: string;
+}
+
+/** Shown while a newly scanned code is being checked, so an earlier result is never mistaken for it. */
+export function pendingOutcome(code: string): ScanOutcome {
+  return { severity: 'info', title: 'Verificando entrada…', detail: code };
 }
 
 export function acceptedOutcome(code: string, holderName?: string | null): ScanOutcome {

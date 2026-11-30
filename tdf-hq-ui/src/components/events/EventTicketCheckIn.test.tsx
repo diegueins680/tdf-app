@@ -95,6 +95,22 @@ describe('EventTicketCheckIn', () => {
     expect(checkInMock.mock.calls.map(([, payload]) => payload.ticketCheckInTicketCode)).toEqual([CODE, next]);
   });
 
+  it('replaces the previous result with a pending state while the next ticket is checked', async () => {
+    const next = 'TDF-FEDCBA9876543210FEDCBA9876543210';
+    frames = [CODE, null, next];
+    let release: (ticket: SocialTicketDTO) => void = () => undefined;
+    checkInMock.mockImplementation((_eventId, payload) => payload.ticketCheckInTicketCode === CODE
+      ? Promise.resolve(admitted(CODE))
+      : new Promise<SocialTicketDTO>((resolve) => { release = resolve; }));
+    renderCheckIn();
+    fireEvent.click(screen.getByRole('button', { name: 'Escanear con la cámara' }));
+    expect(await screen.findByText('Entrada válida: ingreso registrado')).toBeTruthy();
+    expect(await screen.findByText('Verificando entrada…', undefined, { timeout: 2000 })).toBeTruthy();
+    expect(screen.queryByText('Entrada válida: ingreso registrado')).toBeNull();
+    release(admitted(next));
+    expect(await screen.findByText('Entrada válida: ingreso registrado')).toBeTruthy();
+  });
+
   it('stops the camera when the page unmounts', async () => {
     const { unmount } = renderCheckIn();
     fireEvent.click(screen.getByRole('button', { name: 'Escanear con la cámara' }));

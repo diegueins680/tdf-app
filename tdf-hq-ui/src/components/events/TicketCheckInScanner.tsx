@@ -7,6 +7,7 @@ import {
   createRecentCodeGate,
   extractTicketCode,
   notATicketOutcome,
+  pendingOutcome,
   rejectedOutcome,
   type ScanOutcome,
 } from './ticketCheckInScan';
@@ -112,6 +113,7 @@ export default function TicketCheckInScanner({ open, onClose, onCode, createDeco
         return;
       }
       busy = true;
+      setOutcome(pendingOutcome(code));
       try {
         const ticket = await onCodeRef.current(code);
         if (cancelled) return;
