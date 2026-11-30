@@ -4896,6 +4896,7 @@
         "tdf-hq-ui/src/components/events/EventTicketCheckIn.tsx",
         "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx",
         "tdf-hq-ui/src/components/events/ticketCheckInScan.ts",
+        "tdf-hq-ui/vite.config.ts",
         "tdf-hq-ui/src/pages/SocialEventsPage.tsx",
         "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
         "tdf-hq/src/TDF/Routes/EventTickets.hs",
@@ -32611,6 +32612,7 @@
     "tdf-hq-ui/src/utils/videoWatch.ts": "cdd77bc2ebca7c28f41954b8b43233d60f9bfe563355ed2d2365b328d607632c",
     "tdf-hq-ui/src/vendor/webtorrent/webtorrent.min.js": "98f65d27e64f5872427544e53566bba011ace28af867ac44fc8fc08c2f92bcae",
     "tdf-hq-ui/src/vite-env.d.ts": "3b9627cd4112fe1afe32c0677dc67c322794c789b369bc2739373be63b37e76f",
+    "tdf-hq-ui/vite.config.ts": "27b908480fae21f2477f9a97aea272c3f91e18a3b547237a1145ed9ca0de9932",
     "tdf-hq/.env.example": "52c6e873ba21c44a10f7fd7fb1bdb44c0234a806dde3b019cf383a850b06b77a",
     "tdf-hq/Dockerfile": "505fa666dbdcc1247d871369bc84557d79dc0fca947897d6ab7f3d4aa807af5e",
     "tdf-hq/Dockerfile.music-worker": "b83f69866518d84af03d96948996c821ec4ffdf5f00d60009ac7454ed79b28a2",
@@ -40088,6 +40090,12 @@
       }
     ],
     "tdf-hq-ui/src/components/events/ticketCheckInScan.ts": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/vite.config.ts": [
       {
         "requirement": "EVT-TICKET-001",
         "relationship": "implementation"
@@ -80069,9 +80077,14 @@
     {
       "id": "SURFACE-084ed605284f4be6",
       "path": "tdf-hq-ui/vite.config.ts",
-      "sha256": "7e6bb4304f8709e2a17cb2aeba910c0df3a3139327e218ea13498fd241c4c284",
+      "sha256": "27b908480fae21f2477f9a97aea272c3f91e18a3b547237a1145ed9ca0de9932",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "EVT-TICKET-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-c7d9ad67bbab6f41",
@@ -98557,7 +98570,6 @@
     "SURFACE-e007cd7fceeead16",
     "SURFACE-4eed20d579cc6943",
     "SURFACE-76a8937b47d0b36e",
-    "SURFACE-084ed605284f4be6",
     "SURFACE-c7d9ad67bbab6f41",
     "SURFACE-c6183dfcf6eaddfa",
     "SURFACE-e9aa9f40d6e4aec3",
@@ -100630,7 +100642,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "8866a817ddaec87d71ff0d479aa0ef6033e0636e2e371c24ce45ca3c304967f1",
+      "sourceSha256": "5ab7f1d65e6303bf4c06e2f6f4d87b0c84e1c6ca9e931ebacab7c266c1c32d98",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -100658,7 +100670,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "8866a817ddaec87d71ff0d479aa0ef6033e0636e2e371c24ce45ca3c304967f1",
+      "sourceSha256": "5ab7f1d65e6303bf4c06e2f6f4d87b0c84e1c6ca9e931ebacab7c266c1c32d98",
       "definition": {
         "states": [
           "absent",
@@ -100688,7 +100700,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "8866a817ddaec87d71ff0d479aa0ef6033e0636e2e371c24ce45ca3c304967f1",
+      "sourceSha256": "5ab7f1d65e6303bf4c06e2f6f4d87b0c84e1c6ca9e931ebacab7c266c1c32d98",
       "definition": {
         "export": [
           "queued",
@@ -100745,7 +100757,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "8866a817ddaec87d71ff0d479aa0ef6033e0636e2e371c24ce45ca3c304967f1",
+      "sourceSha256": "5ab7f1d65e6303bf4c06e2f6f4d87b0c84e1c6ca9e931ebacab7c266c1c32d98",
       "definition": {
         "states": [
           "pending",

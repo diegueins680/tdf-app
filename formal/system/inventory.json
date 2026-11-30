@@ -14868,7 +14868,7 @@
     {
       "id": "SURFACE-084ed605284f4be6",
       "path": "tdf-hq-ui/vite.config.ts",
-      "sha256": "7e6bb4304f8709e2a17cb2aeba910c0df3a3139327e218ea13498fd241c4c284",
+      "sha256": "27b908480fae21f2477f9a97aea272c3f91e18a3b547237a1145ed9ca0de9932",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34103,7 +34103,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "8866a817ddaec87d71ff0d479aa0ef6033e0636e2e371c24ce45ca3c304967f1",
+      "sha256": "5ab7f1d65e6303bf4c06e2f6f4d87b0c84e1c6ca9e931ebacab7c266c1c32d98",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
