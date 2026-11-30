@@ -11123,6 +11123,7 @@
         "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
         "tdf-hq-ui/src/routes/publicRoutes.test.tsx",
         "tdf-hq-ui/src/components/PublicBranding.test.tsx",
+        "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
         "tdf-hq-ui/src/utils/featureRegistry.test.ts",
         "tdf-mobile/__tests__/featureRegistry.test.ts",
         "e2e/web/booking-catalog-recovery.spec.mjs"
@@ -31886,7 +31887,8 @@
     "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx": "1faa71b1331653c4bf9fb12a32726732d94b63d1929b336f79bd7b11da3c0d94",
     "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx": "755ccd66be9250f7da44ee8d03aca541dc5583ae156841dcb88dfe21ca25ef3f",
     "tdf-hq-ui/src/components/InAppBrowserNotice.tsx": "ee2e97283f584ae5028f15da77b1b9783b8dcc7c03a4b6678feeede6a887775b",
-    "tdf-hq-ui/src/components/InstagramEntryLinks.tsx": "b0f7c70bc37e4178d5a33e4104ad4083402da01262505a13d424f3299664fbfa",
+    "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts": "b22dc1a8b60f055752b0647cee961ce80801b68777d5ecdb07a9471778fa7531",
+    "tdf-hq-ui/src/components/InstagramEntryLinks.tsx": "3dd2d90dd27bfa5d99cd27a341673792abe957a1ab66e3b97e206ffef4169c78",
     "tdf-hq-ui/src/components/LazyPaginatedList.test.tsx": "7723dd458079bcad7d7c3f39933b2025de76462f8d0fb40a6c6d4e6bd35deb49",
     "tdf-hq-ui/src/components/LazyPaginatedList.tsx": "8c96fc43fa7096d5bf59e0a724c19bd4b73d1f05582a25d99b633ba95f075d91",
     "tdf-hq-ui/src/components/MarkdownText.test.tsx": "a6e845060a000ab70e99751f3d466b5f2c1b8178f107f676986d5e5b0bd10892",
@@ -32008,7 +32010,7 @@
     "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts": "c988feb09381861797dae662410d1370b6b7cfa2954b1d8a94e404e1e0b327d8",
     "tdf-hq-ui/src/config/accountDeletionRollout.test.ts": "a32b108366282c451878b0a95dd4c9efb1cdfba44ea779d0069cd03f3b5c913f",
     "tdf-hq-ui/src/config/accountDeletionRollout.ts": "c55e82bd8e87288e48b3ac05b86a9fe1335e4400be3e105d2f4fee71534af911",
-    "tdf-hq-ui/src/config/appConfig.ts": "29f5c5e8d461756baa2d66118623a4b7841affeb08ce5f38d0a07a62b664213e",
+    "tdf-hq-ui/src/config/appConfig.ts": "c2a005eed5b5757ac5adae4bf490fcf21d7e076f48b8645de1d77f10fa01509c",
     "tdf-hq-ui/src/config/eventAffinityRollout.ts": "4d6dbb1df1072d059ed60817912fe59a1a56ef76c60c08e0ea660e722268a791",
     "tdf-hq-ui/src/config/queueContinuationRollout.ts": "a00f9304705090f7cb786113f14f44ce3c4c7670d8486ba442be69c7ca37b68a",
     "tdf-hq-ui/src/contexts/LocalePreferencesContext.test.ts": "40724d6817e05d242a914760487fd7494cef3847d35229a0b78ab1d16f02615d",
@@ -32142,8 +32144,8 @@
     "tdf-hq-ui/src/pages/CompaniesPage.tsx": "08964b25803284e26ecb3bafb8968a38b174a0cbd88772529a48cb0cfc951a9c",
     "tdf-hq-ui/src/pages/CourseBuilderPage.test.tsx": "06d84ebd880bafa2d0e4087d15dd7febe8dffa5b7c5d9b0d0516e66ae90dbd90",
     "tdf-hq-ui/src/pages/CourseBuilderPage.tsx": "d136014790ece9fe7e06bf511d7f44e6472f0004cb7fc672c097aa546fd3c5a1",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "660c582d2f99ca5a46e2e87ecce07b5321007a0fbc7f671a89051fe7ec86c8f5",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "c5dc98227b5515c78e8d3364dd2613dad59ccd78aa566cb8815121bd9765d8f1",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "8d89e186edc8b4d1213a25835c49077987366a3a7f366cfcb69b72eb70340b09",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "b201f7d886436e9efd4ffce81ad75368b3cbb6bac4c18a9eebedddc7f41cfa69",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.test.tsx": "d747f4d2c7cf597114f167fcdeb01fdd6f5315ce40ca6e5c426b5bcd1ce17c08",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx": "b10a52c61bd8e5aee2c80629d3726153be387f93ef174766dbcb30621daf87a1",
     "tdf-hq-ui/src/pages/DatafastReturnPage.tsx": "7502f83d2089e7f09827d17c4cd6f37d2e82bec39ed5c827b540de18c32bc3be",
@@ -47460,6 +47462,12 @@
       },
       {
         "requirement": "SOCIAL-EVENT-MEMORY-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts": [
+      {
+        "requirement": "BOOK-SERVICE-PICKER-001",
         "relationship": "tests"
       }
     ],
@@ -69145,9 +69153,21 @@
       ]
     },
     {
+      "id": "SURFACE-23066bebd8d037b7",
+      "path": "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
+      "sha256": "b22dc1a8b60f055752b0647cee961ce80801b68777d5ecdb07a9471778fa7531",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "BOOK-SERVICE-PICKER-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-19cebc297ff26373",
       "path": "tdf-hq-ui/src/components/InstagramEntryLinks.tsx",
-      "sha256": "b0f7c70bc37e4178d5a33e4104ad4083402da01262505a13d424f3299664fbfa",
+      "sha256": "3dd2d90dd27bfa5d99cd27a341673792abe957a1ab66e3b97e206ffef4169c78",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71238,7 +71258,7 @@
     {
       "id": "SURFACE-2a696a014a007a73",
       "path": "tdf-hq-ui/src/config/appConfig.ts",
-      "sha256": "29f5c5e8d461756baa2d66118623a4b7841affeb08ce5f38d0a07a62b664213e",
+      "sha256": "c2a005eed5b5757ac5adae4bf490fcf21d7e076f48b8645de1d77f10fa01509c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73690,7 +73710,7 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "660c582d2f99ca5a46e2e87ecce07b5321007a0fbc7f671a89051fe7ec86c8f5",
+      "sha256": "8d89e186edc8b4d1213a25835c49077987366a3a7f366cfcb69b72eb70340b09",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73718,7 +73738,7 @@
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "c5dc98227b5515c78e8d3364dd2613dad59ccd78aa566cb8815121bd9765d8f1",
+      "sha256": "b201f7d886436e9efd4ffce81ad75368b3cbb6bac4c18a9eebedddc7f41cfa69",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -99968,7 +99988,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "08bb0432bb68d36f28a6b9522be5e9a840327ee5bc964a9f9f96cb3674bfc1e3",
+      "sourceSha256": "e7feb54633ebd8d07e8b256061cde84c44f6e4c69f636abc862b3248fd82cda7",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -99996,7 +100016,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "08bb0432bb68d36f28a6b9522be5e9a840327ee5bc964a9f9f96cb3674bfc1e3",
+      "sourceSha256": "e7feb54633ebd8d07e8b256061cde84c44f6e4c69f636abc862b3248fd82cda7",
       "definition": {
         "states": [
           "absent",
@@ -100026,7 +100046,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "08bb0432bb68d36f28a6b9522be5e9a840327ee5bc964a9f9f96cb3674bfc1e3",
+      "sourceSha256": "e7feb54633ebd8d07e8b256061cde84c44f6e4c69f636abc862b3248fd82cda7",
       "definition": {
         "export": [
           "queued",
@@ -100083,7 +100103,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "08bb0432bb68d36f28a6b9522be5e9a840327ee5bc964a9f9f96cb3674bfc1e3",
+      "sourceSha256": "e7feb54633ebd8d07e8b256061cde84c44f6e4c69f636abc862b3248fd82cda7",
       "definition": {
         "states": [
           "pending",

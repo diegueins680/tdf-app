@@ -1101,6 +1101,7 @@
       "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx",
       "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx",
       "tdf-hq-ui/src/components/InAppBrowserNotice.tsx",
+      "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
       "tdf-hq-ui/src/components/InstagramEntryLinks.tsx",
       "tdf-hq-ui/src/components/KeyboardShortcutsDialog.tsx",
       "tdf-hq-ui/src/components/LazyPaginatedList.test.tsx",
@@ -9883,9 +9884,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-23066bebd8d037b7",
+      "path": "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
+      "sha256": "b22dc1a8b60f055752b0647cee961ce80801b68777d5ecdb07a9471778fa7531",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-19cebc297ff26373",
       "path": "tdf-hq-ui/src/components/InstagramEntryLinks.tsx",
-      "sha256": "b0f7c70bc37e4178d5a33e4104ad4083402da01262505a13d424f3299664fbfa",
+      "sha256": "3dd2d90dd27bfa5d99cd27a341673792abe957a1ab66e3b97e206ffef4169c78",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10911,7 +10918,7 @@
     {
       "id": "SURFACE-2a696a014a007a73",
       "path": "tdf-hq-ui/src/config/appConfig.ts",
-      "sha256": "29f5c5e8d461756baa2d66118623a4b7841affeb08ce5f38d0a07a62b664213e",
+      "sha256": "c2a005eed5b5757ac5adae4bf490fcf21d7e076f48b8645de1d77f10fa01509c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12075,13 +12082,13 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "660c582d2f99ca5a46e2e87ecce07b5321007a0fbc7f671a89051fe7ec86c8f5",
+      "sha256": "8d89e186edc8b4d1213a25835c49077987366a3a7f366cfcb69b72eb70340b09",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "c5dc98227b5515c78e8d3364dd2613dad59ccd78aa566cb8815121bd9765d8f1",
+      "sha256": "b201f7d886436e9efd4ffce81ad75368b3cbb6bac4c18a9eebedddc7f41cfa69",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -33949,7 +33956,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "08bb0432bb68d36f28a6b9522be5e9a840327ee5bc964a9f9f96cb3674bfc1e3",
+      "sha256": "e7feb54633ebd8d07e8b256061cde84c44f6e4c69f636abc862b3248fd82cda7",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
