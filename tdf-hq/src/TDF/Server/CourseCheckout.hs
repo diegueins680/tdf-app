@@ -456,7 +456,9 @@ createCourseCheckoutRegistrationUnrecorded legacyRegistration resolveOpenCourseS
             checkoutEnvironment now openHoldExpiresAt idempotencyKey requestHash
             lookupHash (TE.decodeUtf8 (BL.toStrict (encode request))) buyerName buyerEmail buyerPhone sourceClean howHeardClean
             utmSourceVal utmMediumVal utmCampaignVal utmContentVal
-            openCourseEntity openPolicy openPrice
+            -- The receipt stays under the slug the buyer asked for: a retry of
+            -- the same request finds it before any policy of that course is read.
+            slugVal openCourseEntity openPolicy openPrice
           registrationKey <- either throwError pure result
           loadCourseSourceResponse slugVal idempotencyKey registrationKey
   where
@@ -494,6 +496,7 @@ createCourseCheckoutTransaction
   -> Maybe Text
   -> Maybe Text
   -> Maybe Text
+  -> Text
   -> Entity Trials.Course
   -> ApprovedCourseCheckoutPolicy
   -> CourseDomain.CoursePriceBreakdown
@@ -502,7 +505,7 @@ createCourseCheckoutTransaction
     checkoutEnvironment now holdExpiresAt idempotencyKey requestHash lookupHash requestPayload
     buyerName buyerEmail buyerPhone sourceClean howHeardClean
     utmSourceVal utmMediumVal utmCampaignVal utmContentVal
-    (Entity courseKey course) policy price = do
+    receiptSlug (Entity courseKey course) policy price = do
   Env{ envPool } <- ask
   result <- liftIO $
     (try (runSqlPool transactionBody envPool)
@@ -518,8 +521,8 @@ createCourseCheckoutTransaction
   where
     transactionBody = do
       _ <- (rawSql "SELECT 1::bigint FROM pg_advisory_xact_lock(hashtextextended(?,0))"
-        [PersistText ("public-course:" <> Trials.courseSlug course <> ":" <> idempotencyKey)] :: SqlPersistT IO [Single Int64])
-      saved <- lookupCourseSourceReceipt (Trials.courseSlug course) idempotencyKey requestPayload
+        [PersistText ("public-course:" <> receiptSlug <> ":" <> idempotencyKey)] :: SqlPersistT IO [Single Int64])
+      saved <- lookupCourseSourceReceipt receiptSlug idempotencyKey requestPayload
       case saved of
         Left err -> pure (Left err)
         Right prior -> maybe lookupOrCreate (pure . Right) prior
@@ -672,7 +675,7 @@ createCourseCheckoutTransaction
         \ 'Atomic expiring seat hold created; payment and enrollment remain separate')"
         [toPersistValue registrationKey]
       rawExecute "INSERT INTO identity_course_registration_request(request_scope,request_key,request_payload,registration_id) VALUES (?,?,?::jsonb,?)"
-        [PersistText ("public-course:" <> Trials.courseSlug course), PersistText idempotencyKey, PersistText requestPayload, toPersistValue registrationKey]
+        [PersistText ("public-course:" <> receiptSlug), PersistText idempotencyKey, PersistText requestPayload, toPersistValue registrationKey]
       pure (Right registrationKey)
 
 loadCourseCheckoutRuntimeView

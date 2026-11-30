@@ -175,6 +175,17 @@ spec = describe "course-identity-postgresql" $ do
         runSqlPool (rawExecute "UPDATE course_checkout_policy SET active=true WHERE policy_version='identity-test-v1'" []) pool
         either id (const 0) raced `shouldBe` 409
         scalar pool "SELECT count(*) FROM course_registration_checkout_runtime" `shouldReturn` before
+      it "returns a redirected checkout on retry after the requested course's policy is withdrawn" $ \pool -> do
+        setCheckoutEnabled pool True
+        let toOpen slug = pure (if slug == "identity-paid-course" then "identity-open-course" else slug)
+        first <- routeWith pool toOpen "course-redirect-retry" payload
+        either (const False) C.checkoutAvailable first `shouldBe` True
+        scalar pool "SELECT count(*) FROM course_registration_checkout_runtime runtime JOIN course ON course.id=runtime.course_id JOIN identity_course_registration_request receipt ON receipt.registration_id=runtime.registration_id WHERE course.slug='identity-open-course' AND receipt.request_scope='public-course:identity-paid-course' AND receipt.request_key='course-redirect-retry'" `shouldReturn` 1
+        runSqlPool (rawExecute "UPDATE course_checkout_policy SET active=false WHERE policy_version='identity-test-v1'" []) pool
+        retried <- routeWith pool toOpen "course-redirect-retry" payload
+        runSqlPool (rawExecute "UPDATE course_checkout_policy SET active=true WHERE policy_version='identity-test-v1'" []) pool
+        fmap C.registrationId retried `shouldBe` fmap C.registrationId first
+        fmap C.checkoutId retried `shouldBe` fmap C.checkoutId first
       it "rejects unsupported key punctuation before either creation transaction" $ \pool -> do
         before <- scalar pool "SELECT count(*) FROM course_registration"
         setCheckoutEnabled pool False
@@ -216,6 +227,14 @@ setCheckoutEnabled pool enabled = runSqlPool (rawExecute
 
 route :: ConnectionPool -> Text -> C.CourseRegistrationRequest -> IO (Either Int C.CourseCheckoutResponse)
 route pool key body = routeWithLegacy pool key body (createCourseRegistrationInScope "public-course")
+
+routeWith :: ConnectionPool -> (Text -> ReaderT Env Handler Text) -> Text -> C.CourseRegistrationRequest -> IO (Either Int C.CourseCheckoutResponse)
+routeWith pool resolveOpen key body = do
+  cfg <- loadConfig
+  result <- runHandler $ runReaderT
+    (Checkout.createCourseCheckoutRegistration (createCourseRegistrationInScope "public-course") resolveOpen "identity-paid-course" (Just key) body)
+    (Env pool (cfg { emailConfig = Nothing }))
+  pure (either (Left . errHTTPCode) Right result)
 
 routeWithLegacy :: ConnectionPool -> Text -> C.CourseRegistrationRequest
   -> (Text -> Maybe Text -> C.CourseRegistrationRequest -> ReaderT Env Handler C.CourseRegistrationResponse)
