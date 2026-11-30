@@ -2715,6 +2715,7 @@
       "tdf-hq/src/TDF/Server.hs",
       "tdf-hq/src/TDF/Server/Catalog.hs",
       "tdf-hq/src/TDF/Server/CommerceOperations.hs",
+      "tdf-hq/src/TDF/Server/CommunityReferrals.hs",
       "tdf-hq/src/TDF/Server/CourseCheckout.hs",
       "tdf-hq/src/TDF/Server/DDEX.hs",
       "tdf-hq/src/TDF/Server/DatafastCheckoutContext.hs",
@@ -9900,13 +9901,13 @@
     {
       "id": "SURFACE-856bbf2054d55f64",
       "path": "tdf-hq-ui/src/components/CommunityReferralPanel.test.tsx",
-      "sha256": "78e0247a03e4f9eb7a14743d72d816c3e131875127765047b2b77a717bdbd9c1",
+      "sha256": "a7bce8782bde55afa716e83d4ff878e8de0db63a7d24b1b1290227d77bc0502f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-b2c9e48a8440954a",
       "path": "tdf-hq-ui/src/components/CommunityReferralPanel.tsx",
-      "sha256": "5f108fb16b5fdd943a673422f9f3088a1e6aea8e240247d347f84da9fa8e5f58",
+      "sha256": "94ba1d85a771ad011f4efa47596c27f376390562a0439d4741651c4553fdaf17",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19566,7 +19567,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "7b778b439b37d6f41efcc76f08ac2bae5aea5c5eeaefd6d1e729f881b03805ce",
+      "sha256": "d431e4349485739609870a9fcba501e337f7e3cf39f3803b497206b2a35d7230",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19579,6 +19580,12 @@
       "id": "SURFACE-5cbf72ef8bf21ded",
       "path": "tdf-hq/src/TDF/Server/CommerceOperations.hs",
       "sha256": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-19f3e375410088f2",
+      "path": "tdf-hq/src/TDF/Server/CommunityReferrals.hs",
+      "sha256": "c2d18a61e3b6f8e1a70fcd8cdccec64a1a02a9bc0f435f03910434ca596be104",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19848,7 +19855,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "669407e1e8884d48d62cf9637ce5d962a035d689debec30f2394b21b008ddce8",
+      "sha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20226,7 +20233,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
+      "sha256": "63cd187ed2bf7d61e0406ddc019417511305e23bc36382e9b7c0f5a9f4741e77",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34187,7 +34194,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "444f960907b80204175bff66ced6673930b9d64e642720524b5aa671a0f990ce",
+      "sha256": "d1c143fdeb5bf35aa174586a2ab4bb4a2b78dcbb46229b6a0e13b3bef7818616",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

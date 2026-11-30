@@ -3,6 +3,7 @@ import { Alert, Button, Checkbox, FormControlLabel, Stack, TextField, Typography
 import { post, postEmpty } from '../api/client';
 
 export default function CommunityReferralPanel() {
+  const [open, setOpen] = useState(false);
   const [issued, setIssued] = useState('');
   const [token, setToken] = useState('');
   const [consent, setConsent] = useState(false);
@@ -32,9 +33,9 @@ export default function CommunityReferralPanel() {
   }
 
   return (
-    <details>
+    <details onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>Invitaciones de la comunidad</summary>
-      <Stack spacing={2} sx={{ p: 2, maxWidth: 560 }}>
+      {open && <Stack spacing={2} sx={{ p: 2, maxWidth: 560 }}>
         {issued ? <TextField label="Tu código para compartir" value={issued} slotProps={{ input: { readOnly: true } }} /> :
           <Button disabled={pending} onClick={() => void submit('issue')}>Obtener mi código para invitar</Button>}
         {accepted ? <Alert severity="success">Registramos tu referido.</Alert> : <>
@@ -45,7 +46,7 @@ export default function CommunityReferralPanel() {
           <Button disabled={pending || !consent || !token.trim()} onClick={() => void submit('claim')}>Registrar referido</Button>
         </>}
         {error && <Alert severity="error">{error}</Alert>}
-      </Stack>
+      </Stack>}
     </details>
   );
 }

@@ -31264,13 +31264,14 @@
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/DTO.hs",
         "tdf-hq/src/TDF/Server.hs",
-        "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/src/TDF/Server/CommunityReferrals.hs",
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq-ui/src/components/CommunityReferralPanel.tsx",
         "tdf-hq-ui/src/pages/FanHubPage.tsx",
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-hq-ui/src/pages/UserActivityPage.tsx",
-        "tdf-mobile/src/api/generated/types.ts"
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq/tdf-hq.cabal"
       ],
       "tests": [
         "tdf-hq/test/sql/community_referrals.sql",

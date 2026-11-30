@@ -9,7 +9,7 @@ const { default: CommunityReferralPanel } = await import('./CommunityReferralPan
 test('requires explicit consent and confirms a referral only after server acceptance', async () => {
   render(<CommunityReferralPanel />);
   fireEvent.click(screen.getByText('Invitaciones de la comunidad'));
-  fireEvent.change(screen.getByLabelText('Código de quien te invitó'), { target: { value: ' sample ' } });
+  fireEvent.change(await screen.findByLabelText('Código de quien te invitó'), { target: { value: ' sample ' } });
   const submit = screen.getByRole('button', { name: 'Registrar referido' });
   expect((submit as HTMLButtonElement).disabled).toBe(true);
   expect(post).not.toHaveBeenCalled();
