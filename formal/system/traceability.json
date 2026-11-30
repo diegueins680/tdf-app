@@ -30851,6 +30851,369 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "GROWTH-RSVP-001",
+      "title": "Voluntary positive RSVP sharing",
+      "statement": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Known previous response and authoritative successful RSVP receipt; public share eligibility."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Successful positive transition -> optional prompt; decline/removal/dismissal -> clear."
+      ],
+      "forbiddenTransitions": [
+        "Privacy edit or failure -> conversion; sharing -> compulsory message."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "Existing RSVP authorization and public URL eligibility remain authoritative.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/growth-execution-2026-11-30.md",
+      "implementation": [
+        "tdf-hq-ui/src/components/events/EventRsvpControls.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Client deduplication is local; cross-device authority and mobile parity remain open."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt.",
+      "contract": "docs/growth-execution-2026-11-30.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #868; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-COHORT-001",
+      "title": "Mature comparable activation cohorts",
+      "statement": "The opt-in schema v2 compares two fully observed recorded-signup cohorts. First value must be within the account-specific half-open 168-hour window beginning at signup. Empty denominators are unknown; activation is not retention or verified human growth.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Explicit timezone-aware cutoff and aggregate-only export."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Cutoff -> bounded read-only SQL; valid aggregate -> comparable rates."
+      ],
+      "forbiddenTransitions": [
+        "Numerator above denominator -> valid report; unavailable metric -> invented number."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "No identity, credentials or network connection; operator executes query through authorized read-only source.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/weekly-platform-metrics.md",
+      "implementation": [
+        "scripts/weekly-platform-metrics.py"
+      ],
+      "tests": [
+        "scripts/test-weekly-platform-metrics.py"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Production grants and new PostgreSQL v2 qualification remain open."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "The opt-in schema v2 compares two fully observed recorded-signup cohorts. First value must be within the account-specific half-open 168-hour window beginning at signup. Empty denominators are unknown; activation is not retention or verified human growth.",
+      "contract": "docs/analytics/weekly-platform-metrics.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #869; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-ARTIST-SHARE-001",
+      "title": "Canonical artist profile sharing",
+      "statement": "Offer voluntary native share, clipboard and manual fallback for the canonical public artist profile with fixed campaign tags. Do not forward inbound query or fragment. Observe explicit share outcomes, tagged profile views and confirmed new follows; do not infer delivery, individual referrals or rewards.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Canonical public artist identity and existing follow reconciliation."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Explicit share -> transport attempt; tagged confirmed follow -> contextual observation."
+      ],
+      "forbiddenTransitions": [
+        "Inbound private query -> share URL; transport outcome -> delivered message."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "Public canonical identity and bounded tags only.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/artist-profile-sharing.md",
+      "implementation": [
+        "tdf-hq-ui/src/components/ArtistProfileShare.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
+        "tdf-hq-ui/src/utils/artistSharing.ts"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/utils/artistSharing.test.ts"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Client deduplication and aggregate tags are not a verified referral ledger."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Offer voluntary native share, clipboard and manual fallback for the canonical public artist profile with fixed campaign tags. Do not forward inbound query or fragment. Observe explicit share outcomes, tagged profile views and confirmed new follows; do not infer delivery, individual referrals or rewards.",
+      "contract": "docs/analytics/artist-profile-sharing.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #870; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-REFERRAL-PRIVACY-001",
+      "title": "Referral telemetry label boundary",
+      "statement": "Recognized web referral labels must match the documented bounded ASCII marketing-label grammar and contain at least one letter. Drop malformed values from attribution storage and mask them in recognized analytics properties and URLs. Valid syntax is not proof of issuer or entitlement.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Existing web acquisition and telemetry serializer."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Valid label -> observation; invalid label -> omission/redaction."
+      ],
+      "forbiddenTransitions": [
+        "Contact-like or malformed label -> unredacted recognized referral telemetry; label -> authority."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "No financial or access capability; opaque syntactically valid secrets remain out of scope.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/referral-telemetry-boundary.md",
+      "implementation": [
+        "tdf-hq-ui/src/analytics/growthAttribution.ts",
+        "tdf-hq-ui/src/analytics/posthog.ts",
+        "tdf-hq-ui/src/analytics/referralLabel.ts"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/__tests__/analytics.test.ts",
+        "tdf-hq-ui/src/analytics/growthAttribution.test.ts"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Historical events, Mobile parity and arbitrary personal information in free text remain open."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Recognized web referral labels must match the documented bounded ASCII marketing-label grammar and contain at least one letter. Drop malformed values from attribution storage and mask them in recognized analytics properties and URLs. Valid syntax is not proof of issuer or entitlement.",
+      "contract": "docs/analytics/referral-telemetry-boundary.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #871; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-HISTORY-001",
+      "title": "Viewer-scoped and truthful profile history",
+      "statement": "Scope profile RSVP cache by target and viewer/self and preserve shared invalidation. Other people's RSVPs and past/cancelled events use neutral sharing text; clipboard fallback reports its actual transport. Intent is not attendance.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Existing backend visibility and public-event rules."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Viewer change -> separate cache; other/past/cancelled event -> neutral sharing."
+      ],
+      "forbiddenTransitions": [
+        "Owner cached history -> another viewer; RSVP -> verified attendance."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "No new publication or visibility permission.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/profile-experience-history.md",
+      "implementation": [
+        "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/PublicProfilePage.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/components/events/EventRsvpFeed.test.tsx"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "Cross-session in-flight binding and consented verified musical diary/export remain open."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Scope profile RSVP cache by target and viewer/self and preserve shared invalidation. Other people's RSVPs and past/cancelled events use neutral sharing text; clipboard fallback reports its actual transport. Intent is not attendance.",
+      "contract": "docs/analytics/profile-experience-history.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #872; historical branch check is not integrated proof."
+      ]
+    },
+    {
+      "id": "GROWTH-DASHBOARD-001",
+      "title": "Local administrator cohort dashboard",
+      "statement": "Strict administrators may explicitly select a bounded aggregate schema v2 report, validate counts, rates and cohort windows, and display supplied provenance and unknown metrics. Clear/account changes discard the local panel; no upload or persistence. Supplied values are not independently verified.",
+      "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
+      "domain": "growth",
+      "actors": [
+        "Authorized operator or eligible product user"
+      ],
+      "preconditions": [
+        "Existing strict admin access and authorized operator-generated aggregate."
+      ],
+      "inputs": [
+        "Scoped user command, server receipt or authorized aggregate as specified in the contract."
+      ],
+      "state": {
+        "scope": "candidate; integrated qualification pending"
+      },
+      "allowedTransitions": [
+        "Valid local file -> aggregate panel; invalid file -> error; clear -> reset."
+      ],
+      "forbiddenTransitions": [
+        "Inconsistent report -> valid panel; file -> upload; unavailable metric -> estimated number."
+      ],
+      "effects": [
+        "Bounded read, presentation, explicit user action or observational analytics only; no new economic policy."
+      ],
+      "authorization": "Preserve existing access control and financial boundaries.",
+      "privacy": "Browser-local processing only; no individual identities or raw report storage.",
+      "concurrency": "Preserve existing ownership guards; local deduplication or latest-input rules do not prove cross-device execution.",
+      "idempotency": "No new durable financial/reward operation; observational counts are not global exactly-once.",
+      "failure": "Reject malformed or unsupported input and report unavailable/error without inventing a successful outcome.",
+      "recovery": "Use explicit retry, corrected input or revert; no automatic financial replay.",
+      "observability": "Mapped regression tests and CI; production measurement remains separate.",
+      "source": "docs/analytics/growth-intelligence-dashboard.md",
+      "implementation": [
+        "tdf-hq-ui/src/features/growth/GrowthCohortPanel.tsx",
+        "tdf-hq-ui/src/features/growth/growthCohortReport.ts",
+        "tdf-hq-ui/src/pages/UserActivityPage.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/features/growth/growthCohortReport.test.ts"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "ambiguity": [
+        "No live backend or PostHog reconciliation; provenance remains operator responsibility."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
+      },
+      "critical": false,
+      "property": "Strict administrators may explicitly select a bounded aggregate schema v2 report, validate counts, rates and cohort windows, and display supplied provenance and unknown metrics. Clear/account changes discard the local panel; no upload or persistence. Supplied values are not independently verified.",
+      "contract": "docs/analytics/growth-intelligence-dashboard.md",
+      "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
+      "evidence": [
+        "Source PR #873; historical branch check is not integrated proof."
+      ]
     }
   ],
   "sourceFingerprints": {
@@ -30873,7 +31236,7 @@
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "f66165dd03a3a7cb182914f67ad8de7d01e9271ba7a85dd0aee8fe3a010af0fe",
+    "docs/catalog-persistence/catalog-list-decisions.json": "c7fcf8c2b18855d3f4d26c29336f24561d557fcbc4a912d2609559f7dd52f0bb",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31760,7 +32123,7 @@
     "scripts/test-venue-search.sh": "97c29a16abdd3b3bfc3a104ae5ed22c64069bb314efa2365cd41af8c9f832bcc",
     "scripts/test-verification-report.py": "c7135f7d76bdebc33b7493edd6284149a585c1b3220a3af61da03b3ddacb987f",
     "scripts/test-video-campaign-postgres.sh": "0e6c93dc5d5784fcdd874459d282c32c3b9634f21cbf114b206af6cda08c948a",
-    "scripts/test-weekly-platform-metrics.py": "27de8dd96d8f852d06cb352580144f9a4c988500b876015384f578b99d52d10b",
+    "scripts/test-weekly-platform-metrics.py": "fc8bfe01ac41e1f5569fa89c2d516bde8f87858da329645b6f68fc6f46e24b0c",
     "scripts/test-whatsapp-consent.sh": "34e27aa7bd681b59f320432bdfbd0c698dc5b8745b7ad7f6f01739d46a0fedde",
     "scripts/test-whatsapp-redelivery.sh": "aef7f8634e93d2c8f5555d56b626b674e84a84a6a18829fb6d8e8e22541015c2",
     "scripts/test_android_beta_email.py": "8589bcac04f42f35da744c617e54220f0dfc89f58182f26d886a89ada85f0c5e",
@@ -31793,7 +32156,7 @@
     "scripts/verify-request-failures.py": "bc5d9a3f42921b96527faa37fc1aae7a25734698e4b5fc1b01893f42dd0c33c0",
     "scripts/verify-system-evidence.mjs": "01928fc197382c5a4a0e0e4107ed5311771d276217715b8bc88d42bb9f85ac17",
     "scripts/verify-video-campaign-access.mjs": "0b6a82b0c2472d1735cbe9e0f84b2ecc1d513c3fa81b853bd2d7a932cea6ace7",
-    "scripts/weekly-platform-metrics.py": "eb4989f17ff699f65c9a382b94afac31cd9599ff0b7cda517ce073dd69b1ba83",
+    "scripts/weekly-platform-metrics.py": "169c3a8c7c233e8f260803cb628c5f4008c0268d3ef57dd09d6677767d41e2ba",
     "services/campaign-platform/backup.py": "fbc72e9d0d38e09d7de286d980b3a2983b57ffed2867b00878cb27d3c3db5c83",
     "services/campaign-platform/backup_control.py": "65f1befe17e659b21b98a308583cf4e601d683a7beb03a108633aa154cba543a",
     "services/campaign-platform/backup_crypto.py": "4078c9daad93c68cb1c8feaafb42c676b34df89703fa1a792ade66f932679357",
@@ -31900,13 +32263,14 @@
     "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
     "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx": "b0441cbcba602a812c779515fbdf6b7d7c9238374780d2a8b31a7bbbec695ff1",
     "tdf-hq-ui/src/__tests__/TrialsPage.test.tsx": "b27a208c02d62cc6013968ee4971b7729c46e6300aae35fad89576b6371b906b",
-    "tdf-hq-ui/src/__tests__/analytics.test.ts": "747fc315cb53391ce599f6e9fafa5f230114af4e6dab86db1de479c62560b0f9",
+    "tdf-hq-ui/src/__tests__/analytics.test.ts": "e8ae5e95049de746d2e72c46967f4ea58a9baf70820444ffe93238fea8bfc3cc",
     "tdf-hq-ui/src/__tests__/bootSafety.test.tsx": "4bb56f2d7f3e557fd60d61e74fad694ab93ca3848fe3b5aceebb3e458d54d59e",
     "tdf-hq-ui/src/analytics/errorReporting.test.ts": "c56a20ab2521faed8bfd6e435636898248694c6ba0d75ce2ea66514aca688bc8",
     "tdf-hq-ui/src/analytics/errorReporting.ts": "c47953821d45c98c9feddca8a4ebb90fdcf350e64e6a568cf243f82129fa52b4",
-    "tdf-hq-ui/src/analytics/growthAttribution.test.ts": "fefe42899bf23e119afc88b328c9b2732fa35af6bf28af6caf744ae9d926c6fa",
-    "tdf-hq-ui/src/analytics/growthAttribution.ts": "3eae34e72a50e70261d8ff2880f1ec43dfcaeef5f963013f480f1a72a7c09789",
-    "tdf-hq-ui/src/analytics/posthog.ts": "e69eb9e0e1d0ef399067fff0a496e5c464f664b45efceb24bd93b473d667b345",
+    "tdf-hq-ui/src/analytics/growthAttribution.test.ts": "6c960e907081d774cc1dcc78775ee8eee9abc5860a91895291067a0c886e7395",
+    "tdf-hq-ui/src/analytics/growthAttribution.ts": "823dbf9328530bf177419173616c57ee726bdc46d7296348eaad0559bb585d8b",
+    "tdf-hq-ui/src/analytics/posthog.ts": "b3fafbc1cad0907681f1675e79bf49640409a43a9157f9696ece53b3ca5231e3",
+    "tdf-hq-ui/src/analytics/referralLabel.ts": "70057b3e6e8c72b1570c1fa0bfda7e23a965e27e719da24672424d69b86260e9",
     "tdf-hq-ui/src/analytics/ticketFunnel.test.ts": "ca9c5a75a44c760c705555f424bccb37cf6c33090315360ba9089271caa68854",
     "tdf-hq-ui/src/analytics/ticketFunnel.ts": "f1cc18363c574670cae4aba3a78e3e4f4016d8e1695fd0a6afa59c7c309679c0",
     "tdf-hq-ui/src/analytics/useTicketFunnel.ts": "d71e28707630aabb3681977a3faf2ea23393dd80586f07dda7d338ef0347fd32",
@@ -32017,6 +32381,7 @@
     "tdf-hq-ui/src/components/ArtistProfileImage.test.tsx": "826bfe01af0ec470ce6a8096068960b87b61df5f6a582568bfbfadfcbc950b0a",
     "tdf-hq-ui/src/components/ArtistProfileImage.tsx": "3c8e49833a85f3220ca06125db816d25bfbd6a465abc82f300be2d0759cb1370",
     "tdf-hq-ui/src/components/ArtistProfileLink.tsx": "b320117e6d8108cad10a55c193ff7c05111a2abbaae149d4628499eef34ad15b",
+    "tdf-hq-ui/src/components/ArtistProfileShare.tsx": "83e9ce061bf7836a09e753581f8f74fb898d7cc53c3e9befda76adef987364ba",
     "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx": "5f4829b6aefa81f191e1c229c7ba17877f89ba8674b1275deb85f0142c8727e1",
     "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
     "tdf-hq-ui/src/components/ChatKitLauncher.tsx": "2bc186583be3d8a932451aaba94ceadae09edfd5e730988f16252deee171faea",
@@ -32102,8 +32467,10 @@
     "tdf-hq-ui/src/components/events/EventPublishControl.test.tsx": "4e154439dded3207e7d9f2fe52ac8a0dfd9c5ca102a105e11cf07d94c14ee191",
     "tdf-hq-ui/src/components/events/EventPublishControl.tsx": "e77e9061eb60fe60337c07f3ae69ec394f45b030f6296315b00dd587a9e61d3b",
     "tdf-hq-ui/src/components/events/EventRaciEditor.tsx": "4f5d9809f1955c583981cf9cc97fb0d48ce5b9cbf3df7cb9a0b22bd4cf2a3bb9",
-    "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx": "7e0ee88d2948fd9269780928d5b42625f2f67d3adebadf0288321721726de049",
-    "tdf-hq-ui/src/components/events/EventRsvpControls.tsx": "9f8d3a1000a59d5a1606916a99815c98f954a040d38bbb4471026a7328a3b446",
+    "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx": "ed5550b2e813181faca8c3dc5c77d4d28f46da40d65f816901aacbc1e37307d0",
+    "tdf-hq-ui/src/components/events/EventRsvpControls.tsx": "2aff9829e8c2ef6ce9330b48483972309f37fc22e61f94d2baa5c2fa0585ee4d",
+    "tdf-hq-ui/src/components/events/EventRsvpFeed.test.tsx": "0d45b131ead2cde974d2282d4d81144dca0414a75706a9ac3b88c3f4e3bd5cc8",
+    "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx": "790b34252d932ebd1128dca447bac5f4e5ce27fac0f605ba0d8da038b684b3b3",
     "tdf-hq-ui/src/components/events/EventTaxDocumentsPanel.tsx": "c725918bac99cf25192be966f3231ddc8fd8bfb44e01634bcb63edc39a2d30d6",
     "tdf-hq-ui/src/components/events/EventTicketSaleCard.test.tsx": "abeb518ad9ba0fed947777c091ee5387c35ea9c312f3acdf9c28892cb82ffe06",
     "tdf-hq-ui/src/components/events/EventTicketSaleCard.tsx": "0918c0a57274cea5e57dc1e2eb358745d5642bdb1739d8a5591fc85cd327ab6b",
@@ -32187,6 +32554,9 @@
     "tdf-hq-ui/src/features/finance/davidCelayaReport.test.ts": "bf25e1dff1ceaa68d386642924890977b0d7e46d519dd08a5d1c96a67a789890",
     "tdf-hq-ui/src/features/finance/davidCelayaReport.ts": "c0ba767b6280580292afa74d2826e567648bb5758f31bb20a5e3d850712b7839",
     "tdf-hq-ui/src/features/finance/workAccountReport.test.ts": "aff5da85df9de1747bf8342539d4327ec5b7b7f51f90aa4c47bd4ba930466785",
+    "tdf-hq-ui/src/features/growth/GrowthCohortPanel.tsx": "a3907a0ad384ab0452edd51a0f90762303468fc1f58d69a02bd578fc7df48dd4",
+    "tdf-hq-ui/src/features/growth/growthCohortReport.test.ts": "2ef7086a28da20897116ee3b9de377b47af1c0c7e49a0a9d6811c142a6de2a0c",
+    "tdf-hq-ui/src/features/growth/growthCohortReport.ts": "ae62bb5dbec0b7980a429b6c35fcfa88b4af61c6fd6ce174c9785e26322a42fc",
     "tdf-hq-ui/src/features/interactions/AccountControls.tsx": "a0a9d06ab76c3b18b8ebdca452c45d5455611772e27a7bd08601db5fdc19fc1b",
     "tdf-hq-ui/src/features/interactions/DiscussionControls.tsx": "96ac5ff77378b010affd5fd635182087d08a96aff85d3f153932fa16dd6e828a",
     "tdf-hq-ui/src/features/interactions/InteractionPanel.test.tsx": "91571421851e7524f6be3d35481824094327cd65cd39388f29620029c15e4635",
@@ -32267,7 +32637,7 @@
     "tdf-hq-ui/src/pages/ArtistOnboardingPage.tsx": "6e5bde9034b17084449365c05ff0d962bd9e80964414de6f36e3573cd002372f",
     "tdf-hq-ui/src/pages/ArtistPublicPage.component.test.tsx": "1699b33488035a15f8334b5247518efcca4fe2bbd745454887ce744de37665d9",
     "tdf-hq-ui/src/pages/ArtistPublicPage.intent.test.ts": "60afc03d528b10685cde5973a8a66d4e1b81d296663c6dc4360ab3280a269786",
-    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "539b508930c3915b6d57cedf71d7d4208b2e0ae99e48a79a751a3bf2a404fd07",
     "tdf-hq-ui/src/pages/BookingsPage.tsx": "dc3a4317facda6348143f4737aab325a71044edf6182308dd028a22ced3ba693",
     "tdf-hq-ui/src/pages/BrainAdminPage.tsx": "f24310153284767120713e59c948cac1fc37b7e32c994906523ff3fdad515feb",
     "tdf-hq-ui/src/pages/CalendarSyncPage.tsx": "765803252df26ff78cf4125660a44d20f1f751539b5050327f84d83fa3c70418",
@@ -32297,7 +32667,7 @@
     "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts": "26d3ef47c4110c302867750ea134c566ddbbd7b4a3c9aa2fc9f5dc2df1ee50df",
     "tdf-hq-ui/src/pages/DirectoryManagePage.tsx": "225535634df99b732791a318dde418b3c135cec7f7a3060a32c62218366fe023",
     "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx": "d19fe8e7977c475c15b9d2090dd670d0cec04e7d440d0b8215b593d5ff522cae",
-    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx": "4c014b1aeb30184a59a7d5c9f67af23882c30405f4837aaba1f7dd12849c31ef",
+    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx": "8c151a752b0b35c1efd4bb592300cf4beed11486cfdad9cf909d796da815e64c",
     "tdf-hq-ui/src/pages/DirectorySearchPage.music.test.tsx": "3d89ff3049614ddca44cf0c7494ff08f3a9c5d7fce2a1eee379e3a50bac49240",
     "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
     "tdf-hq-ui/src/pages/DirectorySearchPage.tsx": "54d62708206a18bedadbc1e367e4e8ab971e8c02b6dd485b817d547f5ac15d6e",
@@ -32393,7 +32763,7 @@
     "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
     "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
     "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
-    "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
+    "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "81d2499c201767dd3200edcfcf2448913a4ad1744e3a223d5f7b75c0f7350cf2",
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
     "tdf-hq-ui/src/pages/PublicWhatsAppConsentPage.tsx": "542102063d3a9fedbb3f5b8bb9f6ac5d8d3846c9657ea03d5ef9a7ef2d381aca",
     "tdf-hq-ui/src/pages/PublicWhatsAppConsentSuccessPage.tsx": "26ac03557d2504fbb10a1d5f0f5a76f1a85a57fd18eebe271b5d05459ed9681a",
@@ -32430,6 +32800,7 @@
     "tdf-hq-ui/src/pages/TrialsPage.tsx": "7fed11537de4c53134cfc85c273f14e030dd7bb2e17ad5ae7abb44f520ba4f16",
     "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.test.tsx": "4bee42296f99eb3ec62c521b1100e697015da025862383e1320f4db68af50b5f",
     "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx": "0804ec845122bebf1c656def01be46e236cc7b755c2d3146094375c9021a4cbd",
+    "tdf-hq-ui/src/pages/UserActivityPage.tsx": "fc10f629bd7ae4988c5ab710da27c27c3385423e90d9fc6d6e3d50884dcde519",
     "tdf-hq-ui/src/pages/VideoCampaignsPage.test.tsx": "83ab447bb2495618e93d48cfd3574881733b46cdd78e163be4dbe9a59b8b6a65",
     "tdf-hq-ui/src/pages/VideoCampaignsPage.tsx": "6d0278536a97bd73dfa4277f123aa44422ac34120d35ac069e2cfa6b2cb64c1f",
     "tdf-hq-ui/src/pages/WorkAccountReportBuilderPage.money.test.tsx": "a03bb6511561eb9fb2e2972440e9ae655b11e598e05347c1d1aed999d08f60ce",
@@ -32515,6 +32886,8 @@
     "tdf-hq-ui/src/utils/artistIdentity.test.ts": "9cd7cb76de4f51c7cdebb6489d4920408ee8ae34b8448da433915768eb6b3b61",
     "tdf-hq-ui/src/utils/artistIdentity.ts": "cb53889654ea5f1790c37d40acbf0839c4ba8bc1698870063530c09e8813174f",
     "tdf-hq-ui/src/utils/artistImage.ts": "d4d5b2e77247f434e0bb07d1cddf46ecd10022160933e7b3e9722e8c52795845",
+    "tdf-hq-ui/src/utils/artistSharing.test.ts": "1f6209e7aaea4489e5f5b1e9e16bfbb374fa9cb20bd41b5a362dc24ca1be8b82",
+    "tdf-hq-ui/src/utils/artistSharing.ts": "6cbf4fde6538bdee0db62cbf59272d898bddb811a5d3c261d7a1fd16dd6a06b5",
     "tdf-hq-ui/src/utils/authErrorMessage.test.ts": "9c5762f7ecc5a28095746ce56460955fc98de234efbf7fa185eb9d4ec6c6eb6e",
     "tdf-hq-ui/src/utils/authErrorMessage.ts": "1983475914b88d680127ff4e2beb785d5e550d84821895b912e97496739890f8",
     "tdf-hq-ui/src/utils/bookingBillingUnitLabel.test.ts": "a02e0f74692885aa048d0cd701e629ce9a1d0b04bd7adae8868a605a7a60501d",
@@ -41134,6 +41507,10 @@
       {
         "requirement": "UX-COGLOAD-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "GROWTH-REFERRAL-PRIVACY-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/analytics/errorReporting.ts": [
@@ -41167,6 +41544,10 @@
       },
       {
         "requirement": "UX-COGLOAD-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "GROWTH-REFERRAL-PRIVACY-001",
         "relationship": "tests"
       }
     ],
@@ -41257,6 +41638,10 @@
       },
       {
         "requirement": "EVT-TOURNAMENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "GROWTH-HISTORY-001",
         "relationship": "implementation"
       }
     ],
@@ -42222,6 +42607,10 @@
       {
         "requirement": "MOB-PUBLIC-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "GROWTH-REFERRAL-PRIVACY-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/i18n/index.ts": [
@@ -42289,6 +42678,10 @@
     "tdf-hq-ui/src/analytics/growthAttribution.test.ts": [
       {
         "requirement": "MOB-PUBLIC-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "GROWTH-REFERRAL-PRIVACY-001",
         "relationship": "tests"
       }
     ],
@@ -44988,6 +45381,10 @@
       {
         "requirement": "ART-VIDEO-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "GROWTH-ARTIST-SHARE-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/pages/FanHubPage.tsx": [
@@ -46360,6 +46757,10 @@
       {
         "requirement": "UX-COGLOAD-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "GROWTH-RSVP-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/api/artistUpcomingEvents.ts": [
@@ -46405,6 +46806,10 @@
       },
       {
         "requirement": "UX-COGLOAD-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "GROWTH-RSVP-001",
         "relationship": "tests"
       }
     ],
@@ -50554,6 +50959,10 @@
       {
         "requirement": "WEB-CONTENT-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "GROWTH-HISTORY-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": [
@@ -53918,11 +54327,19 @@
       {
         "requirement": "ANALYTICS-WEEKLY-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "GROWTH-COHORT-001",
+        "relationship": "implementation"
       }
     ],
     "scripts/test-weekly-platform-metrics.py": [
       {
         "requirement": "ANALYTICS-WEEKLY-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "GROWTH-COHORT-001",
         "relationship": "tests"
       }
     ],
@@ -56061,6 +56478,66 @@
     "tdf-hq-ui/src/pages/SocialEventWorkspacePage.test.tsx": [
       {
         "requirement": "EVT-TOURNAMENT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/components/ArtistProfileShare.tsx": [
+      {
+        "requirement": "GROWTH-ARTIST-SHARE-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/utils/artistSharing.ts": [
+      {
+        "requirement": "GROWTH-ARTIST-SHARE-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/utils/artistSharing.test.ts": [
+      {
+        "requirement": "GROWTH-ARTIST-SHARE-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/analytics/referralLabel.ts": [
+      {
+        "requirement": "GROWTH-REFERRAL-PRIVACY-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx": [
+      {
+        "requirement": "GROWTH-HISTORY-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/events/EventRsvpFeed.test.tsx": [
+      {
+        "requirement": "GROWTH-HISTORY-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/features/growth/GrowthCohortPanel.tsx": [
+      {
+        "requirement": "GROWTH-DASHBOARD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/growth/growthCohortReport.ts": [
+      {
+        "requirement": "GROWTH-DASHBOARD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/UserActivityPage.tsx": [
+      {
+        "requirement": "GROWTH-DASHBOARD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/growth/growthCohortReport.test.ts": [
+      {
+        "requirement": "GROWTH-DASHBOARD-001",
         "relationship": "tests"
       }
     ]
@@ -65078,11 +65555,15 @@
     {
       "id": "SURFACE-d0a29d547d2a49db",
       "path": "scripts/test-weekly-platform-metrics.py",
-      "sha256": "27de8dd96d8f852d06cb352580144f9a4c988500b876015384f578b99d52d10b",
+      "sha256": "fc8bfe01ac41e1f5569fa89c2d516bde8f87858da329645b6f68fc6f46e24b0c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "ANALYTICS-WEEKLY-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "GROWTH-COHORT-001",
           "relationship": "tests"
         }
       ]
@@ -65663,11 +66144,15 @@
     {
       "id": "SURFACE-00fd92180a50abfd",
       "path": "scripts/weekly-platform-metrics.py",
-      "sha256": "eb4989f17ff699f65c9a382b94afac31cd9599ff0b7cda517ce073dd69b1ba83",
+      "sha256": "169c3a8c7c233e8f260803cb628c5f4008c0268d3ef57dd09d6677767d41e2ba",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "ANALYTICS-WEEKLY-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "GROWTH-COHORT-001",
           "relationship": "implementation"
         }
       ]
@@ -67072,7 +67557,7 @@
     {
       "id": "SURFACE-6fb3830cc5f24988",
       "path": "tdf-hq-ui/src/__tests__/analytics.test.ts",
-      "sha256": "747fc315cb53391ce599f6e9fafa5f230114af4e6dab86db1de479c62560b0f9",
+      "sha256": "e8ae5e95049de746d2e72c46967f4ea58a9baf70820444ffe93238fea8bfc3cc",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67085,6 +67570,10 @@
         },
         {
           "requirement": "UX-COGLOAD-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "GROWTH-REFERRAL-PRIVACY-001",
           "relationship": "tests"
         }
       ]
@@ -67147,11 +67636,15 @@
     {
       "id": "SURFACE-c5154d27c146520e",
       "path": "tdf-hq-ui/src/analytics/growthAttribution.test.ts",
-      "sha256": "fefe42899bf23e119afc88b328c9b2732fa35af6bf28af6caf744ae9d926c6fa",
+      "sha256": "6c960e907081d774cc1dcc78775ee8eee9abc5860a91895291067a0c886e7395",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MOB-PUBLIC-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "GROWTH-REFERRAL-PRIVACY-001",
           "relationship": "tests"
         }
       ]
@@ -67159,11 +67652,15 @@
     {
       "id": "SURFACE-c2453e0acd284799",
       "path": "tdf-hq-ui/src/analytics/growthAttribution.ts",
-      "sha256": "3eae34e72a50e70261d8ff2880f1ec43dfcaeef5f963013f480f1a72a7c09789",
+      "sha256": "823dbf9328530bf177419173616c57ee726bdc46d7296348eaad0559bb585d8b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MOB-PUBLIC-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "GROWTH-REFERRAL-PRIVACY-001",
           "relationship": "implementation"
         }
       ]
@@ -67206,7 +67703,7 @@
     {
       "id": "SURFACE-96eef8ce345a4711",
       "path": "tdf-hq-ui/src/analytics/posthog.ts",
-      "sha256": "e69eb9e0e1d0ef399067fff0a496e5c464f664b45efceb24bd93b473d667b345",
+      "sha256": "b3fafbc1cad0907681f1675e79bf49640409a43a9157f9696ece53b3ca5231e3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67215,6 +67712,22 @@
         },
         {
           "requirement": "UX-COGLOAD-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "GROWTH-REFERRAL-PRIVACY-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-af6fc084b5256e90",
+      "path": "tdf-hq-ui/src/analytics/referralLabel.ts",
+      "sha256": "70057b3e6e8c72b1570c1fa0bfda7e23a965e27e719da24672424d69b86260e9",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "GROWTH-REFERRAL-PRIVACY-001",
           "relationship": "implementation"
         }
       ]
@@ -69345,6 +69858,18 @@
       ]
     },
     {
+      "id": "SURFACE-87384b3845048826",
+      "path": "tdf-hq-ui/src/components/ArtistProfileShare.tsx",
+      "sha256": "83e9ce061bf7836a09e753581f8f74fb898d7cc53c3e9befda76adef987364ba",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "GROWTH-ARTIST-SHARE-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-52978cc467763ee4",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
       "sha256": "5f4829b6aefa81f191e1c229c7ba17877f89ba8674b1275deb85f0142c8727e1",
@@ -70783,7 +71308,7 @@
     {
       "id": "SURFACE-9b8b12c0260a498e",
       "path": "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx",
-      "sha256": "7e0ee88d2948fd9269780928d5b42625f2f67d3adebadf0288321721726de049",
+      "sha256": "ed5550b2e813181faca8c3dc5c77d4d28f46da40d65f816901aacbc1e37307d0",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -70792,6 +71317,10 @@
         },
         {
           "requirement": "UX-COGLOAD-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "GROWTH-RSVP-001",
           "relationship": "tests"
         }
       ]
@@ -70799,7 +71328,7 @@
     {
       "id": "SURFACE-3fb10adaf67ec8d5",
       "path": "tdf-hq-ui/src/components/events/EventRsvpControls.tsx",
-      "sha256": "9f8d3a1000a59d5a1606916a99815c98f954a040d38bbb4471026a7328a3b446",
+      "sha256": "2aff9829e8c2ef6ce9330b48483972309f37fc22e61f94d2baa5c2fa0585ee4d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -70809,22 +71338,36 @@
         {
           "requirement": "UX-COGLOAD-001",
           "relationship": "implementation"
+        },
+        {
+          "requirement": "GROWTH-RSVP-001",
+          "relationship": "implementation"
         }
       ]
     },
     {
       "id": "SURFACE-151891803a9e4745",
       "path": "tdf-hq-ui/src/components/events/EventRsvpFeed.test.tsx",
-      "sha256": "1804a54776f434d6944317d75f79103e4f9068218e736dfca8f3bb561d9a3b4d",
+      "sha256": "0d45b131ead2cde974d2282d4d81144dca0414a75706a9ac3b88c3f4e3bd5cc8",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "GROWTH-HISTORY-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-f29c4e265dd61680",
       "path": "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
-      "sha256": "6e3de23eb844af91f7be74de2611e725c3a2b48526c2900a2a49b83f37686d36",
+      "sha256": "790b34252d932ebd1128dca447bac5f4e5ce27fac0f605ba0d8da038b684b3b3",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "GROWTH-HISTORY-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-32b83043961bf6cd",
@@ -72175,6 +72718,42 @@
         {
           "requirement": "UX-COGLOAD-001",
           "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-92dba41203c82f32",
+      "path": "tdf-hq-ui/src/features/growth/GrowthCohortPanel.tsx",
+      "sha256": "a3907a0ad384ab0452edd51a0f90762303468fc1f58d69a02bd578fc7df48dd4",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "GROWTH-DASHBOARD-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-f16e793df84bc7e4",
+      "path": "tdf-hq-ui/src/features/growth/growthCohortReport.test.ts",
+      "sha256": "2ef7086a28da20897116ee3b9de377b47af1c0c7e49a0a9d6811c142a6de2a0c",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "GROWTH-DASHBOARD-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-0ece8c6762810d4e",
+      "path": "tdf-hq-ui/src/features/growth/growthCohortReport.ts",
+      "sha256": "ae62bb5dbec0b7980a429b6c35fcfa88b4af61c6fd6ce174c9785e26322a42fc",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "GROWTH-DASHBOARD-001",
+          "relationship": "implementation"
         }
       ]
     },
@@ -73720,7 +74299,7 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+      "sha256": "539b508930c3915b6d57cedf71d7d4208b2e0ae99e48a79a751a3bf2a404fd07",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73749,6 +74328,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "GROWTH-ARTIST-SHARE-001",
           "relationship": "implementation"
         }
       ]
@@ -74305,7 +74888,7 @@
     {
       "id": "SURFACE-3d4d10b4fbba7c54",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-      "sha256": "4c014b1aeb30184a59a7d5c9f67af23882c30405f4837aaba1f7dd12849c31ef",
+      "sha256": "8c151a752b0b35c1efd4bb592300cf4beed11486cfdad9cf909d796da815e64c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74346,6 +74929,10 @@
         },
         {
           "requirement": "EVT-TOURNAMENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "GROWTH-HISTORY-001",
           "relationship": "implementation"
         }
       ]
@@ -76293,11 +76880,15 @@
     {
       "id": "SURFACE-1018b41644005497",
       "path": "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
-      "sha256": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
+      "sha256": "81d2499c201767dd3200edcfcf2448913a4ad1744e3a223d5f7b75c0f7350cf2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "WEB-CONTENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "GROWTH-HISTORY-001",
           "relationship": "implementation"
         }
       ]
@@ -77059,9 +77650,14 @@
     {
       "id": "SURFACE-5ecc9358ac20703b",
       "path": "tdf-hq-ui/src/pages/UserActivityPage.tsx",
-      "sha256": "9f3f84ce676f921982c54058b001355d3b5b771e41c01331561a888f7b0fdbf3",
+      "sha256": "fc10f629bd7ae4988c5ab710da27c27c3385423e90d9fc6d6e3d50884dcde519",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "GROWTH-DASHBOARD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-ff6d0fcdcf1bb9fc",
@@ -78495,6 +79091,30 @@
       "sha256": "a7b6e7a6e8ac8ad7796b9b30fd9ea8b210fdd23ad1c4374ef0659186110870ea",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-d8990d0a40667099",
+      "path": "tdf-hq-ui/src/utils/artistSharing.test.ts",
+      "sha256": "1f6209e7aaea4489e5f5b1e9e16bfbb374fa9cb20bd41b5a362dc24ca1be8b82",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "GROWTH-ARTIST-SHARE-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-4ec2bb32ef2d6474",
+      "path": "tdf-hq-ui/src/utils/artistSharing.ts",
+      "sha256": "6cbf4fde6538bdee0db62cbf59272d898bddb811a5d3c261d7a1fd16dd6a06b5",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "GROWTH-ARTIST-SHARE-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-4f9e14e98fa44f31",
@@ -98229,8 +98849,6 @@
     "SURFACE-6628113be1d1b41f",
     "SURFACE-ae65f170b258f02b",
     "SURFACE-615a78e009691805",
-    "SURFACE-151891803a9e4745",
-    "SURFACE-f29c4e265dd61680",
     "SURFACE-6c08dcce1c9676c9",
     "SURFACE-85bd4c6fc1a45c48",
     "SURFACE-793045e8bae5158b",
@@ -98365,7 +98983,6 @@
     "SURFACE-0b8cce65eccd05df",
     "SURFACE-294273454f1df4be",
     "SURFACE-791bf979002005a3",
-    "SURFACE-5ecc9358ac20703b",
     "SURFACE-ff6d0fcdcf1bb9fc",
     "SURFACE-c55988752b32c9a9",
     "SURFACE-757870367be1e0b7",
@@ -100521,7 +101138,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "307f343441177cbab4b1aff927f87b73583c777a05d0a5018c172189ee799690",
+      "sourceSha256": "087b96029567258938d7178bbfdf9457761b12efec546f5a992c16f32a657a68",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -100549,7 +101166,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "307f343441177cbab4b1aff927f87b73583c777a05d0a5018c172189ee799690",
+      "sourceSha256": "087b96029567258938d7178bbfdf9457761b12efec546f5a992c16f32a657a68",
       "definition": {
         "states": [
           "absent",
@@ -100579,7 +101196,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "307f343441177cbab4b1aff927f87b73583c777a05d0a5018c172189ee799690",
+      "sourceSha256": "087b96029567258938d7178bbfdf9457761b12efec546f5a992c16f32a657a68",
       "definition": {
         "export": [
           "queued",
@@ -100636,7 +101253,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "307f343441177cbab4b1aff927f87b73583c777a05d0a5018c172189ee799690",
+      "sourceSha256": "087b96029567258938d7178bbfdf9457761b12efec546f5a992c16f32a657a68",
       "definition": {
         "states": [
           "pending",
@@ -124364,7 +124981,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 247,
+    "PARTIAL": 253,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },
