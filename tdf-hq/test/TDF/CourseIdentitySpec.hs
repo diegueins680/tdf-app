@@ -194,6 +194,20 @@ spec = describe "course-identity-postgresql" $ do
         fmap C.checkoutId lead `shouldBe` Right Nothing
         either (const 0) C.registrationId lead `shouldSatisfy` (> 0)
         scalar pool "SELECT count(*) FROM course_registration_checkout_runtime" `shouldReturn` before
+      it "replays a redirected lead under its requested alias after the offered cohort changes" $ \pool -> do
+        setCheckoutEnabled pool True
+        let alias = "produccion-musical"
+            key = "course-alias-lead-retry"
+            leadPayload = payload { C.acceptedTermsVersion = Nothing }
+        before <- scalar pool "SELECT count(*) FROM course_registration"
+        first <- routeFrom pool (const (pure "identity-test-course")) alias key leadPayload
+        either (const True) C.checkoutAvailable first `shouldBe` False
+        either (const 0) C.registrationId first `shouldSatisfy` (> 0)
+        scalar pool "SELECT count(*) FROM identity_course_registration_request receipt JOIN course_registration registration ON registration.id=receipt.registration_id WHERE receipt.request_scope='public-course:produccion-musical' AND receipt.request_key='course-alias-lead-retry' AND registration.course_slug<>'produccion-musical'" `shouldReturn` 1
+        retried <- routeFrom pool (const (pure "identity-open-course")) alias key leadPayload
+        fmap C.registrationId retried `shouldBe` fmap C.registrationId first
+        fmap C.checkoutId retried `shouldBe` Right Nothing
+        scalar pool "SELECT count(*) FROM course_registration" `shouldReturn` (before+1)
       it "sells the seat in the course on offer when the closed course linked has no policy" $ \pool -> do
         setCheckoutEnabled pool True
         sold <- routeFrom pool (const (pure "identity-open-course")) "identity-closed-course" "course-closed-no-policy" payload
