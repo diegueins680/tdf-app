@@ -3452,7 +3452,7 @@ runPublicTrialRequestHandler req =
     pool <- createSqlitePool ":memory:" 1
     liftIO $ runSqlPool initializeTrialsSchema pool
     let handler =
-          case trialsServer pool of
+          case trialsServer (const (pure ())) pool of
             publicServer :<|> _privateServer ->
               case publicServer of
                 _signupH :<|> _interestH :<|> trialRequestH :<|> _subjectsH :<|> _trialSlotsH ->
@@ -3467,7 +3467,7 @@ runPublicTrialSlotsHandler mSubjectId =
     pool <- createSqlitePool ":memory:" 1
     liftIO $ runSqlPool initializeTrialsSchema pool
     let handler =
-          case trialsServer pool of
+          case trialsServer (const (pure ())) pool of
             publicServer :<|> _privateServer ->
               case publicServer of
                 _signupH :<|> _interestH :<|> _trialRequestH :<|> _subjectsH :<|> trialSlotsH ->

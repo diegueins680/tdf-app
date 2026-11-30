@@ -22,6 +22,8 @@ export function notificationTargetPath(notification: NotificationDTO): string | 
     case 'intern_audit_plan': return key ? `/practicas/auditorias/${key}` : null;
     case 'internal_feedback_report': return key ? `/feedback/interno/${key}` : null;
     case 'booking': return id ? '/estudio/calendario' : null;
+    // Trial requests are worked from one shared list, not a page per request.
+    case 'trial_request': return id ? '/escuela/trial-lessons' : null;
     case 'directory_application': return key ? `/mis-clasificados?application=${key}` : null;
     case 'directory_invitation': return key ? `/mis-clasificados?invitation=${key}` : null;
     case 'directory_review': return key ? `/mis-clasificados?review=${key}` : null;
@@ -43,6 +45,7 @@ export function notificationFallbackPath(notification: NotificationDTO): string 
   if (kind === 'event_memories') return '/social/eventos';
   if (kind === 'event_logistics') return '/social/eventos';
   if (kind === 'booking') return '/estudio/calendario';
+  if (kind === 'trial_request') return '/escuela/trial-lessons';
   return '/inicio';
 }
 
