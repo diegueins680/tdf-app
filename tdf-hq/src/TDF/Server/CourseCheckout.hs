@@ -28,7 +28,7 @@ import qualified Data.ByteArray.Encoding as BAE
 import qualified Data.ByteString.Lazy as BL
 import           Data.Char (isAlphaNum, isAscii, isControl, isSpace)
 import           Data.Int (Int64)
-import           Data.Maybe (fromMaybe, isNothing)
+import           Data.Maybe (fromMaybe, isJust)
 import           Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -351,7 +351,28 @@ createCourseCheckoutRegistrationUnrecorded legacyRegistration resolveOpenCourseS
   domainEnabled <- runDB $
     Checkout.domainEnabledForEnvironment checkoutEnvironment "courses"
   existingCheckout <- maybe (pure Nothing) lookupCourseCheckoutIdempotency mIdempotency
-  if not domainEnabled && isNothing existingCheckout
+  -- A new seat is only ever sold in a course that is open for enrolment. A
+  -- production link whose course closed (or never ran on the published
+  -- schedule) resolves to the course on offer, as the course page and the
+  -- lead-only registration do.
+  mOpenSlug <-
+    if domainEnabled || isJust existingCheckout
+      then Just <$> resolveOpenCourseSlug slugVal
+      else pure Nothing
+  -- With checkout on, a course on offer without an approved price and policy
+  -- (for example one created automatically for the next start date) still takes
+  -- the registration as a lead instead of refusing it.
+  sellsCheckout <- case (existingCheckout, mOpenSlug) of
+    (Just _, _) -> pure True
+    (Nothing, Nothing) -> pure False
+    (Nothing, Just openSlug) -> do
+      checkedAt <- liftIO getCurrentTime
+      mOpenCourse <- runDB (getBy (Trials.UniqueCourseSlug openSlug))
+      case mOpenCourse of
+        Nothing -> pure True
+        Just (Entity openKey _) ->
+          isJust <$> runDB (loadApprovedCourseCheckoutPolicy checkedAt openKey)
+  if not sellsCheckout
     then do
       saved <- legacyRegistration rawSlug mIdempotency request
       loadCourseSourceResponse slugVal (fromMaybe "" mIdempotency) (toSqlKey (Courses.id saved))
@@ -384,7 +405,8 @@ createCourseCheckoutRegistrationUnrecorded legacyRegistration resolveOpenCourseS
               <*> either throwError pure (cleanUtm "utm.campaign" utmCampaign)
               <*> either throwError pure (cleanUtm "utm.content" utmContent)
       now <- liftIO getCurrentTime
-      courseEntity@(Entity courseKey _) <- runDB (getBy (Trials.UniqueCourseSlug slugVal))
+      let openSlug = fromMaybe slugVal mOpenSlug
+      courseEntity@(Entity courseKey _) <- runDB (getBy (Trials.UniqueCourseSlug openSlug))
         >>= maybe (throwError err404 { errBody = "Course not found" }) pure
       policy <- runDB (loadApprovedCourseCheckoutPolicy now courseKey)
         >>= maybe (throwError (conflictError
@@ -426,39 +448,20 @@ createCourseCheckoutRegistrationUnrecorded legacyRegistration resolveOpenCourseS
         Nothing -> do
           unless (T.all (\ch -> isAscii ch && (isAlphaNum ch || ch == '-' || ch == '_')) idempotencyKey) $
             throwError (badRequestError "Course Idempotency-Key must contain only ASCII letters, digits, hyphens or underscores")
-          -- A new seat is only ever sold in a course that is open for enrolment.
-          -- A production link whose course closed (or never ran on the published
-          -- schedule) resolves to the course on offer, as the course page and the
-          -- lead-only registration do. Retries of an existing order return above.
-          openSlug <- resolveOpenCourseSlug slugVal
-          openCourseEntity <-
-            if openSlug == slugVal
-              then pure courseEntity
-              else runDB (getBy (Trials.UniqueCourseSlug openSlug))
-                >>= maybe (throwError err404 { errBody = "Course not found" }) pure
-          openPolicy <-
-            if openSlug == slugVal
-              then pure policy
-              else runDB (loadApprovedCourseCheckoutPolicy now (entityKey openCourseEntity))
-                >>= maybe (throwError (conflictError
-                      "This course has no approved active checkout price and policy")) pure
-          unless (accpTermsVersion openPolicy == accpTermsVersion policy) $
-            throwError (conflictError
-              "Course terms changed; review the current terms and accept them again")
-          openPrice <- either (throwError . conflictError) pure $
-            CourseDomain.calculateCoursePriceWith (accpDepositPolicy openPolicy)
-              (accpPriceMinor openPolicy)
-              (accpTaxBps openPolicy)
-              (accpPaymentMode openPolicy)
-              (accpDepositBps openPolicy)
-          let openHoldExpiresAt = addUTCTime (fromIntegral (accpHoldMinutes openPolicy) * 60) now
+          price <- either (throwError . conflictError) pure $
+            CourseDomain.calculateCoursePriceWith (accpDepositPolicy policy)
+              (accpPriceMinor policy)
+              (accpTaxBps policy)
+              (accpPaymentMode policy)
+              (accpDepositBps policy)
+          let holdExpiresAt = addUTCTime (fromIntegral (accpHoldMinutes policy) * 60) now
           result <- createCourseCheckoutTransaction
-            checkoutEnvironment now openHoldExpiresAt idempotencyKey requestHash
+            checkoutEnvironment now holdExpiresAt idempotencyKey requestHash
             lookupHash (TE.decodeUtf8 (BL.toStrict (encode request))) buyerName buyerEmail buyerPhone sourceClean howHeardClean
             utmSourceVal utmMediumVal utmCampaignVal utmContentVal
             -- The receipt stays under the slug the buyer asked for: a retry of
             -- the same request finds it before any policy of that course is read.
-            slugVal openCourseEntity openPolicy openPrice
+            slugVal courseEntity policy price
           registrationKey <- either throwError pure result
           loadCourseSourceResponse slugVal idempotencyKey registrationKey
   where
