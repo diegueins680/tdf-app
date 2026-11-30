@@ -6687,7 +6687,10 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
     throwBadRequest "nombre requerido"
   when (sourceClean == "landing" && isNothing normalizedEmail) $
     throwBadRequest "email requerido"
-  let requestScope = namespace <> ":" <> slugVal
+  -- Public checkout receipts and locks follow the requested URL, not the
+  -- currently offered cohort. Preserve the existing scope for other callers.
+  let receiptSlug = if namespace == "public-course" then normalizeSlug rawSlug else slugVal
+      requestScope = namespace <> ":" <> receiptSlug
       requestBody = TE.decodeUtf8 (BL.toStrict (encode payload))
   (regId, savedStatus, created) <- runDB $ do
     _ <- rawSql "SELECT 1::bigint FROM pg_advisory_xact_lock(hashtextextended(?,0))"
