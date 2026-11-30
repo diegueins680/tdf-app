@@ -38,6 +38,7 @@ import type {
   ClassSessionCreate,
 } from '../api/trials';
 import { Trials } from '../api/trials';
+import TrialRequestQueue from '../components/TrialRequestQueue';
 import { Rooms } from '../api/rooms';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { formatDateForUser } from '../utils/formatters';
@@ -669,6 +670,8 @@ export default function TrialLessonsPage() {
           </Button>
         </Stack>
       </Stack>
+
+      <TrialRequestQueue />
 
       <Paper sx={{ p: 2.5 }} variant="outlined">
         <Stack spacing={2}>

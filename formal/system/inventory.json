@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "a32caf89be54121112fb73647b58532931a4cba4",
+  "mobileRevision": "45df9363dec303dc060ad14c0e7235da04944f73",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -1101,7 +1101,6 @@
       "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx",
       "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx",
       "tdf-hq-ui/src/components/InAppBrowserNotice.tsx",
-      "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
       "tdf-hq-ui/src/components/InstagramEntryLinks.tsx",
       "tdf-hq-ui/src/components/KeyboardShortcutsDialog.tsx",
       "tdf-hq-ui/src/components/LazyPaginatedList.test.tsx",
@@ -1164,6 +1163,8 @@
       "tdf-hq-ui/src/components/TicketTransferDialog.tsx",
       "tdf-hq-ui/src/components/TopBar.test.tsx",
       "tdf-hq-ui/src/components/TopBar.tsx",
+      "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
+      "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
       "tdf-hq-ui/src/components/UserProfileLink.test.tsx",
       "tdf-hq-ui/src/components/UserProfileLink.tsx",
       "tdf-hq-ui/src/components/UserRoleManagement.test.tsx",
@@ -2474,6 +2475,7 @@
       "tdf-hq/sql/2026-11-27_social_discover_affinity_rollback.sql",
       "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
       "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
+      "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
       "tdf-hq/sql/preflight_security_emergency_readiness.sql",
@@ -4351,7 +4353,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "9e29a7c1b6c3730e540b439b1b32da6fe37248d48ddc997adba1e18b21a1167c",
+      "sha256": "c1784b5e8acc94abbbdf92819a1c68cdf5fc228745ddfa072debf66fb964a66f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5971,7 +5973,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "da18198e74a11fd76e875747d5645377e7ad10b883b819df3d0aa5cdaf4f23d9",
+      "sha256": "2b02c049640d280f6809573164787008f91d8443e1b8d4bfef32e79bacb4d7c0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9601,7 +9603,7 @@
     {
       "id": "SURFACE-356a0fb82dec0531",
       "path": "tdf-hq-ui/src/api/trials.ts",
-      "sha256": "fca9409feb0bf923e58c3d814bfa9ad3390855c417898415d769d3da054b1da6",
+      "sha256": "a8e09ab5b8d0821817869ce789a98c9c5e4b19c783970dd5a6203f4be7ac51f9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9881,15 +9883,9 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-23066bebd8d037b7",
-      "path": "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
-      "sha256": "b22dc1a8b60f055752b0647cee961ce80801b68777d5ecdb07a9471778fa7531",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-19cebc297ff26373",
       "path": "tdf-hq-ui/src/components/InstagramEntryLinks.tsx",
-      "sha256": "3dd2d90dd27bfa5d99cd27a341673792abe957a1ab66e3b97e206ffef4169c78",
+      "sha256": "b0f7c70bc37e4178d5a33e4104ad4083402da01262505a13d424f3299664fbfa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10256,6 +10252,18 @@
       "id": "SURFACE-22daf3b92079c9ee",
       "path": "tdf-hq-ui/src/components/TopBar.tsx",
       "sha256": "a8004b80c8597e8a74dee21966b17d6438cba756572f3f338d114754f823c479",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-39d93b5a6584aee4",
+      "path": "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
+      "sha256": "21ed98ffc8dfc010c54d1032bcc3fc8bd742e5ad9294b314cce46136fb2e1fcc",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-ac7b10b6e0bef182",
+      "path": "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
+      "sha256": "dd16db9189c86cb452b0924f3cb649b412db0353e473bb767b084ba84d6216e1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10663,13 +10671,13 @@
     {
       "id": "SURFACE-5a528805907175e9",
       "path": "tdf-hq-ui/src/components/notificationTarget.test.ts",
-      "sha256": "b4724a34b12b95b40ec3620bd73d132b39bf59b84bee2319d82167ad33fc3e53",
+      "sha256": "56d55f1fdca4dd66d3a27181fd9133b191edb4928af47456d1eed210acf79d6b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-45942cefd314d415",
       "path": "tdf-hq-ui/src/components/notificationTarget.ts",
-      "sha256": "e21bceb245d6114eebee2644cb683e33549b3b3eb8a48c97cca2e89795053f0d",
+      "sha256": "169a8dfbbadb10ee30a01ff08c5c6a5c93752c70fdf677e417062537b37b77fd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10903,7 +10911,7 @@
     {
       "id": "SURFACE-2a696a014a007a73",
       "path": "tdf-hq-ui/src/config/appConfig.ts",
-      "sha256": "c2a005eed5b5757ac5adae4bf490fcf21d7e076f48b8645de1d77f10fa01509c",
+      "sha256": "29f5c5e8d461756baa2d66118623a4b7841affeb08ce5f38d0a07a62b664213e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12067,13 +12075,13 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "8d89e186edc8b4d1213a25835c49077987366a3a7f366cfcb69b72eb70340b09",
+      "sha256": "660c582d2f99ca5a46e2e87ecce07b5321007a0fbc7f671a89051fe7ec86c8f5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "b201f7d886436e9efd4ffce81ad75368b3cbb6bac4c18a9eebedddc7f41cfa69",
+      "sha256": "c5dc98227b5515c78e8d3364dd2613dad59ccd78aa566cb8815121bd9765d8f1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13165,7 +13173,7 @@
     {
       "id": "SURFACE-fd4ee51751a45569",
       "path": "tdf-hq-ui/src/pages/StudentCreationDialogs.test.tsx",
-      "sha256": "fd1a3e19cff7df04981ef75bc8e74cd5d13cf20d5db45a2a4e29bab224215463",
+      "sha256": "b1cf40548bd1041ecf90a5c7dd1355722d7e72030be48c5661b8f8a75b74652f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13219,13 +13227,13 @@
     {
       "id": "SURFACE-bedc5ce954edaf67",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx",
-      "sha256": "5ecb6c6daf3993ba44beb1f69d76fbd3da012594f97154f27432cf30a4985f8b",
+      "sha256": "3f928c031bc07c9e567806dcce9f428bb5f11855d15e188810aea363e8f74bfa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-782201a2ba4f0447",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.tsx",
-      "sha256": "4eefae7511a9e5a78e7d111e4b9543d3e97caadfc041eeffe98da75ef6178033",
+      "sha256": "3a466340d6bacfa0f88acf56bc706f3959527768f872973c911cfad2f45b8ba3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18107,6 +18115,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-55de0a42c2956a64",
+      "path": "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+      "sha256": "8163beac7d94fe1ccb1ada0e429f13697886fe74f183d7b5392667e5be5b105f",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -19057,7 +19071,7 @@
     {
       "id": "SURFACE-d333d9e42e7c8cfc",
       "path": "tdf-hq/src/TDF/Email.hs",
-      "sha256": "facc9c82964701339f17b288e10e7e531c05ae101bf8ba83f4cd1dfd16b89196",
+      "sha256": "b9b9a139d89566a0051cb78a2140f44d3429123506c3c76a33947b5ae46d4326",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19069,7 +19083,7 @@
     {
       "id": "SURFACE-f6ca65c5d4df5331",
       "path": "tdf-hq/src/TDF/Email/Service.hs",
-      "sha256": "3c127c8506531eed57c738e5beb7708b6f19aafb906c215a6867b5ef3c689059",
+      "sha256": "605564d4abb8892479090292d643be07aa92c6fc4dd77e094cddd383cd1dafb5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19387,7 +19401,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "95a9c2d32c2354094fbb5a2f5b729a8056fb3214ee3f2ea1457cf7f486a70e15",
+      "sha256": "f418b22566bd91ad7a6073283e877c2c2876e2770844ea632cc22eb0d9d2367e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19555,7 +19569,7 @@
     {
       "id": "SURFACE-e6a81cd4686d612d",
       "path": "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
-      "sha256": "2febaf5e9291240b45ed6c2a0d29ef6bcc2bd2276e6f280eb3acfab18c5c999d",
+      "sha256": "faff74a2fa2d0e8411ab89e66724801e56d2afeae0936eff4127bdb16b842566",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19963,7 +19977,7 @@
     {
       "id": "SURFACE-f9d35ff622573006",
       "path": "tdf-hq/src/TDF/Trials/Server.hs",
-      "sha256": "c617719d5173d354e462ee6d64fc334243313958beeaa69a6cd911d69743d4a0",
+      "sha256": "2ffebf378523b07f1818db851441b5afcbf10242b82e12c1c7536d34d2e65c72",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20623,7 +20637,7 @@
     {
       "id": "SURFACE-d7671e17d5e5026c",
       "path": "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
-      "sha256": "020dd1d269b9c5841f390dd1e60767a824af1846a18e130a99394d39cf3d70ef",
+      "sha256": "bb2dce3fb19fe30fece245a4e054036cc972430c2a460584244c7eec682d32c8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20785,7 +20799,7 @@
     {
       "id": "SURFACE-15bc343962df8561",
       "path": "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
-      "sha256": "eebde69c59c367555188cf00435c64dadb9b0c0c99fa724f58cade0c427b2242",
+      "sha256": "cbd07e059acc19e750d4508f0a9e54a3d302acc57d62e36dcd2457489431abd1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23575,7 +23589,7 @@
     {
       "id": "SURFACE-1b440686d0fdbde2",
       "path": "tdf-mobile/src/navigation/notificationTarget.ts",
-      "sha256": "475dbc77248442868e88b9d91a68fc47f7975b7c08f5c6825f406a0832e16f1b",
+      "sha256": "4688cdce1683c469c688e9a0dc7f6f44a0f1ed6cc4f796aa1e1224139ec3e74e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -33935,7 +33949,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "402d2216d4ba1add4b706bbb3ab8e82c76e4e3dc6b6b4a8e72003b65fe189d3a",
+      "sha256": "08bb0432bb68d36f28a6b9522be5e9a840327ee5bc964a9f9f96cb3674bfc1e3",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

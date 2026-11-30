@@ -6642,19 +6642,65 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 
 // Qualify the new append against both published parents before running their historical assertions.
 // Compare historical compositions with the entire prefix preceding the verified Datafast append.
+// The public request alert types are the last reviewed append; every earlier
+// composition is compared with the prefix that precedes it.
+const PUBLIC_REQUEST_ALERTS_BATCH = 'public-request-notification-types-20261128';
+async function manifestBeforePublicRequestAlerts(file) {
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.equal(manifest.migrations.at(-1).id, '2026-11-28_public_request_notification_types');
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function manifestDecisionBeforePublicRequestAlerts(decisions) {
+  const current = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
+  assert.equal(current.reviewBatch, PUBLIC_REQUEST_ALERTS_BATCH);
+  return current.previousDecision;
+}
+// The same prefix for the compositions that also predate the taxonomy index repair.
+async function manifestBeforePublicRequestAlertsAndTaxonomyRepair(file) {
+  const manifest = await manifestBeforeTaxonomyIndexRepair(file);
+  assert.equal(manifest.migrations.at(-1).id, '2026-11-28_public_request_notification_types');
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+
+test('public request alert types append one migration after the staff note scope and nest the reviewed manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = 'ede3b47f03d9be4d4b191fa1f9900e9890ae5d5a';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = {
+    id: '2026-11-28_public_request_notification_types',
+    path: 'tdf-hq/sql/2026-11-28_public_request_notification_types.sql',
+    introducedBy: '35f291342ac260b68b1820fed5691348d64181d1',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  assert.equal(current.reviewBatch, PUBLIC_REQUEST_ALERTS_BATCH);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
+});
+
 // MEDIA-MUSIC-RELEASE-001 appends one migration after the Discover affinity entry.
 // Earlier reviews are verified over the manifest and decision chain without it.
+// Protected main has since appended the public request alert types after it, so these
+// views start from the manifest and decision that precede that append.
 const STAFF_NOTE_SCOPE_ENTRY = '2026-11-28_music_staff_note_submission_scope';
 const STAFF_NOTE_SCOPE_BATCH = 'music-staff-note-scope-20261128';
 const isMigrationManifestDecision = row => (
   row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
 async function manifestBeforeStaffNoteScope(file) {
-  const manifest = await manifestBeforeTaxonomyIndexRepair(file);
+  const manifest = await manifestBeforePublicRequestAlertsAndTaxonomyRepair(file);
   assert.equal(manifest.migrations.at(-1).id, STAFF_NOTE_SCOPE_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeStaffNoteScope(decisions) {
-  const tip = decisions.find(isMigrationManifestDecision);
+  const tip = manifestDecisionBeforePublicRequestAlerts(decisions);
   assert.equal(tip.reviewBatch, STAFF_NOTE_SCOPE_BATCH);
   return tip.previousDecision;
 }
@@ -6663,7 +6709,7 @@ test('staff note submission scope appends its original SQL last and nests the co
   const file = 'scripts/production-migrations.json';
   const base = '04656e3918090c4a3f1faccee47c86ca6d4d009d';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = await manifestBeforePublicRequestAlerts(file);
   const added = manifest.migrations.at(-1);
   assert.equal(added.id, STAFF_NOTE_SCOPE_ENTRY);
   assert.equal(added.path, `tdf-hq/sql/${STAFF_NOTE_SCOPE_ENTRY}.sql`);
@@ -6673,7 +6719,7 @@ test('staff note submission scope appends its original SQL last and nests the co
   const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
-  const tip = readExpandedDecisions(integrationRoot).decisions.find(isMigrationManifestDecision);
+  const tip = manifestDecisionBeforePublicRequestAlerts(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(tip.reviewBatch, STAFF_NOTE_SCOPE_BATCH);
   assert.equal(tip.evidence.valueCount, manifest.migrations.length);
   assert.deepEqual(tip.previousDecision, prior.decisions.find(isMigrationManifestDecision));
