@@ -10,6 +10,7 @@ jest.unstable_mockModule('../api/trials', () => ({ Trials: {
   listSubjects: async () => [], listTeachers: async () => [], listStudents: async () => [],
   listTeacherStudents: async () => [], listTeacherClasses: async () => [],
   listAvailabilitySlots: async () => [], listClassSessions: async () => [],
+  listRequests: async () => [],
 } }));
 jest.unstable_mockModule('../api/rooms', () => ({ Rooms: { list: async () => [] } }));
 jest.unstable_mockModule('../api/bookings', () => ({ Bookings: { update: jest.fn() } }));
