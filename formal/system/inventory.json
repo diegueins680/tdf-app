@@ -6729,7 +6729,7 @@
     {
       "id": "SURFACE-2984fa67245a1328",
       "path": "scripts/test-course-identity.sh",
-      "sha256": "651979ce9e0a8464aae013b1cdd822881313f2be95e6c61e97a980fa1f95c091",
+      "sha256": "6637c3362a74c59cc0ad9ef01b3d1e470dcbf657f9a06f8ca057708e55375e7a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19419,7 +19419,7 @@
     {
       "id": "SURFACE-2834bdf776fa3c23",
       "path": "tdf-hq/src/TDF/Server/CourseCheckout.hs",
-      "sha256": "83957c062f7937662b3692ed6a0ddf9fdf330d2c9738c4e06aec968120e5e979",
+      "sha256": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20319,7 +20319,7 @@
     {
       "id": "SURFACE-d181bc4924c66a49",
       "path": "tdf-hq/test/TDF/CourseIdentitySpec.hs",
-      "sha256": "34edf2ff0afa3e6bb22405f361f76b88e0c53fcad1e52fc6d219d506b7b1e172",
+      "sha256": "95e928e05927c164ac2455f6ea0b78f2e25b0b6e5c697c3c9565249468c3cbc9",
       "semanticConformance": "not-established-by-discovery"
     },
     {

@@ -31496,7 +31496,7 @@
     "scripts/test-community-search.py": "1f3a5fe43cc42c91d2b73976bf5176dfae931d65da34f0a3bd0a4a224f9ad75b",
     "scripts/test-content-storage-postgres.mjs": "300333c732305b2ef21e7b7aab796a35cfa322a5c48eb1796f9c8415fe69bb5d",
     "scripts/test-content-storage-security-runtime.sh": "b628f0add1e4b629ad68d592034747a8aefddec68edcafa17a9c9c6f55030010",
-    "scripts/test-course-identity.sh": "651979ce9e0a8464aae013b1cdd822881313f2be95e6c61e97a980fa1f95c091",
+    "scripts/test-course-identity.sh": "6637c3362a74c59cc0ad9ef01b3d1e470dcbf657f9a06f8ca057708e55375e7a",
     "scripts/test-credential-lifecycle.sh": "96dae245a43132687dbcd84722d4753fac63b496ccf700aa6faf5fc726474ba6",
     "scripts/test-datafast-cart.sh": "db01424993e06283cbff89b2688a725f0ede0b8ddcc82bf8370a91f1d8029872",
     "scripts/test-directory-artist-listings.sh": "31a28ec3e149d950cf04a65333b80f8049869ad18bffa2653a971487542e5e0a",
@@ -32824,7 +32824,7 @@
     "tdf-hq/src/TDF/Server.hs": "e72dc2bdf8105d2aeeb15fe936f16e8ff2087b7e40a1f65f77de507b1ac8c1ca",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
-    "tdf-hq/src/TDF/Server/CourseCheckout.hs": "83957c062f7937662b3692ed6a0ddf9fdf330d2c9738c4e06aec968120e5e979",
+    "tdf-hq/src/TDF/Server/CourseCheckout.hs": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
     "tdf-hq/src/TDF/Server/DDEX.hs": "745907d1f8c1d965bd3c095a9acc6784d0cda2aaee0589460d31a0e9a3d99ea0",
     "tdf-hq/src/TDF/Server/DatafastCheckoutContext.hs": "9a97fe04a57add6ba76518a1dd9dc5342951a7f0bf060ad8964ed1a417f3855b",
     "tdf-hq/src/TDF/Server/Directory.hs": "567e4c7bebc85170ddc7d1c8ba6550f49e1ec75d043baf9d7ba5536557b26bb6",
@@ -32949,7 +32949,7 @@
     "tdf-hq/test/TDF/Contracts/StoreSpec.hs": "302ab1c3c85ff1bfa9b3b514ed4373d13197df7bc1f12b78283b3a24cbf23579",
     "tdf-hq/test/TDF/CorsPropertiesSpec.hs": "11c733a22ba58b1c482169e4e30e6726795abb29fdd2946466c3adbcd1179990",
     "tdf-hq/test/TDF/CorsSpec.hs": "8663de653f6eb0ba12b8889b2645a537fc6ec0f6dad951cb340f674aa3838357",
-    "tdf-hq/test/TDF/CourseIdentitySpec.hs": "34edf2ff0afa3e6bb22405f361f76b88e0c53fcad1e52fc6d219d506b7b1e172",
+    "tdf-hq/test/TDF/CourseIdentitySpec.hs": "95e928e05927c164ac2455f6ea0b78f2e25b0b6e5c697c3c9565249468c3cbc9",
     "tdf-hq/test/TDF/CoursePublicMetadataSpec.hs": "950476f863a56157f09bf99d07c410a7203b17c05272e9b74dab2826e89d9ca5",
     "tdf-hq/test/TDF/CredentialLifecycleSpec.hs": "d034554193df979a6bca21cbc04fe81989ca41e06e8933fbeead3a1ac0afa6bb",
     "tdf-hq/test/TDF/DDEX/ERN/V432/BusinessRulesSpec.hs": "dd1168717766515274065c45da50d0f6da23e824ccc7a2e49055e2977fb95ddd",
@@ -62737,7 +62737,7 @@
     {
       "id": "SURFACE-2984fa67245a1328",
       "path": "scripts/test-course-identity.sh",
-      "sha256": "651979ce9e0a8464aae013b1cdd822881313f2be95e6c61e97a980fa1f95c091",
+      "sha256": "6637c3362a74c59cc0ad9ef01b3d1e470dcbf657f9a06f8ca057708e55375e7a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88301,7 +88301,7 @@
     {
       "id": "SURFACE-2834bdf776fa3c23",
       "path": "tdf-hq/src/TDF/Server/CourseCheckout.hs",
-      "sha256": "83957c062f7937662b3692ed6a0ddf9fdf330d2c9738c4e06aec968120e5e979",
+      "sha256": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91208,7 +91208,7 @@
     {
       "id": "SURFACE-d181bc4924c66a49",
       "path": "tdf-hq/test/TDF/CourseIdentitySpec.hs",
-      "sha256": "34edf2ff0afa3e6bb22405f361f76b88e0c53fcad1e52fc6d219d506b7b1e172",
+      "sha256": "95e928e05927c164ac2455f6ea0b78f2e25b0b6e5c697c3c9565249468c3cbc9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
