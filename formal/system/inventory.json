@@ -4280,7 +4280,7 @@
     {
       "id": "SURFACE-053150b640a7ce75",
       "path": "package-lock.json",
-      "sha256": "e46db8282eff598a984400e92fc5b961d113c158cd661962370feaa8a1610701",
+      "sha256": "f0e0730e6c81800af3499eafcc052cedc16bad4931a2ab865c5fd5ba677655bc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8444,7 +8444,7 @@
     {
       "id": "SURFACE-52eaee55a9a4d661",
       "path": "tdf-hq-ui/package.json",
-      "sha256": "d1b87e228b73f0a5505e611e1b3ac95d271b6011e120b908fe2d5fbd72680185",
+      "sha256": "a532845052c19842369a81c47c809a26e256daf64a1172e15d6f4bfe9d90f544",
       "semanticConformance": "not-established-by-discovery"
     },
     {
