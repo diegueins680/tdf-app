@@ -40,7 +40,6 @@ import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ConfirmationNumberIcon from '@mui/icons-material/ConfirmationNumber';
 import SellIcon from '@mui/icons-material/Sell';
-import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -79,6 +78,7 @@ import { useSaveTicketTier } from '../components/events/useSaveTicketTier';
 import EventTicketSaleRequestsQueue from '../components/events/EventTicketSaleRequestsQueue';
 import EventRsvpControls from '../components/events/EventRsvpControls';
 import EventManualPaymentsPanel from '../components/events/EventManualPaymentsPanel';
+import EventTicketCheckIn from '../components/events/EventTicketCheckIn';
 import EventTaxDocumentsPanel from '../components/events/EventTaxDocumentsPanel';
 import { RefundManagementPanel } from '../components/RefundManagementPanel';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -312,7 +312,6 @@ export default function SocialEventsPage() {
   const [budgetLineForms, setBudgetLineForms] = useState<Record<string, BudgetLineFormState>>({});
   const [financeEntryForms, setFinanceEntryForms] = useState<Record<string, FinanceEntryFormState>>({});
   const [contractDrafts, setContractDrafts] = useState<Record<string, ContractDraftState>>({});
-  const [checkInCodes, setCheckInCodes] = useState<Record<string, string>>({});
   const [eventPosterFiles, setEventPosterFiles] = useState<Record<string, File | null>>({});
   const [pendingEventDeletion, setPendingEventDeletion] = useState<PendingEventDeletion | null>(null);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string>(() => DateTime.local().toISODate() ?? '');
@@ -681,23 +680,6 @@ export default function SocialEventsPage() {
       void qc.invalidateQueries({ queryKey: ['social-ticket-orders', eventId] });
       void qc.invalidateQueries({ queryKey: ['social-ticket-tiers', eventId] });
       setFeedback({ kind: 'success', message: 'Estado de orden actualizado.' });
-    },
-    onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
-  });
-
-  const checkInMutation = useMutation({
-    mutationFn: ({ eventId }: { eventId: string }) => {
-      const code = (checkInCodes[eventId] ?? '').trim();
-      if (!code) throw new Error('Ingresa el código del ticket para check-in.');
-      return SocialEventsAPI.checkInTicket(eventId, { ticketCheckInTicketCode: code });
-    },
-    onSuccess: (_resp, { eventId }) => {
-      setCheckInCodes((prev) => ({ ...prev, [eventId]: '' }));
-      void qc.invalidateQueries({ queryKey: ['social-ticket-orders', eventId] });
-      if (_resp.ticketId && _resp.ticketStatus === 'checked_in' && _resp.ticketCheckedInAt) {
-        trackFunnel('check_in', { eventId: Number(eventId), quantity: 1, privateScope: `ticket:${_resp.ticketId}` });
-      }
-      setFeedback({ kind: 'success', message: 'Ticket marcado como check-in.' });
     },
     onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
   });
@@ -1340,7 +1322,6 @@ export default function SocialEventsPage() {
                   .map((entry) => String(entry.efeExternalRef)),
               ),
             );
-            const checkInCode = checkInCodes[eventId] ?? '';
             const posterFile = eventPosterFiles[eventId] ?? null;
 
             return (
@@ -1726,24 +1707,19 @@ export default function SocialEventsPage() {
                             </Button>
                           </Stack>
 
-                          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                            <TextField
-                              label="Código ticket para check-in"
-                              size="small"
-                              value={checkInCode}
-                              onChange={(e) => setCheckInCodes((prev) => ({ ...prev, [eventId]: e.target.value }))}
-                              sx={{ flex: 1 }}
+                          {eventId && (
+                            <EventTicketCheckIn
+                              eventId={eventId}
+                              onCheckedIn={(ticket) => {
+                                void qc.invalidateQueries({ queryKey: ['social-ticket-orders', eventId] });
+                                if (ticket.ticketId && ticket.ticketStatus === 'checked_in' && ticket.ticketCheckedInAt) {
+                                  trackFunnel('check_in', { eventId: Number(eventId), quantity: 1, privateScope: `ticket:${ticket.ticketId}` });
+                                }
+                                setFeedback({ kind: 'success', message: 'Ticket marcado como check-in.' });
+                              }}
+                              onError={(message) => setFeedback({ kind: 'error', message })}
                             />
-                            <Button
-                              variant="outlined"
-                              size="small"
-                              startIcon={<QrCodeScannerIcon />}
-                              onClick={() => eventId && checkInMutation.mutate({ eventId })}
-                              disabled={checkInMutation.isPending || !eventId}
-                            >
-                              Check-in
-                            </Button>
-                          </Stack>
+                          )}
 
                           {eventId && (
                             <EventManualPaymentsPanel eventId={eventId} formatMoney={formatMoney} formatDate={formatDate} />
