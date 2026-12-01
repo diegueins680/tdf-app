@@ -222,6 +222,7 @@ library
     TDF.Seed
     TDF.Server
     TDF.Server.CommerceOperations
+    TDF.Server.CommunityReferrals
     TDF.Server.PaymentCapabilities
     TDF.Server.PaymentAvailability
     TDF.Server.ProviderExecution

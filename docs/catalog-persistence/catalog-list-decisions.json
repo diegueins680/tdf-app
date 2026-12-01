@@ -32280,20 +32280,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "5ebbdf94c419529a09bd",
+      "id": "3853402790f05abaf917",
       "reviewed": true,
-      "justification": "Append the original event tournament migration (EVT-TOURNAMENT-001) after the public request alert types migration, the last of the 277 reviewed entries of protected main 064cfd151d7c5f3087f0d24764051f0eb58acf89. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
+      "justification": "Append the community referral migration after the 278 reviewed migrations on the integrated growth candidate. The original entries retain their exact contents and order. The new source matches its introduction commit.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "event-tournament-20261128",
+      "reviewBatch": "community-referrals-20261130",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 278
+        "valueCount": 279
       },
       "previousDecision": {
-        "$historyRef": "sha256:b98750db9db204edcf2c9c15da569961ce78750401b8a39887442a6ac12a4e94"
+        "$historyRef": "sha256:ef95a54a841334a3ab98be41aa24973b01fec09a4acfadc69e41f54f01c9a85a"
       }
     },
     {
