@@ -33104,7 +33104,7 @@
     "tdf-hq/test/TDF/Contracts/StoreSpec.hs": "302ab1c3c85ff1bfa9b3b514ed4373d13197df7bc1f12b78283b3a24cbf23579",
     "tdf-hq/test/TDF/CorsPropertiesSpec.hs": "11c733a22ba58b1c482169e4e30e6726795abb29fdd2946466c3adbcd1179990",
     "tdf-hq/test/TDF/CorsSpec.hs": "8663de653f6eb0ba12b8889b2645a537fc6ec0f6dad951cb340f674aa3838357",
-    "tdf-hq/test/TDF/CourseIdentitySpec.hs": "f4def5f328e5c153e12b1d0a2f661edad502fc52c354dbef848cecb471e69771",
+    "tdf-hq/test/TDF/CourseIdentitySpec.hs": "8f0c97f68e06f8e9075ee99b62683edd20ed5b392d16ea0290b015fea55e5101",
     "tdf-hq/test/TDF/CoursePublicMetadataSpec.hs": "950476f863a56157f09bf99d07c410a7203b17c05272e9b74dab2826e89d9ca5",
     "tdf-hq/test/TDF/CredentialLifecycleSpec.hs": "d034554193df979a6bca21cbc04fe81989ca41e06e8933fbeead3a1ac0afa6bb",
     "tdf-hq/test/TDF/DDEX/ERN/V432/BusinessRulesSpec.hs": "dd1168717766515274065c45da50d0f6da23e824ccc7a2e49055e2977fb95ddd",
@@ -91739,7 +91739,7 @@
     {
       "id": "SURFACE-d181bc4924c66a49",
       "path": "tdf-hq/test/TDF/CourseIdentitySpec.hs",
-      "sha256": "f4def5f328e5c153e12b1d0a2f661edad502fc52c354dbef848cecb471e69771",
+      "sha256": "8f0c97f68e06f8e9075ee99b62683edd20ed5b392d16ea0290b015fea55e5101",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
