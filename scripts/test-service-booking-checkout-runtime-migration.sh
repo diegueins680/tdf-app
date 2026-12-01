@@ -104,6 +104,8 @@ apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql
+apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql
+apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql
 
 currency_id="c1000000-0000-4000-8000-000000000001"
 tax_id="c2000000-0000-4000-8000-000000000001"
@@ -131,6 +133,7 @@ psql_exec -c "
 apply_file tdf-hq/sql/2026-08-16_service_booking_checkout_runtime.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql
+apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql
 
 assert_equal "$(psql_exec -Atc "SELECT approval_status || ':' || active::text || ':' || rate_minor::text || ':' || tax_bps::text FROM service_booking_commerce_policy WHERE service_offering_id='$offering_id';")" \
   "draft:false:2500:1200" "Catalog-preserving draft policy"
@@ -362,6 +365,16 @@ psql_exec -c "
 assert_equal "$(psql_exec -Atc "SELECT checkout.status || ':' || runtime.fulfillment_status || ':' || allocation.allocation_status FROM commerce_checkout_session checkout JOIN service_booking_checkout_runtime runtime ON runtime.checkout_id=checkout.id JOIN service_booking_resource_allocation allocation ON allocation.booking_id=runtime.booking_id WHERE runtime.booking_id=3;")" \
   "expired:expired:released" "Failed provider attempt hold expiry"
 
+# The existing checkouts above were written without a tax mode (old writer,
+# additive policy). Prove a tax-inclusive policy charges the advertised price.
+assert_equal "$(psql_exec -Atc "SELECT string_agg(DISTINCT tax_included::text, ',') FROM service_booking_checkout_runtime;")" \
+  "false" "Existing booking checkouts keep additive tax"
+apply_file tdf-hq/test/integration/service_booking_inclusive_tax.sql
+if apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql; then
+  echo "Rollback removed the purchased booking tax mode" >&2
+  exit 1
+fi
+
 if apply_file tdf-hq/sql/2026-08-16_service_booking_checkout_runtime_rollback.sql; then
   echo "Rollback removed service booking runtime containing canonical records" >&2
   exit 1
@@ -379,6 +392,7 @@ apply_file tdf-hq/sql/2026-08-25_commerce_trigger_row_binding_compatibility.sql
 apply_file tdf-hq/sql/2026-08-16_service_booking_checkout_runtime.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql
+apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments_rollback.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions_rollback.sql
 apply_file tdf-hq/sql/2026-08-16_service_booking_checkout_runtime_rollback.sql
@@ -387,5 +401,47 @@ assert_equal "$(psql_exec -Atc "SELECT to_regclass('public.service_booking_check
 apply_file tdf-hq/sql/2026-08-16_service_booking_checkout_runtime.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql
+apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql
+
+# The reviewed production script that approves the first studio policies.
+approve_policies() {
+  docker exec -i -e "PGOPTIONS=-c statement_timeout=10000" "$TDF_BOOKING_CONTAINER" \
+    psql -v ON_ERROR_STOP=1 -U postgres -d tdf_service_booking_test "$@" \
+    < "$TDF_BOOKING_ROOT/ops/hetzner/approve-studio-booking-policies.sql" >/dev/null 2>&1
+}
+studio_policies() {
+  psql_exec -Atc "SELECT coalesce(string_agg(o.code || ':' || p.rate_minor || ':' || p.tax_bps || ':' || p.tax_included || ':' || p.active || ':' || p.approved_by, ',' ORDER BY o.code), 'none') FROM service_booking_commerce_policy p JOIN service_offering o ON o.id = p.service_offering_id WHERE p.policy_version = 'estudio-2026-12-v1';"
+}
+psql_exec -c "
+  INSERT INTO currency_reference VALUES ('$currency_id', 'USD', TRUE);
+  INSERT INTO service_catalog VALUES (11, 'Band', 'Recording'), (12, 'Voice', 'Recording'), (13, 'Rehearsal', 'Rehearsal'), (14, 'DJ', 'Rehearsal');
+  INSERT INTO service_offering(id, legacy_service_catalog_id, code, default_rate_cents, currency_id, tax_rate_id, default_duration_minutes, active, version) VALUES
+    ('c3000000-0000-4000-8000-000000000011', 11, 'band-recording', 2500, '$currency_id', NULL, 60, TRUE, 1),
+    ('c3000000-0000-4000-8000-000000000012', 12, 'voice-recording', 3600, '$currency_id', NULL, 60, TRUE, 1),
+    ('c3000000-0000-4000-8000-000000000013', 13, 'rehearsal', 3000, '$currency_id', NULL, 60, TRUE, 1),
+    ('c3000000-0000-4000-8000-000000000014', 14, 'dj-booth-practice', 1500, '$currency_id', NULL, 60, TRUE, 1);
+" >/dev/null
+if approve_policies -v approved_by=owner -v apply=1; then
+  echo "Policy approval accepted a catalog rate that differs from the published price" >&2
+  exit 1
+fi
+if approve_policies -v apply=1; then
+  echo "Policy approval ran without naming the approver" >&2
+  exit 1
+fi
+psql_exec -c "UPDATE service_offering SET default_rate_cents = 3500 WHERE code = 'voice-recording';" >/dev/null
+approve_policies -v approved_by=owner
+assert_equal "$(studio_policies)" "none" "Policy approval dry run changes nothing"
+approve_policies -v approved_by=owner -v apply=1
+expected="band-recording:2500:1500:true:true:owner,dj-booth-practice:1500:1500:true:true:owner,rehearsal:3000:1500:true:true:owner,voice-recording:3500:1500:true:true:owner"
+assert_equal "$(studio_policies)" "$expected" "Studio policies approved tax-inclusive"
+approve_policies -v approved_by=owner -v apply=1
+assert_equal "$(studio_policies)" "$expected" "Policy approval re-run is a no-op"
+assert_equal "$(psql_exec -Atc "SELECT count(*) FROM service_booking_commerce_policy_history WHERE policy_version = 'estudio-2026-12-v1' AND changed_by = 'owner' AND (snapshot->>'tax_included')::BOOLEAN;")" \
+  "4" "Policy approval history names the approver"
+if psql_exec -c "UPDATE service_booking_commerce_policy SET rate_minor = 2600 WHERE policy_version = 'estudio-2026-12-v1';" >/dev/null 2>&1; then
+  echo "Approved studio policy price was mutable" >&2
+  exit 1
+fi
 
 echo "Service booking checkout runtime migration tests passed"
