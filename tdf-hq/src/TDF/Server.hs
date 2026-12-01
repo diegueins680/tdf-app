@@ -222,6 +222,7 @@ import qualified TDF.Profiles.ArtistVisibility as ArtistVisibility
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import qualified TDF.Server.CourseCheckout as CourseCheckoutServer
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckoutServer
+import qualified TDF.Server.EventTournament as EventTournamentServer
 import qualified TDF.Server.DomoQuoteCheckout as DomoQuoteCheckoutServer
 import qualified TDF.Commerce.MarketplaceSales as MarketplaceSales
 import qualified TDF.Commerce.MarketplaceRentals as MarketplaceRentals
@@ -803,6 +804,8 @@ server env =
   :<|> inventoryStaticServer assetsRoot
   :<|> assetsServeServer env assetsRoot
   :<|> stripeWebhookServer
+  :<|> EventTournamentServer.publicEventTournamentServer
+  :<|> EventTournamentServer.eventTournamentAdminServer
 
 versionServer :: ServerT Api.VersionAPI AppM
 versionServer = liftIO getVersionInfo
@@ -1420,7 +1423,11 @@ coursesPublicServer =
       pure meta { Courses.checkoutTerms = terms }
     registrationH slug idempotencyKey payload =
       CourseCheckoutServer.createCourseCheckoutRegistration
-        createOrUpdateRegistration slug idempotencyKey payload
+        createOrUpdateRegistration openCourseSlug slug idempotencyKey payload
+    -- The course a new registration lands in: the requested one while it is
+    -- open, otherwise the production course currently on offer.
+    openCourseSlug requested =
+      normalizeSlug . courseMetaSlug <$> loadCourseMetadata requested
     registrationStatusH = CourseCheckoutServer.getPublicCourseCheckout
     datafastCheckoutH = CourseCheckoutServer.createPublicCourseDatafastCheckout
     datafastStatusH = CourseCheckoutServer.confirmPublicCourseDatafastStatus
@@ -5513,26 +5520,23 @@ ensureCurrentProductionCourseMetadata cfg waEnv today requestedSlug
   | not (isProductionCoursePublicSlug cfg requestedSlug) = pure Nothing
   | otherwise = do
       productionMetas <- loadProductionCourseMetadatasFromDB cfg waEnv
-      let hasRequiredLead meta =
-            CoursePublic.hasRequiredProductionLead today (firstCourseSessionDate meta)
-          mRequestedValid =
+      -- A dated link keeps serving its own course while that course is on the
+      -- published schedule and open for enrolment. Every other production link
+      -- serves the course currently on offer, whose start date is fixed.
+      let isOpenCohort meta =
+            CoursePublic.isOpenProductionCohort today (firstCourseSessionDate meta)
+          mRequestedOpen =
             find
-              (\meta -> normalizeSlug (courseMetaSlug meta) == requestedSlug && hasRequiredLead meta)
+              (\meta -> normalizeSlug (courseMetaSlug meta) == requestedSlug && isOpenCohort meta)
               productionMetas
-          mEarliestValid =
-            listToMaybe
-              (sortOn
-                (fromMaybe (fromGregorian 9999 12 31) . firstCourseSessionDate)
-                (filter hasRequiredLead productionMetas))
-      case mRequestedValid <|> mEarliestValid of
+      case mRequestedOpen of
         Just meta -> pure (Just meta)
-        Nothing -> do
-          meta <- createProductionCourseForStartDate
+        Nothing ->
+          Just <$> createProductionCourseForStartDate
             cfg
             waEnv
-            (ProductionCourse.nextProductionCourseStartDate today)
+            (ProductionCourse.offeredProductionCourseStartDate today)
             productionMetas
-          pure (Just meta)
 
 isProductionCoursePublicSlug :: AppConfig -> Text -> Bool
 isProductionCoursePublicSlug cfg =
@@ -6686,7 +6690,10 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
     throwBadRequest "nombre requerido"
   when (sourceClean == "landing" && isNothing normalizedEmail) $
     throwBadRequest "email requerido"
-  let requestScope = namespace <> ":" <> slugVal
+  -- Public checkout receipts and locks follow the requested URL, not the
+  -- currently offered cohort. Preserve the existing scope for other callers.
+  let receiptSlug = if namespace == "public-course" then normalizeSlug rawSlug else slugVal
+      requestScope = namespace <> ":" <> receiptSlug
       requestBody = TE.decodeUtf8 (BL.toStrict (encode payload))
   (regId, savedStatus, created) <- runDB $ do
     _ <- rawSql "SELECT 1::bigint FROM pg_advisory_xact_lock(hashtextextended(?,0))"
