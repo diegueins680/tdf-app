@@ -9295,7 +9295,7 @@
       ],
       "authorization": "Return paths are honored only when same-origin and accessible to the returned roles; Google linking still requires existing credentials.",
       "privacy": "No implied marketing consent or credentials in URLs/telemetry. Automatic account display-name defaults must not use a private email or its local part. Explicitly supplied names, credential email and existing account names remain unchanged.",
-      "concurrency": "Late Google callbacks reuse the stored handler; creation reuses the single credential.",
+      "concurrency": "Late Google callbacks reuse the stored handler; creation reuses the single credential. Password, Google and Apple public account creation serialize on the normalized email through commit. An unbound provider takes the subject lock first. After waiting, the next statement checks for credentials in a fresh READ COMMITTED snapshot. A rollback leaves the email available.",
       "idempotency": "Signup submit is disabled while pending.",
       "failure": "Inline field errors and friendly server messages; no raw errors.",
       "recovery": "Retry, switch to email/password, or link an existing account.",
@@ -9333,7 +9333,8 @@
         "tdf-hq/test/TDF/Auth/GoogleProfileNameSpec.hs",
         "scripts/verify-google-account-name.py",
         "tdf-hq-ui/src/utils/inAppBrowser.test.ts",
-        "scripts/test-google-account-name-verifier.py"
+        "scripts/test-google-account-name-verifier.py",
+        "tdf-hq/test/TDF/CredentialLifecycleSpec.hs"
       ],
       "formalModels": [],
       "status": "specified and implemented",
@@ -27972,7 +27973,7 @@
       ],
       "authorization": "Creation grants only the Customer role through the account.apple.customer automatic policy; linking requires existing credentials.",
       "privacy": "Apple verified relay/contact email is stored as the private primary email; both Google and Apple use canonical initialAccountName when a provider name is absent, never an email as the public display-name fallback. Tokens and raw nonces are never logged.",
-      "concurrency": "Per issuer:subject advisory lock shared with Google; JWKS misses and stale known keys single-flight through a cancellation-safe lock. A usable successful key set is cached for strictly less than 900 seconds; a matching kid does not extend that lifetime. Each attempted fetch reserves a 60 second cooldown before I/O, including failed, empty, or canceled attempts. Mobile rollout availability is a public build-time switch; only literal true admits native loading, cached binding reuse, button display and provider entry.",
+      "concurrency": "Per issuer:subject advisory lock shared with Google; JWKS misses and stale known keys single-flight through a cancellation-safe lock. A usable successful key set is cached for strictly less than 900 seconds; a matching kid does not extend that lifetime. Each attempted fetch reserves a 60 second cooldown before I/O, including failed, empty, or canceled attempts. Mobile rollout availability is a public build-time switch; only literal true admits native loading, cached binding reuse, button display and provider entry. Password, Google and Apple public account creation serialize on the normalized email through commit. An unbound provider takes the subject lock first. After waiting, the next statement checks for credentials in a fresh READ COMMITTED snapshot. A rollback leaves the email available.",
       "idempotency": "Repeated login for a bound subject reuses the credential.",
       "failure": "Invalid or expired token yields 401 with a generic message; unconfigured audiences yield 500; key fetch failure fails closed. The optional native Apple flow defaults unavailable until EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED is exactly true; Google/password flows retain their existing behavior. An unbound subject whose email already signs in to TDF is refused with the existing-account message before the consent check and before any write; the web entry then offers only password linking.",
       "recovery": "After key retrieval failure, unusable responses or cancellation, stale known keys fail closed during the attempt cooldown; retry retrieval after the cooldown. Failed attempts never renew successful-cache lifetime. Fresh known keys remain usable while every token signature and claim is rechecked. A backward clock cannot make a future cache timestamp fresh. Users can use email and password or link an existing account. Once the issuer migration is recorded, production schema verification requires the live NOT NULL issuer column and exact validated Google/Apple constraint; an intentional legacy prefix without that migration makes no Apple-support claim.",
