@@ -62,7 +62,13 @@ import type { DatafastCheckoutDTO } from '../api/types';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
 import PublicBrandBar from '../components/PublicBrandBar';
 import { useCmsContent } from '../hooks/useCmsContent';
-import { COURSE_COHORTS, COURSE_DEFAULTS, PUBLIC_BASE } from '../config/appConfig';
+import {
+  COURSE_COHORTS,
+  COURSE_DEFAULTS,
+  PUBLIC_BASE,
+  STUDIO_WHATSAPP_URL,
+  withStudioWhatsappRecipient,
+} from '../config/appConfig';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSession } from '../session/SessionContext';
 import { buildLoginRedirectPath } from '../utils/loginRouting';
@@ -741,7 +747,10 @@ export default function CourseProductionLandingPage() {
   const meta: CourseMetadata | undefined = metaQuery.data;
   const remaining = meta?.remaining ?? undefined;
   const isFull = remaining !== undefined && remaining <= 0;
-  const whatsappHref = meta?.whatsappCtaUrl ?? COURSE_DEFAULTS.whatsappUrl;
+  const whatsappHref = withStudioWhatsappRecipient(meta?.whatsappCtaUrl ?? COURSE_DEFAULTS.whatsappUrl);
+  // A course that does not exist has no price, dates or seats to offer: showing the
+  // generic placeholders with an enrolment form would advertise something we do not run.
+  const courseNotFound = (metaQuery.error as { status?: number } | null)?.status === 404;
   const seatsLabel = isFull ? 'Cupos agotados' : 'Cupos limitados';
   const cohortOptions = availableSlugs.map((slug, idx) => {
     const cohortMeta = availableSlugs.length > 1 ? cohortQueries[idx]?.data : undefined;
@@ -1018,6 +1027,50 @@ export default function CourseProductionLandingPage() {
     void buttons.render(paypalButtonRef.current);
     return () => buttons.close?.();
   }, [checkout, checkoutLookupToken, paypalDialogOpen, paypalOrderId, paypalReady]);
+
+  if (courseNotFound) {
+    return (
+      <Box sx={{ minHeight: '100vh', bgcolor: '#0c1020', color: '#e2e8f0' }}>
+        <Container maxWidth="sm" sx={{ pt: { xs: 4, md: 6 }, pb: 6 }}>
+          <Stack spacing={3}>
+            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+              <PublicBrandBar tagline="Cursos TDF" />
+            </Box>
+            <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
+              Este curso no está abierto ahora
+            </Typography>
+            <Typography sx={{ color: '#cbd5e1' }}>
+              No tenemos una edición con inscripciones para este enlace. Puedes ver el curso que sí está
+              abierto, pedir una clase de prueba o escribirnos para saber qué opción te sirve.
+            </Typography>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              useFlexGap
+              sx={{ flexWrap: 'wrap', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
+            >
+              <Button component={RouterLink} to="/curso/produccion-musical" variant="contained">
+                Ver Curso de Producción Musical
+              </Button>
+              <Button component={RouterLink} to="/trials" variant="outlined">
+                Pedir clase de prueba
+              </Button>
+              <Button
+                component="a"
+                href={STUDIO_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="outlined"
+                startIcon={<WhatsAppIcon />}
+              >
+                Escríbenos
+              </Button>
+            </Stack>
+          </Stack>
+        </Container>
+      </Box>
+    );
+  }
 
   return (
     <Box

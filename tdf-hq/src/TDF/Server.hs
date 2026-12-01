@@ -222,6 +222,7 @@ import qualified TDF.Profiles.ArtistVisibility as ArtistVisibility
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import qualified TDF.Server.CourseCheckout as CourseCheckoutServer
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckoutServer
+import qualified TDF.Server.EventTournament as EventTournamentServer
 import qualified TDF.Server.DomoQuoteCheckout as DomoQuoteCheckoutServer
 import qualified TDF.Commerce.MarketplaceSales as MarketplaceSales
 import qualified TDF.Commerce.MarketplaceRentals as MarketplaceRentals
@@ -743,7 +744,7 @@ mkApp env =
       combinedProxy = Proxy :: Proxy CombinedAPI
       ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request AuthedUser]
       ctx      = authContext env
-      trials   = TrialsServer.trialsServer (envPool env)
+      trials   = TrialsServer.trialsServer (PublicBookingNotifications.notifyPublicTrialRequest env) (envPool env)
       apiSrv   = hoistServerWithContext apiProxy ctxProxy (nt env) (server env)
   in musicCredentialCache $ serveWithContext combinedProxy ctx (trials :<|> apiSrv)
 
@@ -803,6 +804,8 @@ server env =
   :<|> inventoryStaticServer assetsRoot
   :<|> assetsServeServer env assetsRoot
   :<|> stripeWebhookServer
+  :<|> EventTournamentServer.publicEventTournamentServer
+  :<|> EventTournamentServer.eventTournamentAdminServer
 
 versionServer :: ServerT Api.VersionAPI AppM
 versionServer = liftIO getVersionInfo
