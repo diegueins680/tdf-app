@@ -6673,6 +6673,7 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
                             , Courses.title = metaTitle
                             , Courses.landingUrl = metaLanding
                             , Courses.remaining = metaRemaining
+                            , Courses.sessionStartHour = metaStartHour
                             } = metaRaw
   now <- liftIO getCurrentTime
   sourceClean <- either throwError pure (validateCourseRegistrationSource source)
@@ -6744,6 +6745,21 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
           pure (regId, pendingStatus, True)
       _ -> liftIO $ throwIO err500 { errBody = "Could not resolve registration request" }
   when created $ sendConfirmation slugVal regId metaTitle metaLanding metaSessions nameClean normalizedEmail Nothing
+  -- COURSE-SIGNUP-STAFF-ALERT-001: staff hear about every sign-up, once. A
+  -- keyed replay alerts again only if the first attempt never recorded it.
+  env <- ask
+  liftIO $ PublicBookingNotifications.notifyPublicCourseRegistration env PublicBookingNotifications.PublicCourseRegistration
+    { PublicBookingNotifications.pcrRegistrationId = fromIntegral (fromSqlKey regId)
+    , PublicBookingNotifications.pcrCourseSlug = slugVal
+    , PublicBookingNotifications.pcrCourseTitle = metaTitle
+    , PublicBookingNotifications.pcrStartsAt = PublicBookingNotifications.courseStartLabel
+        metaStartHour
+        (map (\Courses.CourseSession{ Courses.date = d } -> d) metaSessions)
+    , PublicBookingNotifications.pcrCustomerName = nameClean
+    , PublicBookingNotifications.pcrCustomerEmail = normalizedEmail
+    , PublicBookingNotifications.pcrCustomerPhone = phoneClean
+    , PublicBookingNotifications.pcrSource = sourceClean
+    }
   pure CourseRegistrationResponse { id = fromSqlKey regId, status = savedStatus }
   where
     sendConfirmation courseSlug regKey courseTitle landing metaSessions nameClean mEmail mNewUser =

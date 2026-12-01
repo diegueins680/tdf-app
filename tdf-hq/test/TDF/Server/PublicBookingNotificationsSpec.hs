@@ -5,14 +5,15 @@ import Data.Time (UTCTime(..), fromGregorian, secondsToDiffTime)
 import Database.Persist.Sql (toSqlKey)
 import qualified Data.Text as T
 import Test.Hspec
-import TDF.Email (publicTrialRequestReceivedContent, publicTrialRequestStaffContent)
-import TDF.Server.PublicBookingNotifications (parseAlertPartyIds, resolveAlertRecipients, trialPreferredTimeLabels)
+import TDF.Email (courseRegistrationAdminPath, publicCourseRegistrationStaffContent, publicTrialRequestReceivedContent, publicTrialRequestStaffContent)
+import TDF.Server.PublicBookingNotifications (courseStartLabel, parseAlertPartyIds, resolveAlertRecipients, trialPreferredTimeLabels)
 import qualified TDF.Trials.Models as Trials
 
 spec :: Spec
 spec = do
   alertRecipientsSpec
   trialRequestAlertSpec
+  courseRegistrationAlertSpec
 
 -- SCHOOL-PUBLIC-INTAKE-001
 trialRequestAlertSpec :: Spec
@@ -55,6 +56,27 @@ trialRequestAlertSpec = describe "public trial request alert" $ do
     body `shouldSatisfy` elem "Contacto: ana@example.com · +593900000000"
     body `shouldSatisfy` elem "Mensaje: —"
     last body `shouldBe` "Ver solicitudes: https://tdf.example/escuela/trial-lessons"
+
+-- COURSE-SIGNUP-STAFF-ALERT-001
+courseRegistrationAlertSpec :: Spec
+courseRegistrationAlertSpec = describe "public course registration alert" $ do
+  it "starts at the earliest session at the course's start hour" $
+    courseStartLabel 8 [fromGregorian 2026 12 26, fromGregorian 2026 12 19, fromGregorian 2027 1 2]
+      `shouldBe` "2026-12-19 08:00 (hora Ecuador)"
+  it "says so when the course has no session dates" $
+    courseStartLabel 8 [] `shouldBe` "sin fechas publicadas"
+  it "opens the registration's dossier in its course, with the slug encoded" $ do
+    courseRegistrationAdminPath 25 "produccion-musical-dic-19-2026"
+      `shouldBe` "/configuracion/inscripciones-curso?registration=25&slug=produccion-musical-dic-19-2026"
+    courseRegistrationAdminPath 7 "a b&c" `shouldBe` "/configuracion/inscripciones-curso?registration=7&slug=a+b%26c"
+  it "tells staff the seat is unpaid and how to reach the person" $ do
+    let (subject, _, body) = publicCourseRegistrationStaffContent "https://tdf.example/r" "Producción Musical"
+          "2026-12-19 08:00 (hora Ecuador)" "Ana Pérez" "ana@example.com · +593900000000" "landing"
+    subject `shouldBe` "Nueva inscripción al curso: Producción Musical · Ana Pérez"
+    body `shouldSatisfy` any (T.isInfixOf "pendiente de pago")
+    body `shouldSatisfy` elem "Inicio: 2026-12-19 08:00 (hora Ecuador)"
+    body `shouldSatisfy` elem "Contacto: ana@example.com · +593900000000"
+    last body `shouldBe` "Ver inscripción: https://tdf.example/r"
 
 alertRecipientsSpec :: Spec
 alertRecipientsSpec = describe "PUBLIC_BOOKING_ALERT_PARTY_IDS" $ do
