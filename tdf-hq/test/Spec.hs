@@ -2899,6 +2899,9 @@ main = hspec $ do
             -- ADR 0136: agreement charges need the marketplace capabilities.
             PaymentRuntimeStore.productFlowForDomain "marketplace_agreement"
               `shouldBe` Just ProviderCapabilities.FlowMarketplace
+            -- ADR 0137: a PayPhone tip is split the same way.
+            PaymentRuntimeStore.productFlowForDomain "artist_tip"
+              `shouldBe` Just ProviderCapabilities.FlowMarketplace
             PaymentRuntimeStore.productFlowForDomain "unknown"
               `shouldBe` Nothing
 

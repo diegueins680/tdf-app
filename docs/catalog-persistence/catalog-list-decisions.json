@@ -32301,20 +32301,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "5ebbdf94c419529a09bd",
+      "id": "ee955bf03aa7a81192f5",
       "reviewed": true,
-      "justification": "Append the original event tournament migration (EVT-TOURNAMENT-001) after the public request alert types migration, the last of the 277 reviewed entries of protected main 064cfd151d7c5f3087f0d24764051f0eb58acf89. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
+      "justification": "Append the original PayPhone artist tip migration (PAY-TIP-002, ADR 0137) after the event tournament migration, the last of the 278 reviewed entries of protected main afc2034ac678fb23e79490345435989224ec2ff7. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "event-tournament-20261128",
+      "reviewBatch": "artist-tip-payphone-20261201",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 278
+        "valueCount": 279
       },
       "previousDecision": {
-        "$historyRef": "sha256:b98750db9db204edcf2c9c15da569961ce78750401b8a39887442a6ac12a4e94"
+        "$historyRef": "sha256:ef95a54a841334a3ab98be41aa24973b01fec09a4acfadc69e41f54f01c9a85a"
       }
     },
     {
@@ -32657,6 +32657,44 @@
         "kind": "haskell-sum-type",
         "name": "Side",
         "valueCount": 2
+      }
+    },
+    {
+      "id": "be1798c0c86488d6b7be",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another value would leave the split without a party that bears the processor fee, and the executor would not know whose share it reduces.",
+      "justification": "The constraint closes artist_tip_charge.processing_fee_payer to provider and platform, the two payers of marketplace_payment_fee_rule that the frozen split (TDF.Commerce.ArtistTip.artistTipPayPhoneSplit) knows; the tip copies the rule's payer at creation.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 47,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "6095daa296a05a33c2dd",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another status would escape the transition relation and the guard trigger, so a tip could be read as payable or paid outside the declared lifecycle.",
+      "justification": "The constraint closes artist_tip_charge.status to pending, paid, failed and expired, the states of artist_tip_charge_transition_allowed and TDF.Commerce.ArtistTip.allowedTipChargeTransition. It is a persistence invariant of the tip state machine.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 55,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
       }
     }
   ],
