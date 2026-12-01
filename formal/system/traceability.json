@@ -32282,8 +32282,8 @@
     "tdf-hq-ui/src/pages/ClassesPage.tsx": "2c4c084a7e9287144589b96f3ac9a2ff6c3775bc854c0df027f3717bfa85c203",
     "tdf-hq-ui/src/pages/CmsAdminPage.test.tsx": "2ad04e5a94b7602f5f13745aaa199acd0a2caef6598811616f84088ef30d88a5",
     "tdf-hq-ui/src/pages/CmsAdminPage.tsx": "624435824c982373ec0eb0d09f0c459c0bda1a1c9aae33f04942728c8cacf2e1",
-    "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx": "549bfe9a5d49f6a9c86a092b536b3baad5f43bcb926f7f77fb215fc5c5eff63e",
-    "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.tsx": "239f2b534e109456ab21354a367c494c6b3124a07823af366264625082d7a79d",
+    "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx": "531397e7846f4c17a1adf2e14ade52e64ba62677d82e0e7f651ae479d3f806c5",
+    "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.tsx": "1ac28cb708132049a141a6d92b1fed0d4278ac81b0ebe1227ee2091b553c3c4c",
     "tdf-hq-ui/src/pages/CommerceHubPage.tsx": "fd36faca6cd90cfea94cb5bd4fdba16feba0d147ab0efd6bb2372bc6d936bd75",
     "tdf-hq-ui/src/pages/CommerceProviderEventsPage.test.tsx": "5c237e12aeb8516505d7b504df4cde75d3aa7565cc26e957c464e59b448f6b5d",
     "tdf-hq-ui/src/pages/CommerceProviderEventsPage.tsx": "72be023b6167d16d705ca7231d9883f4a296f7a2b32d3d246a01306e6abdece3",
@@ -73979,7 +73979,7 @@
     {
       "id": "SURFACE-78d796fee86d9367",
       "path": "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx",
-      "sha256": "549bfe9a5d49f6a9c86a092b536b3baad5f43bcb926f7f77fb215fc5c5eff63e",
+      "sha256": "531397e7846f4c17a1adf2e14ade52e64ba62677d82e0e7f651ae479d3f806c5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73991,7 +73991,7 @@
     {
       "id": "SURFACE-0c8ff6c8d35d5bd5",
       "path": "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.tsx",
-      "sha256": "239f2b534e109456ab21354a367c494c6b3124a07823af366264625082d7a79d",
+      "sha256": "1ac28cb708132049a141a6d92b1fed0d4278ac81b0ebe1227ee2091b553c3c4c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
