@@ -1214,6 +1214,8 @@
       "tdf-hq-ui/src/components/events/EventRsvpFeed.test.tsx",
       "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
       "tdf-hq-ui/src/components/events/EventTaxDocumentsPanel.tsx",
+      "tdf-hq-ui/src/components/events/EventTicketCheckIn.test.tsx",
+      "tdf-hq-ui/src/components/events/EventTicketCheckIn.tsx",
       "tdf-hq-ui/src/components/events/EventTicketSaleCard.test.tsx",
       "tdf-hq-ui/src/components/events/EventTicketSaleCard.tsx",
       "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.test.tsx",
@@ -1224,11 +1226,14 @@
       "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
       "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx",
       "tdf-hq-ui/src/components/events/MyEventsPanel.tsx",
+      "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx",
       "tdf-hq-ui/src/components/events/TicketPaymentReceiptDialog.tsx",
       "tdf-hq-ui/src/components/events/TicketPricePreview.tsx",
       "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
       "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
       "tdf-hq-ui/src/components/events/eventRsvpQueryKeys.ts",
+      "tdf-hq-ui/src/components/events/ticketCheckInScan.test.ts",
+      "tdf-hq-ui/src/components/events/ticketCheckInScan.ts",
       "tdf-hq-ui/src/components/events/ticketSaleQueryKeys.ts",
       "tdf-hq-ui/src/components/events/useSaveTicketTier.ts",
       "tdf-hq-ui/src/components/legal/LegalDisclosure.test.tsx",
@@ -4281,7 +4286,7 @@
     {
       "id": "SURFACE-053150b640a7ce75",
       "path": "package-lock.json",
-      "sha256": "f0e0730e6c81800af3499eafcc052cedc16bad4931a2ab865c5fd5ba677655bc",
+      "sha256": "86a5bebcded124ba0cc08a1d49b261182b10f42b8b8f20cbcc16c4ef9e7edf8e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4923,7 +4928,7 @@
     {
       "id": "SURFACE-73a4c004bae044bb",
       "path": "scripts/__tests__/production-release.test.mjs",
-      "sha256": "00910002cee4c2c5f80aba23b85ed89d9d5f4004ac26f5ae0d58a21abe73f03a",
+      "sha256": "818d0efbe877ded62fb12c393713cd65049971152a04ad4696a4fee5922869fb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4953,7 +4958,7 @@
     {
       "id": "SURFACE-8599bbddd15faa14",
       "path": "scripts/__tests__/startup-gates-postgres.mjs",
-      "sha256": "8d32157e81dd8cae73a4669e6587ed04c19f3454e19ee0c6a5d8acd3e407bb07",
+      "sha256": "a6ea5b82c77cb42cbb4db98b3fab97bc9648aed4469d17426800a6648b614417",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5793,7 +5798,7 @@
     {
       "id": "SURFACE-a08b79c3f92a0538",
       "path": "scripts/lib/production-release.mjs",
-      "sha256": "0926058f5d20e58dfb5c68ef47b4cf3e2004b1fa1e34dd683c58c88346d13746",
+      "sha256": "6867a355ef4083f19183153aab92ef84c10ed7f13d30cbe83101c6ec06a5b174",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6753,7 +6758,7 @@
     {
       "id": "SURFACE-2984fa67245a1328",
       "path": "scripts/test-course-identity.sh",
-      "sha256": "a5015eb97b9548529eb7b7165379ed7c78f2c62a8d8186707b131927870cbbd9",
+      "sha256": "6637c3362a74c59cc0ad9ef01b3d1e470dcbf657f9a06f8ca057708e55375e7a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8451,7 +8456,7 @@
     {
       "id": "SURFACE-52eaee55a9a4d661",
       "path": "tdf-hq-ui/package.json",
-      "sha256": "a532845052c19842369a81c47c809a26e256daf64a1172e15d6f4bfe9d90f544",
+      "sha256": "ab7d68e76ccd02b99676802f5ecf928ed77f34899aa523540e3b6b136ac0fab8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10579,6 +10584,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-140bd012e63e11a5",
+      "path": "tdf-hq-ui/src/components/events/EventTicketCheckIn.test.tsx",
+      "sha256": "66d8fae7246e7f8fb6c2c86b6be20f21108fccb8968fe37796eddf0609921d19",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-d6a7a24a9a47aac6",
+      "path": "tdf-hq-ui/src/components/events/EventTicketCheckIn.tsx",
+      "sha256": "839fd4bfa1eff7e2fd7d25448e39dd41a669b1b0c1ad88b03f9c558c5d421e20",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-a603775d4e30ef44",
       "path": "tdf-hq-ui/src/components/events/EventTicketSaleCard.test.tsx",
       "sha256": "abeb518ad9ba0fed947777c091ee5387c35ea9c312f3acdf9c28892cb82ffe06",
@@ -10639,6 +10656,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-aa6b341fa87ea234",
+      "path": "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx",
+      "sha256": "89e948398fe24ade249439e4b6f1f3e3835bc3ef17edadf317b5ea2d85bee282",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-bd86c3cf4fc0c63b",
       "path": "tdf-hq-ui/src/components/events/TicketPaymentReceiptDialog.tsx",
       "sha256": "e2e493ac45bdff3c02d9ecf97d71c43f879984079009bda1cdc9582542022ee7",
@@ -10666,6 +10689,18 @@
       "id": "SURFACE-60f6d13fa85fffa5",
       "path": "tdf-hq-ui/src/components/events/eventRsvpQueryKeys.ts",
       "sha256": "86da5182e76873a793d6c6637948d169c7b21b6ee989cc521e5600001cd11811",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-390eaa2ee5a865c5",
+      "path": "tdf-hq-ui/src/components/events/ticketCheckInScan.test.ts",
+      "sha256": "06a243a1fb5a1e075d2a9ccb09c7deefa341000243befd9ab20fd01ac01e6987",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-e995a04bb7198f46",
+      "path": "tdf-hq-ui/src/components/events/ticketCheckInScan.ts",
+      "sha256": "695e7b72dafb4f0bbf91b86b0baf0e12da454c872da495f8d1e5fed47417be7a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12075,13 +12110,13 @@
     {
       "id": "SURFACE-78d796fee86d9367",
       "path": "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx",
-      "sha256": "549bfe9a5d49f6a9c86a092b536b3baad5f43bcb926f7f77fb215fc5c5eff63e",
+      "sha256": "531397e7846f4c17a1adf2e14ade52e64ba62677d82e0e7f651ae479d3f806c5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-0c8ff6c8d35d5bd5",
       "path": "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.tsx",
-      "sha256": "239f2b534e109456ab21354a367c494c6b3124a07823af366264625082d7a79d",
+      "sha256": "1ac28cb708132049a141a6d92b1fed0d4278ac81b0ebe1227ee2091b553c3c4c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12141,13 +12176,13 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "8d89e186edc8b4d1213a25835c49077987366a3a7f366cfcb69b72eb70340b09",
+      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "b201f7d886436e9efd4ffce81ad75368b3cbb6bac4c18a9eebedddc7f41cfa69",
+      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13227,7 +13262,7 @@
     {
       "id": "SURFACE-42617e2d26348bd0",
       "path": "tdf-hq-ui/src/pages/SocialEventsPage.tsx",
-      "sha256": "d3a5d7daff89cf0d1063de1c97989a4d7e6dac8d2bbe3d5f6dea320590843014",
+      "sha256": "0f15bbc06f0f977d8ce69ad2dc07bdd4824c143d40e949a3475a6b5f71b9b9e5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14475,7 +14510,7 @@
     {
       "id": "SURFACE-f57ff394c49a306f",
       "path": "tdf-hq-ui/src/utils/loginRouting.test.ts",
-      "sha256": "5c479a65858ca142eb22d5314b00b86b28cdef4d4637386ca001abebf150778e",
+      "sha256": "c294b94ad5ecd0114c3b744dfb3ab63f5f2583e093f9348e2368f049c2a81e0d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14847,7 +14882,7 @@
     {
       "id": "SURFACE-084ed605284f4be6",
       "path": "tdf-hq-ui/vite.config.ts",
-      "sha256": "7e6bb4304f8709e2a17cb2aeba910c0df3a3139327e218ea13498fd241c4c284",
+      "sha256": "27b908480fae21f2477f9a97aea272c3f91e18a3b547237a1145ed9ca0de9932",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18969,13 +19004,13 @@
     {
       "id": "SURFACE-b5ed9df91b31bc61",
       "path": "tdf-hq/src/TDF/Courses/Production.hs",
-      "sha256": "b2aa7b7febedf047bde371ee19114ecac6111b831da3bbbdf9b72f77f42ef756",
+      "sha256": "c3833f1928558d917812e276a56ce7f4c26fdb7dcf07cca7e8f20f4989a9c30b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-6585884b25e4a8d9",
       "path": "tdf-hq/src/TDF/Courses/PublicMetadata.hs",
-      "sha256": "f1b7d5faa26ac03e6217695f5b1dbf11ba31108bd1d3967969f62efe33b04376",
+      "sha256": "f03b641067fd2b5c5fb7903a20d129cbfa5c8d81a37e7005a3d7883f85599954",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19449,7 +19484,7 @@
     {
       "id": "SURFACE-4d5b5b67e9af24f7",
       "path": "tdf-hq/src/TDF/RagStore.hs",
-      "sha256": "af2e414d4c295e9343c2a7917d32f1b55dffc388c3372a808078a13ea37ee2b3",
+      "sha256": "bdb97e2547ada98d7c2a49fe4efea5791bd1031bd2099a6f0f6f68338e06135e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19509,7 +19544,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "b366ae862d5abad56a005f60bf46724c8530c652f29f115987b47e8f15a5d08f",
+      "sha256": "280c0224690252327418ff9938f70700eba94688c714f9fa100e393534e60310",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19527,7 +19562,7 @@
     {
       "id": "SURFACE-2834bdf776fa3c23",
       "path": "tdf-hq/src/TDF/Server/CourseCheckout.hs",
-      "sha256": "9f2007243635c0ae0294961ea3cf69cdc98cff0da88f2af86f5484bbdd764544",
+      "sha256": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20433,13 +20468,13 @@
     {
       "id": "SURFACE-d181bc4924c66a49",
       "path": "tdf-hq/test/TDF/CourseIdentitySpec.hs",
-      "sha256": "b2a85128b237876bf57fcf54a8e1d0047032bf68f3591ed6bb5203df28f10203",
+      "sha256": "8f0c97f68e06f8e9075ee99b62683edd20ed5b392d16ea0290b015fea55e5101",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-0ca3fcf522edb0bf",
       "path": "tdf-hq/test/TDF/CoursePublicMetadataSpec.hs",
-      "sha256": "320d459c822262d4241f2cba3f7557de8717617d57dab9200b0182d5bb217dd6",
+      "sha256": "950476f863a56157f09bf99d07c410a7203b17c05272e9b74dab2826e89d9ca5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20727,7 +20762,7 @@
     {
       "id": "SURFACE-7a8c25536f4eeac3",
       "path": "tdf-hq/test/TDF/RagIndexPrivacySpec.hs",
-      "sha256": "5514a3375d74d379fafbce1e3f449e79a794b118d04a300514de191a07a61088",
+      "sha256": "912e6fd4934db569e39fa0ac17022a5cde2f419f027e764f6d579d5c7af8ba4c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20799,7 +20834,7 @@
     {
       "id": "SURFACE-85fdfa0ceef5e10d",
       "path": "tdf-hq/test/TDF/ServerSpec.hs",
-      "sha256": "1bef1cbdda6cb709283d196507b6aa5936f127fd6c2eef2c8108d20f1a80f742",
+      "sha256": "fafc9764f2817d7281bbaad1b530ce0d54010fcb34fd1e608fc78f61eb2201b3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24184,7 +24219,7 @@
     },
     {
       "path": "docs/COURSE_PRODUCTION_ENROLLMENT.md",
-      "sha256": "5cf37d5b5c94866428b9ee4a5b938d76aac552d40829751f26da27f7253bf382",
+      "sha256": "18bc21f603fc8f3a199b9fb94a5c6f298771d5fa177711c9b45c00f3d51d5073",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -30638,7 +30673,7 @@
     },
     {
       "path": "formal/event-operations/README.md",
-      "sha256": "0d49fc5482bbe259c2c6b7a0917da57c77dc631aa2004fb991f6db7ed771995b",
+      "sha256": "830f7c582a41d843fce71b5df8e18f28dcb7d6fefcbeaa21674757d203a99b56",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -31282,7 +31317,7 @@
     },
     {
       "path": "formal/event-operations/StartupGates.tla",
-      "sha256": "9c8e168531e32d8fd66c08c6e0b58704ccc2f516bc4c2c6ecb690dcf0d49f4d6",
+      "sha256": "a59a23612e9859b5963e6615b610a8e55a72d94945ffe2c621406daea5c6b9a8",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "formal-model"
@@ -33011,7 +33046,7 @@
     },
     {
       "path": "formal/system/authority-decisions.json",
-      "sha256": "e6a3824e317fe503f859b2b71a8876fa173040dec72f90697d6c09f23b7448b3",
+      "sha256": "fc15968ad11ed6211db10a3cea1e567ad343f6590bfab8b5a6f4f0e2952d992f",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34089,7 +34124,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "f33de9c451c366150beb0637544a9c8cd300263961802317f1e66f9bd478296a",
+      "sha256": "c44b4a9a39b2a37c11ca0da0eee0053bea37f05e2b91edc17516dd4c2a9e5333",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34145,7 +34180,7 @@
     },
     {
       "path": "formal/system/startup-gates.md",
-      "sha256": "c6102f5b90542b4e2425b212217e91cd05cb530df756a0a97203a445b1da00b2",
+      "sha256": "9148c1223b29e44072ad70359b5a3b5a410c73e4e71ce96f9786e5435f3f1dea",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
