@@ -32301,9 +32301,9 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "74297db2cbb7061d657f",
+      "id": "105d4a16ca7773a5252d",
       "reviewed": true,
-      "justification": "Preserve the 278 reviewed migrations of protected main in order and append the migration that admits the course follow-up reminder and public course sign-up staff alert notification types where an allowlist exists (COURSE-SIGNUP-STAFF-ALERT-001). The parent decision is kept unchanged as the previous decision.",
+      "justification": "Preserve the 279 reviewed migrations of protected main in order and append the migration that admits the course follow-up reminder and public course sign-up staff alert notification types where an allowlist exists (COURSE-SIGNUP-STAFF-ALERT-001). The parent decision is kept unchanged as the previous decision.",
       "reviewMethod": "successor-of-reviewed-decisions",
       "reviewBatch": "course-notification-types-20261201",
       "evidence": {
@@ -32311,10 +32311,10 @@
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 279
+        "valueCount": 280
       },
       "previousDecision": {
-        "$historyRef": "sha256:ef95a54a841334a3ab98be41aa24973b01fec09a4acfadc69e41f54f01c9a85a"
+        "$historyRef": "sha256:d4fed486280076f5ec2b39100429bc73e66caac52f695d2327cd1526acc9c19c"
       }
     },
     {

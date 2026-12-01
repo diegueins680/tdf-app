@@ -2051,6 +2051,31 @@ main = hspec $ do
                 , ServiceBookings.bpbBalanceMinor = 4200
                 }
 
+        it "charges exactly the advertised rate when the approved policy includes tax" $ do
+            let inclusive hours =
+                  ServiceBookings.calculateBookingPriceWithTaxMode True 2500 60 1500 5000 60 480 60 (hours * 60)
+                summary breakdown =
+                  ( ServiceBookings.bpbSubtotalMinor breakdown
+                  , ServiceBookings.bpbTaxMinor breakdown
+                  , ServiceBookings.bpbTotalMinor breakdown
+                  , ServiceBookings.bpbDepositMinor breakdown
+                  , ServiceBookings.bpbBalanceMinor breakdown
+                  )
+            map (fmap summary . inclusive) [1 .. 5]
+              `shouldBe`
+                [ Right (2174, 326, 2500, 1250, 1250)
+                , Right (4348, 652, 5000, 2500, 2500)
+                , Right (6522, 978, 7500, 3750, 3750)
+                , Right (8696, 1304, 10000, 5000, 5000)
+                , Right (10870, 1630, 12500, 6250, 6250)
+                ]
+            fmap summary (ServiceBookings.calculateBookingPriceWithTaxMode True 2500 60 0 5000 60 480 60 120)
+              `shouldBe` Right (5000, 0, 5000, 2500, 2500)
+
+        it "keeps additive tax as the default booking tax mode" $
+            ServiceBookings.calculateBookingPriceWithTaxMode False 2500 60 1200 5000 60 480 60 180
+              `shouldBe` ServiceBookings.calculateBookingPrice 2500 60 1200 5000 60 480 60 180
+
         it "rejects client durations that would require silent price rounding" $ do
             ServiceBookings.calculateBookingPrice 2500 60 1200 5000 60 480 30 90
               `shouldSatisfy` isLeft
