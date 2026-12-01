@@ -14552,7 +14552,52 @@
       "conformance": {
         "classification": "PARTIAL",
         "reason": "The screen is implemented and hidden until the backend (PAY-TIP-002) is deployed and fans.artist_tips_payphone is on; the mobile screen and a live PayPhone run remain open."
-      }
+      },
+      "actors": [
+        "Anonymous fan on the public artist profile",
+        "Artist (recipient named by the server)"
+      ],
+      "preconditions": [
+        "PAY-TIP-002 routes are deployed",
+        "fans.artist_tips_payphone is on and the artist has exactly one ready PayPhone recipient"
+      ],
+      "inputs": [
+        "GET /fans/artists/{artistId}/tip-options",
+        "POST /fans/artists/{artistId}/tips/payphone",
+        "POST /commerce/checkouts/{checkoutId}/payment-sessions",
+        "GET /commerce/checkouts/{checkoutId}/payment-sessions/{attemptId}",
+        "GET /fans/artists/{artistId}/tips/payphone/{tipId}",
+        "?propina=<tipId> on return from PayPhone"
+      ],
+      "state": {
+        "tabRecords": "tip request key per artist, tip lookup token per tip, provider payment pending and resume records",
+        "authority": "Server tip status (PAY-TIP-002); the tab records are recovery hints only"
+      },
+      "allowedTransitions": [
+        "hidden -> offered when the options say available",
+        "form -> PayPhone page after the tip and the payment session are created",
+        "return -> paid | confirming | not completed from the server's tip status"
+      ],
+      "forbiddenTransitions": [
+        "Offering a tip when the options are unavailable or unreadable",
+        "Opening a non-HTTPS or non-PayPhone page",
+        "Creating a second payment attempt while one this tab started may still charge"
+      ],
+      "effects": [
+        "One tip and one payment session per fan request; sessionStorage recovery records"
+      ],
+      "authorization": "Public; the tip read needs the lookup token kept by the tab that created the tip.",
+      "privacy": "The fan's email is sent only to create the tip; the lookup token stays in sessionStorage; no recipient identification is shown.",
+      "concurrency": "Single tab; a started attempt is reopened, never duplicated.",
+      "idempotency": "Same request, same Idempotency-Key in the tab; the payment session key is stored before the request leaves.",
+      "failure": "503 says tips are not available yet; 409 says the artist does not take tips; other errors ask to retry; a tab without storage starts nothing.",
+      "recovery": "A lost answer is replayed with the stored keys; a key that named a finished tip is replaced once.",
+      "observability": "None beyond the server's checkout audit.",
+      "formalModels": [],
+      "confidence": "Unit and component tests; no live PayPhone run.",
+      "ambiguity": [
+        "Mobile screen pending (ADR 0137 delivery 3)."
+      ]
     },
     {
       "id": "ART-PUBLIC-VISIBILITY-001",
