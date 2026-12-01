@@ -53,9 +53,15 @@ const formatCourseSlugLabel = (slug: string): string => {
     .join(' ');
 };
 
-const buildCourseLinks = (): InstagramLink[] => {
+// A dated production edition (for example produccion-musical-jun-2026) goes
+// stale as soon as it starts, and the build-time defaults are never updated, so
+// those are never linked by name: "Cursos de producción" always opens the
+// course currently on offer.
+const isDatedProductionSlug = (slug: string): boolean => slug.startsWith('produccion-musical-');
+
+export const buildCourseLinks = (slugs: readonly string[] = [COURSE_DEFAULTS.slug, ...COURSE_COHORTS]): InstagramLink[] => {
   const configuredSlugs = Array.from(
-    new Set([COURSE_DEFAULTS.slug, ...COURSE_COHORTS].map((slug) => slug.trim()).filter(Boolean)),
+    new Set(slugs.map((slug) => slug.trim()).filter((slug) => slug && slug !== 'produccion-musical' && !isDatedProductionSlug(slug))),
   );
   const directCourseLinks = configuredSlugs.slice(0, 3).map((slug) => ({
     label: formatCourseSlugLabel(slug),
