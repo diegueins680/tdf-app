@@ -661,6 +661,40 @@ describe('CourseProductionLandingPage', () => {
     }
   });
 
+  it('opens the order under the course that holds the seat when a closed course link was used', async () => {
+    const heldCheckout = buildLeadResponse({
+      registrationId: 43,
+      courseSlug: 'bateria-guillermo-diaz-may-2026',
+      lookupToken: 'synthetic-redirected-lookup-token',
+      paymentStatus: 'pending',
+      fulfillmentStatus: 'seat_held',
+      checkoutAvailable: true,
+    });
+    registerMock.mockResolvedValueOnce(heldCheckout);
+    getCheckoutMock.mockResolvedValue(heldCheckout);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container, '/curso/bateria-guillermo-diaz-abr-2026');
+
+    try {
+      await openEnrollmentFromHero(container);
+      await fillGuestEnrollment({ phone: '0988384849' });
+      await submitEnrollment();
+      await waitForDialogToClose();
+      await waitForExpectation(() => {
+        expect(text(container.querySelector('[data-testid="location-probe"]'))).toBe(
+          '/curso/bateria-guillermo-diaz-may-2026/orden/43',
+        );
+      });
+      expect(window.localStorage.getItem('tdf:course-checkout:bateria-guillermo-diaz-may-2026:43'))
+        .toBe('synthetic-redirected-lookup-token');
+      expect(window.localStorage.getItem('tdf:course-checkout:bateria-guillermo-diaz-abr-2026:43')).toBeNull();
+    } finally {
+      window.localStorage.clear();
+      await cleanup();
+    }
+  });
+
   it.each(['during', 'after'] as const)(
     'opens a successful checkout when its response arrives %s a manual dialog exit',
     async (timing) => {

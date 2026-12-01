@@ -121,6 +121,8 @@ export default defineConfig({
           if (id.includes('@hello-pangea/dnd')) return 'dnd';
           if (id.includes('luxon')) return 'luxon';
           if (id.includes('qrcode')) return 'qrcode';
+          // The check-in scanner loads its QR decoder on demand; keep it out of `vendor`.
+          if (id.includes('/node_modules/jsqr/')) return 'jsqr';
           // Validation belongs to lazy route/API consumers, not the eager shared
           // vendor bundle. Keep the full validators; load them with their routes.
           if (id.includes('/node_modules/zod/')) return 'zod';
