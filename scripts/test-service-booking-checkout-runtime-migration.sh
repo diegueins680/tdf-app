@@ -104,6 +104,8 @@ apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql
+apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql
+apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql
 
 currency_id="c1000000-0000-4000-8000-000000000001"
 tax_id="c2000000-0000-4000-8000-000000000001"
@@ -131,6 +133,7 @@ psql_exec -c "
 apply_file tdf-hq/sql/2026-08-16_service_booking_checkout_runtime.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql
+apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql
 
 assert_equal "$(psql_exec -Atc "SELECT approval_status || ':' || active::text || ':' || rate_minor::text || ':' || tax_bps::text FROM service_booking_commerce_policy WHERE service_offering_id='$offering_id';")" \
   "draft:false:2500:1200" "Catalog-preserving draft policy"
@@ -362,6 +365,16 @@ psql_exec -c "
 assert_equal "$(psql_exec -Atc "SELECT checkout.status || ':' || runtime.fulfillment_status || ':' || allocation.allocation_status FROM commerce_checkout_session checkout JOIN service_booking_checkout_runtime runtime ON runtime.checkout_id=checkout.id JOIN service_booking_resource_allocation allocation ON allocation.booking_id=runtime.booking_id WHERE runtime.booking_id=3;")" \
   "expired:expired:released" "Failed provider attempt hold expiry"
 
+# The existing checkouts above were written without a tax mode (old writer,
+# additive policy). Prove a tax-inclusive policy charges the advertised price.
+assert_equal "$(psql_exec -Atc "SELECT string_agg(DISTINCT tax_included::text, ',') FROM service_booking_checkout_runtime;")" \
+  "false" "Existing booking checkouts keep additive tax"
+apply_file tdf-hq/test/integration/service_booking_inclusive_tax.sql
+if apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql; then
+  echo "Rollback removed the purchased booking tax mode" >&2
+  exit 1
+fi
+
 if apply_file tdf-hq/sql/2026-08-16_service_booking_checkout_runtime_rollback.sql; then
   echo "Rollback removed service booking runtime containing canonical records" >&2
   exit 1
@@ -379,6 +392,7 @@ apply_file tdf-hq/sql/2026-08-25_commerce_trigger_row_binding_compatibility.sql
 apply_file tdf-hq/sql/2026-08-16_service_booking_checkout_runtime.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql
+apply_file tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_manual_payments_rollback.sql
 apply_file tdf-hq/sql/2026-08-17_service_booking_provider_actions_rollback.sql
 apply_file tdf-hq/sql/2026-08-16_service_booking_checkout_runtime_rollback.sql
