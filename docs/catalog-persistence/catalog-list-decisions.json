@@ -29445,6 +29445,27 @@
       "reviewed": true
     },
     {
+      "id": "0a6ffe680ba8278eb0a5",
+      "classification": "genuine-technical-constant",
+      "disposition": "consumer-update",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-consumer",
+      "risk": "Test coverage can drift when a public signup method changes.",
+      "justification": "SignupMethod selects the Haskell action invoked by each concurrent test worker. Its constructors enumerate the Google, Apple and password test cases. Runtime signup availability is configured by the application.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "evidence": {
+        "file": "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
+        "line": 227,
+        "kind": "haskell-sum-type",
+        "name": "SignupMethod",
+        "valueCount": 3,
+        "consumerCount": 1,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
       "id": "2de186508bcd87434cc5",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",

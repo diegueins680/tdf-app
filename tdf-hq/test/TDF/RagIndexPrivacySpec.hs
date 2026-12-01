@@ -15,6 +15,7 @@ import Data.Pool (destroyAllResources)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Time (Day, addDays, getCurrentTime, utctDay)
+import qualified TDF.Courses.Production as ProductionCourse
 import Database.Persist.Postgresql (createPostgresqlPoolModified)
 import Database.Persist.Sql
   (ConnectionPool, PersistValue(..), rawExecute, rawSql, runSqlPool, Single(..), SqlPersistT)
@@ -179,7 +180,7 @@ spec = describe "rag-index-privacy-postgresql" $ do
       it "filters retired production cohorts before the newest-50 provider limit" $ \pool -> do
         publicCourse pool
         today <- utctDay <$> getCurrentTime
-        let threshold = addDays 28 today
+        let threshold = scheduledStart today
         forM_ [1..51 :: Int] $ \n ->
           cohortCourse pool ("produccion-musical-retired-" <> T.pack (show n))
             "PRIVATE_RETIRED_COHORT" [addDays (-1) threshold, addDays 40 threshold]
@@ -200,8 +201,8 @@ spec = describe "rag-index-privacy-postgresql" $ do
         today <- utctDay <$> getCurrentTime
         cohortCourse pool "produccion-musical-retired" "PRIVATE_RETIRED" [today]
         cohortCourse pool "produccion-musical-missing" "PRIVATE_MISSING" []
-        cohortCourse pool "produccion-musical" "PRIVATE_ALIAS" [addDays 28 today]
-        cohortCourse pool "configured-production" "PRIVATE_CONFIGURED_ALIAS" [addDays 28 today]
+        cohortCourse pool "produccion-musical" "PRIVATE_ALIAS" [scheduledStart today]
+        cohortCourse pool "configured-production" "PRIVATE_CONFIGURED_ALIAS" [scheduledStart today]
         cfg <- testConfig
         refreshRagIndexWith (\_ -> do
           expectationFailure "Retired or alias course rows must not reach the adapter"
@@ -211,19 +212,19 @@ spec = describe "rag-index-privacy-postgresql" $ do
 
       it "stops returning a cohort after its first session loses the public lead time" $ \pool -> do
         today <- utctDay <$> getCurrentTime
-        cohortCourse pool "produccion-musical-current" "PUBLIC_CURRENT_COHORT" [addDays 28 today]
+        cohortCourse pool "produccion-musical-current" "PUBLIC_CURRENT_COHORT" [scheduledStart today]
         cfg <- testConfig
         _ <- refreshRagIndexWith (pure . Right . vectors) cfg pool
         docs <- retrieveRagContext cfg pool "synthetic cohort query"
         T.unwords docs `shouldSatisfy` T.isInfixOf "PUBLIC_CURRENT_COHORT"
         runSqlPool (rawExecute "UPDATE course_session_model SET date=?"
-          [PersistDay (addDays 27 today)]) pool
+          [PersistDay (addDays (-1) (scheduledStart today))]) pool
         retrieveRagContext cfg pool "synthetic cohort query" `shouldReturn` []
 
       it "rejects cached production aliases with future stored sessions" $ \pool -> do
         today <- utctDay <$> getCurrentTime
         forM_ ["produccion-musical", "configured-production"] $ \slug -> do
-          cohortCourse pool slug "PRIVATE_ALIAS_METADATA" [addDays 28 today]
+          cohortCourse pool slug "PRIVATE_ALIAS_METADATA" [scheduledStart today]
           runSqlPool (rawExecute
             "INSERT INTO rag_chunk(source,source_id,chunk_index,content,metadata,embedding) \
             \VALUES ('course',?,0,'PRIVATE_ALIAS_CACHED','{}', \
@@ -239,8 +240,8 @@ spec = describe "rag-index-privacy-postgresql" $ do
           it ("never embeds a production collision normalized with " <> variant) $ \pool -> do
             today <- utctDay <$> getCurrentTime
             cohortCourse pool "produccion-musical-current" "PRIVATE_SHADOWED_CANONICAL"
-              [addDays 28 today]
-            cohortCourse pool legacy "PUBLIC_LEGACY_WINNER" [addDays 28 today]
+              [scheduledStart today]
+            cohortCourse pool legacy "PUBLIC_LEGACY_WINNER" [scheduledStart today]
             runSqlPool (rawExecute
               "UPDATE course SET updated_at=now()+interval '2 days' WHERE slug=?"
               [PersistText legacy]) pool
@@ -255,9 +256,9 @@ spec = describe "rag-index-privacy-postgresql" $ do
         today <- utctDay <$> getCurrentTime
         forM_ [1..51 :: Int] $ \n -> do
           let slug = "produccion-musical-collision-" <> T.pack (show n)
-          cohortCourse pool slug "PRIVATE_SHADOWED_CANONICAL" [addDays 28 today]
+          cohortCourse pool slug "PRIVATE_SHADOWED_CANONICAL" [scheduledStart today]
           cohortCourse pool (" " <> T.toUpper slug <> " ") "PRIVATE_LEGACY_ROW"
-            [addDays 28 today]
+            [scheduledStart today]
         cfg <- testConfig
         sent <- newIORef []
         result <- refreshRagIndexWith (\inputs -> do
@@ -270,12 +271,12 @@ spec = describe "rag-index-privacy-postgresql" $ do
 
       it "rejects a cached production identity after a normalized collision appears" $ \pool -> do
         today <- utctDay <$> getCurrentTime
-        cohortCourse pool "produccion-musical-current" "PUBLIC_CURRENT_COHORT" [addDays 28 today]
+        cohortCourse pool "produccion-musical-current" "PUBLIC_CURRENT_COHORT" [scheduledStart today]
         cfg <- testConfig
         _ <- refreshRagIndexWith (pure . Right . vectors) cfg pool
         docs <- retrieveRagContext cfg pool "synthetic cohort query"
         T.unwords docs `shouldSatisfy` T.isInfixOf "PUBLIC_CURRENT_COHORT"
-        cohortCourse pool " Produccion-Musical-Current " "PRIVATE_LEGACY_ROW" [addDays 28 today]
+        cohortCourse pool " Produccion-Musical-Current " "PRIVATE_LEGACY_ROW" [scheduledStart today]
         retrieveRagContext cfg pool "synthetic cohort query" `shouldReturn` []
 
       it "recovers an unambiguous production identity without blocking ordinary course aliases" $
@@ -283,8 +284,8 @@ spec = describe "rag-index-privacy-postgresql" $ do
           publicCourse pool
           cohortCourse pool " PUBLIC-COURSE " "PRIVATE_ORDINARY_ALIAS" []
           today <- utctDay <$> getCurrentTime
-          cohortCourse pool "produccion-musical-current" "PUBLIC_CURRENT_COHORT" [addDays 28 today]
-          cohortCourse pool " Produccion-Musical-Current " "PRIVATE_LEGACY_ROW" [addDays 28 today]
+          cohortCourse pool "produccion-musical-current" "PUBLIC_CURRENT_COHORT" [scheduledStart today]
+          cohortCourse pool " Produccion-Musical-Current " "PRIVATE_LEGACY_ROW" [scheduledStart today]
           cfg <- testConfig
           sent <- newIORef []
           let refresh = refreshRagIndexWith (\inputs -> do
@@ -472,3 +473,7 @@ indexRows :: ConnectionPool -> IO [(Text, Text)]
 indexRows pool = do
   rows <- runSqlPool (rawSql "SELECT source,content FROM rag_chunk ORDER BY source,content" []) pool
   pure [(source, content) | (Single source, Single content) <- rows]
+
+-- A start date on the published schedule that is still open for enrolment.
+scheduledStart :: Day -> Day
+scheduledStart = ProductionCourse.offeredProductionCourseStartDate
