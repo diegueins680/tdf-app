@@ -14527,6 +14527,92 @@
       }
     },
     {
+      "id": "PAY-TIP-002",
+      "title": "Artist tips with the PayPhone split on the canonical checkout",
+      "domain": "PAY",
+      "statement": "With the fans.artist_tips_payphone gate on, POST /fans/artists/{artistId}/tips/payphone takes a tip for a publicly listed artist (addressed by PartyId) whose public directory identities carry exactly one ready PayPhone payout account. The tip is one artist_tip_charge row bound to one canonical checkout of domain artist_tip and freezes the recipient identification and the split: TDF keeps 10% rounded down, the PayPhone fee comes from marketplace_payment_fee_rule and is borne by the configured payer (the artist by default), and the artist receives the rest, which must be positive. Amounts run from USD 1.00 to USD 500.00, USD only. The Idempotency-Key is required: the same key with the same request answers with the same tip and lookup token, another request is a 409. The fan pays through the shared provider executor with the lookup token; the artist_tip domain routes as a marketplace flow, which requires verified connected-account, split and payout capabilities, and the executor reads the frozen recipient and artist amount under a row lock, checks them again in the transaction that records the attempt and passes them to the PayPhone Button transferTo. Only verified provider evidence bound to the tip's checkout marks it paid. GET /fans/artists/{artistId}/tip-options says which rails take a tip now, and GET /fans/artists/{artistId}/tips/payphone/{tipId} returns the tip to whoever holds its lookup token. TDF never holds the artist's part.",
+      "authority": "Product owner decision 2026-12-01 (PayPhone split as the payout rail for artist tips; 'You do it' on the open defaults: artist bears the PayPhone fee, USD 1 to USD 500); ADR 0137; ADR 0136; ADR 0115",
+      "source": "docs/adr/0137-artist-tips-payphone-split.md",
+      "contract": "docs/adr/0137-artist-tips-payphone-split.md",
+      "actors": [
+        "Anonymous tipper",
+        "Artist (manager of the directory profile with the payout account)",
+        "Payment reconciliation (canonical checkout runtime)"
+      ],
+      "preconditions": [
+        "Migration 2026-12-01_artist_tip_payphone is applied after 2026-11-12_marketplace_agreement_payments",
+        "The fans.artist_tips_payphone runtime flag is on for the environment",
+        "PayPhone authorized the split for the TDF store and the connected-account, split and payout capabilities are recorded for card",
+        "The artist has exactly one public directory identity with a ready PayPhone payout account"
+      ],
+      "inputs": [
+        "GET /fans/artists/{artistId}/tip-options",
+        "POST /fans/artists/{artistId}/tips/payphone (Idempotency-Key, ArtistTipRequest with tipperEmail)",
+        "GET /fans/artists/{artistId}/tips/payphone/{tipId} (X-Checkout-Lookup-Token)",
+        "commerce_checkout_session status changes written by payment reconciliation"
+      ],
+      "state": {
+        "artistTipCharge": "pending, paid, failed, expired",
+        "authority": "TDF.Commerce.ArtistTip.allowedTipChargeTransition, artist_tip_charge_guard trigger and the checkout sync triggers"
+      },
+      "allowedTransitions": [
+        "(none) -> pending when admitted",
+        "pending -> paid (verified checkout evidence only)",
+        "pending -> failed | expired",
+        "expired -> paid (verified money that arrived after the checkout expired; PayPhone already split it)"
+      ],
+      "forbiddenTransitions": [
+        "Any transition out of a paid or failed tip",
+        "A tip marked paid without verified evidence for its exact amount and currency, or by an administrator",
+        "A change of amount, split, recipient, checkout or idempotency binding after creation",
+        "A tip for an artist with zero or several public identities with a ready PayPhone account",
+        "A tip executed by a provider flow that cannot split it"
+      ],
+      "effects": [
+        "One artist_tip_charge row and one canonical checkout per admitted key, with platform fee + processor fee + artist amount = amount and artist amount > 0",
+        "A verified paid checkout marks its tip paid"
+      ],
+      "authorization": "Public intake (AUTH-PUBLIC-001 boundary public-intake) for creation and options; the tip read requires the lookup token derived from the fan's Idempotency-Key; a hidden artist answers exactly like an absent one (404).",
+      "privacy": "The recipient identification is stored to execute the split and is never returned by any tip route.",
+      "concurrency": "Requests with the same artist and key are serialised by a transaction advisory lock, with a unique (artist_party_id, idempotency_key) constraint as backstop. Lock order: (checkout) -> tip in reconciliation; the executor locks the tip in the transaction that records the attempt and never locks the checkout after it.",
+      "idempotency": "Required Idempotency-Key per artist; request fingerprint (PAY-TIP-001 canonical form) compared on replay; the lookup token is derived from the key so a replay returns the same token; the checkout idempotency key is derived from the tip id; the sync trigger updates a tip only while pending or expired.",
+      "failure": "Gate off or unusable fee rule returns 503; missing key or email, amount outside the limits, a non-USD currency or an amount the fees would swallow return 400; a key reused for another request returns 409; an artist without exactly one ready PayPhone recipient returns 409; the shared executor refuses tips while the split capabilities are unverified.",
+      "recovery": "Rollback 2026-12-01_artist_tip_payphone_rollback refuses to run when a paid tip exists; otherwise it drops the tip table, its guards and the checkout triggers and removes the gate.",
+      "observability": "Canonical checkout audit (checkout_created with the frozen split in the snapshot); payment attempts and provider operations of the shared executor.",
+      "property": "For every tip amount = platform fee + processor fee + artist amount, artist amount > 0 and platform fee <= floor(amount/10); every stored status change is a pair of the declared relation; no tip is paid without verified checkout evidence.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
+        "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
+        "tdf-hq/src/TDF/Server/Directory.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "scripts/production-migrations.json",
+        "docs/adr/0137-artist-tips-payphone-split.md"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
+        "tdf-hq/test/Spec.hs"
+      ],
+      "formalModels": [],
+      "verification": "Hspec unit and property tests of the split arithmetic, limits, transition relation, lookup token and effective status; routing test that the artist_tip domain is a marketplace flow; local PostgreSQL exercise of the migration, rollback and guards. No PostgreSQL integration test of the handler transaction and no PayPhone sandbox run yet.",
+      "evidence": "Local build and tests on 2026-12-01; CI on the candidate.",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "Split and relation verified by property tests; handler verified by review and CI build; no tip can execute because the gate is off everywhere and PayPhone has not authorized the split.",
+      "ambiguity": [
+        "Whether the platform should bear the PayPhone fee on tips is a configurable rule (marketplace_payment_fee_rule.payer, shared with agreements).",
+        "Refunds of a paid tip are manual; tax receipts for tips are not issued (ADR 0137, out of scope)."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Domain, guards, routes and executor integration are implemented behind fans.artist_tips_payphone, which is off in every environment; the PayPhone split is not authorized for the TDF store, there is no sandbox evidence, and the web and mobile tip screens are a later delivery."
+      }
+    },
+    {
       "id": "ART-PUBLIC-VISIBILITY-001",
       "title": "Public artist reads follow the directory's public-listing rule",
       "statement": "Every public artist read (/fans/artists list, profile, releases and fans; /artists list, search, profile by id and by public reference; /fans/clubs/{artistId} and its events) and tip admission show an artist only when the public directory lists it: a directory identity of the artist (by subject party or legacy artist_profile link) always wins and must be published, public, allowed and not merged; an artist without any directory identity is listed through its legacy profile. A hidden artist answers exactly like an absent one (404, or an empty event list). Administrative and owner reads are unaffected.",
@@ -30881,8 +30967,9 @@
     ".github/workflows/social-verification.yml": "6545620102535bc14e16ffca634b05054d49862d083f84a9ccd534bbb2fe087e",
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
+    "docs/adr/0137-artist-tips-payphone-split.md": "be06ce6ab94f4c55a250cff907852fa598c8525a76fd7ee476b311fdef4e2b9f",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "54b1131a1411ebb94c6fede7c7c8e6a56e85defc04d1210a9736ff8154d8f0b4",
+    "docs/catalog-persistence/catalog-list-decisions.json": "617d8875fcb3a3546ed9a2b4c1907b5980ad5a89f3e8dbf24b3671614d67c6d1",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31332,14 +31419,14 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "8c9268d74a157b51287fbb2ca0c222dd4c78ce20f0a50c35a37ce30b84a1af91",
+    "formal/system/compiled-api-surface.json": "8cbadd5f646310cc15c9e930757ed0f19ae16e16778d5f9df555aea8df91fb1b",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
-    "formal/system/public-routes.json": "0aa1021f5889ec2c90677bc6aca382253d740c0a4902386bde5655afe3dfbc6a",
+    "formal/system/public-routes.json": "5c767ee02df72bc67f6cb8b15c8a7fb4c837b7794860a2a8bf7987863e61d7cc",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
     "formal/system/recovery-expiry-arithmetic.json": "da2e87d8994fbf664978d149ea232617125019be2ba74855aede5a8d1317c302",
-    "formal/system/route-requirements.json": "2922ee04862b436c1236afc28816965cf56d860879cd46d3c979cd477c1a6612",
+    "formal/system/route-requirements.json": "38f2c587bfcf60366bd7c22e5faac6d0886c662a82f21d1a2da26af0c54a2318",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
@@ -31393,7 +31480,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "b6c1bde2e332049813e3891cf07f67c0abfa2612728dd4c61c868915607b85fa",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "4c2ce1feaba005fec797674917c63c61e3e08e4c4d59f3f500cdd0f2f549d8fb",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -31587,7 +31674,7 @@
     "scripts/process-music-release-audio.sh": "d5b33d6b6d605e2a7aaad3f9b89c7804136d1b9b71e1b418fb4bc4a50e63b505",
     "scripts/process-music-release-preview.sh": "51d1add10638e1c328f604602ceee22251f9b7e4dcd2bc9504cb7ac51da11260",
     "scripts/production-catalog-inventory.mjs": "24a26cec208edddba4c67010fe513bab0bc1f899f7932fb55a3eeedde9a061c7",
-    "scripts/production-migrations.json": "81b45e16ba17f3d80f8050a2e406717411df482ca3ac28e34bf7575704dc2ba5",
+    "scripts/production-migrations.json": "f71df47b454f4c9d728225fb5529383a6653b96a6cdb179cd129f7c15aa00e6a",
     "scripts/production-release.mjs": "ad0c935d3bcc523b875051f50582742baf566b3b6615e7c23f7fcab043f62a7e",
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
@@ -32842,9 +32929,11 @@
     "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql": "cd087b9ee6be24938b498f8adaea88d91a2f25c6d922a391e51171ea7a6d0e75",
     "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql": "a4d27de27d9c366e9dabd2d50824e3449046f2a0dfa7d392ed74651ff2bdaa08",
     "tdf-hq/sql/2026-11-28_public_request_notification_types.sql": "8163beac7d94fe1ccb1ada0e429f13697886fe74f183d7b5392667e5be5b105f",
+    "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql": "e5c83576cd40980349642c0e39e662e4b8d4914813d10321946a79a7eae87cab",
+    "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql": "913b1365b1f9a23d99afc57b3b73fc1e11a17190e5632b6f1089ca51e78c3adb",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
-    "tdf-hq/src/TDF/API.hs": "1506c0d6a8086d90f3c78f5edc1e4321aeae526e98659102618ec1196b50d86a",
+    "tdf-hq/src/TDF/API.hs": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
     "tdf-hq/src/TDF/API/Admin.hs": "6bdbea3f4b2cccc20247f1e4d9a77dcefe0545b4158ff546312ffe7d59db825e",
     "tdf-hq/src/TDF/API/Catalog.hs": "a062b9681db64a9f68114888a0c296935944903efcbfedd672de2a3991e9d781",
     "tdf-hq/src/TDF/API/ContentStorage.hs": "252b724cba9b5a963757472792a4073f8562e7e1819b6e6840ca270dc5bf9f9b",
@@ -32887,7 +32976,7 @@
     "tdf-hq/src/TDF/Catalog/Security.hs": "bf5ec6b5b0a740ca58709fac5a04118d29cfacf1002ecd4299c35d8a142313e0",
     "tdf-hq/src/TDF/Catalog/Seed.hs": "50badb8bb7b8e413086ec8f656cbfea8818733394f96af51464b8367e4e814d0",
     "tdf-hq/src/TDF/Chat/Delivery.hs": "3407a3077d85afe6c36457c07a8de7456c4e7dff36107e1c4df5ba4dafab2967",
-    "tdf-hq/src/TDF/Commerce/ArtistTip.hs": "023febe6a6fc4a1dd49f9d463a6f673572e80b08901df77f72b67f020cc60fdb",
+    "tdf-hq/src/TDF/Commerce/ArtistTip.hs": "2b8a53d3d136880a2eb75a97373263680e800a5ed6442793e594640d47f6f2f7",
     "tdf-hq/src/TDF/Commerce/ArtistTipStore.hs": "2963db1597da29ad46498dd329df42ed521f314ff091f03113d6cd6acb36e7af",
     "tdf-hq/src/TDF/Commerce/CheckoutStore.hs": "4e1031e6416fa416dafdd8da29d80cb383c96966a4b7a9b4981d975feecdbaa9",
     "tdf-hq/src/TDF/Commerce/CourseCheckout.hs": "89f7c69cf5cf176c890e0cd09f1a0e561ab0fe3e45e9f14fc738b9479a5df917",
@@ -32906,7 +32995,7 @@
     "tdf-hq/src/TDF/Commerce/Merch.hs": "94e7b371a6a77ccf4ab2884d9a28b7d7155c3f3dfad7154e54dad8b42cf5d7e4",
     "tdf-hq/src/TDF/Commerce/Money.hs": "52545229a4f9015140658ded13b2e708a541187b47d6dfd3143e32914dae136c",
     "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs": "4a655de2a4eb6ad5edb36749d3001f32e9320aa326d9c8c7a84d3ae01cb9617a",
-    "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs": "d8b27ce401b562c8e24bd3889080ab3e5990e7cd826b2c39d6b54add53f935a1",
+    "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs": "53de0a15f69a98ee30a71b53e882acc9dae79ff7b938ad7177745ba5c89228dd",
     "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs": "c12568bfac60b5734339eeec886cb23c0fe010a4d75df7f5d779480807805518",
     "tdf-hq/src/TDF/Commerce/ProviderAdapter.hs": "fdc03435bfcebb7ddd9408f31083e4e1958d5adb1c6ff3fb6c88012854c8ee2f",
     "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPalRefund.hs": "4632ba5c390ffb6711af14186ac736bb4077e548ad6610c971ad54a286dc42ac",
@@ -32915,7 +33004,7 @@
     "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs": "eafb32778abc9e483394275a25a7c042e69600acfb4532fed2722578ab870d11",
     "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs": "51f8db31f08294c26ece5028394a0fc880ea1f58716ed10f33a4cd7df34b8619",
     "tdf-hq/src/TDF/Commerce/ProviderEventWorker.hs": "4ca431b040f1303496411b8e07219bf8f9d5794c9ae805afef9b3433d038ec62",
-    "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs": "a74ced685698399f55d2a78f8539ef012d95e6b355ae3342c212fb870678329d",
+    "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs": "b835f3b5da1a78cb2ab0cbe1770079d48d54b08a6ce030a1373265beba483e13",
     "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs": "ca1330087d425c2ff8b755db840caf7ac1fc41d1c3d0b77104dd984e384b59f5",
     "tdf-hq/src/TDF/Commerce/ProviderRuntimeConfig.hs": "6352a40de1dd0aa01c67502609c0a06b51205eeb851c3efaabca6babfa3fbb88",
     "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs": "92c1c8b67ba216a4a5a3f563260f4a83beef6628cfdbbbcb9711b9f6b8bf55ec",
@@ -32991,13 +33080,13 @@
     "tdf-hq/src/TDF/Routes/EventTickets.hs": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
     "tdf-hq/src/TDF/Routes/EventTournament.hs": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
     "tdf-hq/src/TDF/Seed.hs": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
-    "tdf-hq/src/TDF/Server.hs": "280c0224690252327418ff9938f70700eba94688c714f9fa100e393534e60310",
+    "tdf-hq/src/TDF/Server.hs": "490836eb694f9f527b90693ffba53ebef25aa6318183e6ec11834d489a819927",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
     "tdf-hq/src/TDF/Server/CourseCheckout.hs": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
     "tdf-hq/src/TDF/Server/DDEX.hs": "745907d1f8c1d965bd3c095a9acc6784d0cda2aaee0589460d31a0e9a3d99ea0",
     "tdf-hq/src/TDF/Server/DatafastCheckoutContext.hs": "9a97fe04a57add6ba76518a1dd9dc5342951a7f0bf060ad8964ed1a417f3855b",
-    "tdf-hq/src/TDF/Server/Directory.hs": "567e4c7bebc85170ddc7d1c8ba6550f49e1ec75d043baf9d7ba5536557b26bb6",
+    "tdf-hq/src/TDF/Server/Directory.hs": "b459356cfbec48e7351d0873805dab623ffc2d03d4ccba50f814c3b0d5c0856f",
     "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs": "3fffa9b76eae802e1629413435696333a45947f8e946a48f28a8170bbe833c83",
     "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs": "d8c8bd5a028e99f05395e9a2d916d22878ac4121864a3961b71e60a95e3b4af5",
     "tdf-hq/src/TDF/Server/DomoRefunds.hs": "6c520cd643346ad24be6ea7b02c1a6e76f4c407f7ab08176fbe48b47c7f9fd4c",
@@ -33017,7 +33106,7 @@
     "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs": "5aa65ff0b83eade6f0083a33a5403325f2a6af7525e25c69333b8978a5f0bc62",
     "tdf-hq/src/TDF/Server/NotificationDelivery.hs": "d307fb3570a9cf510205f376f2ef96878b59bff9d9a2333ba69cd563ab308ea0",
     "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
-    "tdf-hq/src/TDF/Server/ProviderExecution.hs": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
+    "tdf-hq/src/TDF/Server/ProviderExecution.hs": "f8af85f35c6ac7cad7fd893208e7ad02b18f9a5e71e76f9ce0b74b8e4ca36dd6",
     "tdf-hq/src/TDF/Server/ProviderTransport.hs": "e0a04ef1b4f99d5709d515f0be96d8071c510ebc5837d962e8ebe5f16d3f7ca6",
     "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "faff74a2fa2d0e8411ab89e66724801e56d2afeae0936eff4127bdb16b842566",
     "tdf-hq/src/TDF/Server/PublicEventTicketSummary.hs": "9ec708b9886bc37b131a48003a35a2ae4ca97f1b09a2b78bd9d52587f5b10a6f",
@@ -33092,7 +33181,7 @@
     "tdf-hq/test/MusicReleaseSpecMain.hs": "058a2a1d4ae855cc50042b0c581ba4376e0ec54f0dcee231ba22c123fed04864",
     "tdf-hq/test/MusicS3ProbeMain.hs": "55e8f6c3268ba11ee998becd9c799c807fc3120183f09231def2af138a104175",
     "tdf-hq/test/PaymentIntentExpiryProbe.hs": "e3db3255008f572978cbb14c9bdb8af94fb4fc940c0fa1547b0fe390676da9b5",
-    "tdf-hq/test/Spec.hs": "7dd6942b4774122a9cb0077d2e66585da3fe8f7dbfa016252ab1fc8ba074d0d9",
+    "tdf-hq/test/Spec.hs": "9a758a39cec2b9012506447fc669fd111c5c178c7f2bfa71f5752a417521cd97",
     "tdf-hq/test/TDF/APITypesSpec.hs": "94e7d031e345db27fd18962236ece571c1df25ee4dcaa2cc1b002af3e2b001e7",
     "tdf-hq/test/TDF/AppleSignInSpec.hs": "c6ab00cc58d8c07476148aba02d766adca4eb4ebcb2f869cafd42eced8ff8535",
     "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs": "4713abb8742f6efd9afcb2e43d8c86148ae5e5aff8c8c5ddda5333e1325e387b",
@@ -33101,7 +33190,7 @@
     "tdf-hq/test/TDF/Auth/GoogleProfileNameSpec.hs": "0a774e734dc49a6c62ba216a2df207121bdf821109f7a3db35e19450d55cdedc",
     "tdf-hq/test/TDF/Catalog/SecuritySpec.hs": "d2d30b69518718f169d26a18dfa81c8f526fdf8b3c15294f6f6e30ee75cd9d48",
     "tdf-hq/test/TDF/ChatDeliverySpec.hs": "9bc4fc31b9423e694ec6b6ae746909523d0d6caee6ddcf12737f5072334a9554",
-    "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs": "ad485e08cc1c0433c8cfeb343d07feff37287d4fc63143126e827580776728c6",
+    "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs": "76886e4605a8edcf00ff2c8f6337119126e01dd0f2583d398acf6700130c9a90",
     "tdf-hq/test/TDF/Commerce/ArtistTipStoreSpec.hs": "821455528e37e95f4baab3ec32621766ce289b8eefd5033186d03571c0cd875f",
     "tdf-hq/test/TDF/Commerce/BuyerNetworkAddressSpec.hs": "d42ae80a38eac27a83b133d882df9a481ef245f5e183e0e8b87377f60c1f2826",
     "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs": "429f22f2718232f686e1be542c6c29ab6fac7d97d2d029829a1a9328f6141c68",
@@ -34372,6 +34461,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "PAY-TIP-002",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "ART-PUBLIC-VISIBILITY-001",
         "relationship": "implementation"
       },
@@ -34607,6 +34700,10 @@
       },
       {
         "requirement": "PAY-TIP-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-TIP-002",
         "relationship": "implementation"
       },
       {
@@ -35503,6 +35600,10 @@
       },
       {
         "requirement": "DIR-SEMANTIC-SEARCH-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-TIP-002",
         "relationship": "implementation"
       },
       {
@@ -36478,6 +36579,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "PAY-TIP-002",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "MEDIA-STORAGE-001",
         "relationship": "implementation"
       },
@@ -36663,6 +36768,10 @@
       },
       {
         "requirement": "PAY-TIP-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "PAY-TIP-002",
         "relationship": "tests"
       },
       {
@@ -37519,6 +37628,10 @@
       },
       {
         "requirement": "MKT-AGREEMENT-PAYMENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-TIP-002",
         "relationship": "implementation"
       },
       {
@@ -38832,6 +38945,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "PAY-TIP-002",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "PAY-DOMO-CANCEL-001",
         "relationship": "implementation"
       },
@@ -38851,6 +38968,10 @@
       },
       {
         "requirement": "MKT-AGREEMENT-PAYMENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-TIP-002",
         "relationship": "implementation"
       }
     ],
@@ -49632,6 +49753,10 @@
       {
         "requirement": "PAY-TIP-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-TIP-002",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq/src/TDF/Profiles/ArtistVisibility.hs": [
@@ -49659,6 +49784,10 @@
     "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs": [
       {
         "requirement": "PAY-TIP-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "PAY-TIP-002",
         "relationship": "tests"
       },
       {
@@ -49720,6 +49849,24 @@
       {
         "requirement": "PAY-TIP-001",
         "relationship": "formalModels"
+      }
+    ],
+    "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql": [
+      {
+        "requirement": "PAY-TIP-002",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql": [
+      {
+        "requirement": "PAY-TIP-002",
+        "relationship": "implementation"
+      }
+    ],
+    "docs/adr/0137-artist-tips-payphone-split.md": [
+      {
+        "requirement": "PAY-TIP-002",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq/src/TDF/ServerFanClub.hs": [
@@ -58194,7 +58341,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "b6c1bde2e332049813e3891cf07f67c0abfa2612728dd4c61c868915607b85fa",
+      "sha256": "4c2ce1feaba005fec797674917c63c61e3e08e4c4d59f3f500cdd0f2f549d8fb",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -61529,7 +61676,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "81b45e16ba17f3d80f8050a2e406717411df482ca3ac28e34bf7575704dc2ba5",
+      "sha256": "f71df47b454f4c9d728225fb5529383a6653b96a6cdb179cd129f7c15aa00e6a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -61598,6 +61745,10 @@
         },
         {
           "requirement": "DIR-SEMANTIC-SEARCH-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         },
         {
@@ -85484,6 +85635,30 @@
       ]
     },
     {
+      "id": "SURFACE-8d63303503b1a6fc",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+      "sha256": "e5c83576cd40980349642c0e39e662e4b8d4914813d10321946a79a7eae87cab",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-002",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-93bed0e4af57c6fa",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
+      "sha256": "913b1365b1f9a23d99afc57b3b73fc1e11a17190e5632b6f1089ca51e78c3adb",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-002",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -85531,7 +85706,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "1506c0d6a8086d90f3c78f5edc1e4321aeae526e98659102618ec1196b50d86a",
+      "sha256": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -85568,6 +85743,10 @@
         },
         {
           "requirement": "PAY-TIP-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         },
         {
@@ -86557,11 +86736,15 @@
     {
       "id": "SURFACE-f423f120377b48f6",
       "path": "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
-      "sha256": "023febe6a6fc4a1dd49f9d463a6f673572e80b08901df77f72b67f020cc60fdb",
+      "sha256": "2b8a53d3d136880a2eb75a97373263680e800a5ed6442793e594640d47f6f2f7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "PAY-TIP-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         }
       ]
@@ -86883,7 +87066,7 @@
     {
       "id": "SURFACE-f215d4911e9d9bef",
       "path": "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
-      "sha256": "d8b27ce401b562c8e24bd3889080ab3e5990e7cd826b2c39d6b54add53f935a1",
+      "sha256": "53de0a15f69a98ee30a71b53e882acc9dae79ff7b938ad7177745ba5c89228dd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -86892,6 +87075,10 @@
         },
         {
           "requirement": "MKT-AGREEMENT-PAYMENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         },
         {
@@ -87045,7 +87232,7 @@
     {
       "id": "SURFACE-1d441708a9c7e070",
       "path": "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
-      "sha256": "a74ced685698399f55d2a78f8539ef012d95e6b355ae3342c212fb870678329d",
+      "sha256": "b835f3b5da1a78cb2ab0cbe1770079d48d54b08a6ce030a1373265beba483e13",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -87058,6 +87245,10 @@
         },
         {
           "requirement": "MKT-AGREEMENT-PAYMENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         }
       ]
@@ -88623,7 +88814,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "280c0224690252327418ff9938f70700eba94688c714f9fa100e393534e60310",
+      "sha256": "490836eb694f9f527b90693ffba53ebef25aa6318183e6ec11834d489a819927",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88708,6 +88899,10 @@
         },
         {
           "requirement": "PAY-TIP-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         },
         {
@@ -89019,7 +89214,7 @@
     {
       "id": "SURFACE-0383785953b45d34",
       "path": "tdf-hq/src/TDF/Server/Directory.hs",
-      "sha256": "567e4c7bebc85170ddc7d1c8ba6550f49e1ec75d043baf9d7ba5536557b26bb6",
+      "sha256": "b459356cfbec48e7351d0873805dab623ffc2d03d4ccba50f814c3b0d5c0856f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89064,6 +89259,10 @@
         },
         {
           "requirement": "DIR-SEMANTIC-SEARCH-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         },
         {
@@ -89518,7 +89717,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
+      "sha256": "f8af85f35c6ac7cad7fd893208e7ad02b18f9a5e71e76f9ce0b74b8e4ca36dd6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89531,6 +89730,10 @@
         },
         {
           "requirement": "MKT-AGREEMENT-PAYMENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         },
         {
@@ -91220,7 +91423,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "7dd6942b4774122a9cb0077d2e66585da3fe8f7dbfa016252ab1fc8ba074d0d9",
+      "sha256": "9a758a39cec2b9012506447fc669fd111c5c178c7f2bfa71f5752a417521cd97",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91293,6 +91496,10 @@
         },
         {
           "requirement": "PAY-TIP-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "tests"
         },
         {
@@ -91542,11 +91749,15 @@
     {
       "id": "SURFACE-4ef1e9594dedfc53",
       "path": "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
-      "sha256": "ad485e08cc1c0433c8cfeb343d07feff37287d4fc63143126e827580776728c6",
+      "sha256": "76886e4605a8edcf00ff2c8f6337119126e01dd0f2583d398acf6700130c9a90",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "PAY-TIP-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "tests"
         },
         {
@@ -100671,7 +100882,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "c996756ad4a58f0e591a8c5e77167d4ef2aa7513d59ddc0e385f8896d5f2914d",
+      "sourceSha256": "9617fe24465b8339894208fd10b01048dbe968d7e3bb4b9c6878f7c2267d4224",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -100699,7 +100910,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "c996756ad4a58f0e591a8c5e77167d4ef2aa7513d59ddc0e385f8896d5f2914d",
+      "sourceSha256": "9617fe24465b8339894208fd10b01048dbe968d7e3bb4b9c6878f7c2267d4224",
       "definition": {
         "states": [
           "absent",
@@ -100729,7 +100940,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "c996756ad4a58f0e591a8c5e77167d4ef2aa7513d59ddc0e385f8896d5f2914d",
+      "sourceSha256": "9617fe24465b8339894208fd10b01048dbe968d7e3bb4b9c6878f7c2267d4224",
       "definition": {
         "export": [
           "queued",
@@ -100786,7 +100997,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "c996756ad4a58f0e591a8c5e77167d4ef2aa7513d59ddc0e385f8896d5f2914d",
+      "sourceSha256": "9617fe24465b8339894208fd10b01048dbe968d7e3bb4b9c6878f7c2267d4224",
       "definition": {
         "states": [
           "pending",
@@ -124514,7 +124725,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 247,
+    "PARTIAL": 248,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },
