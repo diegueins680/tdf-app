@@ -27,7 +27,7 @@ Lo que ya existe en el código:
 Lo que falta, en orden:
 
 1. **Decidir las condiciones de cada servicio.** Tarifa, IVA, depósito, duración mínima y máxima, plazo de cancelación y texto de condiciones. Una política aprobada no se puede editar; cambiarla exige una versión nueva. Los precios de TDF incluyen IVA y el borrador suma el impuesto encima, así que antes de aprobar hay que fijar la tarifa sin IVA y el impuesto de modo que el total sea el precio publicado.
-2. **Aprobar y activar la política.** No hay pantalla ni endpoint para esto: es un cambio de datos revisado en producción (`approval_status`, `approved_at`, `approved_by`, `active`). El equipo lo prepara como script en un pull request; lo ejecuta quien tiene acceso a producción, según `ops/hetzner/README.md`.
+2. **Aprobar y activar la política.** No hay pantalla ni endpoint para esto: es un cambio de datos revisado en producción. El script es `ops/hetzner/approve-studio-booking-policies.sql` (versión `estudio-2026-12-v1`): aprueba grabación de banda ($25), grabación de voz ($35), ensayo ($30) y práctica en cabina DJ ($15) por hora, con el IVA de 15 % dentro del precio (`tax_included`), y se niega si la tarifa del catálogo no es el precio publicado o si ya hay otra política activa. Sin `-v apply=1` solo muestra lo que aprobaría. Requiere la migración `2026-11-30_service_booking_inclusive_tax` y la confirmación del contador (decisión 19); lo ejecuta quien tiene acceso a producción, según `ops/hetzner/README.md`.
 3. **Encender `commerce.service_bookings` en producción**, con aprobación del dueño.
 4. **Revisar `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`** y definir quién aprueba las transferencias. El sistema exige que quien revisa no sea quien envió la referencia.
 5. **Hacer una reserva real de bajo valor** de principio a fin: reserva, transferencia, aprobación, recibo y calendario.
@@ -40,7 +40,7 @@ Condiciones propuestas para la primera política (grabación de banda, grabació
 | Duración | de 1 a 14 horas, en pasos de 1 hora | igual |
 | Tiempo para pagar antes de liberar la sala | 15 minutos | 15 minutos |
 | Cambio o cancelación sin costo | hasta 24 horas antes | 24 horas |
-| IVA | Dentro del precio publicado; tarifa por confirmar con el contador | 12 % sumado al precio |
+| IVA | 15 % dentro del precio publicado (`tax_included`); el contador debe confirmarlo | 12 % sumado al precio |
 
 Texto propuesto de condiciones:
 
@@ -117,7 +117,7 @@ What already exists in the code:
 What is missing, in order:
 
 1. **Decide each service's terms.** Rate, IVA, deposit, minimum and maximum duration, cancellation window and terms text. An approved policy cannot be edited; changing it takes a new version. TDF's prices include IVA and the draft adds tax on top, so before approval the pre-tax rate and the tax must be set so that the total equals the listed price.
-2. **Approve and activate the policy.** There is no screen or endpoint for this: it is a reviewed data change in production (`approval_status`, `approved_at`, `approved_by`, `active`). The team prepares it as a script in a pull request; whoever has production access runs it, following `ops/hetzner/README.md`.
+2. **Approve and activate the policy.** There is no screen or endpoint for this: it is a reviewed data change in production. The script is `ops/hetzner/approve-studio-booking-policies.sql` (version `estudio-2026-12-v1`): it approves band recording ($25), vocal recording ($35), rehearsal ($30) and DJ booth practice ($15) per hour, with 15% IVA inside the price (`tax_included`), and refuses if the catalog rate is not the listed price or another policy is already active. Without `-v apply=1` it only shows what it would approve. It needs migration `2026-11-30_service_booking_inclusive_tax` and the accountant's confirmation (decision 19); whoever has production access runs it, following `ops/hetzner/README.md`.
 3. **Turn on `commerce.service_bookings` in production**, with the owner's approval.
 4. **Review `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`** and decide who approves transfers. The system requires the reviewer to be someone other than the person who submitted the reference.
 5. **Make one real low-value booking** end to end: booking, transfer, approval, receipt and calendar.
@@ -130,7 +130,7 @@ Proposed terms for the first policy (band recording, vocal recording and rehears
 | Duration | 1 to 14 hours, in 1-hour steps | same |
 | Time to pay before the room is released | 15 minutes | 15 minutes |
 | Free change or cancellation | up to 24 hours before | 24 hours |
-| IVA | Inside the listed price; rate to be confirmed with the accountant | 12% added on top |
+| IVA | 15% inside the listed price (`tax_included`); the accountant must confirm it | 12% added on top |
 
 Proposed terms text (shown to customers in Spanish):
 

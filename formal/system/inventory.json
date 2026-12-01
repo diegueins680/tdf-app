@@ -129,6 +129,7 @@
       "functions/reportes/eventos/[token].js"
     ],
     "ops": [
+      "ops/hetzner/approve-studio-booking-policies.sql",
       "ops/hetzner/backup-postgres.py",
       "ops/hetzner/backup-postgres.sh",
       "ops/hetzner/catalog-readonly-role.sql",
@@ -2493,6 +2494,8 @@
       "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
       "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
       "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+      "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
+      "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
       "tdf-hq/sql/preflight_security_emergency_readiness.sql",
@@ -3030,6 +3033,7 @@
       "tdf-hq/test/integration/pipeline_workflow_cutover_postgres.sql",
       "tdf-hq/test/integration/records_cms_backfill_postgres.sql",
       "tdf-hq/test/integration/security_registry_postgres.sql",
+      "tdf-hq/test/integration/service_booking_inclusive_tax.sql",
       "tdf-hq/test/integration/social_event_workflow_cutover_negative.sh",
       "tdf-hq/test/integration/social_event_workflow_cutover_postgres.sql",
       "tdf-hq/test/integration/social_event_workflow_postgres.sql",
@@ -4158,6 +4162,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-a2184ef4e4334493",
+      "path": "ops/hetzner/approve-studio-booking-policies.sql",
+      "sha256": "25d778f7ec4dd81e0a642635ec462ba3532ec5d1db5091aa10c88ebd098bc203",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-832bd4423fbaa666",
       "path": "ops/hetzner/backup-postgres.py",
       "sha256": "f54d3bc769fcad8ddb047c6fb30b4bcf69193c81fc1e50c23f1102c253518117",
@@ -4376,7 +4386,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "b6c1bde2e332049813e3891cf07f67c0abfa2612728dd4c61c868915607b85fa",
+      "sha256": "983b747182f1201f45bbb2e0df471c2dd7755bf32b5fc70c94bf736a4426cd7d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6002,7 +6012,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "81b45e16ba17f3d80f8050a2e406717411df482ca3ac28e34bf7575704dc2ba5",
+      "sha256": "8ddc97c1d8d71c95f5516a0182fb77cf343bf9c762d40d7558068ae831ed3ad5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7550,7 +7560,7 @@
     {
       "id": "SURFACE-b888f3a6579f797c",
       "path": "scripts/test-service-booking-checkout-runtime-migration.sh",
-      "sha256": "2b1f708b0a4181e61e05c65133f52a4d8cfef6fd65a2f62df61627922a394004",
+      "sha256": "4c320cfb9a7989a21f6d42d633fa048d7c24e82c75dbe43f950ecaaed7f76ab7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18246,6 +18256,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7858ab52099d9b09",
+      "path": "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
+      "sha256": "e5f9bcb82dd3eb36b8f29e317f4b56cfb0836a86199c39407cbc8fa1b764e28d",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-6cc489c97173d6e9",
+      "path": "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
+      "sha256": "c4c49b6b5ed976390d5175d0d26f84102b91782986ff21d252a623e7476281da",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -18938,7 +18960,7 @@
     {
       "id": "SURFACE-e566657be7de3ed5",
       "path": "tdf-hq/src/TDF/Commerce/ServiceBookings.hs",
-      "sha256": "90633aeb479ada1c852bfaa99544864a1501e218992789ef4d83945bf6fa7de7",
+      "sha256": "5ad48e30cd821b8567711881e054950e84e63d8fcb161e5b9627966d3df01cf4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19544,7 +19566,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "280c0224690252327418ff9938f70700eba94688c714f9fa100e393534e60310",
+      "sha256": "1064e0b3124378848bb00cfc1a4018d6db2a6b3ca9d6ef938fe6ea4f8988584e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20288,7 +20310,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "7dd6942b4774122a9cb0077d2e66585da3fe8f7dbfa016252ab1fc8ba074d0d9",
+      "sha256": "c6ff0f51f9fe2e63137eabbf7dfbb1adb84a8dcfab94e27d57f40ae558610584",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21465,6 +21487,12 @@
       "id": "SURFACE-0908b35750fd8c83",
       "path": "tdf-hq/test/integration/security_registry_postgres.sql",
       "sha256": "95f46cceeeda2fefd33441507588b2922a33c8236e93f163b74da48a7b648ae3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-82d7c43f26621bb7",
+      "path": "tdf-hq/test/integration/service_booking_inclusive_tax.sql",
+      "sha256": "e9bbafd4d25bd9eefb5b6cbff7d2814a6438d487ab99c36cc78c87e08f130db2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -27187,14 +27215,14 @@
     },
     {
       "path": "docs/revenue/decisions.md",
-      "sha256": "b86f9cc396fc804ff552f1e167ad94046e6fc70b0199eb5325dcc61796847e9c",
+      "sha256": "b4f7932c3727df4a9e8598b30a16e5f6a8ecdd41ade642e6d38966d05d0f994c",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
     },
     {
       "path": "docs/revenue/operaciones/cobros.md",
-      "sha256": "770c81c49fe9b88eb1d14256b41708b0679dc0858185fa4100ab0f2e6ce8b955",
+      "sha256": "b1060d179e97c5274ae5f6ab6c9eaafbc17099fe9f9a8433eda2cd8eced68f48",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34124,7 +34152,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "c44b4a9a39b2a37c11ca0da0eee0053bea37f05e2b91edc17516dd4c2a9e5333",
+      "sha256": "60e9940a210828839029a692de53b4f96531556cbb33832e01e24f9bb73793ce",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
