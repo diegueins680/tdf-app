@@ -4921,7 +4921,7 @@
     {
       "id": "SURFACE-73a4c004bae044bb",
       "path": "scripts/__tests__/production-release.test.mjs",
-      "sha256": "00910002cee4c2c5f80aba23b85ed89d9d5f4004ac26f5ae0d58a21abe73f03a",
+      "sha256": "818d0efbe877ded62fb12c393713cd65049971152a04ad4696a4fee5922869fb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4951,7 +4951,7 @@
     {
       "id": "SURFACE-8599bbddd15faa14",
       "path": "scripts/__tests__/startup-gates-postgres.mjs",
-      "sha256": "8d32157e81dd8cae73a4669e6587ed04c19f3454e19ee0c6a5d8acd3e407bb07",
+      "sha256": "a6ea5b82c77cb42cbb4db98b3fab97bc9648aed4469d17426800a6648b614417",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5791,7 +5791,7 @@
     {
       "id": "SURFACE-a08b79c3f92a0538",
       "path": "scripts/lib/production-release.mjs",
-      "sha256": "0926058f5d20e58dfb5c68ef47b4cf3e2004b1fa1e34dd683c58c88346d13746",
+      "sha256": "6867a355ef4083f19183153aab92ef84c10ed7f13d30cbe83101c6ec06a5b174",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10651,7 +10651,7 @@
     {
       "id": "SURFACE-aa6b341fa87ea234",
       "path": "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx",
-      "sha256": "65ae1b466c780eea36b79044d86fed447f928537973a2bbd4c05d0fdd145419c",
+      "sha256": "89e948398fe24ade249439e4b6f1f3e3835bc3ef17edadf317b5ea2d85bee282",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10687,13 +10687,13 @@
     {
       "id": "SURFACE-390eaa2ee5a865c5",
       "path": "tdf-hq-ui/src/components/events/ticketCheckInScan.test.ts",
-      "sha256": "1354a2693a70bfbf579c8d71dfcf2f7078a25745eadaf78f29fb23d9df79a953",
+      "sha256": "06a243a1fb5a1e075d2a9ccb09c7deefa341000243befd9ab20fd01ac01e6987",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-e995a04bb7198f46",
       "path": "tdf-hq-ui/src/components/events/ticketCheckInScan.ts",
-      "sha256": "258514c811b4c87c742b90614cfa944d4a19396cf4208f3992546699546bb505",
+      "sha256": "695e7b72dafb4f0bbf91b86b0baf0e12da454c872da495f8d1e5fed47417be7a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24212,7 +24212,7 @@
     },
     {
       "path": "docs/COURSE_PRODUCTION_ENROLLMENT.md",
-      "sha256": "5cf37d5b5c94866428b9ee4a5b938d76aac552d40829751f26da27f7253bf382",
+      "sha256": "18bc21f603fc8f3a199b9fb94a5c6f298771d5fa177711c9b45c00f3d51d5073",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -30666,7 +30666,7 @@
     },
     {
       "path": "formal/event-operations/README.md",
-      "sha256": "0d49fc5482bbe259c2c6b7a0917da57c77dc631aa2004fb991f6db7ed771995b",
+      "sha256": "830f7c582a41d843fce71b5df8e18f28dcb7d6fefcbeaa21674757d203a99b56",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -31310,7 +31310,7 @@
     },
     {
       "path": "formal/event-operations/StartupGates.tla",
-      "sha256": "9c8e168531e32d8fd66c08c6e0b58704ccc2f516bc4c2c6ecb690dcf0d49f4d6",
+      "sha256": "a59a23612e9859b5963e6615b610a8e55a72d94945ffe2c621406daea5c6b9a8",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "formal-model"
@@ -33039,7 +33039,7 @@
     },
     {
       "path": "formal/system/authority-decisions.json",
-      "sha256": "e6a3824e317fe503f859b2b71a8876fa173040dec72f90697d6c09f23b7448b3",
+      "sha256": "fc15968ad11ed6211db10a3cea1e567ad343f6590bfab8b5a6f4f0e2952d992f",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34117,7 +34117,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "4f784b88fcb48431885861ce1b227088b76e8d637f9c52c34fd7fa0ed132dcc7",
+      "sha256": "c996756ad4a58f0e591a8c5e77167d4ef2aa7513d59ddc0e385f8896d5f2914d",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34173,7 +34173,7 @@
     },
     {
       "path": "formal/system/startup-gates.md",
-      "sha256": "c6102f5b90542b4e2425b212217e91cd05cb530df756a0a97203a445b1da00b2",
+      "sha256": "9148c1223b29e44072ad70359b5a3b5a410c73e4e71ce96f9786e5435f3f1dea",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"

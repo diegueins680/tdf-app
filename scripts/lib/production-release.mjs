@@ -2502,17 +2502,24 @@ ${directorySemanticSearchIncluded ? `
     RAISE EXCEPTION 'Course hold expiry must be course-scoped and release failed provider attempts';
   END IF;
 
-  IF EXISTS (
+  -- commerce.courses may be enabled or disabled (AUTHORITY-100, owner decision
+  -- 2026-11-29); course recurring billing stays staged and must exist disabled.
+  IF NOT EXISTS (
     SELECT 1
-    FROM (VALUES
-      ('commerce.courses'),
-      ('commerce.course_recurring_billing')
-    ) AS expected(flag_key)
-    LEFT JOIN revenue_feature_flag AS flag
-      ON flag.flag_key = expected.flag_key AND flag.environment = 'production'
-    WHERE flag.flag_key IS NULL OR flag.enabled
+    FROM revenue_feature_flag
+    WHERE flag_key = 'commerce.courses' AND environment = 'production'
   ) THEN
-    RAISE EXCEPTION 'Production course checkout and recurring billing gates must exist disabled';
+    RAISE EXCEPTION 'Production course checkout gate must exist';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM revenue_feature_flag
+    WHERE flag_key = 'commerce.course_recurring_billing'
+      AND environment = 'production'
+      AND NOT enabled
+  ) THEN
+    RAISE EXCEPTION 'Production course recurring billing gate must exist disabled';
   END IF;
 
   IF EXISTS (
