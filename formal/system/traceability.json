@@ -22555,7 +22555,8 @@
         "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
         "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
         "tdf-hq/src/TDF/Commerce/ServiceBookings.hs",
-        "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql"
+        "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
+        "ops/hetzner/approve-studio-booking-policies.sql"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
@@ -31351,6 +31352,7 @@
     "functions/eventos/[eventId]/orden/[orderId].js": "4590c38182a6223fe6b8c62f6b329a0aaca66b377a13b6085e5e32dee4cc0de4",
     "functions/reportes/eventos/[token].js": "c4145e461e1abd457f3d94c6c993bd3b1516efebe14f4661e94bee41206785c5",
     "ops/hetzner/Caddyfile.production": "31d8a1d22cec6d7b70a1d0bdcd44b7808ae4a1957390394461d2abefdf794e53",
+    "ops/hetzner/approve-studio-booking-policies.sql": "25d778f7ec4dd81e0a642635ec462ba3532ec5d1db5091aa10c88ebd098bc203",
     "ops/hetzner/backup-postgres.py": "f54d3bc769fcad8ddb047c6fb30b4bcf69193c81fc1e50c23f1102c253518117",
     "ops/hetzner/backup-postgres.sh": "71682273cf6e2efec4644369af577f3ee6c0ee015c5d45d5998c9a43ea3f23a7",
     "ops/hetzner/catalog-readonly-role.sql": "bfe39fb7b68d8f04d88998436825ded0fd0732c85a346dce6b6fbaeca7ae4e49",
@@ -31740,7 +31742,7 @@
     "scripts/test-release-journal.py": "3af0e8451aeb8d2e1948174b0184f6131c58529674b1711aa0468d5dc75bb679",
     "scripts/test-requirement-declarations.py": "08c025ce0d265c6f54f0324cbb36b24dcd53330a7184d44796b92945670ea88c",
     "scripts/test-route-requirements.py": "661c482e4d0dfa7a7722e9ac102186d2074b2e9c24faad63a32bda3483c5d941",
-    "scripts/test-service-booking-checkout-runtime-migration.sh": "2e7161517cf19f166c7d7963424e28070e8a16cff8de724711717a3a9488f069",
+    "scripts/test-service-booking-checkout-runtime-migration.sh": "4c320cfb9a7989a21f6d42d633fa048d7c24e82c75dbe43f950ecaaed7f76ab7",
     "scripts/test-service-storefront-checkout-runtime-migration.sh": "b678b1891ce29236acc4598c809ddc0d7a8975c05f176132739c30589b69de87",
     "scripts/test-session-invoice-issue.sh": "c19f451e8899fab4bc6d76e3c97ad73b1f927e1beccae501d32f0c3fce663fc4",
     "scripts/test-social-designation-postgres.sh": "e83d08fc7e50b5fd5b8d1adb4058fec1348a7f4a73492ad33e30cf2839f78e86",
@@ -51859,6 +51861,12 @@
         "relationship": "implementation"
       }
     ],
+    "ops/hetzner/approve-studio-booking-policies.sql": [
+      {
+        "requirement": "BOOK-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
+      }
+    ],
     "scripts/test-public-booking-http-concurrency.sh": [
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
@@ -57684,6 +57692,18 @@
       "requirements": [
         {
           "requirement": "EVT-REPORT-LINK-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-a2184ef4e4334493",
+      "path": "ops/hetzner/approve-studio-booking-policies.sql",
+      "sha256": "25d778f7ec4dd81e0a642635ec462ba3532ec5d1db5091aa10c88ebd098bc203",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "BOOK-PUBLIC-INTAKE-001",
           "relationship": "implementation"
         }
       ]
@@ -64727,7 +64747,7 @@
     {
       "id": "SURFACE-b888f3a6579f797c",
       "path": "scripts/test-service-booking-checkout-runtime-migration.sh",
-      "sha256": "2e7161517cf19f166c7d7963424e28070e8a16cff8de724711717a3a9488f069",
+      "sha256": "4c320cfb9a7989a21f6d42d633fa048d7c24e82c75dbe43f950ecaaed7f76ab7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -100602,7 +100622,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "9d77bfc93f8ad66c96469ca21e1cb64cf9a277a7158b2cca3ef9be4f0c765c89",
+      "sourceSha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -100630,7 +100650,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "9d77bfc93f8ad66c96469ca21e1cb64cf9a277a7158b2cca3ef9be4f0c765c89",
+      "sourceSha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
       "definition": {
         "states": [
           "absent",
@@ -100660,7 +100680,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "9d77bfc93f8ad66c96469ca21e1cb64cf9a277a7158b2cca3ef9be4f0c765c89",
+      "sourceSha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
       "definition": {
         "export": [
           "queued",
@@ -100717,7 +100737,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "9d77bfc93f8ad66c96469ca21e1cb64cf9a277a7158b2cca3ef9be4f0c765c89",
+      "sourceSha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
       "definition": {
         "states": [
           "pending",

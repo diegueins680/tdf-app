@@ -129,6 +129,7 @@
       "functions/reportes/eventos/[token].js"
     ],
     "ops": [
+      "ops/hetzner/approve-studio-booking-policies.sql",
       "ops/hetzner/backup-postgres.py",
       "ops/hetzner/backup-postgres.sh",
       "ops/hetzner/catalog-readonly-role.sql",
@@ -4154,6 +4155,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-a2184ef4e4334493",
+      "path": "ops/hetzner/approve-studio-booking-policies.sql",
+      "sha256": "25d778f7ec4dd81e0a642635ec462ba3532ec5d1db5091aa10c88ebd098bc203",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-832bd4423fbaa666",
       "path": "ops/hetzner/backup-postgres.py",
       "sha256": "f54d3bc769fcad8ddb047c6fb30b4bcf69193c81fc1e50c23f1102c253518117",
@@ -7540,7 +7547,7 @@
     {
       "id": "SURFACE-b888f3a6579f797c",
       "path": "scripts/test-service-booking-checkout-runtime-migration.sh",
-      "sha256": "2e7161517cf19f166c7d7963424e28070e8a16cff8de724711717a3a9488f069",
+      "sha256": "4c320cfb9a7989a21f6d42d633fa048d7c24e82c75dbe43f950ecaaed7f76ab7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -27159,14 +27166,14 @@
     },
     {
       "path": "docs/revenue/decisions.md",
-      "sha256": "b86f9cc396fc804ff552f1e167ad94046e6fc70b0199eb5325dcc61796847e9c",
+      "sha256": "b4f7932c3727df4a9e8598b30a16e5f6a8ecdd41ade642e6d38966d05d0f994c",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
     },
     {
       "path": "docs/revenue/operaciones/cobros.md",
-      "sha256": "770c81c49fe9b88eb1d14256b41708b0679dc0858185fa4100ab0f2e6ce8b955",
+      "sha256": "b1060d179e97c5274ae5f6ab6c9eaafbc17099fe9f9a8433eda2cd8eced68f48",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34096,7 +34103,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "9d77bfc93f8ad66c96469ca21e1cb64cf9a277a7158b2cca3ef9be4f0c765c89",
+      "sha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
