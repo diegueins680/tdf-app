@@ -33,13 +33,28 @@ describe('extractTicketCode', () => {
 });
 
 describe('createRecentCodeGate', () => {
-  it('admits a code once per window and again after it passes', () => {
+  it('admits a code again only after it has been out of view for a whole window', () => {
     const gate = createRecentCodeGate(4000);
     expect(gate.admit(CODE, 0)).toBe(true);
     expect(gate.admit(CODE, 1000)).toBe(false);
     expect(gate.admit('TDF-OTHER', 1500)).toBe(true);
     expect(gate.admit(CODE, 3999)).toBe(false);
-    expect(gate.admit(CODE, 4000)).toBe(true);
+    expect(gate.admit(CODE, 7998)).toBe(false);
+    expect(gate.admit(CODE, 11998)).toBe(true);
+  });
+
+  it('keeps a QR held in front of the camera suppressed past the window', () => {
+    const gate = createRecentCodeGate(4000);
+    expect(gate.admit(CODE, 0)).toBe(true);
+    for (let t = 200; t <= 10000; t += 200) expect(gate.admit(CODE, t)).toBe(false);
+  });
+
+  it('restarts the window when a slow check-in finishes', () => {
+    const gate = createRecentCodeGate(4000);
+    expect(gate.admit(CODE, 0)).toBe(true);
+    gate.touch(CODE, 6000);
+    expect(gate.admit(CODE, 6100)).toBe(false);
+    expect(gate.admit(CODE, 10101)).toBe(true);
   });
 });
 

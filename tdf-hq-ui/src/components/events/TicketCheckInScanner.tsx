@@ -122,6 +122,9 @@ export default function TicketCheckInScanner({ open, onClose, onCode, createDeco
       } catch (err) {
         if (!cancelled) setOutcome(rejectedOutcome(code, err));
       } finally {
+        // Frames are not decoded while busy, so restart the code's window now:
+        // a slow check-in must not let the same QR straight back in.
+        gate.touch(code, Date.now());
         busy = false;
       }
     };

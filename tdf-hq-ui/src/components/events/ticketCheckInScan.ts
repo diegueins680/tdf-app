@@ -45,9 +45,15 @@ export function createRecentCodeGate(windowMs = 4000) {
       for (const [key, at] of seen) {
         if (now - at >= windowMs) seen.delete(key);
       }
-      if (seen.has(code)) return false;
+      const known = seen.has(code);
+      // Every sighting restarts the window, so a QR held in view stays suppressed
+      // until it has been out of frame for the whole window.
       seen.set(code, now);
-      return true;
+      return !known;
+    },
+    /** Restart a code's window without admitting it, e.g. when its check-in request finishes. */
+    touch(code: string, now: number): void {
+      seen.set(code, now);
     },
   };
 }
