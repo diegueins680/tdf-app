@@ -18731,7 +18731,7 @@
     {
       "id": "SURFACE-f423f120377b48f6",
       "path": "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
-      "sha256": "023febe6a6fc4a1dd49f9d463a6f673572e80b08901df77f72b67f020cc60fdb",
+      "sha256": "503335bd8155e94bca630e5323e8a38463985b42d1f84bcd350c2c7ef78015b3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19559,7 +19559,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "1064e0b3124378848bb00cfc1a4018d6db2a6b3ca9d6ef938fe6ea4f8988584e",
+      "sha256": "94aa4d4c3f71491173281b2ab57de7522a50d3f54380ab515bdda7f757c78d21",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19955,7 +19955,7 @@
     {
       "id": "SURFACE-1ac6ca33fd4e0411",
       "path": "tdf-hq/src/TDF/Services/Stripe.hs",
-      "sha256": "20e4b842f37ecab5459005da4641c4eb643e361def2201a39e7778c37af01fc6",
+      "sha256": "16fe9a5d7444fd969422884dbe5f39eea7287cd24680e230a2b2070c2054287e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20303,7 +20303,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "c6ff0f51f9fe2e63137eabbf7dfbb1adb84a8dcfab94e27d57f40ae558610584",
+      "sha256": "041c8150f27127c21ff61c6ec6b315321a3cfb76aafaf70e6a2b3c73bc81d7f5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20369,7 +20369,7 @@
     {
       "id": "SURFACE-4ef1e9594dedfc53",
       "path": "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
-      "sha256": "ad485e08cc1c0433c8cfeb343d07feff37287d4fc63143126e827580776728c6",
+      "sha256": "90dd3414e21ac856c338bcc2b46c1b32966e068001877bde90cee7fc2f1d11a6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
