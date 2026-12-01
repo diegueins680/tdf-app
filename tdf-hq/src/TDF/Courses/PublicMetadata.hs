@@ -6,7 +6,7 @@ module TDF.Courses.PublicMetadata
   ( isValidNormalizedCourseSlug
   , isCanonicalCourseSlug
   , isProductionCoursePublicSlug
-  , hasRequiredProductionLead
+  , isOpenProductionCohort
   , isCurrentPublicCourseIdentity
   , ambiguousProductionCourseSlugs
   , validateCoursePublicUrlField
@@ -42,16 +42,22 @@ isProductionCoursePublicSlug configuredSlug rawSlug =
   in slug == "produccion-musical" || slug == configuredSlug
       || "produccion-musical-" `T.isPrefixOf` slug
 
-hasRequiredProductionLead :: Day -> Maybe Day -> Bool
-hasRequiredProductionLead today = maybe False (>= Production.minimumProductionStartDate today)
+-- A production cohort is public only when its first session is a date on the
+-- published schedule and its enrolment has not closed. Rows created for other
+-- dates resolve to the offered course instead of advertising their own date.
+isOpenProductionCohort :: Day -> Maybe Day -> Bool
+isOpenProductionCohort today =
+  maybe False $ \startDate ->
+    Production.isScheduledProductionCourseStart startDate
+      && Production.productionCourseEnrollmentOpen today startDate
 
 -- Aliases resolve to another cohort, never to their own stored metadata. A
--- cohort is self-resolving only while its earliest session has the public lead.
+-- cohort is self-resolving only while it is scheduled and open for enrolment.
 isCurrentPublicCourseIdentity :: Text -> Day -> Text -> Maybe Day -> Bool
 isCurrentPublicCourseIdentity configuredSlug today slug firstSession =
   isCanonicalCourseSlug slug
     && if "produccion-musical-" `T.isPrefixOf` slug
-         then hasRequiredProductionLead today firstSession
+         then isOpenProductionCohort today firstSession
          else not (isProductionCoursePublicSlug configuredSlug slug)
 
 -- Public production lookup normalizes all stored identities, including legacy
