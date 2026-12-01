@@ -29495,7 +29495,7 @@
       "domain": "Courses",
       "authority": "North-star loop 2026-12-01: production had unpaid course sign-ups that no staff member was told about.",
       "source": "Production survey 2026-12-01: course registrations get a confirmation email but no staff alert; next_follow_up_at empty on every pending registration.",
-      "contract": "formal/system/requirements.json#COURSE-SIGNUP-STAFF-ALERT-001",
+      "contract": "formal/system/requirements.json",
       "property": "Each created registration produces at most one set of staff alerts: under an advisory lock on (public_course_registration, registration id), existing staff notifications for it mean it was already announced and nothing is sent. A keyed replay of the same request calls the alert again and only delivers if the first attempt recorded nothing.",
       "actors": [
         "Anonymous visitor",

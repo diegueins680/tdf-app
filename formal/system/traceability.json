@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mobileRevision": "45df9363dec303dc060ad14c0e7235da04944f73",
+  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
   "scope": "Explicit reviewed obligations plus mechanically discovered boundaries; semantic gaps stay open.",
   "requirements": [
     {
@@ -29443,7 +29443,8 @@
       ],
       "effects": [
         "One Notification row per delivered reminder.",
-        "Browser-built calendar link or .ics file."
+        "Browser-built calendar link or .ics file.",
+        "Where an installation keeps an allowlist of notification types, migration 2026-12-01_course_notification_types admits course_follow_up_reminder; before it the reminder insert was refused."
       ],
       "authorization": "Existing course registration admin permissions govern scheduling; the reminder goes only to the follow-up author.",
       "privacy": "The bell shows the registration name and follow-up text only to its author; calendar exports stay on the admin's device until the admin saves them.",
@@ -29462,12 +29463,16 @@
         "tdf-hq/sql/2026-11-20_course_follow_up_reminder_delivery.sql",
         "tdf-hq/sql/2026-11-20_course_follow_up_reminder_delivery_rollback.sql",
         "scripts/production-migrations.json",
-        "scripts/lib/production-release.mjs"
+        "scripts/lib/production-release.mjs",
+        "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+        "tdf-hq-ui/src/components/notificationTarget.ts",
+        "tdf-mobile/src/navigation/notificationTarget.ts"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
         "tdf-hq-ui/src/utils/followUpCalendar.test.ts",
-        "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.test.tsx"
+        "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.test.tsx",
+        "tdf-hq-ui/src/components/notificationTarget.test.ts"
       ],
       "formalModels": [],
       "status": "specified and implemented",
@@ -29476,13 +29481,89 @@
       "confidence": "Builders and routing have unit tests; the delivery job has no database test yet.",
       "ambiguity": [
         "Email or push delivery of reminders is not included.",
-        "The bell notification opens the generic notification page; a direct dossier destination needs the shared Mobile notification registry to be synchronized first."
+        "In the web app the bell opens the registration's dossier (/configuracion/inscripciones-curso?registration=<id>&slug=<slug>); the Mobile notification registry is not yet synchronized."
       ],
       "conformance": {
         "classification": "PARTIAL",
         "reason": "The scheduled job has no PostgreSQL integration test."
       },
       "critical": false
+    },
+    {
+      "id": "COURSE-SIGNUP-STAFF-ALERT-001",
+      "title": "Staff are told about every public course sign-up",
+      "statement": "When a course registration is created through the public or WhatsApp course intake, the staff recipients (the existing parties listed in PUBLIC_BOOKING_ALERT_PARTY_IDS when it names any, otherwise every active Admin, Manager and StudioManager) get an in-app notification (public_course_registration, target course_registration, key = course slug), an email and a WhatsApp alert naming the course, its first session, the person and their contact, once per registration. The person keeps receiving only the existing course confirmation email. In the web app the notification opens the registration's dossier on /configuracion/inscripciones-curso.",
+      "domain": "Courses",
+      "authority": "North-star loop 2026-12-01: production had unpaid course sign-ups that no staff member was told about.",
+      "source": "Production survey 2026-12-01: course registrations get a confirmation email but no staff alert; next_follow_up_at empty on every pending registration.",
+      "contract": "formal/system/requirements.json",
+      "property": "Each created registration produces at most one set of staff alerts: under an advisory lock on (public_course_registration, registration id), existing staff notifications for it mean it was already announced and nothing is sent. A keyed replay of the same request calls the alert again and only delivers if the first attempt recorded nothing.",
+      "actors": [
+        "Anonymous visitor",
+        "Studio staff"
+      ],
+      "preconditions": [
+        "Course metadata exists for the slug."
+      ],
+      "inputs": [
+        "POST public course registration",
+        "WhatsApp course intake"
+      ],
+      "state": {
+        "boundary": "Course registration staff alert",
+        "states": [
+          "not announced",
+          "announced"
+        ]
+      },
+      "allowedTransitions": [
+        "not announced -> announced when the registration commits and the in-app rows are written"
+      ],
+      "forbiddenTransitions": [
+        "announced -> announced again for the same registration",
+        "alert sent before the registration commits"
+      ],
+      "effects": [
+        "One Notification row per staff recipient",
+        "Staff email",
+        "Staff WhatsApp alert",
+        "Migration 2026-12-01_course_notification_types admits public_course_registration and course_follow_up_reminder where an allowlist exists"
+      ],
+      "authorization": "Public intake; recipients are fixed by configuration or staff roles, never by input.",
+      "privacy": "The person's name, email and phone go only to staff recipients.",
+      "concurrency": "Advisory transaction lock per registration before the existence check.",
+      "idempotency": "Existing public_course_registration notifications for the registration make later calls a no-op.",
+      "failure": "Each delivery is best-effort and logged under [Courses]; a refused in-app insert cancels the email and WhatsApp alerts.",
+      "recovery": "A keyed replay retries the alert when nothing was recorded.",
+      "observability": "[Courses] log lines, notification rows and WhatsApp message history (source public_course_registration_staff_alert).",
+      "implementation": [
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
+        "tdf-hq/src/TDF/Email.hs",
+        "tdf-hq/src/TDF/Email/Service.hs",
+        "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq-ui/src/components/notificationTarget.ts",
+        "tdf-mobile/src/navigation/notificationTarget.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
+        "tdf-hq-ui/src/components/notificationTarget.test.ts",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [],
+      "verification": "Unit tests for the start label, the dossier link and the staff email; web destination test; backend build.",
+      "evidence": "Branch fix/course-signup-staff-alert-20261201.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "Content and routing have unit tests; the delivery path is shared with the trial request alert and has no database test of its own.",
+      "ambiguity": [
+        "Whether every staff recipient of booking alerts should also receive course alerts (one shared list today)."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "No PostgreSQL integration test of the alert delivery."
+      }
     },
     {
       "id": "UX-COGLOAD-001",
@@ -30875,7 +30956,7 @@
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "54b1131a1411ebb94c6fede7c7c8e6a56e85defc04d1210a9736ff8154d8f0b4",
+    "docs/catalog-persistence/catalog-list-decisions.json": "5ab29820746943fe92422f8d4968f444fa299807c2b591273e4f02356e960944",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31386,7 +31467,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "b6c1bde2e332049813e3891cf07f67c0abfa2612728dd4c61c868915607b85fa",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "220f45dcaf47bfc29f9108b3b830e10b439dcbd596dd0ab01623ce7161a2ecfb",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -31580,7 +31661,7 @@
     "scripts/process-music-release-audio.sh": "d5b33d6b6d605e2a7aaad3f9b89c7804136d1b9b71e1b418fb4bc4a50e63b505",
     "scripts/process-music-release-preview.sh": "51d1add10638e1c328f604602ceee22251f9b7e4dcd2bc9504cb7ac51da11260",
     "scripts/production-catalog-inventory.mjs": "24a26cec208edddba4c67010fe513bab0bc1f899f7932fb55a3eeedde9a061c7",
-    "scripts/production-migrations.json": "81b45e16ba17f3d80f8050a2e406717411df482ca3ac28e34bf7575704dc2ba5",
+    "scripts/production-migrations.json": "1bea87ce25f4b51728c2056aefe9d869955545c9a45384cbd1538bca89a09772",
     "scripts/production-release.mjs": "ad0c935d3bcc523b875051f50582742baf566b3b6615e7c23f7fcab043f62a7e",
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
@@ -32130,8 +32211,8 @@
     "tdf-hq-ui/src/components/merch/VariantStockEditor.test.tsx": "d34b8f1df685b8abffaf36d0656488f0b8fa50d3faaf6a8413b7a39c39e3eb7d",
     "tdf-hq-ui/src/components/merch/VariantStockEditor.tsx": "2698aaf710c68c1e83879e3e64f913afce2856900d112f666b33b13ff73cd1e5",
     "tdf-hq-ui/src/components/navigationLabels.test.ts": "01028083246407c2dffe74f833aa4b263db10f2ad3ed99621e8fc9c478af90fb",
-    "tdf-hq-ui/src/components/notificationTarget.test.ts": "56d55f1fdca4dd66d3a27181fd9133b191edb4928af47456d1eed210acf79d6b",
-    "tdf-hq-ui/src/components/notificationTarget.ts": "169a8dfbbadb10ee30a01ff08c5c6a5c93752c70fdf677e417062537b37b77fd",
+    "tdf-hq-ui/src/components/notificationTarget.test.ts": "d724a6503cfa6b82eaa63306762ba77ad1c6b28a8072cd121bdcdf6238ec143d",
+    "tdf-hq-ui/src/components/notificationTarget.ts": "501847522af990cfd889edb4b39f27d1c96d0b4a518bb7730830639650b408c7",
     "tdf-hq-ui/src/components/party-selector/PartySelector.test.tsx": "5729ba7933e16f4d80835ea5d2151a732149860bb2153398a47b05e5c6d6d646",
     "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx": "6827edfacd4e3545836bb1ec1e32246580a76455f520bf61e3d661f0d795d001",
     "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx": "c49d13005c7a40dca009a9bd00d62f4ab02f2d3c4643a11f26387cc163e2cf01",
@@ -32829,6 +32910,7 @@
     "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql": "cd087b9ee6be24938b498f8adaea88d91a2f25c6d922a391e51171ea7a6d0e75",
     "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql": "a4d27de27d9c366e9dabd2d50824e3449046f2a0dfa7d392ed74651ff2bdaa08",
     "tdf-hq/sql/2026-11-28_public_request_notification_types.sql": "8163beac7d94fe1ccb1ada0e429f13697886fe74f183d7b5392667e5be5b105f",
+    "tdf-hq/sql/2026-12-01_course_notification_types.sql": "dd8475cb298bc6363b336b102481390a022cd505d5abf42b767ba3b354e8da64",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
     "tdf-hq/src/TDF/API.hs": "1506c0d6a8086d90f3c78f5edc1e4321aeae526e98659102618ec1196b50d86a",
@@ -32929,8 +33011,8 @@
     "tdf-hq/src/TDF/Directory/SemanticIndex.hs": "02ece7e18c817111656b81df63f6c05b3b00237d9f5f779e0a03935328584633",
     "tdf-hq/src/TDF/Directory/SemanticSearch.hs": "aa687f3167cfe3d73ce35df5ad62dd3f121d864d5136225b8a2e6af4645dbd60",
     "tdf-hq/src/TDF/DriveOAuthClient.hs": "3d5bb29922ad21c6bf618af565fba70cfe29b5c6fcca2272c8c61e3ee370c3ac",
-    "tdf-hq/src/TDF/Email.hs": "b9b9a139d89566a0051cb78a2140f44d3429123506c3c76a33947b5ae46d4326",
-    "tdf-hq/src/TDF/Email/Service.hs": "605564d4abb8892479090292d643be07aa92c6fc4dd77e094cddd383cd1dafb5",
+    "tdf-hq/src/TDF/Email.hs": "12d1120ba0d273206d1247f9915d552c9707d83832bae96596fc6bbe442098f7",
+    "tdf-hq/src/TDF/Email/Service.hs": "8092a38c6294367d2c2af827640b9b33a63640126d9d29aebe16b8292c77cec7",
     "tdf-hq/src/TDF/EventOperations/DatabaseBoundary.hs": "1b3937abe97b188d3dcd1f330485332651295a5e75e65d14702091c193245d27",
     "tdf-hq/src/TDF/EventOperations/Server.hs": "52efa5b303a134cf22fdbe5df9240b6c53620664b9283982e4e29c4ee7cfeed6",
     "tdf-hq/src/TDF/Events/TournamentBracket.hs": "7564ba71aa5557700ec236a665caf12d57c8693c9484b801afe270df5ffabb56",
@@ -32978,7 +33060,7 @@
     "tdf-hq/src/TDF/Routes/EventTickets.hs": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
     "tdf-hq/src/TDF/Routes/EventTournament.hs": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
     "tdf-hq/src/TDF/Seed.hs": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
-    "tdf-hq/src/TDF/Server.hs": "b366ae862d5abad56a005f60bf46724c8530c652f29f115987b47e8f15a5d08f",
+    "tdf-hq/src/TDF/Server.hs": "59c81a211d3966ca57edcdd0efb50f7f7a46eb3918b8d45734590694efc9850f",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
     "tdf-hq/src/TDF/Server/CourseCheckout.hs": "9f2007243635c0ae0294961ea3cf69cdc98cff0da88f2af86f5484bbdd764544",
@@ -33006,7 +33088,7 @@
     "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
     "tdf-hq/src/TDF/Server/ProviderExecution.hs": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
     "tdf-hq/src/TDF/Server/ProviderTransport.hs": "e0a04ef1b4f99d5709d515f0be96d8071c510ebc5837d962e8ebe5f16d3f7ca6",
-    "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "faff74a2fa2d0e8411ab89e66724801e56d2afeae0936eff4127bdb16b842566",
+    "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "5ae9e915a59b8312cd74cb6ba0761024c270b87a13512a91bd02f456bdca0253",
     "tdf-hq/src/TDF/Server/PublicEventTicketSummary.hs": "9ec708b9886bc37b131a48003a35a2ae4ca97f1b09a2b78bd9d52587f5b10a6f",
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/src/TDF/Server/Reviews.hs": "1d66d7842ad8367f84765d6251f1a7a2e8a4f56234108b39a054cb4cfe402cfb",
@@ -33156,7 +33238,7 @@
     "tdf-hq/test/TDF/RagIndexPrivacySpec.hs": "5514a3375d74d379fafbce1e3f449e79a794b118d04a300514de191a07a61088",
     "tdf-hq/test/TDF/ReadinessSpec.hs": "0adb461cbd4a97585d68188117c817d279704c5fbab04d34c04ea4ea679b4cb1",
     "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs": "c1e56db036f4c22d0eeb9b54216cd7178071a03a60f27f3609308432f438d53b",
-    "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs": "bb2dce3fb19fe30fece245a4e054036cc972430c2a460584244c7eec682d32c8",
+    "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs": "f84c9d8a249587ac898088a3988b6478fbbdac5ba671fd757dad8c1e915b1d45",
     "tdf-hq/test/TDF/ServerAdminSpec.hs": "e7a0734ee48ad1e74fd70aae7b82928001c36512bc1de5f6aebaa2c80bc283b8",
     "tdf-hq/test/TDF/ServerAuthSpec.hs": "c8521e0423cde9fe12f564c9282f5a4540518be6b4271a0995452c0b0794b53d",
     "tdf-hq/test/TDF/ServerExtraSpec.hs": "4746db879d19f0d2387b5198f6d402b7262b7ed2f50b4ec7772b6585172ae474",
@@ -33349,7 +33431,7 @@
     "tdf-mobile/src/localization/onboardingCopy.ts": "58e4e181760d5850403bb9e01980e09ee21caddb46e4c82f6207d01abfc0c949",
     "tdf-mobile/src/navigation/deepLinks.ts": "e4ea7c89f4ac6262c1a90d7398576889d872ee5b1d454ac2a159b513ec318753",
     "tdf-mobile/src/navigation/notificationResponses.test.ts": "a1b88857847e2f17b4c1d77e34875ebcfa8dbc3329e2eb09af10916a18bbd8f6",
-    "tdf-mobile/src/navigation/notificationTarget.ts": "4688cdce1683c469c688e9a0dc7f6f44a0f1ed6cc4f796aa1e1224139ec3e74e",
+    "tdf-mobile/src/navigation/notificationTarget.ts": "123dc6e8d4abb029480fe628c7ea625fc7653bc372968fb1c0c5b5e8bbd09d41",
     "tdf-mobile/src/notifications/NotificationScreen.test.tsx": "8309c2ee6791950ecfc31aa48f43156876156099c87ebe701f291e079aad2c05",
     "tdf-mobile/src/providers/AppProviders.tsx": "ffd5a5922918be901c68d31503279220aa978775fbd213b5ef186d9502902a0a",
     "tdf-mobile/src/providers/AuthProvider.tsx": "e5ac647ae75d11db1ed43b9cbaff0c92c0b2c3f631e92564fb00e900ce31c74d",
@@ -34551,6 +34633,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "TAX-FILTER-001",
         "relationship": "implementation"
       },
@@ -35312,6 +35398,10 @@
       },
       {
         "requirement": "MEDIA-SOURCE-HEALTH-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
         "relationship": "tests"
       },
       {
@@ -36482,6 +36572,10 @@
       },
       {
         "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
         "relationship": "implementation"
       },
       {
@@ -40991,6 +41085,10 @@
       {
         "requirement": "CONTRACT-SEND-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq/sql/2026-10-05_ticket_confirmation_delivery.sql": [
@@ -44919,6 +45017,14 @@
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/pages/MusicCatalogPage.tsx": [
@@ -45111,6 +45217,14 @@
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
+        "relationship": "implementation"
       }
     ],
     "playwright.music-native.config.mjs": [
@@ -45190,6 +45304,14 @@
       },
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
         "relationship": "tests"
       }
     ],
@@ -51527,6 +51649,10 @@
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq/sql/2026-11-28_public_request_notification_types.sql": [
@@ -51578,6 +51704,10 @@
       },
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
         "relationship": "tests"
       }
     ],
@@ -51838,6 +51968,10 @@
     "tdf-hq/src/TDF/Email/Service.hs": [
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
         "relationship": "implementation"
       }
     ],
@@ -54806,6 +54940,16 @@
     "tdf-hq/sql/2026-11-20_course_follow_up_reminder_delivery_rollback.sql": [
       {
         "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/sql/2026-12-01_course_notification_types.sql": [
+      {
+        "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
         "relationship": "implementation"
       }
     ],
@@ -58141,7 +58285,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "b6c1bde2e332049813e3891cf07f67c0abfa2612728dd4c61c868915607b85fa",
+      "sha256": "220f45dcaf47bfc29f9108b3b830e10b439dcbd596dd0ab01623ce7161a2ecfb",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58182,6 +58326,10 @@
         },
         {
           "requirement": "MEDIA-SOURCE-HEALTH-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
           "relationship": "tests"
         },
         {
@@ -61476,7 +61624,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "81b45e16ba17f3d80f8050a2e406717411df482ca3ac28e34bf7575704dc2ba5",
+      "sha256": "1bea87ce25f4b51728c2056aefe9d869955545c9a45384cbd1538bca89a09772",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -61565,6 +61713,10 @@
         },
         {
           "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
           "relationship": "implementation"
         },
         {
@@ -71178,7 +71330,7 @@
     {
       "id": "SURFACE-5a528805907175e9",
       "path": "tdf-hq-ui/src/components/notificationTarget.test.ts",
-      "sha256": "56d55f1fdca4dd66d3a27181fd9133b191edb4928af47456d1eed210acf79d6b",
+      "sha256": "d724a6503cfa6b82eaa63306762ba77ad1c6b28a8072cd121bdcdf6238ec143d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71196,13 +71348,21 @@
         {
           "requirement": "BOOK-PUBLIC-INTAKE-001",
           "relationship": "tests"
+        },
+        {
+          "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
+          "relationship": "tests"
         }
       ]
     },
     {
       "id": "SURFACE-45942cefd314d415",
       "path": "tdf-hq-ui/src/components/notificationTarget.ts",
-      "sha256": "169a8dfbbadb10ee30a01ff08c5c6a5c93752c70fdf677e417062537b37b77fd",
+      "sha256": "501847522af990cfd889edb4b39f27d1c96d0b4a518bb7730830639650b408c7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71223,6 +71383,14 @@
         },
         {
           "requirement": "BOOK-PUBLIC-INTAKE-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
           "relationship": "implementation"
         }
       ]
@@ -85362,6 +85530,22 @@
       ]
     },
     {
+      "id": "SURFACE-6db88bb2bfc92c3d",
+      "path": "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+      "sha256": "dd8475cb298bc6363b336b102481390a022cd505d5abf42b767ba3b354e8da64",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -87614,7 +87798,7 @@
     {
       "id": "SURFACE-d333d9e42e7c8cfc",
       "path": "tdf-hq/src/TDF/Email.hs",
-      "sha256": "b9b9a139d89566a0051cb78a2140f44d3429123506c3c76a33947b5ae46d4326",
+      "sha256": "12d1120ba0d273206d1247f9915d552c9707d83832bae96596fc6bbe442098f7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -87632,6 +87816,10 @@
         {
           "requirement": "CONTRACT-SEND-001",
           "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
+          "relationship": "implementation"
         }
       ]
     },
@@ -87645,11 +87833,15 @@
     {
       "id": "SURFACE-f6ca65c5d4df5331",
       "path": "tdf-hq/src/TDF/Email/Service.hs",
-      "sha256": "605564d4abb8892479090292d643be07aa92c6fc4dd77e094cddd383cd1dafb5",
+      "sha256": "8092a38c6294367d2c2af827640b9b33a63640126d9d29aebe16b8292c77cec7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "BOOK-PUBLIC-INTAKE-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
           "relationship": "implementation"
         }
       ]
@@ -88501,7 +88693,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "b366ae862d5abad56a005f60bf46724c8530c652f29f115987b47e8f15a5d08f",
+      "sha256": "59c81a211d3966ca57edcdd0efb50f7f7a46eb3918b8d45734590694efc9850f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88778,6 +88970,10 @@
         },
         {
           "requirement": "MEDIA-SOURCE-HEALTH-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
           "relationship": "implementation"
         },
         {
@@ -89440,7 +89636,7 @@
     {
       "id": "SURFACE-e6a81cd4686d612d",
       "path": "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
-      "sha256": "faff74a2fa2d0e8411ab89e66724801e56d2afeae0936eff4127bdb16b842566",
+      "sha256": "5ae9e915a59b8312cd74cb6ba0761024c270b87a13512a91bd02f456bdca0253",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89449,6 +89645,10 @@
         },
         {
           "requirement": "BOOK-PUBLIC-INTAKE-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
           "relationship": "implementation"
         }
       ]
@@ -92598,7 +92798,7 @@
     {
       "id": "SURFACE-d7671e17d5e5026c",
       "path": "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
-      "sha256": "bb2dce3fb19fe30fece245a4e054036cc972430c2a460584244c7eec682d32c8",
+      "sha256": "f84c9d8a249587ac898088a3988b6478fbbdac5ba671fd757dad8c1e915b1d45",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -92607,6 +92807,10 @@
         },
         {
           "requirement": "BOOK-PUBLIC-INTAKE-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
           "relationship": "tests"
         }
       ]
@@ -97587,7 +97791,7 @@
     {
       "id": "SURFACE-1b440686d0fdbde2",
       "path": "tdf-mobile/src/navigation/notificationTarget.ts",
-      "sha256": "4688cdce1683c469c688e9a0dc7f6f44a0f1ed6cc4f796aa1e1224139ec3e74e",
+      "sha256": "123dc6e8d4abb029480fe628c7ea625fc7653bc372968fb1c0c5b5e8bbd09d41",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -97604,6 +97808,14 @@
         },
         {
           "requirement": "BOOK-PUBLIC-INTAKE-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
           "relationship": "implementation"
         }
       ]
@@ -100550,7 +100762,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "dce3c5548d6d7dad3d9563ef38b8f95bef063ab4435b3627e50bea876bba5283",
+      "sourceSha256": "4f48096c0e7337f223a76a36a48cc5b7cffea901ddf16ffd27aaafe1c4d65517",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -100578,7 +100790,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "dce3c5548d6d7dad3d9563ef38b8f95bef063ab4435b3627e50bea876bba5283",
+      "sourceSha256": "4f48096c0e7337f223a76a36a48cc5b7cffea901ddf16ffd27aaafe1c4d65517",
       "definition": {
         "states": [
           "absent",
@@ -100608,7 +100820,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "dce3c5548d6d7dad3d9563ef38b8f95bef063ab4435b3627e50bea876bba5283",
+      "sourceSha256": "4f48096c0e7337f223a76a36a48cc5b7cffea901ddf16ffd27aaafe1c4d65517",
       "definition": {
         "export": [
           "queued",
@@ -100665,7 +100877,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "dce3c5548d6d7dad3d9563ef38b8f95bef063ab4435b3627e50bea876bba5283",
+      "sourceSha256": "4f48096c0e7337f223a76a36a48cc5b7cffea901ddf16ffd27aaafe1c4d65517",
       "definition": {
         "states": [
           "pending",
@@ -124393,7 +124605,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 247,
+    "PARTIAL": 248,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },
