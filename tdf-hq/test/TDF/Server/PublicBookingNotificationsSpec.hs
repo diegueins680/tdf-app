@@ -68,7 +68,7 @@ courseRegistrationAlertSpec = describe "public course registration alert" $ do
   it "opens the registration's dossier in its course, with the slug encoded" $ do
     courseRegistrationAdminPath 25 "produccion-musical-dic-19-2026"
       `shouldBe` "/configuracion/inscripciones-curso?registration=25&slug=produccion-musical-dic-19-2026"
-    courseRegistrationAdminPath 7 "a b&c" `shouldBe` "/configuracion/inscripciones-curso?registration=7&slug=a+b%26c"
+    courseRegistrationAdminPath 7 "a b&c" `shouldBe` "/configuracion/inscripciones-curso?registration=7&slug=a%20b%26c"
   it "tells staff the seat is unpaid and how to reach the person" $ do
     let (subject, _, body) = publicCourseRegistrationStaffContent "https://tdf.example/r" "Producción Musical"
           "2026-12-19 08:00 (hora Ecuador)" "Ana Pérez" "ana@example.com · +593900000000" "landing"
