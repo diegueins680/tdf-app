@@ -82,8 +82,9 @@ data CheckoutExecution = CheckoutExecution
 
 -- | ADR 0136: the split recipients of a checkout, read under a row lock so
 -- the caller can check them again inside the transaction that records the
--- payment attempt. Only marketplace agreement charges are split; every other
--- domain keeps its charge whole. An agreement charge is payable only while it
+-- payment attempt. Only marketplace agreement charges and PayPhone artist tips
+-- (ADR 0137, 'lockArtistTipSplit') are split; every other domain keeps its
+-- charge whole. An agreement charge is payable only while it
 -- is pending, through the payment provider it was frozen for, for the exact
 -- amount and currency of its checkout. Its service-provider part goes to the
 -- recipient frozen on the charge; a part of zero needs no recipient.
@@ -91,6 +92,7 @@ lockCheckoutSplit
   :: CheckoutExecution -> Checkout.PaymentProvider
   -> SqlPersistT IO (Either Text [SplitTransfer])
 lockCheckoutSplit checkout provider
+  | ceDomainType checkout == "artist_tip" = lockArtistTipSplit checkout provider
   | ceDomainType checkout /= "marketplace_agreement" = pure (Right [])
   | otherwise = do
       -- Lock order of the marketplace (ADR 0136): agreement, then charge. The
@@ -133,6 +135,38 @@ lockCheckoutSplit checkout provider
           | recipientKind == "phone" -> Right [SplitTransfer recipient True providerAmount]
           | otherwise -> Left "This agreement charge cannot be paid out through this provider"
         _ -> Left "This agreement charge is not available"
+
+-- | ADR 0137: a PayPhone artist tip is payable only while it is pending and
+-- its checkout has not expired, through the provider it was frozen for, for
+-- the exact amount and currency of its checkout. The artist's part goes to
+-- the recipient frozen on the tip and is always positive. Lock order: tip,
+-- and nothing after it.
+lockArtistTipSplit
+  :: CheckoutExecution -> Checkout.PaymentProvider
+  -> SqlPersistT IO (Either Text [SplitTransfer])
+lockArtistTipSplit checkout provider = do
+  rows <- rawSql
+    "SELECT CASE WHEN tip.expires_at<=now() THEN 'expired' ELSE tip.status END,\
+    \ tip.provider,tip.amount_minor,tip.currency,\
+    \ tip.payout_identifier_type,tip.payout_identifier,tip.artist_amount_minor\
+    \ FROM artist_tip_charge tip\
+    \ WHERE tip.checkout_id=?::uuid AND tip.id::text=? FOR UPDATE"
+    [ PersistText (Checkout.checkoutReferenceId (ceCheckout checkout))
+    , PersistText (ceDomainOrderId checkout)
+    ] :: SqlPersistT IO [(Single Text, Single Text, Single Int64, Single Text, Single Text, Single Text, Single Int64)]
+  pure $ case rows of
+    [(Single status, Single tipProvider, Single amount, Single currency,
+        Single recipientKind, Single recipient, Single artistAmount)]
+      | status /= "pending" -> Left "This tip is no longer payable"
+      | tipProvider /= Checkout.paymentProviderText provider ->
+          Left "This tip was prepared for another payment provider"
+      | amount /= ceTotalMinor checkout || currency /= ceCurrency checkout ->
+          Left "This tip does not match its checkout"
+      | artistAmount <= 0 -> Left "This tip cannot be paid out through this provider"
+      | recipientKind == "identification" -> Right [SplitTransfer recipient False artistAmount]
+      | recipientKind == "phone" -> Right [SplitTransfer recipient True artistAmount]
+      | otherwise -> Left "This tip cannot be paid out through this provider"
+    _ -> Left "This tip is not available"
 
 -- | Immutable identifiers and expected money loaded from the provider
 -- binding. This is the only input accepted by authoritative reconciliation;

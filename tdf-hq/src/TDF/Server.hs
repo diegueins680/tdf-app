@@ -1117,6 +1117,9 @@ fanPublicServer =
   :<|> fanArtistReleases
   :<|> fanArtistFans
   :<|> tipArtist
+  :<|> DirectoryServer.artistTipOptions
+  :<|> DirectoryServer.createPayPhoneArtistTip
+  :<|> DirectoryServer.payPhoneArtistTipStatus
   :<|> getPublicClub
   :<|> getPublicClubEvents
   where
