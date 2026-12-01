@@ -31773,7 +31773,7 @@
     "formal/system/public-routes.json": "0aa1021f5889ec2c90677bc6aca382253d740c0a4902386bde5655afe3dfbc6a",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "a9e682fefca7d37f4f2aa9c8c11691d35d3fd387fa6a7b70af4c2c2a60c5dac0",
+    "formal/system/recovery-expiry-arithmetic.json": "a9098c0fa8f70757b2aa06079f1e4bfdf9c215138f48c0ac713dcb3b86a3edcc",
     "formal/system/route-requirements.json": "3b136d43efbafa40b68bbb2a8878d6f469d839436960ae82e5631c009b9eba90",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
