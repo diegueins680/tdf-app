@@ -16,8 +16,12 @@ completion are different states.
   guards.
 - Current database course prices are seeded as `draft`, `active=false`; activation requires an
   authorized review of price, tax, terms, cancellation, hold time, and payment schedule.
-- `commerce.courses` defaults to disabled in production. `commerce.course_recurring_billing` is an
-  independent gate and stays disabled until a real recurring merchant capability is verified.
+- `commerce.courses` is seeded disabled in production. By owner decision on 29 Nov 2026
+  (AUTHORITY-100) production may enable it from this release: the startup verifier accepts it
+  enabled or disabled and only requires the row to exist. The flag itself is flipped in the release
+  window after the verifier change is deployed, never before. `commerce.course_recurring_billing`
+  is an independent gate and stays disabled until a real recurring merchant capability is verified;
+  the startup verifier still requires it disabled, so enabling it would fail every later API start.
 - Rehearse apply/rerun/rollback and invariants with
   `npm run test:course-checkout-migration`.
 
@@ -85,15 +89,17 @@ completion are different states.
 
 1. Apply the migration twice and run the migration rehearsal.
 2. Create and approve one non-production cohort policy matching `course.price_cents` and currency.
-3. Enable `commerce.courses` only in the staging/sandbox environment.
+3. Enable `commerce.courses` in the staging/sandbox environment. Production may enable it from the
+   29 Nov 2026 release (AUTHORITY-100), after the verifier that accepts either state is deployed.
 4. Confirm simultaneous final-seat requests yield one hold and one conflict; let a hold expire and
    confirm capacity returns.
 5. Exercise Datafast and PayPal sandbox create/pending/failure/verified paths. Check merchant,
    environment, amount, currency, order reference, and resource/capture binding evidence.
 6. Confirm browser returns and failed provider calls never display paid/enrolled.
 7. Reconcile checkout, provider attempt/binding, registration, runtime, and enrollment event.
-8. Keep production disabled until provider credentials, approved policy, cancellation/refund owner,
-   alerts, and rollback ownership are recorded.
+8. Before enabling production, confirm provider credentials, approved policy, cancellation/refund
+   owner, alerts, and rollback ownership are recorded (owner decision of 29 Nov 2026 to switch on
+   course payments, AUTHORITY-100).
 
 ## Quick local run
 - Backend: `cd tdf-hq && stack build && stack run` (ensure env vars + migrations applied).
