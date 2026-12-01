@@ -46,7 +46,9 @@ import qualified System.Process as Process
 import           System.IO.Temp (withSystemTempDirectory)
 import qualified System.Timeout as Timeout
 import           Test.Hspec
+import qualified Test.QuickCheck as QC
 
+import qualified TDF.Commerce.ProviderCapabilityStore as Trial
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import           TDF.API.CommerceOperations
 import           TDF.Auth (AuthedUser(..), modulesForRoles)
@@ -427,6 +429,7 @@ spec = do
   providerTransportSpec
   notificationMinimizationSpec
   notificationIdentitySpec
+  payPhoneTrialAdmissionSpec
   RefundSafety.spec
   RefundRecovery.spec
   DomoCancellationRuntime.spec
@@ -443,6 +446,7 @@ spec = do
         notificationIdentityInboxSpec
         buttonReturnSpec
         buttonAvailabilitySpec
+        payPhoneTrialAttemptSpec
         reconciliationTransactionSpec
         fullDomainQuerySpec
         hostedServiceOrderSpec
@@ -3472,6 +3476,102 @@ buttonReturnSpec = it "reconciles a returned Button transaction through its orig
     clearCard pool rows = forM_ rows $ \(Single row) -> runSqlPool (rawExecute
       "DELETE FROM commerce_provider_capability WHERE id=?::uuid AND source_reference='synthetic-button-test'"
       [PersistText row]) pool
+
+payPhoneTrialAdmissionSpec :: Spec
+payPhoneTrialAdmissionSpec = describe "PayPhone private ticket trial" $ do
+  let checkout = "beef0000-0000-4000-8000-000000000001"
+      selected = Just checkout
+      request = (completionRequest MethodCard)
+        { Capabilities.prEnvironment = Checkout.CheckoutProduction, Capabilities.prAmountMinor = 100 }
+      admit = Trial.payPhoneTrialAdmission selected selected
+  it "admits only the selected production USD 1 ticket card checkout" $ do
+    admit request `shouldBe` Trial.AdmitTrialCard
+    forM_ [minBound .. maxBound] $ \flow -> forM_ [minBound .. maxBound] $ \method ->
+      admit request { Capabilities.prFlow = flow, Capabilities.prMethod = method } `shouldBe`
+        (if flow == Capabilities.FlowEventTicket && method == MethodCard
+          then Trial.AdmitTrialCard else Trial.HideTrialCard)
+    forM_ [0, 1, 99, 101, maxBound] $ \amount ->
+      admit request { Capabilities.prAmountMinor = amount } `shouldBe` Trial.HideTrialCard
+    admit request { Capabilities.prCurrency = "EUR" } `shouldBe` Trial.HideTrialCard
+  it "admits exactly 100 minor units across arbitrary signed amounts" $
+    QC.property $ \amount -> (admit request { Capabilities.prAmountMinor = amount } == Trial.AdmitTrialCard)
+      == (amount == 100)
+  it "closes public discovery, other checkouts and malformed settings" $ do
+    forM_ [Nothing, Just "beef0000-0000-4000-8000-000000000002"] $ \other ->
+      Trial.payPhoneTrialAdmission selected other request `shouldBe` Trial.HideTrialCard
+    forM_ ["", "invalid", "BEEF0000-0000-4000-8000-000000000001"] $ \bad ->
+      Trial.payPhoneTrialAdmission (Just bad) (Just bad) request `shouldBe` Trial.HideTrialCard
+    Trial.payPhoneTrialAdmission Nothing selected request `shouldBe` Trial.NormalAdmission
+    admit request { Capabilities.prEnvironment = Checkout.CheckoutSandbox }
+      `shouldBe` Trial.NormalAdmission
+
+-- The disposable production account has sandbox evidence only. The normal
+-- capability reader must never offer those rows to public production callers.
+payPhoneTrialAttemptSpec :: SpecWith ConnectionPool
+payPhoneTrialAttemptSpec = it "PayPhone private trial serializes keys and prevents a second create after a decline" $ \pool -> do
+  checkout <- toText <$> nextRandom
+  now <- getCurrentTime
+  let envVar = "PAYPHONE_CARD_TRIAL_CHECKOUT_ID"
+      merchant = "synthetic-private-payphone"
+      creation = Checkout.PaymentAttemptCreation (Checkout.CheckoutReference checkout)
+        Checkout.ProviderPayPhone Checkout.CheckoutProduction Checkout.OperationCreate
+        100 "USD" merchant ("trial-" <> checkout) now "synthetic-private-trial"
+      alt = creation { Checkout.pacIdempotencyKey = "other-" <> checkout }
+      request = (completionRequest MethodCard)
+        { Capabilities.prEnvironment = Checkout.CheckoutProduction, Capabilities.prAmountMinor = 100 }
+      offered scope = do
+        accounts <- runSqlPool (Trial.loadCheckoutProviderActivations scope request) pool
+        pure $ Checkout.ProviderPayPhone `elem` map Capabilities.routeProvider
+          (Capabilities.routePayments accounts (Capabilities.requireCheckoutCompletion request))
+      seed = runSqlPool (do
+        rawExecute "UPDATE revenue_feature_flag SET enabled=true WHERE environment='production' AND flag_key='checkout.payphone'" []
+        rawExecute "UPDATE commerce_provider_account SET enabled=true,status='ready',contract_status='approved',credential_status='validated',merchant_account_ref=?,verified_at=NOW(),verified_by=1 WHERE environment='production' AND provider='payphone'"
+          [PersistText merchant]
+        rawExecute "INSERT INTO commerce_provider_capability(provider_account_id,payment_method,capability,verification_status,source_reference,verified_at) SELECT id,'card',cap,'sandbox_verified','synthetic-private-trial',now() FROM commerce_provider_account CROSS JOIN (VALUES ('one_time'),('server_verification')) s(cap) WHERE environment='production' AND provider='payphone'" []
+        [Single orderId] <- rawSql "SELECT payment_test.ticket_order()" [] :: SqlPersistT IO [Single Int64]
+        rawExecute "UPDATE event_ticket_order SET amount_cents=100 WHERE id=?" [PersistInt64 orderId]
+        let orderRef = T.pack (show orderId)
+        rawExecute
+          "INSERT INTO commerce_checkout_session(id,domain_type,domain_order_id,status,environment,currency,\
+          \ subtotal_minor,discount_minor,total_minor,customer_email,lookup_token_hash,idempotency_key,expires_at)\
+          \ VALUES (?::uuid,'event_ticket_order',?,'awaiting_payment','production','USD',12515,12415,100,\
+          \ 'test@example.invalid',?,?,now()+interval '15 minutes')"
+          [PersistText checkout, PersistText orderRef, PersistText checkout, PersistText checkout]
+        rawExecute
+          "INSERT INTO commerce_checkout_line_item(checkout_id,line_number,product_type,product_id,product_version,\
+          \ description,quantity,unit_amount_minor,subtotal_minor,discount_minor,total_minor,snapshot)\
+          \ VALUES (?::uuid,1,'event_ticket_order',?,'synthetic-v1','Test ticket',1,12515,12515,12415,100,'{}')"
+          [PersistText checkout, PersistText orderRef]
+        attachTicketRuntime checkout orderRef 0 0) pool
+      reset = runSqlPool (do
+        rawExecute "DELETE FROM commerce_provider_capability WHERE source_reference='synthetic-private-trial'" []
+        rawExecute "UPDATE commerce_provider_account SET enabled=false,status='disabled',contract_status='unverified',credential_status='absent',merchant_account_ref=NULL,verified_at=NULL,verified_by=NULL WHERE environment='production' AND provider='payphone'" []
+        rawExecute "UPDATE revenue_feature_flag SET enabled=false WHERE environment='production' AND flag_key='checkout.payphone'" []) pool
+  bracket seed (const reset) $ \_ ->
+    bracket (lookupEnv envVar) (maybe (unsetEnv envVar) (setEnv envVar)) $ \_ -> do
+      setEnv envVar (T.unpack checkout)
+      offered Nothing `shouldReturn` False
+      let setConfirmation status = runSqlPool (rawExecute
+            "UPDATE commerce_provider_capability SET verification_status=? WHERE source_reference='synthetic-private-trial' AND capability='server_verification'"
+            [PersistText status]) pool
+      setConfirmation "documented"
+      offered (Just checkout) `shouldReturn` False
+      unavailable <- begin pool creation
+      unavailable `shouldSatisfy` isLeft
+      assertCounts pool creation 0 0
+      setConfirmation "sandbox_verified"
+      offered (Just checkout) `shouldReturn` True
+      results <- concurrently [begin pool creation, begin pool alt]
+      (winner, loser, first) <- case results of
+        [Right attempt, Left _] -> pure (creation, alt, attempt)
+        [Left _, Right attempt] -> pure (alt, creation, attempt)
+        _ -> fail ("Expected one accepted create: " <> show results)
+      firstIntent <- intentFor pool first
+      _ <- runSqlPool (Intent.transitionPaymentIntent (Intent.PaymentIntentReference firstIntent)
+        PaymentFailureConfirmed "provider" "synthetic-test-decline" now) pool >>= requireRight
+      begin pool loser `shouldReturn` Left "The private PayPhone trial already has a payment attempt"
+      begin pool winner `shouldReturn` Right first
+      assertCounts pool creation 1 1
 
 -- Confirm needs the transaction ID that only the buyer return or PayPhone's
 -- notification carries: without that intake a paid Button charge would be

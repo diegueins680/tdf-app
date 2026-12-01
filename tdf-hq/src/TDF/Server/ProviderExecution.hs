@@ -47,7 +47,7 @@ import qualified TDF.Commerce.ProviderExecutionStore as Store
 import           TDF.Commerce.ProviderRuntimeConfig
 import           TDF.DB (Env(..))
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckout
-import           TDF.Server.PaymentAvailability (loadRuntimeReadyRoutes, payPhoneNotificationCapability)
+import           TDF.Server.PaymentAvailability (loadRuntimeReadyRoutesForCheckout, payPhoneNotificationCapability)
 import           TDF.Server.PaymentCapabilities (parsePaymentMethod)
 
 type AppM = ReaderT Env Handler
@@ -142,7 +142,7 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
         , prRequiredCapabilities = PaymentRuntime.operationCapabilities
             flow Checkout.OperationCreate
         }
-  routes <- loadRuntimeReadyRoutes routeRequest
+  routes <- loadRuntimeReadyRoutesForCheckout (Just checkoutId) routeRequest
   unless (any ((== provider) . routeProvider) routes) $
     throwError unavailable
       { errBody = "Requested provider and payment method are not operationally available" }
