@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T07:34:18.053Z",
+  "generatedAt": "2026-12-01T09:05:58.670Z",
   "repositoryRoot": ".",
   "filesScanned": 3013,
   "candidateCount": 1552,
@@ -100686,7 +100686,7 @@
       "lines": [
         11772
       ],
-      "consumerCount": 1152,
+      "consumerCount": 1153,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -110065,7 +110065,7 @@
       "lines": [
         19568
       ],
-      "consumerCount": 1145,
+      "consumerCount": 1146,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
