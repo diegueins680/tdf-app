@@ -98,5 +98,33 @@ export const STUDIO_WHATSAPP_URL =
   envTrimmedOrUndefined(envString('VITE_STUDIO_WHATSAPP_URL')) ??
   'https://wa.me/593984755301?text=Hola%20quiero%20reservar%20un%20servicio%20en%20TDF%20Records';
 
+const STUDIO_WHATSAPP_NUMBER = '593984755301';
+
+/**
+ * A WhatsApp link without a number opens the visitor's contact picker instead
+ * of a chat with the studio. Course links are stored that way when the API has
+ * no contact number configured, so the studio number is filled in here.
+ */
+export const withStudioWhatsappRecipient = (url: string): string => {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'wa.me') {
+    if (parsed.pathname.replace(/\//g, '') !== '') return url;
+    parsed.pathname = `/${STUDIO_WHATSAPP_NUMBER}`;
+    return parsed.toString();
+  }
+  if (host === 'api.whatsapp.com' || host === 'web.whatsapp.com') {
+    if ((parsed.searchParams.get('phone') ?? '').trim() !== '') return url;
+    parsed.searchParams.set('phone', STUDIO_WHATSAPP_NUMBER);
+    return parsed.toString();
+  }
+  return url;
+};
+
 export const GOOGLE_MAPS_BROWSER_API_KEY =
   envTrimmedOrUndefined(envString('VITE_GOOGLE_MAPS_BROWSER_API_KEY')) ?? '';
