@@ -6645,15 +6645,56 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
+// BOOK-PUBLIC-INTAKE-001: the service booking inclusive tax migration is the newest append,
+// after the event tournament. Earlier assertions compare the manifest and the decision chain
+// that precede it.
+const BOOKING_TAX_ENTRY = '2026-11-30_service_booking_inclusive_tax';
+const BOOKING_TAX_BATCH = 'service-booking-inclusive-tax-20261130';
+function withoutBookingTaxEntry(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, BOOKING_TAX_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function decisionBeforeBookingTax(decisions) {
+  const tip = decisions.find(row => (
+    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  assert.equal(tip.reviewBatch, BOOKING_TAX_BATCH);
+  return tip.previousDecision;
+}
+
+test('the booking inclusive tax appends its original SQL and keeps the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = '8283a55ac4e76172c36704d813c12d0631464bb5';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = {
+    id: BOOKING_TAX_ENTRY,
+    path: 'tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql',
+    introducedBy: 'f7929ba8b7a7449f339b99322429cf9d2650105b',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  assert.deepEqual(withoutBookingTaxEntry(manifest), parent);
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  assert.equal(current.reviewBatch, BOOKING_TAX_BATCH);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
+});
+
 const TOURNAMENT_ENTRY = '2026-11-28_event_tournament';
 const TOURNAMENT_BATCH = 'event-tournament-20261128';
 function withoutTournamentEntry(manifest) {
-  assert.equal(manifest.migrations.at(-1).id, TOURNAMENT_ENTRY);
-  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+  const prefix = withoutBookingTaxEntry(manifest);
+  assert.equal(prefix.migrations.at(-1).id, TOURNAMENT_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
 }
 function decisionBeforeTournament(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = decisionBeforeBookingTax(decisions);
   assert.equal(tip.reviewBatch, TOURNAMENT_BATCH);
   return tip.previousDecision;
 }
@@ -6662,21 +6703,21 @@ test('the event tournament appends its original SQL and keeps the complete prote
   const file = 'scripts/production-migrations.json';
   const base = '064cfd151d7c5f3087f0d24764051f0eb58acf89';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutBookingTaxEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: TOURNAMENT_ENTRY,
     path: 'tdf-hq/sql/2026-11-28_event_tournament.sql',
     introducedBy: '97617213c75882b01a848368ec58a99c1be91866',
   };
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
-  assert.deepEqual(withoutTournamentEntry(manifest), parent);
+  assert.deepEqual({ ...manifest, migrations: manifest.migrations.slice(0, -1) }, parent);
   await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
   const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = decisionBeforeBookingTax(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, TOURNAMENT_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);

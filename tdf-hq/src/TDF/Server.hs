@@ -10153,6 +10153,7 @@ data ApprovedServiceBookingPolicy = ApprovedServiceBookingPolicy
   , asbpRateMinor :: Int64
   , asbpRateUnitMinutes :: Int
   , asbpTaxBps :: Int
+  , asbpTaxIncluded :: Bool
   , asbpDepositBps :: Int
   , asbpHoldMinutes :: Int
   , asbpMinDurationMinutes :: Int
@@ -10188,12 +10189,12 @@ loadApprovedServiceBookingPolicy now offeringKey = do
      , Single minDurationMinutes, Single maxDurationMinutes
      )] -> do
       detailRows <- (rawSql
-        "SELECT duration_step_minutes, timezone, terms_version\
+        "SELECT duration_step_minutes, timezone, terms_version, tax_included\
         \ FROM service_booking_commerce_policy WHERE id = ?::uuid"
         [PersistText policyId]
-        :: SqlPersistT IO [(Single Int, Single Text, Single Text)])
+        :: SqlPersistT IO [(Single Int, Single Text, Single Text, Single Bool)])
       pure $ case detailRows of
-        [(Single durationStepMinutes, Single timezone, Single termsVersion)] ->
+        [(Single durationStepMinutes, Single timezone, Single termsVersion, Single taxIncluded)] ->
           Just ApprovedServiceBookingPolicy
             { asbpId = policyId
             , asbpVersion = version
@@ -10201,6 +10202,7 @@ loadApprovedServiceBookingPolicy now offeringKey = do
             , asbpRateMinor = rateMinor
             , asbpRateUnitMinutes = rateUnitMinutes
             , asbpTaxBps = taxBps
+            , asbpTaxIncluded = taxIncluded
             , asbpDepositBps = depositBps
             , asbpHoldMinutes = holdMinutes
             , asbpMinDurationMinutes = minDurationMinutes
@@ -10220,7 +10222,8 @@ calculateApprovedServiceBookingPrice ApprovedServiceBookingPolicy{..} durationMi
   either
     (Left . (\message -> err422 { errBody = BL.fromStrict (TE.encodeUtf8 message) }))
     Right
-    (ServiceBookings.calculateBookingPrice
+    (ServiceBookings.calculateBookingPriceWithTaxMode
+      asbpTaxIncluded
       asbpRateMinor
       asbpRateUnitMinutes
       asbpTaxBps
@@ -11455,6 +11458,7 @@ createServiceBookingCheckoutTransaction
             , "rate_minor" .= asbpRateMinor policy
             , "rate_unit_minutes" .= asbpRateUnitMinutes policy
             , "tax_bps" .= asbpTaxBps policy
+            , "tax_included" .= asbpTaxIncluded policy
             , "deposit_bps" .= asbpDepositBps policy
             , "subtotal_minor" .= ServiceBookings.bpbSubtotalMinor price
             , "tax_minor" .= ServiceBookings.bpbTaxMinor price
@@ -11486,10 +11490,10 @@ createServiceBookingCheckoutTransaction
         \ booking_id, service_order_id, checkout_id, service_offering_id, policy_id, policy_version,\
         \ lookup_token_hash, create_idempotency_key, create_request_sha256, fulfillment_status,\
         \ deposit_status, balance_status, starts_at, ends_at, timezone, duration_minutes, currency,\
-        \ rate_minor, rate_unit_minutes, tax_bps, deposit_bps, subtotal_minor, tax_minor, total_minor,\
+        \ rate_minor, rate_unit_minutes, tax_bps, tax_included, deposit_bps, subtotal_minor, tax_minor, total_minor,\
         \ deposit_minor, balance_minor, terms_version, terms_accepted_at, hold_expires_at\
         \) VALUES (?, ?, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?, 'on_hold',\
-        \ 'awaiting_payment', 'not_due', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)"
+        \ 'awaiting_payment', 'not_due', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)"
         [ toPersistValue bookingKey
         , toPersistValue serviceOrderKey
         , PersistText (Checkout.checkoutReferenceId checkout)
@@ -11507,6 +11511,7 @@ createServiceBookingCheckoutTransaction
         , PersistInt64 (asbpRateMinor policy)
         , PersistInt64 (fromIntegral (asbpRateUnitMinutes policy))
         , PersistInt64 (fromIntegral (asbpTaxBps policy))
+        , PersistBool (asbpTaxIncluded policy)
         , PersistInt64 (fromIntegral (asbpDepositBps policy))
         , PersistInt64 (ServiceBookings.bpbSubtotalMinor price)
         , PersistInt64 (ServiceBookings.bpbTaxMinor price)
