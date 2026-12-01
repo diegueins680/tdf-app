@@ -34103,7 +34103,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
+      "sha256": "a3ef94cd26f5a5bb5a28ac5deb6975492e686b256df2f97f31276f9df60f5645",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

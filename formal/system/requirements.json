@@ -22555,6 +22555,7 @@
         "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
         "tdf-hq/src/TDF/Commerce/ServiceBookings.hs",
         "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
+        "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
         "ops/hetzner/approve-studio-booking-policies.sql"
       ],
       "tests": [

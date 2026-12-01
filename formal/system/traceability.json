@@ -22556,6 +22556,7 @@
         "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
         "tdf-hq/src/TDF/Commerce/ServiceBookings.hs",
         "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
+        "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
         "ops/hetzner/approve-studio-booking-policies.sql"
       ],
       "tests": [
@@ -32835,6 +32836,7 @@
     "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql": "a4d27de27d9c366e9dabd2d50824e3449046f2a0dfa7d392ed74651ff2bdaa08",
     "tdf-hq/sql/2026-11-28_public_request_notification_types.sql": "8163beac7d94fe1ccb1ada0e429f13697886fe74f183d7b5392667e5be5b105f",
     "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql": "e5f9bcb82dd3eb36b8f29e317f4b56cfb0836a86199c39407cbc8fa1b764e28d",
+    "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql": "c4c49b6b5ed976390d5175d0d26f84102b91782986ff21d252a623e7476281da",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
     "tdf-hq/src/TDF/API.hs": "1506c0d6a8086d90f3c78f5edc1e4321aeae526e98659102618ec1196b50d86a",
@@ -51856,6 +51858,12 @@
       }
     ],
     "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql": [
+      {
+        "requirement": "BOOK-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql": [
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
         "relationship": "implementation"
@@ -85415,7 +85423,12 @@
       "path": "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
       "sha256": "c4c49b6b5ed976390d5175d0d26f84102b91782986ff21d252a623e7476281da",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "BOOK-PUBLIC-INTAKE-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-7c4cd603babd8c4c",
@@ -98886,7 +98899,6 @@
     "SURFACE-528ba14a45085166",
     "SURFACE-926be86200012f94",
     "SURFACE-dd062802b0652474",
-    "SURFACE-6cc489c97173d6e9",
     "SURFACE-7c4cd603babd8c4c",
     "SURFACE-87ed7351125c499c",
     "SURFACE-1c1ef431782f3c8d",
@@ -100622,7 +100634,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
+      "sourceSha256": "a3ef94cd26f5a5bb5a28ac5deb6975492e686b256df2f97f31276f9df60f5645",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -100650,7 +100662,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
+      "sourceSha256": "a3ef94cd26f5a5bb5a28ac5deb6975492e686b256df2f97f31276f9df60f5645",
       "definition": {
         "states": [
           "absent",
@@ -100680,7 +100692,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
+      "sourceSha256": "a3ef94cd26f5a5bb5a28ac5deb6975492e686b256df2f97f31276f9df60f5645",
       "definition": {
         "export": [
           "queued",
@@ -100737,7 +100749,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "f5f12860ba8767d1b0a8c4103c0a4912fabbd8e04c2a3ca4c7abd1cb134626fe",
+      "sourceSha256": "a3ef94cd26f5a5bb5a28ac5deb6975492e686b256df2f97f31276f9df60f5645",
       "definition": {
         "states": [
           "pending",
