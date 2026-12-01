@@ -1270,7 +1270,8 @@ parseArtistPublicRef ref
 -- @artistId@ is the artist's 'PartyId', exactly as in every sibling
 -- @/fans/artists/{artistId}@ route and in the public 'apArtistId'. Admission
 -- requires an artist the public directory currently lists and a completed
--- payout account ('ArtistTip.admitArtistTip'). Provider availability is
+-- payout account ('ArtistTip.admitArtistTip') whose Stripe transfers
+-- capability is active ('ArtistTip.payoutTransfersReady'). Provider availability is
 -- checked before anything is stored, so an unavailable provider leaves no
 -- row behind. The tip row is persisted in @pending@ status before the Stripe
 -- call so a transient provider error still leaves an audit trail; the
@@ -1317,6 +1318,19 @@ createArtistTip artistIdRaw mIdempotencyKey req = do
       Left ArtistTip.TipPayoutNotReady -> throwError err409
         { errBody = "This artist has not finished payout onboarding" }
   profileKey <- maybe (throwNotFound "Artista no encontrado") (pure . entityKey) mProfile
+  -- The account id is stored when the onboarding link is generated, before
+  -- the artist finishes. Ask Stripe whether transfers are active before any
+  -- row is reserved, so an unfinished account is a clean 409 instead of a
+  -- failed tip row and a provider error.
+  accountResult <- liftIO (Stripe.retrieveConnectAccount stripeCfg destinationAccountId)
+  case accountResult of
+    Left err -> do
+      liftIO $ hPutStrLn stderr $
+        "artist tip for party " <> show artistIdValid <> " Stripe account check error: " <> T.unpack err
+      throwError err503 { errBody = "Tips are not available right now" }
+    Right account ->
+      unless (ArtistTip.payoutTransfersReady (Stripe.recipientTransfersStatus account)) $
+        throwError err409 { errBody = "This artist has not finished payout onboarding" }
   let amountCents = APITypes.atrAmountCents req
       currency = T.toLower (T.strip (APITypes.atrCurrency req))
       platformFeeCents = ArtistTip.artistTipPlatformFeeCents amountCents
