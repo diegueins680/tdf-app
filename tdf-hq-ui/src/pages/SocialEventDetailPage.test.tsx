@@ -9,7 +9,7 @@ import type { EventTicketSaleDTO, EventAdminAccessDTO, EventAdminRosterDTO, Soci
 const preferenceMock = jest.fn(async () => ({ inApp: false, supportsExtendedMoments: true }));
 const uploadMomentMediaMock = jest.fn<(eventId: string, file: File) => Promise<{ eiuPublicUrl: string }>>();
 const createMomentMock = jest.fn<(eventId: string, body: unknown) => Promise<SocialEventMomentDTO>>();
-let activeSession: { partyId: number; modules?: string[] } | null = null;
+let activeSession: { partyId: number; roles?: string[]; modules?: string[] } | null = null;
 jest.unstable_mockModule('../api/eventMemoryInvitations', () => ({ EventMemoryInvitations: { preferences: preferenceMock } }));
 const getEventMock = jest.fn<(eventId: string) => Promise<SocialEventDTO>>();
 const listMomentsMock = jest.fn<(eventId: string) => Promise<SocialEventMomentDTO[]>>();
@@ -64,6 +64,10 @@ jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({
 jest.unstable_mockModule('../components/reviews/ExperienceReviews', () => ({
   default: () => null,
 }));
+
+const previewEditorial = jest.fn<(id: string) => Promise<boolean>>();
+const publishEditorial = jest.fn<(id: string) => Promise<boolean>>();
+jest.unstable_mockModule('../api/eventResearch', () => ({ editorialPublication: { preview: previewEditorial, publish: publishEditorial } }));
 
 const { default: SocialEventDetailPage } = await import('./SocialEventDetailPage');
 const { ApiError } = await import('../api/client');
@@ -145,6 +149,29 @@ describe('SocialEventDetailPage ticket sharing', () => {
     listEventAdminsMock.mockReset().mockResolvedValue({ earAccess: 'admin', earAdmins: [], earInvitations: [] });
     Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+  });
+
+  it('confirms the original imported event from its own detail page', async () => {
+    activeSession = { partyId: 5, roles: ['admin'], modules: ['admin'] };
+    getEventMock.mockResolvedValue({ ...eventFixture, eventOrganizerPartyId: 'system:event-discovery', eventIsPublic: false });
+    previewEditorial.mockResolvedValue(true);
+    publishEditorial.mockResolvedValue(true);
+    const view = renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar en la agenda' }));
+    expect(publishEditorial).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar publicación' }));
+    await waitFor(() => expect(publishEditorial).toHaveBeenCalledWith('121'));
+    view.unmount();
+  });
+
+  it('hides editorial publication when server denies this admin the record', async () => {
+    activeSession = { partyId: 5, roles: ['admin'], modules: ['admin'] };
+    getEventMock.mockResolvedValue({ ...eventFixture, eventOrganizerPartyId: 'system:event-discovery', eventIsPublic: false });
+    previewEditorial.mockReset().mockResolvedValue(false);
+    const view = renderPage();
+    await waitFor(() => expect(previewEditorial).toHaveBeenCalledWith('121'));
+    expect(screen.queryByRole('button', { name: 'Publicar en la agenda' })).toBeNull();
+    view.unmount();
   });
 
   it('enables the sale request after creating the first paid tier without reloading', async () => {
