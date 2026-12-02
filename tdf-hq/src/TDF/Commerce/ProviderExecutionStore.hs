@@ -139,12 +139,14 @@ lockCheckoutSplit checkout provider
 -- | ADR 0137: a PayPhone artist tip is payable only while it is pending and
 -- its checkout has not expired, through the provider it was frozen for, for
 -- the exact amount and currency of its checkout. The artist's part goes to
--- the recipient frozen on the tip and is always positive. Lock order: tip,
--- and nothing after it.
+-- the recipient frozen on the tip and is always positive. Admission and
+-- verified-payment reconciliation both lock the checkout before the tip.
 lockArtistTipSplit
   :: CheckoutExecution -> Checkout.PaymentProvider
   -> SqlPersistT IO (Either Text [SplitTransfer])
 lockArtistTipSplit checkout provider = do
+  _ <- rawSql "SELECT id::text FROM commerce_checkout_session WHERE id=?::uuid FOR UPDATE"
+    [PersistText (Checkout.checkoutReferenceId (ceCheckout checkout))] :: SqlPersistT IO [Single Text]
   rows <- rawSql
     "SELECT CASE WHEN tip.expires_at<=now() THEN 'expired' ELSE tip.status END,\
     \ tip.provider,tip.amount_minor,tip.currency,\

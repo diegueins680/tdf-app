@@ -4438,6 +4438,38 @@ main = hspec $ do
                         <> [ "metadata" .= A.object [ "tdf_context" .= ("artist:42" :: Text) ] ]
                     )
 
+        it "retrieves a Connect account with its recipient configuration" $ do
+            request <-
+                Stripe.buildRetrieveConnectAccountRequest
+                    (stripeTestConfig "whsec_test")
+                    "acct_artist123"
+            HTTP.method request `shouldBe` "GET"
+            HTTP.path request `shouldBe` "/v2/core/accounts/acct_artist123"
+            HTTP.queryString request `shouldBe` "?include%5B0%5D=configuration.recipient"
+
+        it "reads the recipient transfers status from an Accounts v2 response" $ do
+            let accountWith status =
+                    A.object
+                        [ "id" .= ("acct_artist123" :: Text)
+                        , "configuration" .= A.object
+                            [ "recipient" .= A.object
+                                [ "capabilities" .= A.object
+                                    [ "stripe_balance" .= A.object
+                                        [ "stripe_transfers" .= A.object
+                                            [ "status" .= (status :: Text)
+                                            , "status_details" .= ([] :: [A.Value])
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ]
+            Stripe.recipientTransfersStatus (accountWith "active") `shouldBe` Just "active"
+            Stripe.recipientTransfersStatus (accountWith "pending") `shouldBe` Just "pending"
+            Stripe.recipientTransfersStatus
+                (A.object [ "id" .= ("acct_artist123" :: Text), "configuration" .= A.Null ])
+                `shouldBe` Nothing
+
         it "rejects invalid account link preconditions before HTTP allocation" $ do
             Stripe.createAccountLink
                 (stripeTestConfig "whsec_test")

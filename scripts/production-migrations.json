@@ -1423,6 +1423,11 @@
       "introducedBy": "f7929ba8b7a7449f339b99322429cf9d2650105b"
     },
     {
+      "id": "2026-12-01_course_notification_types",
+      "path": "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+      "introducedBy": "a8511fce5145f4f8f500f6b3f736f69d8991d930"
+    },
+    {
       "id": "2026-12-01_artist_tip_payphone",
       "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
       "introducedBy": "81c0b46595374ebf11c93b277ce82330414b9380"
