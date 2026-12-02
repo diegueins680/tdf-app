@@ -2495,6 +2495,7 @@
       "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
       "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
       "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
+      "tdf-hq/sql/2026-12-01_ticket_tier_recording_consent.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
       "tdf-hq/sql/preflight_security_emergency_readiness.sql",
@@ -3043,6 +3044,7 @@
       "tdf-hq/test/integration/ticket_manual_bank_transfer.sql",
       "tdf-hq/test/integration/ticket_manual_review_fixture.sql",
       "tdf-hq/test/integration/ticket_order_quantity_limit.sql",
+      "tdf-hq/test/integration/ticket_recording_consent.sql",
       "tdf-hq/test/integration/ticket_tax_invoices.sql",
       "tdf-hq/test/sql/content_storage_archived_identity.sql",
       "tdf-hq/test/sql/event_ingestion_boundaries.sql",
@@ -4385,7 +4387,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "983b747182f1201f45bbb2e0df471c2dd7755bf32b5fc70c94bf736a4426cd7d",
+      "sha256": "eeef65696b8a0966cb6ca543e399e1188ef54a2561145579f24ee2126d7ef4c7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4643,7 +4645,7 @@
     {
       "id": "SURFACE-e4c6bf3c31cac943",
       "path": "scripts/__tests__/fixtures/provider-retry-ledger-base.sql",
-      "sha256": "186495b321cdc2ac067af786a72dffa740b289eb1ac22429c1d6e5c14ce85a9c",
+      "sha256": "b42db148b5daf68bdb39e7245179009a4059afb7a5ce4a65ee3fe2a676f66423",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6005,7 +6007,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "8ddc97c1d8d71c95f5516a0182fb77cf343bf9c762d40d7558068ae831ed3ad5",
+      "sha256": "bae8185910762e69bab0e7dd24b1e8bb5482cfe577747a540dc8c6987c26c35d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7481,7 +7483,7 @@
     {
       "id": "SURFACE-73f84c14f54480df",
       "path": "scripts/test-public-ticket-checkout-runtime-migration.sh",
-      "sha256": "15748f87c2da0c89a785901853ddfaae6d86aee56e129c63b76e867637849f3d",
+      "sha256": "a6e43bfd278b97f3fd5076d75423b0e8437935e2c7e30bb6d514544de6f727c4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8627,7 +8629,7 @@
     {
       "id": "SURFACE-c3848d4be5fc9eba",
       "path": "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx",
-      "sha256": "b0441cbcba602a812c779515fbdf6b7d7c9238374780d2a8b31a7bbbec695ff1",
+      "sha256": "26e6b79e4f9a41aa12247d4133173c10c27040ae62143236045845a11c73964c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9179,7 +9181,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "c02876473ef9d22e96f2a74d4f7647dac88785e9360acababa33b339f4a2f31a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9605,7 +9607,7 @@
     {
       "id": "SURFACE-b4f37f74b12d2493",
       "path": "tdf-hq-ui/src/api/socialEvents.ts",
-      "sha256": "e42d404435c06419ecee6debf7b935b8de322e1afb26de72ad1290cc54fbc103",
+      "sha256": "0bda4305c3693656ab769b70019fd7ef517a9e4396825e2a396669e4f754c28d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10247,7 +10249,7 @@
     {
       "id": "SURFACE-336a5f791a58d95b",
       "path": "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
-      "sha256": "fc7d7f9f5d483c1a1f49ec6c870804bd01398dbb8a883864f626a67d6006a0b9",
+      "sha256": "9ac4ac3e0370d4d91a0be2d703aabc30c21537f23e2a1bd1109ac403ca86b993",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10379,7 +10381,7 @@
     {
       "id": "SURFACE-b09be6a71cc01631",
       "path": "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
-      "sha256": "842b3e0d5275029c2eff10337fe546d2ee5afefb16df6b54f8080f3a4fbef850",
+      "sha256": "df99d97ae6b489c74e01a840c190de958f8f1215d43e01d40976d333483a1678",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11759,13 +11761,13 @@
     {
       "id": "SURFACE-844ef4d7558a76f8",
       "path": "tdf-hq-ui/src/i18n/locales/en.ts",
-      "sha256": "b486ccba00df978eab3ec24b99088877d1925916b2dbdda82d1a009146d0407a",
+      "sha256": "e5e2f53ca2e0e58b3b9db6fbf8e9bd52fb127071fc0255fabe30db4a8785eb92",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-40770a4aba9f94ce",
       "path": "tdf-hq-ui/src/i18n/locales/es.ts",
-      "sha256": "d9405d4d5ae2842adf982182ccc086145bc2bb70f16ec3612ae5514fc003e10e",
+      "sha256": "f7e22248c586f3c42665580d22165da12e68337c5527bcf1bb9b9a3e7d49abaa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13031,7 +13033,7 @@
     {
       "id": "SURFACE-33a2d35447d09cae",
       "path": "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
-      "sha256": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
+      "sha256": "7c68a22e1d280d63fb73ce352b3d1a6eecfe0afe1ef48db696428fe65558358e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13223,13 +13225,13 @@
     {
       "id": "SURFACE-edc6714214dc4ca9",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx",
-      "sha256": "2083cfbe19bc7288d2540b7a85d7b0f792c636b2873eaf28cbb40144a7ee7e87",
+      "sha256": "d74a9e182e997c7e01c6620771182d5629d1b35108b5082394a4843df9e8bd01",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-8b0fd4775d1e81e0",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
-      "sha256": "8b19168f47c0ea6d4ed781d03f755a1a881ccba9eab9bd74d5fee9b543d7561c",
+      "sha256": "c2094eca2c597f0022021279e1ccbdc0662d93be2870358af5e2526e73092bc8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15029,7 +15031,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "1260080c02f5414d7d12fb1e7aded581eb61a0d10897c57a58c468427d1d8d6d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18261,6 +18263,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7cf34a814b72320e",
+      "path": "tdf-hq/sql/2026-12-01_ticket_tier_recording_consent.sql",
+      "sha256": "c611608a2fac154285d1b4ca0beb19de34b45f2cdd65c1325bdff05f170599a3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -18809,7 +18817,7 @@
     {
       "id": "SURFACE-d40b0e57ab95c791",
       "path": "tdf-hq/src/TDF/Commerce/EventTickets.hs",
-      "sha256": "a8628f4ea097f15c10132b80f75ccc175453c31c12ab1e86e7dea3c45c2081e9",
+      "sha256": "29db30ac7069a8e574df8bf8ce9d1f7d8c956d50bffa384b7d775860b8418d87",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19163,7 +19171,7 @@
     {
       "id": "SURFACE-3ff9ad29b119eeb6",
       "path": "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
-      "sha256": "2e0495d75a099784e39a7cc793d57b3e90183c7892ff475de6cf22b16da81a92",
+      "sha256": "cafed0fed71ff856262b01efa0a968baf35aa065151d179e8de3ef0098c8df93",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19397,7 +19405,7 @@
     {
       "id": "SURFACE-9913c975520e953f",
       "path": "tdf-hq/src/TDF/Models/SocialEventsModels.hs",
-      "sha256": "c6f0a707566cf96e63d59890c04b499a67362d99d6f9c625380dc36f770473c9",
+      "sha256": "00ca79cb53db42e678ec76ffad36b0c74c212d59fad866348225e36cf5dc39c2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19541,7 +19549,7 @@
     {
       "id": "SURFACE-a6d0775d20903e98",
       "path": "tdf-hq/src/TDF/Routes/EventTickets.hs",
-      "sha256": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
+      "sha256": "9cd7d353238e78a6f2a1a1e8d6aba0fea97a26f2e6f998de9553bd654362d395",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19619,7 +19627,7 @@
     {
       "id": "SURFACE-61dc9122f2e5927a",
       "path": "tdf-hq/src/TDF/Server/EventAdminDelegation.hs",
-      "sha256": "46d53f55d6b570e2dbdc7f077549a34d629cef8f157ee0cda991951c36456a2d",
+      "sha256": "c58516a6a0253f00f34f790d73ac17bc4dd70d011f332eb5d4f913248f135168",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19637,7 +19645,7 @@
     {
       "id": "SURFACE-7385d5c53761b485",
       "path": "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
-      "sha256": "d0957c858c2350bcd36f941fe0370dc2bbe43ffcde76d07006e8c441e054d912",
+      "sha256": "5a7116feebcf8da72cd899f2a7582b1a1b654d0a9d6493af21bb11c974a698f9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19775,7 +19783,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
+      "sha256": "7a9a09883297766433fbc9d9ac4c1f289a4d350329ff9f4915b7496efcfadf1a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20303,7 +20311,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "041c8150f27127c21ff61c6ec6b315321a3cfb76aafaf70e6a2b3c73bc81d7f5",
+      "sha256": "5a455faf1afc620db3c9ae4e876579fe7c8d843ef94cd9295447be6bbe0e7a16",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20441,7 +20449,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "e0bb096c8d27c0d1bdf83d2501b615527ff08dff61a5fe3ed7b7cafce1918ece",
+      "sha256": "6ca6130d95aeceec5e4ae8812857214e278eaf1b2c42c869156a11e3dd60bc3d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20891,7 +20899,7 @@
     {
       "id": "SURFACE-0874fb5da2116211",
       "path": "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
-      "sha256": "b7e084839124ff880822e8264211fbadebf88190bd18d2fbd904e1848bdbe9b9",
+      "sha256": "49db250fcd2297a9311e0b09958d38c174f1bac7909dbbd93362780919e36d9c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20957,7 +20965,7 @@
     {
       "id": "SURFACE-b88bd7d333ae2b44",
       "path": "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-      "sha256": "6b6118a5171b5da0b9678ff591b4c0473f3b46a3bedcdf3b46f651fa7cc1a8b1",
+      "sha256": "197e56741bafa73afcc26a1684b79335aa0a08d9cab0e2f7cb50c865c0ad19d4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21509,7 +21517,7 @@
     {
       "id": "SURFACE-2a3469a3736ce761",
       "path": "tdf-hq/test/integration/ticket_admission_fixture.sql",
-      "sha256": "4cd26b93877763562a62a3e193b3818ffe6f77554c27e5dc6e5d0f1fc9490b4a",
+      "sha256": "d0fbf057d70f1682be91d2ea0c0b7e1fe62325e15c7ec8e63d4d01379e3961a8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21546,6 +21554,12 @@
       "id": "SURFACE-797e095cf9630adf",
       "path": "tdf-hq/test/integration/ticket_order_quantity_limit.sql",
       "sha256": "3b0644e828f65673d57532ecb8d27a26df155c3a0d9399337be5a58af5aa7548",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-6f19527450904a59",
+      "path": "tdf-hq/test/integration/ticket_recording_consent.sql",
+      "sha256": "0cf974d1d1abdcab3cb8a773b71916f5139f2a61557f5b5d068d6c6aabc70aa6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34145,7 +34159,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "fc9d612a86a266d2b7910b4b37693f73f691cae1aadb4942869eaf20708caf21",
+      "sha256": "3d5b65deea15421dc86c36d2b22a89369b33fc39b6468bf3afdcb81513abb0bf",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34607,7 +34621,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "1260080c02f5414d7d12fb1e7aded581eb61a0d10897c57a58c468427d1d8d6d",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
