@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 557,
-    "named": 475,
+    "total": 558,
+    "named": 476,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 557
+    "covered": 558
   },
   "routes": [
     {
@@ -2573,6 +2573,14 @@
       "basis": "named",
       "requirements": [
         "MEDIA-MUSIC-PLAYBACK-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/music/me/top-songs/published",
+      "basis": "named",
+      "requirements": [
+        "MEDIA-LISTENER-CHART-001"
       ]
     },
     {

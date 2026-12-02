@@ -30985,7 +30985,7 @@
       "effects": [
         "Reauthorize selected rendition; rank eligible plays by recording over 720 hours."
       ],
-      "authorization": "Public endpoint requires published membership. Own reads and writes derive the party from the authenticated principal.",
+      "authorization": "GET /music/me/top-songs and PUT /music/me/top-songs/published derive the account from the authenticated principal. GET /music/listeners/{partyId}/top-songs requires explicit publication. GET /music/artists/{artistPartyId}/songs requires a publicly listed artist.",
       "privacy": "Public reads omit private charts. Server responses carrying listener information are private, no-store.",
       "concurrency": "One visibility and ranking snapshot. Existing session and event deduplication serialize playback writes.",
       "idempotency": "Replay of an accepted event, publish true twice, or withdraw twice has the same effect.",
@@ -31013,13 +31013,19 @@
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/listener-charts.yaml",
         "tdf-hq/src/TDF/MusicRelease/CredentialCache.hs",
-        "tdf-mobile/src/api/generated/types.ts"
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-mobile/src/features/generatedFeatureRegistry.ts"
       ],
       "tests": [
         "formal/listener-charts/browser.py",
         "tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx",
         "tdf-hq-ui/src/player/analytics.test.ts",
-        "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx"
+        "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx",
+        "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs",
+        "tdf-hq-ui/src/components/NotificationNavigation.test.tsx",
+        "scripts/lib/listener_chart_conformance.py",
+        "scripts/test-booking-conformance.py"
       ],
       "formalModels": [
         "formal/listener-charts/verify.py"

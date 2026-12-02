@@ -75,7 +75,13 @@ export function ListenerChart({ partyId, standalone = false }: { partyId: number
   const client = useQueryClient();
   const chart = useQuery({
     queryKey: ['listener-chart', partyId, own ? 'owner' : 'public'],
-    queryFn: ({ signal }) => get<Chart>(own ? '/music/me/top-songs' : `/music/listeners/${partyId}/top-songs`, { signal }),
+    queryFn: async ({ signal }) => {
+      const result = await get<Chart>(own ? '/music/me/top-songs' : `/music/listeners/${partyId}/top-songs`, { signal });
+      if (!result || typeof result.published !== 'boolean' || !Array.isArray(result.songs)) {
+        throw new Error('Respuesta de lista de canciones inválida.');
+      }
+      return result;
+    },
     enabled: !loading, retry: false, gcTime: 0, refetchInterval: 15_000,
   });
   const share = useMutation({

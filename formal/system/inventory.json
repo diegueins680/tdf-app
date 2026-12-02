@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "d64467bc4b74e35edf0311b8115bc70b10a8b316",
+  "mobileRevision": "ecaf0930991e5cc0bf06c6f288b333929e832c98",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -393,6 +393,7 @@
       "scripts/lib/instagram-token-lifecycle.mjs",
       "scripts/lib/invoice_receipt_conformance.py",
       "scripts/lib/legacy-escrow-contract.mjs",
+      "scripts/lib/listener_chart_conformance.py",
       "scripts/lib/logical-correctness-audit.mjs",
       "scripts/lib/migration-contract.mjs",
       "scripts/lib/music-api-s3-probe.mjs",
@@ -4391,7 +4392,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "0b680e65adb17e22bf8fcccd668469b3c1a7207a2659aaca51d5ae9b4769f5dd",
+      "sha256": "24ce98763c7c4e833b7304d3dcf51e735f3bea62d72ab6e4c5a058e8ad6ca909",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5715,6 +5716,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-a5bae9e8f9b8ccf4",
+      "path": "scripts/lib/listener_chart_conformance.py",
+      "sha256": "9e2424b6a516988850f451dfb016315044a39c1f98c094b06b6b54c0d55ec209",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-69f81b4cfc6d7588",
       "path": "scripts/lib/logical-correctness-audit.mjs",
       "sha256": "2fe5c61495d55a2b8934b3444dee4848be4517bc52d2ffdddf6570ee2e37b620",
@@ -6689,7 +6696,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+      "sha256": "b37d4c9b6c2691aebe68fe454431fe7b01261f5bbd1c7f28bc50b3a763185826",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10025,7 +10032,7 @@
     {
       "id": "SURFACE-decf830c59ffbc6f",
       "path": "tdf-hq-ui/src/components/NotificationNavigation.test.tsx",
-      "sha256": "9596ad73723f9a44acbed461617a5f03f5e0f40f968cc71b36b2534980d294d1",
+      "sha256": "c29ab98c01f1042e13d8d29e8c53a6649ae8e52672e8084580722730a2c4b62f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11369,7 +11376,7 @@
     {
       "id": "SURFACE-6e91ecbd3d6ec919",
       "path": "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
-      "sha256": "ba2401b5226639dead42c0221320d96c0728c229ccff85e65892bd151eb23198",
+      "sha256": "2bcf316c96702ec0900324e6e814d4e95ddb7400fb5bc4df2c2655b65b16ae90",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14993,7 +15000,7 @@
     {
       "id": "SURFACE-10242ef7f43c8f11",
       "path": "tdf-hq/assets/feature-registry.json",
-      "sha256": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
+      "sha256": "d35c8f150468eb619cde2f206f29d893fb5f8da12c7342482bfdf8735a321bab",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20741,7 +20748,7 @@
     {
       "id": "SURFACE-d7d438e63b2b6932",
       "path": "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs",
-      "sha256": "3dca325d5573302d8a1c87285904502d7eea7975dc152d2b7829a07242306604",
+      "sha256": "bb9b4b8da1a42dbff53116dfc12c6f40b5ea12bdeab4bb0fb53a26cacd937cdc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23351,7 +23358,7 @@
     {
       "id": "SURFACE-3cdceeb8afd26986",
       "path": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
-      "sha256": "73a7c6b8c60c57d4db58f8e518de9405572aa2df6c23f30b17801e875c586023",
+      "sha256": "65dc68ba23c943f0f3193bdc432cf059a90962ddbe2f2d4094586d384599b767",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -32290,7 +32297,7 @@
     },
     {
       "path": "formal/listener-charts/README.md",
-      "sha256": "94b6f02ec55c28f1e67a62c57baa041fc1788de2d004bbaf3f24e539f97bf1d2",
+      "sha256": "7ab8ec192e5c1b92b5ae0f17e52b12569acdf87f444bf8f6312e677c70353378",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34201,7 +34208,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "494f6884762eaeba57c4ed69a4058a3c47feff629b7b20adddc6a251f7051e70",
+      "sha256": "34b96261ec2cb01f446c31d827f985ee66e91cb977c90f560d559c2aff975b82",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

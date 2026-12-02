@@ -558,6 +558,16 @@
   },
   {
    "method": "GET",
+   "path": "/music/artists/{artistPartyId}/songs",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/music/listeners/{partyId}/top-songs",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/music/assets/{assetId}/access",
    "boundary": "public-read"
   },

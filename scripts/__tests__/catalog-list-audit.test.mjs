@@ -7249,7 +7249,7 @@ async function generatePreservedParentMirror(ref, output) {
     { cwd: fixture, env: { ...process.env, TDF_MOBILE_ROOT: output } });
 }
 
-test('current My tickets mirror matches its generator and rejects the prior main review', async () => {
+test('current mobile chart mirror matches its generator and rejects the prior main review', async () => {
   const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'catalog-my-tickets-mirror-'));
   const file = 'tdf-mobile/src/features/generatedFeatureRegistry.ts';
   try {
@@ -7265,18 +7265,20 @@ test('current My tickets mirror matches its generator and rejects the prior main
     await fs.mkdir(path.join(repo, 'tdf-mobile/src/features'), { recursive: true });
     await fs.writeFile(path.join(repo, file), source);
     await integrationExec('git', ['add', '--', file], { cwd: repo });
-    const report = JSON.parse(await fs.readFile(path.join(integrationRoot, 'docs/catalog-persistence/reports/static-list-inventory.json'), 'utf8'));
+    const reportPath = path.join(temporary, 'scan.json');
+    await integrationExec(process.execPath, [path.join(integrationRoot, 'scripts/catalog-list-audit.mjs'), '--root', repo, '--output', reportPath], { cwd: repo });
+    const report = JSON.parse(await fs.readFile(reportPath, 'utf8'));
     const ids = new Set(report.candidates.filter(row => row.file === file).map(row => row.id));
     const register = readExpandedDecisions(integrationRoot);
     const selected = register.decisions.filter(row => ids.has(row.id));
     assert.equal(selected.length, ids.size);
     const current = selected.find(row => row.evidence?.name === 'mobileFeatureRegistry');
     assert.ok(current);
-    // The taxonomy filters successor (one appended feature) keeps the My
-    // tickets review whole as its predecessor.
-    assert.equal(current.id, 'd2149b0cbd417238e171');
-    assert.equal(current.previousDecision.id, '105fd7b2786498f6bb56');
-    assert.equal(current.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
+    assert.equal(current.id, '3baa702d1eb216383091');
+    const taxonomy = current.previousDecision;
+    assert.equal(taxonomy.id, 'd2149b0cbd417238e171');
+    assert.equal(taxonomy.previousDecision.id, '105fd7b2786498f6bb56');
+    assert.equal(taxonomy.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
     const decisions = path.join(temporary, 'decisions.json');
     await fs.writeFile(decisions, JSON.stringify(selected));
     const args = [path.join(integrationRoot, 'scripts/catalog-list-audit.mjs'), '--root', repo, '--decisions', decisions, '--fail-on-unreviewed'];

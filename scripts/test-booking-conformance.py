@@ -166,6 +166,9 @@ try:
     check('fixture executable revision matches candidate source',
           status == 200 and version_info.get('commit') == revision)
 
+    from lib.listener_chart_conformance import verify_listener_charts
+    verify_listener_charts(sql, request, check, actor)
+
     # OpenAPI requires bearer authentication for party radio presence. A removed
     # shadow public declaration must never turn listener state into anonymous data.
     sql("INSERT INTO party_radio_presence(party_id,stream_url,station_name,updated_at) VALUES (" + owner + ",'https://example.invalid/synthetic-stream','SYNTHETIC_RADIO_STATION',now())")
