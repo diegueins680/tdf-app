@@ -32666,6 +32666,60 @@
         "name": "Side",
         "valueCount": 2
       }
+    },
+    {
+      "id": "48b0d303fcfed1f4db17",
+      "classification": "security-system-registry",
+      "disposition": "retain-contract-vocabulary-with-runtime-database-authority",
+      "specializedModel": "Production studio forms and event_production_act",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "Client options cover budget sides, an empty selector value and the edition roles. PostgreSQL rechecks the actor and edition and controls which operations are valid.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
+        "line": 68,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "32f3095ebe6f0fb8ee99",
+      "classification": "security-system-registry",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_assignment",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "These role codes select specific authorization branches for an edition. A new role needs an explicit permission rule and a migration.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 13,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "c69e134df4d1454ca0d6",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_item",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "The database constrains record kinds used by imports, jury assignments, recording rights, and publication. Users edit individual records within these kinds. Adding a kind requires its authorization and import behavior to be reviewed.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 42,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 9
+      }
     }
   ],
   "sourceContextHistory": [
