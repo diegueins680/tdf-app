@@ -1426,6 +1426,11 @@
       "id": "2026-12-01_course_notification_types",
       "path": "tdf-hq/sql/2026-12-01_course_notification_types.sql",
       "introducedBy": "a8511fce5145f4f8f500f6b3f736f69d8991d930"
+    },
+    {
+      "id": "2026-12-02_directory_tdf_events",
+      "path": "tdf-hq/sql/2026-12-02_directory_tdf_events.sql",
+      "introducedBy": "64d4ba635254896e2bb565d0ff1a54c0d63df94c"
     }
   ]
 }

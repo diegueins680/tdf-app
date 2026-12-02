@@ -216,7 +216,8 @@ rankScore :: RankInputs -> Rational
 rankScore inputs =
   organicScore inputs + (if riHasImage inputs then imageBoost else 0)
 
--- | The columns of @ORDER BY rank_score DESC, source_updated_at DESC,
+-- | The relevance ordering within a browse date (all text searches share one).
+-- The columns are @rank_score DESC, source_updated_at DESC,
 -- entity_kind, entity_id@. Kind and id are the primary key of a search
 -- document, so two distinct documents never compare equal.
 data RankedDocument = RankedDocument

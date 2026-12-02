@@ -27,7 +27,7 @@ import qualified Data.UUID.V4                 as UUID
 import           Database.Persist.Postgresql  (createPostgresqlPool)
 import           Database.Persist.Sql         (ConnectionPool, PersistValue (..), Single (..),
                                                SqlPersistT, rawExecute, rawExecuteCount, rawSql,
-                                               runSqlPool)
+                                               runSqlPool, transactionUndo)
 import           System.Environment           (lookupEnv)
 import           Test.Hspec
 
@@ -129,11 +129,14 @@ toHit _ = Nothing
 -- | Run a search statement over classifieds for the fixture query. The extra
 -- parameters are those of a semantic plan (none for today's statement).
 search :: Fixture -> SearchPlan -> Maybe Text -> Int -> SqlPersistT IO [A.Value]
-search fixture plan cursor limit = do
+search fixture plan =
+  directoryRows plan ([PersistText (queryText fixture), PersistText "classified"] <> replicate 14 PersistNull)
+
+-- The same statement and parameter order as the public search handler.
+directoryRows :: SearchPlan -> [PersistValue] -> Maybe Text -> Int -> SqlPersistT IO [A.Value]
+directoryRows plan filters cursor limit = do
   let (statement, extra) = plannedSearch plan (searchSql False)
-      common =
-        [ PersistText (queryText fixture), PersistText "classified" ]
-          <> replicate 14 PersistNull <> taxonomyInputParams emptyTaxonomyFilter
+      common = filters <> taxonomyInputParams emptyTaxonomyFilter
   rows <- rawSql statement
     ( common <> map PersistText extra
         <> [ PersistText Social.externalEventRefSuppressedStatus
@@ -175,6 +178,48 @@ spec = describe "directory-semantic-search-postgresql" $ do
       it "refuses a non-disposable database" $
         expectationFailure "Use the isolated integration runner"
     Just connection -> around (withFixture connection) $ do
+      it "browses TDF dates first across cursors, preserving visibility and title search" $ \fixture -> do
+        let title = queryText fixture
+        (first, second, guest, visible, fromFirst, fromSecond, mixed, exact) <- run fixture $ do
+          rawExecute "SET CONSTRAINTS ALL IMMEDIATE" []
+          let addEvent :: Text -> Int64 -> Text -> SqlPersistT IO Text
+              addEvent name day meta = do
+                rows <- rawSql
+                  ("INSERT INTO social_event (title,start_time,end_time,event_type_id,workflow_state_id,metadata) " <>
+                   "SELECT ?,s,s+interval '2 hours',(SELECT id FROM event_type ORDER BY id LIMIT 1), " <>
+                   "(SELECT state.id FROM workflow_state state JOIN workflow_state_capability c ON c.state_id=state.id " <>
+                   "WHERE state.active AND c.enabled AND c.capability_code='public-listable' ORDER BY state.id LIMIT 1),? " <>
+                   "FROM (SELECT timestamptz '2300-01-01 00:00Z' + ?::int * interval '1 day' AS s) slot RETURNING id::text")
+                  [PersistText name, PersistText meta, PersistInt64 day]
+                case rows of
+                  [Single ident] -> pure ident
+                  _ -> fail "Expected one event fixture"
+              rowsFor :: PersistValue -> Text -> Maybe Text -> Int -> SqlPersistT IO [Hit]
+              rowsFor kind query cursor limit =
+                let filters = [PersistText query, kind] <> replicate 10 PersistNull <>
+                      [PersistText "2300-01-01T00:00Z", PersistText "2300-02-01T00:00Z",
+                       PersistNull, PersistNull]
+                in mapMaybe toHit <$> directoryRows LexicalPlan filters cursor limit
+              events = rowsFor (PersistText "event")
+          later <- addEvent (title <> " later") 8 "{\"isPublic\":true}"
+          soon <- addEvent (title <> " soon") 3 "{\"isPublic\":true}"
+          private <- addEvent (title <> " private") 1 "{\"isPublic\":false}"
+          guestId <- addEvent title 2 "{\"isPublic\":true,\"imageUrl\":\"https://example.test/new.jpg\"}"
+          forM_ [soon, later, private] $ \ident ->
+            rawExecute "INSERT INTO directory_tdf_event(event_id) VALUES (?::bigint)" [PersistText ident]
+          allEvents <- events "" Nothing 20
+          afterFirst <- events "" (Just ("event:" <> soon)) 1
+          afterSecond <- events "" (Just ("event:" <> later)) 1
+          allKinds <- rowsFor PersistNull "" Nothing 2
+          byTitle <- events title Nothing 1
+          transactionUndo
+          pure (soon, later, guestId, allEvents, afterFirst, afterSecond, allKinds, byTitle)
+        map hitId visible `shouldBe` [first, second, guest]
+        map hitId fromFirst `shouldBe` [second]
+        map hitId fromSecond `shouldBe` [guest]
+        map hitId mixed `shouldBe` [first, second]
+        map hitId exact `shouldBe` [guest]
+
       it "embeds public documents only, without contact details, and once" $ \fixture -> do
         insertDocument fixture "public" (queryText fixture <> " bajista")
           "Sesiones de bajo. Escribe a ana@example.com o al +593 99 123 4567" "allowed"
