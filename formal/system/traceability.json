@@ -31665,7 +31665,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "3f3fcc720ab7a69c7774e2734b8eaa8af20b58b987d5d330b8f0bb71807b6ac7",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "f16b209b64c719b8c1d9393193614efd8c5137c514ef6e0ba5eb3d6278bec0c3",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -31860,7 +31860,7 @@
     "scripts/process-music-release-audio.sh": "d5b33d6b6d605e2a7aaad3f9b89c7804136d1b9b71e1b418fb4bc4a50e63b505",
     "scripts/process-music-release-preview.sh": "51d1add10638e1c328f604602ceee22251f9b7e4dcd2bc9504cb7ac51da11260",
     "scripts/production-catalog-inventory.mjs": "24a26cec208edddba4c67010fe513bab0bc1f899f7932fb55a3eeedde9a061c7",
-    "scripts/production-migrations.json": "7af1c0c3f60e722fd7bbcbd0f27520165d7ffc843a48c00f69a795d01df3af7e",
+    "scripts/production-migrations.json": "598c9931f50b1c54915d099a2a23922fcae6177c2cb168e08ed0ddfc49ec9c96",
     "scripts/production-release.mjs": "ad0c935d3bcc523b875051f50582742baf566b3b6615e7c23f7fcab043f62a7e",
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
@@ -33132,7 +33132,7 @@
     "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql": "c4c49b6b5ed976390d5175d0d26f84102b91782986ff21d252a623e7476281da",
     "tdf-hq/sql/2026-12-01_course_notification_types.sql": "dd8475cb298bc6363b336b102481390a022cd505d5abf42b767ba3b354e8da64",
     "tdf-hq/sql/2026-12-01_music_contest.sql": "e305848ad859da4be3dd4a0382b289ead528a5e76493174e0fedb6f774a7bb95",
-    "tdf-hq/sql/2026-12-02_event_production_studio.sql": "0295ebb30affe8ea9b73015f3f0d5c22e384cc6f86639c094eae3f130b6e1e33",
+    "tdf-hq/sql/2026-12-02_event_production_studio.sql": "05735706ab68202df07d37ad2be87daa8d1647009ccbf44a87ca327729918144",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
     "tdf-hq/src/TDF/API.hs": "30c0582230c915995aefae7a30ea623343997697add350c9eaef3e76aed329ae",
@@ -58839,7 +58839,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "3f3fcc720ab7a69c7774e2734b8eaa8af20b58b987d5d330b8f0bb71807b6ac7",
+      "sha256": "f16b209b64c719b8c1d9393193614efd8c5137c514ef6e0ba5eb3d6278bec0c3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -62202,7 +62202,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "7af1c0c3f60e722fd7bbcbd0f27520165d7ffc843a48c00f69a795d01df3af7e",
+      "sha256": "598c9931f50b1c54915d099a2a23922fcae6177c2cb168e08ed0ddfc49ec9c96",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -86416,7 +86416,7 @@
     {
       "id": "SURFACE-a25cc3e0fa7538fb",
       "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-      "sha256": "0295ebb30affe8ea9b73015f3f0d5c22e384cc6f86639c094eae3f130b6e1e33",
+      "sha256": "05735706ab68202df07d37ad2be87daa8d1647009ccbf44a87ca327729918144",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {

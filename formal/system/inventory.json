@@ -4402,7 +4402,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "3f3fcc720ab7a69c7774e2734b8eaa8af20b58b987d5d330b8f0bb71807b6ac7",
+      "sha256": "f16b209b64c719b8c1d9393193614efd8c5137c514ef6e0ba5eb3d6278bec0c3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6028,7 +6028,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "7af1c0c3f60e722fd7bbcbd0f27520165d7ffc843a48c00f69a795d01df3af7e",
+      "sha256": "598c9931f50b1c54915d099a2a23922fcae6177c2cb168e08ed0ddfc49ec9c96",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18364,7 +18364,7 @@
     {
       "id": "SURFACE-a25cc3e0fa7538fb",
       "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-      "sha256": "0295ebb30affe8ea9b73015f3f0d5c22e384cc6f86639c094eae3f130b6e1e33",
+      "sha256": "05735706ab68202df07d37ad2be87daa8d1647009ccbf44a87ca327729918144",
       "semanticConformance": "not-established-by-discovery"
     },
     {
