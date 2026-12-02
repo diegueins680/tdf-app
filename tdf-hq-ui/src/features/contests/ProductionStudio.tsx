@@ -8,12 +8,12 @@ import { resolveApiBase } from '../../config/apiBase';
 import { uploadToDrive } from '../../api/drive';
 import { contests, textField, contestUploadKey } from './contest';
 
-type Budget = { code:string; name:string; line_type:string; planned_cents:number; qty:number|null; unit_minor:number|null };
-type Sponsor = { id:number; name:string; signed:boolean; agreement:string|null; cash_minor:number; kind_minor:number; received:number };
-export type ProductionItem = { code:string; kind:string; title:string; detail:string; responsible:string; day_offset:number; due:string;
+interface Budget { code:string; name:string; line_type:string; planned_cents:number; qty:number|null; unit_minor:number|null };
+interface Sponsor { id:number; name:string; signed:boolean; agreement:string|null; cash_minor:number; kind_minor:number; received:number };
+export interface ProductionItem { code:string; kind:string; title:string; detail:string; responsible:string; day_offset:number; due:string;
   done:boolean; version:number; asset:string|null; candidate:number|null; source:string|null };
 export interface ProductionDesk {
-  edition:{ title:string; slug:string; venue:string; festival_day:string; capacity:number; crew:number; invitations:number; sellable:number; ticket_minor:number };
+  edition:{ contest:boolean; title:string; slug:string; venue:string; festival_day:string; capacity:number; crew:number; invitations:number; sellable:number; ticket_minor:number };
   production:boolean; finance:boolean; direction:boolean; jury:boolean; budget:Budget[]; cashMinor:number|null; scenarios:Scenario[]; sponsors:Sponsor[]; items:ProductionItem[];
   audit:{id:number; actor:number; action:string; at:string}[];
 }
@@ -37,10 +37,10 @@ export default function ProductionStudio({edition,studio,refresh}:{edition:strin
   const [edit,setEdit]=useState<string>(''),[created,setCreated]=useState(''),[kind,setKind]=useState('task');
   const selected=studio.items.find(i=>i.code===edit), e=studio.edition;
   const act=(op:string,body:Record<string,unknown>)=>contests.act(edition,'studio-'+op,body);
-  const handle=(work:(f:FormData)=>Promise<unknown>)=>async (event:FormEvent<HTMLFormElement>)=>{
+  const handle=(work:(f:FormData)=>Promise<unknown>)=>(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault(); if(busy)return;
     const f=new FormData(event.currentTarget);setBusy(true);setOk('');setError('');
-    try{await work(f);await refresh();setOk('Cambios guardados.');}catch(err){setError(err instanceof Error?err.message:'Error al guardar.');}finally{setBusy(false);}
+    void work(f).then(()=>refresh()).then(()=>setOk('Cambios guardados.')).catch((err:unknown)=>setError(err instanceof Error?err.message:'Error al guardar.')).finally(()=>setBusy(false));
   };
   const download=(id:string,name:string)=>{void downloadStorageUrl(resolveApiBase()+'/storage/files/'+encodeURIComponent(id),name)
     .catch((err:unknown)=>setError(err instanceof Error?err.message:'No se pudo descargar.'));};
@@ -55,7 +55,7 @@ export default function ProductionStudio({edition,studio,refresh}:{edition:strin
     <p>{e.venue} · {e.festival_day} · {e.sellable} cupos vendibles</p>
     {error&&<p role="alert">{error}</p>}{ok&&<p role="status">{ok}</p>}
     {created&&<Link to={'/concursos/'+created+'?produccion=1'}>Abrir la nueva edición</Link>}
-    {studio.direction && <KitImportForm edition={edition} refresh={refresh}/>}
+    {studio.direction && <KitImportForm festivalDay={e.festival_day} edition={edition} refresh={refresh}/>}
     <fieldset disabled={busy} style={{border:0,padding:0}}>
     {studio.production&&<Section title="Aforo y personal"><form onSubmit={handle(f=>act('capacity',model(f,['capacity','crew','invitations','ticketMinor'])))}>
       <Field name="capacity" label="Aforo total" type="number" value={e.capacity}/><Field name="crew" label="Personal y artistas" type="number" value={e.crew}/>
@@ -99,7 +99,7 @@ export default function ProductionStudio({edition,studio,refresh}:{edition:strin
     {studio.direction&&<Section title="Acceso del equipo"><form onSubmit={handle(f=>act('grant',{...model(f,['party','role']),active:f.has('active')}))}>
       <Field name="party" label="ID de cuenta TDF" type="number"/><label>Función<select name="role"><option value="production">Producción</option><option value="finance">Finanzas</option><option value="jury">Jurado</option></select></label>
       <label><input type="checkbox" name="active" defaultChecked/> Acceso activo</label><button>Guardar acceso</button></form></Section>}
-    {(studio.direction||studio.production)&&<Section title="Nueva edición desde plantilla"><form onSubmit={handle(async f=>{
+    {studio.production&&<Section title="Nueva edición desde plantilla"><form onSubmit={handle(async f=>{
       const slug=textField(f,'slug');await act('create',{...model(f,['slug','title','date','venue']),contest:f.has('contest'),copyTasks:f.has('copyTasks'),copyBudget:f.has('copyBudget')});setCreated(slug);
     })}><Field name="slug" label="Identificador de nueva edición"/><Field name="title" label="Nombre del evento"/><Field name="date" label="Fecha" type="date"/><Field name="venue" label="Sede"/>
       <label><input type="checkbox" name="contest"/> Incluye concurso</label><label><input type="checkbox" name="copyTasks"/> Copiar tareas y calendario relativo</label>

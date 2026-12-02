@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { uploadToDrive } from '../../api/drive';
 import { contests } from './contest';
 import { readKit, type Kit } from './kitImport';
-export default function KitImportForm({edition,refresh}:{edition:string;refresh:()=>Promise<unknown>}) {
+export default function KitImportForm({edition,festivalDay,refresh}:{edition:string;festivalDay:string;refresh:()=>Promise<unknown>}) {
   const [kit,setKit]=useState<Kit>(),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
   async function preview(file?:File) {
     setKit(undefined);setNotice('');if(!file)return;setBusy(true);
-    try{setKit(await readKit(file));}catch(e){setNotice(e instanceof Error?e.message:'Error de lectura.');}finally{setBusy(false);}
+    try{setKit(await readKit(file,festivalDay));}catch(e){setNotice(e instanceof Error?e.message:'Error de lectura.');}finally{setBusy(false);}
   }
   async function save(){
     if(!kit||busy)return;setBusy(true);

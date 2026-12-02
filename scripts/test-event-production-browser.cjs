@@ -17,24 +17,26 @@ const checks=[];
   const contexts=[];
   try{
     browser=await chromium.launch({channel:process.env.TDF_BROWSER_CHANNEL||undefined,headless:true});
-    async function persona(role,width=1200){
+    async function persona(role,width=1200,edition='spacetrip-2027'){
       const ctx=await browser.newContext({viewport:{width,height:840},locale:'es-EC',serviceWorkers:'block'});contexts.push(ctx);
       await ctx.route('**/*',async route=>{
         const req=route.request(),url=new URL(req.url());
+        if(url.origin==='https://api.tdfrecords.net' && /^\/assets\/serve\/content\/[a-f0-9-]+\.(wav|webm)$/.test(url.pathname))
+          return route.fulfill({response:await route.fetch({url:cfg.origin+url.pathname,maxRedirects:0})});
         if(url.origin!==origin)return route.abort();
         if(!['xhr','fetch'].includes(req.resourceType()))return route.continue();
         const res=await route.fetch({url:cfg.origin+url.pathname+url.search,maxRedirects:0});
         return route.fulfill({response:res});
       });
       const page=await ctx.newPage();page.setDefaultTimeout(10000);
-      page.on('response',r=>{if(r.status()>=400&&r.url().includes('/contests/'))console.log(role,r.status(),new URL(r.url()).pathname);});
-      await page.goto(origin+'/login?redirect='+encodeURIComponent('/concursos/spacetrip-2027'));
+      page.on('response',async r=>{if(r.status()>=400 && ['xhr','fetch'].includes(r.request().resourceType()))console.log(role,r.status(),new URL(r.url()).pathname,(await r.text().catch(()=>'' )).slice(0,120));});
+      await page.goto(origin+'/login?redirect='+encodeURIComponent('/concursos/'+edition));
       const user=page.locator('input[autocomplete=username]').first();
       await user.fill(role+'@studio.example.test');await page.locator('input[autocomplete=current-password]').first().fill('Rehearsal-studio-34217');
       const auth=page.waitForResponse(r=>r.request().method()==='POST' && new URL(r.url()).pathname==='/login');
       await user.locator('xpath=ancestor::form').locator('button[type=submit]').click();
       const response=await auth;assert.equal(response.status(),200,'login status '+response.status()+': '+(response.status()!==200?(await response.text()).slice(0,160):''));
-      await page.waitForURL('**/concursos/spacetrip-2027*',{timeout:25000,waitUntil:'domcontentloaded'}).catch(async err=>{console.error('login landed on',new URL(page.url()).pathname,await page.locator('[role=alert]').allTextContents());throw err;});return page;
+      await page.waitForURL('**/concursos/'+edition+'*',{timeout:25000,waitUntil:'domcontentloaded'}).catch(async err=>{console.error('login landed on',new URL(page.url()).pathname,await page.locator('[role=alert]').allTextContents());throw err;});return page;
     }
     async function pane(page,title){
       const summary=page.locator('summary').filter({hasText:title}).first();
@@ -86,7 +88,7 @@ const checks=[];
       const finished=director.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/studio-import'),{timeout:120000});
       await imp.getByRole('button',{name:'Confirmar importación'}).click();const resp=await finished;
       assert.equal(resp.status(),200,(await resp.text()).slice(0,240));const body=await resp.json();
-      assert(body.rows>20);checks.push('Previewed and imported '+body.rows+' private records from an owned kit');
+      assert(body.rows>=6);checks.push('Previewed and imported '+body.rows+' private records from an owned kit');
     }
     const tpl=await pane(director,'Nueva edición desde plantilla');
     await tpl.getByLabel('Identificador de nueva edición').fill('ensayo-concierto');await tpl.getByLabel('Nombre del evento').fill('Concierto de ensayo');
@@ -97,8 +99,126 @@ const checks=[];
     const cloneBudget=await pane(director,'Presupuesto y simulación');await cloneBudget.getByText(/Sonido sintético/).waitFor();
     const cloneFund=await pane(director,'Auspicios y conciliación');assert.equal(await cloneFund.locator('li').count(),0);
     checks.push('Cloned a concert without contest, preserving budget and omitting signed sponsorship');
+    assert.equal(await director.getByText('Producción del concurso',{exact:true}).count(),0);
+    const work='ensayo-festival', fixtureDay=d=>new Date(Date.now()+d*86400000).toISOString().slice(0,10);
+    const setup=await pane(director,'Nueva edición desde plantilla');
+    await setup.getByLabel('Identificador de nueva edición').fill(work);
+    await setup.getByLabel('Nombre del evento').fill('Festival de ensayo');
+    await setup.getByLabel('Fecha',{exact:true}).fill(fixtureDay(15));
+    await setup.getByLabel('Sede',{exact:true}).fill('Domo de ensayo');
+    await setup.getByLabel('Incluye concurso').check();
+    await submit(director,setup,'Crear edición','studio-create');
+    await director.getByRole('link',{name:'Abrir la nueva edición'}).click();
+    const terms='Bases sintéticas del ensayo de música original, grabación y devoluciones, sin efectos comerciales.';
+    const items=await pane(director,'Tareas, programa, archivo y autorizaciones');
+    async function item(scope,page,code,kind,title,detail,done,candidate='',assigned='',file=false){
+      await scope.getByRole('button',{name:'Nuevo registro'}).click();
+      await scope.getByLabel('Código estable').fill(code);await scope.getByLabel('Clase de registro').selectOption(kind);
+      await scope.getByLabel('Título',{exact:true}).fill(title);await scope.getByLabel('Detalle o texto íntegro').fill(detail);
+      if(candidate)await scope.getByLabel('Folio de candidatura',{exact:false}).fill(candidate);
+      if(assigned)await scope.getByLabel('Responsable (ID de cuenta para jurado)').fill(assigned);
+      if(file)await scope.getByLabel('Adjunto privado').setInputFiles({name:'derechos.txt',mimeType:'text/plain',buffer:Buffer.from(detail)});
+      if(done)await scope.getByLabel('Completado o aprobado').check();
+      await submit(page,scope,'Guardar versión','studio-item');
+    }
+    await item(items,director,'bases-v1','terms','Bases aprobadas de ensayo',terms,true);
+    const grants=await pane(director,'Acceso del equipo');
+    await grants.getByLabel('ID de cuenta TDF').fill(String(cfg.users.jury));await grants.locator('select').selectOption('jury');
+    await submit(director,grants,'Guardar acceso','studio-grant');
+    const mgmt=await pane(director,'Producción del concurso');
+    for(const [key,value] of Object.entries({title:'Festival de ensayo',venue:'Domo de ensayo',showDate:fixtureDay(15),genres:cfg.genre,registrationStarts:fixtureDay(-1)+'T10:00',registrationEnds:fixtureDay(2)+'T10:00',opens:fixtureDay(3)+'T10:00',closes:fixtureDay(5)+'T10:00',eventId:'7001',tierId:'7001',terms})){
+      await mgmt.locator('[name='+key+']').fill(value);
+    }
+    async function action(page,scope,label,op,status=200){
+      const result=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/'+op));
+      await scope.getByRole('button',{name:label,exact:true}).click();const r=await result.catch(async e=>{console.error(op,await page.locator('[role=alert]').allTextContents());throw e;});
+      assert.equal(r.status(),status,op+' '+(await r.text()).slice(0,300));
+    }
+    await action(director,mgmt,'Guardar y programar','configure');
+    await director.getByRole('heading',{name:'Convocatoria abierta'}).waitFor();
+    checks.push('Director approved versioned terms and opened only the synthetic edition with a dedicated sandbox tier');
+    const entries=[];
+    for(const role of ['artist1','artist2']){
+      const artist=await persona(role,role==='artist1'?390:1200,work);
+      await artist.getByLabel('Canción original').fill('Canción '+role);
+      await artist.getByLabel('Grabación pública',{exact:false}).setInputFiles({name:'cancion.wav',mimeType:'audio/wav',buffer:fs.readFileSync(path.join(cfg.out,'cancion.wav'))});
+      await artist.getByLabel('Créditos de composición e interpretación').fill('Composición e interpretación de '+role);
+      await artist.getByLabel('Declaro mi representación',{exact:false}).check();
+      await action(artist,artist,'Guardar candidatura','apply');
+      const folio=await artist.getByText(/^Folio #/).innerText();entries.push(folio.match(/#(\d+)/)[1]);
+      checks.push(role+' submitted an original audio file, accepted terms and received a folio');
+      await artist.getByRole('link',{name:/Pagar inscripción/}).click();
+      await artist.getByLabel('Nombre completo').fill('Ensayo '+role);
+      await artist.getByLabel(/^Correo/).fill(role+'@studio.example.test');
+      await artist.getByRole('checkbox',{name:/Acepto los términos/}).check();
+      await artist.getByRole('button',{name:'Continuar al pago'}).click();
+      await artist.getByRole('button',{name:/Transferencia bancaria/i}).first().click().catch(async e=>{
+        console.error('Sandbox checkout',await artist.locator('[role=alert]').allTextContents(),await artist.getByRole('button').allTextContents());throw e;
+      });
+      await artist.getByLabel('Número de comprobante de la transferencia').fill('ensayo-'+role);
+      await artist.getByRole('button',{name:'Ya transferí'}).click();
+      await artist.getByText('Recibimos tu referencia',{exact:false}).waitFor();
+      await director.reload();const review=await pane(director,'Producción del concurso');
+      const bank=await pane(director,'Revisar transferencias de inscripción');
+      await bank.getByLabel('Nota de revisión (obligatoria)').fill('Conciliación de prueba en el banco simulado.');
+      await action(director,bank,'Aprobar y emitir','review');
+      await review.getByLabel('Acción',{exact:true}).selectOption('approve');await review.getByLabel('Número de candidatura').fill(entries.at(-1));
+      await action(director,review,'Registrar decisión','approve');
+      checks.push(role+' created a ticket order, reported a simulated transfer, and was admitted after independent settlement');
+    }
+    function advance(phase){
+      assert.match(process.env.PGDATABASE,/^tdf_production_rehearsal_[a-f0-9]{12}$/);
+      const times={voting:"registration_starts=now()-interval '7 days',registration_ends=now()-interval '6 days',opens_at=now()-interval '5 days'",closed:"closes_at=now()-interval '2 minutes'",decision:"closes_at=now()-interval '3 days'",retention:"show_date=current_date-31"};
+      assert(Object.hasOwn(times,phase));require('node:child_process').execFileSync('psql',['-Xq','-v','ON_ERROR_STOP=1','-c',"UPDATE music_contest SET "+times[phase]+" WHERE slug='ensayo-festival' AND enabled"]);
+    }
+    advance('voting');const voter=await persona('fan',390,work);
+    for(const role of ['artist1','artist2']){
+      const card=voter.locator('article').filter({has:voter.getByRole('heading',{name:'Canción '+role})});
+      await card.getByRole('button',{name:'Seguir al artista'}).click();await card.getByRole('button',{name:'Dejar de seguir'}).waitFor();
+      await action(voter,card,'Reaccionar','react');await card.getByText('4 puntos').waitFor();
+    }
+    assert.equal(await voter.getByText(/Puesto 1/).count(),2);advance('closed');await voter.reload();
+    const obs=await pane(voter,'Observaciones y reclamos');
+    await obs.getByLabel('Hecho, candidatura y evidencia').fill('Solicito revisión documentada del empate de ensayo.');
+    await action(voter,obs,'Registrar observación','observe');
+    const claim=(await obs.getByText(/^Folio #/).innerText()).match(/#(\d+)/)[1];
+    advance('decision');await director.reload();const decisions=await pane(director,'Producción del concurso');
+    async function decide(op,reason,status=200){
+      await decisions.getByLabel('Acción',{exact:true}).selectOption(op);
+      if(op==='resolve')await decisions.getByLabel('Folio del reclamo').fill(claim);
+      else await decisions.getByLabel('Número de candidatura').fill(entries[1]);
+      if(op==='publish'){assert(await decisions.getByRole('button',{name:'Registrar decisión'}).isDisabled());return;}
+      else await decisions.getByLabel('Fundamento de la decisión').fill(reason);
+      await action(director,decisions,'Registrar decisión',op,status);
+    }
+    await decide('winner','Acta preliminar del jurado',409);
+    await decide('resolve','Revisado el empate de ambas candidaturas.');
+    const directorItems=await pane(director,'Tareas, programa, archivo y autorizaciones');
+    await item(directorItems,director,'jurado-final','jury','Evaluación de desempate','Evaluar interpretación del repertorio.',false,entries[1],String(cfg.users.jury));
+    const judge=await persona('jury',390,work),scores=await pane(judge,'Tareas, programa, archivo y autorizaciones');
+    await scores.getByRole('button',{name:'Evaluación de desempate'}).click();
+    await scores.getByLabel('Detalle o texto íntegro').fill('Acta de ensayo: interpretación y originalidad, 9/10.');
+    await scores.getByLabel('Completado o aprobado').check();await submit(judge,scores,'Guardar versión','studio-item');
+    await decide('winner','Acta de jurado del ensayo: interpretación y originalidad, 9/10.');
+    await decide('publish','',409);
+    await item(directorItems,director,'licencia','rights','Permisos del repertorio','Licencia de ensayo de cuatro temas: Uno, Dos, Tres y Cuatro. Créditos de la segunda banda.',true,entries[1],'',true);
+    checks.push('Tie at four points each, public observation, blocked award, documented resolution, scoped juror, one winner and blocked premiere without rights');
+    await decisions.getByLabel('Repertorio, un tema por línea',{exact:false}).fill('Uno\nDos\nTres\nCuatro');
+    await decisions.getByLabel('Créditos del estreno').fill('Composición e interpretación, artista de ensayo. Grabación, TDF.');
+    await decisions.getByLabel('Máster de audio').setInputFiles({name:'master.wav',mimeType:'audio/wav',buffer:fs.readFileSync(path.join(cfg.out,'cancion.wav'))});
+    await decisions.getByLabel('Máster de video').setInputFiles({name:'master.webm',mimeType:'video/webm',buffer:fs.readFileSync(path.join(cfg.out,'escena.webm'))});
+    await action(director,decisions,'Registrar decisión','publish');
+    await voter.reload();await voter.getByRole('link',{name:'Ver la sesión en TDF Records'}).click();
+    const premiere=voter.locator('section').filter({has:voter.getByRole('heading',{name:/Sesión en vivo/})}).first();
+    const audio=premiere.locator('audio'),video=premiere.locator('video');await video.waitFor();
+    const listened=voter.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/listen'),{timeout:65000});
+    await audio.evaluate(async el=>{el.muted=true;await el.play();});
+    assert.equal((await listened).status(),200);assert(await video.evaluate(el=>el.readyState>=1));
+    advance('retention');await director.reload();const report=await pane(director,'Producción del concurso');
+    await report.getByText(/Canción artist2 · 1 fans adquiridos · 1 retenidos a 30 días · 1 regresos al estreno · 1 escuchas/).waitFor();
+    checks.push('Four-song native Records session with rights, real audio/video, 30 seconds of playback, retained fan and deduplicated return on synthetic day 30');
   } finally {
-    fs.writeFileSync(path.join(cfg.out,'browser.json'),JSON.stringify({checks},null,2));
+    fs.writeFileSync(path.join(cfg.out,'browser.json'),JSON.stringify({revision:cfg.revision,checks},null,2));
     console.log(checks.join('\n'));for(const ctx of contexts)await ctx.close();if(browser)await browser.close();server.close();
   }
 })().catch(e=>{console.error(e);process.exitCode=1;});

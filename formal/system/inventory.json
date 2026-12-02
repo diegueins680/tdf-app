@@ -4311,7 +4311,7 @@
     {
       "id": "SURFACE-053150b640a7ce75",
       "path": "package-lock.json",
-      "sha256": "e1a94bb07c7c6cb9c6ed34db26c4ca7d3eaa8e74af09ffde2c5b5c158d763e5d",
+      "sha256": "f909a33decc972cfcba60c8012feeb820807dea17bb3660b2de1342cf9980ee9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4401,7 +4401,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "13c1723cc206c554afa9207b812ea874df151f33c1f35a609f34eeba60f48ea7",
+      "sha256": "b30dc99b7629406e6c30612fd277ae15644d19a5a603aded9b586ef335644f57",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6027,7 +6027,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "39425f9667ac2ced59429432d263879a15b1d373ea4654ec4ed0be06c43ead75",
+      "sha256": "0a482efcd44449e93043f739a5c9758847b622d63f49659deeb40a97a43cf110",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6951,13 +6951,13 @@
     {
       "id": "SURFACE-ecd7d083b081214f",
       "path": "scripts/test-event-production-browser.cjs",
-      "sha256": "3254d4342b232e5356bb0b136dd13ee3d2f9e7aa1580ec0609bc05465b68512c",
+      "sha256": "757c7b0faa85b2fb485043b55a68dc5880606a5c4243050cfb275de07e74e7ca",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9e416f48fe305382",
       "path": "scripts/test-event-production-browser.py",
-      "sha256": "1b42d5711dc1a6aa4cc60c97ba58c3bb79efeeb01eec6f904567da7fcd73d12b",
+      "sha256": "1a8e4a57ab06ecb12285160d7b6f7220300828982a4e200c2dd86e3589196a48",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8493,7 +8493,7 @@
     {
       "id": "SURFACE-52eaee55a9a4d661",
       "path": "tdf-hq-ui/package.json",
-      "sha256": "aab9383e9321b41ede2a9c1493eb1d52fd9969e67961d9ab4fceff2b123220f9",
+      "sha256": "e43ca339d10fc6441c12bbc890d9fdec485d54217765cd081c5f1f72e291d397",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11127,7 +11127,7 @@
     {
       "id": "SURFACE-cc8d9bf8ea08ad7c",
       "path": "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
-      "sha256": "b3d91c97196c6ec002a218b04d40753fdaa7c52fbdd01195b263fb8352b4cd27",
+      "sha256": "6d3900364c2d6a793f8f0a06a23faec50c6fac868f49727423d7ee974a34f805",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11151,7 +11151,7 @@
     {
       "id": "SURFACE-7268a93753e38733",
       "path": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
-      "sha256": "688f162231271380bdf61d1064db0031c5dec8c660b379c95613e2008f33ae2e",
+      "sha256": "e07ca4d27f93783dfc8b33d877b89c0b69d75b32bc1dc6ef7c8fd2864128877a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12933,7 +12933,7 @@
     {
       "id": "SURFACE-fafc606eedbdef6a",
       "path": "tdf-hq-ui/src/pages/MusicContestPage.tsx",
-      "sha256": "14c26b99a15cca3e10ceab6ed5e2d6ad01122bb2f1abd24326e73d0132290a00",
+      "sha256": "7114c507b023c7eea530de80051e5fa2cfcc5da929414dff1f08b2cb1f78e6f5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18357,7 +18357,7 @@
     {
       "id": "SURFACE-a25cc3e0fa7538fb",
       "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-      "sha256": "99d838a877f89b71d74d4cae59f039dd2a5ae2598b740bdc4f8ccb9c3e0e85b8",
+      "sha256": "ac715780f2b1c468fc8629b52d47b79cf45e02c004c58d224215d7bf9563f4de",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19509,7 +19509,7 @@
     {
       "id": "SURFACE-c4499a58c123bbb0",
       "path": "tdf-hq/src/TDF/MusicContest.hs",
-      "sha256": "14ac913d0e2e7d4f8a2002727a7209035f44c00a25317d1bba262dc9f8d76e22",
+      "sha256": "8e317f4978fe30accbc8df50ded0707ff23e39ecb3db929f9c77989b32a13905",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -25710,7 +25710,7 @@
     },
     {
       "path": "docs/events/production-studio/README.md",
-      "sha256": "a4a370377fe55ac92c4d8b57ed6ea18242be13b3a89a84616c296d300c9b51c3",
+      "sha256": "daceb025ff6e18e8f631408277eb4d0bc761a5204301681839059b8db315dd6f",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"

@@ -1,3 +1,4 @@
+import type { ProductionDesk } from './ProductionStudio';
 import { get, post } from '../../api/client';
 import { resolveApiBase } from '../../config/apiBase';
 
@@ -19,7 +20,7 @@ export interface Entry extends Recording {
   verified: boolean; orderId: number | null; members: number[];
 }
 export interface Desk {
-  studio?: import('./ProductionStudio').ProductionDesk | null;
+  studio?: ProductionDesk | null;
   entries: Entry[]; supported: number[];
   cohorts: {id:number; song:string; acquired:number; retained:number|null; returned:number|null; listened:number|null}[];
   observations: { id: number; reason: string; resolution: string | null }[];

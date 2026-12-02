@@ -15,7 +15,7 @@ export function ProductionScenarios({scenarios,capacity,reserved,fixed,income,sa
     const out=evaluate(s,capacity,reserved,fixed,income);
     return <li key={s.name}><button type="button" onClick={()=>setSelected(s.name)}>{s.name}</button> · {out.tickets} entradas · Margen {money(out.margin)} · Equilibrio {out.breakEven??'fuera del aforo'}</li>;
   })}</ul><button type="button" onClick={()=>setSelected('')}>Nuevo escenario</button>
-  <form key={selected} onSubmit={submit}><label>Nombre del escenario<input name="name" defaultValue={current?.name} required/></label>
+  <form key={selected} onSubmit={ev=>void submit(ev)}><label>Nombre del escenario<input name="name" defaultValue={current?.name} required/></label>
     {Object.entries(scenarioFields).map(([key,label])=><label key={key}>{label}<input name={key} type="number" min={0} step={1} required defaultValue={current?.[key as keyof typeof scenarioFields]??0}/></label>)}
     <button disabled={busy}>Guardar escenario</button></form>{status&&<p role="status">{status}</p>}</details>;
 }

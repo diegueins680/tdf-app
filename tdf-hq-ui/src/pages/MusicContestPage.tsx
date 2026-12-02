@@ -73,7 +73,7 @@ function ContestView({ edition }: { edition: string }) {
   const login='/login?redirect='+encodeURIComponent('/concursos/'+edition);
   return <main className="music-contest">
     <header className="contest-cover"><div><span>TDF Records · Sesiones en vivo</span>
-      <h1>{c?.title ?? 'Concurso musical'}</h1>
+      <h1>{c?.title ?? desk.data?.studio?.edition.title ?? 'Concurso musical'}</h1>
       {c && <p>{c.venue} · {new Date(c.showDate+'T12:00:00-05:00').toLocaleDateString('es-EC',{month:'long',year:'numeric',timeZone:'America/Guayaquil'})}</p>}
     </div></header>
     {problem && <p role="alert">{problem}</p>}{notice && <p role="status">{notice}</p>}
@@ -131,6 +131,6 @@ function ContestView({ edition }: { edition: string }) {
       <label>Hecho, candidatura y evidencia<textarea name="reason" maxLength={1200} required /></label><button disabled={busy}>Registrar observación</button></form></details>}
     </>}
     {desk.data?.studio && <ProductionStudio edition={edition} studio={desk.data.studio} refresh={desk.refetch}/>}
-    {(staff || desk.data?.studio?.direction || desk.data?.studio?.production) && (c || desk.data?.studio?.edition) && <ContestManagement contest={c} desk={desk.data} act={act} busy={busy}/>}
+    {(staff || desk.data?.studio?.direction || desk.data?.studio?.production) && (c || desk.data?.studio?.edition.contest) && <ContestManagement contest={c} desk={desk.data} act={act} busy={busy}/>}
   </main>;
 }

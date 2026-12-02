@@ -40,7 +40,19 @@ function book(bytes:Uint8Array) {
 }
 const kinds:Record<string,string>={Hitos:'task',Parrilla:'stage',Campaña:'campaign',Auspicios:'deliverable',Validaciones:'risk',Sesiones:'stage',Cierre:'task'};
 const mime:Record<string,string>={md:'text/markdown',png:'image/png',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
-export async function readKit(zip:File):Promise<Kit> {
+// The original window remains in detail. Its first proposed day becomes the
+// relative milestone that shifts when production clones a new edition.
+function relativeStart(label:string,festivalDay:string):number|undefined {
+  const months=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const match=/^(?:(\d{1,2})(?:\s*[-–y]\s*\d{1,2})?\s+)?([a-záéíóú]{3,})/i.exec(label.trim());
+  if(!match)return undefined;
+  const month=months.indexOf(match[2].slice(0,3).toLowerCase());
+  if(month<0)return undefined;
+  const festival=Date.parse(festivalDay+'T00:00:00Z');
+  const due=Date.UTC(new Date(festival).getUTCFullYear(),month,Number(match[1]??1));
+  return Math.round((due-festival)/86400000);
+}
+export async function readKit(zip:File,festivalDay:string):Promise<Kit> {
   if(zip.size>maxBytes)throw new Error('El ZIP supera 24 MB.');
   const bytes=await zip.arrayBuffer();
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -70,14 +82,16 @@ export async function readKit(zip:File):Promise<Kit> {
     for(const sh of sheets){
       const ops=name==='control-operativo.xlsx';
       const header=sh.rows.find(r=>r.index===(ops?3:2))?.cols??{};
+      const ownerColumn=Object.keys(header).find(c=>header[c]==='Responsable');
       for(const {index,cols} of sh.rows){
         if(index<=(ops?3:2)||!cols['A'])continue;
-        const code='kit-'+sh.name+'-'+index,title=cols['A'], detail=Object.entries(cols).filter(([,v])=>v).map(([c,v])=>(header[c]||c)+': '+v).join('\n');
+        const code='kit-'+sh.name+'-'+index,title=cols['A'], detail=Object.entries(cols).filter(([,v])=>v).map(([c,v])=>(header[c]??c)+': '+v).join('\n');
         if(sh.name==='Costos'&&cols['C']&&Number.isFinite(Number(cols['B']))&&!/total/i.test(title)) {
           rows.push({op:'studio-budget',code,name:title,type:'expense',qty:1,unitMinor:Math.round(Number(cols['B'])*100)});
         } else if(sh.name!=='Costos'){
           rows.push({op:'studio-item',kind:kinds[sh.name]??'history',code,title:sh.name+' · '+title.slice(0,160),detail,source:source+' / '+sh.name+' / '+index,
-            responsible:sh.name==='Hitos'?cols['B']??'':''});
+            offset:['Hitos','Campaña'].includes(sh.name)?relativeStart(title,festivalDay):undefined,
+            responsible:ownerColumn?cols[ownerColumn]:undefined});
         }
       }
     }

@@ -44,8 +44,8 @@ musicContestServer slug = page :<|> account
           pure (PersistBool (Just actor == (configured >>= readMaybe)))
         desk = do
           direction <- director
-          let sql = "SELECT (music_contest_desk(?,?,?) || jsonb_build_object('studio',event_production_desk(?,?,?,?)))::text"
-          addHeader ("private, no-store" :: Text) <$> runQuery (Just user) sql (principal ++ principal ++ [direction])
+          let sql = "WITH studio AS MATERIALIZED (SELECT event_production_desk(?,?,?,?) AS data) SELECT (music_contest_desk(?,?,? OR coalesce((data->>'production')::boolean,false)) || jsonb_build_object('studio',data))::text FROM studio"
+          addHeader ("private, no-store" :: Text) <$> runQuery (Just user) sql (principal ++ [direction] ++ principal)
         change action body = do
           direction <- director
           let sql | action == "studio-import" = "SELECT event_production_import_kit(?,?,?,?,?::jsonb)::text"
