@@ -1,19 +1,20 @@
 {-# LANGUAGE OverloadedStrings #-}
 module TDF.App.FailureBoundary
   ( requestExceptionBoundary, reportUnhandledException, internalErrorResponse
-  , bestEffortActivity, fixedFailure
+  , bestEffortActivity, fixedFailure, bestEffortHandler, optionalHandler
   ) where
 
-import Control.Exception (SomeException, SomeAsyncException, fromException, throwIO)
+import Control.Exception (SomeException, SomeAsyncException, displayException, fromException, throwIO)
 import qualified Control.Exception.Safe as Safe
 import Control.Monad (void, when)
+import Control.Monad.Reader (ReaderT, runReaderT)
 import Data.IORef (newIORef, readIORef, atomicModifyIORef')
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import Network.HTTP.Types (mkStatus, status500)
 import Network.Wai (Middleware, Response, responseLBS)
-import Servant.Server (ServerError (..))
+import Servant.Server (Handler, ServerError (..), runHandler)
 
 internalErrorResponse :: Response
 internalErrorResponse = responseLBS status500
@@ -63,3 +64,21 @@ bestEffortActivity logger action = Safe.handleAny
 -- Labels are static identifiers selected by the caller, never exception text.
 fixedFailure :: Text -> IO a -> IO (Either Text a)
 fixedFailure label action = either (const (Left label)) Right <$> Safe.tryAny action
+
+-- | Run work whose caller has already committed its outcome, so it must never
+-- fail that caller. A ServerError (by HTTP code) or a synchronous exception
+-- (as text) is passed to the reporter and dropped; asynchronous exceptions
+-- propagate. Servant's catchError alone would miss what runSqlPool throws.
+bestEffortHandler :: (String -> IO ()) -> env -> ReaderT env Handler () -> IO ()
+bestEffortHandler report env action = do
+  outcome <- Safe.tryAny (runHandler (runReaderT action env))
+  case outcome of
+    Right (Right ()) -> pure ()
+    Right (Left serverError) -> report (show (errHTTPCode serverError))
+    Left exception -> report (displayException exception)
+
+-- | An optional lookup inside such work: any ServerError or synchronous
+-- exception yields Nothing; asynchronous exceptions propagate.
+optionalHandler :: env -> ReaderT env Handler (Maybe a) -> IO (Maybe a)
+optionalHandler env action =
+  either (const Nothing) (either (const Nothing) id) <$> Safe.tryAny (runHandler (runReaderT action env))
