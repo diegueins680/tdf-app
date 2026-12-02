@@ -5160,7 +5160,8 @@
         "Raw private exception persisted/logged"
       ],
       "effects": [
-        "One tick invocation and safe completion/failure evidence"
+        "One tick invocation and safe completion/failure evidence",
+        "An open production-coordination work item whose event has ended (or, without an end time, started more than a day ago) is resolved by recording event.ended through the ordinary projection, at most 100 per tick, before the outbox batch of the same tick. Only the item the capture trigger opened (correlation key social_event:<id>) is closed; a work item created by hand for the event stays open with its description. An item whose event still has updates queued waits for them, so each opening is closed exactly once: repeated ticks record nothing more, an edit to an ended event with an end time does not reopen it, and an edit that reopens the item of an event without an end time is closed again on a later tick. The sweep locks the event row, skipping one being edited and rechecking one edited since it began, so a reschedule into the future that commits while the sweep runs leaves the item open"
       ],
       "authorization": "Deployment configuration controls worker startup; synchronous manual commands retain independent actor admission.",
       "privacy": "Never log arbitrary exception/SQL payload or disclose conflicting receipt.",
@@ -5178,7 +5179,8 @@
       "tests": [
         "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs",
         "scripts/lib/operations_conformance.py",
-        "scripts/__tests__/operations-worker-tick-postgres.mjs"
+        "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs"
       ],
       "formalModels": [
         "formal/event-operations/OperationsWorkerTick.tla",
