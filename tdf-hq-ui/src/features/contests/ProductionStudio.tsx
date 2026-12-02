@@ -1,4 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { ProductionScenarios } from './ProductionScenarios';
+import type { Scenario } from './scenarios';
 import KitImportForm from './KitImportForm';
 import { Link } from 'react-router-dom';
 import { downloadStorageUrl } from '../../api/contentStorage';
@@ -12,7 +14,7 @@ export type ProductionItem = { code:string; kind:string; title:string; detail:st
   done:boolean; version:number; asset:string|null; candidate:number|null; source:string|null };
 export interface ProductionDesk {
   edition:{ title:string; slug:string; venue:string; festival_day:string; capacity:number; crew:number; invitations:number; sellable:number; ticket_minor:number };
-  production:boolean; finance:boolean; direction:boolean; jury:boolean; budget:Budget[]; sponsors:Sponsor[]; items:ProductionItem[];
+  production:boolean; finance:boolean; direction:boolean; jury:boolean; budget:Budget[]; cashMinor:number|null; scenarios:Scenario[]; sponsors:Sponsor[]; items:ProductionItem[];
   audit:{id:number; actor:number; action:string; at:string}[];
 }
 const money=(cents:number)=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(cents/100);
@@ -70,6 +72,7 @@ export default function ProductionStudio({edition,studio,refresh}:{edition:strin
       <p>Margen proyectado con auspicio firmado y precio uniforme: {money(net+signed+units*e.ticket_minor)}.</p>
       <p>Entradas para cubrir costos: {e.ticket_minor>0?Math.max(0,Math.ceil((-net-signed)/e.ticket_minor)):'Define el precio de escenario'}.
         Auspicio acreditado: {money(cash)}.</p></>}</Section>}
+    {studio.finance&&<><p>Caja contabilizada en USD: {money(studio.cashMinor??0)}</p><ProductionScenarios scenarios={studio.scenarios} capacity={e.capacity} reserved={e.crew+e.invitations} fixed={total('expense')} income={total('income')} money={money} save={async values=>{await act('scenario',values);await refresh();}}/></>}
     {studio.finance&&<Section title="Auspicios y conciliación">
       <ul>{studio.sponsors.map(s=><li key={s.id}>{s.name} · #{s.id} · {s.signed?'Firmado':'Propuesta'} · {money(s.cash_minor)} en efectivo · {money(s.kind_minor)} en especie · {money(s.received)} acreditados {s.agreement&&<button type="button" onClick={()=>download(s.agreement!,s.name)}>Descargar contrato</button>}</li>)}</ul>
       <form onSubmit={handle(f=>act('sponsor',model(f,['name','cashMinor','kindMinor'])))}>

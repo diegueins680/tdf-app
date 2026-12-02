@@ -1,6 +1,6 @@
 import { unzipSync, strFromU8 } from 'fflate';
 
-export type KitRow = Record<string, string|number>;
+export interface KitRow { [key:string]:string|number|undefined; op:string; code:string; kind?:string; title?:string; name?:string; detail?:string; source?:string; type?:string; qty?:number; unitMinor?:number; responsible?:string; asset?:string; offset?:number }
 export interface Kit {digest:string; rows:KitRow[]; files:{file:File;row:KitRow}[]}
 const maxBytes=24*1024*1024;
 function extract(bytes:Uint8Array) {
@@ -13,7 +13,8 @@ function extract(bytes:Uint8Array) {
     return true;
   }});
 }
-function xml(bytes:Uint8Array) {
+function xml(bytes:Uint8Array|undefined) {
+  if(!bytes)throw new Error('Falta una estructura obligatoria del libro.');
   const doc=new DOMParser().parseFromString(strFromU8(bytes),'application/xml');
   if(doc.getElementsByTagName('parsererror').length)throw new Error('Hoja electrónica dañada.');
   return doc;
@@ -53,7 +54,20 @@ export async function readKit(zip:File):Promise<Kit> {
     rows.push(doc);
     files.push({row:doc,file:new File([Uint8Array.from(data).buffer],name,{type:mime[ext]})});
     if(parts.includes('plantillas') || !['presupuesto.xlsx','control-operativo.xlsx'].includes(name))continue;
-    for(const sh of book(data)){
+    const sheets=book(data);
+    if(name==='presupuesto.xlsx'){
+      const settings=sheets.find(s=>s.name==='Decisión'),scenarios=sheets.find(s=>s.name==='Escenarios');
+      if(!settings||!scenarios)throw new Error('Faltan Decisión o Escenarios en el presupuesto.');
+      const setting=(index:number)=>Number(settings.rows.find(r=>r.index===index)?.cols['B']);
+      for(const column of ['B','C','D']){
+        const cell=(index:number)=>scenarios.rows.find(r=>r.index===index)?.cols[column]??'';
+        const title=cell(2);
+        rows.push({op:'studio-scenario',code:'kit-escenario-'+column,name:title,tickets:Number(cell(3)),applications:Number(cell(4)),sponsor_minor:Math.round(Number(cell(5))*100),barter_minor:Math.round(Number(cell(6))*100),
+          early_qty:setting(6),general_qty:setting(8),early_minor:Math.round(setting(7)*100),general_minor:Math.round(setting(9)*100),last_minor:Math.round(setting(10)*100),registration_minor:Math.round(setting(11)*100),
+          fee_bps:Math.round((setting(12)+setting(13))*10000),cost_per_head:Math.round(setting(14)*100),contingency_bps:Math.round(setting(15)*10000)});
+      }
+    }
+    for(const sh of sheets){
       const ops=name==='control-operativo.xlsx';
       const header=sh.rows.find(r=>r.index===(ops?3:2))?.cols??{};
       for(const {index,cols} of sh.rows){

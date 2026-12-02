@@ -31011,11 +31011,15 @@
         "tdf-hq-ui/package.json",
         "package-lock.json",
         "tdf-hq-ui/src/api/generated/types.ts",
-        "tdf-mobile/src/api/generated/types.ts"
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/contests/ProductionScenarios.tsx",
+        "tdf-hq-ui/src/features/contests/scenarios.ts"
       ],
       "tests": [
         "formal/event-production/refine_finance.py",
-        "scripts/__tests__/catalog-list-audit.test.mjs"
+        "scripts/__tests__/catalog-list-audit.test.mjs",
+        "scripts/test-event-production-browser.cjs",
+        "scripts/test-event-production-browser.py"
       ],
       "formalModels": [
         "formal/event-production/finance_model.py"
