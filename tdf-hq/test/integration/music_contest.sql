@@ -80,4 +80,7 @@ SELECT ensure((SELECT (q->>'retained')::int=0 AND (q->>'returned')::int=1 AND (q
 SELECT ensure(jsonb_array_length(music_contest_desk('ensayo',3,false)->'cohorts')=0,'private cohort report');
 SELECT ensure((SELECT jsonb_array_length(snapshot)=2 FROM music_contest_winner),'category snapshot');
 SELECT ensure((SELECT count(*)=1 FROM jsonb_array_elements(music_contest_page('ensayo')->'ranking') x WHERE x->>'winner'='true'),'one public winner');
+\if :{?ranking_refinement}
+\i :ranking_refinement
+\endif
 ROLLBACK;

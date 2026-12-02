@@ -208,10 +208,12 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
       pure [StorageFileDTO fileId name bytes state sharing | (Single fileId,Single name,Single bytes,Single state,Single sharing) <- rows]
     readPrivate fileId = do
       cfg <- asks envConfig
-      let readAuthorized delegated = do
+      approver <- liftIO $ lookupEnv "TDF_EVENT_APPROVER_PARTY_ID"
+      let director = approver == Just (show owner)
+          readAuthorized delegated = do
             rows <- rawSql
-              ("SELECT visibility,media_type,sha256,byte_size FROM content_storage_upload file WHERE id=?::uuid AND status='completed' AND destination='tdf' AND (owner_party_id=? OR event_production_file_shared(file.id,?) OR (?::boolean AND (" <> liveReferenceSql <> " OR event_production_file_bound(file.id)))) FOR SHARE")
-              [PersistText (UUID.toText fileId),PersistInt64 owner,PersistInt64 owner,PersistBool delegated]
+              ("SELECT visibility,media_type,sha256,byte_size FROM content_storage_upload file WHERE id=?::uuid AND status='completed' AND destination='tdf' AND (owner_party_id=? OR event_production_file_shared(file.id,?) OR (?::boolean AND event_production_file_bound(file.id)) OR (?::boolean AND (" <> liveReferenceSql <> " OR event_production_file_bound(file.id)))) FOR SHARE")
+              [PersistText (UUID.toText fileId),PersistInt64 owner,PersistInt64 owner,PersistBool director,PersistBool delegated]
               :: SqlPersistT IO [(Single Text,Single Text,Single Text,Single Int64)]
             case rows of
               [(Single sharing,Single mime,Single expectedHash,Single expectedSize)] -> do

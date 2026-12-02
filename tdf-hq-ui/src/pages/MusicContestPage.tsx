@@ -131,6 +131,6 @@ function ContestView({ edition }: { edition: string }) {
       <label>Hecho, candidatura y evidencia<textarea name="reason" maxLength={1200} required /></label><button disabled={busy}>Registrar observación</button></form></details>}
     </>}
     {desk.data?.studio && <ProductionStudio edition={edition} studio={desk.data.studio} refresh={desk.refetch}/>}
-    {(staff || desk.data?.studio?.direction || desk.data?.studio?.production) && (c || desk.data?.studio?.edition.contest) && <ContestManagement contest={c} desk={desk.data} act={act} busy={busy}/>}
+    {(staff || desk.data?.studio?.production === true) && (c !== undefined || desk.data?.studio?.edition.contest === true) && <ContestManagement contest={c} desk={desk.data} act={act} busy={busy}/>}
   </main>;
 }

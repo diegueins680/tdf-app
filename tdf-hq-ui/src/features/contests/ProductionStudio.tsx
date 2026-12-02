@@ -8,10 +8,10 @@ import { resolveApiBase } from '../../config/apiBase';
 import { uploadToDrive } from '../../api/drive';
 import { contests, textField, contestUploadKey } from './contest';
 
-interface Budget { code:string; name:string; line_type:string; planned_cents:number; qty:number|null; unit_minor:number|null };
-interface Sponsor { id:number; name:string; signed:boolean; agreement:string|null; cash_minor:number; kind_minor:number; received:number };
+interface Budget { code:string; name:string; line_type:string; planned_cents:number; qty:number|null; unit_minor:number|null }
+interface Sponsor { id:number; name:string; signed:boolean; agreement:string|null; cash_minor:number; kind_minor:number; received:number }
 export interface ProductionItem { code:string; kind:string; title:string; detail:string; responsible:string; day_offset:number; due:string;
-  done:boolean; version:number; asset:string|null; candidate:number|null; source:string|null };
+  done:boolean; version:number; asset:string|null; candidate:number|null; source:string|null }
 export interface ProductionDesk {
   edition:{ contest:boolean; title:string; slug:string; venue:string; festival_day:string; capacity:number; crew:number; invitations:number; sellable:number; ticket_minor:number };
   production:boolean; finance:boolean; direction:boolean; jury:boolean; budget:Budget[]; cashMinor:number|null; scenarios:Scenario[]; sponsors:Sponsor[]; items:ProductionItem[];

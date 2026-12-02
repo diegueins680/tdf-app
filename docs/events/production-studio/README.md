@@ -24,34 +24,42 @@ Expediente técnico y traspaso. El responsable de la siguiente revisión puede c
 | PROD-IMPORT | Convertir filas del presupuesto y plan en entidades editables. Importación con vista previa, identificación de origen y reintento sin duplicar. Cargar archivos mediante almacenamiento TDF, consulta por rol, versión y edición. |
 | PROD-RELEASE | Ensayo por interfaces con cuentas separadas, navegador móvil y escritorio, órdenes sintéticas y reloj de ensayo. Desplegar la revisión verificada y comprobar salud, migraciones, datos previos, autenticación, SpaceTrip en borrador y ventas cerradas. Documentar revisión, URL, resultados y procedimiento de reversión. |
 
-## Ensayo y publicación
+## Repetir la entrega desde un clon
 
-1. En un clon de la rama del PR, inicializar el submódulo con `git submodule update --init tdf-mobile`. Ejecutar `npm ci --workspace=tdf-hq-ui`, `npm --prefix tdf-hq-ui run build` y `stack --stack-yaml tdf-hq/stack.yaml build --fast --no-run-tests`.
-2. En una base PostgreSQL desechable, ejecutar `psql -X -v ON_ERROR_STOP=1 -f tdf-hq/test/integration/music_contest.sql`. La prueba termina con ROLLBACK. Para la API usar el esquema de prueba completo del repositorio, el lote generado por `node scripts/render-production-migration-batch.mjs` y la API compilada. La edición en borrador debe devolver cinco géneros y el escritorio privado debe exigir sesión.
-3. Recorrer por la UI edición, plantilla, aforo, presupuesto, auspicio, abono, dos artistas, inscripción de prueba, fans, empate, reclamo, jurado, adjudicación, autorizaciones y estreno. Adjuntar resultados por rol y trazas de rechazos. Simular el día 30 solo en la instancia de prueba. Los ensayos SQL de concurso y la navegación pública no bastan para certificar esta secuencia.
-4. Usar el coordinador de producción vigente y guardar su recibo. En la base del PR, `ops/hetzner/guarded-release.py plan` rechaza toda operación mutante antes de construir el host porque falta calificar recuperación de callbacks UUID/heredados y conciliación posterior a la instantánea. Volver a comprobar el coordinador en la revisión integrada. La reversión debe usar su procedimiento cualificado, con resguardo de pagos posteriores a la instantánea. Mantener separados recibos de ensayo, revisión en Git y recibos de despliegue.
-
-## Estado de la entrega
-
-El primer PR implementó la postulación, vinculación de órdenes, puntuación, observaciones, adjudicación y medición del concurso. Existe ensayo SQL y comprobación móvil pública en entorno local. En la revisión df29e2c71 se identificaron fallos en registro de navegación, lint, catálogo del manifiesto, verificación de funciones SQL y ascendencia móvil. El ensayo integral por roles y el despliegue siguen abiertos. Registrar aquí cada nueva evidencia antes de declarar una etapa completa.
-
-La implementación operativa y sus pruebas continúan en [PR 892](https://github.com/diegueins680/tdf-app/pull/892). Su contrato móvil depende de [PR 250](https://github.com/diegueins680/TDF-mobile/pull/250). El PR móvil 249 ya está integrado.
-
-## Recibos de ensayo y reproducción
-
-La mesa está en [PR 892](https://github.com/diegueins680/tdf-app/pull/892), sobre el [concurso 890](https://github.com/diegueins680/tdf-app/pull/890). Las admisiones móviles son [249](https://github.com/diegueins680/TDF-mobile/pull/249) y [250](https://github.com/diegueins680/TDF-mobile/pull/250). Al actualizar la base, regenerar el manifiesto y las referencias formales conservando los predecesores protegidos.
-
-El ensayo local del 2 de diciembre aplicó el manifiesto completo en una base desechable. El modelo financiero exploró siete estados y 70 transiciones, de las cuales rechazó 51. En cada transición se comparó el resultado de aceptación, el estado del contrato y el mapa íntegro de referencias e importes con PostgreSQL. El límite fue un contrato de dos unidades, dos referencias, dos importes y dos niveles de acceso. Un caso fuera de estos límites necesita evidencia propia.
-
-En Chrome, dirección asignó producción, finanzas y jurado. Producción redujo el aforo a 480 con 410 plazas vendibles y creó un rubro por cantidad y precio. Finanzas registró una propuesta, cargó y descargó el contrato privado, contabilizó el abono y repitió la referencia. Jurado y fan tuvieron vistas diferentes. Dirección previsualizó e importó 160 registros del kit privado y creó un concierto sin concurso que heredó sus rubros y no heredó el auspicio firmado. Todos esos datos pertenecían al ensayo.
-
-Para repetir, compilar web y API como se indica arriba. Preparar un PostgreSQL local de prueba con PostgreSQL 16, `psql`, `createdb` y `dropdb` en el PATH y un rol de prueba con permiso para crear bases. Instalar Playwright desde las dependencias del repositorio y su Chromium. Exportar PGHOST, PGPORT y PGUSER para ese clúster. El ejecutor crea y elimina exclusivamente una base con nombre aleatorio. Se puede usar `TDF_BROWSER_CHANNEL=chrome` con Chrome instalado.
+El PR de entrega es [TDF #892](https://github.com/diegueins680/tdf-app/pull/892), que incorpora el concurso de [TDF #890](https://github.com/diegueins680/tdf-app/pull/890). Los contratos de los clientes ya se integraron en [móvil #249](https://github.com/diegueins680/TDF-mobile/pull/249) y [móvil #250](https://github.com/diegueins680/TDF-mobile/pull/250). Para empezar desde un clon, obtener el código del PR de entrega e inicializar su submódulo.
 
 ```sh
-python3 formal/event-production/finance_model.py
-python3 scripts/test-event-production-browser.py --binary /ruta/al/tdf-hq-exe --output /directorio/nuevo
+gh pr checkout 892
+git submodule update --init tdf-mobile
+npm ci
+./node_modules/.bin/playwright install chromium
+npm --prefix tdf-hq-ui run build
+(cd tdf-hq && stack build tdf-hq:exe:tdf-hq-exe --copy-bins --local-bin-path "$PWD/../.stack-work/production-browser-bin")
 ```
 
-La opción `--kit /ruta/al/kit.zip` añade el ensayo de importación desde la interfaz. El recibo `browser.json` enumera solo recorridos completados. Internamente se conservan en la carpeta de ensayo los archivos privados cargados. Mantener esa carpeta fuera del repositorio público. Configurar en cada entorno la identidad numérica verificada de Diego mediante `TDF_EVENT_APPROVER_PARTY_ID`. Sin ese enlace, las decisiones finales se rechazan.
+El ejecutor necesita PostgreSQL 16 con permiso para crear bases, sus clientes de línea de comandos, Python 3.10 o superior, FFmpeg y Chromium. Apuntar PGHOST a 127.0.0.1 o al socket temporal del clúster de pruebas, y exportar PGPORT y PGUSER. PGPASSWORD se usa si el clúster lo requiere. El ejecutor crea una base nueva, aplica el esquema completo y las migraciones, arranca la API, sirve la compilación web y elimina esa base al terminar.
 
-Quedan por demostrar en un único ensayo web la inscripción y pago de ambos artistas, empate y reclamo, adjudicación, autorización y estreno con audio y video y retención al día 30. El ensayo de SQL del concurso cubre parte de esos comportamientos por separado. La revisión integrada, el recibo del despliegue, comprobación pública y reversión cualificada siguen pendientes.
+```sh
+python3 scripts/test-event-production-browser.py   --binary .stack-work/production-browser-bin/tdf-hq-exe   --output .stack-work/ensayo-spacetrip-01
+```
+
+Usar un directorio nuevo por ejecución. El flujo de GitHub Actions **Event RACI real browser integration** también ejecuta este recorrido con un kit sintético generado desde el repositorio. El artefacto **event-production-rehearsal** contiene el resultado por rol y la revisión. Una corrida fallida puede producir un recibo parcial. Se exige proceso con salida cero, `passed: true` y `originalEdition: private-draft-sales-closed`. La carpeta local contiene copias de los adjuntos cargados durante el ensayo. Al usar el kit interno mediante `--kit /ruta/privada/kit.zip`, conservar esa carpeta en almacenamiento privado.
+
+## Qué se verifica
+
+- **Producción, finanzas y dirección.** En Chrome, dirección asigna tres roles, producción comprueba el aforo vendible y registra un rubro unitario. Finanzas registra la propuesta, carga y descarga el contrato y reintenta el mismo abono. La edición clonada hereda el presupuesto y las tareas seleccionadas y empieza sin el contrato firmado. El jurado carece de panel financiero y la persona fan ve únicamente el borrador público. La importación del kit interno del 2 de diciembre creó 160 registros en la base de ensayo.
+- **Dos artistas y dos transferencias de prueba.** Cada artista sube su canción, acepta la versión aprobada de las bases y obtiene un folio. Usa la boletería normal, reporta la transferencia ficticia y espera la conciliación desde la cuenta organizadora. El concurso verifica la orden pagada antes de admitir al proyecto.
+- **Público, jurado y estreno.** Una cuenta fan sigue y reacciona a ambos artistas desde una pantalla móvil. El ranking muestra dos primeros puestos con cuatro puntos cada uno. Se registra un reclamo, se comprueba el rechazo de la adjudicación prematura, un jurado asignado documenta el desempate y dirección confirma un único ganador. Tras registrar el permiso, producción publica repertorio, créditos, audio y video en el catálogo Records. La prueba reproduce audio durante 30 segundos y comprueba retorno, escucha y retención con el reloj de la edición de ensayo.
+- **Métodos formales.** El modelo financiero reproduce siete estados alcanzables y 70 transiciones en PostgreSQL, incluidas 51 rechazadas. La prueba de ranking compara 1.024 combinaciones de dos proyectos con sus vistas SQL. El modelo, sus hipótesis y sus límites están en [la especificación](../../../formal/event-production/README.md). La cobertura se registra en [el inventario de requisitos](../../../formal/system/requirements.json).
+- **Alcance físico.** El ensayo usa dos archivos audiovisuales generados, una autorización ficticia y un banco de prueba. La carga web TDF acepta hasta 50 MiB por archivo. Para publicar una sesión por esta vía, preparar copias de distribución con ese límite y conservar los másteres de producción según el acuerdo del artista. El ensayo del festival en el recinto y la titularidad efectiva de derechos requieren evidencia de campo y contractual.
+
+## Despliegue y continuidad
+
+**Entorno actual.** La rama principal del repositorio y el coordinador local rechazan la operación `plan` con salida 2. La publicación requiere que Operaciones acredite la recuperación de callbacks de pago UUID y heredados y la conciliación de movimientos posteriores a la instantánea. La integración a main requiere revisión independiente y los controles del repositorio. Las previsualizaciones web y un merge móvil tienen recibos distintos al despliegue de la API y de PostgreSQL.
+
+1. **Operaciones de pagos.** Adjuntar al PR de entrega el cambio de calificación operativa y su recibo de restauración y conciliación sobre una copia que admita pagos posteriores a la captura. Volver a verificar el [coordinador vigente](../../../ops/hetzner/guarded-release.py) y [la admisión de integraciones](../../main-integration-admission.md).
+2. **Revisión técnica.** Sobre la revisión candidata exacta, conservar el recibo del ensayo, los controles de migración y API y la aprobación independiente. Integrar el concurso junto con las restricciones de dirección de #892 antes de exponerlo.
+3. **Operador de despliegue.** Provisionar la identidad numérica verificada de Diego en `TDF_EVENT_APPROVER_PARTY_ID`. Ejecutar el procedimiento cualificado para la API, migraciones y web. Adjuntar revisión, fecha, responsable, estado de la migración y recibos del coordinador. Verificar salud y versión, acceso por cuentas, evento privado, convocatoria en borrador, ventas cerradas y datos previos. Usar el procedimiento cualificado de reversión si los controles fallan.
+4. **Organización del festival.** Desde la mesa privada importar el kit histórico, verificar conteo, calendario y escenarios. El sábado 17 de julio de 2027 es una fecha de planificación. El aforo inicial es 500, con 50 plazas previstas para equipo y artistas y 20 cortesías. La confirmación del recinto, condiciones comerciales, bases, convocatoria y apertura de ventas requieren decisiones registradas de la organización.
+
+El recibo de producción queda pendiente hasta que el coordinador admita la revisión y se verifique el entorno público.

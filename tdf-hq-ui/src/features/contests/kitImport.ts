@@ -45,7 +45,7 @@ const mime:Record<string,string>={md:'text/markdown',png:'image/png',docx:'appli
 function relativeStart(label:string,festivalDay:string):number|undefined {
   const months=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const match=/^(?:(\d{1,2})(?:\s*[-–y]\s*\d{1,2})?\s+)?([a-záéíóú]{3,})/i.exec(label.trim());
-  if(!match)return undefined;
+  if(!match?.[2])return undefined;
   const month=months.indexOf(match[2].slice(0,3).toLowerCase());
   if(month<0)return undefined;
   const festival=Date.parse(festivalDay+'T00:00:00Z');

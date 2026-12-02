@@ -31,6 +31,7 @@ assert host == '127.0.0.1' or (Path(host).is_absolute() and Path(host).resolve()
 db = 'tdf_production_rehearsal_' + uuid.uuid4().hex[:12]
 env = {key: os.environ[key] for key in ('PATH','HOME','USER','LANG','TMPDIR','PGHOST','PGPORT','PGUSER','PGPASSWORD','NODE_PATH','TDF_BROWSER_CHANNEL') if key in os.environ}
 env['PGDATABASE'] = db
+env['COMMERCE_LOOKUP_TOKEN_SECRET'] = uuid.uuid4().hex + uuid.uuid4().hex
 def run(cmd, **kw):
     return subprocess.run(cmd, env=env, cwd=ROOT, check=True, **kw)
 def sql(statement):
@@ -93,6 +94,9 @@ try:
             run(['psql','-Xq','-v','ON_ERROR_STOP=1','-f',str(ROOT/'scripts/__tests__/fixtures'/name)],stdout=setup,stderr=setup)
         batch=run(['node','scripts/render-production-migration-batch.mjs'],capture_output=True).stdout
         run(['psql','-Xq','-v','ON_ERROR_STOP=1'],input=batch,stdout=setup,stderr=setup)
+        ranking=out/'ranking.sql'
+        ranking.write_bytes(run(['python3','formal/event-production/refine_ranking.py'],capture_output=True).stdout)
+        run(['psql','-Xq','-v','ON_ERROR_STOP=1','-v','ranking_refinement='+str(ranking),'-f','tdf-hq/test/integration/music_contest.sql'],stdout=setup,stderr=setup)
         refinement=run(['python3','formal/event-production/refine_finance.py'],capture_output=True).stdout
         run(['psql','-Xq','-v','ON_ERROR_STOP=1'],input=refinement,stdout=setup,stderr=setup)
     with (out/'backend.log').open('wb') as log:
@@ -115,9 +119,12 @@ try:
             audio.writeframes(bytes(16000*35))
         run(['ffmpeg','-loglevel','error','-f','lavfi','-i','color=size=32x32:rate=5:color=black','-t','2','-c:v','libvpx',str(out/'escena.webm')])
         proc=start(users['direction'],log)
-        config={'uiPort':ui_port,'origin':origin,'users':users,'out':str(out),'dist':str(ROOT/'tdf-hq-ui/dist'),'genre':sql('SELECT code FROM genre WHERE active ORDER BY code LIMIT 1'),'revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'kit':str(args.kit.resolve() if args.kit else sample_kit())}
+        config={'uiPort':ui_port,'origin':origin,'users':users,'out':str(out),'dist':str(ROOT/'tdf-hq-ui/dist'),'genre':sql('SELECT code FROM genre WHERE active ORDER BY code LIMIT 1'),'kitSource':'operator-supplied' if args.kit else 'repository-generated','revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'kit':str(args.kit.resolve() if args.kit else sample_kit())}
         run(['node','scripts/test-event-production-browser.cjs'],input=json.dumps(config).encode(),timeout=480)
-        assert sql("SELECT enabled FROM music_contest WHERE slug='spacetrip-2027'")=='f'
+        assert sql("SELECT c.enabled OR coalesce((s.metadata::jsonb->>'isPublic')::boolean,true) OR c.registration_event IS NOT NULL FROM music_contest c JOIN event_production_edition e ON e.slug=c.slug JOIN social_event s ON s.id=e.event_id WHERE c.slug='spacetrip-2027'")=='f'
+        receipt=json.loads((out/'browser.json').read_text())
+        receipt.update(originalEdition='private-draft-sales-closed', rankingCases=1024, financeStates=7, financeTransitions=70, financeRejections=51)
+        (out/'browser.json').write_text(json.dumps(receipt,indent=2)+'\n')
 finally:
     if proc and proc.poll() is None: proc.terminate();proc.wait(timeout=10)
     run(['dropdb',db])

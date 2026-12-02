@@ -31023,10 +31023,13 @@
         "formal/event-production/refine_finance.py",
         "scripts/__tests__/catalog-list-audit.test.mjs",
         "scripts/test-event-production-browser.cjs",
-        "scripts/test-event-production-browser.py"
+        "scripts/test-event-production-browser.py",
+        ".github/workflows/event-raci-browser.yml",
+        "tdf-hq/test/integration/music_contest.sql"
       ],
       "formalModels": [
-        "formal/event-production/finance_model.py"
+        "formal/event-production/finance_model.py",
+        "formal/event-production/refine_ranking.py"
       ],
       "status": "specified and implemented",
       "confidence": "Finance has a bounded state-machine refinement test. Full production release and all role journeys require separate evidence.",

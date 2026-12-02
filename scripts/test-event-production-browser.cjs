@@ -4,6 +4,7 @@ const {chromium}=require('playwright');
 const cfg=JSON.parse(fs.readFileSync(0,'utf8')),api=new URL(cfg.origin);
 assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
 const checks=[];
+let passed=false;
 (async()=>{
   const server=http.createServer((req,res)=>{
     const url=new URL(req.url,'http://localhost');
@@ -161,8 +162,8 @@ const checks=[];
       await director.reload();const review=await pane(director,'Producción del concurso');
       const bank=await pane(director,'Revisar transferencias de inscripción');
       await bank.getByLabel('Nota de revisión (obligatoria)').fill('Conciliación de prueba en el banco simulado.');
-      await action(director,bank,'Aprobar y emitir','review');
-      await review.getByLabel('Acción',{exact:true}).selectOption('approve');await review.getByLabel('Número de candidatura').fill(entries.at(-1));
+      await action(director,bank,'Aprobar y emitir','review');checks.push(role+' transfer evidence verified and tickets issued through the native organizer panel');
+      await review.getByRole('combobox',{name:/^Acción/}).selectOption('approve');await review.getByLabel('Número de candidatura').fill(entries.at(-1));
       await action(director,review,'Registrar decisión','approve');
       checks.push(role+' created a ticket order, reported a simulated transfer, and was admitted after independent settlement');
     }
@@ -184,7 +185,7 @@ const checks=[];
     const claim=(await obs.getByText(/^Folio #/).innerText()).match(/#(\d+)/)[1];
     advance('decision');await director.reload();const decisions=await pane(director,'Producción del concurso');
     async function decide(op,reason,status=200){
-      await decisions.getByLabel('Acción',{exact:true}).selectOption(op);
+      await decisions.getByRole('combobox',{name:/^Acción/}).selectOption(op);
       if(op==='resolve')await decisions.getByLabel('Folio del reclamo').fill(claim);
       else await decisions.getByLabel('Número de candidatura').fill(entries[1]);
       if(op==='publish'){assert(await decisions.getByRole('button',{name:'Registrar decisión'}).isDisabled());return;}
@@ -193,6 +194,7 @@ const checks=[];
     }
     await decide('winner','Acta preliminar del jurado',409);
     await decide('resolve','Revisado el empate de ambas candidaturas.');
+    await decide('winner','Sin acta del jurado asignado',409);
     const directorItems=await pane(director,'Tareas, programa, archivo y autorizaciones');
     await item(directorItems,director,'jurado-final','jury','Evaluación de desempate','Evaluar interpretación del repertorio.',false,entries[1],String(cfg.users.jury));
     const judge=await persona('jury',390,work),scores=await pane(judge,'Tareas, programa, archivo y autorizaciones');
@@ -217,8 +219,9 @@ const checks=[];
     advance('retention');await director.reload();const report=await pane(director,'Producción del concurso');
     await report.getByText(/Canción artist2 · 1 fans adquiridos · 1 retenidos a 30 días · 1 regresos al estreno · 1 escuchas/).waitFor();
     checks.push('Four-song native Records session with rights, real audio/video, 30 seconds of playback, retained fan and deduplicated return on synthetic day 30');
+    passed=true;
   } finally {
-    fs.writeFileSync(path.join(cfg.out,'browser.json'),JSON.stringify({revision:cfg.revision,checks},null,2));
+    fs.writeFileSync(path.join(cfg.out,'browser.json'),JSON.stringify({revision:cfg.revision,passed,scope:'isolated-postgres-and-browser',kit:cfg.kitSource,checks},null,2));
     console.log(checks.join('\n'));for(const ctx of contexts)await ctx.close();if(browser)await browser.close();server.close();
   }
 })().catch(e=>{console.error(e);process.exitCode=1;});
