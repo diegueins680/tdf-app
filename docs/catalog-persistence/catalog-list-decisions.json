@@ -18227,20 +18227,26 @@
       "reviewMethod": "manual-source-review"
     },
     {
-      "id": "11fe4f961cebec185666",
+      "id": "276995ea16f2f3684b81",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Changing the constant could break parsing, transport, or implementation dispatch.",
-      "justification": "Client-side audio player mechanics (queue reducer actions, playback status, repeat mode and stream quality selection); local view state, not governed business catalog data.",
+      "justification": "The ended state reports exhaustion of an explicitly bounded profile queue and offers an explicit radio choice.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-hq-ui/src/player/types.ts",
-        "line": 28
+        "line": 28,
+        "kind": "literal-union",
+        "name": "PlaybackStatus",
+        "valueCount": 8
       },
-      "reviewBatch": "music-release-platform-sync-2026-10-07",
-      "reviewMethod": "manual-source-review"
+      "reviewBatch": "listener-charts-20261202",
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "previousDecision": {
+        "$historyRef": "sha256:8f3bd680cc9100248fba9ab9e2dd6d53378c5dba0d2d91651d3f1ca6077547c2"
+      }
     },
     {
       "id": "a6c32f91d1f591487d49",
@@ -32301,20 +32307,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "105d4a16ca7773a5252d",
+      "id": "70595e84fc88ff2658e8",
       "reviewed": true,
-      "justification": "Preserve the 279 reviewed migrations of protected main in order and append the migration that admits the course follow-up reminder and public course sign-up staff alert notification types where an allowlist exists (COURSE-SIGNUP-STAFF-ALERT-001). The parent decision is kept unchanged as the previous decision.",
+      "justification": "Preserve all 280 predecessor migrations and append the opt-in listener chart, rolling ranking and authorized artist playback projection.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "course-notification-types-20261201",
+      "reviewBatch": "listener-charts-20261202",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 280
+        "valueCount": 281
       },
       "previousDecision": {
-        "$historyRef": "sha256:d4fed486280076f5ec2b39100429bc73e66caac52f695d2327cd1526acc9c19c"
+        "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
       }
     },
     {

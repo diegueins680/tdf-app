@@ -59,7 +59,7 @@ export function shouldContinueQueue(
   listenerPartyId: number | null | undefined,
   enabled: boolean,
 ): boolean {
-  return enabled
+  return enabled && !queue.stopAtEnd
     && typeof listenerPartyId === 'number' && Number.isSafeInteger(listenerPartyId) && listenerPartyId > 0
     && queue.tracks.length > 0
     && queue.currentIndex >= 0

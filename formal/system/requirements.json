@@ -30950,6 +30950,90 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "MEDIA-LISTENER-CHART-001",
+      "title": "Artist playback and personal listener charts",
+      "statement": "Visitors can play music directly from artist profiles and authorized Top Songs rows. Listeners can privately view and explicitly publish their own rolling top ten.",
+      "domain": "MEDIA",
+      "authority": "Owner approved recommended product choices and formal verification on 2026-12-02.",
+      "actors": [
+        "Listener",
+        "Visitor",
+        "Artist"
+      ],
+      "preconditions": [
+        "Public music enabled and a current asset grant is available for playback."
+      ],
+      "inputs": [
+        "Authenticated principal, public owner ID, trusted territory, eligible playback events, publication setting, selected recording."
+      ],
+      "state": {
+        "visibility": "private by default, published on explicit consent",
+        "queue": "ordered recording IDs and selected index"
+      },
+      "allowedTransitions": [
+        "Publish or withdraw own chart",
+        "Select a playable recording",
+        "Pause, switch source, or exhaust the profile queue"
+      ],
+      "forbiddenTransitions": [
+        "Implied public consent",
+        "Charge a visitor listen to the chart owner",
+        "Start playback on profile navigation"
+      ],
+      "effects": [
+        "Reauthorize selected rendition; rank eligible plays by recording over 720 hours."
+      ],
+      "authorization": "Public endpoint requires published membership. Own reads and writes derive the party from the authenticated principal.",
+      "privacy": "Public reads omit private charts. Server responses carrying listener information are private, no-store.",
+      "concurrency": "One visibility and ranking snapshot. Existing session and event deduplication serialize playback writes.",
+      "idempotency": "Replay of an accepted event, publish true twice, or withdraw twice has the same effect.",
+      "failure": "Unavailable recordings are omitted at projection time and rechecked at playback time.",
+      "recovery": "Refresh chart or catalog and retry. Explicit user intent supersedes late source resolution.",
+      "observability": "Persisted eligible-play events, rendered active recording and executable model comparisons.",
+      "source": "formal/listener-charts/README.md",
+      "contract": "formal/listener-charts/README.md",
+      "implementation": [
+        "tdf-hq/sql/2026-12-02_listener_charts.sql",
+        "tdf-hq/src/TDF/API/MusicRelease.hs",
+        "tdf-hq/src/TDF/Server/MusicRelease.hs",
+        "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
+        "tdf-hq-ui/src/player/PlayerProvider.tsx",
+        "tdf-hq-ui/src/player/analytics.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/listening/RadioLink.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
+        "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
+        "tdf-hq-ui/src/player/GlobalPlayer.tsx",
+        "tdf-hq-ui/src/player/queue.ts",
+        "tdf-hq-ui/src/player/queueContinuation.ts",
+        "tdf-hq-ui/src/player/types.ts",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/listener-charts.yaml",
+        "tdf-hq/src/TDF/MusicRelease/CredentialCache.hs",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "formal/listener-charts/browser.py",
+        "tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx",
+        "tdf-hq-ui/src/player/analytics.test.ts",
+        "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx"
+      ],
+      "formalModels": [
+        "formal/listener-charts/verify.py"
+      ],
+      "status": "specified and implemented",
+      "confidence": "Bounded reference-model and browser checks on synthetic data.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local SQL and browser correspondence. Compiled HTTP runtime, native device and production qualification remain independent."
+      },
+      "property": "Visibility = owner or published. TopSongs = first 10 authorized recordings ordered by eligible event count, recency, then recording UUID. A gesture selects that recording in the persistent player.",
+      "verification": "Execute model-to-PostgreSQL comparisons and the built web flow with real browser audio; regress asynchronous changes of intent.",
+      "evidence": "formal/listener-charts/verify.py; formal/listener-charts/browser.py; tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx"
     }
   ]
 }

@@ -56,6 +56,8 @@ musicReleasePublicServer =
   :<|> recordAnonymousPlaybackEvent
   :<|> searchPublicTracks
   :<|> getArtistFeaturedTrack False
+  :<|> artistProfileSongs
+  :<|> listenerChart Nothing
   :<|> getLegacyMediaAccess
 
 musicReleaseProtectedServer :: AuthedUser -> ServerT MusicReleaseProtectedAPI AppM
@@ -94,6 +96,8 @@ musicReleaseProtectedServer user =
   :<|> movePlaylistItem user
   :<|> deletePlaylistItem user
   :<|> recordAuthenticatedPlaybackEvent user
+  :<|> listenerChart (Just (currentPartyId user)) (currentPartyId user)
+  :<|> setChartPublished user
   :<|> listPlaybackHistory user
   :<|> createInfringementReport user
   :<|> listInfringementReports user
@@ -847,6 +851,39 @@ trustedEdgeTerritory supplied = do
            && territory `notElem` ["XX", "T1"]
          then Just territory
          else Nothing
+
+artistProfileSongs :: Int64 -> Maybe Text -> Maybe Int
+  -> AppM (Headers '[Header "Cache-Control" Text] [Value])
+artistProfileSongs artist edgeCountry requestedOffset = do
+  requirePublicFeature
+  let offset = fromMaybe 0 requestedOffset
+  when (artist <= 0 || offset < 0 || fromIntegral offset > (2147483647 :: Integer)) (throwError err400)
+  listed <- runDB (ArtistVisibility.artistPartyPubliclyListed (toSqlKey artist))
+  unless listed (throwError err404)
+  territory <- Assets.trustedEdgeTerritory edgeCountry
+  rows <- jsonRows "SELECT * FROM music_artist_profile_songs(?,?,?::integer)"
+    [PersistInt64 artist,optionalText territory,PersistInt64 (fromIntegral offset)]
+  pure (addHeader ("private, no-store" :: Text) rows)
+
+listenerChart :: Maybe Int64 -> Int64 -> Maybe Text
+  -> AppM (Headers '[Header "Cache-Control" Text] Value)
+listenerChart viewer owner edgeCountry = do
+  requirePublicFeature
+  when (owner <= 0) (throwError err400)
+  territory <- Assets.trustedEdgeTerritory edgeCountry
+  chart <- jsonOne err404
+    "SELECT chart FROM music_listener_chart(?,?,?) chart WHERE chart IS NOT NULL"
+    [PersistInt64 owner,optionalInt64 viewer,optionalText territory]
+  pure (addHeader ("private, no-store" :: Text) chart)
+
+setChartPublished :: AuthedUser -> Bool -> AppM NoContent
+setChartPublished user published = do
+  requirePublicFeature
+  let actor = PersistInt64 (currentPartyId user)
+  runDB $ if published
+    then rawExecute "INSERT INTO music_shared_listener_chart(party_id) VALUES (?) ON CONFLICT DO NOTHING" [actor]
+    else rawExecute "DELETE FROM music_shared_listener_chart WHERE party_id=?" [actor]
+  pure NoContent
 
 listPlaybackHistory :: AuthedUser -> Maybe Text -> AppM [Value]
 listPlaybackHistory user edgeCountry = do
