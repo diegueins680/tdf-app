@@ -45,3 +45,12 @@ export function textField(form: FormData, name: string) {
   const value = form.get(name);
   return typeof value === 'string' ? value.trim() : '';
 }
+
+const uploadKeys = new WeakMap<File, string>();
+export function contestUploadKey(file: File): string {
+  const previous = uploadKeys.get(file);
+  if (previous) return previous;
+  const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+  uploadKeys.set(file, key);
+  return key;
+}

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Fans } from '../api/fans';
 import { uploadToDrive } from '../api/drive';
 import { useSession } from '../session/SessionContext';
-import { contests, genreName, localTime, recordingUrl, textField } from '../features/contests/contest';
+import { contests, genreName, localTime, recordingUrl, textField, contestUploadKey } from '../features/contests/contest';
 import { ContestManagement } from '../features/contests/ContestManagement';
 import ContestPremiere from '../features/contests/ContestPremiere';
 import './MusicContestPage.css';
@@ -50,7 +50,7 @@ function ContestView({ edition }: { edition: string }) {
       const file=form.get('file');
       if (file instanceof File && file.size>0) {
         if (upload?.file===file) media=upload.id;
-        else { const stored=await uploadToDrive(file,{destination:'tdf',visibility:'public'}); media=stored.id; setUpload({file,id:stored.id}); }
+        else { const stored=await uploadToDrive(file,{destination:'tdf',visibility:'public',idempotencyKey:contestUploadKey(file)}); media=stored.id; setUpload({file,id:stored.id}); }
       }
       if (!media) throw new Error('Selecciona la grabación de la canción.');
       const members=textField(form, 'members').split(',').map(s=>s.trim()).filter(Boolean);
