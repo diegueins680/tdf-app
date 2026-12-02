@@ -11119,7 +11119,7 @@
     {
       "id": "SURFACE-882ebdb15d5b4aa5",
       "path": "tdf-hq-ui/src/features/contests/contest.ts",
-      "sha256": "6c7cd2f6450bfc3d4f2d0045a2a5fc61f47bd4521246ad137b34d8475578d6b9",
+      "sha256": "d0b82ddc5b79c912d7c7a7f5d576acf870db915adf6c87ff29f925dd728f293c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12883,7 +12883,7 @@
     {
       "id": "SURFACE-fafc606eedbdef6a",
       "path": "tdf-hq-ui/src/pages/MusicContestPage.tsx",
-      "sha256": "aa3e9380a35e6f9041bfcf85f566cdc4165311cbbd9e62f37b9aeb80c78b1a97",
+      "sha256": "96e02ac7adac81d0b4b761e5f988ab44a216b774dfdd3d9a0f5c74a4d90d27da",
       "semanticConformance": "not-established-by-discovery"
     },
     {
