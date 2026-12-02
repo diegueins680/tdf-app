@@ -6648,15 +6648,46 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // COURSE-SIGNUP-STAFF-ALERT-001: the course notification types migration is the newest
 // append, after the service booking inclusive tax. Earlier assertions compare the manifest
 // and the decision chain that precede it.
+const TDF_EVENTS_ENTRY = '2026-12-02_directory_tdf_events';
+const TDF_EVENTS_BATCH = 'directory-tdf-events-20261202';
+function beforeTdfEvents(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, TDF_EVENTS_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function tdfEventsDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, TDF_EVENTS_BATCH);
+  return tip;
+}
+
+test('TDF programming appends the original migration and preserves the protected catalog review', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = { id: TDF_EVENTS_ENTRY, path: 'tdf-hq/sql/2026-12-02_directory_tdf_events.sql',
+    introducedBy: '64d4ba635254896e2bb565d0ff1a54c0d63df94c' };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = file => execFileSync('git', ['show', base + ':' + file],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const current = tdfEventsDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(row => row.evidence?.file === file));
+});
+
 const COURSE_NOTIFICATIONS_ENTRY = '2026-12-01_course_notification_types';
 const COURSE_NOTIFICATIONS_BATCH = 'course-notification-types-20261201';
 function withoutCourseNotificationsEntry(manifest) {
+  manifest = beforeTdfEvents(manifest);
   assert.equal(manifest.migrations.at(-1).id, COURSE_NOTIFICATIONS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeCourseNotifications(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = tdfEventsDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, COURSE_NOTIFICATIONS_BATCH);
   return tip.previousDecision;
 }
@@ -6665,7 +6696,7 @@ test('the course notification types append their original SQL and keep the compl
   const file = 'scripts/production-migrations.json';
   const base = '1d921c3ec477fddc8cd4aec790b3ba7ee251f877';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeTdfEvents(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: COURSE_NOTIFICATIONS_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_course_notification_types.sql',
@@ -6678,7 +6709,7 @@ test('the course notification types append their original SQL and keep the compl
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = tdfEventsDecision(readExpandedDecisions(integrationRoot).decisions).previousDecision;
   assert.equal(current.reviewBatch, COURSE_NOTIFICATIONS_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);

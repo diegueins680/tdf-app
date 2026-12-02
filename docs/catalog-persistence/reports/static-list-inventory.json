@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T03:33:15.597Z",
+  "generatedAt": "2026-12-02T17:15:38.522Z",
   "repositoryRoot": ".",
-  "filesScanned": 3020,
+  "filesScanned": 3021,
   "candidateCount": 1552,
   "byClassification": {
     "dynamic-business-catalog": 1023,
@@ -6818,7 +6818,7 @@
       "lines": [
         80
       ],
-      "consumerCount": 1012,
+      "consumerCount": 1013,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -7106,7 +7106,7 @@
       "lines": [
         106
       ],
-      "consumerCount": 1012,
+      "consumerCount": 1013,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -16445,7 +16445,7 @@
       "similarCandidateIds": []
     },
     {
-      "id": "105d4a16ca7773a5252d",
+      "id": "a12b90974f5592d20ee9",
       "file": "scripts/production-migrations.json",
       "sourceKind": "production",
       "surface": "automation",
@@ -16733,14 +16733,15 @@
         "{id=2026-11-28_public_request_notification_types}",
         "{id=2026-11-28_event_tournament}",
         "{id=2026-11-30_service_booking_inclusive_tax}",
-        "{id=2026-12-01_course_notification_types}"
+        "{id=2026-12-01_course_notification_types}",
+        "{id=2026-12-02_directory_tdf_events}"
       ],
-      "valueCount": 280,
+      "valueCount": 281,
       "recommendedClassification": "security-system-registry",
       "lines": [
         3
       ],
-      "consumerCount": 100,
+      "consumerCount": 101,
       "backendConsumers": [
         "tdf-hq/sql/001_multi_role_migration.sql",
         "tdf-hq/sql/2026-07-15_social_sync_runtime_schema.sql",
@@ -16774,6 +16775,7 @@
       ],
       "mobileConsumers": [],
       "automationConsumers": [
+        ".github/workflows/build.yml",
         ".github/workflows/ci.yml",
         ".github/workflows/event-raci-browser.yml",
         ".github/workflows/interaction-verification.yml",
@@ -16822,8 +16824,7 @@
         "scripts/production-release.mjs",
         "scripts/rehearse-hetzner-restore.mjs",
         "scripts/render-production-migration-batch.mjs",
-        "scripts/social/test-schema-compatibility.sh",
-        "scripts/test-automatic-migrations-production-schema.sh"
+        "scripts/social/test-schema-compatibility.sh"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/deploy-stripe-ticketing.sh"
@@ -16833,7 +16834,7 @@
       "specializedModel": "production migration manifest and applied migration ledger",
       "priority": "",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "justification": "Preserve the 279 reviewed migrations of protected main in order and append the migration that admits the course follow-up reminder and public course sign-up staff alert notification types where an allowlist exists (COURSE-SIGNUP-STAFF-ALERT-001). The parent decision is kept unchanged as the previous decision.",
+      "justification": "Append the TDF event designation migration to the reviewed 280-entry deployment manifest. The migration records confirmed event IDs and only seeds rows matching their audited identity, leaving publication and sale authority intact.",
       "exactDuplicateIds": [],
       "similarCandidateIds": []
     },
@@ -17103,7 +17104,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1028,
+      "consumerCount": 1029,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -17890,7 +17891,7 @@
       "lines": [
         172
       ],
-      "consumerCount": 1021,
+      "consumerCount": 1022,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -18181,7 +18182,7 @@
       "lines": [
         108
       ],
-      "consumerCount": 1021,
+      "consumerCount": 1022,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -28339,7 +28340,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 1099,
+      "consumerCount": 1100,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -31360,7 +31361,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1193,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -31658,7 +31659,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 1193,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -32768,7 +32769,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 1193,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -36084,7 +36085,7 @@
       "lines": [
         1426
       ],
-      "consumerCount": 1257,
+      "consumerCount": 1258,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -54870,7 +54871,7 @@
       "lines": [
         75
       ],
-      "consumerCount": 1134,
+      "consumerCount": 1135,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -62757,7 +62758,7 @@
       "lines": [
         410
       ],
-      "consumerCount": 1242,
+      "consumerCount": 1244,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -66074,7 +66075,7 @@
       "lines": [
         99
       ],
-      "consumerCount": 1134,
+      "consumerCount": 1135,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -76704,7 +76705,7 @@
       "lines": [
         92
       ],
-      "consumerCount": 1134,
+      "consumerCount": 1135,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -77004,7 +77005,7 @@
       "lines": [
         102
       ],
-      "consumerCount": 1134,
+      "consumerCount": 1135,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -78911,7 +78912,7 @@
       "lines": [
         141
       ],
-      "consumerCount": 1134,
+      "consumerCount": 1135,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -79470,7 +79471,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 1193,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -79770,7 +79771,7 @@
       "lines": [
         60
       ],
-      "consumerCount": 1193,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -84696,7 +84697,7 @@
       "lines": [
         747
       ],
-      "consumerCount": 1257,
+      "consumerCount": 1258,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -85990,7 +85991,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 1042,
+      "consumerCount": 1043,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -99333,7 +99334,7 @@
         3507,
         3609
       ],
-      "consumerCount": 410,
+      "consumerCount": 411,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -99466,6 +99467,7 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/build.yml",
         ".github/workflows/ci.yml",
         ".github/workflows/domo-refund-validation.yml",
         ".github/workflows/event-operations-formal.yml",
@@ -99514,8 +99516,7 @@
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/__tests__/ui-validation-bundle.test.mjs",
         "scripts/archive/tdf-backend-migrate-trial-to-lesson.sql",
-        "scripts/baseline-studio-audit-staging-migrations.mjs",
-        "scripts/build-catalog-decisions.mjs"
+        "scripts/baseline-studio-audit-staging-migrations.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/build-ddex-ern432-package.sh",
@@ -99854,7 +99855,7 @@
       "lines": [
         8425
       ],
-      "consumerCount": 523,
+      "consumerCount": 524,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -99989,6 +99990,7 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/build.yml",
         ".github/workflows/ci.yml",
         ".github/workflows/domo-refund-validation.yml",
         ".github/workflows/event-operations-formal.yml",
@@ -100037,8 +100039,7 @@
         "scripts/__tests__/studio-audit-staging-baseline.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/__tests__/ui-validation-bundle.test.mjs",
-        "scripts/archive/tdf-backend-migrate-trial-to-lesson.sql",
-        "scripts/baseline-studio-audit-staging-migrations.mjs"
+        "scripts/archive/tdf-backend-migrate-trial-to-lesson.sql"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/build-ddex-ern432-package.sh",
@@ -100709,7 +100710,7 @@
       "lines": [
         11772
       ],
-      "consumerCount": 1160,
+      "consumerCount": 1161,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -110095,7 +110096,7 @@
       "lines": [
         19568
       ],
-      "consumerCount": 1153,
+      "consumerCount": 1154,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -111083,7 +111084,7 @@
       "lines": [
         254
       ],
-      "consumerCount": 128,
+      "consumerCount": 129,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_catalog_canonical_schema.sql",
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
@@ -139390,7 +139391,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 125,
+      "consumerCount": 126,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_catalog_canonical_schema.sql",
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
@@ -164442,7 +164443,7 @@
       "lines": [
         208
       ],
-      "consumerCount": 166,
+      "consumerCount": 167,
       "backendConsumers": [
         "tdf-hq/sql/002_party_booking_enhancements.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -180686,7 +180687,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MetaChannel",
-      "line": 2680,
+      "line": 2681,
       "values": [
         "MetaInstagram",
         "MetaFacebook"
@@ -180694,7 +180695,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        2680
+        2681
       ],
       "consumerCount": 4,
       "backendConsumers": [
@@ -180728,7 +180729,7 @@
       "domain": "events-ticketing",
       "kind": "haskell-list",
       "name": "calendarEventStatuses",
-      "line": 4970,
+      "line": 4971,
       "values": [
         "confirmed",
         "tentative",
@@ -180737,7 +180738,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        4970
+        4971
       ],
       "consumerCount": 71,
       "backendConsumers": [
@@ -180845,7 +180846,7 @@
       "domain": "academy-courses",
       "kind": "haskell-list",
       "name": "courseFollowUpTypeOptions",
-      "line": 6023,
+      "line": 6024,
       "values": [
         "note",
         "call",
@@ -180858,7 +180859,7 @@
       "valueCount": 7,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        6023
+        6024
       ],
       "consumerCount": 150,
       "backendConsumers": [
@@ -181031,7 +181032,7 @@
       "domain": "security-authorization",
       "kind": "haskell-list",
       "name": "serviceAdProviderRoles",
-      "line": 9522,
+      "line": 9506,
       "values": [
         "Admin",
         "Manager",
@@ -181057,7 +181058,7 @@
       "valueCount": 20,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        9522
+        9506
       ],
       "consumerCount": 58,
       "backendConsumers": [
@@ -181157,7 +181158,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MarketplaceCartKind",
-      "line": 16152,
+      "line": 16136,
       "values": [
         "MarketplaceCartSale",
         "MarketplaceCartRental"
@@ -181165,7 +181166,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16152
+        16136
       ],
       "consumerCount": 0,
       "backendConsumers": [],
@@ -181190,7 +181191,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-list",
       "name": "canonicalMarketplaceOrderStatuses",
-      "line": 19152,
+      "line": 19136,
       "values": [
         "holding",
         "awaiting_payment",
@@ -181199,7 +181200,7 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        19152
+        19136
       ],
       "consumerCount": 175,
       "backendConsumers": [
@@ -185248,7 +185249,7 @@
       "lines": [
         45
       ],
-      "consumerCount": 29,
+      "consumerCount": 30,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
@@ -185264,6 +185265,7 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/Server/TicketSalesWindow.hs",
         "tdf-hq/test/TDF/Catalog/RecordsSpec.hs",
+        "tdf-hq/test/TDF/Directory/SemanticSearchPostgresSpec.hs",
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
         "tdf-hq/test/integration/directory_artist_derived_listings_postgres.sql",
         "tdf-hq/test/integration/directory_event_privacy_composition_postgres.sql",
@@ -186746,7 +186748,7 @@
       "lines": [
         48
       ],
-      "consumerCount": 723,
+      "consumerCount": 724,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -187060,7 +187062,7 @@
       "lines": [
         166
       ],
-      "consumerCount": 1134,
+      "consumerCount": 1135,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",

@@ -32301,20 +32301,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "105d4a16ca7773a5252d",
+      "id": "a12b90974f5592d20ee9",
       "reviewed": true,
-      "justification": "Preserve the 279 reviewed migrations of protected main in order and append the migration that admits the course follow-up reminder and public course sign-up staff alert notification types where an allowlist exists (COURSE-SIGNUP-STAFF-ALERT-001). The parent decision is kept unchanged as the previous decision.",
+      "justification": "Append the TDF event designation migration to the reviewed 280-entry deployment manifest. The migration records confirmed event IDs and only seeds rows matching their audited identity, leaving publication and sale authority intact.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "course-notification-types-20261201",
+      "reviewBatch": "directory-tdf-events-20261202",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 280
+        "valueCount": 281
       },
       "previousDecision": {
-        "$historyRef": "sha256:d4fed486280076f5ec2b39100429bc73e66caac52f695d2327cd1526acc9c19c"
+        "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
       }
     },
     {
