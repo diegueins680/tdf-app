@@ -9,14 +9,22 @@ module TDF.Commerce.EventTickets
   , ticketRecordingConsentVersion
   , ticketRecordingConsentText
   , ticketRecordingConsentAcceptance
+  , legacyRecordingConsent
+  , recordingConsentMetadata
+  , decodeRecordingConsentVersion
   , parseTicketFulfillmentState
   , ticketFulfillmentStateText
   , validateTicketFulfillmentTransition
   ) where
 
+import           Control.Monad (join)
+import qualified Data.Aeson as Aeson
+import           Data.Aeson.Types (Pair, parseMaybe)
 import           Data.Int (Int64)
 import           Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
+import           Data.Time (UTCTime)
 
 data TicketFulfillmentState
   = TicketSeatHeld
@@ -78,6 +86,26 @@ ticketRecordingConsentAcceptance required submitted
         | version == ticketRecordingConsentVersion -> Right (Just version)
         | otherwise -> Left
             "Recording consent wording changed; review and accept it again"
+
+-- | Consent for a legacy (signed-in Stripe) order. A replay keeps the consent
+-- its order recorded; a new order needs the current one.
+legacyRecordingConsent :: Bool -> Maybe Text -> Maybe (Maybe Text) -> Either Text (Maybe Text)
+legacyRecordingConsent _ _ (Just recorded) = Right recorded
+legacyRecordingConsent required submitted Nothing =
+  ticketRecordingConsentAcceptance required submitted
+
+-- | Order metadata fields proving the accepted consent and when it was given.
+recordingConsentMetadata :: Maybe (Text, UTCTime) -> [Pair]
+recordingConsentMetadata = foldMap $ \(version, acceptedAt) ->
+  [ "recording_consent_version" Aeson..= version
+  , "recording_consent_accepted_at" Aeson..= acceptedAt
+  ]
+
+-- | Recording consent version stored in an order's metadata, if any.
+decodeRecordingConsentVersion :: Maybe Text -> Maybe Text
+decodeRecordingConsentVersion mRawMetadata = do
+  metadata <- mRawMetadata >>= Aeson.decodeStrict' . TE.encodeUtf8
+  join (parseMaybe (Aeson.withObject "ticket_consent" (Aeson..:? "recording_consent_version")) metadata)
 
 calculateTicketPrice
   :: Int64

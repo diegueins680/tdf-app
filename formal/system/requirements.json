@@ -10106,7 +10106,8 @@
         "tdf-hq-ui/src/i18n/locales/es.ts",
         "tdf-hq-ui/src/i18n/locales/en.ts",
         "scripts/production-migrations.json",
-        "docs/catalog-persistence/catalog-list-decisions.json"
+        "docs/catalog-persistence/catalog-list-decisions.json",
+        "tdf-hq/src/TDF/Server/EventAdminDelegation.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",

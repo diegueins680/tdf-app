@@ -2249,6 +2249,11 @@ main = hspec $ do
             EventTickets.ticketRecordingConsentAcceptance True Nothing `shouldSatisfy` isLeft
             EventTickets.ticketRecordingConsentAcceptance True (Just "recording-consent-v0")
               `shouldSatisfy` isLeft
+            -- A legacy replay stays bound to what its order recorded.
+            EventTickets.legacyRecordingConsent True Nothing (Just Nothing) `shouldBe` Right Nothing
+            EventTickets.legacyRecordingConsent True Nothing (Just (Just current))
+              `shouldBe` Right (Just current)
+            EventTickets.legacyRecordingConsent True Nothing Nothing `shouldSatisfy` isLeft
 
         it "rejects null public checkout optionals instead of treating them as omitted" $ do
             let payload =
@@ -13548,10 +13553,10 @@ main = hspec $ do
                     EventMetadataServer.encodeTicketCheckoutMetadata
                         (Just "key-1") Nothing Nothing consent
                         (EventMetadataServer.ticketPlatformFeeBreakdown 500)
-            EventMetadataServer.decodeTicketRecordingConsentVersion
+            EventTickets.decodeRecordingConsentVersion
                 (metadata (Just ("recording-consent-v1-2026-12-01", acceptedAt)))
                 `shouldBe` Just "recording-consent-v1-2026-12-01"
-            EventMetadataServer.decodeTicketRecordingConsentVersion (metadata Nothing)
+            EventTickets.decodeRecordingConsentVersion (metadata Nothing)
                 `shouldBe` Nothing
 
         it "stores the accepted version with the order and reads it back" $ do
