@@ -248,6 +248,7 @@ import qualified TDF.Trials.Server as TrialsServer
 import qualified TDF.Trials.Models as Trials
 import qualified TDF.Meta as Meta
 import           TDF.Version      (VersionInfo(..), getVersionInfo)
+import           TDF.App.FailureBoundary (bestEffortHandler, optionalHandler)
 import           TDF.App.Readiness (databaseReady)
 import qualified TDF.Handlers.InputList as InputList
 import qualified TDF.Email as Email
@@ -1437,9 +1438,14 @@ coursesPublicServer =
       meta <- loadCourseMetadata slug
       terms <- CourseCheckoutServer.loadPublicCourseCheckoutTerms (normalizeSlug (courseMetaSlug meta))
       pure meta { Courses.checkoutTerms = terms }
-    registrationH slug idempotencyKey payload =
-      CourseCheckoutServer.createCourseCheckoutRegistration
+    -- COURSE-SIGNUP-STAFF-ALERT-001: every outcome (lead, checkout, or a keyed
+    -- replay of either) names the saved registration; staff hear about it once.
+    registrationH slug idempotencyKey payload = do
+      response <- CourseCheckoutServer.createCourseCheckoutRegistration
         createOrUpdateRegistration openCourseSlug slug idempotencyKey payload
+      let Courses.CourseCheckoutResponse { Courses.registrationId = savedRegistrationId } = response
+      alertCourseRegistrationStaff savedRegistrationId
+      pure response
     -- The course a new registration lands in: the requested one while it is
     -- open, otherwise the production course currently on offer.
     openCourseSlug requested =
@@ -6675,6 +6681,33 @@ courseEmailSentWithinLast24Hours registrationKey rawRecipientEmail = do
         [Desc ME.CourseEmailEventCreatedAt]
       pure (isJust mRecent)
 
+-- | Tell staff about a saved course registration (COURSE-SIGNUP-STAFF-ALERT-001).
+-- The once-per-registration check lives in the alert itself, so calling this
+-- for a replay only delivers when nothing was recorded before. The registration
+-- is already committed, so no step may fail the caller (see bestEffortHandler).
+alertCourseRegistrationStaff :: Int64 -> AppM ()
+alertCourseRegistrationStaff rawRegistrationId =
+  ask >>= \env -> liftIO (bestEffortHandler logSkipped env prepareAndSend)
+  where
+    logSkipped reason = hPutStrLn stderr $
+      "[course-registration-alert] registration " <> show rawRegistrationId <> " alert skipped: " <> reason
+    prepareAndSend :: AppM ()
+    prepareAndSend = do
+      let registrationKey = toSqlKey rawRegistrationId :: ME.CourseRegistrationId
+      mRegistration <- runDB (get registrationKey)
+      forM_ mRegistration $ \registration -> do
+        -- The saved slug's own cohort, never the public redirection to the course
+        -- now on offer, so a retried alert names the course the person chose.
+        alertEnv@Env{ envConfig = alertConfig } <- ask
+        alertWaEnv <- liftIO loadWhatsAppEnv
+        let savedSlug = ME.courseRegistrationCourseSlug registration
+        -- A failed course lookup still sends the alert, with fallback labels.
+        mCourse <- liftIO $ optionalHandler alertEnv
+          (loadCourseMetadataFromDB alertConfig alertWaEnv (normalizeSlug savedSlug))
+        let courseLabels = mCourse >>= PublicBookingNotifications.courseAlertLabels savedSlug
+        forM_ (PublicBookingNotifications.courseRegistrationAlert (fromIntegral rawRegistrationId) registration courseLabels) $
+          liftIO . PublicBookingNotifications.notifyPublicCourseRegistration alertEnv
+
 createOrUpdateRegistration :: Text -> Maybe Text -> CourseRegistrationRequest -> AppM CourseRegistrationResponse
 createOrUpdateRegistration = createCourseRegistrationInScope "public-course"
 
@@ -6764,6 +6797,10 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
           pure (regId, pendingStatus, True)
       _ -> liftIO $ throwIO err500 { errBody = "Could not resolve registration request" }
   when created $ sendConfirmation slugVal regId metaTitle metaLanding metaSessions nameClean normalizedEmail Nothing
+  -- COURSE-SIGNUP-STAFF-ALERT-001: the public course route alerts staff once
+  -- its outcome (lead or checkout) is known; other intakes alert here.
+  unless (namespace == "public-course") $
+    alertCourseRegistrationStaff (fromSqlKey regId)
   pure CourseRegistrationResponse { id = fromSqlKey regId, status = savedStatus }
   where
     sendConfirmation courseSlug regKey courseTitle landing metaSessions nameClean mEmail mNewUser =

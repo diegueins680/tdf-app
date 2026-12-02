@@ -1423,6 +1423,11 @@
       "introducedBy": "f7929ba8b7a7449f339b99322429cf9d2650105b"
     },
     {
+      "id": "2026-12-01_course_notification_types",
+      "path": "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+      "introducedBy": "a8511fce5145f4f8f500f6b3f736f69d8991d930"
+    },
+    {
       "id": "2026-12-01_music_contest",
       "path": "tdf-hq/sql/2026-12-01_music_contest.sql",
       "introducedBy": "08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84"
