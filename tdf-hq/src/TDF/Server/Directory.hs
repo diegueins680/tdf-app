@@ -102,6 +102,7 @@ directoryPublicServer =
   :<|> publicClassified
   :<|> publicEvent
   :<|> publicVenue
+  :<|> publicVenueUpcomingEvents
 
 searchDirectory mQuery mEntityType mCityId mLatitude mLongitude mRadiusKm
   mProfessionId mServiceId mInstrumentId mGenreId mRemote mAvailable
@@ -464,6 +465,13 @@ publicEvent eventId = jsonOne err404
 
 publicVenue venueId = jsonOne err404
   "SELECT jsonb_build_object('id',id,'name',name,'capacity',capacity,'location',jsonb_build_object('cityId',city_id,'city',city_name,'countryCode',country_code,'latitude',public_latitude,'longitude',public_longitude,'precision','city'),'imageUrl',(SELECT directory_safe_image_url(directory_try_jsonb_object(source.contact)->>'imageUrl') FROM venue source WHERE source.id=directory_public_venue.id),'canonicalUrl','/venues/'||id::text) FROM directory_public_venue WHERE id=?" [PersistInt64 venueId]
+
+publicVenueUpcomingEvents :: Int64 -> AppM [Value]
+publicVenueUpcomingEvents venueId = jsonRows
+  ( "SELECT jsonb_build_object('id',id::text,'title',title,'startTime',start_time) "
+ <> "FROM directory_public_event WHERE venue_id=? AND coalesce(end_time,start_time + interval '1 day')>now() "
+ <> "ORDER BY start_time,id" )
+  [PersistInt64 venueId]
 
 directoryProtectedServer :: AuthedUser -> ServerT DirectoryProtectedAPI AppM
 directoryProtectedServer user =
