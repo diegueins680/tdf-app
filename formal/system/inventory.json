@@ -255,6 +255,7 @@
       "scripts/__tests__/navigation-http-runtime.mjs",
       "scripts/__tests__/onboarding-real-browser.mjs",
       "scripts/__tests__/operations-api-schema.test.mjs",
+      "scripts/__tests__/operations-ended-events-postgres.mjs",
       "scripts/__tests__/operations-worker-tick-postgres.mjs",
       "scripts/__tests__/payment-query-report-contract.test.mjs",
       "scripts/__tests__/payment-readiness-helper.test.mjs",
@@ -3504,7 +3505,7 @@
     {
       "id": "SURFACE-b803fcb7f17ed923",
       "path": ".github/workflows/ci.yml",
-      "sha256": "60a98a18c206a9def1ef19cc22d40f6db2f08ac3975b05fc18905b91729c2741",
+      "sha256": "1b0b7f8e9fd5887285302fed66a5dcddda1cb6cc9b25c6d4d359a245725f58f3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4879,6 +4880,12 @@
       "id": "SURFACE-fd328f1caf2cf339",
       "path": "scripts/__tests__/operations-api-schema.test.mjs",
       "sha256": "6c1146cf1240e2a90f0f8e62da8e9e7f8abf12440eb4a3bf466e090b93e50f1f",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-edb9f41cad927ba6",
+      "path": "scripts/__tests__/operations-ended-events-postgres.mjs",
+      "sha256": "97a77118467c1e626b4c924bdc3ad0ee71f01c9b58d63b2804239ff4d45f22c5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19482,7 +19489,7 @@
     {
       "id": "SURFACE-3760e982b560b6c3",
       "path": "tdf-hq/src/TDF/Operations/Worker.hs",
-      "sha256": "45363018da50e080a6f8853ecbb32c5dfb5818bd4a16b5a42cd5527eeb2635ba",
+      "sha256": "9c401b8b4979da01bc19a41fc04cdc31bbaab4de7d23b0f1a4a984fa37e0929b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20466,7 +20473,7 @@
     {
       "id": "SURFACE-2c3fc05077df1f30",
       "path": "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs",
-      "sha256": "135de88596c0230d902d294fcb47728f872f5a668d4bd51659c8f7b1e27ec425",
+      "sha256": "ff5ad3c87bbbdbfe17fd4e14f5bf27c012c28789df192dbc53f8372a4ff44a84",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34152,7 +34159,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "e1fbcc1bc113dc3b5a845c6330bbc52e0ba2f9a6f0796077e1a8d89588a7361f",
+      "sha256": "5c1d55cf5b6cadce611bbf963b7ba54d9a3c0542763de72ad6a3ab6fe31bd73f",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
