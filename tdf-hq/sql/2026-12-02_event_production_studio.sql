@@ -1,0 +1,217 @@
+-- Event planning extends the event, storage, ticket inventory and finance ledgers.
+CREATE TABLE event_production_edition (
+  slug text PRIMARY KEY CHECK (slug ~ '^[a-z0-9][a-z0-9-]{1,79}$'),
+  event_id bigint NOT NULL UNIQUE REFERENCES social_event(id),
+  venue text NOT NULL, festival_day date NOT NULL,
+  capacity integer NOT NULL CHECK (capacity BETWEEN 0 AND 1000000),
+  crew integer NOT NULL CHECK (crew>=0), invitations integer NOT NULL CHECK (invitations>=0),
+  ticket_minor integer NOT NULL DEFAULT 0 CHECK(ticket_minor>=0),
+  contest boolean NOT NULL DEFAULT false, CHECK(crew+invitations<=capacity)
+);
+CREATE TABLE event_production_assignment (
+  edition text NOT NULL REFERENCES event_production_edition, actor bigint NOT NULL REFERENCES party(id),
+  role text NOT NULL CHECK(role IN ('production','finance','jury')), PRIMARY KEY(edition,actor,role)
+);
+CREATE TABLE event_production_cost (
+  line_id bigint PRIMARY KEY REFERENCES event_budget_line(id), qty integer NOT NULL CHECK(qty BETWEEN 0 AND 1000000),
+  unit_minor integer NOT NULL CHECK(unit_minor>=0)
+);
+CREATE TABLE event_production_sponsor (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, edition text NOT NULL REFERENCES event_production_edition,
+  name text NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 180), cash_minor bigint NOT NULL CHECK(cash_minor BETWEEN 0 AND 100000000000),
+  kind_minor bigint NOT NULL CHECK(kind_minor BETWEEN 0 AND 100000000000), signed boolean NOT NULL DEFAULT false,
+  agreement uuid REFERENCES content_storage_upload, UNIQUE(edition,name)
+);
+CREATE TABLE event_production_credit (
+  edition text NOT NULL REFERENCES event_production_edition, ref text NOT NULL CHECK(length(trim(ref)) BETWEEN 1 AND 120),
+  sponsor bigint NOT NULL REFERENCES event_production_sponsor, ledger bigint NOT NULL UNIQUE REFERENCES event_finance_entry(id),
+  PRIMARY KEY(edition,ref)
+);
+CREATE TABLE event_production_item (
+  edition text NOT NULL REFERENCES event_production_edition, code text NOT NULL CHECK(length(trim(code)) BETWEEN 1 AND 120),
+  kind text NOT NULL CHECK(kind IN ('task','stage','risk','campaign','history','deliverable','rights','terms','jury')),
+  title text NOT NULL CHECK(length(trim(title)) BETWEEN 1 AND 240), detail text NOT NULL CHECK(length(detail)<=80000),
+  responsible text NOT NULL DEFAULT '', day_offset integer NOT NULL DEFAULT 0 CHECK(abs(day_offset)<=3660),
+  done boolean NOT NULL DEFAULT false, source text, asset uuid REFERENCES content_storage_upload,
+  candidate bigint REFERENCES music_contest_entry(id), version integer NOT NULL DEFAULT 1, PRIMARY KEY(edition,code)
+);
+CREATE TABLE event_production_change (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, edition text NOT NULL REFERENCES event_production_edition,
+  actor bigint REFERENCES party(id), action text NOT NULL, previous jsonb, current_value jsonb, at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE FUNCTION event_production_new(k text, title text, venue text, festival_day date, has_contest boolean)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE event_key bigint; plan_id uuid;
+BEGIN
+  IF length(trim(title)) NOT BETWEEN 1 AND 180 OR length(trim(venue)) NOT BETWEEN 1 AND 180 THEN RAISE EXCEPTION 'Revisa el nombre y el recinto.'; END IF;
+  SELECT s.id INTO STRICT plan_id FROM workflow_state s JOIN workflow_definition w ON w.id=s.workflow_id
+    WHERE w.code='social-event-lifecycle' AND s.code='planning' AND s.active AND w.active;
+  INSERT INTO social_event(title,start_time,capacity,timezone,metadata,workflow_state_id,event_type_id)
+  VALUES(title,festival_day::timestamp AT TIME ZONE 'America/Guayaquil',0,'America/Guayaquil','{"isPublic":false,"currency":"USD"}',plan_id,
+    (SELECT id FROM event_type WHERE code='concert')) RETURNING id INTO event_key;
+  INSERT INTO event_production_edition VALUES(k,event_key,venue,festival_day,0,0,0,0,has_contest);
+  RETURN event_key;
+END $$;
+
+SELECT event_production_new('spacetrip-2027','SpaceTrip','Domo del Pululahua','2027-07-17',true);
+UPDATE event_production_edition SET capacity=500,crew=50,invitations=20 WHERE slug='spacetrip-2027';
+UPDATE social_event SET capacity=430 WHERE id=(SELECT event_id FROM event_production_edition WHERE slug='spacetrip-2027');
+
+CREATE FUNCTION event_production_desk(k text, actor_id bigint, admin boolean, director boolean)
+RETURNS jsonb LANGUAGE sql STABLE AS $$
+ WITH grants AS (
+   SELECT admin OR director OR EXISTS(SELECT 1 FROM event_production_assignment WHERE edition=k AND actor=actor_id AND role='finance') AS finance,
+          admin OR director OR EXISTS(SELECT 1 FROM event_production_assignment WHERE edition=k AND actor=actor_id AND role='production') AS production,
+          EXISTS(SELECT 1 FROM event_production_assignment WHERE edition=k AND actor=actor_id AND role='jury') AS jury
+ ), budget AS (
+   SELECT l.id,l.code,l.name,l.line_type,l.planned_cents,c.qty,c.unit_minor FROM event_budget_line l
+   JOIN event_production_edition e ON e.event_id=l.event_id LEFT JOIN event_production_cost c ON c.line_id=l.id WHERE e.slug=k
+ ), sponsors AS (
+   SELECT s.*,coalesce((SELECT sum(f.amount_cents) FROM event_production_credit c JOIN event_finance_entry f ON f.id=c.ledger
+     WHERE c.edition=k AND c.sponsor=s.id),0) AS received FROM event_production_sponsor s WHERE s.edition=k
+ )
+ SELECT jsonb_build_object('edition',to_jsonb(e)||jsonb_build_object('title',se.title,'sellable',se.capacity),
+   'finance',g.finance,'production',g.production,'direction',director,'jury',g.jury,
+   'budget',CASE WHEN g.finance OR g.production THEN coalesce((SELECT jsonb_agg(to_jsonb(b) ORDER BY b.code) FROM budget b),'[]') ELSE '[]'::jsonb END,
+   'sponsors',CASE WHEN g.finance THEN coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.name) FROM sponsors s),'[]') ELSE '[]'::jsonb END,
+   'items',coalesce((SELECT jsonb_agg(to_jsonb(i)||jsonb_build_object('due',e.festival_day+i.day_offset) ORDER BY i.day_offset,i.code)
+    FROM event_production_item i WHERE i.edition=k AND ((g.production OR g.finance) OR
+      (g.jury AND i.kind='jury' AND i.responsible=actor_id::text))),'[]'),
+   'audit',CASE WHEN g.production OR g.finance THEN coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.id DESC) FROM
+      (SELECT id,actor,action,at FROM event_production_change WHERE edition=k ORDER BY id DESC LIMIT 100) a),'[]') ELSE '[]'::jsonb END)
+ FROM event_production_edition e JOIN social_event se ON se.id=e.event_id CROSS JOIN grants g
+ WHERE e.slug=k AND (g.finance OR g.production OR g.jury)
+$$;
+
+CREATE FUNCTION event_production_act(k text, actor_id bigint, admin boolean, director boolean, op text, b jsonb)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE e event_production_edition; origin event_production_edition; project bigint; sold bigint; available integer;
+  fin boolean; prod boolean; juror boolean; item event_production_item; oldrow jsonb; afterrow jsonb;
+  sp event_production_sponsor; receipt event_production_credit; posted bigint; qty integer; amount bigint; unit integer;
+  doc uuid; target bigint; slug text; code text; kind text;
+BEGIN
+  SELECT * INTO e FROM event_production_edition WHERE event_production_edition.slug=k FOR UPDATE;
+  -- Qualify similarly named variables explicitly in SQL predicates.
+  IF op='studio-create' THEN
+    IF NOT admin AND NOT director THEN RAISE EXCEPTION 'Se requiere dirección de producción.'; END IF;
+    slug:=b->>'slug';
+    project:=event_production_new(slug,b->>'title',b->>'venue',(b->>'date')::date,coalesce((b->>'contest')::boolean,false));
+    INSERT INTO event_production_assignment VALUES(slug,actor_id,'production');
+    IF k IS DISTINCT FROM slug AND (b->>'copyBudget'='true' OR b->>'copyTasks'='true') THEN
+      IF e.slug IS NULL THEN RAISE EXCEPTION 'Selecciona una edición de origen.'; END IF;
+      IF b->>'copyBudget'='true' THEN
+        INSERT INTO event_budget_line(event_id,code,name,line_type,category,planned_cents) SELECT project,l.code,l.name,l.line_type,l.category,l.planned_cents FROM event_budget_line l WHERE l.event_id=e.event_id;
+        INSERT INTO event_production_cost SELECT dest.id,src.qty,src.unit_minor FROM event_production_cost src JOIN event_budget_line l ON l.id=src.line_id
+          JOIN event_budget_line dest ON dest.event_id=project AND dest.code=l.code WHERE l.event_id=e.event_id;
+      END IF;
+      IF b->>'copyTasks'='true' THEN
+        INSERT INTO event_production_item(edition,code,kind,title,detail,day_offset)
+          SELECT slug,i.code,i.kind,i.title,'',i.day_offset FROM event_production_item i WHERE i.edition=k AND i.kind IN ('task','stage','risk','campaign');
+      END IF;
+    END IF;
+    INSERT INTO event_production_change(edition,actor,action,current_value) VALUES(slug,actor_id,op,jsonb_build_object('source',k));
+    RETURN jsonb_build_object('saved',true,'edition',slug);
+  END IF;
+  IF e.slug IS NULL THEN RAISE EXCEPTION 'Edición de producción inexistente.'; END IF;
+  fin:=admin OR director OR EXISTS(SELECT 1 FROM event_production_assignment a WHERE a.edition=k AND a.actor=actor_id AND a.role='finance');
+  prod:=admin OR director OR EXISTS(SELECT 1 FROM event_production_assignment a WHERE a.edition=k AND a.actor=actor_id AND a.role='production');
+  juror:=EXISTS(SELECT 1 FROM event_production_assignment a WHERE a.edition=k AND a.actor=actor_id AND a.role='jury');
+  IF op='studio-grant' THEN
+    IF NOT director THEN RAISE EXCEPTION 'Se requiere aprobación de dirección.'; END IF;
+    IF coalesce((b->>'active')::boolean,true) THEN
+      INSERT INTO event_production_assignment VALUES(k,(b->>'party')::bigint,b->>'role') ON CONFLICT DO NOTHING;
+    ELSE
+      DELETE FROM event_production_assignment a WHERE a.edition=k AND a.actor=(b->>'party')::bigint AND a.role=b->>'role';
+    END IF;
+    afterrow:=b;
+  ELSIF op='studio-capacity' THEN
+    IF NOT prod THEN RAISE EXCEPTION 'Se requiere producción.'; END IF;
+    PERFORM 1 FROM social_event WHERE id=e.event_id FOR UPDATE;
+    SELECT coalesce(sum(quantity_sold),0) INTO sold FROM event_ticket_tier WHERE event_id=e.event_id;
+    available:=(b->>'capacity')::integer-(b->>'crew')::integer-(b->>'invitations')::integer;
+    IF available<sold THEN RAISE EXCEPTION 'Los cupos comprometidos superan la capacidad disponible.'; END IF;
+    oldrow:=to_jsonb(e);
+    UPDATE event_production_edition SET capacity=(b->>'capacity')::integer,crew=(b->>'crew')::integer,invitations=(b->>'invitations')::integer,
+      ticket_minor=(b->>'ticketMinor')::integer WHERE event_id=e.event_id RETURNING to_jsonb(event_production_edition.*) INTO afterrow;
+    UPDATE social_event SET capacity=available,updated_at=now() WHERE id=e.event_id;
+  ELSIF op='studio-budget' THEN
+    IF NOT (fin OR prod) THEN RAISE EXCEPTION 'Se requiere producción o finanzas.'; END IF;
+    qty:=(b->>'qty')::integer;unit:=(b->>'unitMinor')::integer;
+    IF coalesce(b->>'type','') NOT IN ('income','expense') OR length(trim(coalesce(b->>'code',''))) NOT BETWEEN 1 AND 90 OR length(trim(coalesce(b->>'name',''))) NOT BETWEEN 1 AND 240 THEN RAISE EXCEPTION 'Revisa el rubro.'; END IF;
+    SELECT to_jsonb(l) INTO oldrow FROM event_budget_line l WHERE l.event_id=e.event_id AND l.code=b->>'code';
+    INSERT INTO event_budget_line(event_id,code,name,line_type,category,planned_cents) VALUES(e.event_id,b->>'code',b->>'name',b->>'type','production',qty::bigint*unit)
+    ON CONFLICT ON CONSTRAINT unique_event_budget_line_code DO UPDATE SET name=excluded.name,line_type=excluded.line_type,planned_cents=excluded.planned_cents,updated_at=now() RETURNING id INTO target;
+    INSERT INTO event_production_cost VALUES(target,qty,unit) ON CONFLICT(line_id) DO UPDATE SET qty=excluded.qty,unit_minor=excluded.unit_minor;
+    afterrow:=b;
+  ELSIF op='studio-sponsor' THEN
+    IF NOT fin THEN RAISE EXCEPTION 'Se requiere finanzas.'; END IF;
+    SELECT * INTO sp FROM event_production_sponsor s WHERE s.edition=k AND s.name=b->>'name';
+    IF sp.signed THEN RAISE EXCEPTION 'El compromiso firmado está cerrado.'; END IF;
+    oldrow:=to_jsonb(sp);
+    INSERT INTO event_production_sponsor(edition,name,cash_minor,kind_minor) VALUES(k,b->>'name',(b->>'cashMinor')::bigint,(b->>'kindMinor')::bigint)
+    ON CONFLICT(edition,name) DO UPDATE SET cash_minor=excluded.cash_minor,kind_minor=excluded.kind_minor RETURNING to_jsonb(event_production_sponsor.*) INTO afterrow;
+  ELSIF op IN ('studio-sign','studio-credit') THEN
+    IF NOT fin THEN RAISE EXCEPTION 'Se requiere finanzas.'; END IF;
+    SELECT * INTO sp FROM event_production_sponsor s WHERE s.edition=k AND s.id=(b->>'sponsor')::bigint FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Auspicio ajeno o inexistente.'; END IF;
+    IF op='studio-sign' THEN
+      doc:=(b->>'asset')::uuid;
+      IF sp.signed AND sp.agreement=doc THEN RETURN '{"saved":true}'; END IF;
+      IF sp.signed OR NOT EXISTS(SELECT 1 FROM content_storage_upload WHERE id=doc AND owner_party_id=actor_id AND visibility='private' AND destination='tdf' AND status='completed' AND deleted_at IS NULL) THEN RAISE EXCEPTION 'Adjunta el contrato privado firmado.'; END IF;
+      UPDATE event_production_sponsor SET signed=true,agreement=doc WHERE id=sp.id;
+    ELSE
+      amount:=(b->>'minor')::bigint;
+      SELECT * INTO receipt FROM event_production_credit c WHERE c.edition=k AND c.ref=b->>'ref';
+      IF FOUND THEN
+        IF receipt.sponsor=sp.id AND (SELECT amount_cents FROM event_finance_entry WHERE id=receipt.ledger)=amount THEN RETURN '{"saved":true}'; END IF;
+        RAISE EXCEPTION 'La referencia ya corresponde a otro abono.';
+      END IF;
+      SELECT coalesce(sum(l.amount_cents),0) INTO posted FROM event_production_credit c JOIN event_finance_entry l ON l.id=c.ledger WHERE c.sponsor=sp.id;
+      IF NOT sp.signed OR amount IS NULL OR amount<=0 OR posted+amount>sp.cash_minor THEN RAISE EXCEPTION 'El abono requiere contrato y saldo suficiente.'; END IF;
+      INSERT INTO event_finance_entry(event_id,direction,source,category,concept,amount_cents,currency,status,external_ref,occurred_at,recorded_by_party_id)
+        VALUES(e.event_id,'income','manual','sponsorship',sp.name,amount,'USD','posted',b->>'ref',now(),actor_id::text) RETURNING id INTO target;
+      INSERT INTO event_production_credit VALUES(k,b->>'ref',sp.id,target);
+    END IF;
+    afterrow:=b;
+  ELSIF op='studio-item' THEN
+    code:=b->>'code';kind:=b->>'kind';doc:=nullif(b->>'asset','')::uuid;
+    SELECT * INTO item FROM event_production_item i WHERE i.edition=k AND i.code=b->>'code';
+    IF item.kind IS NOT NULL AND item.kind<>kind THEN RAISE EXCEPTION 'El código ya tiene otro tipo.'; END IF;
+    IF kind IN ('rights','terms') AND NOT director THEN RAISE EXCEPTION 'Se requiere aprobación de dirección.'; END IF;
+    IF kind='jury' AND NOT director AND NOT coalesce(juror AND item.responsible=actor_id::text AND b->>'responsible'=actor_id::text AND item.candidate=(b->>'candidate')::bigint,false) THEN RAISE EXCEPTION 'Se requiere asignación personal de jurado.'; END IF;
+    IF NOT (prod OR fin OR director OR (juror AND kind='jury')) THEN RAISE EXCEPTION 'Se requiere acceso a esta edición.'; END IF;
+    IF doc IS NOT NULL AND (item.asset IS DISTINCT FROM doc OR item.asset IS NULL) AND NOT EXISTS(SELECT 1 FROM content_storage_upload WHERE id=doc AND owner_party_id=actor_id AND destination='tdf' AND visibility='private' AND status='completed' AND deleted_at IS NULL) THEN RAISE EXCEPTION 'Se necesita un archivo privado de tu cuenta.'; END IF;
+    target:=nullif(b->>'candidate','')::bigint;
+    IF target IS NOT NULL AND NOT EXISTS(SELECT 1 FROM music_contest_entry WHERE id=target AND edition=k) THEN RAISE EXCEPTION 'Candidatura ajena a la edición.'; END IF;
+    IF kind='rights' AND (target IS NULL OR doc IS NULL OR length(trim(coalesce(b->>'detail','')))<10) THEN RAISE EXCEPTION 'Se necesitan candidatura, autorización adjunta y usos concedidos.'; END IF;
+    IF coalesce(item.version,0)<>coalesce((b->>'version')::integer,0) THEN RAISE EXCEPTION 'El registro cambió; recarga su última versión.'; END IF;
+    oldrow:=to_jsonb(item);
+    INSERT INTO event_production_item(edition,code,kind,title,detail,responsible,day_offset,done,source,asset,candidate)
+    VALUES(k,code,kind,b->>'title',coalesce(b->>'detail',''),coalesce(b->>'responsible',''),coalesce((b->>'offset')::integer,0),
+      coalesce((b->>'done')::boolean,false),b->>'source',doc,target)
+    ON CONFLICT ON CONSTRAINT event_production_item_pkey DO UPDATE SET title=excluded.title,detail=excluded.detail,responsible=excluded.responsible,day_offset=excluded.day_offset,
+      done=excluded.done,source=excluded.source,asset=excluded.asset,candidate=excluded.candidate,version=event_production_item.version+1
+      RETURNING to_jsonb(event_production_item.*) INTO afterrow;
+  ELSE RAISE EXCEPTION 'Operación de producción desconocida.';
+  END IF;
+  INSERT INTO event_production_change(edition,actor,action,previous,current_value) VALUES(k,actor_id,op,oldrow,afterrow);
+  RETURN '{"saved":true}';
+END $$;
+
+CREATE FUNCTION event_production_contest_act(k text, actor_id bigint, admin boolean, director boolean, op text, b jsonb)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE edition event_production_edition; producer boolean;
+BEGIN
+  SELECT * INTO edition FROM event_production_edition WHERE slug=k FOR UPDATE;
+  producer:=admin OR director OR EXISTS(SELECT 1 FROM event_production_assignment WHERE actor=actor_id AND role='production' AND event_production_assignment.edition=k);
+  IF op IN ('configure','winner') AND NOT director THEN RAISE EXCEPTION 'Decisión reservada a dirección.'; END IF;
+  IF op='configure' AND (edition.slug IS NULL OR NOT edition.contest OR NOT EXISTS(SELECT 1 FROM event_production_item i WHERE i.edition=k AND i.kind='terms' AND i.done AND i.detail=b->>'terms')) THEN
+    RAISE EXCEPTION 'Se requiere una edición con concurso y la versión aprobada de estas bases.';
+  END IF;
+  IF op='publish' AND NOT EXISTS(SELECT 1 FROM event_production_item i JOIN content_storage_upload u ON u.id=i.asset
+    WHERE i.edition=k AND i.kind='rights' AND i.done AND i.candidate=(b->>'entry')::bigint AND u.deleted_at IS NULL AND u.status='completed') THEN
+    RAISE EXCEPTION 'Falta la autorización vigente de esta candidatura.';
+  END IF;
+  RETURN music_contest_act(k,actor_id,producer,op,b);
+END $$;
