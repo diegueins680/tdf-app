@@ -107,7 +107,7 @@ BEGIN
   SELECT * INTO e FROM event_production_edition WHERE event_production_edition.slug=k FOR UPDATE;
   -- Qualify similarly named variables explicitly in SQL predicates.
   IF op='studio-create' THEN
-    IF NOT admin AND NOT director THEN RAISE EXCEPTION 'Se requiere dirección de producción.'; END IF;
+    IF NOT admin AND NOT director AND NOT EXISTS(SELECT 1 FROM event_production_assignment a WHERE a.edition=k AND a.actor=actor_id AND a.role='production') THEN RAISE EXCEPTION 'Se requiere producción de la edición de origen.'; END IF;
     slug:=b->>'slug';
     project:=event_production_new(slug,b->>'title',b->>'venue',(b->>'date')::date,coalesce((b->>'contest')::boolean,false));
     INSERT INTO event_production_assignment VALUES(slug,actor_id,'production');
@@ -225,6 +225,66 @@ BEGIN
   RETURN '{"saved":true}';
 END $$;
 
+-- Publish a native Records session and link it to the adjudicated entry atomically.
+CREATE TABLE event_production_premiere (
+  entry bigint PRIMARY KEY REFERENCES music_contest_entry, session_id uuid NOT NULL UNIQUE REFERENCES recording_session,
+  audio_id uuid NOT NULL REFERENCES content_storage_upload, video_id uuid NOT NULL REFERENCES content_storage_upload,
+  songs jsonb NOT NULL, credits text NOT NULL, rights_code text NOT NULL, rights_version integer NOT NULL
+);
+CREATE FUNCTION event_production_premiere_save(k text, actor_id bigint, b jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE candidate music_contest_entry; rights event_production_item; saved event_production_premiere;
+  collection editorial_collection; master content_storage_upload; source jsonb; sources jsonb:='[]'; kind text;
+  suffix text; catalog_id_value uuid; state_id uuid; session_type uuid; resource uuid; provider uuid; session_key uuid;
+  titles jsonb:=b->'songs'; credits_value text:=trim(b->>'credits'); canonical text; title_value text;
+BEGIN
+  SELECT * INTO STRICT candidate FROM music_contest_entry WHERE edition=k AND id=(b->>'entry')::bigint FOR UPDATE;
+  IF NOT EXISTS(SELECT 1 FROM music_contest_winner WHERE entry=candidate.id) THEN RAISE EXCEPTION 'Primero confirma el ganador.'; END IF;
+  SELECT i.* INTO rights FROM event_production_item i JOIN content_storage_upload u ON u.id=i.asset
+    WHERE i.edition=k AND i.kind='rights' AND i.candidate=candidate.id AND i.done AND u.status='completed' AND u.deleted_at IS NULL ORDER BY i.code LIMIT 1;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Falta la autorización vigente de esta candidatura.'; END IF;
+  IF jsonb_typeof(titles) IS DISTINCT FROM 'array' OR jsonb_array_length(titles) NOT BETWEEN 4 AND 5
+    OR EXISTS(SELECT 1 FROM jsonb_array_elements(titles) t WHERE jsonb_typeof(t)<>'string' OR length(trim(t#>>'{}')) NOT BETWEEN 1 AND 180)
+    OR coalesce(length(credits_value),0) NOT BETWEEN 4 AND 2000 THEN RAISE EXCEPTION 'Registra cuatro o cinco temas y sus créditos.'; END IF;
+  SELECT * INTO saved FROM event_production_premiere WHERE entry=candidate.id;
+  IF FOUND THEN
+    IF saved.audio_id=(b->>'audio')::uuid AND saved.video_id=(b->>'video')::uuid AND saved.songs=titles AND saved.credits=credits_value THEN
+      RETURN jsonb_build_object('saved',true,'session',saved.session_id);
+    END IF;
+    RAISE EXCEPTION 'La sesión ya tiene una versión publicada.';
+  END IF;
+  FOREACH kind IN ARRAY ARRAY['audio','video'] LOOP
+    SELECT * INTO master FROM content_storage_upload WHERE id=(b->>kind)::uuid AND owner_party_id=actor_id
+      AND destination='tdf' AND status='completed' AND deleted_at IS NULL AND visibility='public' AND media_type LIKE kind||'/%' FOR SHARE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Se necesita audio y video de la cuenta responsable.'; END IF;
+    suffix:=CASE master.media_type WHEN 'audio/wav' THEN 'wav' WHEN 'audio/x-wav' THEN 'wav' WHEN 'audio/mpeg' THEN 'mp3'
+      WHEN 'audio/mp3' THEN 'mp3' WHEN 'audio/ogg' THEN 'ogg' WHEN 'audio/flac' THEN 'flac' WHEN 'audio/mp4' THEN 'm4a'
+      WHEN 'audio/x-m4a' THEN 'm4a' WHEN 'video/mp4' THEN 'mp4' WHEN 'video/webm' THEN 'webm' END;
+    IF suffix IS NULL THEN RAISE EXCEPTION 'Formato de máster no admitido.'; END IF;
+    canonical:='https://api.tdfrecords.net/assets/serve/content/'||master.id||'.'||suffix;
+    source:=jsonb_build_object('mediaType',master.media_type,'url',canonical);
+    sources:=sources||jsonb_build_array(source);
+  END LOOP;
+  SELECT c.id,s.id INTO STRICT catalog_id_value,state_id FROM catalog_definition c JOIN workflow_state s ON s.workflow_id=c.workflow_id
+    WHERE c.code='records-sessions' AND c.active AND s.code='published' AND s.active;
+  SELECT * INTO STRICT collection FROM editorial_collection WHERE code='tdf-records-sessions' AND active AND workflow_state_id=state_id;
+  SELECT id INTO STRICT session_type FROM recording_session_type WHERE code='recording' AND active;
+  INSERT INTO external_provider(code,name_es,name_en,provider_kind,public_metadata)
+    VALUES('tdf','TDF Records','TDF Records','streaming-platform',true) ON CONFLICT(code) DO NOTHING;
+  SELECT id INTO STRICT provider FROM external_provider WHERE code='tdf' AND active;
+  SELECT e.title||' · '||p.display_name INTO title_value FROM social_event e JOIN event_production_edition edition ON edition.event_id=e.id
+    JOIN party p ON p.id=candidate.artist WHERE edition.slug=k;
+  INSERT INTO recording_session(catalog_id,code,session_type_id,title_es,title_en,description_es,description_en,workflow_state_id,published_revision,created_by,approved_by)
+    VALUES(catalog_id_value,'event-session-'||candidate.id,session_type,title_value,title_value,credits_value,credits_value,state_id,1,actor_id,actor_id) RETURNING id INTO session_key;
+  INSERT INTO collection_session(collection_id,session_id,sort_order) VALUES(collection.id,session_key,0);
+  INSERT INTO record_external_resource(provider_id,external_code,resource_kind,canonical_url,availability,provider_metadata)
+    VALUES(provider,'event-session-'||candidate.id,'video',canonical,'available',jsonb_build_object('tdfNative',jsonb_build_object(
+      'artistPartyIds',jsonb_build_array(candidate.artist),'state','ready','sources',sources,'songs',titles,'credits',credits_value))) RETURNING id INTO resource;
+  INSERT INTO session_external_resource(session_id,resource_id,relation_kind,primary_resource) VALUES(session_key,resource,'primary-video',true);
+  INSERT INTO event_production_premiere VALUES(candidate.id,session_key,(b->>'audio')::uuid,(b->>'video')::uuid,titles,credits_value,rights.code,rights.version);
+  PERFORM music_contest_act(k,actor_id,true,'publish',jsonb_build_object('entry',candidate.id,'path','/records?session='||session_key));
+  RETURN jsonb_build_object('saved',true,'session',session_key);
+END $$;
+
 CREATE FUNCTION event_production_contest_act(k text, actor_id bigint, admin boolean, director boolean, op text, b jsonb)
 RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE edition event_production_edition; producer boolean;
@@ -235,9 +295,9 @@ BEGIN
   IF op='configure' AND (edition.slug IS NULL OR NOT edition.contest OR NOT EXISTS(SELECT 1 FROM event_production_item i WHERE i.edition=k AND i.kind='terms' AND i.done AND i.detail=b->>'terms')) THEN
     RAISE EXCEPTION 'Se requiere una edición con concurso y la versión aprobada de estas bases.';
   END IF;
-  IF op='publish' AND NOT EXISTS(SELECT 1 FROM event_production_item i JOIN content_storage_upload u ON u.id=i.asset
-    WHERE i.edition=k AND i.kind='rights' AND i.done AND i.candidate=(b->>'entry')::bigint AND u.deleted_at IS NULL AND u.status='completed') THEN
-    RAISE EXCEPTION 'Falta la autorización vigente de esta candidatura.';
+  IF op='publish' THEN
+    IF NOT producer THEN RAISE EXCEPTION 'Se requiere producción de esta edición.'; END IF;
+    RETURN event_production_premiere_save(k,actor_id,b);
   END IF;
   RETURN music_contest_act(k,actor_id,producer,op,b);
 END $$;
@@ -250,7 +310,8 @@ CREATE FUNCTION event_production_file_shared(file_id uuid, viewer bigint) RETURN
         (a.role='jury' AND i.kind='jury' AND i.responsible=viewer::text)))
 $$;
 CREATE FUNCTION event_production_file_bound(file_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
-  SELECT EXISTS(SELECT 1 FROM event_production_sponsor WHERE agreement=file_id)
+  SELECT EXISTS(SELECT 1 FROM event_production_premiere WHERE audio_id=file_id OR video_id=file_id)
+    OR EXISTS(SELECT 1 FROM event_production_sponsor WHERE agreement=file_id)
     OR EXISTS(SELECT 1 FROM event_production_item WHERE asset=file_id)
     OR EXISTS(SELECT 1 FROM event_production_change WHERE previous->>'asset'=file_id::text OR current_value->>'asset'=file_id::text)
 $$;
