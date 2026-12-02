@@ -30943,6 +30943,10 @@
         "classification": "PARTIAL",
         "reason": "PostgreSQL rehearsal uses fixture orders. Publication, real settlements and 30-day observations require the actual event."
       },
+      "contract": "tdf-hq/docs/openapi/api.yaml",
+      "property": "An eligible active new follower contributes three points, an eligible reacting account contributes one point per entry, and publication selects one winner per genre after review.",
+      "verification": "Apply the canonical migration batch in PostgreSQL and execute the transactional fixture covering registration, payment eligibility, ranking, cutoffs and audience cohorts.",
+      "evidence": "tdf-hq/test/integration/music_contest.sql",
       "critical": true
     }
   ]
