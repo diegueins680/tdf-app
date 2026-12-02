@@ -13416,22 +13416,22 @@
       }
     },
     {
-      "id": "1389dab0cdd9e145ffdc",
+      "id": "f4792aec45df7f71d7c4",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Existing generated notification destination registry adds trial_request: a positive trial request ID opens the fixed staff route /escuela/trial-lessons (public_trial_request staff alerts). No ID, arbitrary URL, permission or recipient entitlement is placed in the path; the trial lessons workspace keeps its own authorization.",
+      "justification": "Existing generated notification destination registry adds course_registration: a positive registration ID opens the fixed staff route /configuracion/inscripciones-curso with that ID, plus the course slug only when it matches a lowercase slug pattern (public_course_registration and course_follow_up_reminder). No arbitrary URL, permission or recipient entitlement is placed in the path; the registrations page keeps its own authorization.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-hq-ui/src/components/notificationTarget.ts",
         "line": 14
       },
-      "reviewBatch": "public-trial-notification-destination-20261128",
+      "reviewBatch": "course-registration-notification-destination-20261201",
       "reviewMethod": "successor-of-reviewed-decision",
       "previousDecision": {
-        "$historyRef": "sha256:6b9ceb95891ffbdba448b8468e9e5496d0e15b58f0589af9d23324ac657c25af"
+        "$historyRef": "sha256:5ab24e2057e0b78de143e83224ed0c11f3cde30ee768483adaa250390242a6ef"
       }
     },
     {
@@ -30455,22 +30455,22 @@
       "reviewed": true
     },
     {
-      "id": "bfa23a488773e9074347",
+      "id": "54fba28961e312d6fae5",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Generated copy of the web notification destination registry adds trial_request: a positive trial request ID resolves to the fixed staff route /escuela/trial-lessons (public_trial_request staff alerts). No ID, arbitrary URL, permission or recipient entitlement is placed in the path.",
+      "justification": "Generated copy of the web notification destination registry adds course_registration: a positive registration ID resolves to the fixed staff route /configuracion/inscripciones-curso with that ID, plus the course slug only when it matches a lowercase slug pattern (public_course_registration and course_follow_up_reminder). No arbitrary URL, permission or recipient entitlement is placed in the path.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-mobile/src/navigation/notificationTarget.ts",
         "line": 15
       },
-      "reviewBatch": "public-trial-notification-destination-20261128",
+      "reviewBatch": "course-registration-notification-destination-20261201",
       "reviewMethod": "successor-of-reviewed-decision",
       "previousDecision": {
-        "$historyRef": "sha256:bcd3e0fc0857fbca48e9595974aaf4b81573a7e97d6300bc4409907a4d073b9b"
+        "$historyRef": "sha256:ffacc779e3fa6fdc214435e1b98cfd050a09dd96d95195e06075e4a85d9ce404"
       }
     },
     {
@@ -32301,20 +32301,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "5ebbdf94c419529a09bd",
+      "id": "105d4a16ca7773a5252d",
       "reviewed": true,
-      "justification": "Append the original event tournament migration (EVT-TOURNAMENT-001) after the public request alert types migration, the last of the 277 reviewed entries of protected main 064cfd151d7c5f3087f0d24764051f0eb58acf89. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
+      "justification": "Preserve the 279 reviewed migrations of protected main in order and append the migration that admits the course follow-up reminder and public course sign-up staff alert notification types where an allowlist exists (COURSE-SIGNUP-STAFF-ALERT-001). The parent decision is kept unchanged as the previous decision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "event-tournament-20261128",
+      "reviewBatch": "course-notification-types-20261201",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 278
+        "valueCount": 280
       },
       "previousDecision": {
-        "$historyRef": "sha256:b98750db9db204edcf2c9c15da569961ce78750401b8a39887442a6ac12a4e94"
+        "$historyRef": "sha256:d4fed486280076f5ec2b39100429bc73e66caac52f695d2327cd1526acc9c19c"
       }
     },
     {

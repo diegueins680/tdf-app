@@ -2051,6 +2051,31 @@ main = hspec $ do
                 , ServiceBookings.bpbBalanceMinor = 4200
                 }
 
+        it "charges exactly the advertised rate when the approved policy includes tax" $ do
+            let inclusive hours =
+                  ServiceBookings.calculateBookingPriceWithTaxMode True 2500 60 1500 5000 60 480 60 (hours * 60)
+                summary breakdown =
+                  ( ServiceBookings.bpbSubtotalMinor breakdown
+                  , ServiceBookings.bpbTaxMinor breakdown
+                  , ServiceBookings.bpbTotalMinor breakdown
+                  , ServiceBookings.bpbDepositMinor breakdown
+                  , ServiceBookings.bpbBalanceMinor breakdown
+                  )
+            map (fmap summary . inclusive) [1 .. 5]
+              `shouldBe`
+                [ Right (2174, 326, 2500, 1250, 1250)
+                , Right (4348, 652, 5000, 2500, 2500)
+                , Right (6522, 978, 7500, 3750, 3750)
+                , Right (8696, 1304, 10000, 5000, 5000)
+                , Right (10870, 1630, 12500, 6250, 6250)
+                ]
+            fmap summary (ServiceBookings.calculateBookingPriceWithTaxMode True 2500 60 0 5000 60 480 60 120)
+              `shouldBe` Right (5000, 0, 5000, 2500, 2500)
+
+        it "keeps additive tax as the default booking tax mode" $
+            ServiceBookings.calculateBookingPriceWithTaxMode False 2500 60 1200 5000 60 480 60 180
+              `shouldBe` ServiceBookings.calculateBookingPrice 2500 60 1200 5000 60 480 60 180
+
         it "rejects client durations that would require silent price rounding" $ do
             ServiceBookings.calculateBookingPrice 2500 60 1200 5000 60 480 30 90
               `shouldSatisfy` isLeft
@@ -4409,6 +4434,38 @@ main = hspec $ do
                     ( baseFields "us"
                         <> [ "metadata" .= A.object [ "tdf_context" .= ("artist:42" :: Text) ] ]
                     )
+
+        it "retrieves a Connect account with its recipient configuration" $ do
+            request <-
+                Stripe.buildRetrieveConnectAccountRequest
+                    (stripeTestConfig "whsec_test")
+                    "acct_artist123"
+            HTTP.method request `shouldBe` "GET"
+            HTTP.path request `shouldBe` "/v2/core/accounts/acct_artist123"
+            HTTP.queryString request `shouldBe` "?include%5B0%5D=configuration.recipient"
+
+        it "reads the recipient transfers status from an Accounts v2 response" $ do
+            let accountWith status =
+                    A.object
+                        [ "id" .= ("acct_artist123" :: Text)
+                        , "configuration" .= A.object
+                            [ "recipient" .= A.object
+                                [ "capabilities" .= A.object
+                                    [ "stripe_balance" .= A.object
+                                        [ "stripe_transfers" .= A.object
+                                            [ "status" .= (status :: Text)
+                                            , "status_details" .= ([] :: [A.Value])
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ]
+            Stripe.recipientTransfersStatus (accountWith "active") `shouldBe` Just "active"
+            Stripe.recipientTransfersStatus (accountWith "pending") `shouldBe` Just "pending"
+            Stripe.recipientTransfersStatus
+                (A.object [ "id" .= ("acct_artist123" :: Text), "configuration" .= A.Null ])
+                `shouldBe` Nothing
 
         it "rejects invalid account link preconditions before HTTP allocation" $ do
             Stripe.createAccountLink

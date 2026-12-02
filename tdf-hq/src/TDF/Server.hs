@@ -247,6 +247,7 @@ import qualified TDF.Trials.Server as TrialsServer
 import qualified TDF.Trials.Models as Trials
 import qualified TDF.Meta as Meta
 import           TDF.Version      (VersionInfo(..), getVersionInfo)
+import           TDF.App.FailureBoundary (bestEffortHandler, optionalHandler)
 import           TDF.App.Readiness (databaseReady)
 import qualified TDF.Handlers.InputList as InputList
 import qualified TDF.Email as Email
@@ -1270,7 +1271,8 @@ parseArtistPublicRef ref
 -- @artistId@ is the artist's 'PartyId', exactly as in every sibling
 -- @/fans/artists/{artistId}@ route and in the public 'apArtistId'. Admission
 -- requires an artist the public directory currently lists and a completed
--- payout account ('ArtistTip.admitArtistTip'). Provider availability is
+-- payout account ('ArtistTip.admitArtistTip') whose Stripe transfers
+-- capability is active ('ArtistTip.payoutTransfersReady'). Provider availability is
 -- checked before anything is stored, so an unavailable provider leaves no
 -- row behind. The tip row is persisted in @pending@ status before the Stripe
 -- call so a transient provider error still leaves an audit trail; the
@@ -1317,6 +1319,19 @@ createArtistTip artistIdRaw mIdempotencyKey req = do
       Left ArtistTip.TipPayoutNotReady -> throwError err409
         { errBody = "This artist has not finished payout onboarding" }
   profileKey <- maybe (throwNotFound "Artista no encontrado") (pure . entityKey) mProfile
+  -- The account id is stored when the onboarding link is generated, before
+  -- the artist finishes. Ask Stripe whether transfers are active before any
+  -- row is reserved, so an unfinished account is a clean 409 instead of a
+  -- failed tip row and a provider error.
+  accountResult <- liftIO (Stripe.retrieveConnectAccount stripeCfg destinationAccountId)
+  case accountResult of
+    Left err -> do
+      liftIO $ hPutStrLn stderr $
+        "artist tip for party " <> show artistIdValid <> " Stripe account check error: " <> T.unpack err
+      throwError err503 { errBody = "Tips are not available right now" }
+    Right account ->
+      unless (ArtistTip.payoutTransfersReady (Stripe.recipientTransfersStatus account)) $
+        throwError err409 { errBody = "This artist has not finished payout onboarding" }
   let amountCents = APITypes.atrAmountCents req
       currency = T.toLower (T.strip (APITypes.atrCurrency req))
       platformFeeCents = ArtistTip.artistTipPlatformFeeCents amountCents
@@ -1421,9 +1436,14 @@ coursesPublicServer =
       meta <- loadCourseMetadata slug
       terms <- CourseCheckoutServer.loadPublicCourseCheckoutTerms (normalizeSlug (courseMetaSlug meta))
       pure meta { Courses.checkoutTerms = terms }
-    registrationH slug idempotencyKey payload =
-      CourseCheckoutServer.createCourseCheckoutRegistration
+    -- COURSE-SIGNUP-STAFF-ALERT-001: every outcome (lead, checkout, or a keyed
+    -- replay of either) names the saved registration; staff hear about it once.
+    registrationH slug idempotencyKey payload = do
+      response <- CourseCheckoutServer.createCourseCheckoutRegistration
         createOrUpdateRegistration openCourseSlug slug idempotencyKey payload
+      let Courses.CourseCheckoutResponse { Courses.registrationId = savedRegistrationId } = response
+      alertCourseRegistrationStaff savedRegistrationId
+      pure response
     -- The course a new registration lands in: the requested one while it is
     -- open, otherwise the production course currently on offer.
     openCourseSlug requested =
@@ -6659,6 +6679,33 @@ courseEmailSentWithinLast24Hours registrationKey rawRecipientEmail = do
         [Desc ME.CourseEmailEventCreatedAt]
       pure (isJust mRecent)
 
+-- | Tell staff about a saved course registration (COURSE-SIGNUP-STAFF-ALERT-001).
+-- The once-per-registration check lives in the alert itself, so calling this
+-- for a replay only delivers when nothing was recorded before. The registration
+-- is already committed, so no step may fail the caller (see bestEffortHandler).
+alertCourseRegistrationStaff :: Int64 -> AppM ()
+alertCourseRegistrationStaff rawRegistrationId =
+  ask >>= \env -> liftIO (bestEffortHandler logSkipped env prepareAndSend)
+  where
+    logSkipped reason = hPutStrLn stderr $
+      "[course-registration-alert] registration " <> show rawRegistrationId <> " alert skipped: " <> reason
+    prepareAndSend :: AppM ()
+    prepareAndSend = do
+      let registrationKey = toSqlKey rawRegistrationId :: ME.CourseRegistrationId
+      mRegistration <- runDB (get registrationKey)
+      forM_ mRegistration $ \registration -> do
+        -- The saved slug's own cohort, never the public redirection to the course
+        -- now on offer, so a retried alert names the course the person chose.
+        alertEnv@Env{ envConfig = alertConfig } <- ask
+        alertWaEnv <- liftIO loadWhatsAppEnv
+        let savedSlug = ME.courseRegistrationCourseSlug registration
+        -- A failed course lookup still sends the alert, with fallback labels.
+        mCourse <- liftIO $ optionalHandler alertEnv
+          (loadCourseMetadataFromDB alertConfig alertWaEnv (normalizeSlug savedSlug))
+        let courseLabels = mCourse >>= PublicBookingNotifications.courseAlertLabels savedSlug
+        forM_ (PublicBookingNotifications.courseRegistrationAlert (fromIntegral rawRegistrationId) registration courseLabels) $
+          liftIO . PublicBookingNotifications.notifyPublicCourseRegistration alertEnv
+
 createOrUpdateRegistration :: Text -> Maybe Text -> CourseRegistrationRequest -> AppM CourseRegistrationResponse
 createOrUpdateRegistration = createCourseRegistrationInScope "public-course"
 
@@ -6748,6 +6795,10 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
           pure (regId, pendingStatus, True)
       _ -> liftIO $ throwIO err500 { errBody = "Could not resolve registration request" }
   when created $ sendConfirmation slugVal regId metaTitle metaLanding metaSessions nameClean normalizedEmail Nothing
+  -- COURSE-SIGNUP-STAFF-ALERT-001: the public course route alerts staff once
+  -- its outcome (lead or checkout) is known; other intakes alert here.
+  unless (namespace == "public-course") $
+    alertCourseRegistrationStaff (fromSqlKey regId)
   pure CourseRegistrationResponse { id = fromSqlKey regId, status = savedStatus }
   where
     sendConfirmation courseSlug regKey courseTitle landing metaSessions nameClean mEmail mNewUser =
@@ -10139,6 +10190,7 @@ data ApprovedServiceBookingPolicy = ApprovedServiceBookingPolicy
   , asbpRateMinor :: Int64
   , asbpRateUnitMinutes :: Int
   , asbpTaxBps :: Int
+  , asbpTaxIncluded :: Bool
   , asbpDepositBps :: Int
   , asbpHoldMinutes :: Int
   , asbpMinDurationMinutes :: Int
@@ -10174,12 +10226,12 @@ loadApprovedServiceBookingPolicy now offeringKey = do
      , Single minDurationMinutes, Single maxDurationMinutes
      )] -> do
       detailRows <- (rawSql
-        "SELECT duration_step_minutes, timezone, terms_version\
+        "SELECT duration_step_minutes, timezone, terms_version, tax_included\
         \ FROM service_booking_commerce_policy WHERE id = ?::uuid"
         [PersistText policyId]
-        :: SqlPersistT IO [(Single Int, Single Text, Single Text)])
+        :: SqlPersistT IO [(Single Int, Single Text, Single Text, Single Bool)])
       pure $ case detailRows of
-        [(Single durationStepMinutes, Single timezone, Single termsVersion)] ->
+        [(Single durationStepMinutes, Single timezone, Single termsVersion, Single taxIncluded)] ->
           Just ApprovedServiceBookingPolicy
             { asbpId = policyId
             , asbpVersion = version
@@ -10187,6 +10239,7 @@ loadApprovedServiceBookingPolicy now offeringKey = do
             , asbpRateMinor = rateMinor
             , asbpRateUnitMinutes = rateUnitMinutes
             , asbpTaxBps = taxBps
+            , asbpTaxIncluded = taxIncluded
             , asbpDepositBps = depositBps
             , asbpHoldMinutes = holdMinutes
             , asbpMinDurationMinutes = minDurationMinutes
@@ -10206,7 +10259,8 @@ calculateApprovedServiceBookingPrice ApprovedServiceBookingPolicy{..} durationMi
   either
     (Left . (\message -> err422 { errBody = BL.fromStrict (TE.encodeUtf8 message) }))
     Right
-    (ServiceBookings.calculateBookingPrice
+    (ServiceBookings.calculateBookingPriceWithTaxMode
+      asbpTaxIncluded
       asbpRateMinor
       asbpRateUnitMinutes
       asbpTaxBps
@@ -11441,6 +11495,7 @@ createServiceBookingCheckoutTransaction
             , "rate_minor" .= asbpRateMinor policy
             , "rate_unit_minutes" .= asbpRateUnitMinutes policy
             , "tax_bps" .= asbpTaxBps policy
+            , "tax_included" .= asbpTaxIncluded policy
             , "deposit_bps" .= asbpDepositBps policy
             , "subtotal_minor" .= ServiceBookings.bpbSubtotalMinor price
             , "tax_minor" .= ServiceBookings.bpbTaxMinor price
@@ -11472,10 +11527,10 @@ createServiceBookingCheckoutTransaction
         \ booking_id, service_order_id, checkout_id, service_offering_id, policy_id, policy_version,\
         \ lookup_token_hash, create_idempotency_key, create_request_sha256, fulfillment_status,\
         \ deposit_status, balance_status, starts_at, ends_at, timezone, duration_minutes, currency,\
-        \ rate_minor, rate_unit_minutes, tax_bps, deposit_bps, subtotal_minor, tax_minor, total_minor,\
+        \ rate_minor, rate_unit_minutes, tax_bps, tax_included, deposit_bps, subtotal_minor, tax_minor, total_minor,\
         \ deposit_minor, balance_minor, terms_version, terms_accepted_at, hold_expires_at\
         \) VALUES (?, ?, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?, 'on_hold',\
-        \ 'awaiting_payment', 'not_due', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)"
+        \ 'awaiting_payment', 'not_due', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)"
         [ toPersistValue bookingKey
         , toPersistValue serviceOrderKey
         , PersistText (Checkout.checkoutReferenceId checkout)
@@ -11493,6 +11548,7 @@ createServiceBookingCheckoutTransaction
         , PersistInt64 (asbpRateMinor policy)
         , PersistInt64 (fromIntegral (asbpRateUnitMinutes policy))
         , PersistInt64 (fromIntegral (asbpTaxBps policy))
+        , PersistBool (asbpTaxIncluded policy)
         , PersistInt64 (fromIntegral (asbpDepositBps policy))
         , PersistInt64 (ServiceBookings.bpbSubtotalMinor price)
         , PersistInt64 (ServiceBookings.bpbTaxMinor price)

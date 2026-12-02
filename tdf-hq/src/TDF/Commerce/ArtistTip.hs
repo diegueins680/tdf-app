@@ -15,6 +15,7 @@ module TDF.Commerce.ArtistTip
   , artistDirectoryVisibilityFromCounts
   , artistPubliclyListed
   , admitArtistTip
+  , payoutTransfersReady
   , artistTipPlatformFeeBps
   , artistTipPlatformFeeCents
   , TipReplay (..)
@@ -61,6 +62,14 @@ admitArtistTip (Just storedAccount) visibility
       case T.strip <$> storedAccount of
         Just account | not (T.null account) -> Right account
         _ -> Left TipPayoutNotReady
+
+-- | A stored payout account only proves the onboarding link was generated.
+-- The account can receive a destination charge once Stripe reports its
+-- recipient @stripe_transfers@ capability as @active@; any other status, or
+-- no status at all, means onboarding is unfinished or the account is
+-- restricted.
+payoutTransfersReady :: Maybe Text -> Bool
+payoutTransfersReady status = (T.toLower . T.strip <$> status) == Just "active"
 
 -- | Platform share in basis points (10%).
 artistTipPlatformFeeBps :: Int
