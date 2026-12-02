@@ -4393,7 +4393,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "3ea0b560b61d680ba8530774b0b64ec8976c5da999f9cc586bc8419d5864ef42",
+      "sha256": "4b415b9ff64a38acfb3f9fa939b2ff0b7302d6c6cbf5ee1d5e1b0a8021dfe0c1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
