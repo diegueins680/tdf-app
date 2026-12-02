@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
-import { RadioLink } from './RadioLink';
+import { RadioLink } from '../../player/RadioLink';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';

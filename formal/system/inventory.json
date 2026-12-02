@@ -1345,7 +1345,6 @@
       "tdf-hq-ui/src/features/interactions/model.test.ts",
       "tdf-hq-ui/src/features/interactions/model.ts",
       "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
-      "tdf-hq-ui/src/features/listening/RadioLink.tsx",
       "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx",
       "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx",
       "tdf-hq-ui/src/features/marketplace/AgreementDisputesPanel.tsx",
@@ -1718,6 +1717,7 @@
       "tdf-hq-ui/src/player/PlayerProvider.test.tsx",
       "tdf-hq-ui/src/player/PlayerProvider.tsx",
       "tdf-hq-ui/src/player/PlayerShell.tsx",
+      "tdf-hq-ui/src/player/RadioLink.tsx",
       "tdf-hq-ui/src/player/analytics.test.ts",
       "tdf-hq-ui/src/player/analytics.ts",
       "tdf-hq-ui/src/player/assetAccess.ts",
@@ -11376,13 +11376,7 @@
     {
       "id": "SURFACE-6e91ecbd3d6ec919",
       "path": "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
-      "sha256": "2bcf316c96702ec0900324e6e814d4e95ddb7400fb5bc4df2c2655b65b16ae90",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-c07d65ee5d67cc64",
-      "path": "tdf-hq-ui/src/features/listening/RadioLink.tsx",
-      "sha256": "9f5361880095724af7aaebd20837f48f94f8ac230d074c70011f3f9593fa2d7a",
+      "sha256": "0530d61e29ed76344710c92c8584b6d75050f2dcc4cc2e06235283210cf49027",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13584,7 +13578,7 @@
     {
       "id": "SURFACE-818df6bbb0d7fdd5",
       "path": "tdf-hq-ui/src/player/GlobalPlayer.tsx",
-      "sha256": "75b37017a5ab8af4ee575444f94ec40a0f8d7dd55342f6537523e2ccd77c5107",
+      "sha256": "8b24527e013aa5b79979b56139e0d24666dd0de6d3e0463945480ef5d9baff48",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13615,6 +13609,12 @@
       "id": "SURFACE-89e8da86b1aae065",
       "path": "tdf-hq-ui/src/player/PlayerShell.tsx",
       "sha256": "bce3f4680f8f764eed1302b5ad71ef9a801686cafb2f74e3377ce4d7ed5650a3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-1d31d0d6930d0147",
+      "path": "tdf-hq-ui/src/player/RadioLink.tsx",
+      "sha256": "d1c2c0fda6d03d1f41466fab3a8ded513aa592271d152b9d9804358343fafd36",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34208,7 +34208,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "34b96261ec2cb01f446c31d827f985ee66e91cb977c90f560d559c2aff975b82",
+      "sha256": "b1faa1288a526365f6e3ad5e2d740483b52134ef57aab09d56f92ac0f0b02cdd",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

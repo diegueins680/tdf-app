@@ -1,7 +1,7 @@
 import { Button } from '@mui/material';
 import { Link } from 'react-router-dom';
-import { getActiveSession } from '../../session/SessionContext';
-import { buildLoginRedirectPath } from '../../utils/loginRouting';
+import { getActiveSession } from '../session/SessionContext';
+import { buildLoginRedirectPath } from '../utils/loginRouting';
 
 export function RadioLink() {
   const target = '/inicio#radio';

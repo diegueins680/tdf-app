@@ -31003,7 +31003,7 @@
         "tdf-hq-ui/src/player/PlayerProvider.tsx",
         "tdf-hq-ui/src/player/analytics.ts",
         "tdf-hq-ui/src/api/generated/types.ts",
-        "tdf-hq-ui/src/features/listening/RadioLink.tsx",
+        "tdf-hq-ui/src/player/RadioLink.tsx",
         "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
         "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
         "tdf-hq-ui/src/player/GlobalPlayer.tsx",
@@ -32394,8 +32394,7 @@
     "tdf-hq-ui/src/features/interactions/InteractionPanel.test.tsx": "91571421851e7524f6be3d35481824094327cd65cd39388f29620029c15e4635",
     "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx": "05fcda4385711ddd958c53037446fadd41081fe70e4879ededc9c9638e3e809e",
     "tdf-hq-ui/src/features/interactions/PublicationSelection.test.tsx": "a4c38b4329431d311a51ae9d9b0ffb2cc67edbd97a6a6e709aa580c7e15fcef1",
-    "tdf-hq-ui/src/features/listening/ProfileSongs.tsx": "2bcf316c96702ec0900324e6e814d4e95ddb7400fb5bc4df2c2655b65b16ae90",
-    "tdf-hq-ui/src/features/listening/RadioLink.tsx": "9f5361880095724af7aaebd20837f48f94f8ac230d074c70011f3f9593fa2d7a",
+    "tdf-hq-ui/src/features/listening/ProfileSongs.tsx": "0530d61e29ed76344710c92c8584b6d75050f2dcc4cc2e06235283210cf49027",
     "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx": "6918ea7589908412ef3ed59d5446f9b9a32c1ed02d8d2043add3f1f779f02f88",
     "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx": "dd97c055a8202c0cfe58b9dbd8f930637da76b4af96e63e5143225251600b42f",
     "tdf-hq-ui/src/features/marketplace/AgreementDisputesPanel.tsx": "b8c4e7e02c7334bc51bc562b07c56ac72805549cfa3ef2c5826b2f0e7655de32",
@@ -32643,12 +32642,13 @@
     "tdf-hq-ui/src/pages/collaborativeEventCreation.ts": "c7d5c4f0b3f4d557d090935fdefb8b757af401dbe440ede7e4334640a61d7413",
     "tdf-hq-ui/src/pages/eventDiscoveryFilters.test.ts": "69fa315b9b052118f56ace97aee84a3e9d615003da1bc87c6bcb3e0e8dbbeb97",
     "tdf-hq-ui/src/pages/eventDiscoveryFilters.ts": "2238077e25bf2dafea607c0dcbc740fac66475579b73bc47fefadcdbd3d68abc",
-    "tdf-hq-ui/src/player/GlobalPlayer.tsx": "75b37017a5ab8af4ee575444f94ec40a0f8d7dd55342f6537523e2ccd77c5107",
+    "tdf-hq-ui/src/player/GlobalPlayer.tsx": "8b24527e013aa5b79979b56139e0d24666dd0de6d3e0463945480ef5d9baff48",
     "tdf-hq-ui/src/player/PlayerIdentity.test.tsx": "ef8f21d27fda31ce8fad31623a62845bb2dd8816ff333844ed50a33492103727",
     "tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx": "caae14edbee7c9544189d5d2a0814cac8f935486e0c1dcb566282b57a5d46bd5",
     "tdf-hq-ui/src/player/PlayerProvider.test.tsx": "1817116d31aaccdfe90c6603a68b7f79ec4de53231ec8dc4827801cc5ac978b6",
     "tdf-hq-ui/src/player/PlayerProvider.tsx": "f6e1c28f72e9da19ca5f62e19f947465a712163504dec7687f31eff9a19a56fe",
     "tdf-hq-ui/src/player/PlayerShell.tsx": "bce3f4680f8f764eed1302b5ad71ef9a801686cafb2f74e3377ce4d7ed5650a3",
+    "tdf-hq-ui/src/player/RadioLink.tsx": "d1c2c0fda6d03d1f41466fab3a8ded513aa592271d152b9d9804358343fafd36",
     "tdf-hq-ui/src/player/analytics.test.ts": "901b011dacf2bea178e23a56aa35bbdbbccb4ea0a34c8ead951437010ef9634f",
     "tdf-hq-ui/src/player/analytics.ts": "b85cf98e5f68e1835512d9682dce2dfcc80a51ef28b5d625c509712df0e4bf49",
     "tdf-hq-ui/src/player/assetAccess.ts": "a0da01ca4f664e57db6f1efcbcf5f6cb601c181679bd7d4c4d92b7c5c07c74d1",
@@ -56539,7 +56539,7 @@
         "relationship": "implementation"
       }
     ],
-    "tdf-hq-ui/src/features/listening/RadioLink.tsx": [
+    "tdf-hq-ui/src/player/RadioLink.tsx": [
       {
         "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "implementation"
@@ -72937,19 +72937,7 @@
     {
       "id": "SURFACE-6e91ecbd3d6ec919",
       "path": "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
-      "sha256": "2bcf316c96702ec0900324e6e814d4e95ddb7400fb5bc4df2c2655b65b16ae90",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "MEDIA-LISTENER-CHART-001",
-          "relationship": "implementation"
-        }
-      ]
-    },
-    {
-      "id": "SURFACE-c07d65ee5d67cc64",
-      "path": "tdf-hq-ui/src/features/listening/RadioLink.tsx",
-      "sha256": "9f5361880095724af7aaebd20837f48f94f8ac230d074c70011f3f9593fa2d7a",
+      "sha256": "0530d61e29ed76344710c92c8584b6d75050f2dcc4cc2e06235283210cf49027",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78042,7 +78030,7 @@
     {
       "id": "SURFACE-818df6bbb0d7fdd5",
       "path": "tdf-hq-ui/src/player/GlobalPlayer.tsx",
-      "sha256": "75b37017a5ab8af4ee575444f94ec40a0f8d7dd55342f6537523e2ccd77c5107",
+      "sha256": "8b24527e013aa5b79979b56139e0d24666dd0de6d3e0463945480ef5d9baff48",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78147,6 +78135,18 @@
       "requirements": [
         {
           "requirement": "MEDIA-MUSIC-PLAYER-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-1d31d0d6930d0147",
+      "path": "tdf-hq-ui/src/player/RadioLink.tsx",
+      "sha256": "d1c2c0fda6d03d1f41466fab3a8ded513aa592271d152b9d9804358343fafd36",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -101412,7 +101412,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "34b96261ec2cb01f446c31d827f985ee66e91cb977c90f560d559c2aff975b82",
+      "sourceSha256": "b1faa1288a526365f6e3ad5e2d740483b52134ef57aab09d56f92ac0f0b02cdd",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101440,7 +101440,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "34b96261ec2cb01f446c31d827f985ee66e91cb977c90f560d559c2aff975b82",
+      "sourceSha256": "b1faa1288a526365f6e3ad5e2d740483b52134ef57aab09d56f92ac0f0b02cdd",
       "definition": {
         "states": [
           "absent",
@@ -101470,7 +101470,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "34b96261ec2cb01f446c31d827f985ee66e91cb977c90f560d559c2aff975b82",
+      "sourceSha256": "b1faa1288a526365f6e3ad5e2d740483b52134ef57aab09d56f92ac0f0b02cdd",
       "definition": {
         "export": [
           "queued",
@@ -101527,7 +101527,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "34b96261ec2cb01f446c31d827f985ee66e91cb977c90f560d559c2aff975b82",
+      "sourceSha256": "b1faa1288a526365f6e3ad5e2d740483b52134ef57aab09d56f92ac0f0b02cdd",
       "definition": {
         "states": [
           "pending",

@@ -1,4 +1,4 @@
-import { RadioLink } from '../features/listening/RadioLink';
+import { RadioLink } from './RadioLink';
 import { useId, useRef, useState } from 'react';
 import { GLOBAL_PLAYER_HEIGHT_VAR, useDockedBarHeight } from '../utils/bottomDock';
 import {
