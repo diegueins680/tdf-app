@@ -10046,7 +10046,7 @@
       "statement": "An organizer can mark a ticket tier as requiring recording consent (for example the musician tier of a weekly jam). For such a tier the public storefront and the signed-in checkout show the current consent wording as a separate checkbox that starts unticked, checkout stays blocked until it is ticked, the client sends the consent version, and the server refuses a missing or outdated version and stores the accepted version and acceptance time with the order. Tiers without the flag are unchanged.",
       "domain": "LEGAL",
       "authority": "Product owner decision 2026-12-01 (Jueves de Jam: musicians receive their multitrack recording and a filmed clip and authorize TDF Records to use the recordings); final wording pending owner approval",
-      "source": "tdf-app PR (feat/jam-recording-consent-20261201); TDF-mobile PR (feat/jam-recording-consent-contract-20261201, generated contract only)",
+      "source": "tdf-app PR (feat/jam-recording-consent-20261201); regenerated mobile contract prepared as TDF-mobile commit bff216c on branch feat/jam-recording-consent-contract-20261201 (not yet pushed)",
       "property": "No order for a consent-requiring tier is created without the current consent version.; The stored consent names exactly one wording (ticketRecordingConsentVersion).; Recorded consent is immutable after the seat hold is created.; Tiers without the flag record no consent and ask for none.",
       "contract": "tdf-hq/docs/openapi/api.yaml",
       "actors": [
@@ -10105,7 +10105,6 @@
         "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
         "tdf-hq-ui/src/i18n/locales/es.ts",
         "tdf-hq-ui/src/i18n/locales/en.ts",
-        "tdf-mobile/src/api/generated/types.ts",
         "scripts/production-migrations.json"
       ],
       "tests": [
