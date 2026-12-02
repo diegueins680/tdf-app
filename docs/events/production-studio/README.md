@@ -34,3 +34,5 @@ Expediente técnico y traspaso. El responsable de la siguiente revisión puede c
 ## Estado de la entrega
 
 El primer PR implementó la postulación, vinculación de órdenes, puntuación, observaciones, adjudicación y medición del concurso. Existe ensayo SQL y comprobación móvil pública en entorno local. En la revisión df29e2c71 se identificaron fallos en registro de navegación, lint, catálogo del manifiesto, verificación de funciones SQL y ascendencia móvil. El ensayo integral por roles y el despliegue siguen abiertos. Registrar aquí cada nueva evidencia antes de declarar una etapa completa.
+
+La implementación operativa y sus pruebas continúan en [PR 892](https://github.com/diegueins680/tdf-app/pull/892). Su contrato móvil depende de [PR 250](https://github.com/diegueins680/TDF-mobile/pull/250). El PR móvil 249 ya está integrado.

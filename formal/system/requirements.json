@@ -30884,7 +30884,10 @@
         "Edition configured against an exclusive registration tier and approved terms"
       ],
       "inputs": [
-        "Authenticated identity, registration payment, opening roster, current support, organizer decisions"
+        "Authenticated identity, registration payment, opening roster, current support, organizer decisions",
+        "GET /contests/{edition}",
+        "GET /contests/{edition}/desk",
+        "POST /contests/{edition}/{action}"
       ],
       "state": {
         "edition": "draft, upcoming, registration, admission, voting, closed",
@@ -30931,7 +30934,8 @@
         "tdf-mobile/src/api/generated/types.ts",
         "scripts/lib/production-release.mjs",
         "tdf-hq/assets/feature-registry.json",
-        "tdf-mobile/src/features/generatedFeatureRegistry.ts"
+        "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+        "tdf-hq-ui/src/utils/loginRouting.ts"
       ],
       "tests": [
         "tdf-hq/test/integration/music_contest.sql",
