@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "45df9363dec303dc060ad14c0e7235da04944f73",
+  "mobileRevision": "d7c28535f6a07e89d63711834094b9eb8fba807c",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -1187,6 +1187,7 @@
       "tdf-hq-ui/src/components/directory/ExpandablePreviewImage.test.tsx",
       "tdf-hq-ui/src/components/directory/ExpandablePreviewImage.tsx",
       "tdf-hq-ui/src/components/directory/OpenStreetMapResults.tsx",
+      "tdf-hq-ui/src/components/events/DomoEventAgenda.tsx",
       "tdf-hq-ui/src/components/events/EventAdminInvitationAcceptPanel.test.tsx",
       "tdf-hq-ui/src/components/events/EventAdminInvitationAcceptPanel.tsx",
       "tdf-hq-ui/src/components/events/EventAdminsCard.test.tsx",
@@ -7470,7 +7471,7 @@
     {
       "id": "SURFACE-3644e59046fed6e3",
       "path": "scripts/test-public-event-card-tickets-http.py",
-      "sha256": "584927f18ada55422d284dad0104bd765d82d34d4c20e5511e05e839129ac341",
+      "sha256": "17eee62b4e00e3d2c3cbb82dfa180fd8b6ad24f24d3e1a6a5fd0ac5dd52b8066",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9000,7 +9001,7 @@
     {
       "id": "SURFACE-eea9abd0a36ffd69",
       "path": "tdf-hq-ui/src/api/directory.ts",
-      "sha256": "f40a575f81989b5f45c224bd17ebf3896d02f8f7b4072e271f651708ecafc2b0",
+      "sha256": "d6275ec1ae599cc611d4ae059c84514c4a4ecf9e937588b9bcc56588ae30d220",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9186,7 +9187,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "364b38070688f26ac4bf2d37b5af2975cfeb77e3b81706bdd07e423532a26d7f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10423,6 +10424,12 @@
       "id": "SURFACE-615a78e009691805",
       "path": "tdf-hq-ui/src/components/directory/OpenStreetMapResults.tsx",
       "sha256": "bb66b7c21afaae45254cdd5170537c61aaf8f47477f4e3a80d356fdab207179c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-599d3a2f3a6c5477",
+      "path": "tdf-hq-ui/src/components/events/DomoEventAgenda.tsx",
+      "sha256": "118ee1793d568729de8f44e6a01a7d75efe8db3f0fa39c27f5256ff99c206609",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12306,13 +12313,13 @@
     {
       "id": "SURFACE-a7de3e18000e0445",
       "path": "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx",
-      "sha256": "ff462bdf6febe3b83a73935009e770fbb1b9bafe5497749b7eef73bcf382e4ab",
+      "sha256": "1cf75cd2156f67980fa47ba0bca2f708db08263b1f120fcd0a9323f88c960ecd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-b81f0abcff43675c",
       "path": "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
-      "sha256": "8ca17a3b14e7dc4b0a389cda819d2d7deb22cbee3d23dceb22350453874b9401",
+      "sha256": "c8123b04e11c67caaed13c051db335ccded9be156ec34b82e87087e839160dd4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15036,7 +15043,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "0360973fcaf0fc39707316e76b3622bf5712b9505f70228fe8f098fc4a36ed76",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15048,7 +15055,7 @@
     {
       "id": "SURFACE-a71412cb6bda4d46",
       "path": "tdf-hq/docs/openapi/directory.yaml",
-      "sha256": "e75fbc0a2c8675e2bf4566f9e8abc6fe373e5861de9a516320517a3ee02fb2e8",
+      "sha256": "f3231334476e6ded2a8bd83a6eb73adfffceeecd418f0d01719a222dc6bc94a5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18354,7 +18361,7 @@
     {
       "id": "SURFACE-9f19f644ef35d148",
       "path": "tdf-hq/src/TDF/API/Directory.hs",
-      "sha256": "e26c2bfd6f5a08fa76243a9b28e5accb02a79cdc1cac95ff009c8630193385b5",
+      "sha256": "8ef0ea933ff8b25d5091d48d303e5b94fdfc1128be9db08fce01f29f30b6b2b4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19602,7 +19609,7 @@
     {
       "id": "SURFACE-0383785953b45d34",
       "path": "tdf-hq/src/TDF/Server/Directory.hs",
-      "sha256": "567e4c7bebc85170ddc7d1c8ba6550f49e1ec75d043baf9d7ba5536557b26bb6",
+      "sha256": "74da5c599a833c43c1efb6caf91bc96c2dae8ed30a6a2554b19853352b451626",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -22956,7 +22963,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "364b38070688f26ac4bf2d37b5af2975cfeb77e3b81706bdd07e423532a26d7f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24940,7 +24947,7 @@
     },
     {
       "path": "docs/directory/event-search-sync.md",
-      "sha256": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
+      "sha256": "7574f9905a6a5734a467cbc0c88708a9ace3fc814514aa377db78536cf7f9405",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34152,7 +34159,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "22cccf082b0bbaacafd91e0e795a5f52ed3b949401dd06ed9c378504765f22ff",
+      "sha256": "eab4a1fa3344950fa812725c91144cc12cc9e0ef96c3b31c0d0fb85b7d939c4b",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34614,7 +34621,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "0360973fcaf0fc39707316e76b3622bf5712b9505f70228fe8f098fc4a36ed76",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
@@ -34628,7 +34635,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/directory.yaml",
-      "sha256": "e75fbc0a2c8675e2bf4566f9e8abc6fe373e5861de9a516320517a3ee02fb2e8",
+      "sha256": "f3231334476e6ded2a8bd83a6eb73adfffceeecd418f0d01719a222dc6bc94a5",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
