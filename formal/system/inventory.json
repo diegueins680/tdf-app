@@ -10388,7 +10388,7 @@
     {
       "id": "SURFACE-b09be6a71cc01631",
       "path": "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
-      "sha256": "df99d97ae6b489c74e01a840c190de958f8f1215d43e01d40976d333483a1678",
+      "sha256": "7f6a090e6c0f2febc67c166fa960c8e44847036eae88046b5677106f92914397",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19652,7 +19652,7 @@
     {
       "id": "SURFACE-7385d5c53761b485",
       "path": "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
-      "sha256": "5a7116feebcf8da72cd899f2a7582b1a1b654d0a9d6493af21bb11c974a698f9",
+      "sha256": "bb159cd151e4b4e406a5c32f5ed9c5332b3e515a166921c38ca714a7757c2829",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20972,7 +20972,7 @@
     {
       "id": "SURFACE-b88bd7d333ae2b44",
       "path": "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-      "sha256": "197e56741bafa73afcc26a1684b79335aa0a08d9cab0e2f7cb50c865c0ad19d4",
+      "sha256": "ab06c3e3df7d2778f9708016484d2da2026c91b8c25026c5d3938377176959df",
       "semanticConformance": "not-established-by-discovery"
     },
     {

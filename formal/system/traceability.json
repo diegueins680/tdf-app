@@ -32195,7 +32195,7 @@
     "tdf-hq-ui/src/components/UserProfileLink.tsx": "9540c0320b675845453f0e24ec7120fd363b7f13f0361a35033d4af5f90c375c",
     "tdf-hq-ui/src/components/VeniceAssistant.tsx": "a637f1206e1b7dbc6daf7036423772f7a42c1b44b94e52d91ae16077757e1cc4",
     "tdf-hq-ui/src/components/__tests__/RefundManagementPanel.test.tsx": "2a49091cfcf2e83610c72a0372203f6552928576be5283399df5ce37959c1137",
-    "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx": "df99d97ae6b489c74e01a840c190de958f8f1215d43e01d40976d333483a1678",
+    "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx": "7f6a090e6c0f2febc67c166fa960c8e44847036eae88046b5677106f92914397",
     "tdf-hq-ui/src/components/directory/DirectoryPreviewImage.test.tsx": "55bda163a94847cea6c1b62eda88974f2a31f47be0a149e0d569b67a84f2f1dc",
     "tdf-hq-ui/src/components/directory/DirectoryPreviewImage.tsx": "c5ed4498942c9877963be413fa3cf0935b79dcdfc379e694bd911dd0f45668f5",
     "tdf-hq-ui/src/components/directory/ExpandablePreviewImage.test.tsx": "c9024a33f3df8a9cd9f52feb310210b7c174fa22c92deef8324c3ce6a5b6d0bb",
@@ -33119,7 +33119,7 @@
     "tdf-hq/src/TDF/Server/EventAdminDelegation.hs": "c58516a6a0253f00f34f790d73ac17bc4dd70d011f332eb5d4f913248f135168",
     "tdf-hq/src/TDF/Server/EventAttendees.hs": "4e1b1f195ece4fab6899d969794534d51ec2ca5b7dde9d19e8862ff18151c9b9",
     "tdf-hq/src/TDF/Server/EventResearch.hs": "4cb4334711d838087bb3929bd5e7211455e67707f2a2f891cb8e82eb6dd92d13",
-    "tdf-hq/src/TDF/Server/EventTicketCheckout.hs": "5a7116feebcf8da72cd899f2a7582b1a1b654d0a9d6493af21bb11c974a698f9",
+    "tdf-hq/src/TDF/Server/EventTicketCheckout.hs": "bb159cd151e4b4e406a5c32f5ed9c5332b3e515a166921c38ca714a7757c2829",
     "tdf-hq/src/TDF/Server/EventTicketSale.hs": "add3221a1221ad632c6587688312757d525615adbd239e7eb7ed9d1d21cb3323",
     "tdf-hq/src/TDF/Server/EventTournament.hs": "1cc627c2c8f532c35a03abc6b2bb660b640e6cf25bacbc2b688fc7c407f3299a",
     "tdf-hq/src/TDF/Server/Merch.hs": "8c09adb2ece3fe388ee79a7f51a045e1755a1f8a16940d5c28e4953901b27875",
@@ -33305,7 +33305,7 @@
     "tdf-hq/test/TDF/Test/DisposablePostgres.hs": "dcca242fa644e9b6a4a3422e7107a1364659affbcbb86b8e9741ec125c6c14cd",
     "tdf-hq/test/TDF/TicketConfirmationSpec.hs": "d57960358b7aa404aff386e6b5fb319a61eef4162cffb5c2877f179360195845",
     "tdf-hq/test/TDF/TicketManualReviewSpec.hs": "787b4aca5216a0e5ee10906523087f49791ef9b86a2a59eb9d487478e97440e2",
-    "tdf-hq/test/TDF/TicketPaymentGateSpec.hs": "197e56741bafa73afcc26a1684b79335aa0a08d9cab0e2f7cb50c865c0ad19d4",
+    "tdf-hq/test/TDF/TicketPaymentGateSpec.hs": "ab06c3e3df7d2778f9708016484d2da2026c91b8c25026c5d3938377176959df",
     "tdf-hq/test/TDF/TicketPaymentReceiptSpec.hs": "cec7960d91dcca1fdb69846eef1ed504824a0cda51c252aceb32e162ae5ef432",
     "tdf-hq/test/TDF/TrialIdentitySpec.hs": "b0aedc327dffadf0a90fa678a2a1baa4a5a619175585c0a8ad469c37fa4a2f63",
     "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs": "cbd07e059acc19e750d4508f0a9e54a3d302acc57d62e36dcd2457489431abd1",
@@ -70807,7 +70807,7 @@
     {
       "id": "SURFACE-b09be6a71cc01631",
       "path": "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
-      "sha256": "df99d97ae6b489c74e01a840c190de958f8f1215d43e01d40976d333483a1678",
+      "sha256": "7f6a090e6c0f2febc67c166fa960c8e44847036eae88046b5677106f92914397",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89628,7 +89628,7 @@
     {
       "id": "SURFACE-7385d5c53761b485",
       "path": "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
-      "sha256": "5a7116feebcf8da72cd899f2a7582b1a1b654d0a9d6493af21bb11c974a698f9",
+      "sha256": "bb159cd151e4b4e406a5c32f5ed9c5332b3e515a166921c38ca714a7757c2829",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -93854,7 +93854,7 @@
     {
       "id": "SURFACE-b88bd7d333ae2b44",
       "path": "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-      "sha256": "197e56741bafa73afcc26a1684b79335aa0a08d9cab0e2f7cb50c865c0ad19d4",
+      "sha256": "ab06c3e3df7d2778f9708016484d2da2026c91b8c25026c5d3938377176959df",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
