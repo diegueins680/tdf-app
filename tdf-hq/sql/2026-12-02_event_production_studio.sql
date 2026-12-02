@@ -215,3 +215,16 @@ BEGIN
   END IF;
   RETURN music_contest_act(k,actor_id,producer,op,b);
 END $$;
+
+CREATE FUNCTION event_production_file_shared(file_id uuid, viewer bigint) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (SELECT 1 FROM event_production_sponsor s JOIN event_production_assignment a ON a.edition=s.edition
+      WHERE s.agreement=file_id AND a.actor=viewer AND a.role='finance')
+    OR EXISTS (SELECT 1 FROM event_production_item i JOIN event_production_assignment a ON a.edition=i.edition
+      WHERE i.asset=file_id AND a.actor=viewer AND (a.role IN ('production','finance') OR
+        (a.role='jury' AND i.kind='jury' AND i.responsible=viewer::text)))
+$$;
+CREATE FUNCTION event_production_file_bound(file_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT EXISTS(SELECT 1 FROM event_production_sponsor WHERE agreement=file_id)
+    OR EXISTS(SELECT 1 FROM event_production_item WHERE asset=file_id)
+    OR EXISTS(SELECT 1 FROM event_production_change WHERE previous->>'asset'=file_id::text OR current_value->>'asset'=file_id::text)
+$$;
