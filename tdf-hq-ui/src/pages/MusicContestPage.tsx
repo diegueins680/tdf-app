@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Fans } from '../api/fans';
 import { uploadToDrive } from '../api/drive';
 import { useSession } from '../session/SessionContext';
-import { contests, genreName, localTime, recordingUrl } from '../features/contests/contest';
+import { contests, genreName, localTime, recordingUrl, textField } from '../features/contests/contest';
 import { ContestManagement } from '../features/contests/ContestManagement';
 import ContestPremiere from '../features/contests/ContestPremiere';
 import './MusicContestPage.css';
@@ -53,7 +53,7 @@ function ContestView({ edition }: { edition: string }) {
         else { const stored=await uploadToDrive(file,{destination:'tdf',visibility:'public'}); media=stored.id; setUpload({file,id:stored.id}); }
       }
       if (!media) throw new Error('Selecciona la grabación de la canción.');
-      const members=String(form.get('members')??'').split(',').map(s=>s.trim()).filter(Boolean);
+      const members=textField(form, 'members').split(',').map(s=>s.trim()).filter(Boolean);
       if (members.some(s=> !/^[1-9][0-9]*$/.test(s) || !Number.isSafeInteger(Number(s)))) throw new Error('Revisa los IDs de integrantes.');
       return contests.act(edition,'apply',{song:form.get('song'),genre:form.get('genre'),media,members,
         credits:form.get('credits'),consent:form.has('terms'),terms:c.terms});
@@ -63,7 +63,7 @@ function ContestView({ edition }: { edition: string }) {
     event.preventDefault(); if (!mine || !c) return;
     const f=new FormData(event.currentTarget); const orderId=Number(f.get('orderId'));
     void perform(()=>{
-      let token=String(f.get('token')??'').trim();
+      let token=textField(f, 'token');
       if (!token) { try {token=localStorage.getItem(`tdf:event-ticket-checkout:${c.eventId}:${orderId}`)??'';} catch { /* allow manual key */ } }
       if (!token) throw new Error('Abre el comprobante en este navegador o ingresa su clave de consulta.');
       return contests.act(edition,'receipt',{entry:mine.id,orderId,token});
@@ -93,6 +93,7 @@ function ContestView({ edition }: { edition: string }) {
         const following=follows.data?.some(f=>f.ffArtistId===r.artist)??false;
         return <article className="contest-entry" key={r.id}><small>{genreName(r.genre)} · Puesto {r.position}{r.winner?' · Ganador':''}</small>
           <h3>{r.song}</h3><p><Link to={'/artista/'+r.artist}>{r.artist_name}</Link> · <Link to={'/fans/clubs/'+r.artist}>Club de fans</Link></p>
+    {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Artist-supplied recordings currently have no timed text resource. */}
           {r.media_type.startsWith('video/')?<video controls preload="none" src={recordingUrl(r)}/>:<audio controls preload="none" src={recordingUrl(r)}/>}
           <p><strong>{r.points} puntos</strong> · {r.fans} fans nuevos · {r.reactions} reacciones</p>
           {session ? <div className="contest-actions"><button disabled={busy||!follows.isSuccess||session.partyId===r.artist} onClick={()=>void perform(

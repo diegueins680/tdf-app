@@ -15,7 +15,7 @@ export default function ContestPremiere({ edition, entry, signedIn }: { edition:
       Array.isArray(raw.artistPartyIds) && raw.artistPartyIds.includes(entry.artist) && 'state' in raw && raw.state==='ready') as
       {sources?: {url?: string;mediaType?:string}[]}|undefined;
   const sources=Array.isArray(native?.sources)?native.sources:[];
-  const url=(kind:string)=>sources.find(s=>typeof s?.url==='string' && /^https:\/\//.test(s.url) && s.mediaType?.startsWith(kind+'/'))?.url;
+  const url=(kind:string)=>sources.find(s=>typeof s?.url==='string' && s.url.startsWith('https://') && s.mediaType?.startsWith(kind+'/'))?.url;
   const elapsed=useRef(0), previous=useRef<number|null>(null), sent=useRef(false);
   const ready=!!(url('audio')&&url('video'));
   useEffect(()=>{if (signedIn && ready) void contests.act(edition,'visit',{entry:entry.id}).catch(()=>undefined);},[edition,entry.id,signedIn,ready]);
@@ -31,6 +31,7 @@ export default function ContestPremiere({ edition, entry, signedIn }: { edition:
     },
   };
   return <section className="contest-entry"><h2>Sesión en vivo · {entry.artist_name}</h2>
+    {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Artist-supplied recordings currently have no timed text resource. */}
     {ready ? <><video controls preload="metadata" src={url('video')} {...handlers}/><p>Escuchar solo el audio</p><audio controls preload="none" src={url('audio')} {...handlers}/></> :
     <p>{feed.isLoading?'Buscando la sesión…':'Los másteres de esta sesión aún no están disponibles en el catálogo.'}</p>}
     <Link to={'/fans/clubs/'+entry.artist}>Visitar el club de {entry.artist_name}</Link></section>;

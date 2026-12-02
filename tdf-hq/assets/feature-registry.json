@@ -11755,6 +11755,57 @@
       ],
       "recordScope": "owner-and-explicit-team",
       "requiredAuth": "authenticated"
+    },
+    {
+      "id": "public.music-contests",
+      "parentId": null,
+      "webRoute": "/concursos/:edition",
+      "routeType": "important-submodule",
+      "classification": "important-submodule",
+      "label": {
+        "es": "Concursos musicales",
+        "en": "Music contests"
+      },
+      "synonyms": {
+        "es": [
+          "SpaceTrip",
+          "concurso por género"
+        ],
+        "en": [
+          "music competition"
+        ]
+      },
+      "keywords": [
+        "SpaceTrip",
+        "ranking",
+        "fans"
+      ],
+      "navigationGroup": "people",
+      "icon": "live",
+      "breadcrumb": [],
+      "requiredAuth": "public",
+      "permissions": {
+        "discover": {},
+        "view": {}
+      },
+      "globalMenu": false,
+      "mobilePresentation": {
+        "kind": "external-web",
+        "destination": null,
+        "documentedException": "The competition opens the responsive event site."
+      },
+      "accessRequestEligible": false,
+      "apiScopes": [
+        {
+          "pathPrefix": "/contests",
+          "methods": {
+            "GET": "view"
+          }
+        }
+      ],
+      "aliases": [
+        "/spacetrip"
+      ]
     }
   ]
 }

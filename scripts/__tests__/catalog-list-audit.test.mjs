@@ -6648,15 +6648,40 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // BOOK-PUBLIC-INTAKE-001: the service booking inclusive tax migration is the newest append,
 // after the event tournament. Earlier assertions compare the manifest and the decision chain
 // that precede it.
+const CONTEST_MIGRATION = {
+  id: '2026-12-01_music_contest',
+  path: 'tdf-hq/sql/2026-12-01_music_contest.sql',
+  introducedBy: '08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84',
+};
+function beforeMusicContest(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), CONTEST_MIGRATION);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function beforeMusicContestDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'event-music-contest-20261201');
+  return tip.previousDecision;
+}
+test('music contest preserves the exact protected migration prefix and original SQL', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = '9b130d2cf1000fa81ee4e3309a8c8b6e9b0b516e';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(beforeMusicContest(manifest), await integrationParent(base, file));
+  await integrationExec('git', ['merge-base', '--is-ancestor', CONTEST_MIGRATION.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, CONTEST_MIGRATION.path), 'utf8'), await integrationSource(CONTEST_MIGRATION.introducedBy, CONTEST_MIGRATION.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath], { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  assert.deepEqual(beforeMusicContestDecision(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(row => row.evidence?.file === file && row.evidence?.name === 'migrations'));
+});
 const BOOKING_TAX_ENTRY = '2026-11-30_service_booking_inclusive_tax';
 const BOOKING_TAX_BATCH = 'service-booking-inclusive-tax-20261130';
 function withoutBookingTaxEntry(manifest) {
+  manifest = beforeMusicContest(manifest);
   assert.equal(manifest.migrations.at(-1).id, BOOKING_TAX_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeBookingTax(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = beforeMusicContestDecision(decisions);
   assert.equal(tip.reviewBatch, BOOKING_TAX_BATCH);
   return tip.previousDecision;
 }
@@ -6671,7 +6696,7 @@ test('the booking inclusive tax appends its original SQL and keeps the complete 
     path: 'tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql',
     introducedBy: 'f7929ba8b7a7449f339b99322429cf9d2650105b',
   };
-  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  assert.deepEqual(beforeMusicContest(manifest), { ...parent, migrations: [...parent.migrations, added] });
   assert.deepEqual(withoutBookingTaxEntry(manifest), parent);
   await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
@@ -6679,9 +6704,9 @@ test('the booking inclusive tax appends its original SQL and keeps the complete 
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = beforeMusicContestDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, BOOKING_TAX_BATCH);
-  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.evidence.valueCount, beforeMusicContest(manifest).migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);
   assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
 });

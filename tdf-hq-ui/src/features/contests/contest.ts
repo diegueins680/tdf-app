@@ -40,3 +40,8 @@ export function recordingUrl(r: Recording) {
 export const genreName = (code: string) => ({ electronic: 'Electrónica', 'hip-hop': 'Hip-hop' })[code]
   ?? code.charAt(0).toUpperCase() + code.slice(1);
 export const localTime = (iso: string) => new Date(iso).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' });
+
+export function textField(form: FormData, name: string) {
+  const value = form.get(name);
+  return typeof value === 'string' ? value.trim() : '';
+}

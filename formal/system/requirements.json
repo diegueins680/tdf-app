@@ -30928,10 +30928,14 @@
         "tdf-hq-ui/src/features/contests/ContestPremiere.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
         "tdf-hq-ui/src/api/generated/types.ts",
-        "tdf-mobile/src/api/generated/types.ts"
+        "tdf-mobile/src/api/generated/types.ts",
+        "scripts/lib/production-release.mjs",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-mobile/src/features/generatedFeatureRegistry.ts"
       ],
       "tests": [
-        "tdf-hq/test/integration/music_contest.sql"
+        "tdf-hq/test/integration/music_contest.sql",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
       ],
       "formalModels": [],
       "status": "specified and implemented",

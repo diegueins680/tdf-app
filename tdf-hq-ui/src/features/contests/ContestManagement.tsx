@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { type Contest, type Desk, recordingUrl } from './contest';
+import { type Contest, type Desk, recordingUrl, textField as field } from './contest';
 
 type Apply = (action: string, data: Record<string, unknown>) => Promise<void>;
-const field = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
+
 
 export function ContestManagement({ contest, desk, act, busy }: { contest?: Contest; desk?: Desk; act: Apply; busy: boolean }) {
   const [action, setAction] = useState('approve');

@@ -32303,18 +32303,18 @@
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
       "id": "cb9a5392fde8d58f89ce",
       "reviewed": true,
-      "justification": "Append the original service booking inclusive tax migration (BOOK-PUBLIC-INTAKE-001) after the event tournament migration, the last of the 278 reviewed entries of protected main 8283a55ac4e76172c36704d813c12d0631464bb5. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
+      "justification": "Append the edition-based music contest migration after the protected service booking inclusive tax manifest. Previous decisions and SQL bytes remain pinned.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "service-booking-inclusive-tax-20261130",
+      "reviewBatch": "event-music-contest-20261201",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 279
+        "valueCount": 280
       },
       "previousDecision": {
-        "$historyRef": "sha256:ef95a54a841334a3ab98be41aa24973b01fec09a4acfadc69e41f54f01c9a85a"
+        "$historyRef": "sha256:d4fed486280076f5ec2b39100429bc73e66caac52f695d2327cd1526acc9c19c"
       }
     },
     {
