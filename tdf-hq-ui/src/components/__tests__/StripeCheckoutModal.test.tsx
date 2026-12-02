@@ -300,6 +300,32 @@ describe('StripeCheckoutModal', () => {
     })));
   });
 
+  it('asks for recording consent on a free tier the public storefront does not list', async () => {
+    getStorefront.mockResolvedValue({
+      policy: null,
+      tiers: [],
+      recordingConsent: { consentVersion: 'recording-consent-v1-2026-12-01', consentText: 'Acepto que TDF Records grabe.' },
+    });
+    createPaymentIntent.mockResolvedValueOnce({ spiClientSecret: '', spiOrderId: 'order-free', spiPaymentIntentId: '', spiAmountCents: 0, spiCurrency: 'USD' });
+    render(
+      <StripeCheckoutModal open onClose={mockOnClose} eventId="141" eventTitle="Jam"
+        tier={{ ...mockTier, ticketTierId: '11', ticketTierPriceCents: 0, ticketTierRequiresRecordingConsent: true }}
+        onSuccess={mockOnSuccess} />,
+      { wrapper: createWrapper() },
+    );
+    const recording = await screen.findByRole('checkbox', { name: /Recording authorization/ });
+    fireEvent.change(screen.getByLabelText(/Your Name/i), { target: { value: 'Buyer' } });
+    fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'buyer@example.test' } });
+    expect(screen.getByRole('button', { name: /Continue to payment/i })).toBeDisabled();
+    fireEvent.click(recording);
+    expect(screen.getByRole('button', { name: /Continue to payment/i })).toBeEnabled();
+    fireEvent.submit(document.getElementById('stripe-checkout-buyer-details-form')!);
+    await waitFor(() => expect(createPaymentIntent).toHaveBeenCalledWith(expect.objectContaining({
+      ticketPurchaseTierId: '11',
+      ticketPurchaseRecordingConsentVersion: 'recording-consent-v1-2026-12-01',
+    })));
+  });
+
   it('does not ask for consent when the event has no approved ticket policy', async () => {
     getStorefront.mockResolvedValue({ policy: null });
     render(

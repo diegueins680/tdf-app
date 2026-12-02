@@ -43,6 +43,7 @@ import TDF.Models (RoleEnum(..))
 import TDF.Config (loadConfig)
 import TDF.DB (Env(..))
 import qualified TDF.Routes.EventTickets as Routes
+import qualified TDF.Commerce.EventTickets as EventTickets
 import TDF.Server.EventTicketCheckout
   ( lockTicketOrderSalesOpen, paypalCaptureFailureCode, publicEventTicketsServer, ticketCaptureUnverified
   , ticketOrderSalesOpen, ticketSalesClosedRefusal, ticketUnverifiedCaptureRefusal )
@@ -431,6 +432,39 @@ spec = describe "ticket-payment-gate-postgresql" $ do
               ) `finally` void (tryPutMVar release ())
           ) `finally` void (tryPutMVar release ())
 
+      it "answers a replayed held order after its tier starts requiring recording consent" $ \pool -> do
+        (eventId,tierId) <- newOrderFixture pool "consent-replay"
+        let request consent = Routes.PublicEventTicketCheckoutRequest tierId 1 "Synthetic Buyer"
+              "consent-replay@example.test" Nothing Nothing True Nothing Nothing Nothing consent
+            key = Just "ticket-payment-gate-consent-replay-0001"
+            status = either (Left . errHTTPCode) (Right . Routes.orderId)
+        Right original <- run pool (createOrder eventId key (request Nothing))
+        runSqlPool (rawExecute "UPDATE event_ticket_tier SET requires_recording_consent=TRUE WHERE id=?"
+          [PersistInt64 tierId]) pool
+        -- The buyer whose response was lost gets the order that already holds the seat.
+        status <$> run pool (createOrder eventId key (request Nothing))
+          `shouldReturn` Right (Routes.orderId original)
+        -- A new order needs the current consent, and records it.
+        status <$> run pool (createOrder eventId (Just "ticket-payment-gate-consent-replay-0002") (request Nothing))
+          `shouldReturn` Left 400
+        Right consented <- run pool (createOrder eventId (Just "ticket-payment-gate-consent-replay-0003")
+          (request (Just EventTickets.ticketRecordingConsentVersion)))
+        runSqlPool (rawSql "SELECT recording_consent_version FROM event_ticket_checkout_runtime WHERE order_id=?"
+          [PersistInt64 (Routes.orderId consented)]) pool
+          `shouldReturn` [Single (Just EventTickets.ticketRecordingConsentVersion)]
+
+      it "serves the recording consent wording when only a free tier requires it" $ \pool -> do
+        (eventId,_) <- newOrderFixture pool "consent-free"
+        runSqlPool (rawExecute
+          "INSERT INTO event_ticket_tier(event_id,code,name,price_cents,currency,quantity_total,quantity_sold,is_active,\
+          \ created_at,updated_at,enable_waitlist,allow_transfers,refund_policy,requires_recording_consent)\
+          \ VALUES (?, 'musico', 'Musico', 0, 'USD', 12, 0, TRUE, now(), now(), FALSE, FALSE, 'none', TRUE)"
+          [PersistInt64 eventId]) pool
+        Right front <- run pool (storefront eventId)
+        map Routes.code (Routes.tiers front) `shouldBe` ["general"]
+        fmap Routes.consentVersion (Routes.recordingConsent front)
+          `shouldBe` Just EventTickets.ticketRecordingConsentVersion
+
       it "treats an unknown or malformed ticket order as not on sale" $ \pool -> do
         runSqlPool (ticketOrderSalesOpen "999999999") pool `shouldReturn` False
         runSqlPool (ticketOrderSalesOpen "not-a-number") pool `shouldReturn` False
@@ -458,7 +492,8 @@ type App = ReaderT Env Handler
 
 getOrder :: Int64 -> Int64 -> Maybe Text -> App Routes.PublicEventTicketCheckoutResponse
 createOrder :: Int64 -> Maybe Text -> Routes.PublicEventTicketCheckoutRequest -> App Routes.PublicEventTicketCheckoutResponse
-_ :<|> createOrder :<|> getOrder :<|> datafastCreate :<|> _ :<|> paypalCreate :<|> paypalCapture
+storefront :: Int64 -> App Routes.PublicEventTicketStorefrontDTO
+storefront :<|> createOrder :<|> getOrder :<|> datafastCreate :<|> _ :<|> paypalCreate :<|> paypalCapture
   :<|> bankSelect :<|> bankEvidence = publicEventTicketsServer
 
 manualReceiptFor :: AuthedUser -> Text -> Text -> App (Headers '[Header "Cache-Control" Text] Receipt.TicketPaymentReceipt)

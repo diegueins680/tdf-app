@@ -24,7 +24,7 @@ import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import           Control.Exception
   ( SomeAsyncException, SomeException, fromException, throwIO, try )
-import           Control.Monad (forM, forM_, unless, void, when)
+import           Control.Monad (forM, forM_, mfilter, unless, void, when)
 import           Control.Monad.Except (catchError)
 import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (ReaderT, ask)
@@ -351,8 +351,11 @@ getPublicEventTicketStorefront rawEventId = do
         (SocialEvents.decodeStoredEventMetadata (SM.socialEventMetadata eventRow))
     , Routes.tiers = publicTiers
     , Routes.policy = publicPolicy
+    -- Free tiers are not listed for this checkout but are bought in the signed-in
+    -- checkout, which reads the wording here too.
     , Routes.recordingConsent =
-        if any Routes.recordingConsentRequired publicTiers
+        if any ((\tier -> SM.eventTicketTierIsActive tier
+            && SM.eventTicketTierRequiresRecordingConsent tier) . entityVal) tierEntities
           then Just Routes.PublicEventTicketRecordingConsentDTO
             { Routes.consentVersion = TicketDomain.ticketRecordingConsentVersion
             , Routes.consentText = TicketDomain.ticketRecordingConsentText
@@ -453,10 +456,11 @@ createPublicEventTicketCheckout rawEventId mIdempotency
       && SocialEvents.isTicketTierSaleOpen now tier) $
     throwError err404
   -- Tiers such as a jam's musician ticket are sold only with recording consent.
-  recordingConsent <- either (throwError . badRequest) pure $
-    TicketDomain.ticketRecordingConsentAcceptance
-      (SM.eventTicketTierRequiresRecordingConsent tier)
-      (Routes.recordingConsentVersion request)
+  -- The requirement applies to new orders only: a replay of an existing order is
+  -- answered from the idempotency record below, even if the tier changed since.
+  let submittedConsent = mfilter (not . T.null) (T.strip <$> Routes.recordingConsentVersion request)
+      consentDecision = TicketDomain.ticketRecordingConsentAcceptance
+        (SM.eventTicketTierRequiresRecordingConsent tier) submittedConsent
   policy <- runDB (loadApprovedTicketPolicy now eventKey)
     >>= maybe (throwError (conflict
       "This event has no approved active ticket price and fee policy")) pure
@@ -519,9 +523,9 @@ createPublicEventTicketCheckout rawEventId mIdempotency
         , "terms_version" .= atpTermsVersion policy
         , "billing" .= fmap show billing
         ]
-        -- Added only when present so requests hashed before consent existed
-        -- still replay to the same order.
-        <> maybe [] (\version -> ["recording_consent_version" .= version]) recordingConsent
+        -- The submitted version, added only when present: requests hashed before
+        -- consent existed, or before the tier required it, replay to the same order.
+        <> maybe [] (\version -> ["recording_consent_version" .= version]) submittedConsent
       lookupHash = sha256Text lookupToken
       holdExpiresAt = addUTCTime (fromIntegral (atpHoldMinutes policy) * 60) now
   existing <- lookupTicketCheckoutIdempotency idempotencyKey
@@ -531,6 +535,7 @@ createPublicEventTicketCheckout rawEventId mIdempotency
       | otherwise -> throwError (conflict
           "Idempotency key was already used for a different ticket checkout")
     Nothing -> do
+      recordingConsent <- either (throwError . badRequest) pure consentDecision
       consumePublicTicketCheckoutRateLimit lookupSecret eventId buyerEmail
       orderKey <- createTicketCheckoutTransaction
         checkoutEnvironment now holdExpiresAt idempotencyKey requestHash lookupHash

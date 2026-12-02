@@ -5161,7 +5161,8 @@
         "Raw private exception persisted/logged"
       ],
       "effects": [
-        "One tick invocation and safe completion/failure evidence"
+        "One tick invocation and safe completion/failure evidence",
+        "An open production-coordination work item whose event has ended (or, without an end time, started more than a day ago) is resolved by recording event.ended through the ordinary projection, at most 100 per tick, before the outbox batch of the same tick. Only the item the capture trigger opened (correlation key social_event:<id>) is closed; a work item created by hand for the event stays open with its description. An item whose event still has updates queued waits for them, so each opening is closed exactly once: repeated ticks record nothing more, an edit to an ended event with an end time does not reopen it, and an edit that reopens the item of an event without an end time is closed again on a later tick. The sweep locks the event row, skipping one being edited and rechecking one edited since it began, so a reschedule into the future that commits while the sweep runs leaves the item open"
       ],
       "authorization": "Deployment configuration controls worker startup; synchronous manual commands retain independent actor admission.",
       "privacy": "Never log arbitrary exception/SQL payload or disclose conflicting receipt.",
@@ -5179,7 +5180,8 @@
       "tests": [
         "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs",
         "scripts/lib/operations_conformance.py",
-        "scripts/__tests__/operations-worker-tick-postgres.mjs"
+        "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs"
       ],
       "formalModels": [
         "formal/event-operations/OperationsWorkerTick.tla",
@@ -30976,7 +30978,7 @@
     ".github/workflows/check-messaging-token.yml": "68ee6bacc89bb3d49176cd023a289b68c5fcaabf616fe599c645be7b34a20ddf",
     ".github/workflows/check-mobile-distribution.yml": "a02130cf5379c4a451ec8588b989a057a683dcf275fd3d6638b275aaec0ba599",
     ".github/workflows/ci-safe-install.yml": "57ba42c33f22512b669951996633641dedd9f598198ba320bf4bdd51a915547a",
-    ".github/workflows/ci.yml": "60a98a18c206a9def1ef19cc22d40f6db2f08ac3975b05fc18905b91729c2741",
+    ".github/workflows/ci.yml": "1b0b7f8e9fd5887285302fed66a5dcddda1cb6cc9b25c6d4d359a245725f58f3",
     ".github/workflows/datadog-synthetics.yml": "c51ae1a581d96eb197af0576ddd18ae9a063e5bf8b6f1763e0a89af0dcd6c637",
     ".github/workflows/desktop.yml": "ebe24b5faa892133cb7150fe1d2830c0d0654ae005f03f41d1ff6c00be7ff13a",
     ".github/workflows/domo-refund-validation.yml": "436ee524abb8d61b216bfb4ab716be30e02be6caf72b04aa301ca25f375c3d1c",
@@ -31564,6 +31566,7 @@
     "scripts/__tests__/music-worker-upload.test.mjs": "85b62ef8c0264b420667a9c519c86cc73aaa926f585638fb97f9b5a70751d005",
     "scripts/__tests__/native-resolver-lock.test.mjs": "1716d05d5e857897f2377375d9a2bdd5f09b06db3fdf0eba5283dd9d7acde056",
     "scripts/__tests__/operations-api-schema.test.mjs": "6c1146cf1240e2a90f0f8e62da8e9e7f8abf12440eb4a3bf466e090b93e50f1f",
+    "scripts/__tests__/operations-ended-events-postgres.mjs": "97a77118467c1e626b4c924bdc3ad0ee71f01c9b58d63b2804239ff4d45f22c5",
     "scripts/__tests__/operations-worker-tick-postgres.mjs": "105914e3b21f12195ae1efbb543c16909185e9b348f8c275f9da7c8bc91ca4ab",
     "scripts/__tests__/payment-readiness-helper.test.mjs": "bddad0df011362abedc3cb346688ab3beead734f4e3dc787828ffd057f204a03",
     "scripts/__tests__/persistent-uploads.test.mjs": "3fa7cfdf56ccf0533240f6b9028970915897af0147023e9e305c77303d19e889",
@@ -33090,7 +33093,7 @@
     "tdf-hq/src/TDF/Operations/Model.hs": "4a969e669fe0335f36ce78a0409364550fc0bf9f3ade682f81b36f0715c846cd",
     "tdf-hq/src/TDF/Operations/Server.hs": "5c93de5fb62e29d0611c5e38af6eddeef30ef7a60baaf1b15e547fb3a0a26984",
     "tdf-hq/src/TDF/Operations/Types.hs": "58208ae55c81f29ca48073762e766661784a6e956ca54cb3869fb5b039d5fc6f",
-    "tdf-hq/src/TDF/Operations/Worker.hs": "45363018da50e080a6f8853ecbb32c5dfb5818bd4a16b5a42cd5527eeb2635ba",
+    "tdf-hq/src/TDF/Operations/Worker.hs": "9c401b8b4979da01bc19a41fc04cdc31bbaab4de7d23b0f1a4a984fa37e0929b",
     "tdf-hq/src/TDF/Profiles/Artist.hs": "806657f972b93ae6ecc0b4e27bea896b3009de3123440a5eddef9e28e3fb3a21",
     "tdf-hq/src/TDF/Profiles/ArtistVisibility.hs": "352dd0ea4d8df0c977b6f02acdba30a38e4275b2c2d48872480ddbdff205461a",
     "tdf-hq/src/TDF/PublicUrl.hs": "f6d8765fca93de1e02416ce6aa5eab9712efb191fc5565e4b66ff22e2926ad4d",
@@ -33228,7 +33231,7 @@
     "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs": "6ca6130d95aeceec5e4ae8812857214e278eaf1b2c42c869156a11e3dd60bc3d",
     "tdf-hq/test/TDF/Commerce/RefundRecoverySpec.hs": "ae1d310f45cdae97aefd053f7cc0907c993d7e32bedceac220558560460ef65d",
     "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs": "7e264a29dacc2345206bcbe3d9dbd1a8c2bf2c8d1d31007050908dbe802a0663",
-    "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs": "135de88596c0230d902d294fcb47728f872f5a668d4bd51659c8f7b1e27ec425",
+    "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs": "ff5ad3c87bbbdbfe17fd4e14f5bf27c012c28789df192dbc53f8372a4ff44a84",
     "tdf-hq/test/TDF/Contracts/StoreSpec.hs": "302ab1c3c85ff1bfa9b3b514ed4373d13197df7bc1f12b78283b3a24cbf23579",
     "tdf-hq/test/TDF/CorsPropertiesSpec.hs": "11c733a22ba58b1c482169e4e30e6726795abb29fdd2946466c3adbcd1179990",
     "tdf-hq/test/TDF/CorsSpec.hs": "8663de653f6eb0ba12b8889b2645a537fc6ec0f6dad951cb340f674aa3838357",
@@ -40997,6 +41000,12 @@
       }
     ],
     "scripts/__tests__/operations-worker-tick-postgres.mjs": [
+      {
+        "requirement": "OPS-WORKER-001",
+        "relationship": "tests"
+      }
+    ],
+    "scripts/__tests__/operations-ended-events-postgres.mjs": [
       {
         "requirement": "OPS-WORKER-001",
         "relationship": "tests"
@@ -56501,7 +56510,7 @@
     {
       "id": "SURFACE-b803fcb7f17ed923",
       "path": ".github/workflows/ci.yml",
-      "sha256": "60a98a18c206a9def1ef19cc22d40f6db2f08ac3975b05fc18905b91729c2741",
+      "sha256": "1b0b7f8e9fd5887285302fed66a5dcddda1cb6cc9b25c6d4d359a245725f58f3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59618,6 +59627,18 @@
         },
         {
           "requirement": "OPS-AUX-WRITE-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-edb9f41cad927ba6",
+      "path": "scripts/__tests__/operations-ended-events-postgres.mjs",
+      "sha256": "97a77118467c1e626b4c924bdc3ad0ee71f01c9b58d63b2804239ff4d45f22c5",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "OPS-WORKER-001",
           "relationship": "tests"
         }
       ]
@@ -88780,7 +88801,7 @@
     {
       "id": "SURFACE-3760e982b560b6c3",
       "path": "tdf-hq/src/TDF/Operations/Worker.hs",
-      "sha256": "45363018da50e080a6f8853ecbb32c5dfb5818bd4a16b5a42cd5527eeb2635ba",
+      "sha256": "9c401b8b4979da01bc19a41fc04cdc31bbaab4de7d23b0f1a4a984fa37e0929b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -92262,7 +92283,7 @@
     {
       "id": "SURFACE-2c3fc05077df1f30",
       "path": "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs",
-      "sha256": "135de88596c0230d902d294fcb47728f872f5a668d4bd51659c8f7b1e27ec425",
+      "sha256": "ff5ad3c87bbbdbfe17fd4e14f5bf27c012c28789df192dbc53f8372a4ff44a84",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -101141,7 +101162,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "3d5b65deea15421dc86c36d2b22a89369b33fc39b6468bf3afdcb81513abb0bf",
+      "sourceSha256": "4111aede7f8e777d54ef97cdd3f6ec5988ae145ffba28887a6f4e2fa9afbcc41",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101169,7 +101190,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "3d5b65deea15421dc86c36d2b22a89369b33fc39b6468bf3afdcb81513abb0bf",
+      "sourceSha256": "4111aede7f8e777d54ef97cdd3f6ec5988ae145ffba28887a6f4e2fa9afbcc41",
       "definition": {
         "states": [
           "absent",
@@ -101199,7 +101220,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "3d5b65deea15421dc86c36d2b22a89369b33fc39b6468bf3afdcb81513abb0bf",
+      "sourceSha256": "4111aede7f8e777d54ef97cdd3f6ec5988ae145ffba28887a6f4e2fa9afbcc41",
       "definition": {
         "export": [
           "queued",
@@ -101256,7 +101277,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "3d5b65deea15421dc86c36d2b22a89369b33fc39b6468bf3afdcb81513abb0bf",
+      "sourceSha256": "4111aede7f8e777d54ef97cdd3f6ec5988ae145ffba28887a6f4e2fa9afbcc41",
       "definition": {
         "states": [
           "pending",
