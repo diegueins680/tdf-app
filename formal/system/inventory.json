@@ -6896,7 +6896,7 @@
     {
       "id": "SURFACE-19da4c176d106585",
       "path": "scripts/test-event-memory-source-moderation.sh",
-      "sha256": "2b95ee5a0974fceb0be5f136bdd8d74695ebb112b8435689d6ba072ff8c8e8b0",
+      "sha256": "c51513ad13c3309eabfc0ad1ffca3e891c5494a166cc74b5cb3e769cc43e3cb5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
