@@ -16,6 +16,16 @@ CREATE TABLE event_production_cost (
   line_id bigint PRIMARY KEY REFERENCES event_budget_line(id), qty integer NOT NULL CHECK(qty BETWEEN 0 AND 1000000),
   unit_minor integer NOT NULL CHECK(unit_minor>=0)
 );
+CREATE TABLE event_production_scenario (
+  edition text NOT NULL REFERENCES event_production_edition, name text NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 90),
+  tickets integer NOT NULL CHECK(tickets BETWEEN 0 AND 1000000), applications integer NOT NULL CHECK(applications BETWEEN 0 AND 100000),
+  sponsor_minor integer NOT NULL CHECK(sponsor_minor>=0), barter_minor integer NOT NULL CHECK(barter_minor>=0),
+  early_qty integer NOT NULL CHECK(early_qty>=0), general_qty integer NOT NULL CHECK(general_qty>=0),
+  early_minor integer NOT NULL CHECK(early_minor>=0), general_minor integer NOT NULL CHECK(general_minor>=0), last_minor integer NOT NULL CHECK(last_minor>=0),
+  registration_minor integer NOT NULL CHECK(registration_minor>=0), cost_per_head integer NOT NULL CHECK(cost_per_head>=0),
+  fee_bps integer NOT NULL CHECK(fee_bps BETWEEN 0 AND 10000), contingency_bps integer NOT NULL CHECK(contingency_bps BETWEEN 0 AND 10000),
+  PRIMARY KEY(edition,name)
+);
 CREATE TABLE event_production_sponsor (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, edition text NOT NULL REFERENCES event_production_edition,
   name text NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 180), cash_minor bigint NOT NULL CHECK(cash_minor BETWEEN 0 AND 100000000000),
@@ -74,6 +84,9 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT jsonb_build_object('edition',to_jsonb(e)||jsonb_build_object('title',se.title,'sellable',se.capacity),
    'finance',g.finance,'production',g.production,'direction',director,'jury',g.jury,
    'budget',CASE WHEN g.finance OR g.production THEN coalesce((SELECT jsonb_agg(to_jsonb(b) ORDER BY b.code) FROM budget b),'[]') ELSE '[]'::jsonb END,
+   'scenarios',CASE WHEN g.finance THEN coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY v.name) FROM event_production_scenario v WHERE v.edition=k),'[]') ELSE '[]'::jsonb END,
+   'cashMinor',CASE WHEN g.finance THEN (SELECT coalesce(sum(CASE direction WHEN 'income' THEN amount_cents ELSE -amount_cents END),0)
+      FROM event_finance_entry f WHERE f.event_id=e.event_id AND f.status='posted' AND f.currency='USD') END,
    'sponsors',CASE WHEN g.finance THEN coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.name) FROM sponsors s),'[]') ELSE '[]'::jsonb END,
    'items',coalesce((SELECT jsonb_agg(to_jsonb(i)||jsonb_build_object('due',e.festival_day+i.day_offset) ORDER BY i.day_offset,i.code)
     FROM event_production_item i WHERE i.edition=k AND ((g.production OR g.finance) OR
@@ -101,6 +114,8 @@ BEGIN
     IF k IS DISTINCT FROM slug AND (b->>'copyBudget'='true' OR b->>'copyTasks'='true') THEN
       IF e.slug IS NULL THEN RAISE EXCEPTION 'Selecciona una edición de origen.'; END IF;
       IF b->>'copyBudget'='true' THEN
+        INSERT INTO event_production_scenario SELECT slug,v.name,v.tickets,v.applications,v.sponsor_minor,v.barter_minor,v.early_qty,v.general_qty,v.early_minor,v.general_minor,
+          v.last_minor,v.registration_minor,v.cost_per_head,v.fee_bps,v.contingency_bps FROM event_production_scenario v WHERE v.edition=k;
         INSERT INTO event_budget_line(event_id,code,name,line_type,category,planned_cents) SELECT project,l.code,l.name,l.line_type,l.category,l.planned_cents FROM event_budget_line l WHERE l.event_id=e.event_id;
         INSERT INTO event_production_cost SELECT dest.id,src.qty,src.unit_minor FROM event_production_cost src JOIN event_budget_line l ON l.id=src.line_id
           JOIN event_budget_line dest ON dest.event_id=project AND dest.code=l.code WHERE l.event_id=e.event_id;
@@ -144,6 +159,17 @@ BEGIN
     ON CONFLICT ON CONSTRAINT unique_event_budget_line_code DO UPDATE SET name=excluded.name,line_type=excluded.line_type,planned_cents=excluded.planned_cents,updated_at=now() RETURNING id INTO target;
     INSERT INTO event_production_cost VALUES(target,qty,unit) ON CONFLICT(line_id) DO UPDATE SET qty=excluded.qty,unit_minor=excluded.unit_minor;
     afterrow:=b;
+  ELSIF op='studio-scenario' THEN
+    IF NOT fin THEN RAISE EXCEPTION 'Se requiere finanzas.'; END IF;
+    SELECT to_jsonb(v) INTO oldrow FROM event_production_scenario v WHERE v.edition=k AND v.name=b->>'name';
+    INSERT INTO event_production_scenario VALUES(k,b->>'name',(b->>'tickets')::integer,(b->>'applications')::integer,
+      (b->>'sponsor_minor')::integer,(b->>'barter_minor')::integer,(b->>'early_qty')::integer,(b->>'general_qty')::integer,
+      (b->>'early_minor')::integer,(b->>'general_minor')::integer,(b->>'last_minor')::integer,(b->>'registration_minor')::integer,
+      (b->>'cost_per_head')::integer,(b->>'fee_bps')::integer,(b->>'contingency_bps')::integer)
+    ON CONFLICT(edition,name) DO UPDATE SET tickets=excluded.tickets,applications=excluded.applications,sponsor_minor=excluded.sponsor_minor,barter_minor=excluded.barter_minor,
+      early_qty=excluded.early_qty,general_qty=excluded.general_qty,early_minor=excluded.early_minor,general_minor=excluded.general_minor,last_minor=excluded.last_minor,
+      registration_minor=excluded.registration_minor,cost_per_head=excluded.cost_per_head,fee_bps=excluded.fee_bps,contingency_bps=excluded.contingency_bps
+    RETURNING to_jsonb(event_production_scenario.*) INTO afterrow;
   ELSIF op='studio-sponsor' THEN
     IF NOT fin THEN RAISE EXCEPTION 'Se requiere finanzas.'; END IF;
     SELECT * INTO sp FROM event_production_sponsor s WHERE s.edition=k AND s.name=b->>'name';
@@ -245,7 +271,9 @@ BEGIN
   INSERT INTO event_production_import VALUES(k,b->>'digest',actor_id,clock_timestamp(),n) ON CONFLICT DO NOTHING;
   IF NOT FOUND THEN RETURN '{"saved":true,"alreadyImported":true}'; END IF;
   FOR row IN SELECT value FROM jsonb_array_elements(b->'rows') LOOP
-    IF row->>'op'='studio-budget' THEN
+    IF row->>'op'='studio-scenario' THEN
+      IF EXISTS(SELECT 1 FROM event_production_scenario x WHERE x.edition=k AND x.name=row->>'name') THEN RAISE EXCEPTION 'El escenario ya existe.'; END IF;
+    ELSIF row->>'op'='studio-budget' THEN
       IF EXISTS(SELECT 1 FROM event_budget_line WHERE event_id=existing.event_id AND code=row->>'code') THEN RAISE EXCEPTION 'El rubro importado ya existe; conserva su versión.'; END IF;
     ELSIF row->>'op'='studio-item' THEN
       IF row->>'kind' NOT IN ('history','stage','task','risk','campaign','deliverable','terms') OR coalesce((row->>'done')::boolean,false) OR (row->>'version') IS NOT NULL THEN
