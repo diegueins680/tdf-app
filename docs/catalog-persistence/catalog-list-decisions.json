@@ -32301,7 +32301,7 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "cb9a5392fde8d58f89ce",
+      "id": "81f88e2c23e8a32ab720",
       "reviewed": true,
       "justification": "Append scoped production tables and commands after the exact contest manifest. The event ledger, upload store and prior migrations retain their original authorities.",
       "reviewMethod": "successor-of-reviewed-decisions",
@@ -32314,7 +32314,7 @@
         "valueCount": 281
       },
       "previousDecision": {
-        "$historyRef": "sha256:07033a3cc0cd8ec70b61918c76f00d315039b03347da4e2f26b8ae7b65a02429"
+        "$historyRef": "sha256:c2aaa021f6d3260e4de2189c0d47b506e0f8bf162762a0404fe49cdedf0b000b"
       }
     },
     {

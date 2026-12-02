@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "8b31ccdc22125f7177ac9a6678c9ed32ae50e9c9",
+  "mobileRevision": "c5037044b88b9eb65024341cb29abfcadc4e7646",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -597,6 +597,8 @@
       "scripts/test-event-operations-http.sh",
       "scripts/test-event-operations-schema-rehearsal.sh",
       "scripts/test-event-organizer.sh",
+      "scripts/test-event-production-browser.cjs",
+      "scripts/test-event-production-browser.py",
       "scripts/test-event-raci-browser.sh",
       "scripts/test-event-raci-editor-context-migration.sh",
       "scripts/test-event-raci-reassignment-migration.sh",
@@ -1302,9 +1304,11 @@
       "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
       "tdf-hq-ui/src/features/contests/ContestPremiere.tsx",
       "tdf-hq-ui/src/features/contests/KitImportForm.tsx",
+      "tdf-hq-ui/src/features/contests/ProductionScenarios.tsx",
       "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
       "tdf-hq-ui/src/features/contests/contest.ts",
       "tdf-hq-ui/src/features/contests/kitImport.ts",
+      "tdf-hq-ui/src/features/contests/scenarios.ts",
       "tdf-hq-ui/src/features/ddex/DdexDocumentPage.tsx",
       "tdf-hq-ui/src/features/ddex/DdexInboxPage.tsx",
       "tdf-hq-ui/src/features/ddex/PartnerManagementPage.tsx",
@@ -4397,7 +4401,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "323a4ef57bbdcfb7e996eff56c0e7f7303af5a38bfd71deb97a942a80ba214f5",
+      "sha256": "13c1723cc206c554afa9207b812ea874df151f33c1f35a609f34eeba60f48ea7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6023,7 +6027,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "7ec30c7c131289e6d16f4287406cac458630d91c418a201e1464cf83525170ff",
+      "sha256": "39425f9667ac2ced59429432d263879a15b1d373ea4654ec4ed0be06c43ead75",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6942,6 +6946,18 @@
       "id": "SURFACE-5f11b620c3566a19",
       "path": "scripts/test-event-organizer.sh",
       "sha256": "0439a458ebcfc99b55954c7cae158f885c4aab415add0027d83343a4b4b1c660",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-ecd7d083b081214f",
+      "path": "scripts/test-event-production-browser.cjs",
+      "sha256": "3254d4342b232e5356bb0b136dd13ee3d2f9e7aa1580ec0609bc05465b68512c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-9e416f48fe305382",
+      "path": "scripts/test-event-production-browser.py",
+      "sha256": "1b42d5711dc1a6aa4cc60c97ba58c3bb79efeeb01eec6f904567da7fcd73d12b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9197,7 +9213,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "c634f440b8ea3f0131e024363b817aadd66222ff19f7d679df54393624c0f55b",
+      "sha256": "04caa04916f0614b96c661b5c6583f3257d61ba125252b8f58b3868d7b705046",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11127,9 +11143,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-343870e982ac2664",
+      "path": "tdf-hq-ui/src/features/contests/ProductionScenarios.tsx",
+      "sha256": "a0fea72cbccd637baaeb27a979faf55d899a0a2dbb78079200ea9d80fca1258e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7268a93753e38733",
       "path": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
-      "sha256": "40a032959fd231363f04ea58ff3199299007dbeba5d69646084c9be423138188",
+      "sha256": "688f162231271380bdf61d1064db0031c5dec8c660b379c95613e2008f33ae2e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11141,7 +11163,13 @@
     {
       "id": "SURFACE-aa99121a3d30f73f",
       "path": "tdf-hq-ui/src/features/contests/kitImport.ts",
-      "sha256": "72311e537506c5b49199da5efd682a83de239082c01b8c129ad2118a7e70a4b8",
+      "sha256": "568a15bcde32da0e8dbd822d1cbb672703f62dfc256d6d37de4f3d2a1f0fde5c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-990f0ac226590812",
+      "path": "tdf-hq-ui/src/features/contests/scenarios.ts",
+      "sha256": "e79e2b55f1988fdfbec5f6d12ed900e65ff709a0c867fca87a030cc1c23566ac",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14579,7 +14607,7 @@
     {
       "id": "SURFACE-2c5199a5b87938cc",
       "path": "tdf-hq-ui/src/utils/loginRouting.ts",
-      "sha256": "d66e41d819a407a04dbbe6d4a35824ec444aa4a119ea013bd7263db435ca6593",
+      "sha256": "272d204be36a8ae826f9369fdb8431c531417a4286358a6ed9b75db3f81fce56",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15089,7 +15117,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "b3b667719fb8b7160c8107e498d234505d5cd3d212147b58e55805e6d080d686",
+      "sha256": "88dc4b6203fe7b133530a5a0340ef53422a6ccedca2522273b249ddc57e6e4cf",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18329,7 +18357,7 @@
     {
       "id": "SURFACE-a25cc3e0fa7538fb",
       "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-      "sha256": "2fa754991d71f56d9578206a210a8bd0afb62b1f192cffe1f4a4121d6698a758",
+      "sha256": "99d838a877f89b71d74d4cae59f039dd2a5ae2598b740bdc4f8ccb9c3e0e85b8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23033,7 +23061,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "c634f440b8ea3f0131e024363b817aadd66222ff19f7d679df54393624c0f55b",
+      "sha256": "04caa04916f0614b96c661b5c6583f3257d61ba125252b8f58b3868d7b705046",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -25682,7 +25710,7 @@
     },
     {
       "path": "docs/events/production-studio/README.md",
-      "sha256": "0cfad4806617e28f24f1e4a14020a75b3bdbe02f7e61e4cc0f893ec773f26fb8",
+      "sha256": "a4a370377fe55ac92c4d8b57ed6ea18242be13b3a89a84616c296d300c9b51c3",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34243,7 +34271,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "bc1a6d5d0a0924497945d2b62b908e6e036a8ca5dc4c00016eef56914ce13df2",
+      "sha256": "fe8a251bf1eb0995964917af7d281f9e60a04a7d8730f19fb97716a0b5cc3943",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34705,7 +34733,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "b3b667719fb8b7160c8107e498d234505d5cd3d212147b58e55805e6d080d686",
+      "sha256": "88dc4b6203fe7b133530a5a0340ef53422a6ccedca2522273b249ddc57e6e4cf",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
