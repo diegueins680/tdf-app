@@ -237,7 +237,8 @@ DECLARE candidate music_contest_entry; rights event_production_item; saved event
   suffix text; catalog_id_value uuid; state_id uuid; session_type uuid; resource uuid; provider uuid; session_key uuid;
   titles jsonb:=b->'songs'; credits_value text:=trim(b->>'credits'); canonical text; title_value text;
 BEGIN
-  SELECT * INTO STRICT candidate FROM music_contest_entry WHERE edition=k AND id=(b->>'entry')::bigint FOR UPDATE;
+  SELECT * INTO candidate FROM music_contest_entry WHERE edition=k AND id=(b->>'entry')::bigint FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Selecciona una candidatura de esta edición.'; END IF;
   IF NOT EXISTS(SELECT 1 FROM music_contest_winner WHERE entry=candidate.id) THEN RAISE EXCEPTION 'Primero confirma el ganador.'; END IF;
   SELECT i.* INTO rights FROM event_production_item i JOIN content_storage_upload u ON u.id=i.asset
     WHERE i.edition=k AND i.kind='rights' AND i.candidate=candidate.id AND i.done AND u.status='completed' AND u.deleted_at IS NULL ORDER BY i.code LIMIT 1;
@@ -294,6 +295,14 @@ BEGIN
   IF op IN ('configure','winner') AND NOT director THEN RAISE EXCEPTION 'Decisión reservada a dirección.'; END IF;
   IF op='configure' AND (edition.slug IS NULL OR NOT edition.contest OR NOT EXISTS(SELECT 1 FROM event_production_item i WHERE i.edition=k AND i.kind='terms' AND i.done AND i.detail=b->>'terms')) THEN
     RAISE EXCEPTION 'Se requiere una edición con concurso y la versión aprobada de estas bases.';
+  END IF;
+  IF op='winner' AND NOT EXISTS(SELECT 1 FROM music_contest_observation o WHERE o.edition=k AND o.resolution IS NULL)
+     AND 1<(SELECT count(*) FROM music_contest_ranking r WHERE r.edition=k AND r.position=1 AND r.genre=(SELECT genre FROM music_contest_entry WHERE edition=k AND id=(b->>'entry')::bigint))
+     AND NOT EXISTS(SELECT 1 FROM event_production_item i JOIN event_production_assignment a ON a.edition=i.edition AND a.actor::text=i.responsible AND a.role='jury'
+        JOIN event_production_change h ON h.edition=i.edition AND h.actor=a.actor AND h.action='studio-item' AND h.current_value->>'code'=i.code
+          AND (h.current_value->>'version')::integer=i.version
+        WHERE i.edition=k AND i.kind='jury' AND i.candidate=(b->>'entry')::bigint AND i.done AND length(trim(i.detail))>=4) THEN
+    RAISE EXCEPTION 'En empate se requiere un acta final del jurado asignado a la candidatura.';
   END IF;
   IF op='publish' THEN
     IF NOT producer THEN RAISE EXCEPTION 'Se requiere producción de esta edición.'; END IF;
