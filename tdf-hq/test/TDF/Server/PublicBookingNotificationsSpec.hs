@@ -1,3 +1,4 @@
+{-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE OverloadedStrings #-}
 module TDF.Server.PublicBookingNotificationsSpec (spec) where
 
@@ -6,8 +7,9 @@ import Database.Persist.Sql (toSqlKey)
 import qualified Data.Text as T
 import Test.Hspec
 import TDF.Email (courseRegistrationAdminPath, publicCourseRegistrationStaffContent, publicTrialRequestReceivedContent, publicTrialRequestStaffContent)
-import TDF.Server.PublicBookingNotifications (PublicCourseRegistration(..), courseRegistrationAlert, courseStartLabel, parseAlertPartyIds, resolveAlertRecipients, trialPreferredTimeLabels)
+import TDF.Server.PublicBookingNotifications (PublicCourseRegistration(..), courseAlertLabels, courseRegistrationAlert, courseStartLabel, parseAlertPartyIds, resolveAlertRecipients, trialPreferredTimeLabels)
 import qualified TDF.ModelsExtra as ME
+import qualified TDF.Routes.Courses as Courses
 import qualified TDF.Trials.Models as Trials
 
 spec :: Spec
@@ -105,6 +107,22 @@ courseRegistrationAlertSpec = describe "public course registration alert" $ do
     let Just alert = courseRegistrationAlert 25 (registration "held") Nothing
     pcrCourseTitle alert `shouldBe` "produccion-musical-dic-19-2026"
     pcrStartsAt alert `shouldBe` "fecha por confirmar"
+  let cohort slugText titleText day = Courses.CourseMetadata
+        { Courses.slug = slugText, Courses.title = titleText, Courses.subtitle = "", Courses.format = ""
+        , Courses.duration = "", Courses.price = 150, Courses.currency = "USD", Courses.capacity = 12
+        , Courses.remaining = 12, Courses.sessionStartHour = 8, Courses.sessionDurationHours = 4
+        , Courses.locationLabel = "", Courses.locationMapUrl = "", Courses.daws = [], Courses.includes = []
+        , Courses.instructorName = Nothing, Courses.instructorBio = Nothing, Courses.instructorAvatarUrl = Nothing
+        , Courses.sessions = [Courses.CourseSession "Sesión 1" day], Courses.syllabus = []
+        , Courses.whatsappCtaUrl = "", Courses.landingUrl = "", Courses.checkoutTerms = Nothing
+        }
+      closedSlug = "produccion-musical-nov-28-2026"
+  it "names a closed cohort by its own metadata, not the course now on offer" $
+    courseAlertLabels closedSlug (cohort closedSlug "Producción Musical (28 nov)" (fromGregorian 2026 11 28))
+      `shouldBe` Just ("Producción Musical (28 nov)", "2026-11-28 08:00 (hora Ecuador)")
+  it "refuses metadata a public lookup redirected to another cohort" $
+    courseAlertLabels closedSlug (cohort "produccion-musical-dic-19-2026" "Producción Musical (19 dic)" (fromGregorian 2026 12 19))
+      `shouldBe` Nothing
   it "does not alert for a cancelled registration" $
     fmap pcrRegistrationId (courseRegistrationAlert 25 (registration "Cancelled") Nothing) `shouldBe` Nothing
   it "tells staff the seat is unpaid and how to reach the person" $ do

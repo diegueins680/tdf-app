@@ -6687,16 +6687,14 @@ alertCourseRegistrationStaff rawRegistrationId = do
   let registrationKey = toSqlKey rawRegistrationId :: ME.CourseRegistrationId
   mRegistration <- runDB (get registrationKey)
   forM_ mRegistration $ \registration -> do
-    mCourse <- (Just <$> loadCourseMetadata (ME.courseRegistrationCourseSlug registration))
+    -- The saved slug's own cohort, never the public redirection to the course
+    -- now on offer, so a retried alert names the course the person chose.
+    Env{ envConfig = alertConfig } <- ask
+    alertWaEnv <- liftIO loadWhatsAppEnv
+    let savedSlug = ME.courseRegistrationCourseSlug registration
+    mCourse <- loadCourseMetadataFromDB alertConfig alertWaEnv (normalizeSlug savedSlug)
       `catchError` \_ -> pure Nothing
-    let courseLabels = fmap (\Courses.CourseMetadata
-            { Courses.title = courseTitle
-            , Courses.sessionStartHour = startHour
-            , Courses.sessions = courseSessions
-            } -> ( courseTitle
-                 , PublicBookingNotifications.courseStartLabel startHour
-                     (map (\Courses.CourseSession{ Courses.date = d } -> d) courseSessions)
-                 )) mCourse
+    let courseLabels = mCourse >>= PublicBookingNotifications.courseAlertLabels savedSlug
     env <- ask
     forM_ (PublicBookingNotifications.courseRegistrationAlert (fromIntegral rawRegistrationId) registration courseLabels) $
       liftIO . PublicBookingNotifications.notifyPublicCourseRegistration env

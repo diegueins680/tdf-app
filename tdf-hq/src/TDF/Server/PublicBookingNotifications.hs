@@ -8,6 +8,7 @@ module TDF.Server.PublicBookingNotifications
   , notifyPublicCourseRegistration
   , PublicCourseRegistration(..)
   , courseRegistrationAlert
+  , courseAlertLabels
   , courseStartLabel
   , trialPreferredTimeLabels
   , resolveAlertRecipients
@@ -39,6 +40,7 @@ import           TDF.Email (courseRegistrationAdminPath)
 import qualified TDF.Email.Service as EmailSvc
 import qualified TDF.LogBuffer as LogBuf
 import qualified TDF.ModelsExtra as ME
+import qualified TDF.Routes.Courses as Courses
 import           TDF.Models (Party, PartyId)
 import qualified TDF.Models as M
 import qualified TDF.Trials.Models as Trials
@@ -234,6 +236,25 @@ courseRegistrationAlert registrationId registration mCourse
       }
   where
     slug = ME.courseRegistrationCourseSlug registration
+
+-- | The title and start label of the cohort a registration was saved under.
+-- Only metadata of that exact slug counts: public course lookups send a closed
+-- production cohort to the one now on offer, and an alert retried after the
+-- cohort closed must still name the course the person signed up for.
+courseAlertLabels :: Text -> Courses.CourseMetadata -> Maybe (Text, Text)
+courseAlertLabels savedSlug Courses.CourseMetadata
+  { Courses.slug = metaSlug
+  , Courses.title = metaTitle
+  , Courses.sessionStartHour = startHour
+  , Courses.sessions = metaSessions
+  }
+  | canonical metaSlug /= canonical savedSlug = Nothing
+  | otherwise = Just
+      ( metaTitle
+      , courseStartLabel startHour (map (\Courses.CourseSession{ Courses.date = d } -> d) metaSessions)
+      )
+  where
+    canonical = T.toLower . T.strip
 
 -- | The course's first session in Ecuador time, from its session dates and
 -- the hour sessions start.
