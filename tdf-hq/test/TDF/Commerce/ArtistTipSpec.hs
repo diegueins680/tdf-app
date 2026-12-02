@@ -54,6 +54,15 @@ spec = describe "TDF.Commerce.ArtistTip (PAY-TIP-001)" $ do
                  && maybe True (T.null . T.strip) stored)
              Left TipArtistNotFound -> counterexample "profile was present" False
 
+  describe "payoutTransfersReady" $ do
+    it "admits only an active transfers capability" $ do
+      payoutTransfersReady (Just "active") `shouldBe` True
+      payoutTransfersReady (Just " Active ") `shouldBe` True
+    it "refuses unfinished, restricted or missing capabilities" $
+      mapM_ (\status -> payoutTransfersReady status `shouldBe` False)
+        [ Nothing, Just "pending", Just "restricted", Just "rejected"
+        , Just "unsupported", Just "" ]
+
   describe "artistTipPlatformFeeCents" $ do
     it "keeps 10% rounded down" $ do
       artistTipPlatformFeeCents 1000 `shouldBe` 100
