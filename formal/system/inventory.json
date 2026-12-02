@@ -19566,7 +19566,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "b1ee8ee901050a05701177f75088250fd62d4292b18271a70261e0a0acc7d629",
+      "sha256": "a6d8fdf83d01b72d83e59c769f735e79c32abd1c1616006fb165b6dcbf477b7b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19740,7 +19740,7 @@
     {
       "id": "SURFACE-e6a81cd4686d612d",
       "path": "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
-      "sha256": "5ae9e915a59b8312cd74cb6ba0761024c270b87a13512a91bd02f456bdca0253",
+      "sha256": "57400424c4cb80f73d1d61abaa88b4205920f6d4e650f7f2ef3b915a68d0cb85",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20820,7 +20820,7 @@
     {
       "id": "SURFACE-d7671e17d5e5026c",
       "path": "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
-      "sha256": "f84c9d8a249587ac898088a3988b6478fbbdac5ba671fd757dad8c1e915b1d45",
+      "sha256": "741e0199280edb74b102a1e1c67cafe5c7a5b956ea32e70e726c80ab9e95e8b3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34152,7 +34152,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "544de96a4bdfd894522aead5715703c05474f3f3749f567308c2d9e7cdd673d8",
+      "sha256": "e1fbcc1bc113dc3b5a845c6330bbc52e0ba2f9a6f0796077e1a8d89588a7361f",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
