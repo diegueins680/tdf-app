@@ -33089,7 +33089,7 @@
     "tdf-hq/src/TDF/Routes/EventTickets.hs": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
     "tdf-hq/src/TDF/Routes/EventTournament.hs": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
     "tdf-hq/src/TDF/Seed.hs": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
-    "tdf-hq/src/TDF/Server.hs": "a454607ddabcd3aa29756e66974c03a17280c1766843c315672d99076193f0a9",
+    "tdf-hq/src/TDF/Server.hs": "f94fcce202623369b12afeef6811f83c68b79fbee431bc7ab941a76b2c91e79b",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
     "tdf-hq/src/TDF/Server/CourseCheckout.hs": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
@@ -88940,7 +88940,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "a454607ddabcd3aa29756e66974c03a17280c1766843c315672d99076193f0a9",
+      "sha256": "f94fcce202623369b12afeef6811f83c68b79fbee431bc7ab941a76b2c91e79b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {

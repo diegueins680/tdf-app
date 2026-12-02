@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T02:23:27.945Z",
+  "generatedAt": "2026-12-02T03:33:15.597Z",
   "repositoryRoot": ".",
   "filesScanned": 3020,
   "candidateCount": 1552,
@@ -181031,7 +181031,7 @@
       "domain": "security-authorization",
       "kind": "haskell-list",
       "name": "serviceAdProviderRoles",
-      "line": 9499,
+      "line": 9522,
       "values": [
         "Admin",
         "Manager",
@@ -181057,7 +181057,7 @@
       "valueCount": 20,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        9499
+        9522
       ],
       "consumerCount": 58,
       "backendConsumers": [
@@ -181157,7 +181157,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MarketplaceCartKind",
-      "line": 16129,
+      "line": 16152,
       "values": [
         "MarketplaceCartSale",
         "MarketplaceCartRental"
@@ -181165,7 +181165,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16129
+        16152
       ],
       "consumerCount": 0,
       "backendConsumers": [],
@@ -181190,7 +181190,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-list",
       "name": "canonicalMarketplaceOrderStatuses",
-      "line": 19129,
+      "line": 19152,
       "values": [
         "holding",
         "awaiting_payment",
@@ -181199,7 +181199,7 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        19129
+        19152
       ],
       "consumerCount": 175,
       "backendConsumers": [

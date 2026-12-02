@@ -6681,23 +6681,46 @@ courseEmailSentWithinLast24Hours registrationKey rawRecipientEmail = do
 -- | Tell staff about a saved course registration (COURSE-SIGNUP-STAFF-ALERT-001).
 -- The once-per-registration check lives in the alert itself, so calling this
 -- for a replay only delivers when nothing was recorded before. It never fails
--- the caller's request.
+-- the caller's request: the registration is already committed, so every step
+-- (lookup, configuration, course labels, delivery) runs as one IO action whose
+-- database exceptions and servant errors are logged and dropped here. Servant's
+-- 'catchError' alone would miss the exceptions 'runSqlPool' throws.
 alertCourseRegistrationStaff :: Int64 -> AppM ()
 alertCourseRegistrationStaff rawRegistrationId = do
-  let registrationKey = toSqlKey rawRegistrationId :: ME.CourseRegistrationId
-  mRegistration <- runDB (get registrationKey)
-  forM_ mRegistration $ \registration -> do
-    -- The saved slug's own cohort, never the public redirection to the course
-    -- now on offer, so a retried alert names the course the person chose.
-    Env{ envConfig = alertConfig } <- ask
-    alertWaEnv <- liftIO loadWhatsAppEnv
-    let savedSlug = ME.courseRegistrationCourseSlug registration
-    mCourse <- loadCourseMetadataFromDB alertConfig alertWaEnv (normalizeSlug savedSlug)
-      `catchError` \_ -> pure Nothing
-    let courseLabels = mCourse >>= PublicBookingNotifications.courseAlertLabels savedSlug
-    env <- ask
-    forM_ (PublicBookingNotifications.courseRegistrationAlert (fromIntegral rawRegistrationId) registration courseLabels) $
-      liftIO . PublicBookingNotifications.notifyPublicCourseRegistration env
+  env <- ask
+  outcome <- liftIO (try (runHandler (runReaderT prepareAndSend env)) :: IO (Either SomeException (Either ServerError ())))
+  case outcome of
+    Right (Right ()) -> pure ()
+    Right (Left serverError) -> logSkipped (show (errHTTPCode serverError))
+    Left exception
+      | isJust (fromException exception :: Maybe SomeAsyncException) -> liftIO (throwIO exception)
+      | otherwise -> logSkipped (displayException exception)
+  where
+    logSkipped reason = liftIO $ hPutStrLn stderr $
+      "[course-registration-alert] registration " <> show rawRegistrationId <> " alert skipped: " <> reason
+    prepareAndSend :: AppM ()
+    prepareAndSend = do
+      let registrationKey = toSqlKey rawRegistrationId :: ME.CourseRegistrationId
+      mRegistration <- runDB (get registrationKey)
+      forM_ mRegistration $ \registration -> do
+        -- The saved slug's own cohort, never the public redirection to the course
+        -- now on offer, so a retried alert names the course the person chose.
+        alertEnv@Env{ envConfig = alertConfig } <- ask
+        alertWaEnv <- liftIO loadWhatsAppEnv
+        let savedSlug = ME.courseRegistrationCourseSlug registration
+        -- A failed course lookup still sends the alert, with fallback labels.
+        labelLookup <- liftIO (try (runHandler (runReaderT
+          (loadCourseMetadataFromDB alertConfig alertWaEnv (normalizeSlug savedSlug)) alertEnv))
+          :: IO (Either SomeException (Either ServerError (Maybe CourseMetadata))))
+        mCourse <- case labelLookup of
+          Right (Right found) -> pure found
+          Right (Left _) -> pure Nothing
+          Left exception
+            | isJust (fromException exception :: Maybe SomeAsyncException) -> liftIO (throwIO exception)
+            | otherwise -> pure Nothing
+        let courseLabels = mCourse >>= PublicBookingNotifications.courseAlertLabels savedSlug
+        forM_ (PublicBookingNotifications.courseRegistrationAlert (fromIntegral rawRegistrationId) registration courseLabels) $
+          liftIO . PublicBookingNotifications.notifyPublicCourseRegistration alertEnv
 
 createOrUpdateRegistration :: Text -> Maybe Text -> CourseRegistrationRequest -> AppM CourseRegistrationResponse
 createOrUpdateRegistration = createCourseRegistrationInScope "public-course"
