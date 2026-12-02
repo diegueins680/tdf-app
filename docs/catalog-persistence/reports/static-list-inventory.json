@@ -190494,7 +190494,7 @@
       "similarCandidateIds": []
     },
     {
-      "id": "d2149b0cbd417238e171",
+      "id": "7b7480e7aa65b42d86ec",
       "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
       "sourceKind": "production",
       "surface": "mobile",
@@ -190668,9 +190668,10 @@
         "{id=music.public.catalog, parentId=null, webRoute=/musica, routeType=primary, classification=primary-destination, label, synonyms, keywords, description, navigationGroup=people, icon=album, breadcrumb, requiredAuth=public, routeAction=view,",
         "{id=music.library, parentId=null, webRoute=/musica/biblioteca, routeType=primary, classification=primary-destination, label, synonyms, keywords, description, navigationGroup=people, icon=album, breadcrumb, requiredAuth=authenticated, routeA",
         "{id=artist.video-campaigns, parentId=artist.public, webRoute=/mi-artista/campanas, routeType=important-submodule, classification=important-submodule, label, synonyms, keywords, description, navigationGroup=people, icon=campaign, breadcrumb,",
-        "{id=social.music-campaigns, parentId=social, webRoute=/social/campanas, routeType=important-submodule, classification=important-submodule, label, synonyms, keywords, description, navigationGroup=people, icon=campaign, breadcrumb, requiredAu"
+        "{id=social.music-campaigns, parentId=social, webRoute=/social/campanas, routeType=important-submodule, classification=important-submodule, label, synonyms, keywords, description, navigationGroup=people, icon=campaign, breadcrumb, requiredAu",
+        "{id=public.music-contests, parentId=null, webRoute=/concursos/:edition, routeType=important-submodule, classification=important-submodule, label, synonyms, keywords, description, navigationGroup=people, icon=live, breadcrumb, requiredAuth=p"
       ],
-      "valueCount": 166,
+      "valueCount": 167,
       "recommendedClassification": "security-system-registry",
       "lines": [
         55

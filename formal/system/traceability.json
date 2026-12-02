@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
+  "mobileRevision": "44f11e2416e00d6c83a9d30493ca3eda4d947dcd",
   "scope": "Explicit reviewed obligations plus mechanically discovered boundaries; semantic gaps stay open.",
   "requirements": [
     {
@@ -30951,6 +30951,94 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "EVENT-MUSIC-CONTEST-001",
+      "title": "Music contest registration and engagement ranking",
+      "statement": "Rank original performances by retained new followers and unique reactions within each genre and publish the adjudicated recording.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Artist account",
+        "Fan account",
+        "Strict administrator"
+      ],
+      "preconditions": [
+        "Edition configured against an exclusive registration tier and approved terms"
+      ],
+      "inputs": [
+        "Authenticated identity, registration payment, opening roster, current support, organizer decisions",
+        "GET /contests/{edition}",
+        "GET /contests/{edition}/desk",
+        "POST /contests/{edition}/{action}"
+      ],
+      "state": {
+        "edition": "draft, upcoming, registration, admission, voting, closed",
+        "application": "pending, financially verified, admitted, withdrawn or selected"
+      },
+      "allowedTransitions": [
+        "A project accepts the edition terms and submits owned public media",
+        "One registration order per project at a time, processed through existing checkout",
+        "Open support changes during the public window; corrections and jury decisions are recorded",
+        "Publish the session and count the closing cohort at festival + 30 days"
+      ],
+      "forbiddenTransitions": [
+        "Score purchases or support from the project members",
+        "Count a returning pre-existing member as new",
+        "Admit an unsettled or refunded order",
+        "Select a winner outside the top tied position or with pending claims"
+      ],
+      "effects": [
+        "Registration receipts, opening and closing roster, public ranking, adjudication record and aggregated cohort measures"
+      ],
+      "authorization": "Servant authenticates each private operation. The transaction rechecks the current session and privileged operations revalidate strict administrator authority.",
+      "privacy": "The public ranking contains aggregate counts, public music and credits. The private desk restricts observations and checkout capabilities to their owner or the permitted review scope.",
+      "concurrency": "Edition-level writes serialize on the edition row. Approval serializes enrollment snapshot with normal follow changes. A unique edition/artist key and an entry-specific registration key bind a project to its checkout.",
+      "idempotency": "Setting reaction state and retrying a receipt preserve the single support and order; the existing checkout handles reservation and payment idempotency.",
+      "failure": "Invalid fields and operation state are rejected. A failed transaction leaves scores and receipts intact.",
+      "recovery": "The organizer can resolve claims or reverse a support exclusion before publication. An applicant can request a fresh payment key after the prior order is terminal.",
+      "observability": "Public as-of timestamp, score components, owner receipt, private review log, per-genre winner snapshot and aggregate cohort report.",
+      "source": "tdf-hq/docs/openapi/api.yaml",
+      "implementation": [
+        "tdf-hq/sql/2026-12-01_music_contest.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.css",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/features/contests/ContestPremiere.tsx",
+        "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts",
+        "scripts/lib/production-release.mjs",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+        "tdf-hq-ui/src/utils/loginRouting.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/music_contest.sql",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "The local PostgreSQL fixture exercises the score and financial eligibility transitions. External banking and a deployed end-to-end purchase need separate qualification.",
+      "ambiguity": [
+        "Eligibility, festival schedule, signed sponsorship and rights agreements require organizer review per edition."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "PostgreSQL rehearsal uses fixture orders. Publication, real settlements and 30-day observations require the actual event."
+      },
+      "contract": "tdf-hq/docs/openapi/api.yaml",
+      "property": "An eligible active new follower contributes three points, an eligible reacting account contributes one point per entry, and publication selects one winner per genre after review.",
+      "verification": "Apply the canonical migration batch in PostgreSQL and execute the transactional fixture covering registration, payment eligibility, ranking, cutoffs and audience cohorts.",
+      "evidence": "tdf-hq/test/integration/music_contest.sql",
+      "critical": true
     }
   ],
   "sourceFingerprints": {
@@ -30973,7 +31061,7 @@
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "b71b6334e96301553db1e0bf8546ac00eb41e3f03136d7b0a69ef19e9dc602a6",
+    "docs/catalog-persistence/catalog-list-decisions.json": "82e3fe1b37519f519cd9f0558cda86b01a428818c9194688fe8b64c8510e6d5b",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31423,14 +31511,14 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "8c9268d74a157b51287fbb2ca0c222dd4c78ce20f0a50c35a37ce30b84a1af91",
+    "formal/system/compiled-api-surface.json": "7afc1bdf8395726b9657d6aa496d9ad2420b302a6917ee87266920ec466c7379",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
-    "formal/system/public-routes.json": "0aa1021f5889ec2c90677bc6aca382253d740c0a4902386bde5655afe3dfbc6a",
+    "formal/system/public-routes.json": "69cc11574f823df2e9af959ff901158da3c7ebb2d0c34cc5f327d702202f1c62",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "da2e87d8994fbf664978d149ea232617125019be2ba74855aede5a8d1317c302",
-    "formal/system/route-requirements.json": "2922ee04862b436c1236afc28816965cf56d860879cd46d3c979cd477c1a6612",
+    "formal/system/recovery-expiry-arithmetic.json": "46908ac855fb04e268ed41bb8e77644ba425682e5c0d6441a68497c28681fcae",
+    "formal/system/route-requirements.json": "2a8449e888ec95098d1bd06feda0ab4377909ce65a0d1720bf81bc0a05d49cd9",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
@@ -31485,7 +31573,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "4c4b5a5dca9334ff1becf61f848060af422d5fe06a2c697335d07228df9fa149",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "1c6e6078af242d5134f050e19b049caf25b748be665b1cb0aaab05c796d9a5ab",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -31656,7 +31744,7 @@
     "scripts/lib/music_payment_conformance.py": "2d06c9081c0386dcde94a0f39c381baf2c4e33cc8ae59b34d5a4192163588b49",
     "scripts/lib/operations_conformance.py": "1978873ba86472cc29198bf14fcc428102d69db29e6816a197a1140118ef2654",
     "scripts/lib/postgres-test-database.sh": "cf5ad7192790593e9f3f0a9f15d7ca73b54eccd1fd37875d00746bc83dece3e2",
-    "scripts/lib/production-release.mjs": "6867a355ef4083f19183153aab92ef84c10ed7f13d30cbe83101c6ec06a5b174",
+    "scripts/lib/production-release.mjs": "55c78ef4cae1326d094166b51b107b120c64f6f9b3b42bec60700cf990d5e558",
     "scripts/lib/public_routes_conformance.py": "6a8b5ab35d9d821673605daed962bf3fd91f3ea28e8757c1ce702563b6bd2977",
     "scripts/lib/readiness_conformance.py": "13fbab1532035292f10da69eb1019970aab4299831a096f66ef7ffb98e5c1459",
     "scripts/lib/requirement_declarations.py": "ebaa157a7a67ad2fa1f2ff57ea8d611c33866d1dd455162f72a0fe9c3375e0a6",
@@ -31680,7 +31768,7 @@
     "scripts/process-music-release-audio.sh": "d5b33d6b6d605e2a7aaad3f9b89c7804136d1b9b71e1b418fb4bc4a50e63b505",
     "scripts/process-music-release-preview.sh": "51d1add10638e1c328f604602ceee22251f9b7e4dcd2bc9504cb7ac51da11260",
     "scripts/production-catalog-inventory.mjs": "24a26cec208edddba4c67010fe513bab0bc1f899f7932fb55a3eeedde9a061c7",
-    "scripts/production-migrations.json": "d67d160c2c64abbbbafbd68dbfd0bf7c62bea0a9b48e98146424a0d8f4bc8810",
+    "scripts/production-migrations.json": "dc6d23d661901175d77eb2210d45d5c0104a05691be0941061df2847dfd03389",
     "scripts/production-release.mjs": "ad0c935d3bcc523b875051f50582742baf566b3b6615e7c23f7fcab043f62a7e",
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
@@ -31752,7 +31840,7 @@
     "scripts/test-event-memory-recovery-browser.mjs": "1a5c39899720aaaf94277504ba848a10fdce790cf00ce037ef49359e2be54938",
     "scripts/test-event-memory-signup-browser.mjs": "53325a4eec001efb223ce5a3913518b7a8dd658dea6ea8f2d19f46df0fca2a86",
     "scripts/test-event-memory-source-browser.mjs": "436e140c965e7ff327aa501c4777270c43b7218b92e94696ad61e9549990ce4a",
-    "scripts/test-event-memory-source-moderation.sh": "2b95ee5a0974fceb0be5f136bdd8d74695ebb112b8435689d6ba072ff8c8e8b0",
+    "scripts/test-event-memory-source-moderation.sh": "c51513ad13c3309eabfc0ad1ffca3e891c5494a166cc74b5cb3e769cc43e3cb5",
     "scripts/test-event-memory-source-permissions.py": "97d8944b7f043879ca56fa4503027195ed99fbf2482ea874634bbbdcdb67d30c",
     "scripts/test-event-operations-api-migration.sh": "1f922530f655fb6477a7c634cd9d35aa6e5113744e40fc81ef80c41b656540f1",
     "scripts/test-event-operations-foundation-migration.sh": "7dceab6634042f66f1ea0710925195cffa1dc108f040cfad21fa0b987cbf3f14",
@@ -32056,7 +32144,7 @@
     "tdf-hq-ui/src/api/fans.ts": "0e444c2c417b6ff4fe25bdbf169437dfcc37a66e7bdeaa6521d4a5aeca91e5a3",
     "tdf-hq-ui/src/api/feedback.test.ts": "6f631600a85bc3157e41510ab87599bec96e3e9d2b796497abe83ca195a0697f",
     "tdf-hq-ui/src/api/feedback.ts": "b61ff8899d5bf312b70b434ee9de4f01f5ef075a3a020134da881815698811c2",
-    "tdf-hq-ui/src/api/generated/types.ts": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+    "tdf-hq-ui/src/api/generated/types.ts": "e57f6bb241ca589d81c0ac2a20b083a406ab867596bf096f1a0296fdceec7387",
     "tdf-hq-ui/src/api/internalFeedback.ts": "740d034752fe8fcbf5f14029149bee2d0a5b057ffa015bb09aee18d235f1460d",
     "tdf-hq-ui/src/api/inventory.ts": "579339fc25f2a17e8d34cfd23b25562a6242cca6df291887f904bac5483acc02",
     "tdf-hq-ui/src/api/inventory.upload.test.ts": "da727168f7e65d08d52a371cbe8ccfe0d0b1c91d4de940b827f7c37fdac72f85",
@@ -32269,6 +32357,9 @@
     "tdf-hq-ui/src/contexts/LocalePreferencesContext.tsx": "1dc11b1cece10e40c193f15225f92e5b02a5b880c6e7b24239cdb574a64ca06b",
     "tdf-hq-ui/src/desktop/shell.test.ts": "4a3ff436d1a4fc40424786499a45255e8e1b6b5c795408bcacbf17f874d55769",
     "tdf-hq-ui/src/desktop/shell.ts": "72405a96082db143d40b8ccd906d87ad217956a8e095d9b5dd980991255494ae",
+    "tdf-hq-ui/src/features/contests/ContestManagement.tsx": "b3d91c97196c6ec002a218b04d40753fdaa7c52fbdd01195b263fb8352b4cd27",
+    "tdf-hq-ui/src/features/contests/ContestPremiere.tsx": "55b216a91c106ca4bb2f1ea6adbb161bd997e6a78b4069c1e86f186dc4b90607",
+    "tdf-hq-ui/src/features/contests/contest.ts": "d0b82ddc5b79c912d7c7a7f5d576acf870db915adf6c87ff29f925dd728f293c",
     "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx": "a00ca314f75e38eb3d45483e68bbf1dd026b01cd4f5f152ffb392313627eac8f",
     "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx": "02c1bb047a06dea5665bdfa19f2663c1865b64e92b4475323cf4a18e8ac55832",
     "tdf-hq-ui/src/features/discovery/MusicSearchResults.test.tsx": "5a80e485f7fbb8affa088840f1f8e974499a68485074efbf037c850092f08957",
@@ -32474,6 +32565,8 @@
     "tdf-hq-ui/src/pages/MusicCampaignsPage.tsx": "b914809cea81f9ff7b4c6f02d95cf01813ae506779335e9113c50d04393c76a9",
     "tdf-hq-ui/src/pages/MusicCatalogPage.test.tsx": "d34d0f97e2928b467bffa3031398caef895d82eb7f1d046e578375f1a7389d2c",
     "tdf-hq-ui/src/pages/MusicCatalogPage.tsx": "4d3d0dcf94ceca280c8e667ac511b46486a46769ab261312b256930b830be433",
+    "tdf-hq-ui/src/pages/MusicContestPage.css": "2639aa3af2e3cc4f56c37e96eca370003d782a52d99ba7099c52cf534ed2ce8a",
+    "tdf-hq-ui/src/pages/MusicContestPage.tsx": "96e02ac7adac81d0b4b761e5f988ab44a216b774dfdd3d9a0f5c74a4d90d27da",
     "tdf-hq-ui/src/pages/MusicLibraryPage.tsx": "128ba43306d3634403c1ffde27924ad7b15a28367788432c7731cebb60a927b0",
     "tdf-hq-ui/src/pages/MusicMakerPage.tsx": "d495e6d8db40d2bb0865169b3f6fe5260db2c58eb217282267196498fda3ea97",
     "tdf-hq-ui/src/pages/MusicPlaybackSelection.test.tsx": "9a38d743806d57f1ed655cfe93a2db264c21dd0672db93afbc06c422e4b8698d",
@@ -32501,7 +32594,7 @@
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx": "626c607aa3224b8f62d6ff51425fefa35b2e6868332fb934bf5a879ff70bcb7f",
     "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
     "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
-    "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
+    "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "81848876ed1587b975d0b865a3618388480df3e8ea91483d9c189e86f80adefc",
     "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
     "tdf-hq-ui/src/pages/PublicWhatsAppConsentPage.tsx": "542102063d3a9fedbb3f5b8bb9f6ac5d8d3846c9657ea03d5ef9a7ef2d381aca",
@@ -32578,7 +32671,7 @@
     "tdf-hq-ui/src/routes/RouteLoadingFallback.tsx": "d6d3fe537c86d2159ded28cdc4f56543137a55fe1002acc8eb8381bf73b5b4ef",
     "tdf-hq-ui/src/routes/protectedRoutes.tsx": "9d0a17c6d20ed60b0ce6d3c3526855ed7aaa184e37966bc44f072080396e5f7f",
     "tdf-hq-ui/src/routes/publicRoutes.test.tsx": "b1d51f44ec9320845ae9fe0027eec9f45e088ae3b3d15b991f986e31448bbb5c",
-    "tdf-hq-ui/src/routes/publicRoutes.tsx": "a88a66d8753db1d483d1d3d59cf8a197250ee371c90b3e7064cd08ef07abcd48",
+    "tdf-hq-ui/src/routes/publicRoutes.tsx": "1600c37dd38030839f80b9a0bd1d2f363fcf77790c721d024928d84703eca4a8",
     "tdf-hq-ui/src/services/cartSummary.test.ts": "06f52743acd43e8b31dd67ada1861052d581528caacdc902c1063f6506f4e6f0",
     "tdf-hq-ui/src/services/cartSummary.ts": "5a5aa5124166fcd225a1119be605a698f5790037a5c7158cd0fbf66092eee069",
     "tdf-hq-ui/src/services/directoryPreviewImage.ts": "fbc84ab48e53593022775a4dd0958710db6f56ac2c159d5ed62eb6d6bbea75f2",
@@ -32669,7 +32762,7 @@
     "tdf-hq-ui/src/utils/lazyWithReload.test.ts": "710b76b6d5597703cc8372d533766c1c5742604613411107d829e3af0de0209c",
     "tdf-hq-ui/src/utils/lazyWithReload.ts": "ece64362135f716df791766c2bf113654b91a9e7a4c682e06c1d0d65300be3db",
     "tdf-hq-ui/src/utils/loginRouting.test.ts": "c294b94ad5ecd0114c3b744dfb3ab63f5f2583e093f9348e2368f049c2a81e0d",
-    "tdf-hq-ui/src/utils/loginRouting.ts": "d66e41d819a407a04dbbe6d4a35824ec444aa4a119ea013bd7263db435ca6593",
+    "tdf-hq-ui/src/utils/loginRouting.ts": "272d204be36a8ae826f9369fdb8431c531417a4286358a6ed9b75db3f81fce56",
     "tdf-hq-ui/src/utils/markdownMentions.ts": "de382e370625d8f4da61c55d8352f87afb69a1aab083adf998ee26941e93e79d",
     "tdf-hq-ui/src/utils/marketplace.test.ts": "e971f6b9783151fb2fedd48160e02497071d0570949432499a2d35a65fc53a57",
     "tdf-hq-ui/src/utils/marketplace.ts": "b5c57fb4fc3c88accdf49a253e85bffb79ac5480c75ea590122110dfb472b26a",
@@ -32716,9 +32809,9 @@
     "tdf-hq/Dockerfile.runtime": "945d52f3dac740265e86c63ee8456f961e1414838cc1205de644a52adb58273a",
     "tdf-hq/app/Main.hs": "145b31d78e8edfa941efe858c7066bb3b014ea9bc5a9ec67763b625f3a6f4928",
     "tdf-hq/app/MusicDdexRenderMain.hs": "e70bf01308d7918735128deb87f309a35123c1764514f531e18f211355c561c1",
-    "tdf-hq/assets/feature-registry.json": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
+    "tdf-hq/assets/feature-registry.json": "9422332f25f05a749d8a4ff40d6ecfa6ccf940ace8092c917551f45991d36b7f",
     "tdf-hq/config/default.env.example": "72e89317b399a1d63a2fdc2bef8efedfb325201c2df39d5997cf21bfde41a9b6",
-    "tdf-hq/docs/openapi/api.yaml": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+    "tdf-hq/docs/openapi/api.yaml": "96e9873f566e9a0e161db78f7a9d8b9bcd46cbc12dfaf9288e06b10fb9d75d0e",
     "tdf-hq/docs/openapi/artist-playback.yaml": "16c71adea21002fb54ecff645bba84be251a8537828d38342b1fb67a78acabcf",
     "tdf-hq/docs/openapi/directory.yaml": "e75fbc0a2c8675e2bf4566f9e8abc6fe373e5861de9a516320517a3ee02fb2e8",
     "tdf-hq/docs/openapi/interactions.yaml": "8d3ca2368a0ef1ea36a6c8f996b00d9a404c102fca1b44bf47eef8532a1fe598",
@@ -32939,9 +33032,10 @@
     "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql": "e5f9bcb82dd3eb36b8f29e317f4b56cfb0836a86199c39407cbc8fa1b764e28d",
     "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql": "c4c49b6b5ed976390d5175d0d26f84102b91782986ff21d252a623e7476281da",
     "tdf-hq/sql/2026-12-01_course_notification_types.sql": "dd8475cb298bc6363b336b102481390a022cd505d5abf42b767ba3b354e8da64",
+    "tdf-hq/sql/2026-12-01_music_contest.sql": "e305848ad859da4be3dd4a0382b289ead528a5e76493174e0fedb6f774a7bb95",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
-    "tdf-hq/src/TDF/API.hs": "1506c0d6a8086d90f3c78f5edc1e4321aeae526e98659102618ec1196b50d86a",
+    "tdf-hq/src/TDF/API.hs": "30c0582230c915995aefae7a30ea623343997697add350c9eaef3e76aed329ae",
     "tdf-hq/src/TDF/API/Admin.hs": "6bdbea3f4b2cccc20247f1e4d9a77dcefe0545b4158ff546312ffe7d59db825e",
     "tdf-hq/src/TDF/API/Catalog.hs": "a062b9681db64a9f68114888a0c296935944903efcbfedd672de2a3991e9d781",
     "tdf-hq/src/TDF/API/ContentStorage.hs": "252b724cba9b5a963757472792a4073f8562e7e1819b6e6840ca270dc5bf9f9b",
@@ -33065,6 +33159,7 @@
     "tdf-hq/src/TDF/Models/EventTournament.hs": "6e7f3ceb7afc75be22547abf0c9b290068addf2ff87ccb6119158dc6e19d01cb",
     "tdf-hq/src/TDF/Models/SocialEventsModels.hs": "c6f0a707566cf96e63d59890c04b499a67362d99d6f9c625380dc36f770473c9",
     "tdf-hq/src/TDF/ModelsExtra.hs": "08d7358681bb8d4df7fb1c6aad4ad6c93d2f4add460c92a90cdcf5ef2dcf91f0",
+    "tdf-hq/src/TDF/MusicContest.hs": "8bd073d997d295efdb575deb5bfd45ea71f9ff7004286ee7c92a1be006c3bb6a",
     "tdf-hq/src/TDF/MusicRelease/ContentValidation.hs": "1c3b5fae0cc4e5f4605aea8a1a0118badcafb8d83dbef671fce27f6cbf3d65d2",
     "tdf-hq/src/TDF/MusicRelease/CredentialCache.hs": "91a8b3c360e9175f819599f55f2421f76502e908d76719ff2306c23d2614c329",
     "tdf-hq/src/TDF/MusicRelease/DDEX/ERN432.hs": "4dec7b8d3065fb925231203efe76181a645eb3701b3560b635eb364ece867677",
@@ -33089,7 +33184,7 @@
     "tdf-hq/src/TDF/Routes/EventTickets.hs": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
     "tdf-hq/src/TDF/Routes/EventTournament.hs": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
     "tdf-hq/src/TDF/Seed.hs": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
-    "tdf-hq/src/TDF/Server.hs": "79563fb4b56a7bff460758776e54e2b4c68bb05aa36c9bc0aad79ed900f43220",
+    "tdf-hq/src/TDF/Server.hs": "5c5d288df31fa240bfa78633ba21baf78ec87baefad3f10b2fc3cc00c208c361",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
     "tdf-hq/src/TDF/Server/CourseCheckout.hs": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
@@ -33181,7 +33276,7 @@
     "tdf-hq/src/TDF/WhatsApp/History.hs": "758772747d261873ec0b7409f96c9f2318b9997dee3f851e2f7fcc897510460a",
     "tdf-hq/src/TDF/WhatsApp/Transport.hs": "a7efcd1ce4d11dc32d01f9d090097e9b99d6bdbbb4a2f862b1f8dc5d8528ab38",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
-    "tdf-hq/tdf-hq.cabal": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
+    "tdf-hq/tdf-hq.cabal": "9a8dbc71cff260e9e68b9ec879a0a79c590a6832e3c23e6bbfba2aa81c5c8d4a",
     "tdf-hq/test/ArtistSimilarityProbe.hs": "7cbbd2d3fadfb1890eee7ae27f838ce237dab93f317893926c9418248714a74a",
     "tdf-hq/test/EventOperationsHttpMain.hs": "44b34a362fa4e90172091d4311a22b05e48230e13d7b0bb7896f878b984393c8",
     "tdf-hq/test/MusicCorsProbeMain.hs": "3b3453d5fb07ced4e314a1045c7cf1b8059a9cd1a1b50c07fc0da04edb0a1d2d",
@@ -33319,6 +33414,7 @@
     "tdf-hq/test/integration/event_raci_browser_fixture.sql": "f0e500d4ffecc8adb3628ad6106c396be0a847798e22e3d6b34b19f5b390a2b7",
     "tdf-hq/test/integration/interactions/notification-properties.sql": "65d0697ff1ba05a77d8d79d3120e24877c49c23c1b8a45de778096e39adb2d91",
     "tdf-hq/test/integration/ledger_posting_balance.sql": "bfca6e8574bf541195a3ea583eebe9b44205d7299ab96e71fd8276eb194d169e",
+    "tdf-hq/test/integration/music_contest.sql": "99ede0718df9234d9485c00ef5ed778cc6f1fdc65864df554de9bc2a0c501a3c",
     "tdf-hq/test/integration/service_booking_inclusive_tax.sql": "e9bbafd4d25bd9eefb5b6cbff7d2814a6438d487ab99c36cc78c87e08f130db2",
     "tdf-hq/test/integration/ticket_admission_fixture.sql": "4cd26b93877763562a62a3e193b3818ffe6f77554c27e5dc6e5d0f1fc9490b4a",
     "tdf-hq/test/integration/ticket_confirmation_delivery.sql": "9a6222ff1d4c604e263da81d9da92d6a42a6ab2b78384b0c7e5a83bd6cb6e46d",
@@ -33420,7 +33516,7 @@
     "tdf-mobile/src/api/ddex.ts": "a759f90b1122de941993471585bb72fbb391cfff4a4af94cf0f54cdedd426a32",
     "tdf-mobile/src/api/directory.ts": "4acba88d2cb545e04f956dbff0e1825a34cff773a6c4f606c377f8c057488ba9",
     "tdf-mobile/src/api/events.ts": "2f951f30e78826c67e0b28d421f53db7007a463a175bf72e404964660b81f42d",
-    "tdf-mobile/src/api/generated/types.ts": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+    "tdf-mobile/src/api/generated/types.ts": "e57f6bb241ca589d81c0ac2a20b083a406ab867596bf096f1a0296fdceec7387",
     "tdf-mobile/src/api/navigationPreferences.ts": "2f489fb220a1fd3154342be7a3180fc8f0c55ae0223e39a0e0c9301ed34498d8",
     "tdf-mobile/src/api/onboarding.ts": "d11c6e108497168c7d0241ab45f287adb505bf37480cfb45dc256beb418730ac",
     "tdf-mobile/src/api/taxonomy.ts": "9d374c640bc64691a8acbd0198cedcdd9e0b71edde8fbeebfcd90819184dc616",
@@ -33433,7 +33529,7 @@
     "tdf-mobile/src/experiments/NewUserOnboardingGate.tsx": "80c962ddd011c5b8121d9da53af1ddd4b4c691533d24fd233fbc4e39723f6e19",
     "tdf-mobile/src/features/directory/previewImage.ts": "c29605bbb2d8a794106068ab2dc1d3e0d568797403168a3e7fee0d7059c37674",
     "tdf-mobile/src/features/featureRegistry.ts": "1e4c7047aaaaf481b1dbeb0c5f07652eb0672bd382926a6863c82042f51f2864",
-    "tdf-mobile/src/features/generatedFeatureRegistry.ts": "73a7c6b8c60c57d4db58f8e518de9405572aa2df6c23f30b17801e875c586023",
+    "tdf-mobile/src/features/generatedFeatureRegistry.ts": "453d8e564d39ce87300eaa73185b706b24fcfe206804585f7263eb9963962bd5",
     "tdf-mobile/src/features/taxonomyFilters/GenreSuggestionModal.tsx": "38629e6808ac6a0bfa65cd8cad5ad8cd875dba76b7700c46cc76eac42a28a5a9",
     "tdf-mobile/src/features/taxonomyFilters/TaxonomyFilterBar.tsx": "8eb201770c1567e6e77b8fe13eb5319d7cb2e6d79b6cfd17b044376b9fb728e3",
     "tdf-mobile/src/features/taxonomyFilters/taxonomyFilterModel.ts": "3c6082aa5f9f40b47fd8a8fd01998d1133bfd390714ba10d51e69007c37162e3",
@@ -34139,6 +34235,10 @@
       {
         "requirement": "COURSE-FOLLOWUP-REMINDER-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
       }
     ],
     "scripts/ci-change-scope.mjs": [
@@ -34673,6 +34773,10 @@
       {
         "requirement": "EVT-TOURNAMENT-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq/src/TDF/API.hs": [
@@ -34730,6 +34834,10 @@
       },
       {
         "requirement": "EVT-TOURNAMENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
         "relationship": "implementation"
       }
     ],
@@ -35223,6 +35331,10 @@
       {
         "requirement": "TAX-FILTER-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-mobile/src/api/generated/types.ts": [
@@ -35264,6 +35376,10 @@
       },
       {
         "requirement": "AUTH-APPLE-SIGNIN-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
         "relationship": "implementation"
       }
     ],
@@ -35440,6 +35556,10 @@
       },
       {
         "requirement": "EVT-TOURNAMENT-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
         "relationship": "tests"
       }
     ],
@@ -35847,6 +35967,10 @@
       {
         "requirement": "TAX-GENRE-SUGGESTION-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-mobile/src/features/generatedFeatureRegistry.ts": [
@@ -35856,6 +35980,10 @@
       },
       {
         "requirement": "CAMP-SERVER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
         "relationship": "implementation"
       }
     ],
@@ -36611,6 +36739,10 @@
       {
         "requirement": "EVT-TOURNAMENT-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
       }
     ],
     "scripts/verify-recovery-expiry.py": [
@@ -37020,6 +37152,10 @@
       },
       {
         "requirement": "EVT-TOURNAMENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
         "relationship": "implementation"
       }
     ],
@@ -40321,6 +40457,10 @@
       {
         "requirement": "UX-COGLOAD-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq/src/TDF/Routes/EventTickets.hs": [
@@ -42790,6 +42930,10 @@
       },
       {
         "requirement": "EVT-ADMIN-DELEGATION-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
         "relationship": "implementation"
       }
     ],
@@ -45678,6 +45822,10 @@
       },
       {
         "requirement": "AUTH-ENTRY-002",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
         "relationship": "implementation"
       }
     ],
@@ -56340,6 +56488,54 @@
         "requirement": "EVT-TOURNAMENT-001",
         "relationship": "tests"
       }
+    ],
+    "tdf-hq/sql/2026-12-01_music_contest.sql": [
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/src/TDF/MusicContest.hs": [
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/MusicContestPage.tsx": [
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/MusicContestPage.css": [
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/contests/contest.ts": [
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/contests/ContestPremiere.tsx": [
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/contests/ContestManagement.tsx": [
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/test/integration/music_contest.sql": [
+      {
+        "requirement": "EVENT-MUSIC-CONTEST-001",
+        "relationship": "tests"
+      }
     ]
   },
   "surfaces": [
@@ -58417,7 +58613,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "4c4b5a5dca9334ff1becf61f848060af422d5fe06a2c697335d07228df9fa149",
+      "sha256": "1c6e6078af242d5134f050e19b049caf25b748be665b1cb0aaab05c796d9a5ab",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58470,6 +58666,10 @@
         },
         {
           "requirement": "EVT-TOURNAMENT-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "tests"
         }
       ]
@@ -61331,7 +61531,7 @@
     {
       "id": "SURFACE-a08b79c3f92a0538",
       "path": "scripts/lib/production-release.mjs",
-      "sha256": "6867a355ef4083f19183153aab92ef84c10ed7f13d30cbe83101c6ec06a5b174",
+      "sha256": "55c78ef4cae1326d094166b51b107b120c64f6f9b3b42bec60700cf990d5e558",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -61408,6 +61608,10 @@
         },
         {
           "requirement": "COURSE-FOLLOWUP-REMINDER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -61768,7 +61972,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "d67d160c2c64abbbbafbd68dbfd0bf7c62bea0a9b48e98146424a0d8f4bc8810",
+      "sha256": "dc6d23d661901175d77eb2210d45d5c0104a05691be0941061df2847dfd03389",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -61865,6 +62069,10 @@
         },
         {
           "requirement": "EVT-TOURNAMENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -63610,7 +63818,7 @@
     {
       "id": "SURFACE-19da4c176d106585",
       "path": "scripts/test-event-memory-source-moderation.sh",
-      "sha256": "2b95ee5a0974fceb0be5f136bdd8d74695ebb112b8435689d6ba072ff8c8e8b0",
+      "sha256": "c51513ad13c3309eabfc0ad1ffca3e891c5494a166cc74b5cb3e769cc43e3cb5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68369,7 +68577,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "e57f6bb241ca589d81c0ac2a20b083a406ab867596bf096f1a0296fdceec7387",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68430,6 +68638,10 @@
         },
         {
           "requirement": "TAX-FILTER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -72155,6 +72367,42 @@
       "sha256": "d453d8b2b52b28ce1be2f9b74bebc3d9acbb218a8c698d6f8b72e4a720aa72df",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-cc8d9bf8ea08ad7c",
+      "path": "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+      "sha256": "b3d91c97196c6ec002a218b04d40753fdaa7c52fbdd01195b263fb8352b4cd27",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-11cbf81e6845dbbe",
+      "path": "tdf-hq-ui/src/features/contests/ContestPremiere.tsx",
+      "sha256": "55b216a91c106ca4bb2f1ea6adbb161bd997e6a78b4069c1e86f186dc4b90607",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-882ebdb15d5b4aa5",
+      "path": "tdf-hq-ui/src/features/contests/contest.ts",
+      "sha256": "d0b82ddc5b79c912d7c7a7f5d576acf870db915adf6c87ff29f925dd728f293c",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-82b624b8fce7891b",
@@ -76173,6 +76421,18 @@
       ]
     },
     {
+      "id": "SURFACE-fafc606eedbdef6a",
+      "path": "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+      "sha256": "96e02ac7adac81d0b4b761e5f988ab44a216b774dfdd3d9a0f5c74a4d90d27da",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-d87ce761a8c9799e",
       "path": "tdf-hq-ui/src/pages/MusicLibraryPage.tsx",
       "sha256": "128ba43306d3634403c1ffde27924ad7b15a28367788432c7731cebb60a927b0",
@@ -76636,7 +76896,7 @@
     {
       "id": "SURFACE-33a2d35447d09cae",
       "path": "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
-      "sha256": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
+      "sha256": "81848876ed1587b975d0b865a3618388480df3e8ea91483d9c189e86f80adefc",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76681,6 +76941,10 @@
         },
         {
           "requirement": "UX-COGLOAD-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -78209,7 +78473,7 @@
     {
       "id": "SURFACE-f6a0ac8526319c29",
       "path": "tdf-hq-ui/src/routes/publicRoutes.tsx",
-      "sha256": "a88a66d8753db1d483d1d3d59cf8a197250ee371c90b3e7064cd08ef07abcd48",
+      "sha256": "1600c37dd38030839f80b9a0bd1d2f363fcf77790c721d024928d84703eca4a8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78238,6 +78502,10 @@
         },
         {
           "requirement": "EVT-ADMIN-DELEGATION-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -79695,7 +79963,7 @@
     {
       "id": "SURFACE-2c5199a5b87938cc",
       "path": "tdf-hq-ui/src/utils/loginRouting.ts",
-      "sha256": "d66e41d819a407a04dbbe6d4a35824ec444aa4a119ea013bd7263db435ca6593",
+      "sha256": "272d204be36a8ae826f9369fdb8431c531417a4286358a6ed9b75db3f81fce56",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79704,6 +79972,10 @@
         },
         {
           "requirement": "AUTH-ENTRY-002",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -80514,7 +80786,7 @@
     {
       "id": "SURFACE-10242ef7f43c8f11",
       "path": "tdf-hq/assets/feature-registry.json",
-      "sha256": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
+      "sha256": "9422332f25f05a749d8a4ff40d6ecfa6ccf940ace8092c917551f45991d36b7f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -80563,6 +80835,10 @@
         },
         {
           "requirement": "TAX-GENRE-SUGGESTION-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -80633,7 +80909,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "96e9873f566e9a0e161db78f7a9d8b9bcd46cbc12dfaf9288e06b10fb9d75d0e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -85788,6 +86064,18 @@
       ]
     },
     {
+      "id": "SURFACE-cb84585b39833b7d",
+      "path": "tdf-hq/sql/2026-12-01_music_contest.sql",
+      "sha256": "e305848ad859da4be3dd4a0382b289ead528a5e76493174e0fedb6f774a7bb95",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -85835,7 +86123,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "1506c0d6a8086d90f3c78f5edc1e4321aeae526e98659102618ec1196b50d86a",
+      "sha256": "30c0582230c915995aefae7a30ea623343997697add350c9eaef3e76aed329ae",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -85892,6 +86180,10 @@
         },
         {
           "requirement": "EVT-TOURNAMENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -88499,6 +88791,18 @@
       ]
     },
     {
+      "id": "SURFACE-c4499a58c123bbb0",
+      "path": "tdf-hq/src/TDF/MusicContest.hs",
+      "sha256": "8bd073d997d295efdb575deb5bfd45ea71f9ff7004286ee7c92a1be006c3bb6a",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-0ed2ffb65d91ae5d",
       "path": "tdf-hq/src/TDF/MusicRelease/ContentValidation.hs",
       "sha256": "1c3b5fae0cc4e5f4605aea8a1a0118badcafb8d83dbef671fce27f6cbf3d65d2",
@@ -88940,7 +89244,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "79563fb4b56a7bff460758776e54e2b4c68bb05aa36c9bc0aad79ed900f43220",
+      "sha256": "5c5d288df31fa240bfa78633ba21baf78ec87baefad3f10b2fc3cc00c208c361",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89229,6 +89533,10 @@
         },
         {
           "requirement": "EVT-TOURNAMENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -91330,7 +91638,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
+      "sha256": "9a8dbc71cff260e9e68b9ec879a0a79c590a6832e3c23e6bbfba2aa81c5c8d4a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91403,6 +91711,10 @@
         },
         {
           "requirement": "EVT-TOURNAMENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -94513,6 +94825,18 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-d260604f0d8e9b6a",
+      "path": "tdf-hq/test/integration/music_contest.sql",
+      "sha256": "99ede0718df9234d9485c00ef5ed778cc6f1fdc65864df554de9bc2a0c501a3c",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-bc92817786ba5985",
       "path": "tdf-hq/test/integration/payment_audit_fixture.sql",
       "sha256": "4550decba1bf66112720e16c7e6a239111cb1c021428c1b6edf6283c81cac90d",
@@ -96838,7 +97162,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "e57f6bb241ca589d81c0ac2a20b083a406ab867596bf096f1a0296fdceec7387",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -96879,6 +97203,10 @@
         },
         {
           "requirement": "AUTH-APPLE-SIGNIN-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -97359,7 +97687,7 @@
     {
       "id": "SURFACE-3cdceeb8afd26986",
       "path": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
-      "sha256": "73a7c6b8c60c57d4db58f8e518de9405572aa2df6c23f30b17801e875c586023",
+      "sha256": "453d8e564d39ce87300eaa73185b706b24fcfe206804585f7263eb9963962bd5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -97368,6 +97696,10 @@
         },
         {
           "requirement": "CAMP-SERVER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVENT-MUSIC-CONTEST-001",
           "relationship": "implementation"
         }
       ]
@@ -99827,7 +100159,8 @@
     "MEDIA-ARTIST-FEATURED-001",
     "MEDIA-SOURCE-HEALTH-001",
     "SYS-PAYMENT-ALTERNATIVES-001",
-    "PAY-COMMERCE-OVERVIEW-PRECISION-001"
+    "PAY-COMMERCE-OVERVIEW-PRECISION-001",
+    "EVENT-MUSIC-CONTEST-001"
   ],
   "stateMachines": [
     {
@@ -101026,7 +101359,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5c1d55cf5b6cadce611bbf963b7ba54d9a3c0542763de72ad6a3ab6fe31bd73f",
+      "sourceSha256": "3e2752240be9989f9fc223b9e0cc9bde71ea24fecd378dd73a530cb3d3101c38",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101054,7 +101387,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5c1d55cf5b6cadce611bbf963b7ba54d9a3c0542763de72ad6a3ab6fe31bd73f",
+      "sourceSha256": "3e2752240be9989f9fc223b9e0cc9bde71ea24fecd378dd73a530cb3d3101c38",
       "definition": {
         "states": [
           "absent",
@@ -101084,7 +101417,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5c1d55cf5b6cadce611bbf963b7ba54d9a3c0542763de72ad6a3ab6fe31bd73f",
+      "sourceSha256": "3e2752240be9989f9fc223b9e0cc9bde71ea24fecd378dd73a530cb3d3101c38",
       "definition": {
         "export": [
           "queued",
@@ -101141,7 +101474,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5c1d55cf5b6cadce611bbf963b7ba54d9a3c0542763de72ad6a3ab6fe31bd73f",
+      "sourceSha256": "3e2752240be9989f9fc223b9e0cc9bde71ea24fecd378dd73a530cb3d3101c38",
       "definition": {
         "states": [
           "pending",
@@ -101173,6 +101506,53 @@
     }
   ],
   "apiOperations": [
+    {
+      "id": "GET /contests/{edition}",
+      "operationId": "getMusicContest",
+      "source": "tdf-hq/docs/openapi/api.yaml",
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ],
+      "responses": [
+        "200",
+        "404"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
+    {
+      "id": "GET /contests/{edition}/desk",
+      "operationId": "getMusicContestDesk",
+      "source": "tdf-hq/docs/openapi/api.yaml",
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ],
+      "responses": [
+        "200",
+        "401"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
+    {
+      "id": "POST /contests/{edition}/{action}",
+      "operationId": "updateMusicContest",
+      "source": "tdf-hq/docs/openapi/api.yaml",
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ],
+      "responses": [
+        "200",
+        "400",
+        "401",
+        "409"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
     {
       "id": "POST /assistant/chat",
       "operationId": "assistantChat",
@@ -124862,6 +125242,50 @@
         "documentedException": "Campaign creation and review are available through the responsive web interface."
       },
       "authority": "client discovery policy; backend denial requires independent verification"
+    },
+    {
+      "feature": "public.music-contests",
+      "resource": "/concursos/:edition",
+      "action": "discover",
+      "authentication": "public",
+      "rolesAny": [],
+      "rolesAll": [],
+      "modulesAll": [],
+      "modulesAny": [],
+      "strictAdmin": false,
+      "scope": "none",
+      "condition": {
+        "flag": null,
+        "maturity": "stable"
+      },
+      "mobile": {
+        "kind": "external-web",
+        "destination": null,
+        "documentedException": "The competition opens the responsive event site."
+      },
+      "authority": "client discovery policy; backend denial requires independent verification"
+    },
+    {
+      "feature": "public.music-contests",
+      "resource": "/concursos/:edition",
+      "action": "view",
+      "authentication": "public",
+      "rolesAny": [],
+      "rolesAll": [],
+      "modulesAll": [],
+      "modulesAny": [],
+      "strictAdmin": false,
+      "scope": "none",
+      "condition": {
+        "flag": null,
+        "maturity": "stable"
+      },
+      "mobile": {
+        "kind": "external-web",
+        "destination": null,
+        "documentedException": "The competition opens the responsive event site."
+      },
+      "authority": "client discovery policy; backend denial requires independent verification"
     }
   ],
   "conformanceCounts": {
@@ -124869,7 +125293,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 248,
+    "PARTIAL": 249,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },

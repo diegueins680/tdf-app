@@ -6648,15 +6648,40 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // COURSE-SIGNUP-STAFF-ALERT-001: the course notification types migration is the newest
 // append, after the service booking inclusive tax. Earlier assertions compare the manifest
 // and the decision chain that precede it.
+const CONTEST_MIGRATION = {
+  id: '2026-12-01_music_contest',
+  path: 'tdf-hq/sql/2026-12-01_music_contest.sql',
+  introducedBy: '08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84',
+};
+function beforeMusicContest(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), CONTEST_MIGRATION);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function beforeMusicContestDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'event-music-contest-20261201');
+  return tip.previousDecision;
+}
+test('music contest preserves the exact protected migration prefix and original SQL', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(beforeMusicContest(manifest), await integrationParent(base, file));
+  await integrationExec('git', ['merge-base', '--is-ancestor', CONTEST_MIGRATION.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, CONTEST_MIGRATION.path), 'utf8'), await integrationSource(CONTEST_MIGRATION.introducedBy, CONTEST_MIGRATION.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath], { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  assert.deepEqual(beforeMusicContestDecision(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(row => row.evidence?.file === file && row.evidence?.name === 'migrations'));
+});
 const COURSE_NOTIFICATIONS_ENTRY = '2026-12-01_course_notification_types';
 const COURSE_NOTIFICATIONS_BATCH = 'course-notification-types-20261201';
-function withoutCourseNotificationsEntry(manifest) {
+function withoutCourseNotificationsEntry(current) {
+  const manifest = beforeMusicContest(current);
   assert.equal(manifest.migrations.at(-1).id, COURSE_NOTIFICATIONS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeCourseNotifications(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = beforeMusicContestDecision(decisions);
   assert.equal(tip.reviewBatch, COURSE_NOTIFICATIONS_BATCH);
   return tip.previousDecision;
 }
@@ -6665,7 +6690,7 @@ test('the course notification types append their original SQL and keep the compl
   const file = 'scripts/production-migrations.json';
   const base = '1d921c3ec477fddc8cd4aec790b3ba7ee251f877';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeMusicContest(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: COURSE_NOTIFICATIONS_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_course_notification_types.sql',
@@ -6678,7 +6703,7 @@ test('the course notification types append their original SQL and keep the compl
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = beforeMusicContestDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, COURSE_NOTIFICATIONS_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);
@@ -7250,9 +7275,10 @@ test('current My tickets mirror matches its generator and rejects the prior main
     assert.ok(current);
     // The taxonomy filters successor (one appended feature) keeps the My
     // tickets review whole as its predecessor.
-    assert.equal(current.id, 'd2149b0cbd417238e171');
-    assert.equal(current.previousDecision.id, '105fd7b2786498f6bb56');
-    assert.equal(current.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
+    assert.equal(current.id, '7b7480e7aa65b42d86ec');
+    assert.equal(current.previousDecision.id, 'd2149b0cbd417238e171');
+    assert.equal(current.previousDecision.previousDecision.id, '105fd7b2786498f6bb56');
+    assert.equal(current.previousDecision.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
     const decisions = path.join(temporary, 'decisions.json');
     await fs.writeFile(decisions, JSON.stringify(selected));
     const args = [path.join(integrationRoot, 'scripts/catalog-list-audit.mjs'), '--root', repo, '--decisions', decisions, '--fail-on-unreviewed'];
