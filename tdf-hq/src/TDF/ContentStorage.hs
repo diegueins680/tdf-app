@@ -210,8 +210,8 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
       cfg <- asks envConfig
       let readAuthorized delegated = do
             rows <- rawSql
-              ("SELECT visibility,media_type,sha256,byte_size FROM content_storage_upload file WHERE id=?::uuid AND status='completed' AND destination='tdf' AND (owner_party_id=? OR (?::boolean AND " <> liveReferenceSql <> ")) FOR SHARE")
-              [PersistText (UUID.toText fileId),PersistInt64 owner,PersistBool delegated]
+              ("SELECT visibility,media_type,sha256,byte_size FROM content_storage_upload file WHERE id=?::uuid AND status='completed' AND destination='tdf' AND (owner_party_id=? OR event_production_file_shared(file.id,?) OR (?::boolean AND (" <> liveReferenceSql <> " OR event_production_file_bound(file.id)))) FOR SHARE")
+              [PersistText (UUID.toText fileId),PersistInt64 owner,PersistInt64 owner,PersistBool delegated]
               :: SqlPersistT IO [(Single Text,Single Text,Single Text,Single Int64)]
             case rows of
               [(Single sharing,Single mime,Single expectedHash,Single expectedSize)] -> do
@@ -250,7 +250,7 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
         case found of
           [(Single sharing,Single mime,Single False)] -> do
             references <- rawSql
-              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND " <> liveReferenceSql)
+              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND (" <> liveReferenceSql <> " OR event_production_file_bound(file.id))")
               [PersistText identifier] :: SqlPersistT IO [Single Int64]
             if not (null references) then pure (Left (storageError err409 "storage_file_in_use")) else do
               -- Persist intent before bytes; an uncertain deletion retains quota.

@@ -19,6 +19,7 @@ export interface Entry extends Recording {
   verified: boolean; orderId: number | null; members: number[];
 }
 export interface Desk {
+  studio?: import('./ProductionStudio').ProductionDesk | null;
   entries: Entry[]; supported: number[];
   cohorts: {id:number; song:string; acquired:number; retained:number|null; returned:number|null; listened:number|null}[];
   observations: { id: number; reason: string; resolution: string | null }[];

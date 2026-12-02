@@ -48,7 +48,7 @@ export interface paths {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import";
             };
             cookie?: never;
         };
@@ -18485,6 +18485,10 @@ export interface operations {
                         observations?: {
                             [key: string]: unknown;
                         }[];
+                        /** @description Edition-scoped production desk */
+                        studio?: {
+                            [key: string]: unknown;
+                        } | null;
                         cohorts?: {
                             [key: string]: unknown;
                         }[];
@@ -18506,7 +18510,7 @@ export interface operations {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import";
             };
             cookie?: never;
         };

@@ -1,0 +1,73 @@
+import { unzipSync, strFromU8 } from 'fflate';
+
+export type KitRow = Record<string, string|number>;
+export interface Kit {digest:string; rows:KitRow[]; files:{file:File;row:KitRow}[]}
+const maxBytes=24*1024*1024;
+function extract(bytes:Uint8Array) {
+  let total=0;
+  return unzipSync(bytes,{filter:file=>{
+    if(file.name.startsWith('/')||file.name.split('/').some(p=>p==='..')||file.name.includes('\\')) throw new Error('Ruta de archivo inválida.');
+    if(file.name.endsWith('/')||file.name.split('/').some(p=>p.startsWith('.')))return false;
+    total+=file.originalSize;
+    if(total>maxBytes||file.originalSize>maxBytes)throw new Error('El contenido descomprimido supera el límite de 24 MB.');
+    return true;
+  }});
+}
+function xml(bytes:Uint8Array) {
+  const doc=new DOMParser().parseFromString(strFromU8(bytes),'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)throw new Error('Hoja electrónica dañada.');
+  return doc;
+}
+function book(bytes:Uint8Array) {
+  const files=extract(bytes);
+  const strings=files['xl/sharedStrings.xml'] ? [...xml(files['xl/sharedStrings.xml']).getElementsByTagName('si')].map(s=>s.textContent??'') : [];
+  const rels=new Map([...xml(files['xl/_rels/workbook.xml.rels']).getElementsByTagName('Relationship')].map(r=>[r.getAttribute('Id'),r.getAttribute('Target')??'']));
+  return [...xml(files['xl/workbook.xml']).getElementsByTagName('sheet')].map(sheet=>{
+    const target=rels.get(sheet.getAttribute('r:id'));if(!target)throw new Error('Pestaña sin contenido.');
+    const source=files[target.startsWith('/')?target.slice(1):'xl/'+target];
+    const rows=[...xml(source).getElementsByTagName('row')].map(row=>{
+      const cols:Record<string,string>={};
+      for(const c of row.getElementsByTagName('c')) {
+        const val=c.getElementsByTagName('v')[0]?.textContent??'';
+        const col=(c.getAttribute('r')??'').replace(/[0-9]+$/,'');
+        cols[col]=c.getAttribute('t')==='s'?(strings[Number(val)]??''):c.getAttribute('t')==='inlineStr'?(c.textContent??''):val;
+      }
+      return {index:Number(row.getAttribute('r')),cols};
+    });
+    return {name:sheet.getAttribute('name')??'',rows};
+  });
+}
+const kinds:Record<string,string>={Hitos:'task',Parrilla:'stage',Campaña:'campaign',Auspicios:'deliverable',Validaciones:'risk',Sesiones:'stage',Cierre:'task'};
+const mime:Record<string,string>={md:'text/markdown',png:'image/png',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+export async function readKit(zip:File):Promise<Kit> {
+  if(zip.size>maxBytes)throw new Error('El ZIP supera 24 MB.');
+  const bytes=await zip.arrayBuffer();
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+  const rows:KitRow[]=[];const files:Kit['files']=[];
+  for(const [path,data] of Object.entries(extract(new Uint8Array(bytes))).sort(([a],[b])=>a.localeCompare(b))) {
+    const parts=path.split('/'),name=parts.at(-1)??'',ext=name.split('.').at(-1)??'';
+    if(!mime[ext])continue;
+    const slug=parts.slice(parts.length>1?1:0).join('/').replace(/[^\p{L}\d.-]/gu,'-');
+    const source='Kit / '+parts.join('/');
+    const doc:KitRow={op:'studio-item',code:'kit-archivo-'+slug,kind:name==='bases.md'?'terms':'history',title:name,detail:ext==='md'?strFromU8(data):name,source};
+    rows.push(doc);
+    files.push({row:doc,file:new File([Uint8Array.from(data).buffer],name,{type:mime[ext]})});
+    if(parts.includes('plantillas') || !['presupuesto.xlsx','control-operativo.xlsx'].includes(name))continue;
+    for(const sh of book(data)){
+      const ops=name==='control-operativo.xlsx';
+      const header=sh.rows.find(r=>r.index===(ops?3:2))?.cols??{};
+      for(const {index,cols} of sh.rows){
+        if(index<=(ops?3:2)||!cols['A'])continue;
+        const code='kit-'+sh.name+'-'+index,title=cols['A'], detail=Object.entries(cols).filter(([,v])=>v).map(([c,v])=>(header[c]||c)+': '+v).join('\n');
+        if(sh.name==='Costos'&&cols['C']&&Number.isFinite(Number(cols['B']))&&!/total/i.test(title)) {
+          rows.push({op:'studio-budget',code,name:title,type:'expense',qty:1,unitMinor:Math.round(Number(cols['B'])*100)});
+        } else if(sh.name!=='Costos'){
+          rows.push({op:'studio-item',kind:kinds[sh.name]??'history',code,title:sh.name+' · '+title.slice(0,160),detail,source:source+' / '+sh.name+' / '+index,
+            responsible:sh.name==='Hitos'?cols['B']??'':''});
+        }
+      }
+    }
+  }
+  if(!rows.some(row=>row.op==='studio-budget')||!rows.some(row=>row.kind==='task'))throw new Error('Selecciona el kit con presupuesto y control operativo.');
+  return {digest,rows,files};
+}

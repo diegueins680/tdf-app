@@ -6648,19 +6648,37 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // BOOK-PUBLIC-INTAKE-001: the service booking inclusive tax migration is the newest append,
 // after the event tournament. Earlier assertions compare the manifest and the decision chain
 // that precede it.
+const STUDIO_MIGRATION = {
+  "id": "2026-12-02_event_production_studio",
+  "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+  "introducedBy": "a5294087379696923e985e8b19e7bc190bae9df7"
+};
+function beforeStudio(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), STUDIO_MIGRATION);
+  return { ...manifest, migrations: manifest.migrations.slice(0,-1) };
+}
+test('production studio extends the complete contest manifest with its original SQL', async () => {
+  const file='scripts/production-migrations.json';
+  const manifest=JSON.parse(await fs.readFile(path.join(integrationRoot,file),'utf8'));
+  assert.deepEqual(beforeStudio(manifest),await integrationParent('88b51743ff9a07f618f0cc4222f75ca9da6166ed',file));
+  assert.equal(await integrationSource(STUDIO_MIGRATION.introducedBy,STUDIO_MIGRATION.path),
+    await fs.readFile(path.join(integrationRoot,STUDIO_MIGRATION.path),'utf8'));
+});
 const CONTEST_MIGRATION = {
   id: '2026-12-01_music_contest',
   path: 'tdf-hq/sql/2026-12-01_music_contest.sql',
   introducedBy: '08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84',
 };
 function beforeMusicContest(manifest) {
+  manifest=beforeStudio(manifest);
   assert.deepEqual(manifest.migrations.at(-1), CONTEST_MIGRATION);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function beforeMusicContestDecision(decisions) {
   const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
-  assert.equal(tip.reviewBatch, 'event-music-contest-20261201');
-  return tip.previousDecision;
+  assert.equal(tip.reviewBatch, 'event-production-studio-20261202');
+  assert.equal(tip.previousDecision.reviewBatch, 'event-music-contest-20261201');
+  return tip.previousDecision.previousDecision;
 }
 test('music contest preserves the exact protected migration prefix and original SQL', async () => {
   const file = 'scripts/production-migrations.json';

@@ -1426,6 +1426,11 @@
       "id": "2026-12-01_music_contest",
       "path": "tdf-hq/sql/2026-12-01_music_contest.sql",
       "introducedBy": "08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84"
+    },
+    {
+      "id": "2026-12-02_event_production_studio",
+      "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+      "introducedBy": "a5294087379696923e985e8b19e7bc190bae9df7"
     }
   ]
 }

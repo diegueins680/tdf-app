@@ -6,6 +6,7 @@ import { uploadToDrive } from '../api/drive';
 import { useSession } from '../session/SessionContext';
 import { contests, genreName, localTime, recordingUrl, textField } from '../features/contests/contest';
 import { ContestManagement } from '../features/contests/ContestManagement';
+import ProductionStudio from '../features/contests/ProductionStudio';
 import ContestPremiere from '../features/contests/ContestPremiere';
 import './MusicContestPage.css';
 
@@ -77,7 +78,7 @@ function ContestView({ edition }: { edition: string }) {
     </div></header>
     {problem && <p role="alert">{problem}</p>}{notice && <p role="status">{notice}</p>}
     {page.isLoading && <p>Cargando edición…</p>}
-    {page.isError && <p role="alert">No se pudo cargar esta edición. <button onClick={()=>void page.refetch()}>Reintentar</button></p>}
+    {page.isError && !desk.data?.studio && <p role="alert">No se pudo cargar esta edición. <button onClick={()=>void page.refetch()}>Reintentar</button></p>}
     {c && <>{premiered && <ContestPremiere key={premiered.id} edition={edition} entry={premiered} signedIn={!!session}/>}<section><h2>{phases[c.phase]}</h2>
       <p>Descubre música original y acompaña a los artistas hasta la grabación de su sesión frente al público.</p>
       <p><strong>Apoyo del público</strong> · {localTime(c.opens)} — {localTime(c.closes)} (Ecuador).</p>
@@ -129,6 +130,7 @@ function ContestView({ edition }: { edition: string }) {
       <form onSubmit={e=>{e.preventDefault();void act('observe',{reason:new FormData(e.currentTarget).get('reason')});}}>
       <label>Hecho, candidatura y evidencia<textarea name="reason" maxLength={1200} required /></label><button disabled={busy}>Registrar observación</button></form></details>}
     </>}
-    {staff && <ContestManagement contest={c} desk={desk.data} act={act} busy={busy}/>}
+    {desk.data?.studio && <ProductionStudio edition={edition} studio={desk.data.studio} refresh={desk.refetch}/>}
+    {(staff || desk.data?.studio?.direction || desk.data?.studio?.production) && (c || desk.data?.studio?.edition) && <ContestManagement contest={c} desk={desk.data} act={act} busy={busy}/>}
   </main>;
 }

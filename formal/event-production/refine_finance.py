@@ -1,0 +1,46 @@
+"""Print a single rollback-only psql script comparing every bounded transition."""
+import json
+from finance_model import ACTIONS, INITIAL, graph, step
+
+def literal(v):
+    return "'" + json.dumps(v, separators=(',', ':')).replace("'", "''") + "'::jsonb"
+
+print("""\\set ON_ERROR_STOP on
+BEGIN;
+CREATE TEMP TABLE principals(actor bigint);
+WITH a AS (INSERT INTO party(display_name,is_org,created_at) VALUES ('Synthetic studio principal',false,now()) RETURNING id)
+INSERT INTO principals SELECT id FROM a;
+INSERT INTO content_storage_account(party_id) SELECT actor FROM principals;
+CREATE TEMP TABLE fixture(asset uuid,sponsor bigint);
+INSERT INTO fixture VALUES(gen_random_uuid(),NULL);
+INSERT INTO content_storage_upload(id,owner_party_id,request_key,fingerprint,byte_size,destination,visibility,file_name,media_type,sha256,status,lease_id,lease_until,completed_at)
+SELECT asset,actor,repeat('a',64),repeat('b',64),1,'tdf','private','synthetic.txt','text/plain',repeat('c',64),'completed',gen_random_uuid(),now(),now() FROM fixture,principals;
+SELECT event_production_new('refinement-fixture','Synthetic event','Test','2027-07-01',false);
+SELECT event_production_act('refinement-fixture',actor,true,false,'studio-sponsor','{"name":"Fixture","cashMinor":2,"kindMinor":0}') FROM principals;
+UPDATE fixture SET sponsor=(SELECT id FROM event_production_sponsor WHERE edition='refinement-fixture');""")
+
+def invocation(action):
+    payload = {} if action.verb=='sign' else {'ref':action.reference,'minor':action.amount}
+    return ("event_production_act('refinement-fixture',(SELECT actor FROM principals),"
+            + str(action.finance).lower()+",false,'studio-"+action.verb+"',"+literal(payload)
+            +" || (SELECT jsonb_build_object('sponsor',sponsor,'asset',asset) FROM fixture))")
+
+for i,(prior,trace) in enumerate(graph().items()):
+    print('SAVEPOINT state;')
+    for action in trace: print('SELECT '+invocation(action)+';')
+    for j,action in enumerate(ACTIONS):
+        expected=step(prior,action)
+        observed=prior if expected is None else expected
+        print('SAVEPOINT edge;')
+        print(f"""DO $$ DECLARE accepted boolean:=true; posted jsonb; signed boolean; BEGIN
+          BEGIN PERFORM {invocation(action)}; EXCEPTION WHEN raise_exception THEN accepted:=false; END;
+          IF accepted IS DISTINCT FROM {str(expected is not None).lower()} THEN RAISE EXCEPTION 'edge {i}/{j}: acceptance mismatch'; END IF;
+          SELECT s.signed INTO signed FROM event_production_sponsor s WHERE s.id=(SELECT sponsor FROM fixture);
+          SELECT coalesce(jsonb_object_agg(c.ref,f.amount_cents),'{{}}'::jsonb) INTO posted
+            FROM event_production_credit c JOIN event_finance_entry f ON f.id=c.ledger WHERE c.edition='refinement-fixture';
+          IF posted<>{literal(dict(observed.credits))} OR signed IS DISTINCT FROM {str(observed.signed).lower()} THEN
+            RAISE EXCEPTION 'edge {i}/{j}: durable ledger mismatch'; END IF;
+        END $$;
+        ROLLBACK TO edge; RELEASE edge;""")
+    print('ROLLBACK TO state; RELEASE state;')
+print("ROLLBACK; SELECT '7 states; all 70 concrete transitions match' AS result;")
