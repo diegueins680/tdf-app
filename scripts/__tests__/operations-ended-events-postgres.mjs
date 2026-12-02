@@ -5,7 +5,7 @@
 // the customer requests). The sweep SQL is read from TDF.Operations.Worker
 // itself, so this test runs exactly what the worker runs each tick.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { disposablePostgresUrl } from '../lib/disposable-postgres-url.mjs';
 
@@ -112,6 +112,30 @@ try {
   assert.equal(endedEvents(openEnded), '2');
   assert.equal(endedEvents(upcoming), '0');
   assert.equal(item(finished).split(',')[0], 'resolved');
+
+  // A reschedule that is still committing when the sweep runs: the organizer
+  // moves an ended event into the future. The sweep must not queue a closing
+  // event behind that reschedule, or the upcoming event's item ends resolved.
+  const moved = newEvent('Synthetic rescheduled', `now() + interval '5 days'`, `now() + interval '5 days 3 hours'`);
+  drain('project the rescheduled event');
+  pass(`UPDATE social_event SET start_time = now() - interval '5 hours', end_time = now() - interval '2 hours' WHERE id=${moved};`, 'moved event ends');
+  const organizer = spawn('psql', args, { stdio: ['pipe', 'pipe', 'pipe'] });
+  let organizerOutput = '';
+  organizer.stdout.on('data', chunk => { organizerOutput += chunk; });
+  organizer.stderr.on('data', chunk => { organizerOutput += chunk; });
+  const organizerDone = new Promise(resolve => organizer.on('close', resolve));
+  organizer.stdin.end(`BEGIN;
+UPDATE social_event SET start_time = now() + interval '6 days', end_time = now() + interval '6 days 3 hours' WHERE id=${moved};
+SELECT 'locked';
+SELECT pg_sleep(3);
+COMMIT;`);
+  for (let i = 0; i < 100 && !organizerOutput.includes('locked'); i += 1) await new Promise(r => setTimeout(r, 50));
+  assert.ok(organizerOutput.includes('locked'), `the reschedule must hold its row: ${organizerOutput}`);
+  pass(tick, 'tick during the reschedule');
+  assert.equal(await organizerDone, 0, `reschedule: ${organizerOutput}`);
+  drain('after the reschedule');
+  assert.equal(item(moved).split(',')[0], 'new', 'an event rescheduled into the future while the sweep ran stays open');
+  assert.equal(endedEvents(moved), '0');
 } finally {
   pass(`UPDATE operations_outbox SET next_attempt_at = now() WHERE status = 'pending' AND next_attempt_at > now() + interval '23 hours';`, 'cleanup');
 }

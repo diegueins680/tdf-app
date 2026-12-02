@@ -136,7 +136,10 @@ operationsMaintenanceTick Env{envPool} = runSqlPool tick envPool
 -- and an item whose event still has updates queued waits for the projection,
 -- so each opening of the item is closed once. The item version is part of the
 -- domain event, so an edit that reopens a closed item (the trigger still
--- captures an event without an end time) is closed again.
+-- captures an event without an end time) is closed again. The event row is
+-- locked: an event being edited right now is skipped this tick, and one edited
+-- since the query began is rechecked against its committed end, so a sweep can
+-- never queue a closing event behind a concurrent reschedule.
 closeEndedEventsSql :: Text
 closeEndedEventsSql =
   "SELECT count(recorded)::bigint FROM ( \
@@ -159,6 +162,7 @@ closeEndedEventsSql =
   \     AND COALESCE(event.end_time, event.start_time + interval '1 day') < now() \
   \   ORDER BY ended_at, item.id \
   \   LIMIT 100 \
+  \   FOR UPDATE OF event SKIP LOCKED \
   \ ) ended \
   \) recorded_events"
 

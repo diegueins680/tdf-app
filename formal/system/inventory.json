@@ -4884,7 +4884,7 @@
     {
       "id": "SURFACE-edb9f41cad927ba6",
       "path": "scripts/__tests__/operations-ended-events-postgres.mjs",
-      "sha256": "d420030510a751b8eb7272269f464893394d2bd5dd6776afbb5f8d6258fe08ed",
+      "sha256": "97a77118467c1e626b4c924bdc3ad0ee71f01c9b58d63b2804239ff4d45f22c5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19482,7 +19482,7 @@
     {
       "id": "SURFACE-3760e982b560b6c3",
       "path": "tdf-hq/src/TDF/Operations/Worker.hs",
-      "sha256": "a759aafe941e05dc0936e88c4fe272e357a87116eff2de3e90e5e3bc9a09c503",
+      "sha256": "9c401b8b4979da01bc19a41fc04cdc31bbaab4de7d23b0f1a4a984fa37e0929b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34152,7 +34152,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "6ee1f61ec0c4c0ec45c977f2c27d8d2ef76180175622e29f59d1f4f75a10e458",
+      "sha256": "22cccf082b0bbaacafd91e0e795a5f52ed3b949401dd06ed9c378504765f22ff",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
