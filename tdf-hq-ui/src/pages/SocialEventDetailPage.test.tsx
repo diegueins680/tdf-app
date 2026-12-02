@@ -172,6 +172,27 @@ describe('SocialEventDetailPage ticket sharing', () => {
     view.unmount();
   });
 
+  it('lets the organizer require recording consent on a tier and shows the stored setting when editing', async () => {
+    activeSession = { partyId: 7 };
+    getEventAdminAccessMock.mockResolvedValue({ eaaEventId: '121', eaaAccess: 'owner' });
+    const originalTier = { ...tierFixture, ticketTierRequiresRecordingConsent: true };
+    listTicketTiersMock.mockImplementation(async () => [originalTier]);
+    getTicketSaleMock.mockImplementation(async () => saleEligibility(true));
+    updateTicketTierMock.mockImplementation(async (_, __, payload) => ({ ...originalTier, ...payload }));
+    const view = renderPage();
+    await screen.findByRole('button', { name: 'Editar General' });
+    const consentSwitch = screen.getByRole<HTMLInputElement>('checkbox', { name: /Requiere autorización de grabación/ });
+    expect(consentSwitch.checked).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar General' }));
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /Requiere autorización de grabación/ }).checked).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Requiere autorización de grabación/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(updateTicketTierMock).toHaveBeenCalledWith('121', 'tier-general',
+      expect.objectContaining({ ticketTierRequiresRecordingConsent: false })));
+    view.unmount();
+  });
+
   it('disables the sale request after deactivating the last paid tier', async () => {
     activeSession = { partyId: 7 };
     getEventAdminAccessMock.mockResolvedValue({ eaaEventId: '121', eaaAccess: 'owner' });
@@ -193,7 +214,7 @@ describe('SocialEventDetailPage ticket sharing', () => {
 
     await waitFor(() => expect(request.hasAttribute('disabled')).toBe(true));
     expect(updateTicketTierMock).toHaveBeenCalledWith('121', 'tier-general', {
-      ...originalTier, ticketTierActive: false,
+      ...originalTier, ticketTierActive: false, ticketTierRequiresRecordingConsent: false,
     });
     expect(getTicketSaleMock).toHaveBeenCalledTimes(2);
     view.unmount();

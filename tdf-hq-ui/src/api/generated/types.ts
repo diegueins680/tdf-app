@@ -11805,6 +11805,13 @@ export interface components {
             /** Format: date-time */
             salesEnd?: string | null;
             transfersAllowed: boolean;
+            /** @description Buying this tier requires accepting the storefront recordingConsent. Older API versions omit it and require none. */
+            recordingConsentRequired?: boolean;
+        };
+        PublicEventTicketRecordingConsent: {
+            consentVersion: string;
+            /** @description Exact wording the buyer accepts; consentVersion identifies it. */
+            consentText: string;
         };
         PublicEventTicketPolicy: {
             policyVersion: string;
@@ -11845,6 +11852,8 @@ export interface components {
             imageUrl?: string | null;
             tiers: components["schemas"]["PublicEventTicketTier"][];
             policy: components["schemas"]["PublicEventTicketPolicy"] | null;
+            /** @description Current recording consent wording, present when a listed tier requires it. */
+            recordingConsent?: components["schemas"]["PublicEventTicketRecordingConsent"] | null;
             checkoutAvailable: boolean;
             unavailableReason?: string | null;
         };
@@ -11866,6 +11875,8 @@ export interface components {
             billingIdType?: "consumidor_final" | "cedula" | "ruc" | "pasaporte";
             billingIdNumber?: string;
             billingName?: string;
+            /** @description consentVersion of the storefront recordingConsent the buyer ticked. Required for tiers with recordingConsentRequired; ignored for other tiers. */
+            recordingConsentVersion?: string;
         };
         PublicEventTicketQuote: {
             policyVersion: string;

@@ -6648,15 +6648,56 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // BOOK-PUBLIC-INTAKE-001: the service booking inclusive tax migration is the newest append,
 // after the event tournament. Earlier assertions compare the manifest and the decision chain
 // that precede it.
+// TICKET-RECORDING-CONSENT-001: the ticket tier recording consent migration is the newest
+// append, after the booking inclusive tax. Earlier assertions compare the manifest and the
+// decision chain that precede it.
+const RECORDING_CONSENT_ENTRY = '2026-12-01_ticket_tier_recording_consent';
+const RECORDING_CONSENT_BATCH = 'ticket-recording-consent-20261201';
+function withoutRecordingConsentEntry(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, RECORDING_CONSENT_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function decisionBeforeRecordingConsent(decisions) {
+  const tip = decisions.find(row => (
+    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  assert.equal(tip.reviewBatch, RECORDING_CONSENT_BATCH);
+  return tip.previousDecision;
+}
+
+test('the ticket recording consent appends its original SQL and keeps the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = '8e940953106f370d022220fab32728c85fd24cda';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = {
+    id: RECORDING_CONSENT_ENTRY,
+    path: 'tdf-hq/sql/2026-12-01_ticket_tier_recording_consent.sql',
+    introducedBy: '287eca5d9ec1e383bc71652058a17fb09879d035',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  assert.deepEqual(withoutRecordingConsentEntry(manifest), parent);
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  assert.equal(current.reviewBatch, RECORDING_CONSENT_BATCH);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
+});
+
 const BOOKING_TAX_ENTRY = '2026-11-30_service_booking_inclusive_tax';
 const BOOKING_TAX_BATCH = 'service-booking-inclusive-tax-20261130';
 function withoutBookingTaxEntry(manifest) {
-  assert.equal(manifest.migrations.at(-1).id, BOOKING_TAX_ENTRY);
-  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+  const prefix = withoutRecordingConsentEntry(manifest);
+  assert.equal(prefix.migrations.at(-1).id, BOOKING_TAX_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
 }
 function decisionBeforeBookingTax(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = decisionBeforeRecordingConsent(decisions);
   assert.equal(tip.reviewBatch, BOOKING_TAX_BATCH);
   return tip.previousDecision;
 }
@@ -6665,21 +6706,21 @@ test('the booking inclusive tax appends its original SQL and keeps the complete 
   const file = 'scripts/production-migrations.json';
   const base = '8283a55ac4e76172c36704d813c12d0631464bb5';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutRecordingConsentEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: BOOKING_TAX_ENTRY,
     path: 'tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql',
     introducedBy: 'f7929ba8b7a7449f339b99322429cf9d2650105b',
   };
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
-  assert.deepEqual(withoutBookingTaxEntry(manifest), parent);
+  assert.deepEqual({ ...manifest, migrations: manifest.migrations.slice(0, -1) }, parent);
   await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
   const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = decisionBeforeRecordingConsent(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, BOOKING_TAX_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);

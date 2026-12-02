@@ -7,6 +7,7 @@
 module TDF.Routes.EventTickets
   ( PublicEventTicketTierDTO(..)
   , PublicEventTicketPolicyDTO(..)
+  , PublicEventTicketRecordingConsentDTO(..)
   , PublicEventTicketStorefrontDTO(..)
   , PublicEventTicketCheckoutRequest(..)
   , PublicEventTicketQuoteDTO(..)
@@ -44,9 +45,19 @@ data PublicEventTicketTierDTO = PublicEventTicketTierDTO
   , salesStart      :: Maybe UTCTime
   , salesEnd        :: Maybe UTCTime
   , transfersAllowed :: Bool
+  , recordingConsentRequired :: Bool
+  -- ^ Buying this tier requires accepting the storefront's recording consent.
   } deriving (Eq, Show, Generic)
 
 instance ToJSON PublicEventTicketTierDTO
+
+-- | Current recording consent wording. Present when a listed tier requires it.
+data PublicEventTicketRecordingConsentDTO = PublicEventTicketRecordingConsentDTO
+  { consentVersion :: Text
+  , consentText    :: Text
+  } deriving (Eq, Show, Generic)
+
+instance ToJSON PublicEventTicketRecordingConsentDTO
 
 data PublicEventTicketPolicyDTO = PublicEventTicketPolicyDTO
   { policyVersion     :: Text
@@ -79,6 +90,7 @@ data PublicEventTicketStorefrontDTO = PublicEventTicketStorefrontDTO
   , imageUrl          :: Maybe Text
   , tiers             :: [PublicEventTicketTierDTO]
   , policy            :: Maybe PublicEventTicketPolicyDTO
+  , recordingConsent  :: Maybe PublicEventTicketRecordingConsentDTO
   , checkoutAvailable :: Bool
   , unavailableReason :: Maybe Text
   } deriving (Eq, Show, Generic)
@@ -96,6 +108,9 @@ data PublicEventTicketCheckoutRequest = PublicEventTicketCheckoutRequest
   , billingIdType :: Maybe Text
   , billingIdNumber :: Maybe Text
   , billingName   :: Maybe Text
+  , recordingConsentVersion :: Maybe Text
+  -- ^ Version of the recording consent the buyer ticked; required by tiers
+  -- that need it and ignored otherwise.
   } deriving (Eq, Show, Generic)
 
 instance ToJSON PublicEventTicketCheckoutRequest
@@ -103,7 +118,9 @@ instance FromJSON PublicEventTicketCheckoutRequest where
   parseJSON value = do
     rejectNullOptionalFields
       "PublicEventTicketCheckoutRequest"
-      ["buyerPhone", "promoCode", "billingIdType", "billingIdNumber", "billingName"]
+      [ "buyerPhone", "promoCode", "billingIdType", "billingIdNumber", "billingName"
+      , "recordingConsentVersion"
+      ]
       value
     genericParseJSON defaultOptions { rejectUnknownFields = True } value
 

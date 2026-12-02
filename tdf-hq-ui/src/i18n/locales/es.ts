@@ -375,6 +375,7 @@ const es = {
       refundTitle: 'Política de reembolso',
       version: 'Versión de términos: {{version}}',
       accept: 'Acepto los términos de las entradas (versión {{version}}) y la política de reembolso indicados arriba.',
+      recordingConsentAria: 'Autorización de grabación (obligatoria)',
     },
     errors: {
       requiredFields: 'Por favor completa todos los campos obligatorios',
@@ -387,6 +388,8 @@ const es = {
       paymentIntent: 'Error al crear la intención de pago',
       unexpected: 'Ocurrió un error inesperado',
       termsRequired: 'Acepta los términos y la política de reembolso para continuar.',
+      recordingConsentRequired: 'Acepta la autorización de grabación para comprar esta entrada.',
+      recordingConsentUnavailable: 'No se pudo cargar la autorización de grabación de esta entrada, por lo que el checkout no puede continuar.',
       termsChanged: 'Los términos de las entradas se actualizaron. Revisa la nueva versión y vuelve a aceptarla.',
       termsUnavailable: 'No pudimos cargar los términos de las entradas. No se reservó nada; reintenta para continuar.',
     },

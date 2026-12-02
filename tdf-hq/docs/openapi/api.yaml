@@ -12780,6 +12780,16 @@ components:
         salesStart: { type: string, format: date-time, nullable: true }
         salesEnd: { type: string, format: date-time, nullable: true }
         transfersAllowed: { type: boolean }
+        recordingConsentRequired:
+          type: boolean
+          description: Buying this tier requires accepting the storefront recordingConsent. Older API versions omit it and require none.
+    PublicEventTicketRecordingConsent:
+      type: object
+      additionalProperties: false
+      required: [consentVersion, consentText]
+      properties:
+        consentVersion: { type: string, minLength: 1, maxLength: 80 }
+        consentText: { type: string, minLength: 1, description: Exact wording the buyer accepts; consentVersion identifies it. }
     PublicEventTicketPolicy:
       type: object
       additionalProperties: false
@@ -12835,6 +12845,11 @@ components:
           nullable: true
           allOf:
             - { $ref: '#/components/schemas/PublicEventTicketPolicy' }
+        recordingConsent:
+          nullable: true
+          description: Current recording consent wording, present when a listed tier requires it.
+          allOf:
+            - { $ref: '#/components/schemas/PublicEventTicketRecordingConsent' }
         checkoutAvailable: { type: boolean }
         unavailableReason: { type: string, nullable: true }
     PublicEventTicketCheckoutRequest:
@@ -12855,6 +12870,11 @@ components:
           description: Used only when the policy issues electronic invoices. Consumidor final is accepted up to USD 50; above that an identification is required.
         billingIdNumber: { type: string, minLength: 3, maxLength: 20, pattern: '^[A-Za-z0-9]+$' }
         billingName: { type: string, minLength: 2, maxLength: 300 }
+        recordingConsentVersion:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: consentVersion of the storefront recordingConsent the buyer ticked. Required for tiers with recordingConsentRequired; ignored for other tiers.
     PublicEventTicketQuote:
       type: object
       additionalProperties: false

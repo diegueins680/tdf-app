@@ -10043,6 +10043,105 @@
       }
     },
     {
+      "id": "TICKET-RECORDING-CONSENT-001",
+      "title": "Tiers that require recording consent are sold only after an explicit, unticked consent whose version and time are stored with the order",
+      "statement": "An organizer can mark a ticket tier as requiring recording consent (for example the musician tier of a weekly jam). For such a tier the public storefront and the signed-in checkout show the current consent wording as a separate checkbox that starts unticked, checkout stays blocked until it is ticked, the client sends the consent version, and the server refuses a missing or outdated version and stores the accepted version and acceptance time with the order. Tiers without the flag are unchanged.",
+      "domain": "LEGAL",
+      "authority": "Product owner decision 2026-12-01 (Jueves de Jam: musicians receive their multitrack recording and a filmed clip and authorize TDF Records to use the recordings); final wording pending owner approval",
+      "source": "tdf-app PR (feat/jam-recording-consent-20261201); regenerated mobile contract prepared as TDF-mobile commit bff216c on branch feat/jam-recording-consent-contract-20261201 (not yet pushed)",
+      "property": "No order for a consent-requiring tier is created without the current consent version.; The stored consent names exactly one wording (ticketRecordingConsentVersion).; Recorded consent is immutable after the seat hold is created.; Tiers without the flag record no consent and ask for none.",
+      "contract": "tdf-hq/docs/openapi/api.yaml",
+      "actors": [
+        "Ticket buyer (public storefront or signed-in web modal)",
+        "Event organizer",
+        "Checkout server"
+      ],
+      "preconditions": [
+        "The tier has requires_recording_consent = true, set by an event manager."
+      ],
+      "inputs": [
+        "PublicEventTicketCheckoutRequest.recordingConsentVersion",
+        "TicketPurchaseWithPromoDTO.ticketPurchaseRecordingConsentVersion",
+        "TicketTierDTO.ticketTierRequiresRecordingConsent"
+      ],
+      "state": {
+        "display": "consent wording as checkbox label, unticked by default",
+        "binding": [
+          "submitted version equals current version",
+          "otherwise 400 and re-acceptance"
+        ]
+      },
+      "allowedTransitions": [
+        "Consent ticked -> seat hold with recording_consent_version and recording_consent_accepted_at",
+        "Flag turned on after display -> 409 -> consent shown again"
+      ],
+      "forbiddenTransitions": [
+        "Seat hold of a consent-requiring tier without consent",
+        "Changing recorded consent after creation",
+        "Direct (non-manager) order of a consent-requiring tier"
+      ],
+      "effects": [
+        "Public runtime stores recording_consent_version and recording_consent_accepted_at; the checkout snapshot also stores the wording",
+        "Legacy Stripe orders store the version and time in order metadata"
+      ],
+      "authorization": "Only event managers can set the tier flag; purchase guards are unchanged.",
+      "privacy": "Stores only the consent version and time already tied to the buyer's order.",
+      "concurrency": "The public checkout re-reads the locked tier and refuses with 409 when the flag was turned on without consent; the legacy path refuses through the tier pricing lock; a database trigger rejects runtime rows of a consent tier without consent.",
+      "idempotency": "The consent version joins the public request hash only when present, so earlier checkouts still replay; legacy replays stay bound to the consent their order recorded.",
+      "failure": "Missing or outdated consent returns 400; consent newly required returns 409; clients clear the checkbox and show the current wording.",
+      "recovery": "Buyer reviews the wording and ticks the consent again. The migration is additive and forward-only.",
+      "observability": "Haskell decode and domain specs, web unit tests for display, gating and version binding, database migration test with consent integration fixture.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-01_ticket_tier_recording_consent.sql",
+        "tdf-hq/src/TDF/Commerce/EventTickets.hs",
+        "tdf-hq/src/TDF/Models/SocialEventsModels.hs",
+        "tdf-hq/src/TDF/Routes/EventTickets.hs",
+        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
+        "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/api/socialEvents.ts",
+        "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
+        "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
+        "tdf-hq-ui/src/i18n/locales/es.ts",
+        "tdf-hq-ui/src/i18n/locales/en.ts",
+        "scripts/production-migrations.json",
+        "docs/catalog-persistence/catalog-list-decisions.json",
+        "tdf-hq/src/TDF/Server/EventAdminDelegation.hs"
+      ],
+      "tests": [
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
+        "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
+        "tdf-hq/test/integration/ticket_recording_consent.sql",
+        "scripts/test-public-ticket-checkout-runtime-migration.sh",
+        "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx",
+        "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
+        "tdf-hq/test/integration/ticket_admission_fixture.sql",
+        "scripts/__tests__/fixtures/provider-retry-ledger-base.sql",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [],
+      "verification": "Unit/decode tests, web tests and the PostgreSQL migration test with tdf-hq/test/integration/ticket_recording_consent.sql (old writer without consent rejected, evidence pair enforced, recorded consent immutable). The mobile app does not yet show the consent; its purchases of consent tiers are refused by the server until a mobile follow-up.",
+      "evidence": "Exact-revision CI receipt required before claiming conformance.",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": false,
+      "confidence": "medium: server enforcement is covered by compile, decode and database tests, not yet by a database-backed handler test",
+      "ambiguity": [
+        "Final consent wording awaits owner approval; a wording change must bump ticketRecordingConsentVersion.",
+        "Consent is given by the buyer; an order of several musician tickets does not collect consent from the other musicians."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Web display and server binding are implemented and tested; the mobile checkout and a runtime receipt are pending."
+      }
+    },
+    {
       "id": "DIR-SEARCH-SYNC-001",
       "title": "Public events and venues are searchable as soon as they are published",
       "domain": "DIR",

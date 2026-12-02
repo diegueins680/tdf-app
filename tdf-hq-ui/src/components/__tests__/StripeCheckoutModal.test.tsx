@@ -33,7 +33,7 @@ jest.unstable_mockModule('../../api/socialEvents', () => ({
   SocialEventsAPI: { validatePromoCode, createPaymentIntent },
 }));
 
-const getStorefront = jest.fn<(eventId: number) => Promise<{ policy: Record<string, unknown> | null }>>();
+const getStorefront = jest.fn<(eventId: number) => Promise<{ policy: Record<string, unknown> | null } & Record<string, unknown>>>();
 jest.unstable_mockModule('../../api/eventTickets', () => ({ EventTickets: { getStorefront } }));
 
 // Stripe.js cannot load in jsdom; stub the SDK so the payment step renders
@@ -263,6 +263,67 @@ describe('StripeCheckoutModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await screen.findByRole('checkbox', { name: /event-ticket-terms-v2/ });
     expect(screen.queryByText(/We could not load the ticket terms/)).not.toBeInTheDocument();
+  });
+
+  it('requires a separate unticked recording consent for a tier that needs it, and binds its version', async () => {
+    getStorefront.mockResolvedValue({
+      policy: { termsVersion: 'event-ticket-terms-v2', termsSummary: 'A.', refundPolicy: 'B.' },
+      tiers: [{ tierId: 10, recordingConsentRequired: true }],
+      recordingConsent: {
+        consentVersion: 'recording-consent-v1-2026-12-01',
+        consentText: 'Acepto que TDF Records grabe en audio y video mi participación en la jam.',
+      },
+    });
+    createPaymentIntent.mockResolvedValueOnce({ spiClientSecret: 'secret', spiOrderId: 'order-consent', spiPaymentIntentId: 'intent-consent', spiAmountCents: 500, spiCurrency: 'USD' });
+    render(
+      <StripeCheckoutModal open onClose={mockOnClose} eventId="141" eventTitle="Jam" tier={{ ...mockTier, ticketTierId: '10' }} onSuccess={mockOnSuccess} />,
+      { wrapper: createWrapper() },
+    );
+    const recording = await screen.findByRole('checkbox', { name: /Recording authorization/ });
+    expect(recording).not.toBeChecked();
+    expect(screen.getByText(/grabe en audio y video/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Your Name/i), { target: { value: 'Buyer' } });
+    fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'buyer@example.test' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /event-ticket-terms-v2/ }));
+    const continueButton = screen.getByRole('button', { name: /Continue to payment/i });
+    expect(continueButton).toBeDisabled();
+    fireEvent.submit(document.getElementById('stripe-checkout-buyer-details-form')!);
+    await screen.findByText(/Accept the recording authorization to buy this ticket/);
+    expect(createPaymentIntent).not.toHaveBeenCalled();
+
+    fireEvent.click(recording);
+    expect(continueButton).toBeEnabled();
+    fireEvent.submit(document.getElementById('stripe-checkout-buyer-details-form')!);
+    await waitFor(() => expect(createPaymentIntent).toHaveBeenCalledWith(expect.objectContaining({
+      ticketPurchaseAcceptedTermsVersion: 'event-ticket-terms-v2',
+      ticketPurchaseRecordingConsentVersion: 'recording-consent-v1-2026-12-01',
+    })));
+  });
+
+  it('asks for recording consent on a free tier the public storefront does not list', async () => {
+    getStorefront.mockResolvedValue({
+      policy: null,
+      tiers: [],
+      recordingConsent: { consentVersion: 'recording-consent-v1-2026-12-01', consentText: 'Acepto que TDF Records grabe.' },
+    });
+    createPaymentIntent.mockResolvedValueOnce({ spiClientSecret: '', spiOrderId: 'order-free', spiPaymentIntentId: '', spiAmountCents: 0, spiCurrency: 'USD' });
+    render(
+      <StripeCheckoutModal open onClose={mockOnClose} eventId="141" eventTitle="Jam"
+        tier={{ ...mockTier, ticketTierId: '11', ticketTierPriceCents: 0, ticketTierRequiresRecordingConsent: true }}
+        onSuccess={mockOnSuccess} />,
+      { wrapper: createWrapper() },
+    );
+    const recording = await screen.findByRole('checkbox', { name: /Recording authorization/ });
+    fireEvent.change(screen.getByLabelText(/Your Name/i), { target: { value: 'Buyer' } });
+    fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'buyer@example.test' } });
+    expect(screen.getByRole('button', { name: /Continue to payment/i })).toBeDisabled();
+    fireEvent.click(recording);
+    expect(screen.getByRole('button', { name: /Continue to payment/i })).toBeEnabled();
+    fireEvent.submit(document.getElementById('stripe-checkout-buyer-details-form')!);
+    await waitFor(() => expect(createPaymentIntent).toHaveBeenCalledWith(expect.objectContaining({
+      ticketPurchaseTierId: '11',
+      ticketPurchaseRecordingConsentVersion: 'recording-consent-v1-2026-12-01',
+    })));
   });
 
   it('does not ask for consent when the event has no approved ticket policy', async () => {

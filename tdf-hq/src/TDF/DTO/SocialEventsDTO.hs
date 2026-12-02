@@ -1050,6 +1050,8 @@ data TicketTierDTO = TicketTierDTO
     , ticketTierSalesEnd :: Maybe UTCTime
     , ticketTierActive :: Bool
     , ticketTierPosition :: Maybe Int
+    , ticketTierRequiresRecordingConsent :: Maybe Bool
+    -- ^ Buyers must accept recording consent. Omitted on update keeps the stored value.
     }
     deriving (Show, Eq, Generic)
 instance ToJSON TicketTierDTO
@@ -1337,6 +1339,8 @@ data TicketPurchaseWithPromoDTO = TicketPurchaseWithPromoDTO
     -- creates an attached Customer + ephemeral key and returns 'spiPaymentSheet'.
     , tpwpAcceptedTermsVersion :: Maybe Text
     -- ^ Terms version of the event's approved ticket policy that the buyer accepted.
+    , tpwpRecordingConsentVersion :: Maybe Text
+    -- ^ Recording consent version the buyer accepted; required by tiers that need it.
     }
     deriving (Show, Eq, Generic)
 
@@ -1352,6 +1356,7 @@ instance ToJSON TicketPurchaseWithPromoDTO where
             , "ticketPurchaseMobileSdkStripeVersion" .= tpwpMobileSdkStripeVersion
             , "ticketPurchaseIdempotencyKey" .= tpwpIdempotencyKey
             , "ticketPurchaseAcceptedTermsVersion" .= tpwpAcceptedTermsVersion
+            , "ticketPurchaseRecordingConsentVersion" .= tpwpRecordingConsentVersion
             ]
 
 instance FromJSON TicketPurchaseWithPromoDTO where
@@ -1367,8 +1372,18 @@ instance FromJSON TicketPurchaseWithPromoDTO where
                 >>= traverse validateTicketPurchaseIdempotencyKey
         acceptedTermsVersion <-
             o .:? "ticketPurchaseAcceptedTermsVersion"
-                >>= traverse validateTicketPurchaseAcceptedTermsVersion
-        pure $ TicketPurchaseWithPromoDTO purchase promoCode mobileSdkVer idempotencyKey acceptedTermsVersion
+                >>= traverse (validateTicketPurchaseAcceptedVersion "ticketPurchaseAcceptedTermsVersion")
+        recordingConsentVersion <-
+            o .:? "ticketPurchaseRecordingConsentVersion"
+                >>= traverse (validateTicketPurchaseAcceptedVersion "ticketPurchaseRecordingConsentVersion")
+        pure $
+            TicketPurchaseWithPromoDTO
+                purchase
+                promoCode
+                mobileSdkVer
+                idempotencyKey
+                acceptedTermsVersion
+                recordingConsentVersion
     parseJSON _ = fail "TicketPurchaseWithPromoDTO must be an object"
 
 ticketPurchaseWithPromoKeys :: [Text]
@@ -1382,13 +1397,14 @@ ticketPurchaseWithPromoKeys =
     , "ticketPurchaseMobileSdkStripeVersion"
     , "ticketPurchaseIdempotencyKey"
     , "ticketPurchaseAcceptedTermsVersion"
+    , "ticketPurchaseRecordingConsentVersion"
     ]
 
-validateTicketPurchaseAcceptedTermsVersion :: Text -> Parser Text
-validateTicketPurchaseAcceptedTermsVersion rawVersion =
+validateTicketPurchaseAcceptedVersion :: String -> Text -> Parser Text
+validateTicketPurchaseAcceptedVersion fieldName rawVersion =
     let version = T.strip rawVersion
      in if T.null version || T.length version > 80
-            then fail "ticketPurchaseAcceptedTermsVersion must be between 1 and 80 characters"
+            then fail (fieldName <> " must be between 1 and 80 characters")
             else pure version
 
 validateTicketPurchaseIdempotencyKey :: Text -> Parser Text

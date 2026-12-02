@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T20:02:43.449Z",
+  "generatedAt": "2026-12-02T05:01:14.430Z",
   "repositoryRoot": ".",
-  "filesScanned": 3018,
+  "filesScanned": 3021,
   "candidateCount": 1552,
   "byClassification": {
     "dynamic-business-catalog": 1023,
@@ -5306,7 +5306,7 @@
       "lines": [
         326
       ],
-      "consumerCount": 1340,
+      "consumerCount": 1342,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -5594,7 +5594,7 @@
       "lines": [
         803
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1341,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -6053,7 +6053,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 157,
+      "consumerCount": 158,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
@@ -6157,6 +6157,7 @@
       "automationConsumers": [
         "scripts/__tests__/fixtures/artist-management-claim.sql",
         "scripts/__tests__/fixtures/catalog-production-source-fixture.sql",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/archive/seed-verde70.json",
@@ -6815,7 +6816,7 @@
       "lines": [
         80
       ],
-      "consumerCount": 1010,
+      "consumerCount": 1011,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -7001,6 +7002,7 @@
         "scripts/__tests__/ledger-startup-namespace.mjs",
         "scripts/__tests__/migration-batch-postgres.mjs",
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -7021,8 +7023,7 @@
         "scripts/check-browser-vendor.mjs",
         "scripts/check-mobile-distribution.mjs",
         "scripts/check-state-machines.py",
-        "scripts/ci-change-scope.mjs",
-        "scripts/codex-logical-correctness-loop.sh"
+        "scripts/ci-change-scope.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -7103,7 +7104,7 @@
       "lines": [
         106
       ],
-      "consumerCount": 1010,
+      "consumerCount": 1011,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -7289,6 +7290,7 @@
         "scripts/__tests__/ledger-startup-namespace.mjs",
         "scripts/__tests__/migration-batch-postgres.mjs",
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -7309,8 +7311,7 @@
         "scripts/check-browser-vendor.mjs",
         "scripts/check-mobile-distribution.mjs",
         "scripts/check-state-machines.py",
-        "scripts/ci-change-scope.mjs",
-        "scripts/codex-logical-correctness-loop.sh"
+        "scripts/ci-change-scope.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -7582,7 +7583,7 @@
       "lines": [
         119
       ],
-      "consumerCount": 382,
+      "consumerCount": 383,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -7751,6 +7752,7 @@
         "scripts/__tests__/formal-methods-audit.test.mjs",
         "scripts/__tests__/generated-api-conformance.test.mjs",
         "scripts/__tests__/onboarding-real-browser.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/production-release.test.mjs",
         "scripts/__tests__/ui-validation-bundle.test.mjs",
         "scripts/__tests__/ux-review-real-browser.mjs",
@@ -7788,8 +7790,7 @@
         "scripts/test-specification-inventory.py",
         "scripts/test-state-machines.py",
         "scripts/test_production_access.py",
-        "scripts/ux-audit-inventory.mjs",
-        "scripts/verify-playwright-image.mjs"
+        "scripts/ux-audit-inventory.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/__tests__/generated-api-conformance.test.mjs",
@@ -8486,7 +8487,7 @@
       "lines": [
         33
       ],
-      "consumerCount": 788,
+      "consumerCount": 791,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -9120,7 +9121,7 @@
       "lines": [
         563
       ],
-      "consumerCount": 370,
+      "consumerCount": 373,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -9357,7 +9358,7 @@
       "lines": [
         106
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1341,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -10009,7 +10010,7 @@
       "lines": [
         601
       ],
-      "consumerCount": 1789,
+      "consumerCount": 1791,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -10214,9 +10215,9 @@
         "scripts/__tests__/navigation-http-runtime.mjs",
         "scripts/__tests__/onboarding-real-browser.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
-        "scripts/__tests__/payment-query-report-contract.test.mjs",
-        "scripts/__tests__/persistent-uploads.test.mjs"
+        "scripts/__tests__/payment-query-report-contract.test.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -12510,7 +12511,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 142,
+      "consumerCount": 143,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -16442,7 +16443,7 @@
       "similarCandidateIds": []
     },
     {
-      "id": "cb9a5392fde8d58f89ce",
+      "id": "85bf6ea4cd84d845834b",
       "file": "scripts/production-migrations.json",
       "sourceKind": "production",
       "surface": "automation",
@@ -16729,9 +16730,10 @@
         "{id=2026-11-28_music_staff_note_submission_scope}",
         "{id=2026-11-28_public_request_notification_types}",
         "{id=2026-11-28_event_tournament}",
-        "{id=2026-11-30_service_booking_inclusive_tax}"
+        "{id=2026-11-30_service_booking_inclusive_tax}",
+        "{id=2026-12-01_ticket_tier_recording_consent}"
       ],
-      "valueCount": 279,
+      "valueCount": 280,
       "recommendedClassification": "security-system-registry",
       "lines": [
         3
@@ -16829,7 +16831,7 @@
       "specializedModel": "production migration manifest and applied migration ledger",
       "priority": "",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "justification": "Append the original service booking inclusive tax migration (BOOK-PUBLIC-INTAKE-001) after the event tournament migration, the last of the 278 reviewed entries of protected main 8283a55ac4e76172c36704d813c12d0631464bb5. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
+      "justification": "Append the original ticket tier recording consent migration (TICKET-RECORDING-CONSENT-001) after the service booking inclusive tax migration, the last of the 279 reviewed entries of protected main 8e940953106f370d022220fab32728c85fd24cda. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
       "exactDuplicateIds": [],
       "similarCandidateIds": []
     },
@@ -17099,7 +17101,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1026,
+      "consumerCount": 1027,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -17287,6 +17289,7 @@
         "scripts/__tests__/migration-batch-postgres.mjs",
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -17305,8 +17308,7 @@
         "scripts/capture-feature-audit-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/check-browser-vendor.mjs",
-        "scripts/check-mobile-distribution.mjs",
-        "scripts/check-state-machines.py"
+        "scripts/check-mobile-distribution.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -17886,7 +17888,7 @@
       "lines": [
         172
       ],
-      "consumerCount": 1019,
+      "consumerCount": 1020,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -18074,6 +18076,7 @@
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-linux-integration.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -18092,8 +18095,7 @@
         "scripts/capture-feature-audit-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/check-browser-vendor.mjs",
-        "scripts/check-mobile-distribution.mjs",
-        "scripts/check-state-machines.py"
+        "scripts/check-mobile-distribution.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -18177,7 +18179,7 @@
       "lines": [
         108
       ],
-      "consumerCount": 1019,
+      "consumerCount": 1020,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -18365,6 +18367,7 @@
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-linux-integration.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -18383,8 +18386,7 @@
         "scripts/capture-feature-audit-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/check-browser-vendor.mjs",
-        "scripts/check-mobile-distribution.mjs",
-        "scripts/check-state-machines.py"
+        "scripts/check-mobile-distribution.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -19078,7 +19080,7 @@
       "lines": [
         71
       ],
-      "consumerCount": 120,
+      "consumerCount": 121,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -19500,7 +19502,7 @@
       "lines": [
         138
       ],
-      "consumerCount": 120,
+      "consumerCount": 121,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -19668,7 +19670,7 @@
         504,
         507
       ],
-      "consumerCount": 133,
+      "consumerCount": 134,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
@@ -19822,7 +19824,7 @@
       "domain": "studio-services-booking",
       "kind": "object-registry",
       "name": "session",
-      "line": 798,
+      "line": 861,
       "values": [
         "checkoutId",
         "attemptId",
@@ -19836,9 +19838,9 @@
       "valueCount": 8,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        798
+        861
       ],
-      "consumerCount": 821,
+      "consumerCount": 824,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -20451,7 +20453,7 @@
       "lines": [
         4
       ],
-      "consumerCount": 304,
+      "consumerCount": 306,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -21338,7 +21340,7 @@
       "lines": [
         21
       ],
-      "consumerCount": 112,
+      "consumerCount": 113,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -21494,7 +21496,7 @@
       "lines": [
         42
       ],
-      "consumerCount": 125,
+      "consumerCount": 126,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -21664,7 +21666,7 @@
       "lines": [
         47
       ],
-      "consumerCount": 133,
+      "consumerCount": 134,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
@@ -23262,7 +23264,7 @@
       "lines": [
         46
       ],
-      "consumerCount": 28,
+      "consumerCount": 29,
       "backendConsumers": [
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/Commerce/EventTickets.hs",
@@ -23271,6 +23273,7 @@
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
         "tdf-hq/src/TDF/Server/PublicEventTicketSummary.hs",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs"
       ],
@@ -24404,7 +24407,7 @@
       "lines": [
         11
       ],
-      "consumerCount": 146,
+      "consumerCount": 147,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -25906,7 +25909,7 @@
       "lines": [
         112
       ],
-      "consumerCount": 324,
+      "consumerCount": 325,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -26847,7 +26850,7 @@
       "lines": [
         3
       ],
-      "consumerCount": 247,
+      "consumerCount": 248,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -27196,7 +27199,7 @@
       "domain": "security-authorization",
       "kind": "literal-union",
       "name": "LogisticsAccessRole",
-      "line": 302,
+      "line": 304,
       "values": [
         "owner",
         "editor",
@@ -27205,7 +27208,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        302
+        304
       ],
       "consumerCount": 44,
       "backendConsumers": [
@@ -27283,7 +27286,7 @@
       "domain": "events-ticketing",
       "kind": "literal-union",
       "name": "LogisticsActivityType",
-      "line": 303,
+      "line": 305,
       "values": [
         "task",
         "milestone",
@@ -27293,7 +27296,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        303
+        305
       ],
       "consumerCount": 6,
       "backendConsumers": [
@@ -27331,7 +27334,7 @@
       "domain": "events-ticketing",
       "kind": "literal-union",
       "name": "LogisticsTravelMode",
-      "line": 304,
+      "line": 306,
       "values": [
         "drive",
         "walk",
@@ -27342,7 +27345,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        304
+        306
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -27387,7 +27390,7 @@
       "domain": "events-ticketing",
       "kind": "literal-union",
       "name": "EventAdminAccessLevel",
-      "line": 557,
+      "line": 561,
       "values": [
         "owner",
         "admin",
@@ -27396,7 +27399,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        557
+        561
       ],
       "consumerCount": 150,
       "backendConsumers": [
@@ -27567,7 +27570,7 @@
       "domain": "events-ticketing",
       "kind": "literal-union",
       "name": "EventAdminInvitationStatus",
-      "line": 558,
+      "line": 562,
       "values": [
         "pending",
         "accepted",
@@ -27577,7 +27580,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        558
+        562
       ],
       "consumerCount": 172,
       "backendConsumers": [
@@ -27748,7 +27751,7 @@
       "domain": "events-ticketing",
       "kind": "object-registry",
       "name": "SocialEventsAPI",
-      "line": 692,
+      "line": 696,
       "values": [
         "listPublicUpcomingEvents",
         "listEvents",
@@ -27844,7 +27847,7 @@
       "valueCount": 90,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        692
+        696
       ],
       "consumerCount": 73,
       "backendConsumers": [
@@ -28115,7 +28118,7 @@
       "lines": [
         129
       ],
-      "consumerCount": 178,
+      "consumerCount": 179,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2025-11-16_leads_whatsapp.sql",
@@ -28236,6 +28239,7 @@
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/instagram-token-workflows.test.mjs",
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/artist-enrichment.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -28334,7 +28338,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 1097,
+      "consumerCount": 1098,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -28522,6 +28526,7 @@
         "scripts/__tests__/migration-batch-postgres.mjs",
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -28540,8 +28545,7 @@
         "scripts/capture-feature-audit-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/check-browser-vendor.mjs",
-        "scripts/check-mobile-distribution.mjs",
-        "scripts/check-state-machines.py"
+        "scripts/check-mobile-distribution.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -28786,7 +28790,7 @@
       "lines": [
         15
       ],
-      "consumerCount": 263,
+      "consumerCount": 265,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -30514,7 +30518,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 850,
+      "consumerCount": 853,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -31355,7 +31359,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1192,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -31653,7 +31657,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 1192,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -32039,7 +32043,7 @@
       "lines": [
         15
       ],
-      "consumerCount": 477,
+      "consumerCount": 478,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/config/default.env.example",
@@ -32288,7 +32292,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 288,
+      "consumerCount": 290,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -32763,7 +32767,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 1192,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -33365,7 +33369,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 175,
+      "consumerCount": 176,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -33559,7 +33563,7 @@
       "lines": [
         16
       ],
-      "consumerCount": 171,
+      "consumerCount": 172,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -34133,7 +34137,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 825,
+      "consumerCount": 828,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -35149,7 +35153,7 @@
       "lines": [
         67
       ],
-      "consumerCount": 159,
+      "consumerCount": 160,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -35460,7 +35464,7 @@
       "lines": [
         89
       ],
-      "consumerCount": 265,
+      "consumerCount": 267,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -35673,7 +35677,7 @@
       "lines": [
         112
       ],
-      "consumerCount": 210,
+      "consumerCount": 212,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -35772,6 +35776,7 @@
         "scripts/__tests__/music-linux-integration.test.mjs",
         "scripts/__tests__/music-test-database.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/persistent-uploads.test.mjs",
@@ -35808,8 +35813,7 @@
         "scripts/test-music-release-api-e2e.sh",
         "scripts/test-music-release-platform-migration.sh",
         "scripts/test-music-release-worker-runtime.mjs",
-        "scripts/test-provider-domain-binding.py",
-        "scripts/test-provider-event-operations-migration.sh"
+        "scripts/test-provider-domain-binding.py"
       ],
       "apiAndIntegrationConsumers": [
         "tdf-hq-ui/src/api/artistEnrichment.ts",
@@ -36078,7 +36082,7 @@
       "lines": [
         1426
       ],
-      "consumerCount": 1254,
+      "consumerCount": 1256,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -36269,6 +36273,7 @@
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -36284,8 +36289,7 @@
         "scripts/__tests__/video-campaign-access.test.mjs",
         "scripts/ai-workflow-doctor.mjs",
         "scripts/android-beta-email.py",
-        "scripts/archive/create-manual-shows.py",
-        "scripts/archive/import-nocturna-event.sh"
+        "scripts/archive/create-manual-shows.py"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -36507,7 +36511,7 @@
       "lines": [
         3
       ],
-      "consumerCount": 336,
+      "consumerCount": 338,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -36844,7 +36848,7 @@
       "lines": [
         27
       ],
-      "consumerCount": 362,
+      "consumerCount": 363,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -37052,6 +37056,7 @@
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPalRefund.hs",
         "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs",
         "tdf-hq/src/TDF/Server/StripeTicketCapture.hs",
+        "tdf-hq/src/TDF/Services/Stripe.hs",
         "tdf-hq/src/TDF/WhatsApp/Types.hs",
         "tdf-mobile/src/api/events.ts",
         "tdf-mobile/src/features/generatedFeatureRegistry.ts"
@@ -37715,7 +37720,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 825,
+      "consumerCount": 828,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -38262,7 +38267,7 @@
       "lines": [
         144
       ],
-      "consumerCount": 385,
+      "consumerCount": 387,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -38402,10 +38407,12 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/ci.yml",
         "scripts/CRON.md",
         "scripts/__tests__/checkout-money-http.mjs",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/__tests__/directory-saved-search-http.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
@@ -38449,9 +38456,7 @@
         "scripts/test-isolated-application-canary.py",
         "scripts/test-music-directory-contract.mjs",
         "scripts/test-music-directory-migration.sh",
-        "scripts/test-music-purchase-asset-query.py",
-        "scripts/test-music-release-api-e2e.mjs",
-        "scripts/test-music-source-projection.mjs"
+        "scripts/test-music-purchase-asset-query.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -38548,7 +38553,7 @@
       "lines": [
         168
       ],
-      "consumerCount": 385,
+      "consumerCount": 387,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -38688,10 +38693,12 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/ci.yml",
         "scripts/CRON.md",
         "scripts/__tests__/checkout-money-http.mjs",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/__tests__/directory-saved-search-http.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
@@ -38735,9 +38742,7 @@
         "scripts/test-isolated-application-canary.py",
         "scripts/test-music-directory-contract.mjs",
         "scripts/test-music-directory-migration.sh",
-        "scripts/test-music-purchase-asset-query.py",
-        "scripts/test-music-release-api-e2e.mjs",
-        "scripts/test-music-source-projection.mjs"
+        "scripts/test-music-purchase-asset-query.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -38822,7 +38827,7 @@
       "lines": [
         192
       ],
-      "consumerCount": 385,
+      "consumerCount": 387,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -38962,10 +38967,12 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/ci.yml",
         "scripts/CRON.md",
         "scripts/__tests__/checkout-money-http.mjs",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/__tests__/directory-saved-search-http.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
@@ -39009,9 +39016,7 @@
         "scripts/test-isolated-application-canary.py",
         "scripts/test-music-directory-contract.mjs",
         "scripts/test-music-directory-migration.sh",
-        "scripts/test-music-purchase-asset-query.py",
-        "scripts/test-music-release-api-e2e.mjs",
-        "scripts/test-music-source-projection.mjs"
+        "scripts/test-music-purchase-asset-query.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -39097,7 +39102,7 @@
       "lines": [
         204
       ],
-      "consumerCount": 385,
+      "consumerCount": 387,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -39237,10 +39242,12 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/ci.yml",
         "scripts/CRON.md",
         "scripts/__tests__/checkout-money-http.mjs",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/__tests__/directory-saved-search-http.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
@@ -39284,9 +39291,7 @@
         "scripts/test-isolated-application-canary.py",
         "scripts/test-music-directory-contract.mjs",
         "scripts/test-music-directory-migration.sh",
-        "scripts/test-music-purchase-asset-query.py",
-        "scripts/test-music-release-api-e2e.mjs",
-        "scripts/test-music-source-projection.mjs"
+        "scripts/test-music-purchase-asset-query.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -39385,7 +39390,7 @@
       "lines": [
         217
       ],
-      "consumerCount": 385,
+      "consumerCount": 387,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -39525,10 +39530,12 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/ci.yml",
         "scripts/CRON.md",
         "scripts/__tests__/checkout-money-http.mjs",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/__tests__/directory-saved-search-http.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
@@ -39572,9 +39579,7 @@
         "scripts/test-isolated-application-canary.py",
         "scripts/test-music-directory-contract.mjs",
         "scripts/test-music-directory-migration.sh",
-        "scripts/test-music-purchase-asset-query.py",
-        "scripts/test-music-release-api-e2e.mjs",
-        "scripts/test-music-source-projection.mjs"
+        "scripts/test-music-purchase-asset-query.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -39657,7 +39662,7 @@
       "lines": [
         243
       ],
-      "consumerCount": 385,
+      "consumerCount": 387,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -39797,10 +39802,12 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/ci.yml",
         "scripts/CRON.md",
         "scripts/__tests__/checkout-money-http.mjs",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/__tests__/directory-saved-search-http.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
@@ -39844,9 +39851,7 @@
         "scripts/test-isolated-application-canary.py",
         "scripts/test-music-directory-contract.mjs",
         "scripts/test-music-directory-migration.sh",
-        "scripts/test-music-purchase-asset-query.py",
-        "scripts/test-music-release-api-e2e.mjs",
-        "scripts/test-music-source-projection.mjs"
+        "scripts/test-music-purchase-asset-query.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -39931,7 +39936,7 @@
       "lines": [
         253
       ],
-      "consumerCount": 385,
+      "consumerCount": 387,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -40071,10 +40076,12 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/ci.yml",
         "scripts/CRON.md",
         "scripts/__tests__/checkout-money-http.mjs",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/__tests__/directory-saved-search-http.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
@@ -40118,9 +40125,7 @@
         "scripts/test-isolated-application-canary.py",
         "scripts/test-music-directory-contract.mjs",
         "scripts/test-music-directory-migration.sh",
-        "scripts/test-music-purchase-asset-query.py",
-        "scripts/test-music-release-api-e2e.mjs",
-        "scripts/test-music-source-projection.mjs"
+        "scripts/test-music-purchase-asset-query.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -40696,7 +40701,7 @@
       "lines": [
         54
       ],
-      "consumerCount": 128,
+      "consumerCount": 129,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -40743,11 +40748,11 @@
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
+        "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/CommerceOperations.hs",
         "tdf-hq/src/TDF/Server/CourseCheckout.hs",
-        "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
-        "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs"
+        "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -41909,7 +41914,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 825,
+      "consumerCount": 828,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -48985,7 +48990,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 153,
+      "consumerCount": 154,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-07-12_notification_table.sql",
@@ -49087,6 +49092,7 @@
       "automationConsumers": [
         "scripts/__tests__/event-preview.test.mjs",
         "scripts/__tests__/fixtures/catalog-production-source-fixture.sql",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/studio-internship-audit.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
@@ -50776,7 +50782,7 @@
       "lines": [
         53
       ],
-      "consumerCount": 304,
+      "consumerCount": 306,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -54862,7 +54868,7 @@
       "lines": [
         75
       ],
-      "consumerCount": 1131,
+      "consumerCount": 1134,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -55053,6 +55059,7 @@
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -55068,8 +55075,7 @@
         "scripts/android-beta-email.py",
         "scripts/artist-enrichment.mjs",
         "scripts/audit-formal-methods.mjs",
-        "scripts/build-catalog-decisions.mjs",
-        "scripts/capture-feature-audit-visuals.mjs"
+        "scripts/build-catalog-decisions.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -55307,7 +55313,7 @@
       "lines": [
         230
       ],
-      "consumerCount": 280,
+      "consumerCount": 282,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -58140,7 +58146,7 @@
       "lines": [
         65
       ],
-      "consumerCount": 399,
+      "consumerCount": 400,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_course_subscriptions.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -58352,11 +58358,11 @@
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPalRefund.hs",
         "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs",
         "tdf-hq/src/TDF/Server/StripeTicketCapture.hs",
+        "tdf-hq/src/TDF/Services/Stripe.hs",
         "tdf-hq/src/TDF/WhatsApp/History.hs",
         "tdf-hq/src/TDF/WhatsApp/Types.hs",
         "tdf-mobile/src/api/events.ts",
-        "tdf-mobile/src/api/generated/types.ts",
-        "tdf-mobile/src/api/interactions.ts"
+        "tdf-mobile/src/api/generated/types.ts"
       ],
       "decision": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -59859,7 +59865,7 @@
       "lines": [
         4492
       ],
-      "consumerCount": 399,
+      "consumerCount": 400,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_course_subscriptions.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -60071,11 +60077,11 @@
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPalRefund.hs",
         "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs",
         "tdf-hq/src/TDF/Server/StripeTicketCapture.hs",
+        "tdf-hq/src/TDF/Services/Stripe.hs",
         "tdf-hq/src/TDF/WhatsApp/History.hs",
         "tdf-hq/src/TDF/WhatsApp/Types.hs",
         "tdf-mobile/src/api/events.ts",
-        "tdf-mobile/src/api/generated/types.ts",
-        "tdf-mobile/src/api/interactions.ts"
+        "tdf-mobile/src/api/generated/types.ts"
       ],
       "decision": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
@@ -60772,7 +60778,7 @@
       "lines": [
         114
       ],
-      "consumerCount": 432,
+      "consumerCount": 433,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -62276,7 +62282,7 @@
       "lines": [
         149
       ],
-      "consumerCount": 1365,
+      "consumerCount": 1367,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -62746,7 +62752,7 @@
       "lines": [
         410
       ],
-      "consumerCount": 1241,
+      "consumerCount": 1244,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -64382,7 +64388,7 @@
       "lines": [
         59
       ],
-      "consumerCount": 175,
+      "consumerCount": 177,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
@@ -64429,11 +64435,11 @@
         "tdf-hq/src/TDF/EventOperations/Types.hs",
         "tdf-hq/src/TDF/ModelsExtra.hs",
         "tdf-hq/src/TDF/Operations/Server.hs",
+        "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/Server/Taxonomy.hs",
         "tdf-hq/src/TDF/ServerFeedback.hs",
-        "tdf-hq/src/TDF/ServerInternAudit.hs",
-        "tdf-hq/src/TDF/ServerInternships.hs"
+        "tdf-hq/src/TDF/ServerInternAudit.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -64510,6 +64516,7 @@
         "scripts/__tests__/event-task-revisioned-read-runner.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/local-api-fixture.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/__tests__/studio-internship-audit.test.mjs",
         "scripts/codex-loop-worker.sh",
@@ -64707,7 +64714,7 @@
       "lines": [
         414
       ],
-      "consumerCount": 1342,
+      "consumerCount": 1344,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -65612,7 +65619,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 863,
+      "consumerCount": 866,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -66062,7 +66069,7 @@
       "lines": [
         99
       ],
-      "consumerCount": 1131,
+      "consumerCount": 1134,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -66253,6 +66260,7 @@
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -66268,8 +66276,7 @@
         "scripts/android-beta-email.py",
         "scripts/artist-enrichment.mjs",
         "scripts/audit-formal-methods.mjs",
-        "scripts/build-catalog-decisions.mjs",
-        "scripts/capture-feature-audit-visuals.mjs"
+        "scripts/build-catalog-decisions.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -66596,7 +66603,7 @@
       "lines": [
         30
       ],
-      "consumerCount": 274,
+      "consumerCount": 276,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -66829,7 +66836,7 @@
       "lines": [
         31
       ],
-      "consumerCount": 264,
+      "consumerCount": 266,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -68761,7 +68768,7 @@
       "lines": [
         59
       ],
-      "consumerCount": 260,
+      "consumerCount": 262,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -71300,7 +71307,7 @@
       "lines": [
         1232
       ],
-      "consumerCount": 155,
+      "consumerCount": 156,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -71483,7 +71490,7 @@
       "lines": [
         201
       ],
-      "consumerCount": 119,
+      "consumerCount": 120,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -71643,7 +71650,7 @@
         204,
         219
       ],
-      "consumerCount": 356,
+      "consumerCount": 357,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/lessons-and-receipts.yaml",
@@ -72014,7 +72021,7 @@
       "lines": [
         1067
       ],
-      "consumerCount": 408,
+      "consumerCount": 409,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -72166,6 +72173,7 @@
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/ledger-posting-snapshot.py",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/persistent-uploads.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
@@ -72200,8 +72208,7 @@
         "scripts/lib/continuous-improvement-loop-verify.mjs",
         "scripts/lib/continuous-improvement-loop.mjs",
         "scripts/lib/formal-methods-audit.mjs",
-        "scripts/lib/identity-reconciliation.mjs",
-        "scripts/lib/instagram-token-lifecycle.mjs"
+        "scripts/lib/identity-reconciliation.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/build-ddex-ern432-package.sh",
@@ -72597,7 +72604,7 @@
       "lines": [
         137
       ],
-      "consumerCount": 289,
+      "consumerCount": 291,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -73552,7 +73559,7 @@
       "lines": [
         125
       ],
-      "consumerCount": 123,
+      "consumerCount": 128,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -73568,9 +73575,11 @@
         "tdf-hq/sql/2026-09-07_service_storefront_package_bounds_repair.sql",
         "tdf-hq/sql/2026-10-06_ticket_manual_bank_transfer.sql",
         "tdf-hq/sql/2026-10-06_ticket_manual_bank_transfer_rollback.sql",
+        "tdf-hq/sql/2026-12-01_ticket_tier_recording_consent.sql",
         "tdf-hq/src/TDF/API/ServiceStorefrontTypes.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
+        "tdf-hq/src/TDF/Commerce/EventTickets.hs",
         "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
         "tdf-hq/src/TDF/Directory/SemanticSearch.hs",
         "tdf-hq/src/TDF/Email.hs",
@@ -73601,9 +73610,7 @@
         "tdf-hq/test/TDF/TicketManualReviewSpec.hs",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
         "tdf-hq/test/TicketAdmissionMain.hs",
-        "tdf-hq/test/TicketManualReviewMain.hs",
-        "tdf-hq/test/integration/event_memory_invitations.sql",
-        "tdf-hq/test/integration/ticket_admission_fixture.sql"
+        "tdf-hq/test/TicketManualReviewMain.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx",
@@ -73659,6 +73666,7 @@
       ],
       "automationConsumers": [
         ".github/workflows/event-operations-formal.yml",
+        "scripts/__tests__/catalog-list-audit.test.mjs",
         "scripts/__tests__/event-draft-plan.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/fixtures/production-ticketing-base.sql",
@@ -73670,6 +73678,7 @@
         "scripts/lib/discovery.mjs",
         "scripts/lib/production-release.mjs",
         "scripts/prepare-event-draft.mjs",
+        "scripts/production-migrations.json",
         "scripts/sync-concerts-with-apis.py",
         "scripts/test-checkout-event-refund-runtime-migration.sh",
         "scripts/test-checkout-policy-terms-identity-migration.sh",
@@ -74269,7 +74278,7 @@
       "lines": [
         17
       ],
-      "consumerCount": 554,
+      "consumerCount": 555,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/config/default.env.example",
@@ -74424,6 +74433,7 @@
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
         "scripts/__tests__/music-worker-timing.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/production-release.test.mjs",
         "scripts/__tests__/provider-rollback.test.mjs",
         "scripts/__tests__/public-catalog-http-runtime.mjs",
@@ -74437,8 +74447,7 @@
         "scripts/archive/shows-data.json",
         "scripts/artist-enrichment.mjs",
         "scripts/artist-similarity-fixture.sql",
-        "scripts/baseline-studio-audit-staging-migrations.mjs",
-        "scripts/build-catalog-decisions.mjs"
+        "scripts/baseline-studio-audit-staging-migrations.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/build-ddex-ern432-package.sh",
@@ -74523,7 +74532,7 @@
       "lines": [
         332
       ],
-      "consumerCount": 83,
+      "consumerCount": 84,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -74600,6 +74609,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/hetzner-preparation.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/content-storage-model.mjs",
@@ -74916,7 +74926,7 @@
       "lines": [
         61
       ],
-      "consumerCount": 118,
+      "consumerCount": 119,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -75011,6 +75021,7 @@
         "scripts/__tests__/continuous-improvement-loop.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -75082,7 +75093,7 @@
       "lines": [
         64
       ],
-      "consumerCount": 98,
+      "consumerCount": 99,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -75172,6 +75183,7 @@
         "scripts/__tests__/continuous-improvement-loop.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -76209,7 +76221,7 @@
       "lines": [
         19
       ],
-      "consumerCount": 159,
+      "consumerCount": 160,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -76561,7 +76573,7 @@
       "domain": "events-ticketing",
       "kind": "jsx-option-values",
       "name": "JSX value attributes",
-      "line": 749,
+      "line": 768,
       "values": [
         "consumidor_final",
         "cedula",
@@ -76571,7 +76583,7 @@
       "valueCount": 4,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        749
+        768
       ],
       "consumerCount": 14,
       "backendConsumers": [
@@ -76689,7 +76701,7 @@
       "lines": [
         92
       ],
-      "consumerCount": 1131,
+      "consumerCount": 1134,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -76880,6 +76892,7 @@
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -76895,8 +76908,7 @@
         "scripts/android-beta-email.py",
         "scripts/artist-enrichment.mjs",
         "scripts/audit-formal-methods.mjs",
-        "scripts/build-catalog-decisions.mjs",
-        "scripts/capture-feature-audit-visuals.mjs"
+        "scripts/build-catalog-decisions.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -76989,7 +77001,7 @@
       "lines": [
         102
       ],
-      "consumerCount": 1131,
+      "consumerCount": 1134,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -77180,6 +77192,7 @@
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -77195,8 +77208,7 @@
         "scripts/android-beta-email.py",
         "scripts/artist-enrichment.mjs",
         "scripts/audit-formal-methods.mjs",
-        "scripts/build-catalog-decisions.mjs",
-        "scripts/capture-feature-audit-visuals.mjs"
+        "scripts/build-catalog-decisions.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -77288,7 +77300,7 @@
       "lines": [
         98
       ],
-      "consumerCount": 247,
+      "consumerCount": 248,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -77810,7 +77822,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 111,
+      "consumerCount": 112,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
@@ -77971,7 +77983,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1351,
+      "consumerCount": 1353,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -78896,7 +78908,7 @@
       "lines": [
         141
       ],
-      "consumerCount": 1131,
+      "consumerCount": 1134,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -79087,6 +79099,7 @@
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -79102,8 +79115,7 @@
         "scripts/android-beta-email.py",
         "scripts/artist-enrichment.mjs",
         "scripts/audit-formal-methods.mjs",
-        "scripts/build-catalog-decisions.mjs",
-        "scripts/capture-feature-audit-visuals.mjs"
+        "scripts/build-catalog-decisions.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -79276,7 +79288,7 @@
       "domain": "events-ticketing",
       "kind": "array",
       "name": "eventArtists",
-      "line": 340,
+      "line": 361,
       "values": [
         "{artistId=999, artistPartyId=55, artistName=Synthetic Artist}",
         "{artistId=1000, artistName=Unlinked Artist}"
@@ -79284,7 +79296,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        340
+        361
       ],
       "consumerCount": 39,
       "backendConsumers": [
@@ -79358,7 +79370,7 @@
       "domain": "events-ticketing",
       "kind": "jsx-option-values",
       "name": "JSX value attributes",
-      "line": 333,
+      "line": 337,
       "values": [
         "media",
         "audio",
@@ -79367,7 +79379,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        333
+        337
       ],
       "consumerCount": 37,
       "backendConsumers": [
@@ -79455,7 +79467,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 1192,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -79755,7 +79767,7 @@
       "lines": [
         60
       ],
-      "consumerCount": 1192,
+      "consumerCount": 1195,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -80707,7 +80719,7 @@
       "lines": [
         100
       ],
-      "consumerCount": 656,
+      "consumerCount": 657,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -80896,6 +80908,7 @@
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
         "scripts/__tests__/music-worker-timing.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/persistent-uploads.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
@@ -80913,8 +80926,7 @@
         "scripts/check-architecture-boundaries.mjs",
         "scripts/check-browser-vendor.mjs",
         "scripts/check-build-trust.mjs",
-        "scripts/check-generated-api.mjs",
-        "scripts/check-mobile-distribution.mjs"
+        "scripts/check-generated-api.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/check-generated-api.mjs",
@@ -80999,7 +81011,7 @@
         239,
         480
       ],
-      "consumerCount": 178,
+      "consumerCount": 179,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2025-11-16_leads_whatsapp.sql",
@@ -81120,6 +81132,7 @@
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/instagram-token-workflows.test.mjs",
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/artist-enrichment.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -83055,7 +83068,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 871,
+      "consumerCount": 874,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -84301,7 +84314,7 @@
       "lines": [
         31
       ],
-      "consumerCount": 37,
+      "consumerCount": 38,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-09-11_music_release_platform.sql",
@@ -84338,6 +84351,7 @@
       "mobileConsumers": [],
       "automationConsumers": [
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/lib/operations_conformance.py",
@@ -84679,7 +84693,7 @@
       "lines": [
         747
       ],
-      "consumerCount": 1254,
+      "consumerCount": 1256,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -84870,6 +84884,7 @@
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -84885,8 +84900,7 @@
         "scripts/__tests__/video-campaign-access.test.mjs",
         "scripts/ai-workflow-doctor.mjs",
         "scripts/android-beta-email.py",
-        "scripts/archive/create-manual-shows.py",
-        "scripts/archive/import-nocturna-event.sh"
+        "scripts/archive/create-manual-shows.py"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -85453,7 +85467,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 825,
+      "consumerCount": 828,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -85973,7 +85987,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 1040,
+      "consumerCount": 1041,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -86160,6 +86174,7 @@
         "scripts/__tests__/migration-batch-postgres.mjs",
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -86179,8 +86194,7 @@
         "scripts/catalog-list-audit.mjs",
         "scripts/check-browser-vendor.mjs",
         "scripts/check-mobile-distribution.mjs",
-        "scripts/check-state-machines.py",
-        "scripts/ci-change-scope.mjs"
+        "scripts/check-state-machines.py"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -92145,7 +92159,7 @@
       "lines": [
         138
       ],
-      "consumerCount": 797,
+      "consumerCount": 800,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -92662,7 +92676,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 84,
+      "consumerCount": 85,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
         "tdf-hq/sql/2026-08-14_music_directory_backfill_apply.sql",
@@ -92739,6 +92753,7 @@
         "scripts/__tests__/directory-search-plan-parity.mjs",
         "scripts/__tests__/fixtures/artist-management-claim.sql",
         "scripts/__tests__/migration-batch-postgres.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/artist-similarity-fixture.sql",
         "scripts/generate-feature-audit-reports.mjs",
         "scripts/interactions/test-api.py",
@@ -94881,7 +94896,7 @@
       "lines": [
         39
       ],
-      "consumerCount": 89,
+      "consumerCount": 90,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
         "tdf-hq/sql/2026-08-14_service_storefront_checkout_runtime.sql",
@@ -95017,7 +95032,7 @@
       "lines": [
         52
       ],
-      "consumerCount": 191,
+      "consumerCount": 192,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -95420,7 +95435,7 @@
       "lines": [
         74
       ],
-      "consumerCount": 277,
+      "consumerCount": 279,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -95646,7 +95661,7 @@
       "lines": [
         81
       ],
-      "consumerCount": 281,
+      "consumerCount": 283,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -96748,7 +96763,7 @@
       "lines": [
         118
       ],
-      "consumerCount": 249,
+      "consumerCount": 250,
       "backendConsumers": [
         "tdf-hq/.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -98978,7 +98993,7 @@
       "lines": [
         1
       ],
-      "consumerCount": 53,
+      "consumerCount": 54,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
         "tdf-hq/src/TDF/Server/Directory.hs",
@@ -99018,6 +99033,7 @@
         "scripts/__tests__/migration-batch-postgres.mjs",
         "scripts/__tests__/music-worker-timing.test.mjs",
         "scripts/__tests__/music-worker-upload.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/public-catalog-http-runtime.mjs",
         "scripts/__tests__/test-child-completion.test.mjs",
         "scripts/artist-enrichment.mjs",
@@ -99578,7 +99594,7 @@
       "lines": [
         3541
       ],
-      "consumerCount": 313,
+      "consumerCount": 314,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -100362,7 +100378,7 @@
       "lines": [
         11697
       ],
-      "consumerCount": 331,
+      "consumerCount": 332,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -100690,7 +100706,7 @@
       "lines": [
         11772
       ],
-      "consumerCount": 1158,
+      "consumerCount": 1161,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -100888,6 +100904,7 @@
         "scripts/__tests__/music-test-database.test.mjs",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
         "scripts/__tests__/navigation-http-runtime.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/payment-readiness-helper.test.mjs",
@@ -100896,8 +100913,7 @@
         "scripts/__tests__/sri-invoice.test.mjs",
         "scripts/__tests__/studio-audit-staging-baseline.test.mjs",
         "scripts/__tests__/studio-internship-audit.test.mjs",
-        "scripts/__tests__/test-child-completion.test.mjs",
-        "scripts/__tests__/ticket-admission-model.test.mjs"
+        "scripts/__tests__/test-child-completion.test.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/__tests__/generated-api-conformance.test.mjs",
@@ -101200,7 +101216,7 @@
       "lines": [
         12076
       ],
-      "consumerCount": 199,
+      "consumerCount": 200,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-29_campaign_automation.sql",
@@ -101498,7 +101514,7 @@
       "lines": [
         12419
       ],
-      "consumerCount": 164,
+      "consumerCount": 166,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -101623,6 +101639,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -101695,7 +101712,7 @@
       "lines": [
         12474
       ],
-      "consumerCount": 312,
+      "consumerCount": 314,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -101929,7 +101946,7 @@
       "lines": [
         12561
       ],
-      "consumerCount": 240,
+      "consumerCount": 241,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -102329,9 +102346,9 @@
       "recommendedClassification": "governed-reference-data",
       "lines": [
         12731,
-        12903
+        12923
       ],
-      "consumerCount": 268,
+      "consumerCount": 270,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
@@ -102726,7 +102743,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "billingIdType",
-      "line": 12854,
+      "line": 12869,
       "values": [
         "consumidor_final",
         "cedula",
@@ -102736,7 +102753,7 @@
       "valueCount": 4,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        12854
+        12869
       ],
       "consumerCount": 17,
       "backendConsumers": [
@@ -102789,7 +102806,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fulfillmentStatus",
-      "line": 12906,
+      "line": 12926,
       "values": [
         "seat_held",
         "issued",
@@ -102803,7 +102820,7 @@
       "valueCount": 8,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12906
+        12926
       ],
       "consumerCount": 123,
       "backendConsumers": [
@@ -102954,7 +102971,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "evidenceStatus",
-      "line": 12932,
+      "line": 12952,
       "values": [
         "awaiting_evidence",
         "submitted",
@@ -102965,9 +102982,9 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12932
+        12952
       ],
-      "consumerCount": 282,
+      "consumerCount": 284,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -103185,7 +103202,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "moFulfillmentStatus",
-      "line": 13321,
+      "line": 13341,
       "values": [
         "on_hold",
         "ready_to_fulfill",
@@ -103205,7 +103222,7 @@
       "valueCount": 14,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13321
+        13341
       ],
       "consumerCount": 62,
       "backendConsumers": [
@@ -103311,7 +103328,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "moDepositStatus",
-      "line": 13336,
+      "line": 13356,
       "values": [
         "awaiting_payment",
         "collected",
@@ -103327,9 +103344,9 @@
       "valueCount": 10,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        13336
+        13356
       ],
-      "consumerCount": 92,
+      "consumerCount": 93,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
         "tdf-hq/sql/2026-08-14_service_storefront_checkout_runtime.sql",
@@ -103457,7 +103474,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mcrsRequestType",
-      "line": 13368,
+      "line": 13388,
       "values": [
         "sale_cancellation",
         "sale_return",
@@ -103468,7 +103485,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13368
+        13388
       ],
       "consumerCount": 13,
       "backendConsumers": [
@@ -103525,7 +103542,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mcrRequestType",
-      "line": 13388,
+      "line": 13408,
       "values": [
         "sale_cancellation",
         "sale_return",
@@ -103536,7 +103553,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13388
+        13408
       ],
       "consumerCount": 13,
       "backendConsumers": [
@@ -103593,7 +103610,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mfuStatus",
-      "line": 13479,
+      "line": 13499,
       "values": [
         "on_hold",
         "ready_to_fulfill",
@@ -103613,7 +103630,7 @@
       "valueCount": 14,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13479
+        13499
       ],
       "consumerCount": 62,
       "backendConsumers": [
@@ -103719,7 +103736,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mruStatus",
-      "line": 13491,
+      "line": 13511,
       "values": [
         "on_hold",
         "confirmed",
@@ -103740,7 +103757,7 @@
       "valueCount": 15,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13491
+        13511
       ],
       "consumerCount": 86,
       "backendConsumers": [
@@ -103870,7 +103887,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "creProvider",
-      "line": 13894,
+      "line": 13914,
       "values": [
         "datafast",
         "paypal",
@@ -103883,9 +103900,9 @@
       "valueCount": 7,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        13894
+        13914
       ],
-      "consumerCount": 161,
+      "consumerCount": 162,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -104062,7 +104079,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "creReason",
-      "line": 13899,
+      "line": 13919,
       "values": [
         "closed_checkout_approval",
         "scheduled_query_review",
@@ -104074,7 +104091,7 @@
       "valueCount": 6,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        13899
+        13919
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -104118,7 +104135,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "cpqLastOutcome",
-      "line": 13955,
+      "line": 13975,
       "values": [
         "retry_exhausted",
         "process_switch_disabled",
@@ -104138,7 +104155,7 @@
       "valueCount": 14,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        13955
+        13975
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -104183,7 +104200,7 @@
       "domain": "events-ticketing",
       "kind": "openapi-enum",
       "name": "EventRsvpStatus",
-      "line": 14861,
+      "line": 14881,
       "values": [
         "accepted",
         "maybe",
@@ -104192,7 +104209,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        14861
+        14881
       ],
       "consumerCount": 105,
       "backendConsumers": [
@@ -104336,7 +104353,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 15054,
+      "line": 15074,
       "values": [
         "ok",
         "degraded",
@@ -104345,9 +104362,9 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15054
+        15074
       ],
-      "consumerCount": 1340,
+      "consumerCount": 1342,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -104627,7 +104644,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "db",
-      "line": 15058,
+      "line": 15078,
       "values": [
         "ok",
         "unavailable",
@@ -104636,7 +104653,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15058
+        15078
       ],
       "consumerCount": 131,
       "backendConsumers": [
@@ -104786,7 +104803,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OnboardingIntent",
-      "line": 15228,
+      "line": 15248,
       "values": [
         "events",
         "follow_artists",
@@ -104798,7 +104815,7 @@
       "valueCount": 6,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15228
+        15248
       ],
       "consumerCount": 119,
       "backendConsumers": [
@@ -104968,7 +104985,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "firstValue",
-      "line": 15243,
+      "line": 15263,
       "values": [
         "artist_followed",
         "access_requested",
@@ -104978,8 +104995,8 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        15243,
-        15267
+        15263,
+        15287
       ],
       "consumerCount": 50,
       "backendConsumers": [
@@ -105070,7 +105087,7 @@
       "domain": "security-authorization",
       "kind": "openapi-enum",
       "name": "Role",
-      "line": 15441,
+      "line": 15461,
       "values": [
         "Admin",
         "Manager",
@@ -105107,7 +105124,7 @@
       "valueCount": 31,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        15441
+        15461
       ],
       "consumerCount": 447,
       "backendConsumers": [
@@ -105379,7 +105396,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 15498,
+      "line": 15518,
       "values": [
         "Active",
         "Inactive"
@@ -105387,9 +105404,9 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15498
+        15518
       ],
-      "consumerCount": 1340,
+      "consumerCount": 1342,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -105673,7 +105690,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "sdrSelectionMode",
-      "line": 16233,
+      "line": 16253,
       "values": [
         "all",
         "first-available"
@@ -105681,7 +105698,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16233
+        16253
       ],
       "consumerCount": 16,
       "backendConsumers": [
@@ -105730,7 +105747,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "kind",
-      "line": 16452,
+      "line": 16472,
       "values": [
         "artist",
         "group",
@@ -105740,7 +105757,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16452
+        16472
       ],
       "consumerCount": 647,
       "backendConsumers": [
@@ -106011,7 +106028,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "kind",
-      "line": 16467,
+      "line": 16487,
       "values": [
         "audio-track",
         "video",
@@ -106021,7 +106038,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16467
+        16487
       ],
       "consumerCount": 613,
       "backendConsumers": [
@@ -106284,7 +106301,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "availability",
-      "line": 16483,
+      "line": 16503,
       "values": [
         "available",
         "unavailable"
@@ -106292,7 +106309,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16483
+        16503
       ],
       "consumerCount": 303,
       "backendConsumers": [
@@ -106513,7 +106530,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "kind",
-      "line": 16513,
+      "line": 16533,
       "values": [
         "release",
         "recording",
@@ -106522,7 +106539,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16513
+        16533
       ],
       "consumerCount": 640,
       "backendConsumers": [
@@ -106787,7 +106804,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "approvalMode",
-      "line": 16727,
+      "line": 16747,
       "values": [
         "normal",
         "emergency",
@@ -106797,9 +106814,9 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16727
+        16747
       ],
-      "consumerCount": 83,
+      "consumerCount": 85,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -106816,6 +106833,7 @@
         "tdf-hq/src/TDF/Catalog/Security.hs",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
         "tdf-hq/src/TDF/Operations/Types.hs",
+        "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
@@ -106882,6 +106900,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/interactions/test-api.py",
         "scripts/interactions/test-concurrency.py",
         "scripts/lib/operations_conformance.py",
@@ -106914,7 +106933,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "changeKind",
-      "line": 16822,
+      "line": 16842,
       "values": [
         "party-role",
         "role-permission"
@@ -106922,7 +106941,7 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        16822
+        16842
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -106964,7 +106983,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "apReviewStatus",
-      "line": 17391,
+      "line": 17411,
       "values": [
         "unverified",
         "pending",
@@ -106975,9 +106994,9 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17391
+        17411
       ],
-      "consumerCount": 205,
+      "consumerCount": 206,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -107162,7 +107181,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "aerrMode",
-      "line": 17405,
+      "line": 17425,
       "values": [
         "dry_run",
         "production"
@@ -107170,7 +107189,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17405
+        17425
       ],
       "consumerCount": 152,
       "backendConsumers": [
@@ -107325,7 +107344,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "aeruStatus",
-      "line": 17415,
+      "line": 17435,
       "values": [
         "running",
         "completed",
@@ -107336,7 +107355,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17415
+        17435
       ],
       "consumerCount": 103,
       "backendConsumers": [
@@ -107487,7 +107506,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "arecReason",
-      "line": 17835,
+      "line": 17855,
       "values": [
         "similar_fans",
         "popular"
@@ -107495,7 +107514,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17835
+        17855
       ],
       "consumerCount": 12,
       "backendConsumers": [
@@ -107543,7 +107562,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 17979,
+      "line": 17999,
       "values": [
         "pending_payment",
         "paid",
@@ -107552,10 +107571,10 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        17979,
-        18031
+        17999,
+        18051
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1341,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -107833,7 +107852,7 @@
       "domain": "payments-finance",
       "kind": "openapi-enum",
       "name": "paymentStatus",
-      "line": 18003,
+      "line": 18023,
       "values": [
         "not_started",
         "awaiting_payment",
@@ -107850,9 +107869,9 @@
       "valueCount": 11,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        18003
+        18023
       ],
-      "consumerCount": 265,
+      "consumerCount": 267,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
@@ -108052,7 +108071,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fulfillmentStatus",
-      "line": 18006,
+      "line": 18026,
       "values": [
         "lead_received",
         "seat_held",
@@ -108067,7 +108086,7 @@
       "valueCount": 9,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        18006
+        18026
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -108158,7 +108177,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "InternalReportState",
-      "line": 18070,
+      "line": 18090,
       "values": [
         "draft",
         "submitted",
@@ -108176,7 +108195,7 @@
       "valueCount": 12,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        18070
+        18090
       ],
       "consumerCount": 170,
       "backendConsumers": [
@@ -108371,7 +108390,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "InternalReportType",
-      "line": 18073,
+      "line": 18093,
       "values": [
         "error",
         "suggestion",
@@ -108385,7 +108404,7 @@
       "valueCount": 8,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        18073
+        18093
       ],
       "consumerCount": 29,
       "backendConsumers": [
@@ -108464,7 +108483,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "iapuStatus",
-      "line": 18308,
+      "line": 18328,
       "values": [
         "draft",
         "completed",
@@ -108473,7 +108492,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        18308
+        18328
       ],
       "consumerCount": 8,
       "backendConsumers": [
@@ -108520,7 +108539,7 @@
       "domain": "product-navigation",
       "kind": "openapi-enum",
       "name": "FeatureAccessRequestStatus",
-      "line": 18909,
+      "line": 18929,
       "values": [
         "pending",
         "approved",
@@ -108531,9 +108550,9 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        18909
+        18929
       ],
-      "consumerCount": 304,
+      "consumerCount": 306,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -108754,7 +108773,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "decision",
-      "line": 19029,
+      "line": 19049,
       "values": [
         "approved",
         "rejected"
@@ -108762,9 +108781,9 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19029
+        19049
       ],
-      "consumerCount": 398,
+      "consumerCount": 400,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/interactions.yaml",
@@ -109009,7 +109028,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OperationsStatus",
-      "line": 19081,
+      "line": 19101,
       "values": [
         "new",
         "seen",
@@ -109022,9 +109041,9 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19081
+        19101
       ],
-      "consumerCount": 121,
+      "consumerCount": 122,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -109122,6 +109141,7 @@
         "scripts/__tests__/continuous-improvement-loop.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -109182,7 +109202,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OperationsPriority",
-      "line": 19084,
+      "line": 19104,
       "values": [
         "urgent",
         "high",
@@ -109192,9 +109212,9 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19084
+        19104
       ],
-      "consumerCount": 58,
+      "consumerCount": 60,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -109212,6 +109232,7 @@
         "tdf-hq/src/TDF/Catalog/Security.hs",
         "tdf-hq/src/TDF/Operations/Server.hs",
         "tdf-hq/src/TDF/Operations/Types.hs",
+        "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
@@ -109258,6 +109279,7 @@
         "scripts/__tests__/experiment-http-cleanup.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/lib/operations_conformance.py",
         "scripts/test-studio-internship-audit-api-e2e.mjs"
       ],
@@ -109296,7 +109318,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OperationsSlaState",
-      "line": 19087,
+      "line": 19107,
       "values": [
         "on_track",
         "at_risk",
@@ -109307,7 +109329,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19087
+        19107
       ],
       "consumerCount": 57,
       "backendConsumers": [
@@ -109400,7 +109422,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 19532,
+      "line": 19552,
       "values": [
         "pass",
         "warn",
@@ -109411,9 +109433,9 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19532
+        19552
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1341,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -109695,7 +109717,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "items",
-      "line": 19540,
+      "line": 19560,
       "values": [
         "too_loud",
         "too_quiet",
@@ -109704,9 +109726,9 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19540
+        19560
       ],
-      "consumerCount": 390,
+      "consumerCount": 392,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/interactions.yaml",
@@ -109846,10 +109868,12 @@
         "tdf-mobile/src/types/index.ts"
       ],
       "automationConsumers": [
+        ".github/workflows/ci.yml",
         "scripts/CRON.md",
         "scripts/__tests__/checkout-money-http.mjs",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/__tests__/directory-saved-search-http.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
@@ -109893,9 +109917,7 @@
         "scripts/test-isolated-application-canary.py",
         "scripts/test-music-directory-contract.mjs",
         "scripts/test-music-directory-migration.sh",
-        "scripts/test-music-purchase-asset-query.py",
-        "scripts/test-music-release-api-e2e.mjs",
-        "scripts/test-music-source-projection.mjs"
+        "scripts/test-music-purchase-asset-query.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -109966,7 +109988,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "failureReason",
-      "line": 19546,
+      "line": 19566,
       "values": [
         "timeout",
         "decode_error",
@@ -109981,7 +110003,7 @@
       "valueCount": 9,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        19546
+        19566
       ],
       "consumerCount": 39,
       "backendConsumers": [
@@ -110058,7 +110080,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "code",
-      "line": 19568,
+      "line": 19588,
       "values": [
         "correction_resource_graph_invalid",
         "correction_recording_reference_invalid",
@@ -110068,9 +110090,9 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19568
+        19588
       ],
-      "consumerCount": 1151,
+      "consumerCount": 1154,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -110268,6 +110290,7 @@
         "scripts/__tests__/music-test-database.test.mjs",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
         "scripts/__tests__/navigation-http-runtime.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/payment-readiness-helper.test.mjs",
@@ -110276,8 +110299,7 @@
         "scripts/__tests__/sri-invoice.test.mjs",
         "scripts/__tests__/studio-audit-staging-baseline.test.mjs",
         "scripts/__tests__/studio-internship-audit.test.mjs",
-        "scripts/__tests__/test-child-completion.test.mjs",
-        "scripts/__tests__/ticket-admission-model.test.mjs"
+        "scripts/__tests__/test-child-completion.test.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/__tests__/generated-api-conformance.test.mjs",
@@ -110348,7 +110370,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fieldPath",
-      "line": 19571,
+      "line": 19591,
       "values": [
         "assets",
         "assets.recordingId",
@@ -110357,7 +110379,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19571
+        19591
       ],
       "consumerCount": 44,
       "backendConsumers": [
@@ -110441,7 +110463,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 19611,
+      "line": 19631,
       "values": [
         "active",
         "redeemed",
@@ -110451,9 +110473,9 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19611
+        19631
       ],
-      "consumerCount": 1352,
+      "consumerCount": 1354,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -111223,7 +111245,7 @@
       "lines": [
         257
       ],
-      "consumerCount": 64,
+      "consumerCount": 65,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-07_marketplace_stripe_checkout.sql",
         "tdf-hq/sql/2026-07-12_ticket_checkout_idempotency.sql",
@@ -111270,6 +111292,7 @@
         "tdf-hq/test/integration/ticket_inclusive_tax.sql",
         "tdf-hq/test/integration/ticket_manual_bank_transfer.sql",
         "tdf-hq/test/integration/ticket_order_quantity_limit.sql",
+        "tdf-hq/test/integration/ticket_recording_consent.sql",
         "tdf-hq/test/integration/ticket_tax_invoices.sql"
       ],
       "webConsumers": [
@@ -112069,7 +112092,7 @@
       "lines": [
         58
       ],
-      "consumerCount": 282,
+      "consumerCount": 284,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -113066,7 +113089,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 248,
+      "consumerCount": 249,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -113569,7 +113592,7 @@
       "lines": [
         69
       ],
-      "consumerCount": 69,
+      "consumerCount": 71,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-14_catalog_canonical_schema.sql",
@@ -113585,6 +113608,7 @@
         "tdf-hq/src/TDF/Catalog/Models.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
         "tdf-hq/src/TDF/Operations/Types.hs",
+        "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
@@ -113633,6 +113657,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/formal-methods-audit.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/audit-formal-methods.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/check-browser-vendor.mjs",
@@ -115142,7 +115167,7 @@
       "lines": [
         203
       ],
-      "consumerCount": 47,
+      "consumerCount": 48,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -115190,6 +115215,7 @@
       "automationConsumers": [
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -115429,7 +115455,7 @@
       "lines": [
         54
       ],
-      "consumerCount": 203,
+      "consumerCount": 204,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -115628,7 +115654,7 @@
       "lines": [
         137
       ],
-      "consumerCount": 268,
+      "consumerCount": 270,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -116171,7 +116197,7 @@
       "lines": [
         214
       ],
-      "consumerCount": 268,
+      "consumerCount": 270,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -116666,7 +116692,7 @@
       "lines": [
         21
       ],
-      "consumerCount": 304,
+      "consumerCount": 306,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -117233,7 +117259,7 @@
       "lines": [
         184
       ],
-      "consumerCount": 119,
+      "consumerCount": 120,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -117329,6 +117355,7 @@
         "scripts/__tests__/continuous-improvement-loop.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -117401,7 +117428,7 @@
         185,
         186
       ],
-      "consumerCount": 56,
+      "consumerCount": 58,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-14_catalog_canonical_schema.sql",
@@ -117418,6 +117445,7 @@
         "tdf-hq/src/TDF/Catalog/Security.hs",
         "tdf-hq/src/TDF/Operations/Server.hs",
         "tdf-hq/src/TDF/Operations/Types.hs",
+        "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
@@ -117462,6 +117490,7 @@
         "scripts/__tests__/experiment-http-cleanup.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/lib/operations_conformance.py",
         "scripts/test-studio-internship-audit-api-e2e.mjs"
@@ -118058,7 +118087,7 @@
       "lines": [
         327
       ],
-      "consumerCount": 68,
+      "consumerCount": 69,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -118124,6 +118153,7 @@
       "automationConsumers": [
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -118173,7 +118203,7 @@
       "lines": [
         364
       ],
-      "consumerCount": 137,
+      "consumerCount": 138,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -118349,7 +118379,7 @@
       "lines": [
         390
       ],
-      "consumerCount": 304,
+      "consumerCount": 306,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -119656,7 +119686,7 @@
         164,
         288
       ],
-      "consumerCount": 187,
+      "consumerCount": 188,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
@@ -120211,7 +120241,7 @@
       "lines": [
         181
       ],
-      "consumerCount": 107,
+      "consumerCount": 108,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
         "tdf-hq/sql/2026-08-14_checkout_event_refund_runtime.sql",
@@ -120353,7 +120383,7 @@
       "lines": [
         182
       ],
-      "consumerCount": 202,
+      "consumerCount": 203,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -120556,7 +120586,7 @@
       "lines": [
         197
       ],
-      "consumerCount": 202,
+      "consumerCount": 203,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -121303,7 +121333,7 @@
         277,
         278
       ],
-      "consumerCount": 233,
+      "consumerCount": 234,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -121510,7 +121540,7 @@
       "lines": [
         279
       ],
-      "consumerCount": 179,
+      "consumerCount": 181,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -121641,6 +121671,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/migration-batch-postgres.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/provider-rollback.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/android-beta-email.py",
@@ -121750,7 +121781,7 @@
       "lines": [
         290
       ],
-      "consumerCount": 287,
+      "consumerCount": 289,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -121966,7 +121997,7 @@
       "lines": [
         301
       ],
-      "consumerCount": 281,
+      "consumerCount": 283,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -122185,7 +122216,7 @@
       "lines": [
         19
       ],
-      "consumerCount": 268,
+      "consumerCount": 270,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -122417,7 +122448,7 @@
       "lines": [
         25
       ],
-      "consumerCount": 261,
+      "consumerCount": 263,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -122834,7 +122865,7 @@
       "lines": [
         53
       ],
-      "consumerCount": 236,
+      "consumerCount": 238,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -123038,7 +123069,7 @@
         126,
         142
       ],
-      "consumerCount": 178,
+      "consumerCount": 179,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
@@ -123214,7 +123245,7 @@
       "lines": [
         107
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -123554,7 +123585,7 @@
       "lines": [
         110
       ],
-      "consumerCount": 233,
+      "consumerCount": 234,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -123951,7 +123982,7 @@
       "lines": [
         165
       ],
-      "consumerCount": 312,
+      "consumerCount": 314,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -124263,7 +124294,7 @@
       "lines": [
         210
       ],
-      "consumerCount": 281,
+      "consumerCount": 283,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -124768,7 +124799,7 @@
       "lines": [
         314
       ],
-      "consumerCount": 126,
+      "consumerCount": 127,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -124814,12 +124845,12 @@
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
+        "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/CommerceOperations.hs",
         "tdf-hq/src/TDF/Server/CourseCheckout.hs",
         "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
-        "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs",
-        "tdf-hq/src/TDF/Server/DomoRefunds.hs"
+        "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -124921,7 +124952,7 @@
       "lines": [
         335
       ],
-      "consumerCount": 57,
+      "consumerCount": 58,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -124980,6 +125011,7 @@
       "automationConsumers": [
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -125026,7 +125058,7 @@
       "lines": [
         345
       ],
-      "consumerCount": 187,
+      "consumerCount": 188,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
@@ -125357,7 +125389,7 @@
       "lines": [
         43
       ],
-      "consumerCount": 268,
+      "consumerCount": 270,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -125579,7 +125611,7 @@
       "lines": [
         49
       ],
-      "consumerCount": 261,
+      "consumerCount": 263,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -125853,7 +125885,7 @@
       "lines": [
         32
       ],
-      "consumerCount": 58,
+      "consumerCount": 59,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_content_reaction_cutover_apply.sql",
@@ -125910,6 +125942,7 @@
         "scripts/__tests__/directory-search-plan-parity.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/retired-messaging-refresher.test.mjs",
         "scripts/baseline-studio-audit-staging-migrations.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -126442,7 +126475,7 @@
       "lines": [
         89
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -126618,7 +126651,7 @@
       "lines": [
         98
       ],
-      "consumerCount": 178,
+      "consumerCount": 179,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
@@ -128010,7 +128043,7 @@
         398,
         406
       ],
-      "consumerCount": 243,
+      "consumerCount": 244,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
@@ -128327,7 +128360,7 @@
       "lines": [
         428
       ],
-      "consumerCount": 294,
+      "consumerCount": 296,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -128776,7 +128809,7 @@
       "lines": [
         551
       ],
-      "consumerCount": 168,
+      "consumerCount": 169,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -129093,7 +129126,7 @@
       "lines": [
         565
       ],
-      "consumerCount": 269,
+      "consumerCount": 270,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -129355,7 +129388,7 @@
       "lines": [
         621
       ],
-      "consumerCount": 278,
+      "consumerCount": 279,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-29_campaign_automation.sql",
@@ -129750,7 +129783,7 @@
       "lines": [
         690
       ],
-      "consumerCount": 138,
+      "consumerCount": 139,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -129934,7 +129967,7 @@
       "lines": [
         710
       ],
-      "consumerCount": 251,
+      "consumerCount": 252,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -131103,7 +131136,7 @@
       "lines": [
         817
       ],
-      "consumerCount": 295,
+      "consumerCount": 297,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -131465,7 +131498,7 @@
       "lines": [
         854
       ],
-      "consumerCount": 255,
+      "consumerCount": 256,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -132629,7 +132662,7 @@
       "lines": [
         922
       ],
-      "consumerCount": 56,
+      "consumerCount": 58,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -132646,6 +132679,7 @@
         "tdf-hq/src/TDF/Catalog/Security.hs",
         "tdf-hq/src/TDF/Operations/Server.hs",
         "tdf-hq/src/TDF/Operations/Types.hs",
+        "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
@@ -132690,6 +132724,7 @@
         "scripts/__tests__/experiment-http-cleanup.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/lib/operations_conformance.py",
         "scripts/test-studio-internship-audit-api-e2e.mjs"
@@ -133240,7 +133275,7 @@
       "lines": [
         76
       ],
-      "consumerCount": 89,
+      "consumerCount": 90,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
         "tdf-hq/sql/2026-08-14_service_storefront_checkout_runtime.sql",
@@ -134883,7 +134918,7 @@
       "lines": [
         29
       ],
-      "consumerCount": 223,
+      "consumerCount": 224,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -135275,7 +135310,7 @@
       "lines": [
         74
       ],
-      "consumerCount": 206,
+      "consumerCount": 208,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -135480,7 +135515,7 @@
       "lines": [
         77
       ],
-      "consumerCount": 192,
+      "consumerCount": 194,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -135989,7 +136024,7 @@
       "lines": [
         24
       ],
-      "consumerCount": 223,
+      "consumerCount": 224,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -136345,7 +136380,7 @@
       "lines": [
         72
       ],
-      "consumerCount": 206,
+      "consumerCount": 208,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -136552,7 +136587,7 @@
       "lines": [
         76
       ],
-      "consumerCount": 192,
+      "consumerCount": 194,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -137046,7 +137081,7 @@
       "lines": [
         31
       ],
-      "consumerCount": 277,
+      "consumerCount": 279,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -137542,7 +137577,7 @@
       "lines": [
         310
       ],
-      "consumerCount": 191,
+      "consumerCount": 192,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -138510,7 +138545,7 @@
       "lines": [
         20
       ],
-      "consumerCount": 223,
+      "consumerCount": 224,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -138867,7 +138902,7 @@
       "lines": [
         64
       ],
-      "consumerCount": 206,
+      "consumerCount": 208,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -139515,7 +139550,7 @@
       "lines": [
         27
       ],
-      "consumerCount": 64,
+      "consumerCount": 65,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-07_marketplace_stripe_checkout.sql",
         "tdf-hq/sql/2026-07-12_ticket_checkout_idempotency.sql",
@@ -139561,6 +139596,7 @@
         "tdf-hq/test/integration/ticket_inclusive_tax.sql",
         "tdf-hq/test/integration/ticket_manual_bank_transfer.sql",
         "tdf-hq/test/integration/ticket_order_quantity_limit.sql",
+        "tdf-hq/test/integration/ticket_recording_consent.sql",
         "tdf-hq/test/integration/ticket_tax_invoices.sql"
       ],
       "webConsumers": [
@@ -141411,7 +141447,7 @@
       "lines": [
         34
       ],
-      "consumerCount": 166,
+      "consumerCount": 167,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -143807,7 +143843,7 @@
       "lines": [
         46
       ],
-      "consumerCount": 299,
+      "consumerCount": 301,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -144651,7 +144687,7 @@
       "lines": [
         205
       ],
-      "consumerCount": 199,
+      "consumerCount": 200,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-29_campaign_automation.sql",
@@ -145320,7 +145356,7 @@
       "lines": [
         285
       ],
-      "consumerCount": 138,
+      "consumerCount": 139,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -145970,7 +146006,7 @@
       "lines": [
         376
       ],
-      "consumerCount": 168,
+      "consumerCount": 169,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -146245,7 +146281,7 @@
       "lines": [
         378
       ],
-      "consumerCount": 344,
+      "consumerCount": 347,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -146555,7 +146591,7 @@
       "lines": [
         380
       ],
-      "consumerCount": 292,
+      "consumerCount": 293,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -147566,7 +147602,7 @@
       "lines": [
         491
       ],
-      "consumerCount": 164,
+      "consumerCount": 166,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -147691,6 +147727,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -147761,7 +147798,7 @@
       "lines": [
         495
       ],
-      "consumerCount": 161,
+      "consumerCount": 163,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -147886,6 +147923,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -147955,7 +147993,7 @@
       "lines": [
         542
       ],
-      "consumerCount": 240,
+      "consumerCount": 241,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -148162,7 +148200,7 @@
       "lines": [
         543
       ],
-      "consumerCount": 216,
+      "consumerCount": 217,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -148364,7 +148402,7 @@
       "lines": [
         606
       ],
-      "consumerCount": 240,
+      "consumerCount": 241,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -148875,7 +148913,7 @@
       "lines": [
         647
       ],
-      "consumerCount": 147,
+      "consumerCount": 148,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -150559,7 +150597,7 @@
       "lines": [
         483
       ],
-      "consumerCount": 280,
+      "consumerCount": 282,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -150954,7 +150992,7 @@
       "lines": [
         551
       ],
-      "consumerCount": 240,
+      "consumerCount": 241,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -153235,7 +153273,7 @@
       "lines": [
         1325
       ],
-      "consumerCount": 103,
+      "consumerCount": 104,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -153321,6 +153359,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/test-child-completion.test.mjs",
@@ -153606,7 +153645,7 @@
       "lines": [
         72
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -153789,7 +153828,7 @@
       "lines": [
         79
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -153977,7 +154016,7 @@
       "lines": [
         12
       ],
-      "consumerCount": 158,
+      "consumerCount": 159,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -154172,7 +154211,7 @@
       "lines": [
         22
       ],
-      "consumerCount": 158,
+      "consumerCount": 159,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -154367,7 +154406,7 @@
         90,
         242
       ],
-      "consumerCount": 158,
+      "consumerCount": 159,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -154560,7 +154599,7 @@
         345,
         362
       ],
-      "consumerCount": 178,
+      "consumerCount": 179,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
@@ -154955,7 +154994,7 @@
       "lines": [
         35
       ],
-      "consumerCount": 276,
+      "consumerCount": 277,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -155704,7 +155743,7 @@
       "lines": [
         84
       ],
-      "consumerCount": 143,
+      "consumerCount": 144,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -155864,7 +155903,7 @@
       "lines": [
         89
       ],
-      "consumerCount": 51,
+      "consumerCount": 52,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_content_reaction_cutover_apply.sql",
@@ -155915,6 +155954,7 @@
         "scripts/__tests__/directory-search-plan-parity.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/retired-messaging-refresher.test.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/interactions/test-api.py",
@@ -156790,7 +156830,7 @@
       "lines": [
         207
       ],
-      "consumerCount": 108,
+      "consumerCount": 109,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
@@ -156945,7 +156985,7 @@
       "lines": [
         210
       ],
-      "consumerCount": 180,
+      "consumerCount": 181,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -157378,7 +157418,7 @@
       "lines": [
         299
       ],
-      "consumerCount": 256,
+      "consumerCount": 257,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -157584,7 +157624,7 @@
       "lines": [
         313
       ],
-      "consumerCount": 244,
+      "consumerCount": 245,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -157789,7 +157829,7 @@
       "lines": [
         344
       ],
-      "consumerCount": 133,
+      "consumerCount": 134,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -158241,7 +158281,7 @@
       "lines": [
         361
       ],
-      "consumerCount": 128,
+      "consumerCount": 129,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
@@ -159189,7 +159229,7 @@
       "lines": [
         97
       ],
-      "consumerCount": 147,
+      "consumerCount": 148,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -159503,7 +159543,7 @@
       "lines": [
         141
       ],
-      "consumerCount": 252,
+      "consumerCount": 253,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -160635,7 +160675,7 @@
       "lines": [
         303
       ],
-      "consumerCount": 225,
+      "consumerCount": 226,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-07_records_cms_backfill_dry_run.sql",
@@ -161717,7 +161757,7 @@
       "lines": [
         434
       ],
-      "consumerCount": 45,
+      "consumerCount": 46,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -161764,6 +161804,7 @@
       "automationConsumers": [
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -161995,7 +162036,7 @@
       "lines": [
         486
       ],
-      "consumerCount": 84,
+      "consumerCount": 85,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -162072,6 +162113,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/hetzner-preparation.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -162367,7 +162409,7 @@
       "lines": [
         506
       ],
-      "consumerCount": 124,
+      "consumerCount": 125,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -163455,7 +163497,7 @@
       "lines": [
         72
       ],
-      "consumerCount": 164,
+      "consumerCount": 165,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -163780,7 +163822,7 @@
       "lines": [
         88
       ],
-      "consumerCount": 159,
+      "consumerCount": 160,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -163966,7 +164008,7 @@
         16,
         76
       ],
-      "consumerCount": 328,
+      "consumerCount": 329,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -164581,7 +164623,7 @@
       "lines": [
         261
       ],
-      "consumerCount": 210,
+      "consumerCount": 211,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -164780,7 +164822,7 @@
       "lines": [
         282
       ],
-      "consumerCount": 212,
+      "consumerCount": 213,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -165402,7 +165444,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 155,
+      "consumerCount": 156,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -167050,7 +167092,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 205,
+      "consumerCount": 206,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -167472,7 +167514,7 @@
         51,
         66
       ],
-      "consumerCount": 178,
+      "consumerCount": 179,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
@@ -167649,7 +167691,7 @@
       "lines": [
         75
       ],
-      "consumerCount": 168,
+      "consumerCount": 169,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -167842,7 +167884,7 @@
       "lines": [
         39
       ],
-      "consumerCount": 84,
+      "consumerCount": 85,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -167920,6 +167962,7 @@
       "automationConsumers": [
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -168571,7 +168614,7 @@
       "lines": [
         15
       ],
-      "consumerCount": 223,
+      "consumerCount": 224,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -168839,7 +168882,7 @@
       "lines": [
         16
       ],
-      "consumerCount": 295,
+      "consumerCount": 297,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -169074,7 +169117,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 295,
+      "consumerCount": 297,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -169604,7 +169647,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 178,
+      "consumerCount": 179,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
@@ -170881,7 +170924,7 @@
       "lines": [
         84
       ],
-      "consumerCount": 251,
+      "consumerCount": 252,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -173622,7 +173665,7 @@
       "lines": [
         283
       ],
-      "consumerCount": 264,
+      "consumerCount": 266,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -176483,7 +176526,7 @@
       "lines": [
         148
       ],
-      "consumerCount": 160,
+      "consumerCount": 162,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -176608,6 +176651,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -176873,7 +176917,7 @@
       "lines": [
         269
       ],
-      "consumerCount": 85,
+      "consumerCount": 86,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_course_registration_stripe_pi.sql",
         "tdf-hq/sql/2026-05-28_course_subscriptions.sql",
@@ -177720,7 +177764,7 @@
       "domain": "events-ticketing",
       "kind": "haskell-list",
       "name": "promoCodeAllowedKeys",
-      "line": 1281,
+      "line": 1283,
       "values": [
         "promoCodeId",
         "promoCodeEventId",
@@ -177742,7 +177786,7 @@
       "valueCount": 16,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        1281
+        1283
       ],
       "consumerCount": 0,
       "backendConsumers": [],
@@ -177767,7 +177811,7 @@
       "domain": "events-ticketing",
       "kind": "haskell-list",
       "name": "refundRequestAllowedKeys",
-      "line": 1439,
+      "line": 1455,
       "values": [
         "refundRequestReason",
         "refundRequestAmountCents"
@@ -177775,7 +177819,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        1439
+        1455
       ],
       "consumerCount": 0,
       "backendConsumers": [],
@@ -180638,7 +180682,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MetaChannel",
-      "line": 2661,
+      "line": 2675,
       "values": [
         "MetaInstagram",
         "MetaFacebook"
@@ -180646,7 +180690,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        2661
+        2675
       ],
       "consumerCount": 4,
       "backendConsumers": [
@@ -180680,7 +180724,7 @@
       "domain": "events-ticketing",
       "kind": "haskell-list",
       "name": "calendarEventStatuses",
-      "line": 4951,
+      "line": 4965,
       "values": [
         "confirmed",
         "tentative",
@@ -180689,7 +180733,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        4951
+        4965
       ],
       "consumerCount": 71,
       "backendConsumers": [
@@ -180797,7 +180841,7 @@
       "domain": "academy-courses",
       "kind": "haskell-list",
       "name": "courseFollowUpTypeOptions",
-      "line": 6004,
+      "line": 6018,
       "values": [
         "note",
         "call",
@@ -180810,7 +180854,7 @@
       "valueCount": 7,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        6004
+        6018
       ],
       "consumerCount": 150,
       "backendConsumers": [
@@ -180983,7 +181027,7 @@
       "domain": "security-authorization",
       "kind": "haskell-list",
       "name": "serviceAdProviderRoles",
-      "line": 9455,
+      "line": 9469,
       "values": [
         "Admin",
         "Manager",
@@ -181009,7 +181053,7 @@
       "valueCount": 20,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        9455
+        9469
       ],
       "consumerCount": 58,
       "backendConsumers": [
@@ -181109,7 +181153,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MarketplaceCartKind",
-      "line": 16085,
+      "line": 16099,
       "values": [
         "MarketplaceCartSale",
         "MarketplaceCartRental"
@@ -181117,7 +181161,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16085
+        16099
       ],
       "consumerCount": 0,
       "backendConsumers": [],
@@ -181142,7 +181186,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-list",
       "name": "canonicalMarketplaceOrderStatuses",
-      "line": 19085,
+      "line": 19099,
       "values": [
         "holding",
         "awaiting_payment",
@@ -181151,9 +181195,9 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        19085
+        19099
       ],
-      "consumerCount": 174,
+      "consumerCount": 176,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -181341,7 +181385,7 @@
       "lines": [
         226
       ],
-      "consumerCount": 430,
+      "consumerCount": 431,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -181557,7 +181601,7 @@
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPalRefund.hs",
         "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs",
         "tdf-hq/src/TDF/Server/StripeTicketCapture.hs",
-        "tdf-hq/src/TDF/WhatsApp/Types.hs"
+        "tdf-hq/src/TDF/Services/Stripe.hs"
       ],
       "decision": "genuine-technical-constant",
       "disposition": "retain-reviewed-wire-format",
@@ -181591,7 +181635,7 @@
       "lines": [
         1185
       ],
-      "consumerCount": 163,
+      "consumerCount": 165,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -181716,6 +181760,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -181788,7 +181833,7 @@
       "lines": [
         1225
       ],
-      "consumerCount": 311,
+      "consumerCount": 313,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -182022,7 +182067,7 @@
       "lines": [
         1709
       ],
-      "consumerCount": 239,
+      "consumerCount": 240,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -182242,7 +182287,7 @@
       "lines": [
         1029
       ],
-      "consumerCount": 146,
+      "consumerCount": 147,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -182447,7 +182492,7 @@
       "domain": "events-ticketing",
       "kind": "haskell-list",
       "name": "storedEventMetadataAllowedKeys",
-      "line": 1711,
+      "line": 1712,
       "values": [
         "ticketUrl",
         "imageUrl",
@@ -182458,7 +182503,7 @@
       "valueCount": 5,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        1711
+        1712
       ],
       "consumerCount": 106,
       "backendConsumers": [
@@ -184380,7 +184425,7 @@
       "lines": [
         55
       ],
-      "consumerCount": 260,
+      "consumerCount": 262,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -184653,7 +184698,7 @@
       "lines": [
         2428
       ],
-      "consumerCount": 145,
+      "consumerCount": 146,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
@@ -184758,6 +184803,7 @@
         "scripts/__tests__/fixtures/artist-management-claim.sql",
         "scripts/__tests__/fixtures/catalog-production-source-fixture.sql",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/archive/create-verde70-events.py",
@@ -185408,7 +185454,7 @@
       "lines": [
         212
       ],
-      "consumerCount": 304,
+      "consumerCount": 306,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -186260,7 +186306,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 355,
+      "consumerCount": 357,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -186696,7 +186742,7 @@
       "lines": [
         48
       ],
-      "consumerCount": 721,
+      "consumerCount": 722,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -187010,7 +187056,7 @@
       "lines": [
         166
       ],
-      "consumerCount": 1131,
+      "consumerCount": 1134,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -187201,6 +187247,7 @@
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
@@ -187216,8 +187263,7 @@
         "scripts/android-beta-email.py",
         "scripts/artist-enrichment.mjs",
         "scripts/audit-formal-methods.mjs",
-        "scripts/build-catalog-decisions.mjs",
-        "scripts/capture-feature-audit-visuals.mjs"
+        "scripts/build-catalog-decisions.mjs"
       ],
       "apiAndIntegrationConsumers": [
         ".github/workflows/refresh-instagram-token.yml",
@@ -187526,7 +187572,7 @@
       "lines": [
         37
       ],
-      "consumerCount": 158,
+      "consumerCount": 159,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -187641,6 +187687,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/mobile-distribution-expiry.test.mjs",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -187896,7 +187943,7 @@
       "lines": [
         4
       ],
-      "consumerCount": 304,
+      "consumerCount": 306,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -188653,7 +188700,7 @@
       "lines": [
         437
       ],
-      "consumerCount": 313,
+      "consumerCount": 315,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -188688,6 +188735,7 @@
         "tdf-hq/src/TDF/Models/EventTournament.hs",
         "tdf-hq/src/TDF/Models/SocialEventsModels.hs",
         "tdf-hq/src/TDF/Operations/Server.hs",
+        "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Profiles/Artist.hs",
         "tdf-hq/src/TDF/Reputation/Worker.hs",
         "tdf-hq/src/TDF/Routes/Courses.hs",
@@ -188703,8 +188751,7 @@
         "tdf-hq/src/TDF/Server/EventResearch.hs",
         "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
         "tdf-hq/src/TDF/Server/EventTicketSale.hs",
-        "tdf-hq/src/TDF/Server/EventTournament.hs",
-        "tdf-hq/src/TDF/Server/PublicEventTicketSummary.hs"
+        "tdf-hq/src/TDF/Server/EventTournament.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -188795,6 +188842,7 @@
         "scripts/__tests__/music-linux-integration.test.mjs",
         "scripts/__tests__/music-track-search-model.test.mjs",
         "scripts/__tests__/music-worker-upload.test.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/persona-test-program.test.mjs",
         "scripts/archive/change-venue-to-domo.py",
         "scripts/archive/create-manual-shows.py",
@@ -188883,7 +188931,7 @@
       "lines": [
         1215
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1341,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -190016,7 +190064,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 84,
+      "consumerCount": 85,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
         "tdf-hq/sql/2026-08-14_music_directory_backfill_apply.sql",
@@ -190093,6 +190141,7 @@
         "scripts/__tests__/directory-search-plan-parity.mjs",
         "scripts/__tests__/fixtures/artist-management-claim.sql",
         "scripts/__tests__/migration-batch-postgres.mjs",
+        "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/artist-similarity-fixture.sql",
         "scripts/generate-feature-audit-reports.mjs",
         "scripts/interactions/test-api.py",
