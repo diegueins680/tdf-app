@@ -754,9 +754,8 @@ nt :: Env -> AppM a -> Handler a
 nt env x = runReaderT x env
 
 server :: Env -> ServerT API AppM
-server env =
-  let Env{envConfig} = env
-      assetsRoot = assetsRootDir envConfig
+server env@Env{envConfig} =
+  let assetsRoot = assetsRootDir envConfig
   in
        versionServer
   :<|> Contest.musicContestServer
