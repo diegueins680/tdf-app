@@ -112,6 +112,14 @@ try:
         run(['psql','-Xq','-v','ON_ERROR_STOP=1'],input=fixture.encode(),stdout=subprocess.DEVNULL)
         sql(f"UPDATE social_event SET organizer_party_id='{int(users['direction'])}' WHERE id=7001")
         sql("UPDATE event_ticket_tier SET code='contest-registration',price_cents=1500,allow_transfers=false WHERE id=7001")
+        sql("""INSERT INTO social_event(id,organizer_party_id,title,start_time,end_time,event_type_id,workflow_state_id,capacity)
+            SELECT 7002,organizer_party_id,'Última plaza de ensayo',start_time,end_time,event_type_id,workflow_state_id,1 FROM social_event WHERE id=7001;
+            INSERT INTO event_ticket_tier(id,event_id,code,name,price_cents,currency,quantity_total,quantity_sold,is_active,allow_transfers)
+            VALUES(7002,7002,'general','General',1500,'USD',10,0,true,false);
+            INSERT INTO event_ticket_checkout_policy(event_id,policy_version,currency,buyer_fee_bps,organizer_fee_bps,tax_bps,hold_minutes,terms_version,terms_summary,refund_policy,max_tickets_per_order)
+            SELECT 7002,policy_version,currency,buyer_fee_bps,organizer_fee_bps,tax_bps,hold_minutes,terms_version,terms_summary,refund_policy,1 FROM event_ticket_checkout_policy WHERE event_id=7001;
+            UPDATE event_ticket_checkout_policy SET approval_status='approved',active=true,approved_at=now(),approved_by='sandbox' WHERE event_id=7002;
+            """)
         for role in ('artist1','artist2'):
             sql(f"INSERT INTO artist_profile(artist_party_id,slug,created_at) VALUES({int(users[role])},'ensayo-{role}',now())")
         with wave.open(str(out/'cancion.wav'),'wb') as audio:
@@ -122,6 +130,7 @@ try:
         config={'uiPort':ui_port,'origin':origin,'users':users,'out':str(out),'dist':str(ROOT/'tdf-hq-ui/dist'),'genre':sql('SELECT code FROM genre WHERE active ORDER BY code LIMIT 1'),'kitSource':'operator-supplied' if args.kit else 'repository-generated','revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'kit':str(args.kit.resolve() if args.kit else sample_kit())}
         run(['node','scripts/test-event-production-browser.cjs'],input=json.dumps(config).encode(),timeout=480)
         assert sql("SELECT c.enabled OR coalesce((s.metadata::jsonb->>'isPublic')::boolean,true) OR c.registration_event IS NOT NULL FROM music_contest c JOIN event_production_edition e ON e.slug=c.slug JOIN social_event s ON s.id=e.event_id WHERE c.slug='spacetrip-2027'")=='f'
+        assert sql("SELECT quantity_sold FROM event_ticket_tier WHERE id=7002")=='1'
         receipt=json.loads((out/'browser.json').read_text())
         receipt.update(originalEdition='private-draft-sales-closed', rankingCases=1024, financeStates=7, financeTransitions=70, financeRejections=51)
         (out/'browser.json').write_text(json.dumps(receipt,indent=2)+'\n')

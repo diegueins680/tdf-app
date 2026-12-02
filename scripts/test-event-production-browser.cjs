@@ -219,6 +219,20 @@ let passed=false;
     advance('retention');await director.reload();const report=await pane(director,'Producción del concurso');
     await report.getByText(/Canción artist2 · 1 fans adquiridos · 1 retenidos a 30 días · 1 regresos al estreno · 1 escuchas/).waitFor();
     checks.push('Four-song native Records session with rights, real audio/video, 30 seconds of playback, retained fan and deduplicated return on synthetic day 30');
+    const buyers=[prod,fan];
+    await Promise.all(buyers.map(async (page,index)=>{
+      await page.goto(origin+'/eventos/7002/entradas');
+      await page.getByLabel('Nombre completo').fill('Asistente '+index);
+      await page.getByLabel(/^Correo/).fill('aforo'+index+'@studio.example.test');
+      await page.getByRole('checkbox',{name:/Acepto los términos/}).check();
+    }));
+    const reservations=await Promise.all(buyers.map(async page=>{
+      const result=page.waitForResponse(r=>r.request().method()==='POST' && new URL(r.url()).pathname==='/public/events/7002/ticket-orders');
+      await page.getByRole('button',{name:'Continuar al pago'}).click();return (await result).status();
+    }));
+    assert.equal(reservations.filter(s=>s>=200&&s<300).length,1);
+    assert.equal(reservations.filter(s=>s===409).length,1);
+    checks.push('Two concurrent browser orders competed for one event seat across a tier with ten available; exactly one reservation succeeded');
     passed=true;
   } finally {
     fs.writeFileSync(path.join(cfg.out,'browser.json'),JSON.stringify({revision:cfg.revision,passed,scope:'isolated-postgres-and-browser',kit:cfg.kitSource,checks},null,2));
