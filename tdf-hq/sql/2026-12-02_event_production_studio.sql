@@ -228,3 +228,30 @@ CREATE FUNCTION event_production_file_bound(file_id uuid) RETURNS boolean LANGUA
     OR EXISTS(SELECT 1 FROM event_production_item WHERE asset=file_id)
     OR EXISTS(SELECT 1 FROM event_production_change WHERE previous->>'asset'=file_id::text OR current_value->>'asset'=file_id::text)
 $$;
+
+CREATE TABLE event_production_import (
+  edition text NOT NULL REFERENCES event_production_edition, digest text NOT NULL CHECK(digest ~ '^[0-9a-f]{64}$'),
+  imported_by bigint NOT NULL REFERENCES party(id), imported_at timestamptz NOT NULL DEFAULT now(), rows integer NOT NULL,
+  PRIMARY KEY(edition,digest)
+);
+CREATE FUNCTION event_production_import_kit(k text, actor_id bigint, admin boolean, director boolean, b jsonb)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE row jsonb; n integer; existing event_production_edition;
+BEGIN
+  IF NOT director THEN RAISE EXCEPTION 'La importación integral requiere dirección.'; END IF;
+  SELECT * INTO STRICT existing FROM event_production_edition WHERE slug=k FOR UPDATE;
+  n:=jsonb_array_length(b->'rows');
+  IF n IS NULL OR n NOT BETWEEN 1 AND 1500 THEN RAISE EXCEPTION 'Kit sin registros válidos.'; END IF;
+  INSERT INTO event_production_import VALUES(k,b->>'digest',actor_id,clock_timestamp(),n) ON CONFLICT DO NOTHING;
+  IF NOT FOUND THEN RETURN '{"saved":true,"alreadyImported":true}'; END IF;
+  FOR row IN SELECT value FROM jsonb_array_elements(b->'rows') LOOP
+    IF row->>'op'='studio-budget' THEN
+      IF EXISTS(SELECT 1 FROM event_budget_line WHERE event_id=existing.event_id AND code=row->>'code') THEN RAISE EXCEPTION 'El rubro importado ya existe; conserva su versión.'; END IF;
+    ELSIF row->>'op'='studio-item' THEN
+      IF row->>'kind' NOT IN ('history','stage','task','risk','campaign','deliverable','terms') OR coalesce((row->>'done')::boolean,false) OR (row->>'version') IS NOT NULL THEN
+        RAISE EXCEPTION 'El kit solo admite registros nuevos en preparación.'; END IF;
+    ELSE RAISE EXCEPTION 'Operación de importación desconocida.'; END IF;
+    PERFORM event_production_act(k,actor_id,admin,director,row->>'op',row);
+  END LOOP;
+  RETURN jsonb_build_object('saved',true,'rows',n);
+END $$;
