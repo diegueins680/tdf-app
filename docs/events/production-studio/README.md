@@ -26,7 +26,7 @@ Expediente técnico y traspaso. El responsable de la siguiente revisión puede c
 
 ## Repetir la entrega desde un clon
 
-El PR de entrega es [TDF #892](https://github.com/diegueins680/tdf-app/pull/892), que incorpora el concurso de [TDF #890](https://github.com/diegueins680/tdf-app/pull/890). Los contratos de los clientes ya se integraron en [móvil #249](https://github.com/diegueins680/TDF-mobile/pull/249) y [móvil #250](https://github.com/diegueins680/TDF-mobile/pull/250). Para empezar desde un clon, obtener el código del PR de entrega e inicializar su submódulo.
+El PR de entrega es [TDF #892](https://github.com/diegueins680/tdf-app/pull/892), que incorpora el concurso de [TDF #890](https://github.com/diegueins680/tdf-app/pull/890). Los contratos de los clientes ya se integraron en [móvil #249](https://github.com/diegueins680/TDF-mobile/pull/249) y [móvil #250](https://github.com/diegueins680/TDF-mobile/pull/250). El [PR móvil #252](https://github.com/diegueins680/TDF-mobile/pull/252) registra las revisiones que conservan también el destino de las notificaciones de cursos. Verificar su integración con un commit de merge antes de admitir los PR de TDF. Para empezar desde un clon, obtener el código del PR de entrega e inicializar su submódulo.
 
 ```sh
 gh pr checkout 892

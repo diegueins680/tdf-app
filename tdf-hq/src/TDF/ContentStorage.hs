@@ -115,6 +115,13 @@ runReferenceMutation user action = do
       Just err -> throwError (err :: ServerError)
       Nothing -> throwError (storageError err503 "storage_reference_unavailable")
 
+-- A storage-only installation uses the original file references. Once the
+-- production schema exists, its attachment checks must also succeed.
+productionFilesInstalled :: SqlPersistT IO Bool
+productionFilesInstalled = do
+  rows <- rawSql "SELECT to_regclass('event_production_edition') IS NOT NULL" []
+  pure (rows == [Single True])
+
 liveReferenceSql :: Text
 liveReferenceSql = "EXISTS(SELECT 1 FROM content_storage_reference ref WHERE ref.file_id=file.id AND ((ref.resource_kind='course_receipt' AND EXISTS(SELECT 1 FROM course_registration_receipt receipt WHERE receipt.id=ref.resource_id)) OR (ref.resource_kind='course_follow_up' AND EXISTS(SELECT 1 FROM course_registration_follow_up follow_up WHERE follow_up.id=ref.resource_id)) OR (ref.resource_kind='payment' AND EXISTS(SELECT 1 FROM payment WHERE payment.id=ref.resource_id))))"
 
@@ -211,9 +218,14 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
       approver <- liftIO $ lookupEnv "TDF_EVENT_APPROVER_PARTY_ID"
       let director = approver == Just (show owner)
           readAuthorized delegated = do
+            installed <- productionFilesInstalled
+            let (studioAccess, studioParams) = if installed
+                  then (" OR event_production_file_shared(file.id,?::bigint) OR (?::boolean AND event_production_file_bound(file.id))",
+                        [PersistInt64 owner, PersistBool director])
+                  else ("", [])
             rows <- rawSql
-              ("SELECT visibility,media_type,sha256,byte_size FROM content_storage_upload file WHERE id=?::uuid AND status='completed' AND destination='tdf' AND (owner_party_id=? OR event_production_file_shared(file.id,?) OR (?::boolean AND event_production_file_bound(file.id)) OR (?::boolean AND (" <> liveReferenceSql <> " OR event_production_file_bound(file.id)))) FOR SHARE")
-              [PersistText (UUID.toText fileId),PersistInt64 owner,PersistInt64 owner,PersistBool director,PersistBool delegated]
+              ("SELECT visibility,media_type,sha256,byte_size FROM content_storage_upload file WHERE id=?::uuid AND status='completed' AND destination='tdf' AND (owner_party_id=? OR (?::boolean AND " <> liveReferenceSql <> ")" <> studioAccess <> ") FOR SHARE")
+              ([PersistText (UUID.toText fileId), PersistInt64 owner, PersistBool delegated] <> studioParams)
               :: SqlPersistT IO [(Single Text,Single Text,Single Text,Single Int64)]
             case rows of
               [(Single sharing,Single mime,Single expectedHash,Single expectedSize)] -> do
@@ -251,8 +263,10 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
           :: SqlPersistT IO [(Single Text,Single Text,Single Bool)]
         case found of
           [(Single sharing,Single mime,Single False)] -> do
+            installed <- productionFilesInstalled
+            let studioReference = if installed then " OR event_production_file_bound(file.id)" else ""
             references <- rawSql
-              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND (" <> liveReferenceSql <> " OR event_production_file_bound(file.id))")
+              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND (" <> liveReferenceSql <> studioReference <> ")")
               [PersistText identifier] :: SqlPersistT IO [Single Int64]
             if not (null references) then pure (Left (storageError err409 "storage_file_in_use")) else do
               -- Persist intent before bytes; an uncertain deletion retains quota.

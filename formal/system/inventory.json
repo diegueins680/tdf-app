@@ -3550,7 +3550,7 @@
     {
       "id": "SURFACE-717dbf61c7979518",
       "path": ".github/workflows/event-raci-browser.yml",
-      "sha256": "32c90788930dcb5497c9459816c11c755b9dfbc642b3efea6ad37d7c63305766",
+      "sha256": "2bc8a2bab6c849133bb2b2c81acf266e9d18c2473c5e0c1aa649fe0a114cf5f8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19084,7 +19084,7 @@
     {
       "id": "SURFACE-2b23cc9a08067b9e",
       "path": "tdf-hq/src/TDF/ContentStorage.hs",
-      "sha256": "8ffcc887277eaa6ccc85b48ed1b7b035efae949cb2d961c3b707d516a1c94d74",
+      "sha256": "648cad342c6e78190923dcdd812633bb4304fec49a186b455092979b2883b65a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -25724,7 +25724,7 @@
     },
     {
       "path": "docs/events/production-studio/README.md",
-      "sha256": "3b37b170fdf73b33f225a54e0b8e5e38ade15e3617757ff8147ab24bcaa96dcb",
+      "sha256": "689482d7e4366ce9eb862c0c6f0a78b8fd3d344d8af83126b6773b95b4062028",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"

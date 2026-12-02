@@ -76,10 +76,9 @@ jobs:
       - name: Verify runner isolation
         run: node --test scripts/__tests__/event-raci-browser-runner.test.mjs
       - name: Build canonical backend and generated package metadata
+        id: backend
         working-directory: tdf-hq
         run: stack build tdf-hq:exe:tdf-hq-exe
-      - name: Real session, event API, PostgreSQL and browser journeys
-        run: sh scripts/test-event-raci-browser.sh --event-memories
       - name: Rehearse the production desk and paid contest through the web
         env:
           PGHOST: 127.0.0.1
@@ -99,6 +98,9 @@ jobs:
           binary="$(cd tdf-hq && stack path --dist-dir)/build/tdf-hq-exe/tdf-hq-exe"
           if [[ "$binary" != /* ]]; then binary="$PWD/tdf-hq/$binary"; fi
           python3 scripts/test-event-production-browser.py --binary "$binary" --output "$RUNNER_TEMP/event-production"
+      - name: Real session, event API, PostgreSQL and browser journeys
+        if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
+        run: sh scripts/test-event-raci-browser.sh --event-memories
       - name: Retain synthetic production rehearsal receipt
         if: always()
         uses: actions/upload-artifact@v7
