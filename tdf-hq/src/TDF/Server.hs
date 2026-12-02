@@ -247,6 +247,7 @@ import qualified TDF.Trials.Server as TrialsServer
 import qualified TDF.Trials.Models as Trials
 import qualified TDF.Meta as Meta
 import           TDF.Version      (VersionInfo(..), getVersionInfo)
+import           TDF.App.FailureBoundary (bestEffortHandler, optionalHandler)
 import           TDF.App.Readiness (databaseReady)
 import qualified TDF.Handlers.InputList as InputList
 import qualified TDF.Email as Email
@@ -6680,23 +6681,13 @@ courseEmailSentWithinLast24Hours registrationKey rawRecipientEmail = do
 
 -- | Tell staff about a saved course registration (COURSE-SIGNUP-STAFF-ALERT-001).
 -- The once-per-registration check lives in the alert itself, so calling this
--- for a replay only delivers when nothing was recorded before. It never fails
--- the caller's request: the registration is already committed, so every step
--- (lookup, configuration, course labels, delivery) runs as one IO action whose
--- database exceptions and servant errors are logged and dropped here. Servant's
--- 'catchError' alone would miss the exceptions 'runSqlPool' throws.
+-- for a replay only delivers when nothing was recorded before. The registration
+-- is already committed, so no step may fail the caller (see bestEffortHandler).
 alertCourseRegistrationStaff :: Int64 -> AppM ()
-alertCourseRegistrationStaff rawRegistrationId = do
-  env <- ask
-  outcome <- liftIO (try (runHandler (runReaderT prepareAndSend env)) :: IO (Either SomeException (Either ServerError ())))
-  case outcome of
-    Right (Right ()) -> pure ()
-    Right (Left serverError) -> logSkipped (show (errHTTPCode serverError))
-    Left exception
-      | isJust (fromException exception :: Maybe SomeAsyncException) -> liftIO (throwIO exception)
-      | otherwise -> logSkipped (displayException exception)
+alertCourseRegistrationStaff rawRegistrationId =
+  ask >>= \env -> liftIO (bestEffortHandler logSkipped env prepareAndSend)
   where
-    logSkipped reason = liftIO $ hPutStrLn stderr $
+    logSkipped reason = hPutStrLn stderr $
       "[course-registration-alert] registration " <> show rawRegistrationId <> " alert skipped: " <> reason
     prepareAndSend :: AppM ()
     prepareAndSend = do
@@ -6709,15 +6700,8 @@ alertCourseRegistrationStaff rawRegistrationId = do
         alertWaEnv <- liftIO loadWhatsAppEnv
         let savedSlug = ME.courseRegistrationCourseSlug registration
         -- A failed course lookup still sends the alert, with fallback labels.
-        labelLookup <- liftIO (try (runHandler (runReaderT
-          (loadCourseMetadataFromDB alertConfig alertWaEnv (normalizeSlug savedSlug)) alertEnv))
-          :: IO (Either SomeException (Either ServerError (Maybe CourseMetadata))))
-        mCourse <- case labelLookup of
-          Right (Right found) -> pure found
-          Right (Left _) -> pure Nothing
-          Left exception
-            | isJust (fromException exception :: Maybe SomeAsyncException) -> liftIO (throwIO exception)
-            | otherwise -> pure Nothing
+        mCourse <- liftIO $ optionalHandler alertEnv
+          (loadCourseMetadataFromDB alertConfig alertWaEnv (normalizeSlug savedSlug))
         let courseLabels = mCourse >>= PublicBookingNotifications.courseAlertLabels savedSlug
         forM_ (PublicBookingNotifications.courseRegistrationAlert (fromIntegral rawRegistrationId) registration courseLabels) $
           liftIO . PublicBookingNotifications.notifyPublicCourseRegistration alertEnv
