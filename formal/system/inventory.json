@@ -14557,7 +14557,7 @@
     {
       "id": "SURFACE-2c5199a5b87938cc",
       "path": "tdf-hq-ui/src/utils/loginRouting.ts",
-      "sha256": "d66e41d819a407a04dbbe6d4a35824ec444aa4a119ea013bd7263db435ca6593",
+      "sha256": "272d204be36a8ae826f9369fdb8431c531417a4286358a6ed9b75db3f81fce56",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -25654,7 +25654,7 @@
     },
     {
       "path": "docs/events/production-studio/README.md",
-      "sha256": "0cfad4806617e28f24f1e4a14020a75b3bdbe02f7e61e4cc0f893ec773f26fb8",
+      "sha256": "a4a370377fe55ac92c4d8b57ed6ea18242be13b3a89a84616c296d300c9b51c3",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34208,7 +34208,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "b0355f4040963ca846361f5a0837c23b925484f3e9543460e477de80cfda34a2",
+      "sha256": "5a9a87c802ab06099541b70e434c0894bba7f59301a1c1d912e1f0e022769ec7",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
