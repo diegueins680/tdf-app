@@ -33086,7 +33086,7 @@
     "tdf-hq/src/TDF/Routes/EventTickets.hs": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
     "tdf-hq/src/TDF/Routes/EventTournament.hs": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
     "tdf-hq/src/TDF/Seed.hs": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
-    "tdf-hq/src/TDF/Server.hs": "a6d8fdf83d01b72d83e59c769f735e79c32abd1c1616006fb165b6dcbf477b7b",
+    "tdf-hq/src/TDF/Server.hs": "a454607ddabcd3aa29756e66974c03a17280c1766843c315672d99076193f0a9",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
     "tdf-hq/src/TDF/Server/CourseCheckout.hs": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
@@ -33114,7 +33114,7 @@
     "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
     "tdf-hq/src/TDF/Server/ProviderExecution.hs": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
     "tdf-hq/src/TDF/Server/ProviderTransport.hs": "e0a04ef1b4f99d5709d515f0be96d8071c510ebc5837d962e8ebe5f16d3f7ca6",
-    "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "57400424c4cb80f73d1d61abaa88b4205920f6d4e650f7f2ef3b915a68d0cb85",
+    "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "9cf767509f1244086f55c6332feacfac0fe265f5cceaeebe5c747e3090cde2d8",
     "tdf-hq/src/TDF/Server/PublicEventTicketSummary.hs": "9ec708b9886bc37b131a48003a35a2ae4ca97f1b09a2b78bd9d52587f5b10a6f",
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/src/TDF/Server/Reviews.hs": "1d66d7842ad8367f84765d6251f1a7a2e8a4f56234108b39a054cb4cfe402cfb",
@@ -33264,7 +33264,7 @@
     "tdf-hq/test/TDF/RagIndexPrivacySpec.hs": "912e6fd4934db569e39fa0ac17022a5cde2f419f027e764f6d579d5c7af8ba4c",
     "tdf-hq/test/TDF/ReadinessSpec.hs": "0adb461cbd4a97585d68188117c817d279704c5fbab04d34c04ea4ea679b4cb1",
     "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs": "c1e56db036f4c22d0eeb9b54216cd7178071a03a60f27f3609308432f438d53b",
-    "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs": "741e0199280edb74b102a1e1c67cafe5c7a5b956ea32e70e726c80ab9e95e8b3",
+    "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs": "0cec6ae76a413700dc433f3ee8c3ae5086edec46ce10376cda0b75dd2fbbe6af",
     "tdf-hq/test/TDF/ServerAdminSpec.hs": "e7a0734ee48ad1e74fd70aae7b82928001c36512bc1de5f6aebaa2c80bc283b8",
     "tdf-hq/test/TDF/ServerAuthSpec.hs": "c8521e0423cde9fe12f564c9282f5a4540518be6b4271a0995452c0b0794b53d",
     "tdf-hq/test/TDF/ServerExtraSpec.hs": "4746db879d19f0d2387b5198f6d402b7262b7ed2f50b4ec7772b6585172ae474",
@@ -88919,7 +88919,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "a6d8fdf83d01b72d83e59c769f735e79c32abd1c1616006fb165b6dcbf477b7b",
+      "sha256": "a454607ddabcd3aa29756e66974c03a17280c1766843c315672d99076193f0a9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89866,7 +89866,7 @@
     {
       "id": "SURFACE-e6a81cd4686d612d",
       "path": "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
-      "sha256": "57400424c4cb80f73d1d61abaa88b4205920f6d4e650f7f2ef3b915a68d0cb85",
+      "sha256": "9cf767509f1244086f55c6332feacfac0fe265f5cceaeebe5c747e3090cde2d8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -93032,7 +93032,7 @@
     {
       "id": "SURFACE-d7671e17d5e5026c",
       "path": "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
-      "sha256": "741e0199280edb74b102a1e1c67cafe5c7a5b956ea32e70e726c80ab9e95e8b3",
+      "sha256": "0cec6ae76a413700dc433f3ee8c3ae5086edec46ce10376cda0b75dd2fbbe6af",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {

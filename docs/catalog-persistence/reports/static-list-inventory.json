@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T00:38:58.380Z",
+  "generatedAt": "2026-12-02T01:56:53.632Z",
   "repositoryRoot": ".",
   "filesScanned": 3019,
   "candidateCount": 1552,
@@ -18798,7 +18798,7 @@
       "lines": [
         33
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -18849,7 +18849,7 @@
         "tdf-hq/test/TDF/EventOperations/SessionFenceSpec.hs",
         "tdf-hq/test/TDF/Invoice/SessionIssueSpec.hs",
         "tdf-hq/test/TDF/RagIndexPrivacySpec.hs",
-        "tdf-hq/test/TDF/ServerAuthSpec.hs"
+        "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -180994,7 +180994,7 @@
       "domain": "security-authorization",
       "kind": "haskell-list",
       "name": "serviceAdProviderRoles",
-      "line": 9501,
+      "line": 9499,
       "values": [
         "Admin",
         "Manager",
@@ -181020,7 +181020,7 @@
       "valueCount": 20,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        9501
+        9499
       ],
       "consumerCount": 58,
       "backendConsumers": [
@@ -181120,7 +181120,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MarketplaceCartKind",
-      "line": 16131,
+      "line": 16129,
       "values": [
         "MarketplaceCartSale",
         "MarketplaceCartRental"
@@ -181128,7 +181128,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16131
+        16129
       ],
       "consumerCount": 0,
       "backendConsumers": [],
@@ -181153,7 +181153,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-list",
       "name": "canonicalMarketplaceOrderStatuses",
-      "line": 19131,
+      "line": 19129,
       "values": [
         "holding",
         "awaiting_payment",
@@ -181162,7 +181162,7 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        19131
+        19129
       ],
       "consumerCount": 174,
       "backendConsumers": [
