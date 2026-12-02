@@ -86,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           export PGPASSWORD="$(openssl rand -hex 32)"
-          db="$(docker run --rm -d -e POSTGRES_PASSWORD="$PGPASSWORD" -p 127.0.0.1::5432 postgres:16)"
+          db="$(docker run --rm -d -e POSTGRES_PASSWORD="$PGPASSWORD" -p 127.0.0.1::5432 pgvector/pgvector:pg17)"
           trap 'docker stop "$db" >/dev/null' EXIT
           export PGPORT="$(docker port "$db" 5432/tcp | cut -d: -f2)"
           for attempt in {1..60}; do
@@ -97,7 +97,10 @@ jobs:
           npm --prefix tdf-hq-ui run build:e2e
           binary="$(cd tdf-hq && stack path --dist-dir)/build/tdf-hq-exe/tdf-hq-exe"
           if [[ "$binary" != /* ]]; then binary="$PWD/tdf-hq/$binary"; fi
-          python3 scripts/test-event-production-browser.py --binary "$binary" --output "$RUNNER_TEMP/event-production"
+          if ! python3 scripts/test-event-production-browser.py --binary "$binary" --output "$RUNNER_TEMP/event-production"; then
+            tail -n 30 "$RUNNER_TEMP/event-production/setup.log" >&2 || true
+            exit 1
+          fi
       - name: Real session, event API, PostgreSQL and browser journeys
         if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
         run: sh scripts/test-event-raci-browser.sh --event-memories

@@ -26,7 +26,7 @@ Expediente técnico y traspaso. El responsable de la siguiente revisión puede c
 
 ## Repetir la entrega desde un clon
 
-El PR de entrega es [TDF #892](https://github.com/diegueins680/tdf-app/pull/892), que incorpora el concurso de [TDF #890](https://github.com/diegueins680/tdf-app/pull/890). Los contratos de los clientes ya se integraron en [móvil #249](https://github.com/diegueins680/TDF-mobile/pull/249) y [móvil #250](https://github.com/diegueins680/TDF-mobile/pull/250). El [PR móvil #252](https://github.com/diegueins680/TDF-mobile/pull/252) registra las revisiones que conservan también el destino de las notificaciones de cursos. Verificar su integración con un commit de merge antes de admitir los PR de TDF. Para empezar desde un clon, obtener el código del PR de entrega e inicializar su submódulo.
+El PR de entrega es [TDF #892](https://github.com/diegueins680/tdf-app/pull/892), que incorpora el concurso de [TDF #890](https://github.com/diegueins680/tdf-app/pull/890). Los contratos de los clientes ya se integraron en [móvil #249](https://github.com/diegueins680/TDF-mobile/pull/249) y [móvil #250](https://github.com/diegueins680/TDF-mobile/pull/250). El [PR móvil #252](https://github.com/diegueins680/TDF-mobile/pull/252) registra las revisiones que conservan también el destino de las notificaciones de cursos. Se integró en móvil como `68b60f2`. Para empezar desde un clon, obtener el código del PR de entrega e inicializar su submódulo.
 
 ```sh
 gh pr checkout 892
@@ -37,7 +37,7 @@ npm --prefix tdf-hq-ui run build
 (cd tdf-hq && stack build tdf-hq:exe:tdf-hq-exe --copy-bins --local-bin-path "$PWD/../.stack-work/production-browser-bin")
 ```
 
-El ejecutor necesita PostgreSQL 16 con permiso para crear bases, sus clientes de línea de comandos, Python 3.10 o superior, FFmpeg y Chromium. Apuntar PGHOST a 127.0.0.1 o al socket temporal del clúster de pruebas, y exportar PGPORT y PGUSER. PGPASSWORD se usa si el clúster lo requiere. El ejecutor crea una base nueva, aplica el esquema completo y las migraciones, arranca la API, sirve la compilación web y elimina esa base al terminar.
+El ejecutor necesita PostgreSQL 16 o 17 con las extensiones vector y pgcrypto disponibles, permiso para crear bases, sus clientes de línea de comandos, Python 3.10 o superior, FFmpeg y Chromium. Apuntar PGHOST a 127.0.0.1 o al socket temporal del clúster de pruebas, y exportar PGPORT y PGUSER. PGPASSWORD se usa si el clúster lo requiere. El ejecutor crea una base nueva, aplica el esquema completo y las migraciones, arranca la API, sirve la compilación web y elimina esa base al terminar.
 
 ```sh
 python3 scripts/test-event-production-browser.py --binary .stack-work/production-browser-bin/tdf-hq-exe --output .stack-work/ensayo-spacetrip-01
