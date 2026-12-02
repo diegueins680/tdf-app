@@ -10105,7 +10105,8 @@
         "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
         "tdf-hq-ui/src/i18n/locales/es.ts",
         "tdf-hq-ui/src/i18n/locales/en.ts",
-        "scripts/production-migrations.json"
+        "scripts/production-migrations.json",
+        "docs/catalog-persistence/catalog-list-decisions.json"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
@@ -10115,7 +10116,11 @@
         "scripts/test-public-ticket-checkout-runtime-migration.sh",
         "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx",
         "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
-        "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx"
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
+        "tdf-hq/test/integration/ticket_admission_fixture.sql",
+        "scripts/__tests__/fixtures/provider-retry-ledger-base.sql",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
       ],
       "formalModels": [],
       "verification": "Unit/decode tests, web tests and the PostgreSQL migration test with tdf-hq/test/integration/ticket_recording_consent.sql (old writer without consent rejected, evidence pair enforced, recorded consent immutable). The mobile app does not yet show the consent; its purchases of consent tiers are refused by the server until a mobile follow-up.",

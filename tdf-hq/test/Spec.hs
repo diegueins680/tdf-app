@@ -861,6 +861,7 @@ initializeTicketCheckInSchema = do
         \allow_transfers BOOLEAN NOT NULL DEFAULT 0,\
         \refund_policy VARCHAR NOT NULL DEFAULT 'none',\
         \refund_deadline TIMESTAMP NULL,\
+        \requires_recording_consent BOOLEAN NOT NULL DEFAULT 0,\
         \created_at TIMESTAMP NOT NULL,\
         \updated_at TIMESTAMP NOT NULL\
         \)"

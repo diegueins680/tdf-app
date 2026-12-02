@@ -4641,7 +4641,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     , EventTicketTierEventId ==. eventKey
                     , EventTicketTierQuantitySold <=. ticketTierQuantityTotal dto
                     ]
-                    [ EventTicketTierCode =. tierCode
+                    ([ EventTicketTierCode =. tierCode
                     , EventTicketTierName =. tierName
                     , EventTicketTierDescription =. cleanMaybeText (ticketTierDescription dto)
                     , EventTicketTierPriceCents =. ticketTierPriceCents dto
@@ -4654,7 +4654,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     , EventTicketTierUpdatedAt =. now
                     ]
                     <> [ EventTicketTierRequiresRecordingConsent =. required
-                       | Just required <- [ticketTierRequiresRecordingConsent dto] ]
+                       | Just required <- [ticketTierRequiresRecordingConsent dto] ])
                   if changed == 1 then getEntity tierKey else pure Nothing
                 )
                 envPool
