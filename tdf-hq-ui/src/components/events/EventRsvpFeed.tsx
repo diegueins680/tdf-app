@@ -14,18 +14,21 @@ import { useAnalytics } from '../../analytics/useAnalytics';
 import { buildEventShareMessage, canonicalEventPath, canonicalEventUrl, safePublicImageUrl } from '../../utils/eventSharing';
 import { eventRsvpQueryKeys } from './EventRsvpControls';
 
-export default function EventRsvpFeed({ partyId, directorySlug, isSelf, locale }: { partyId?: string; directorySlug?: string; isSelf: boolean; locale?: string }) {
+export default function EventRsvpFeed({ partyId, directorySlug, isSelf, viewerId, locale }: { partyId?: string; directorySlug?: string; isSelf: boolean; viewerId?: string | number | null; locale?: string }) {
   const queryClient = useQueryClient();
   const analytics = useAnalytics();
   const feedScope = directorySlug ? `directory:${directorySlug}` : String(partyId ?? 'missing');
   const feed = useInfiniteQuery({
-    queryKey: eventRsvpQueryKeys.feed(feedScope),
+    // The server response depends on the authenticated viewer, not only the target.
+    // Keep the existing prefix for invalidations across scoped caches.
+    queryKey: [...eventRsvpQueryKeys.feed(feedScope), String(viewerId ?? 'anonymous'), isSelf ? 'self' : 'other'],
     queryFn: ({ pageParam }) => directorySlug
       ? SocialEventsAPI.listDirectoryProfileRsvpFeed(directorySlug, pageParam, 20)
       : SocialEventsAPI.listRsvpFeed(String(partyId), pageParam, 20),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.feedNextCursor ?? undefined,
     enabled: Boolean(directorySlug ?? partyId),
+    gcTime: 0,
   });
   const remove = useMutation({
     mutationFn: (eventId: string) => SocialEventsAPI.deleteMyRsvp(eventId),
@@ -49,6 +52,7 @@ export default function EventRsvpFeed({ partyId, directorySlug, isSelf, locale }
     {items.map((item) => <FeedCard
       key={`${item.feedEventId}-${item.feedActionAt}`}
       item={item}
+      isSelf={isSelf}
       locale={locale}
       onRemove={isSelf && item.feedCanEdit ? () => remove.mutate(item.feedEventId) : undefined}
       removing={remove.isPending && remove.variables === item.feedEventId}
@@ -62,12 +66,14 @@ export default function EventRsvpFeed({ partyId, directorySlug, isSelf, locale }
 
 function FeedCard({
   item,
+  isSelf,
   locale,
   onRemove,
   removing,
   analytics,
 }: {
   item: SocialRsvpFeedItemDTO;
+  isSelf: boolean;
   locale?: string;
   onRemove?: () => void;
   removing: boolean;
@@ -90,8 +96,9 @@ function FeedCard({
     : (english ? 'Is interested in' : 'Le interesa');
   const image = safePublicImageUrl(item.feedEventImageUrl, window.location.origin);
   const share = async (copyOnly = false) => {
+    const method = copyOnly || !navigator.share ? 'copy' : 'native';
     const url = canonicalEventUrl(window.location.origin, item.feedEventId, {
-      utm_source: 'tdf_web', utm_medium: copyOnly ? 'copy' : 'share', utm_campaign: 'event_rsvp',
+      utm_source: 'tdf_web', utm_medium: method === 'copy' ? 'copy' : 'share', utm_campaign: 'event_rsvp',
     });
     const message = buildEventShareMessage({
       eventId: item.feedEventId,
@@ -99,10 +106,11 @@ function FeedCard({
       start: item.feedEventStart,
       timezone: item.feedEventTimezone,
       venue: item.feedVenueName ?? item.feedCity,
-      status: item.feedStatus,
+      // Another person's RSVP is not the sharer's intent. A past RSVP does
+      // not establish attendance, either. Use a neutral message in both cases.
+      status: isSelf && !eventHasEnded && !isCancelled ? item.feedStatus : null,
       locale,
     });
-    const method = copyOnly || !navigator.share ? 'copy' : 'native';
     captureGrowthEvent(analytics, 'event_share_started', { platform: 'web', event_id: item.feedEventId, method, origin: 'profile_feed' });
     try {
       if (method === 'native') {
