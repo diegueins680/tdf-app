@@ -14585,7 +14585,10 @@
         "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
         "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
         "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
+        "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
+        "tdf-hq/src/TDF/Server/DirectoryStore.hs",
+        "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
@@ -14596,14 +14599,15 @@
       ],
       "tests": [
         "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/Spec.hs"
       ],
       "formalModels": [],
-      "verification": "Hspec unit and property tests of the split arithmetic, limits, transition relation, lookup token and effective status; routing test that the artist_tip domain is a marketplace flow; local PostgreSQL exercise of the migration, rollback and guards. No PostgreSQL integration test of the handler transaction and no PayPhone sandbox run yet.",
-      "evidence": "Local build and tests on 2026-12-01; CI on the candidate.",
+      "verification": "Hspec unit and property tests of the split arithmetic, limits, transition relation, lookup token and effective status; routing test that the artist_tip domain is a marketplace flow; local PostgreSQL exercise of the migration, rollback and guards. PostgreSQL provider tests cover both fee payers, zero shares, and duplicate capture. Local HTTP checks exercised the feature gate, options, idempotent creation, conflicting replay and token-scoped status using the compiled handlers and a disposable PostgreSQL database. PayPhone sandbox execution is pending.",
+      "evidence": "Local build and tests on 2026-12-01 and 2026-12-02; CI on the candidate.",
       "status": "specified and implemented",
       "critical": false,
-      "confidence": "Split and relation verified by property tests; handler verified by review and CI build; no tip can execute because the gate is off everywhere and PayPhone has not authorized the split.",
+      "confidence": "Split and relation verified by property tests; handler exercised over HTTP against PostgreSQL; no tip can execute because the gate is off everywhere and PayPhone has not authorized the split.",
       "ambiguity": [
         "Whether the platform should bear the PayPhone fee on tips is a configurable rule (marketplace_payment_fee_rule.payer, shared with agreements).",
         "Refunds of a paid tip are manual; tax receipts for tips are not issued (ADR 0137, out of scope)."

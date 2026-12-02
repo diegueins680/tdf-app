@@ -14586,7 +14586,10 @@
         "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
         "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
         "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
+        "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
+        "tdf-hq/src/TDF/Server/DirectoryStore.hs",
+        "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
@@ -14597,14 +14600,15 @@
       ],
       "tests": [
         "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/Spec.hs"
       ],
       "formalModels": [],
-      "verification": "Hspec unit and property tests of the split arithmetic, limits, transition relation, lookup token and effective status; routing test that the artist_tip domain is a marketplace flow; local PostgreSQL exercise of the migration, rollback and guards. No PostgreSQL integration test of the handler transaction and no PayPhone sandbox run yet.",
-      "evidence": "Local build and tests on 2026-12-01; CI on the candidate.",
+      "verification": "Hspec unit and property tests of the split arithmetic, limits, transition relation, lookup token and effective status; routing test that the artist_tip domain is a marketplace flow; local PostgreSQL exercise of the migration, rollback and guards. PostgreSQL provider tests cover both fee payers, zero shares, and duplicate capture. Local HTTP checks exercised the feature gate, options, idempotent creation, conflicting replay and token-scoped status using the compiled handlers and a disposable PostgreSQL database. PayPhone sandbox execution is pending.",
+      "evidence": "Local build and tests on 2026-12-01 and 2026-12-02; CI on the candidate.",
       "status": "specified and implemented",
       "critical": false,
-      "confidence": "Split and relation verified by property tests; handler verified by review and CI build; no tip can execute because the gate is off everywhere and PayPhone has not authorized the split.",
+      "confidence": "Split and relation verified by property tests; handler exercised over HTTP against PostgreSQL; no tip can execute because the gate is off everywhere and PayPhone has not authorized the split.",
       "ambiguity": [
         "Whether the platform should bear the PayPhone fee on tips is a configurable rule (marketplace_payment_fee_rule.payer, shared with agreements).",
         "Refunds of a paid tip are manual; tax receipts for tips are not issued (ADR 0137, out of scope)."
@@ -33178,14 +33182,15 @@
     "tdf-hq/src/TDF/Routes/EventTickets.hs": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
     "tdf-hq/src/TDF/Routes/EventTournament.hs": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
     "tdf-hq/src/TDF/Seed.hs": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
-    "tdf-hq/src/TDF/Server.hs": "170944f2944291a1bc8524c34ed00200e48a0b15a9f506a55238191348fc6dd0",
+    "tdf-hq/src/TDF/Server.hs": "b34e35fa0912ce168cd25f28b3a7579d1beb2549b0ace828e6bf9da99dfd0ff9",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
     "tdf-hq/src/TDF/Server/CourseCheckout.hs": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
     "tdf-hq/src/TDF/Server/DDEX.hs": "745907d1f8c1d965bd3c095a9acc6784d0cda2aaee0589460d31a0e9a3d99ea0",
     "tdf-hq/src/TDF/Server/DatafastCheckoutContext.hs": "9a97fe04a57add6ba76518a1dd9dc5342951a7f0bf060ad8964ed1a417f3855b",
-    "tdf-hq/src/TDF/Server/Directory.hs": "b459356cfbec48e7351d0873805dab623ffc2d03d4ccba50f814c3b0d5c0856f",
+    "tdf-hq/src/TDF/Server/Directory.hs": "b454c9fbcfe50165dbb3edfc479bf155296798670ca4753fdfcd30f1b2e84099",
     "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs": "3fffa9b76eae802e1629413435696333a45947f8e946a48f28a8170bbe833c83",
+    "tdf-hq/src/TDF/Server/DirectoryStore.hs": "c6caafa81243992e831018f1f8e9823cff35c4829891d2407b03edea6f8f2d31",
     "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs": "d8c8bd5a028e99f05395e9a2d916d22878ac4121864a3961b71e60a95e3b4af5",
     "tdf-hq/src/TDF/Server/DomoRefunds.hs": "6c520cd643346ad24be6ea7b02c1a6e76f4c407f7ab08176fbe48b47c7f9fd4c",
     "tdf-hq/src/TDF/Server/EventAdminDelegation.hs": "46d53f55d6b570e2dbdc7f077549a34d629cef8f157ee0cda991951c36456a2d",
@@ -33203,6 +33208,7 @@
     "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs": "803f46e01864c6b3afd56c46b106c9150251bfa7f2a54d980b3899c7dc5e5b70",
     "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs": "5aa65ff0b83eade6f0083a33a5403325f2a6af7525e25c69333b8978a5f0bc62",
     "tdf-hq/src/TDF/Server/NotificationDelivery.hs": "d307fb3570a9cf510205f376f2ef96878b59bff9d9a2333ba69cd563ab308ea0",
+    "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs": "666bbc72610c9c181382940656ea6cdd5df3ad05ed2975ffc574c88ae3280782",
     "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
     "tdf-hq/src/TDF/Server/ProviderExecution.hs": "f8af85f35c6ac7cad7fd893208e7ad02b18f9a5e71e76f9ce0b74b8e4ca36dd6",
     "tdf-hq/src/TDF/Server/ProviderTransport.hs": "e0a04ef1b4f99d5709d515f0be96d8071c510ebc5837d962e8ebe5f16d3f7ca6",
@@ -33270,7 +33276,7 @@
     "tdf-hq/src/TDF/WhatsApp/History.hs": "758772747d261873ec0b7409f96c9f2318b9997dee3f851e2f7fcc897510460a",
     "tdf-hq/src/TDF/WhatsApp/Transport.hs": "a7efcd1ce4d11dc32d01f9d090097e9b99d6bdbbb4a2f862b1f8dc5d8528ab38",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
-    "tdf-hq/tdf-hq.cabal": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
+    "tdf-hq/tdf-hq.cabal": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
     "tdf-hq/test/ArtistSimilarityProbe.hs": "7cbbd2d3fadfb1890eee7ae27f838ce237dab93f317893926c9418248714a74a",
     "tdf-hq/test/EventOperationsHttpMain.hs": "44b34a362fa4e90172091d4311a22b05e48230e13d7b0bb7896f878b984393c8",
     "tdf-hq/test/MusicCorsProbeMain.hs": "3b3453d5fb07ced4e314a1045c7cf1b8059a9cd1a1b50c07fc0da04edb0a1d2d",
@@ -34087,6 +34093,10 @@
       },
       {
         "requirement": "PAY-MUSIC-OUTCOME-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-TIP-002",
         "relationship": "implementation"
       },
       {
@@ -37523,6 +37533,10 @@
       },
       {
         "requirement": "PAY-DOMAIN-BINDING-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "PAY-TIP-002",
         "relationship": "tests"
       },
       {
@@ -50011,6 +50025,18 @@
       }
     ],
     "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql": [
+      {
+        "requirement": "PAY-TIP-002",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/src/TDF/Server/DirectoryStore.hs": [
+      {
+        "requirement": "PAY-TIP-002",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs": [
       {
         "requirement": "PAY-TIP-002",
         "relationship": "implementation"
@@ -87096,6 +87122,10 @@
           "relationship": "implementation"
         },
         {
+          "requirement": "PAY-TIP-002",
+          "relationship": "implementation"
+        },
+        {
           "requirement": "PAY-CAPTURE-RECON-001",
           "relationship": "implementation"
         },
@@ -89131,7 +89161,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "170944f2944291a1bc8524c34ed00200e48a0b15a9f506a55238191348fc6dd0",
+      "sha256": "b34e35fa0912ce168cd25f28b3a7579d1beb2549b0ace828e6bf9da99dfd0ff9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89539,7 +89569,7 @@
     {
       "id": "SURFACE-0383785953b45d34",
       "path": "tdf-hq/src/TDF/Server/Directory.hs",
-      "sha256": "b459356cfbec48e7351d0873805dab623ffc2d03d4ccba50f814c3b0d5c0856f",
+      "sha256": "b454c9fbcfe50165dbb3edfc479bf155296798670ca4753fdfcd30f1b2e84099",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89632,6 +89662,18 @@
       "requirements": [
         {
           "requirement": "MKT-AGREEMENT-PAYMENT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-63c30985f0811158",
+      "path": "tdf-hq/src/TDF/Server/DirectoryStore.hs",
+      "sha256": "c6caafa81243992e831018f1f8e9823cff35c4829891d2407b03edea6f8f2d31",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         }
       ]
@@ -90012,6 +90054,18 @@
       "requirements": [
         {
           "requirement": "MSG-DELIVERY-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-bfa03e96662ef63f",
+      "path": "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
+      "sha256": "666bbc72610c9c181382940656ea6cdd5df3ad05ed2975ffc574c88ae3280782",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "implementation"
         }
       ]
@@ -91533,7 +91587,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
+      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -92299,6 +92353,10 @@
         },
         {
           "requirement": "PAY-DOMAIN-BINDING-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "PAY-TIP-002",
           "relationship": "tests"
         },
         {
@@ -101237,7 +101295,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "25e30f3de95c2bd5708547bfea298180845f932bc3b981c9a515e1f6446cece9",
+      "sourceSha256": "5c84f57b144ac35b81741257b92fc5ffe1c13622c55b952fd6b7e7d060d8c916",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101265,7 +101323,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "25e30f3de95c2bd5708547bfea298180845f932bc3b981c9a515e1f6446cece9",
+      "sourceSha256": "5c84f57b144ac35b81741257b92fc5ffe1c13622c55b952fd6b7e7d060d8c916",
       "definition": {
         "states": [
           "absent",
@@ -101295,7 +101353,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "25e30f3de95c2bd5708547bfea298180845f932bc3b981c9a515e1f6446cece9",
+      "sourceSha256": "5c84f57b144ac35b81741257b92fc5ffe1c13622c55b952fd6b7e7d060d8c916",
       "definition": {
         "export": [
           "queued",
@@ -101352,7 +101410,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "25e30f3de95c2bd5708547bfea298180845f932bc3b981c9a515e1f6446cece9",
+      "sourceSha256": "5c84f57b144ac35b81741257b92fc5ffe1c13622c55b952fd6b7e7d060d8c916",
       "definition": {
         "states": [
           "pending",

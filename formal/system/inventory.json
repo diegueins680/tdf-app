@@ -2723,6 +2723,7 @@
       "tdf-hq/src/TDF/Server/DatafastCheckoutContext.hs",
       "tdf-hq/src/TDF/Server/Directory.hs",
       "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
+      "tdf-hq/src/TDF/Server/DirectoryStore.hs",
       "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs",
       "tdf-hq/src/TDF/Server/DomoRefunds.hs",
       "tdf-hq/src/TDF/Server/EventAdminDelegation.hs",
@@ -2740,6 +2741,7 @@
       "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs",
       "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs",
       "tdf-hq/src/TDF/Server/NotificationDelivery.hs",
+      "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
       "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
       "tdf-hq/src/TDF/Server/PaymentCapabilities.hs",
       "tdf-hq/src/TDF/Server/ProviderExecution.hs",
@@ -19587,7 +19589,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "170944f2944291a1bc8524c34ed00200e48a0b15a9f506a55238191348fc6dd0",
+      "sha256": "b34e35fa0912ce168cd25f28b3a7579d1beb2549b0ace828e6bf9da99dfd0ff9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19623,13 +19625,19 @@
     {
       "id": "SURFACE-0383785953b45d34",
       "path": "tdf-hq/src/TDF/Server/Directory.hs",
-      "sha256": "b459356cfbec48e7351d0873805dab623ffc2d03d4ccba50f814c3b0d5c0856f",
+      "sha256": "b454c9fbcfe50165dbb3edfc479bf155296798670ca4753fdfcd30f1b2e84099",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-1b093fb3647ce61a",
       "path": "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
       "sha256": "3fffa9b76eae802e1629413435696333a45947f8e946a48f28a8170bbe833c83",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-63c30985f0811158",
+      "path": "tdf-hq/src/TDF/Server/DirectoryStore.hs",
+      "sha256": "c6caafa81243992e831018f1f8e9823cff35c4829891d2407b03edea6f8f2d31",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19732,6 +19740,12 @@
       "id": "SURFACE-e935dcf0035d3f6f",
       "path": "tdf-hq/src/TDF/Server/NotificationDelivery.hs",
       "sha256": "d307fb3570a9cf510205f376f2ef96878b59bff9d9a2333ba69cd563ab308ea0",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-bfa03e96662ef63f",
+      "path": "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
+      "sha256": "666bbc72610c9c181382940656ea6cdd5df3ad05ed2975ffc574c88ae3280782",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20247,7 +20261,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
+      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34180,7 +34194,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "25e30f3de95c2bd5708547bfea298180845f932bc3b981c9a515e1f6446cece9",
+      "sha256": "5c84f57b144ac35b81741257b92fc5ffe1c13622c55b952fd6b7e7d060d8c916",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
