@@ -30955,7 +30955,7 @@
   ],
   "sourceFingerprints": {
     ".github/workflows/artist-enrichment-daily.yml": "9c03d8d4b12e843409fa87606e773f76ff2fdbfdd4b919a44c34c5e32f5e4ade",
-    ".github/workflows/build.yml": "2b2b50ee403c6de8b26dc6190bb1137ebb8b1434c43af19fdc3e1feff67ea428",
+    ".github/workflows/build.yml": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
     ".github/workflows/campaign-platform.yml": "285bec8277f776afd71d0659e48497e6ad070c766a3070b2025252832b17826e",
     ".github/workflows/catalog-list-audit.yml": "8f40aa2c4caffde1bc8ab4e39c63d113d47483cd1683c92d489936af3768f17f",
     ".github/workflows/check-messaging-token.yml": "68ee6bacc89bb3d49176cd023a289b68c5fcaabf616fe599c645be7b34a20ddf",
@@ -56358,7 +56358,7 @@
     {
       "id": "SURFACE-5c3fa597431eda03",
       "path": ".github/workflows/build.yml",
-      "sha256": "2b2b50ee403c6de8b26dc6190bb1137ebb8b1434c43af19fdc3e1feff67ea428",
+      "sha256": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
