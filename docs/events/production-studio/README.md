@@ -36,3 +36,22 @@ Expediente técnico y traspaso. El responsable de la siguiente revisión puede c
 El primer PR implementó la postulación, vinculación de órdenes, puntuación, observaciones, adjudicación y medición del concurso. Existe ensayo SQL y comprobación móvil pública en entorno local. En la revisión df29e2c71 se identificaron fallos en registro de navegación, lint, catálogo del manifiesto, verificación de funciones SQL y ascendencia móvil. El ensayo integral por roles y el despliegue siguen abiertos. Registrar aquí cada nueva evidencia antes de declarar una etapa completa.
 
 La implementación operativa y sus pruebas continúan en [PR 892](https://github.com/diegueins680/tdf-app/pull/892). Su contrato móvil depende de [PR 250](https://github.com/diegueins680/TDF-mobile/pull/250). El PR móvil 249 ya está integrado.
+
+## Recibos de ensayo y reproducción
+
+La mesa está en [PR 892](https://github.com/diegueins680/tdf-app/pull/892), sobre el [concurso 890](https://github.com/diegueins680/tdf-app/pull/890). Las admisiones móviles son [249](https://github.com/diegueins680/TDF-mobile/pull/249) y [250](https://github.com/diegueins680/TDF-mobile/pull/250). Al actualizar la base, regenerar el manifiesto y las referencias formales conservando los predecesores protegidos.
+
+El ensayo local del 2 de diciembre aplicó el manifiesto completo en una base desechable. El modelo financiero exploró siete estados y 70 transiciones, de las cuales rechazó 51. En cada transición se comparó el resultado de aceptación, el estado del contrato y el mapa íntegro de referencias e importes con PostgreSQL. El límite fue un contrato de dos unidades, dos referencias, dos importes y dos niveles de acceso. Un caso fuera de estos límites necesita evidencia propia.
+
+En Chrome, dirección asignó producción, finanzas y jurado. Producción redujo el aforo a 480 con 410 plazas vendibles y creó un rubro por cantidad y precio. Finanzas registró una propuesta, cargó y descargó el contrato privado, contabilizó el abono y repitió la referencia. Jurado y fan tuvieron vistas diferentes. Dirección previsualizó e importó 160 registros del kit privado y creó un concierto sin concurso que heredó sus rubros y no heredó el auspicio firmado. Todos esos datos pertenecían al ensayo.
+
+Para repetir, compilar web y API como se indica arriba. Preparar un PostgreSQL local de prueba con PostgreSQL 16, `psql`, `createdb` y `dropdb` en el PATH y un rol de prueba con permiso para crear bases. Instalar Playwright desde las dependencias del repositorio y su Chromium. Exportar PGHOST, PGPORT y PGUSER para ese clúster. El ejecutor crea y elimina exclusivamente una base con nombre aleatorio. Se puede usar `TDF_BROWSER_CHANNEL=chrome` con Chrome instalado.
+
+```sh
+python3 formal/event-production/finance_model.py
+python3 scripts/test-event-production-browser.py --binary /ruta/al/tdf-hq-exe --output /directorio/nuevo
+```
+
+La opción `--kit /ruta/al/kit.zip` añade el ensayo de importación desde la interfaz. El recibo `browser.json` enumera solo recorridos completados. Internamente se conservan en la carpeta de ensayo los archivos privados cargados. Mantener esa carpeta fuera del repositorio público. Configurar en cada entorno la identidad numérica verificada de Diego mediante `TDF_EVENT_APPROVER_PARTY_ID`. Sin ese enlace, las decisiones finales se rechazan.
+
+Quedan por demostrar en un único ensayo web la inscripción y pago de ambos artistas, empate y reclamo, adjudicación, autorización y estreno con audio y video y retención al día 30. El ensayo de SQL del concurso cubre parte de esos comportamientos por separado. La revisión integrada, el recibo del despliegue, comprobación pública y reversión cualificada siguen pendientes.
