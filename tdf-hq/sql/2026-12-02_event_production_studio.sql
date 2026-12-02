@@ -297,7 +297,7 @@ BEGIN
     RAISE EXCEPTION 'Se requiere una edición con concurso y la versión aprobada de estas bases.';
   END IF;
   IF op='winner' AND NOT EXISTS(SELECT 1 FROM music_contest_observation o WHERE o.edition=k AND o.resolution IS NULL)
-     AND 1<(SELECT count(*) FROM music_contest_ranking r WHERE r.edition=k AND r.position=1 AND r.genre=(SELECT genre FROM music_contest_entry WHERE edition=k AND id=(b->>'entry')::bigint))
+     AND 1<(SELECT count(*) FROM music_contest_ranking r WHERE r.edition=k AND r.position=1 AND r.genre=(SELECT entry.genre FROM music_contest_entry entry WHERE entry.edition=k AND entry.id=(b->>'entry')::bigint))
      AND NOT EXISTS(SELECT 1 FROM event_production_item i JOIN event_production_assignment a ON a.edition=i.edition AND a.actor::text=i.responsible AND a.role='jury'
         JOIN event_production_change h ON h.edition=i.edition AND h.actor=a.actor AND h.action='studio-item' AND h.current_value->>'code'=i.code
           AND (h.current_value->>'version')::integer=i.version
