@@ -7234,9 +7234,10 @@ test('current My tickets mirror matches its generator and rejects the prior main
     assert.ok(current);
     // The taxonomy filters successor (one appended feature) keeps the My
     // tickets review whole as its predecessor.
-    assert.equal(current.id, 'd2149b0cbd417238e171');
-    assert.equal(current.previousDecision.id, '105fd7b2786498f6bb56');
-    assert.equal(current.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
+    assert.equal(current.id, '7b7480e7aa65b42d86ec');
+    assert.equal(current.previousDecision.id, 'd2149b0cbd417238e171');
+    assert.equal(current.previousDecision.previousDecision.id, '105fd7b2786498f6bb56');
+    assert.equal(current.previousDecision.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
     const decisions = path.join(temporary, 'decisions.json');
     await fs.writeFile(decisions, JSON.stringify(selected));
     const args = [path.join(integrationRoot, 'scripts/catalog-list-audit.mjs'), '--root', repo, '--decisions', decisions, '--fail-on-unreviewed'];
