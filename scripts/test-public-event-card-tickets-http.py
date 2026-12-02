@@ -164,6 +164,20 @@ def main():
         check('The next HTTP read reflects changed canonical stock', summary(cards()['918758001']) == (1500, 'USD', False))
         sql('UPDATE event_ticket_tier SET is_active=false WHERE event_id=918758001')
         check('Inactive tiers create neither price nor sold-out signal', summary(cards()['918758001']) == (None, None, False))
+        venue_id = int(sql("INSERT INTO venue(name,city,created_at,updated_at) VALUES ('Synthetic agenda venue','Quito',now(),now()) RETURNING id"))
+        sql(f"UPDATE social_event SET venue_id={venue_id} WHERE id BETWEEN 918758001 AND 918758007 AND id<>918758005")
+        sql("UPDATE social_event SET start_time=now()-interval '2 hours', end_time=NULL WHERE id=918758002")
+        sql("UPDATE social_event SET start_time=now()-interval '2 days', end_time=NULL WHERE id=918758003")
+        sql("UPDATE social_event SET start_time=now()-interval '2 hours', end_time=now()-interval '1 hour' WHERE id=918758004")
+        agenda_path = f'/directory/venues/{venue_id}/upcoming-events'
+        agenda = request(agenda_path)
+        check('Venue agenda lists only this venue’s current public events in date order',
+              [row['id'] for row in agenda] == ['918758002', '918758001'])
+        check('Agenda provides the public title, ID and start time',
+              set(agenda[0]) == {'id', 'title', 'startTime'} and agenda[0]['title'] == 'Synthetic ticket card 2')
+        sql("UPDATE social_event SET venue_id=NULL WHERE id=918758001")
+        sql("""UPDATE social_event SET metadata='{"isPublic":false}' WHERE id=918758002""")
+        check('Moving or unpublishing an event removes it on the next read', request(agenda_path) == [])
         check('Read-only requests leave the migration ledger intact', ledger() == expected_ids)
         check('Executed backend and migration source inputs did not change', sources() == report['sources'])
         report['status'] = 'PASS'

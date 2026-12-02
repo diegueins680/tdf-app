@@ -77,6 +77,10 @@ export const Directory = {
   classified: (slug: string) => get<components['schemas']['PublicClassified']>(`/directory/classifieds/${encodeURIComponent(slug)}`),
   event: (id: string) => get<components['schemas']['PublicDirectoryEvent']>(`/directory/events/${encodeURIComponent(id)}`),
   venue: (id: string) => get<components['schemas']['PublicDirectoryVenue']>(`/directory/venues/${encodeURIComponent(id)}`),
+  venueUpcomingEvents: (id: string, signal?: AbortSignal) =>
+    get<operations['listPublicVenueUpcomingEvents']['responses'][200]['content']['application/json']>(
+      `/directory/venues/${encodeURIComponent(id)}/upcoming-events`, { signal },
+    ),
   setAgeAssurance: (adultAttestation: boolean, guardianPartyId?: number) =>
     put<{ status: string; guardianConsentStatus?: string | null }>('/directory/age-assurance', { adultAttestation, guardianPartyId }),
   managedProfiles: () => get<ManagedDirectoryProfile[]>('/directory/profiles'),

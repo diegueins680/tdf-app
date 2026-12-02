@@ -38,6 +38,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { DateTime } from 'luxon';
 import { Bookings, getOrCreatePublicBookingIdempotency } from '../api/bookings';
 import { DomoQuotes, type PublicDomoQuoteCreateRequest } from '../api/domoQuotes';
+import DomoEventAgenda from '../components/events/DomoEventAgenda';
 import { Services } from '../api/services';
 import { PUBLIC_BASE } from '../config/appConfig';
 import { useMetaTags } from '../hooks/useMetaTags';
@@ -720,6 +721,9 @@ export default function DomoVenuePage() {
             >
               Cotizar experiencia
             </Button>
+            <Button href="#agenda" size="large" sx={{ color: '#fff', textTransform: 'none' }}>
+              Ver agenda
+            </Button>
           </Stack>
         </Stack>
 
@@ -733,6 +737,8 @@ export default function DomoVenuePage() {
           </Typography>
         </Box>
       </Box>
+
+      <DomoEventAgenda timeZone={DOMO_TIMEZONE} />
 
       {/* INFO BAND */}
       <Box sx={{ bgcolor: activeExperience.infoBandBackground, py: 5, px: { xs: 2, md: 6 }, transition: 'background-color 0.35s ease' }}>
