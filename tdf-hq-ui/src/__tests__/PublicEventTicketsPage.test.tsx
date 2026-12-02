@@ -695,6 +695,69 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
     }), expect.any(String));
   });
 
+  it('requires an unticked recording consent only for the tier that needs it and sends its version', async () => {
+    getStorefrontMock.mockResolvedValue({
+      ...storefrontFixture,
+      recordingConsent: {
+        consentVersion: 'recording-consent-v1-2026-12-01',
+        consentText: 'Acepto que TDF Records grabe en audio y video mi participación en la jam.',
+      },
+      tiers: [
+        { ...storefrontFixture.tiers[0], tierId: 10, code: 'MUSICO', name: 'Músico', unitPriceMinor: 500, recordingConsentRequired: true },
+        { ...storefrontFixture.tiers[0], tierId: 19, code: 'PUBLICO', name: 'Público', unitPriceMinor: 1000, recordingConsentRequired: false },
+      ],
+    });
+    await renderTracking('/eventos/41/entradas?tierId=10');
+    await waitForExpectation(() => expect(container.textContent).toContain('grabe en audio y video'));
+    const consent = container.querySelector<HTMLInputElement>('input[aria-label="Autorización de grabación (obligatoria)"]')!;
+    expect(consent.checked).toBe(false);
+    const terms = container.querySelector<HTMLInputElement>('input[aria-describedby="ticket-terms-button ticket-refund-policy-button"]')!;
+    const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    await act(async () => {
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[maxlength="160"]')!,
+        { target: { value: 'Músico de prueba' } });
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[type="email"]')!,
+        { target: { value: 'musico@example.invalid' } });
+      fireEvent.click(terms);
+    });
+    // Ticket terms alone do not unlock a musician ticket.
+    expect(submit.disabled).toBe(true);
+    await act(async () => { fireEvent.submit(container.querySelector('form')!); });
+    expect(createCheckoutMock).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Acepta la autorización de grabación para comprar esta entrada.');
+    await act(async () => { fireEvent.click(consent); });
+    expect(submit.disabled).toBe(false);
+    await act(async () => { fireEvent.submit(container.querySelector('form')!); });
+    expect(createCheckoutMock).toHaveBeenCalledWith(41,
+      expect.objectContaining({ tierId: 10, recordingConsentVersion: 'recording-consent-v1-2026-12-01' }),
+      expect.any(String));
+  });
+
+  it('does not ask audience tickets for recording consent', async () => {
+    getStorefrontMock.mockResolvedValue({
+      ...storefrontFixture,
+      recordingConsent: { consentVersion: 'recording-consent-v1-2026-12-01', consentText: 'Acepto que TDF Records grabe.' },
+      tiers: [
+        { ...storefrontFixture.tiers[0], tierId: 10, name: 'Músico', recordingConsentRequired: true },
+        { ...storefrontFixture.tiers[0], tierId: 19, name: 'Público', recordingConsentRequired: false },
+      ],
+    });
+    await renderTracking('/eventos/41/entradas?tierId=19');
+    await waitForExpectation(() => expect(container.querySelector('form')).toBeTruthy());
+    expect(container.querySelector('input[aria-label="Autorización de grabación (obligatoria)"]')).toBeNull();
+    await act(async () => {
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[maxlength="160"]')!,
+        { target: { value: 'Público de prueba' } });
+      fireEvent.change(container.querySelector<HTMLInputElement>('input[type="email"]')!,
+        { target: { value: 'publico@example.invalid' } });
+      fireEvent.click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
+    });
+    await act(async () => { fireEvent.submit(container.querySelector('form')!); });
+    const payload = createCheckoutMock.mock.calls.at(-1)?.[1] as Record<string, unknown>;
+    expect(payload).toMatchObject({ tierId: 19 });
+    expect(payload).not.toHaveProperty('recordingConsentVersion');
+  });
+
   it('rejects a quantity beyond remaining stock without sending a checkout request', async () => {
     getStorefrontMock.mockResolvedValue({ ...storefrontFixture,
       tiers: [{ ...storefrontFixture.tiers[0], remaining: 2 }] });

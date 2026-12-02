@@ -374,6 +374,7 @@ const en = {
       refundTitle: 'Refund policy',
       version: 'Terms version: {{version}}',
       accept: 'I accept the ticket terms (version {{version}}) and the refund policy above.',
+      recordingConsentAria: 'Recording authorization (required)',
     },
     errors: {
       requiredFields: 'Please fill in all required fields',
@@ -386,6 +387,8 @@ const en = {
       paymentIntent: 'Failed to create payment intent',
       unexpected: 'An unexpected error occurred',
       termsRequired: 'Accept the ticket terms and refund policy to continue.',
+      recordingConsentRequired: 'Accept the recording authorization to buy this ticket.',
+      recordingConsentUnavailable: 'The recording authorization for this ticket could not be loaded, so checkout cannot continue.',
       termsChanged: 'The ticket terms were updated. Review the new version and accept it again.',
       termsUnavailable: 'We could not load the ticket terms. Nothing was reserved; retry to continue.',
     },

@@ -972,6 +972,7 @@ spec = describe "social event handler helpers" $ do
                     , eventTicketTierAllowTransfers = True
                     , eventTicketTierRefundPolicy = "full"
                     , eventTicketTierRefundDeadline = Nothing
+                    , eventTicketTierRequiresRecordingConsent = False
                     , eventTicketTierCreatedAt = now
                     , eventTicketTierUpdatedAt = now
                     }

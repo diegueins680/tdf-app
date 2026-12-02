@@ -11,6 +11,7 @@ module TDF.Server.SocialEventsHandlers (
     publicUpcomingEventsServer,
     collectMatchingRows,
     decodeTicketAcceptedTermsVersion,
+    decodeTicketRecordingConsentVersion,
     encodeTicketCheckoutMetadata,
     ticketPlatformFeeBreakdown,
     ticketTermsAcceptance,
@@ -239,6 +240,7 @@ import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPu
 import qualified TDF.Server.EventTicketSale as EventTicketSale
 import TDF.Server.EventAdminDelegation (eventNotOrganizerError, eventWithoutOrganizerError, isEventManager, isTicketTierSaleOpen, requireEventManager)
 import qualified TDF.Ticketing.Inventory as TicketInventory
+import qualified TDF.Commerce.EventTickets as TicketDomain
 import qualified TDF.Ticketing.Refund as TicketRefund
 import qualified TDF.Server.TicketManualPayments as ManualPayments
 import qualified TDF.Server.TicketPaymentReceipt as Receipt
@@ -1160,17 +1162,29 @@ ticketPlatformFeeBreakdown faceValue =
             , ticketCheckoutTotalCents = faceValue + buyerFee
             }
 
-encodeTicketCheckoutMetadata :: Maybe T.Text -> Maybe T.Text -> Maybe T.Text -> TicketPlatformFeeBreakdown -> Maybe T.Text
-encodeTicketCheckoutMetadata mIdempotencyKey mPromoCode mAcceptedTermsVersion TicketPlatformFeeBreakdown{..} =
-    Just . TE.decodeUtf8 . BL.toStrict . Aeson.encode $
-        Aeson.object
-            [ "checkout_idempotency_key" Aeson..= mIdempotencyKey
-            , "promo_code" Aeson..= mPromoCode
-            , "accepted_terms_version" Aeson..= mAcceptedTermsVersion
-            , "face_value_cents" Aeson..= ticketFaceValueCents
-            , "buyer_platform_fee_cents" Aeson..= ticketBuyerPlatformFeeCents
-            , "organizer_platform_fee_cents" Aeson..= ticketOrganizerPlatformFeeCents
-            ]
+encodeTicketCheckoutMetadata :: Maybe T.Text -> Maybe T.Text -> Maybe T.Text -> Maybe (T.Text, UTCTime) -> TicketPlatformFeeBreakdown -> Maybe T.Text
+encodeTicketCheckoutMetadata mIdempotencyKey mPromoCode mAcceptedTermsVersion mRecordingConsent TicketPlatformFeeBreakdown{..} =
+    Just . TE.decodeUtf8 . BL.toStrict . Aeson.encode . Aeson.object $
+        [ "checkout_idempotency_key" Aeson..= mIdempotencyKey
+        , "promo_code" Aeson..= mPromoCode
+        , "accepted_terms_version" Aeson..= mAcceptedTermsVersion
+        , "face_value_cents" Aeson..= ticketFaceValueCents
+        , "buyer_platform_fee_cents" Aeson..= ticketBuyerPlatformFeeCents
+        , "organizer_platform_fee_cents" Aeson..= ticketOrganizerPlatformFeeCents
+        ]
+            <> foldMap
+                ( \(version, acceptedAt) ->
+                    [ "recording_consent_version" Aeson..= version
+                    , "recording_consent_accepted_at" Aeson..= acceptedAt
+                    ]
+                )
+                mRecordingConsent
+
+-- | Recording consent version accepted for this legacy order, if any.
+decodeTicketRecordingConsentVersion :: Maybe T.Text -> Maybe T.Text
+decodeTicketRecordingConsentVersion mRawMetadata = do
+    metadata <- mRawMetadata >>= Aeson.decodeStrict' . TE.encodeUtf8
+    join $ parseMaybe (Aeson.withObject "ticket_consent" (Aeson..:? "recording_consent_version")) metadata
 
 decodeTicketCheckoutMetadata :: Maybe T.Text -> Maybe (T.Text, Maybe T.Text)
 decodeTicketCheckoutMetadata mRawMetadata = do
@@ -3112,7 +3126,10 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                 | eventTicketTierEventId tier == eventKey
                 , eventTicketTierPriceCents tier == eventTicketTierPriceCents quotedTier
                 , T.toUpper (eventTicketTierCurrency tier)
-                    == T.toUpper (eventTicketTierCurrency quotedTier) -> Right ()
+                    == T.toUpper (eventTicketTierCurrency quotedTier)
+                -- A tier that started requiring recording consent needs a new acceptance.
+                , eventTicketTierRequiresRecordingConsent tier
+                    <= eventTicketTierRequiresRecordingConsent quotedTier -> Right ()
             _ -> Left err409{errBody = "Ticket tier pricing changed; reload before buying"}
 
     lockTicketPurchasePromo :: Maybe (Entity PromoCode) -> SqlPersistT IO (Either ServerError ())
@@ -4565,6 +4582,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                             , eventTicketTierAllowTransfers = True
                             , eventTicketTierRefundPolicy = "full"
                             , eventTicketTierRefundDeadline = Nothing
+                            , eventTicketTierRequiresRecordingConsent =
+                                fromMaybe False (ticketTierRequiresRecordingConsent dto)
                             , eventTicketTierCreatedAt = now
                             , eventTicketTierUpdatedAt = now
                             }
@@ -4634,6 +4653,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     , EventTicketTierPosition =. ticketTierPosition dto
                     , EventTicketTierUpdatedAt =. now
                     ]
+                    <> [ EventTicketTierRequiresRecordingConsent =. required
+                       | Just required <- [ticketTierRequiresRecordingConsent dto] ]
                   if changed == 1 then getEntity tierKey else pure Nothing
                 )
                 envPool
@@ -4735,6 +4756,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         let manager = isEventManager managerParty eventVal
         either throwError pure $
             validateDirectTicketOrderPricing manager (eventTicketTierPriceCents tier)
+        when (eventTicketTierRequiresRecordingConsent tier && not manager) $
+            throwError err409{errBody = "This ticket requires recording consent; buy it from the event checkout"}
         requestedBuyer <-
             either
                 throwError
@@ -5242,6 +5265,15 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     mTermsVersion
                     tpwpAcceptedTermsVersion
                     (decodeTicketAcceptedTermsVersion . eventTicketOrderMetadata . entityVal <$> mExistingCheckout)
+        -- A replay keeps the consent its order recorded; a new order needs the current one.
+        recordingConsent <- case mExistingCheckout of
+            Just (Entity _ existingOrder) ->
+                pure (decodeTicketRecordingConsentVersion (eventTicketOrderMetadata existingOrder))
+            Nothing ->
+                either (\msg -> throwError err400{errBody = BL.fromStrict (TE.encodeUtf8 msg)}) pure $
+                    TicketDomain.ticketRecordingConsentAcceptance
+                        (eventTicketTierRequiresRecordingConsent tier)
+                        tpwpRecordingConsentVersion
         baseAmountCents <-
             either throwError pure $
                 validateTicketCheckoutAmount
@@ -5355,6 +5387,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                                                     tpwpIdempotencyKey
                                                     tpwpPromoCode
                                                     acceptedTermsVersion
+                                                    (fmap (\version -> (version, now)) recordingConsent)
                                                     feeBreakdown
                                             , eventTicketOrderCheckoutIdempotencyKey = tpwpIdempotencyKey
                                             , eventTicketOrderPurchasedAt = now
@@ -10602,6 +10635,7 @@ ticketTierEntityToDTO eventKey (Entity tierKey tier) =
         , ticketTierSalesEnd = eventTicketTierSalesEnd tier
         , ticketTierActive = eventTicketTierIsActive tier
         , ticketTierPosition = eventTicketTierPosition tier
+        , ticketTierRequiresRecordingConsent = Just (eventTicketTierRequiresRecordingConsent tier)
         }
 
 ticketEntityToDTO :: Entity EventTicket -> TicketDTO

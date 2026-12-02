@@ -2232,6 +2232,23 @@ main = hspec $ do
             (eitherDecode payload :: Either String EventTicketRoutes.PublicEventTicketCheckoutRequest)
               `shouldSatisfy` isRight
 
+        it "accepts the recording consent version on a public checkout request" $ do
+            let payload =
+                  "{\"tierId\":7,\"quantity\":1,\"buyerName\":\"Ana Rivera\",\"buyerEmail\":\"ana@example.com\",\"termsAccepted\":true,\"recordingConsentVersion\":\"recording-consent-v1-2026-12-01\"}"
+            fmap EventTicketRoutes.recordingConsentVersion
+              (eitherDecode payload :: Either String EventTicketRoutes.PublicEventTicketCheckoutRequest)
+              `shouldBe` Right (Just "recording-consent-v1-2026-12-01")
+
+        it "requires the current recording consent only for tiers that need it" $ do
+            let current = EventTickets.ticketRecordingConsentVersion
+            EventTickets.ticketRecordingConsentAcceptance False Nothing `shouldBe` Right Nothing
+            EventTickets.ticketRecordingConsentAcceptance False (Just current) `shouldBe` Right Nothing
+            EventTickets.ticketRecordingConsentAcceptance True (Just current)
+              `shouldBe` Right (Just current)
+            EventTickets.ticketRecordingConsentAcceptance True Nothing `shouldSatisfy` isLeft
+            EventTickets.ticketRecordingConsentAcceptance True (Just "recording-consent-v0")
+              `shouldSatisfy` isLeft
+
         it "rejects null public checkout optionals instead of treating them as omitted" $ do
             let payload =
                   "{\"tierId\":7,\"quantity\":2,\"buyerName\":\"Ana Rivera\",\"buyerEmail\":\"ana@example.com\",\"buyerPhone\":null,\"termsAccepted\":true}"
@@ -13410,6 +13427,7 @@ main = hspec $ do
                     , eventTicketTierAllowTransfers = True
                     , eventTicketTierRefundPolicy = "full"
                     , eventTicketTierRefundDeadline = Nothing
+                    , eventTicketTierRequiresRecordingConsent = False
                     , eventTicketTierCreatedAt = cardNow
                     , eventTicketTierUpdatedAt = cardNow
                     }
@@ -13516,11 +13534,24 @@ main = hspec $ do
                         (Just "key-1")
                         Nothing
                         version
+                        Nothing
                         (EventMetadataServer.ticketPlatformFeeBreakdown 5000)
                     )
             decision active submitted existing =
                 either (Left . errHTTPCode) Right $
                     EventMetadataServer.ticketTermsAcceptance active submitted existing
+
+        it "stores the recording consent with a legacy order and reads it back" $ do
+            let acceptedAt = UTCTime (fromGregorian 2026 12 1) 0
+                metadata consent =
+                    EventMetadataServer.encodeTicketCheckoutMetadata
+                        (Just "key-1") Nothing Nothing consent
+                        (EventMetadataServer.ticketPlatformFeeBreakdown 500)
+            EventMetadataServer.decodeTicketRecordingConsentVersion
+                (metadata (Just ("recording-consent-v1-2026-12-01", acceptedAt)))
+                `shouldBe` Just "recording-consent-v1-2026-12-01"
+            EventMetadataServer.decodeTicketRecordingConsentVersion (metadata Nothing)
+                `shouldBe` Nothing
 
         it "stores the accepted version with the order and reads it back" $ do
             recorded (Just "terms-v2") `shouldBe` Just "terms-v2"
@@ -13921,6 +13952,7 @@ main = hspec $ do
                                 , eventTicketTierAllowTransfers = False
                               , eventTicketTierRefundPolicy = "none"
                               , eventTicketTierRefundDeadline = Nothing
+                              , eventTicketTierRequiresRecordingConsent = False
                               , eventTicketTierCurrencyId = Nothing
                               , eventTicketTierCreatedAt = now
                                 , eventTicketTierUpdatedAt = now

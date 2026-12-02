@@ -291,6 +291,7 @@ getPublicEventTicketStorefront rawEventId = do
       , Routes.salesStart = SM.eventTicketTierSalesStart tier
       , Routes.salesEnd = SM.eventTicketTierSalesEnd tier
       , Routes.transfersAllowed = SM.eventTicketTierAllowTransfers tier
+      , Routes.recordingConsentRequired = SM.eventTicketTierRequiresRecordingConsent tier
       }
   (venueName, venueAddress) <- case SM.socialEventVenueId eventRow of
     Nothing -> pure (Nothing, Nothing)
@@ -350,6 +351,13 @@ getPublicEventTicketStorefront rawEventId = do
         (SocialEvents.decodeStoredEventMetadata (SM.socialEventMetadata eventRow))
     , Routes.tiers = publicTiers
     , Routes.policy = publicPolicy
+    , Routes.recordingConsent =
+        if any Routes.recordingConsentRequired publicTiers
+          then Just Routes.PublicEventTicketRecordingConsentDTO
+            { Routes.consentVersion = TicketDomain.ticketRecordingConsentVersion
+            , Routes.consentText = TicketDomain.ticketRecordingConsentText
+            }
+          else Nothing
     , Routes.checkoutAvailable = available
     , Routes.unavailableReason = reason
     }
@@ -444,6 +452,11 @@ createPublicEventTicketCheckout rawEventId mIdempotency
       && SM.eventTicketTierIsActive tier
       && SocialEvents.isTicketTierSaleOpen now tier) $
     throwError err404
+  -- Tiers such as a jam's musician ticket are sold only with recording consent.
+  recordingConsent <- either (throwError . badRequest) pure $
+    TicketDomain.ticketRecordingConsentAcceptance
+      (SM.eventTicketTierRequiresRecordingConsent tier)
+      (Routes.recordingConsentVersion request)
   policy <- runDB (loadApprovedTicketPolicy now eventKey)
     >>= maybe (throwError (conflict
       "This event has no approved active ticket price and fee policy")) pure
@@ -493,7 +506,7 @@ createPublicEventTicketCheckout rawEventId mIdempotency
   lookupSecret <- loadTicketLookupTokenSecret
   lookupToken <- either (throwError . internal) pure $
     deriveTicketLookupToken lookupSecret idempotencyKey eventId
-  let requestHash = sha256Text . TE.decodeUtf8 . BL.toStrict . encode $ object
+  let requestHash = sha256Text . TE.decodeUtf8 . BL.toStrict . encode $ object $
         [ "event_id" .= eventId
         , "tier_id" .= tierId
         , "quantity" .= requestedQuantity
@@ -506,6 +519,9 @@ createPublicEventTicketCheckout rawEventId mIdempotency
         , "terms_version" .= atpTermsVersion policy
         , "billing" .= fmap show billing
         ]
+        -- Added only when present so requests hashed before consent existed
+        -- still replay to the same order.
+        <> maybe [] (\version -> ["recording_consent_version" .= version]) recordingConsent
       lookupHash = sha256Text lookupToken
       holdExpiresAt = addUTCTime (fromIntegral (atpHoldMinutes policy) * 60) now
   existing <- lookupTicketCheckoutIdempotency idempotencyKey
@@ -519,7 +535,7 @@ createPublicEventTicketCheckout rawEventId mIdempotency
       orderKey <- createTicketCheckoutTransaction
         checkoutEnvironment now holdExpiresAt idempotencyKey requestHash lookupHash
         buyerName buyerEmail buyerPhone eventKey tierKey tier
-        requestedQuantity policy validPromo price billing
+        requestedQuantity policy validPromo price billing recordingConsent
       loadTicketCheckoutDTO orderKey (Just lookupToken)
 
 lookupTicketCheckoutIdempotency
@@ -571,11 +587,12 @@ createTicketCheckoutTransaction
   -> Maybe ValidPromo
   -> TicketDomain.TicketPriceBreakdown
   -> Maybe BuyerId.BillingIdentity
+  -> Maybe Text
   -> AppM SM.EventTicketOrderId
 createTicketCheckoutTransaction
     checkoutEnvironment now holdExpiresAt idempotencyKey requestHash lookupHash
     buyerName buyerEmail buyerPhone eventKey tierKey tier quantityInt
-    policy validPromo price billing = do
+    policy validPromo price billing recordingConsent = do
   Env{ envPool } <- ask
   result <- liftIO $
     (try (runSqlPool transactionBody envPool)
@@ -649,6 +666,10 @@ createTicketCheckoutTransaction
       admissionTime <- Inventory.ticketReservationTime
       case (lockedEventEligibility, lockedTiers, lockedPromo) of
         (Left eventError, _, _) -> pure (Left eventError)
+        (Right (), [Entity _ lockedTier], _)
+          | SM.eventTicketTierRequiresRecordingConsent lockedTier
+          , isNothing recordingConsent -> pure (Left (conflict
+              "Recording consent is now required for this ticket; review and accept it"))
         (Right (), [Entity _ lockedTier], Right transactionPromo)
           | SM.eventTicketTierEventId lockedTier == eventKey
           , SM.eventTicketTierIsActive lockedTier
@@ -714,7 +735,7 @@ createTicketCheckoutTransaction
             }
       orderKey <- insert orderRecord
       let orderIdText = T.pack (show (fromSqlKey orderKey))
-          snapshot = object
+          snapshot = object $
             [ "domain" .= ("event_ticket_order" :: Text)
             , "order_id" .= fromSqlKey orderKey
             , "event_id" .= fromSqlKey eventKey
@@ -736,7 +757,10 @@ createTicketCheckoutTransaction
             , "terms_version" .= atpTermsVersion policy
             , "refund_policy" .= atpRefundPolicy policy
             , "transfer_allowed" .= atpTransferAllowed policy
-            ]
+            ] <> foldMap (\version ->
+              [ "recording_consent_version" .= version
+              , "recording_consent_text" .= TicketDomain.ticketRecordingConsentText
+              ]) recordingConsent
       checkout <- Checkout.createCheckout Checkout.CheckoutCreation
         { Checkout.ccDomainType = "event_ticket_order"
         , Checkout.ccDomainOrderId = orderIdText
@@ -762,9 +786,10 @@ createTicketCheckoutTransaction
         \ discount_minor, net_face_value_minor, buyer_fee_bps, buyer_fee_minor,\
         \ organizer_fee_bps, organizer_fee_minor, tax_bps, tax_minor,\
         \ checkout_total_minor, organizer_payable_minor, platform_fee_minor,\
-        \ promo_code_id, terms_version, terms_accepted_at, hold_expires_at, tax_included\
+        \ promo_code_id, terms_version, terms_accepted_at, hold_expires_at, tax_included,\
+        \ recording_consent_version, recording_consent_accepted_at\
         \) VALUES (?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,\
-        \ ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        \ ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         [ toPersistValue orderKey, toPersistValue eventKey, toPersistValue tierKey
         , PersistText (Checkout.checkoutReferenceId checkout), PersistText (atpId policy)
         , PersistText (atpVersion policy), PersistText lookupHash
@@ -784,6 +809,8 @@ createTicketCheckoutTransaction
         , PersistInt64 (TicketDomain.tpbPlatformFeeMinor price)
         , maybe PersistNull toPersistValue promoKey, PersistText (atpTermsVersion policy)
         , PersistUTCTime now, PersistUTCTime holdExpiresAt, PersistBool (atpTaxIncluded policy)
+        , maybe PersistNull PersistText recordingConsent
+        , maybe PersistNull (const (PersistUTCTime now)) recordingConsent
         ]
       rawExecute
         "INSERT INTO event_ticket_fulfillment_event(\

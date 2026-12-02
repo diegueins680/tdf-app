@@ -80,7 +80,7 @@ spec = describe "ticket-payment-gate-postgresql" $ do
           let code = "CLOCK-" <> T.pack (show eventId)
               request = Routes.PublicEventTicketCheckoutRequest tierId 1 "Synthetic Buyer"
                 ("clock-" <> T.pack (show eventId) <> "@example.test") Nothing
-                (if promotion then Just code else Nothing) True Nothing Nothing Nothing
+                (if promotion then Just code else Nothing) True Nothing Nothing Nothing Nothing
               releaseBarrier release = void (tryPutMVar release ())
           runSqlPool (if promotion then rawExecute
             "INSERT INTO promo_code(event_id,code,discount_type,discount_value,currency,valid_until,\
@@ -539,7 +539,7 @@ newOrder pool label = do
   (eventId,tierId) <- newOrderFixture pool label
   created <- run pool (createOrder eventId (Just ("ticket-payment-gate-" <> label <> "-0001"))
     (Routes.PublicEventTicketCheckoutRequest tierId 1 "Synthetic Buyer"
-      ("gate-" <> label <> "@example.test") Nothing Nothing True Nothing Nothing Nothing))
+      ("gate-" <> label <> "@example.test") Nothing Nothing True Nothing Nothing Nothing Nothing))
   case created of
     Left err -> fail ("Ticket order was not created: " <> show (errHTTPCode err) <> " " <> BL.unpack (errBody err))
     Right response -> case Routes.lookupToken response of

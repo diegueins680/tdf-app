@@ -6,6 +6,9 @@ module TDF.Commerce.EventTickets
   , TicketPriceBreakdown(..)
   , calculateTicketPrice
   , calculateTicketPriceWithTaxMode
+  , ticketRecordingConsentVersion
+  , ticketRecordingConsentText
+  , ticketRecordingConsentAcceptance
   , parseTicketFulfillmentState
   , ticketFulfillmentStateText
   , validateTicketFulfillmentTransition
@@ -46,6 +49,35 @@ data TicketPriceBreakdown = TicketPriceBreakdown
   , tpbOrganizerPayableMinor :: Int64
   , tpbPlatformFeeMinor :: Int64
   } deriving (Eq, Show)
+
+-- | Identifier of the recording consent wording below. Bump it whenever the
+-- wording changes, so every recorded acceptance points at the exact text the
+-- buyer saw.
+ticketRecordingConsentVersion :: Text
+ticketRecordingConsentVersion = "recording-consent-v1-2026-12-01"
+
+-- | Consent a buyer gives when the ticket tier requires it (for example the
+-- musician tier of a jam session). The checkbox is shown unticked and the
+-- purchase is refused until it is accepted.
+ticketRecordingConsentText :: Text
+ticketRecordingConsentText =
+  "Acepto que TDF Records grabe en audio y video mi participaci\243n en la jam\
+  \ y use esas grabaciones (incluida su difusi\243n en redes sociales, web y\
+  \ materiales promocionales de TDF). Recibir\233 mis pistas multitrack y un\
+  \ clip filmado de mi participaci\243n."
+
+-- | Recording consent to store with a new order. A tier that does not require
+-- consent records none, even if a client sent one. A tier that requires it
+-- needs the current version, so an acceptance of older wording never counts.
+ticketRecordingConsentAcceptance :: Bool -> Maybe Text -> Either Text (Maybe Text)
+ticketRecordingConsentAcceptance required submitted
+  | not required = Right Nothing
+  | otherwise = case T.strip <$> submitted of
+      Nothing -> Left "Recording consent must be accepted for this ticket"
+      Just version
+        | version == ticketRecordingConsentVersion -> Right (Just version)
+        | otherwise -> Left
+            "Recording consent wording changed; review and accept it again"
 
 calculateTicketPrice
   :: Int64
