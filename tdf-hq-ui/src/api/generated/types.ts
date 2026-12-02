@@ -4,6 +4,64 @@
  */
 
 export interface paths {
+    "/contests/{edition}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+            };
+            cookie?: never;
+        };
+        /** Public edition, official entries and per-genre ranking */
+        get: operations["getMusicContest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contests/{edition}/desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+            };
+            cookie?: never;
+        };
+        /** Actor's application and observations, or organizer's reconciliation desk */
+        get: operations["getMusicContestDesk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contests/{edition}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit an authenticated contest action */
+        post: operations["updateMusicContest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assistant/chat": {
         parameters: {
             query?: never;
@@ -18333,6 +18391,167 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getMusicContest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Score computed at the server cutoff, in Ecuador time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        title: string;
+                        venue: string;
+                        /** Format: date */
+                        showDate: string;
+                        genres: string[];
+                        /** Format: date-time */
+                        registrationStarts: string;
+                        /** Format: date-time */
+                        registrationEnds: string;
+                        /** Format: date-time */
+                        opens: string;
+                        /** Format: date-time */
+                        closes: string;
+                        /** Format: date-time */
+                        asOf: string;
+                        /** @enum {string} */
+                        phase: "draft" | "upcoming" | "registration" | "admission" | "voting" | "closed";
+                        terms: string;
+                        feeMinor: number;
+                        eventId?: number | null;
+                        tierId?: number | null;
+                        ranking: {
+                            id?: number;
+                            artist?: number;
+                            artist_name?: string;
+                            genre?: string;
+                            song?: string;
+                            /** Format: uuid */
+                            media?: string;
+                            media_type?: string;
+                            credits?: string;
+                            position?: number;
+                            fans?: number;
+                            reactions?: number;
+                            points?: number;
+                            winner?: boolean;
+                            reason?: string | null;
+                            session_path?: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Edition unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMusicContestDesk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped by the authenticated account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries?: {
+                            [key: string]: unknown;
+                        }[];
+                        supported?: number[];
+                        observations?: {
+                            [key: string]: unknown;
+                        }[];
+                        cohorts?: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description Session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateMusicContest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Committed action */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved?: boolean;
+                    };
+                };
+            };
+            /** @description Invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ineligible action or changed contest state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     assistantChat: {
         parameters: {
             query?: never;

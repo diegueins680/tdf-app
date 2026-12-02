@@ -11,6 +11,7 @@
 
 module TDF.Server where
 
+import qualified TDF.MusicContest as Contest
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import qualified TDF.VideoCampaigns as VideoCampaigns
@@ -757,6 +758,7 @@ server env =
       assetsRoot = assetsRootDir envConfig
   in
        versionServer
+  :<|> Contest.musicContestServer
   :<|> health
   :<|> mcpServer
   :<|> AuthServer.sessionServer

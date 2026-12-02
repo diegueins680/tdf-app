@@ -1421,6 +1421,11 @@
       "id": "2026-11-30_service_booking_inclusive_tax",
       "path": "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
       "introducedBy": "f7929ba8b7a7449f339b99322429cf9d2650105b"
+    },
+    {
+      "id": "2026-12-01_music_contest",
+      "path": "tdf-hq/sql/2026-12-01_music_contest.sql",
+      "introducedBy": "08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84"
     }
   ]
 }

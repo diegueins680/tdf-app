@@ -30868,6 +30868,82 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "EVENT-MUSIC-CONTEST-001",
+      "title": "Music contest registration and engagement ranking",
+      "statement": "Rank original performances by retained new followers and unique reactions within each genre and publish the adjudicated recording.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Artist account",
+        "Fan account",
+        "Strict administrator"
+      ],
+      "preconditions": [
+        "Edition configured against an exclusive registration tier and approved terms"
+      ],
+      "inputs": [
+        "Authenticated identity, registration payment, opening roster, current support, organizer decisions"
+      ],
+      "state": {
+        "edition": "draft, upcoming, registration, admission, voting, closed",
+        "application": "pending, financially verified, admitted, withdrawn or selected"
+      },
+      "allowedTransitions": [
+        "A project accepts the edition terms and submits owned public media",
+        "One registration order per project at a time, processed through existing checkout",
+        "Open support changes during the public window; corrections and jury decisions are recorded",
+        "Publish the session and count the closing cohort at festival + 30 days"
+      ],
+      "forbiddenTransitions": [
+        "Score purchases or support from the project members",
+        "Count a returning pre-existing member as new",
+        "Admit an unsettled or refunded order",
+        "Select a winner outside the top tied position or with pending claims"
+      ],
+      "effects": [
+        "Registration receipts, opening and closing roster, public ranking, adjudication record and aggregated cohort measures"
+      ],
+      "authorization": "Servant authenticates each private operation. The transaction rechecks the current session and privileged operations revalidate strict administrator authority.",
+      "privacy": "The public ranking contains aggregate counts, public music and credits. The private desk restricts observations and checkout capabilities to their owner or the permitted review scope.",
+      "concurrency": "Edition-level writes serialize on the edition row. Approval serializes enrollment snapshot with normal follow changes. A unique edition/artist key and an entry-specific registration key bind a project to its checkout.",
+      "idempotency": "Setting reaction state and retrying a receipt preserve the single support and order; the existing checkout handles reservation and payment idempotency.",
+      "failure": "Invalid fields and operation state are rejected. A failed transaction leaves scores and receipts intact.",
+      "recovery": "The organizer can resolve claims or reverse a support exclusion before publication. An applicant can request a fresh payment key after the prior order is terminal.",
+      "observability": "Public as-of timestamp, score components, owner receipt, private review log, per-genre winner snapshot and aggregate cohort report.",
+      "source": "tdf-hq/docs/openapi/api.yaml",
+      "implementation": [
+        "tdf-hq/sql/2026-12-01_music_contest.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.css",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/features/contests/ContestPremiere.tsx",
+        "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/music_contest.sql"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "The local PostgreSQL fixture exercises the score and financial eligibility transitions. External banking and a deployed end-to-end purchase need separate qualification.",
+      "ambiguity": [
+        "Eligibility, festival schedule, signed sponsorship and rights agreements require organizer review per edition."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "PostgreSQL rehearsal uses fixture orders. Publication, real settlements and 30-day observations require the actual event."
+      },
+      "critical": true
     }
   ]
 }

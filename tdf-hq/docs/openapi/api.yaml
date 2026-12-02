@@ -9,6 +9,101 @@ servers:
     description: Development server
 
 paths:
+  /contests/{edition}:
+    parameters:
+      - { name: edition, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,79}$' } }
+    get:
+      operationId: getMusicContest
+      summary: Public edition, official entries and per-genre ranking
+      responses:
+        '200':
+          description: Score computed at the server cutoff, in Ecuador time
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [title, venue, showDate, genres, registrationStarts, registrationEnds, opens, closes, phase, feeMinor, asOf, terms, ranking]
+                properties:
+                  title: { type: string }
+                  venue: { type: string }
+                  showDate: { type: string, format: date }
+                  genres: { type: array, items: { type: string } }
+                  registrationStarts: { type: string, format: date-time }
+                  registrationEnds: { type: string, format: date-time }
+                  opens: { type: string, format: date-time }
+                  closes: { type: string, format: date-time }
+                  asOf: { type: string, format: date-time }
+                  phase: { type: string, enum: [draft, upcoming, registration, admission, voting, closed] }
+                  terms: { type: string }
+                  feeMinor: { type: integer, minimum: 1 }
+                  eventId: { type: integer, nullable: true }
+                  tierId: { type: integer, nullable: true }
+                  ranking:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        artist: { type: integer }
+                        artist_name: { type: string }
+                        genre: { type: string }
+                        song: { type: string }
+                        media: { type: string, format: uuid }
+                        media_type: { type: string }
+                        credits: { type: string }
+                        position: { type: integer }
+                        fans: { type: integer }
+                        reactions: { type: integer }
+                        points: { type: integer }
+                        winner: { type: boolean }
+                        reason: { type: string, nullable: true }
+                        session_path: { type: string, nullable: true }
+        '404': { description: Edition unknown }
+  /contests/{edition}/desk:
+    parameters:
+      - { name: edition, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getMusicContestDesk
+      summary: Actor's application and observations, or organizer's reconciliation desk
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Scoped by the authenticated account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries: { type: array, items: { type: object, additionalProperties: true } }
+                  supported: { type: array, items: { type: integer } }
+                  observations: { type: array, items: { type: object, additionalProperties: true } }
+                  cohorts: { type: array, items: { type: object, additionalProperties: true } }
+        '401': { description: Session required }
+  /contests/{edition}/{action}:
+    parameters:
+      - { name: edition, in: path, required: true, schema: { type: string } }
+      - name: action
+        in: path
+        required: true
+        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen] }
+    post:
+      operationId: updateMusicContest
+      summary: Submit an authenticated contest action
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Committed action
+          content:
+            application/json:
+              schema: { type: object, properties: { saved: { type: boolean } } }
+        '400': { description: Invalid field }
+        '401': { description: Invalid session }
+        '409': { description: Ineligible action or changed contest state }
   /assistant/chat:
     post:
       operationId: assistantChat

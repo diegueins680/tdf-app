@@ -1,0 +1,42 @@
+import { get, post } from '../../api/client';
+import { resolveApiBase } from '../../config/apiBase';
+
+export interface Recording {
+  id: number; artist: number; song: string; genre: string; media: string; media_type: string;
+}
+export interface Ranked extends Recording {
+  position: number; points: number; fans: number; reactions: number; artist_name: string;
+  winner: boolean; reason: string | null; credits: string; session_path: string | null;
+}
+export interface Contest {
+  title: string; venue: string; showDate: string; genres: string[]; opens: string; closes: string;
+  feeMinor: number; asOf: string; terms: string; eventId: number | null; tierId: number | null;
+  registrationStarts: string; registrationEnds: string;
+  ranking: Ranked[]; phase: 'draft' | 'registration' | 'admission' | 'upcoming' | 'voting' | 'closed';
+}
+export interface Entry extends Recording {
+  checkoutKey:string|null; approved: boolean; name: string; credits: string; payment: string | null;
+  verified: boolean; orderId: number | null; members: number[];
+}
+export interface Desk {
+  entries: Entry[]; supported: number[];
+  cohorts: {id:number; song:string; acquired:number; retained:number|null; returned:number|null; listened:number|null}[];
+  observations: { id: number; reason: string; resolution: string | null }[];
+}
+export const contests = {
+  page: (key: string) => get<Contest>(`/contests/${encodeURIComponent(key)}`),
+  desk: (key: string) => get<Desk>(`/contests/${encodeURIComponent(key)}/desk`, { cache: 'no-store' }),
+  act: (key: string, action: string, body: Record<string, unknown>) =>
+    post<{ saved: boolean }>(`/contests/${encodeURIComponent(key)}/${action}`, body),
+};
+const ext: Record<string, string> = {
+  'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav',
+  'audio/ogg': 'ogg', 'audio/flac': 'flac', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a',
+  'video/mp4': 'mp4', 'video/webm': 'webm',
+};
+export function recordingUrl(r: Recording) {
+  return `${resolveApiBase().replace(/\/$/, '')}/assets/serve/content/${r.media}.${ext[r.media_type]}`;
+}
+export const genreName = (code: string) => ({ electronic: 'Electrónica', 'hip-hop': 'Hip-hop' })[code]
+  ?? code.charAt(0).toUpperCase() + code.slice(1);
+export const localTime = (iso: string) => new Date(iso).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' });
