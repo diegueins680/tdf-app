@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T23:08:52.841Z",
+  "generatedAt": "2026-12-02T00:38:58.380Z",
   "repositoryRoot": ".",
   "filesScanned": 3019,
   "candidateCount": 1552,
@@ -5308,7 +5308,7 @@
       "lines": [
         326
       ],
-      "consumerCount": 1340,
+      "consumerCount": 1341,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -5596,7 +5596,7 @@
       "lines": [
         803
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1340,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -9359,7 +9359,7 @@
       "lines": [
         106
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1340,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -25909,7 +25909,7 @@
       "lines": [
         112
       ],
-      "consumerCount": 324,
+      "consumerCount": 325,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -32042,7 +32042,7 @@
       "lines": [
         15
       ],
-      "consumerCount": 477,
+      "consumerCount": 478,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/config/default.env.example",
@@ -37231,7 +37231,7 @@
       "lines": [
         24
       ],
-      "consumerCount": 826,
+      "consumerCount": 828,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/config/default.env.example",
@@ -58050,7 +58050,7 @@
       "lines": [
         64
       ],
-      "consumerCount": 43,
+      "consumerCount": 44,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -58071,6 +58071,7 @@
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/APITypesSpec.hs",
         "tdf-hq/test/TDF/IndexDeclarationSpec.hs",
+        "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
         "tdf-hq/test/TDF/WhatsAppRedeliverySpec.hs",
@@ -58847,7 +58848,7 @@
       "lines": [
         481
       ],
-      "consumerCount": 28,
+      "consumerCount": 29,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -58865,6 +58866,7 @@
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/APITypesSpec.hs",
         "tdf-hq/test/TDF/IndexDeclarationSpec.hs",
+        "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/TDF/WhatsAppRedeliverySpec.hs",
         "tdf-hq/test/integration/content_storage_full_security_fixture.sql"
@@ -58923,7 +58925,7 @@
       "lines": [
         482
       ],
-      "consumerCount": 28,
+      "consumerCount": 29,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -58941,6 +58943,7 @@
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/APITypesSpec.hs",
         "tdf-hq/test/TDF/IndexDeclarationSpec.hs",
+        "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/TDF/WhatsAppRedeliverySpec.hs",
         "tdf-hq/test/integration/content_storage_full_security_fixture.sql"
@@ -62281,7 +62284,7 @@
       "lines": [
         149
       ],
-      "consumerCount": 1365,
+      "consumerCount": 1366,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -64712,7 +64715,7 @@
       "lines": [
         414
       ],
-      "consumerCount": 1342,
+      "consumerCount": 1343,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -77976,7 +77979,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1351,
+      "consumerCount": 1352,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -104352,7 +104355,7 @@
       "lines": [
         15054
       ],
-      "consumerCount": 1340,
+      "consumerCount": 1341,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -105394,7 +105397,7 @@
       "lines": [
         15498
       ],
-      "consumerCount": 1340,
+      "consumerCount": 1341,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -107560,7 +107563,7 @@
         17979,
         18031
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1340,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -109418,7 +109421,7 @@
       "lines": [
         19532
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1340,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -110458,7 +110461,7 @@
       "lines": [
         19611
       ],
-      "consumerCount": 1352,
+      "consumerCount": 1353,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -180646,7 +180649,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MetaChannel",
-      "line": 2675,
+      "line": 2680,
       "values": [
         "MetaInstagram",
         "MetaFacebook"
@@ -180654,7 +180657,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        2675
+        2680
       ],
       "consumerCount": 4,
       "backendConsumers": [
@@ -180688,7 +180691,7 @@
       "domain": "events-ticketing",
       "kind": "haskell-list",
       "name": "calendarEventStatuses",
-      "line": 4965,
+      "line": 4970,
       "values": [
         "confirmed",
         "tentative",
@@ -180697,7 +180700,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        4965
+        4970
       ],
       "consumerCount": 71,
       "backendConsumers": [
@@ -180805,7 +180808,7 @@
       "domain": "academy-courses",
       "kind": "haskell-list",
       "name": "courseFollowUpTypeOptions",
-      "line": 6018,
+      "line": 6023,
       "values": [
         "note",
         "call",
@@ -180818,7 +180821,7 @@
       "valueCount": 7,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        6018
+        6023
       ],
       "consumerCount": 150,
       "backendConsumers": [
@@ -180991,7 +180994,7 @@
       "domain": "security-authorization",
       "kind": "haskell-list",
       "name": "serviceAdProviderRoles",
-      "line": 9485,
+      "line": 9501,
       "values": [
         "Admin",
         "Manager",
@@ -181017,7 +181020,7 @@
       "valueCount": 20,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        9485
+        9501
       ],
       "consumerCount": 58,
       "backendConsumers": [
@@ -181117,7 +181120,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MarketplaceCartKind",
-      "line": 16115,
+      "line": 16131,
       "values": [
         "MarketplaceCartSale",
         "MarketplaceCartRental"
@@ -181125,7 +181128,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16115
+        16131
       ],
       "consumerCount": 0,
       "backendConsumers": [],
@@ -181150,7 +181153,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-list",
       "name": "canonicalMarketplaceOrderStatuses",
-      "line": 19115,
+      "line": 19131,
       "values": [
         "holding",
         "awaiting_payment",
@@ -181159,7 +181162,7 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        19115
+        19131
       ],
       "consumerCount": 174,
       "backendConsumers": [
@@ -188891,7 +188894,7 @@
       "lines": [
         1215
       ],
-      "consumerCount": 1339,
+      "consumerCount": 1340,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
