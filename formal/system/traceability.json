@@ -5162,7 +5162,7 @@
       ],
       "effects": [
         "One tick invocation and safe completion/failure evidence",
-        "An open production-coordination work item whose event has ended (or, without an end time, started more than a day ago) is resolved by recording event.ended through the ordinary projection, at most 100 per tick, before the outbox batch of the same tick; repeated ticks record nothing more and an edit to an ended event does not reopen it"
+        "An open production-coordination work item whose event has ended (or, without an end time, started more than a day ago) is resolved by recording event.ended through the ordinary projection, at most 100 per tick, before the outbox batch of the same tick. Only the item the capture trigger opened (correlation key social_event:<id>) is closed; a work item created by hand for the event stays open with its description. An item whose event still has updates queued waits for them, so each opening is closed exactly once: repeated ticks record nothing more, an edit to an ended event with an end time does not reopen it, and an edit that reopens the item of an event without an end time is closed again on a later tick"
       ],
       "authorization": "Deployment configuration controls worker startup; synchronous manual commands retain independent actor admission.",
       "privacy": "Never log arbitrary exception/SQL payload or disclose conflicting receipt.",
@@ -31467,7 +31467,7 @@
     "scripts/__tests__/music-worker-upload.test.mjs": "85b62ef8c0264b420667a9c519c86cc73aaa926f585638fb97f9b5a70751d005",
     "scripts/__tests__/native-resolver-lock.test.mjs": "1716d05d5e857897f2377375d9a2bdd5f09b06db3fdf0eba5283dd9d7acde056",
     "scripts/__tests__/operations-api-schema.test.mjs": "6c1146cf1240e2a90f0f8e62da8e9e7f8abf12440eb4a3bf466e090b93e50f1f",
-    "scripts/__tests__/operations-ended-events-postgres.mjs": "b03026cafd931cdf201f8734731f28d3f21acdd80045b4b657f706530a232d73",
+    "scripts/__tests__/operations-ended-events-postgres.mjs": "d420030510a751b8eb7272269f464893394d2bd5dd6776afbb5f8d6258fe08ed",
     "scripts/__tests__/operations-worker-tick-postgres.mjs": "105914e3b21f12195ae1efbb543c16909185e9b348f8c275f9da7c8bc91ca4ab",
     "scripts/__tests__/payment-readiness-helper.test.mjs": "bddad0df011362abedc3cb346688ab3beead734f4e3dc787828ffd057f204a03",
     "scripts/__tests__/persistent-uploads.test.mjs": "3fa7cfdf56ccf0533240f6b9028970915897af0147023e9e305c77303d19e889",
@@ -32993,7 +32993,7 @@
     "tdf-hq/src/TDF/Operations/Model.hs": "4a969e669fe0335f36ce78a0409364550fc0bf9f3ade682f81b36f0715c846cd",
     "tdf-hq/src/TDF/Operations/Server.hs": "5c93de5fb62e29d0611c5e38af6eddeef30ef7a60baaf1b15e547fb3a0a26984",
     "tdf-hq/src/TDF/Operations/Types.hs": "58208ae55c81f29ca48073762e766661784a6e956ca54cb3869fb5b039d5fc6f",
-    "tdf-hq/src/TDF/Operations/Worker.hs": "3bed3aecd1a4497f3589d490198e779b607138c8137b4455ca745e38cdf721b3",
+    "tdf-hq/src/TDF/Operations/Worker.hs": "a759aafe941e05dc0936e88c4fe272e357a87116eff2de3e90e5e3bc9a09c503",
     "tdf-hq/src/TDF/Profiles/Artist.hs": "806657f972b93ae6ecc0b4e27bea896b3009de3123440a5eddef9e28e3fb3a21",
     "tdf-hq/src/TDF/Profiles/ArtistVisibility.hs": "352dd0ea4d8df0c977b6f02acdba30a38e4275b2c2d48872480ddbdff205461a",
     "tdf-hq/src/TDF/PublicUrl.hs": "f6d8765fca93de1e02416ce6aa5eab9712efb191fc5565e4b66ff22e2926ad4d",
@@ -59401,7 +59401,7 @@
     {
       "id": "SURFACE-edb9f41cad927ba6",
       "path": "scripts/__tests__/operations-ended-events-postgres.mjs",
-      "sha256": "b03026cafd931cdf201f8734731f28d3f21acdd80045b4b657f706530a232d73",
+      "sha256": "d420030510a751b8eb7272269f464893394d2bd5dd6776afbb5f8d6258fe08ed",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88492,7 +88492,7 @@
     {
       "id": "SURFACE-3760e982b560b6c3",
       "path": "tdf-hq/src/TDF/Operations/Worker.hs",
-      "sha256": "3bed3aecd1a4497f3589d490198e779b607138c8137b4455ca745e38cdf721b3",
+      "sha256": "a759aafe941e05dc0936e88c4fe272e357a87116eff2de3e90e5e3bc9a09c503",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -100805,7 +100805,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "60e9940a210828839029a692de53b4f96531556cbb33832e01e24f9bb73793ce",
+      "sourceSha256": "6ee1f61ec0c4c0ec45c977f2c27d8d2ef76180175622e29f59d1f4f75a10e458",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -100833,7 +100833,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "60e9940a210828839029a692de53b4f96531556cbb33832e01e24f9bb73793ce",
+      "sourceSha256": "6ee1f61ec0c4c0ec45c977f2c27d8d2ef76180175622e29f59d1f4f75a10e458",
       "definition": {
         "states": [
           "absent",
@@ -100863,7 +100863,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "60e9940a210828839029a692de53b4f96531556cbb33832e01e24f9bb73793ce",
+      "sourceSha256": "6ee1f61ec0c4c0ec45c977f2c27d8d2ef76180175622e29f59d1f4f75a10e458",
       "definition": {
         "export": [
           "queued",
@@ -100920,7 +100920,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "60e9940a210828839029a692de53b4f96531556cbb33832e01e24f9bb73793ce",
+      "sourceSha256": "6ee1f61ec0c4c0ec45c977f2c27d8d2ef76180175622e29f59d1f4f75a10e458",
       "definition": {
         "states": [
           "pending",

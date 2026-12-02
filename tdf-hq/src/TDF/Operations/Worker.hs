@@ -130,23 +130,32 @@ operationsMaintenanceTick Env{envPool} = runSqlPool tick envPool
 -- requests from customers. Record the terminal event the projection already
 -- understands, so the item is resolved with its history, timers and stream
 -- event like any other terminal update. An event without an end time counts as
--- ended a day after it starts. The domain event is deduplicated, so an item
--- whose closing event is still queued is not recorded twice.
+-- ended a day after it starts. Only the item the capture trigger opened (its
+-- correlation key is `social_event:<id>`) is closed: a task staff created by
+-- hand for the event may be post-event work. The domain event is deduplicated,
+-- and an item whose event still has updates queued waits for the projection,
+-- so each opening of the item is closed once. The item version is part of the
+-- domain event, so an edit that reopens a closed item (the trigger still
+-- captures an event without an end time) is closed again.
 closeEndedEventsSql :: Text
 closeEndedEventsSql =
   "SELECT count(recorded)::bigint FROM ( \
   \ SELECT operations_record_event('event.ended', 'social_event', ended.entity_id, ended.correlation_key, 'web', 'normal', \
   \   ended.title_es, ended.title_en, \
   \   'El evento ya terminó; se cerró automáticamente.', 'The event has ended; closed automatically.', \
-  \   jsonb_build_object('endsAt', ended.ended_at, 'terminal', true, 'closedBy', 'tdf-hq-operations-worker'), \
+  \   jsonb_build_object('endsAt', ended.ended_at, 'terminal', true, 'closedBy', 'tdf-hq-operations-worker', 'itemVersion', ended.version), \
   \   ended.ended_at, NULL, false) AS recorded \
   \ FROM ( \
-  \   SELECT item.entity_id, item.correlation_key, item.title_es, item.title_en, \
+  \   SELECT item.entity_id, item.correlation_key, item.title_es, item.title_en, item.version, \
   \     COALESCE(event.end_time, event.start_time + interval '1 day') AS ended_at \
   \   FROM operations_work_item item \
   \   JOIN social_event event ON event.id::text = item.entity_id \
   \   WHERE item.entity_type = 'social_event' AND NOT item.uncorrelated \
+  \     AND item.correlation_key = 'social_event:' || event.id::text \
   \     AND item.status NOT IN ('resolved', 'archived') \
+  \     AND NOT EXISTS (SELECT 1 FROM operations_outbox queued \
+  \       WHERE queued.organization_id = item.organization_id AND queued.aggregate_type = 'social_event' \
+  \         AND queued.aggregate_id = item.entity_id AND queued.status IN ('pending', 'processing')) \
   \     AND COALESCE(event.end_time, event.start_time + interval '1 day') < now() \
   \   ORDER BY ended_at, item.id \
   \   LIMIT 100 \

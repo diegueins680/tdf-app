@@ -62,6 +62,18 @@ try {
   const upcoming = newEvent('Synthetic upcoming', `now() + interval '2 days'`, `now() + interval '2 days 3 hours'`);
   const finished = newEvent('Synthetic finished', `now() + interval '3 days'`, `now() + interval '3 days 3 hours'`);
   const openEnded = newEvent('Synthetic without end', `now() + interval '4 days'`, 'NULL');
+  // A task created by hand for the event, the way TDF.Operations.Server records
+  // it: a manual.created event under its own `manual:<event id>` key.
+  const manualKey = pass(`WITH scope AS (SELECT organization_id, branch_id FROM operations_domain_event
+      WHERE aggregate_type='social_event' AND aggregate_id='${finished}' LIMIT 1),
+    identity AS (SELECT gen_random_uuid() AS id)
+    INSERT INTO operations_domain_event(id,organization_id,branch_id,event_type,aggregate_type,aggregate_id,source_system,source_channel,correlation_key,deduplication_key,occurred_at,payload)
+    SELECT identity.id, scope.organization_id, scope.branch_id, 'manual.created', 'social_event', '${finished}', 'tdf-hq', 'manual',
+      'manual:'||identity.id::text, encode(digest('synthetic-manual-${finished}','sha256'),'hex'), clock_timestamp(),
+      jsonb_build_object('titleEs','Seguimiento manual','titleEn','Manual follow-up','descriptionEs','Trabajo posterior al evento',
+        'descriptionEn','Post-event work','priority','normal','metadata','{}'::jsonb,'branchId',scope.branch_id,
+        'correlationKey','synthetic-manual','__manualActorPartyId',1)
+    FROM scope, identity RETURNING correlation_key;`, 'manual item');
   drain('project the new events');
   for (const id of [upcoming, finished, openEnded]) assert.equal(item(id), 'new,false', `event ${id} opens a coordination item`);
 
@@ -76,6 +88,8 @@ try {
   assert.equal(item(finished), 'resolved,true', 'an ended event resolves at its end time');
   assert.equal(item(openEnded), 'resolved,true', 'an event without end time resolves a day after it starts');
   assert.equal(item(upcoming), 'new,false', 'an upcoming event stays open');
+  assert.equal(pass(`SELECT status||'|'||description_es FROM operations_work_item WHERE correlation_key='${manualKey}';`, 'manual'),
+    'new|Trabajo posterior al evento', 'a task created by hand for the event stays open and keeps its description');
   // The closing entry is dated at the event's end, so it sorts before the
   // entry that opened the item; look it up by type.
   assert.equal(pass(`SELECT string_agg(body_es, ';') FROM operations_work_item_event WHERE event_type='event.ended' AND work_item_id=
@@ -90,7 +104,12 @@ try {
   pass(`UPDATE social_event SET venue_id = NULL, end_time = end_time - interval '1 minute' WHERE id=${finished};`, 'edit ended event');
   drain('after an edit');
   assert.equal(endedEvents(finished), '1');
-  assert.equal(endedEvents(openEnded), '1');
+  // An event without an end time is still captured when edited, which reopens
+  // its item; the next sweep closes it again although its end has not moved.
+  pass(`UPDATE social_event SET venue_id = NULL, updated_at = now() WHERE id=${openEnded};`, 'edit open-ended event');
+  drain('after reopening');
+  assert.equal(item(openEnded).split(',')[0], 'resolved', 'a reopened item of an ended event is closed again');
+  assert.equal(endedEvents(openEnded), '2');
   assert.equal(endedEvents(upcoming), '0');
   assert.equal(item(finished).split(',')[0], 'resolved');
 } finally {
