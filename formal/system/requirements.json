@@ -29505,12 +29505,12 @@
     {
       "id": "COURSE-SIGNUP-STAFF-ALERT-001",
       "title": "Staff are told about every public course sign-up",
-      "statement": "When a course registration is created through the public or WhatsApp course intake, the staff recipients (the existing parties listed in PUBLIC_BOOKING_ALERT_PARTY_IDS when it names any, otherwise every active Admin, Manager and StudioManager) get an in-app notification (public_course_registration, target course_registration, key = course slug), an email and a WhatsApp alert naming the course, its first session, the person and their contact, once per registration. The person keeps receiving only the existing course confirmation email. In the web app the notification opens the registration's dossier on /configuracion/inscripciones-curso.",
+      "statement": "When the public course route resolves a saved registration (a new lead, a new checkout hold, or a keyed replay of either), or the WhatsApp course intake creates one, the staff recipients (the existing parties listed in PUBLIC_BOOKING_ALERT_PARTY_IDS when it names any, otherwise every active Admin, Manager and StudioManager) get an in-app notification (public_course_registration, target course_registration, key = course slug), an email and a WhatsApp alert naming the course, its first session, the person and their contact, once per registration. The person keeps receiving only the existing course confirmation email. In the web app the notification opens the registration's dossier on /configuracion/inscripciones-curso.",
       "domain": "Courses",
       "authority": "North-star loop 2026-12-01: production had unpaid course sign-ups that no staff member was told about.",
       "source": "Production survey 2026-12-01: course registrations get a confirmation email but no staff alert; next_follow_up_at empty on every pending registration.",
       "contract": "formal/system/requirements.json",
-      "property": "Each created registration produces at most one set of staff alerts: under an advisory lock on (public_course_registration, registration id), existing staff notifications for it mean it was already announced and nothing is sent. A keyed replay of the same request calls the alert again and only delivers if the first attempt recorded nothing.",
+      "property": "Each registration produces at most one set of staff alerts: under an advisory lock on (public_course_registration, registration id), existing staff notifications for it mean it was already announced and nothing is sent. The public route dispatches after its shared flow returns the saved registration, so checkout registrations and replays are covered and a replay retries an alert that was never recorded. Cancelled registrations alert no one.",
       "actors": [
         "Anonymous visitor",
         "Studio staff"
@@ -29557,7 +29557,8 @@
         "tdf-hq/sql/2026-12-01_course_notification_types.sql",
         "scripts/production-migrations.json",
         "tdf-hq-ui/src/components/notificationTarget.ts",
-        "tdf-mobile/src/navigation/notificationTarget.ts"
+        "tdf-mobile/src/navigation/notificationTarget.ts",
+        "tdf-hq/src/TDF/Server/CourseCheckout.hs"
       ],
       "tests": [
         "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
@@ -29565,7 +29566,7 @@
         "scripts/__tests__/catalog-list-audit.test.mjs"
       ],
       "formalModels": [],
-      "verification": "Unit tests for the start label, the dossier link and the staff email; web destination test; backend build.",
+      "verification": "Unit tests for the alert built from a saved registration (lead, checkout or replay), its fallbacks and cancelled exclusion, the start label, the dossier link and the staff email; web destination test; backend build.",
       "evidence": "Branch fix/course-signup-staff-alert-20261201.",
       "critical": false,
       "status": "specified and implemented",

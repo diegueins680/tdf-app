@@ -7,6 +7,7 @@ module TDF.Server.PublicBookingNotifications
   , notifyPublicTrialRequest
   , notifyPublicCourseRegistration
   , PublicCourseRegistration(..)
+  , courseRegistrationAlert
   , courseStartLabel
   , trialPreferredTimeLabels
   , resolveAlertRecipients
@@ -37,6 +38,7 @@ import qualified TDF.DTO as DTO
 import           TDF.Email (courseRegistrationAdminPath)
 import qualified TDF.Email.Service as EmailSvc
 import qualified TDF.LogBuffer as LogBuf
+import qualified TDF.ModelsExtra as ME
 import           TDF.Models (Party, PartyId)
 import qualified TDF.Models as M
 import qualified TDF.Trials.Models as Trials
@@ -212,6 +214,26 @@ notifyPublicCourseRegistration env registration =
     contactParts = catMaybes [nonBlankText mEmail, nonBlankText mPhone]
     customerName = fromMaybe (fromMaybe "Sin nombre" (listToMaybe contactParts)) (nonBlankText mName)
     contact = if null contactParts then "sin contacto" else T.intercalate " · " contactParts
+
+-- | The staff alert for a saved registration, whichever public path saved it
+-- (lead, checkout, or a keyed replay of either). The course title and start
+-- label come from the course metadata when it loads; otherwise the slug
+-- stands in. A cancelled registration alerts no one.
+courseRegistrationAlert :: Int -> ME.CourseRegistration -> Maybe (Text, Text) -> Maybe PublicCourseRegistration
+courseRegistrationAlert registrationId registration mCourse
+  | T.toLower (ME.courseRegistrationStatus registration) == "cancelled" = Nothing
+  | otherwise = Just PublicCourseRegistration
+      { pcrRegistrationId = registrationId
+      , pcrCourseSlug = slug
+      , pcrCourseTitle = maybe slug fst mCourse
+      , pcrStartsAt = maybe "fecha por confirmar" snd mCourse
+      , pcrCustomerName = ME.courseRegistrationFullName registration
+      , pcrCustomerEmail = ME.courseRegistrationEmail registration
+      , pcrCustomerPhone = ME.courseRegistrationPhoneE164 registration
+      , pcrSource = ME.courseRegistrationSource registration
+      }
+  where
+    slug = ME.courseRegistrationCourseSlug registration
 
 -- | The course's first session in Ecuador time, from its session dates and
 -- the hour sessions start.

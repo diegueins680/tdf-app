@@ -1435,9 +1435,14 @@ coursesPublicServer =
       meta <- loadCourseMetadata slug
       terms <- CourseCheckoutServer.loadPublicCourseCheckoutTerms (normalizeSlug (courseMetaSlug meta))
       pure meta { Courses.checkoutTerms = terms }
-    registrationH slug idempotencyKey payload =
-      CourseCheckoutServer.createCourseCheckoutRegistration
+    -- COURSE-SIGNUP-STAFF-ALERT-001: every outcome (lead, checkout, or a keyed
+    -- replay of either) names the saved registration; staff hear about it once.
+    registrationH slug idempotencyKey payload = do
+      response <- CourseCheckoutServer.createCourseCheckoutRegistration
         createOrUpdateRegistration openCourseSlug slug idempotencyKey payload
+      let Courses.CourseCheckoutResponse { Courses.registrationId = savedRegistrationId } = response
+      alertCourseRegistrationStaff savedRegistrationId
+      pure response
     -- The course a new registration lands in: the requested one while it is
     -- open, otherwise the production course currently on offer.
     openCourseSlug requested =
@@ -6673,6 +6678,29 @@ courseEmailSentWithinLast24Hours registrationKey rawRecipientEmail = do
         [Desc ME.CourseEmailEventCreatedAt]
       pure (isJust mRecent)
 
+-- | Tell staff about a saved course registration (COURSE-SIGNUP-STAFF-ALERT-001).
+-- The once-per-registration check lives in the alert itself, so calling this
+-- for a replay only delivers when nothing was recorded before. It never fails
+-- the caller's request.
+alertCourseRegistrationStaff :: Int64 -> AppM ()
+alertCourseRegistrationStaff rawRegistrationId = do
+  let registrationKey = toSqlKey rawRegistrationId :: ME.CourseRegistrationId
+  mRegistration <- runDB (get registrationKey)
+  forM_ mRegistration $ \registration -> do
+    mCourse <- (Just <$> loadCourseMetadata (ME.courseRegistrationCourseSlug registration))
+      `catchError` \_ -> pure Nothing
+    let courseLabels = fmap (\Courses.CourseMetadata
+            { Courses.title = courseTitle
+            , Courses.sessionStartHour = startHour
+            , Courses.sessions = courseSessions
+            } -> ( courseTitle
+                 , PublicBookingNotifications.courseStartLabel startHour
+                     (map (\Courses.CourseSession{ Courses.date = d } -> d) courseSessions)
+                 )) mCourse
+    env <- ask
+    forM_ (PublicBookingNotifications.courseRegistrationAlert (fromIntegral rawRegistrationId) registration courseLabels) $
+      liftIO . PublicBookingNotifications.notifyPublicCourseRegistration env
+
 createOrUpdateRegistration :: Text -> Maybe Text -> CourseRegistrationRequest -> AppM CourseRegistrationResponse
 createOrUpdateRegistration = createCourseRegistrationInScope "public-course"
 
@@ -6688,7 +6716,6 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
                             , Courses.title = metaTitle
                             , Courses.landingUrl = metaLanding
                             , Courses.remaining = metaRemaining
-                            , Courses.sessionStartHour = metaStartHour
                             } = metaRaw
   now <- liftIO getCurrentTime
   sourceClean <- either throwError pure (validateCourseRegistrationSource source)
@@ -6763,21 +6790,10 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
           pure (regId, pendingStatus, True)
       _ -> liftIO $ throwIO err500 { errBody = "Could not resolve registration request" }
   when created $ sendConfirmation slugVal regId metaTitle metaLanding metaSessions nameClean normalizedEmail Nothing
-  -- COURSE-SIGNUP-STAFF-ALERT-001: staff hear about every sign-up, once. A
-  -- keyed replay alerts again only if the first attempt never recorded it.
-  env <- ask
-  liftIO $ PublicBookingNotifications.notifyPublicCourseRegistration env PublicBookingNotifications.PublicCourseRegistration
-    { PublicBookingNotifications.pcrRegistrationId = fromIntegral (fromSqlKey regId)
-    , PublicBookingNotifications.pcrCourseSlug = slugVal
-    , PublicBookingNotifications.pcrCourseTitle = metaTitle
-    , PublicBookingNotifications.pcrStartsAt = PublicBookingNotifications.courseStartLabel
-        metaStartHour
-        (map (\Courses.CourseSession{ Courses.date = d } -> d) metaSessions)
-    , PublicBookingNotifications.pcrCustomerName = nameClean
-    , PublicBookingNotifications.pcrCustomerEmail = normalizedEmail
-    , PublicBookingNotifications.pcrCustomerPhone = phoneClean
-    , PublicBookingNotifications.pcrSource = sourceClean
-    }
+  -- COURSE-SIGNUP-STAFF-ALERT-001: the public course route alerts staff once
+  -- its outcome (lead or checkout) is known; other intakes alert here.
+  unless (namespace == "public-course") $
+    alertCourseRegistrationStaff (fromSqlKey regId)
   pure CourseRegistrationResponse { id = fromSqlKey regId, status = savedStatus }
   where
     sendConfirmation courseSlug regKey courseTitle landing metaSessions nameClean mEmail mNewUser =

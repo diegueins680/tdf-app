@@ -6,7 +6,8 @@ import Database.Persist.Sql (toSqlKey)
 import qualified Data.Text as T
 import Test.Hspec
 import TDF.Email (courseRegistrationAdminPath, publicCourseRegistrationStaffContent, publicTrialRequestReceivedContent, publicTrialRequestStaffContent)
-import TDF.Server.PublicBookingNotifications (courseStartLabel, parseAlertPartyIds, resolveAlertRecipients, trialPreferredTimeLabels)
+import TDF.Server.PublicBookingNotifications (PublicCourseRegistration(..), courseRegistrationAlert, courseStartLabel, parseAlertPartyIds, resolveAlertRecipients, trialPreferredTimeLabels)
+import qualified TDF.ModelsExtra as ME
 import qualified TDF.Trials.Models as Trials
 
 spec :: Spec
@@ -69,6 +70,43 @@ courseRegistrationAlertSpec = describe "public course registration alert" $ do
     courseRegistrationAdminPath 25 "produccion-musical-dic-19-2026"
       `shouldBe` "/configuracion/inscripciones-curso?registration=25&slug=produccion-musical-dic-19-2026"
     courseRegistrationAdminPath 7 "a b&c" `shouldBe` "/configuracion/inscripciones-curso?registration=7&slug=a%20b%26c"
+  let registration status = ME.CourseRegistration
+        { ME.courseRegistrationCourseSlug = "produccion-musical-dic-19-2026"
+        , ME.courseRegistrationPartyId = Nothing
+        , ME.courseRegistrationFullName = Just "Ana Pérez"
+        , ME.courseRegistrationEmail = Just "ana@example.com"
+        , ME.courseRegistrationPhoneE164 = Just "+593900000000"
+        , ME.courseRegistrationSource = "landing"
+        , ME.courseRegistrationStatus = status
+        , ME.courseRegistrationAdminNotes = Nothing
+        , ME.courseRegistrationHowHeard = Nothing
+        , ME.courseRegistrationUtmSource = Nothing
+        , ME.courseRegistrationUtmMedium = Nothing
+        , ME.courseRegistrationUtmCampaign = Nothing
+        , ME.courseRegistrationUtmContent = Nothing
+        , ME.courseRegistrationStripePaymentIntentId = Nothing
+        , ME.courseRegistrationStripeSubscriptionId = Nothing
+        , ME.courseRegistrationSubscriptionStatus = Nothing
+        , ME.courseRegistrationCreatedAt = UTCTime (fromGregorian 2026 11 20) 0
+        , ME.courseRegistrationUpdatedAt = UTCTime (fromGregorian 2026 11 20) 0
+        }
+  it "alerts from the saved registration whichever path saved it (lead, checkout or replay)" $ do
+    let Just alert = courseRegistrationAlert 25 (registration "pending_payment")
+          (Just ("Producción Musical", "2026-12-19 08:00 (hora Ecuador)"))
+    pcrRegistrationId alert `shouldBe` 25
+    pcrCourseSlug alert `shouldBe` "produccion-musical-dic-19-2026"
+    pcrCourseTitle alert `shouldBe` "Producción Musical"
+    pcrStartsAt alert `shouldBe` "2026-12-19 08:00 (hora Ecuador)"
+    pcrCustomerName alert `shouldBe` Just "Ana Pérez"
+    pcrCustomerEmail alert `shouldBe` Just "ana@example.com"
+    pcrCustomerPhone alert `shouldBe` Just "+593900000000"
+    pcrSource alert `shouldBe` "landing"
+  it "falls back to the slug when the course metadata cannot load" $ do
+    let Just alert = courseRegistrationAlert 25 (registration "held") Nothing
+    pcrCourseTitle alert `shouldBe` "produccion-musical-dic-19-2026"
+    pcrStartsAt alert `shouldBe` "fecha por confirmar"
+  it "does not alert for a cancelled registration" $
+    fmap pcrRegistrationId (courseRegistrationAlert 25 (registration "Cancelled") Nothing) `shouldBe` Nothing
   it "tells staff the seat is unpaid and how to reach the person" $ do
     let (subject, _, body) = publicCourseRegistrationStaffContent "https://tdf.example/r" "Producción Musical"
           "2026-12-19 08:00 (hora Ecuador)" "Ana Pérez" "ana@example.com · +593900000000" "landing"
