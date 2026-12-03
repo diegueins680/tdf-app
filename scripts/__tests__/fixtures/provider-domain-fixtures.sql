@@ -34,7 +34,7 @@ BEGIN
   INSERT INTO event_ticket_checkout_policy(event_id,policy_version,currency,
     buyer_fee_bps,organizer_fee_bps,tax_bps,terms_version,terms_summary,refund_policy,
     approval_status,active,approved_at,approved_by,transfer_deadline)
-    VALUES (ticket_order.event_id,'synthetic-v1','USD',0,round(fee*10000.0/(12515-tax)),round(tax*10000.0/(12515-tax)),'synthetic-terms-v1',
+    VALUES (ticket_order.event_id,'synthetic-v1','USD',0,round(fee*10000.0/(ticket_order.amount_cents-tax)),round(tax*10000.0/(ticket_order.amount_cents-tax)),'synthetic-terms-v1',
       'Synthetic accepted terms','Synthetic refund policy','approved',true,now(),'test',now()+interval '1 hour')
     RETURNING id INTO policy_key;
   INSERT INTO event_ticket_checkout_runtime(order_id,event_id,tier_id,checkout_id,policy_id,policy_version,
@@ -44,8 +44,8 @@ BEGIN
     organizer_payable_minor,platform_fee_minor,terms_version,terms_accepted_at,hold_expires_at)
   VALUES (order_key,ticket_order.event_id,ticket_order.tier_id,checkout_key,policy_key,'synthetic-v1',
     encode(digest(checkout_key::text,'sha256'),'hex'),checkout_key::text,repeat('a',64),ticket_order.quantity,
-    'USD',unit_price,unit_price*ticket_order.quantity,unit_price*ticket_order.quantity-(12515-tax),
-    12515-tax,0,0,round(fee*10000.0/(12515-tax)),fee,round(tax*10000.0/(12515-tax)),tax,12515,12515-fee-tax,fee,'synthetic-terms-v1',now(),now()+interval '30 minutes');
+    'USD',unit_price,unit_price*ticket_order.quantity,unit_price*ticket_order.quantity-(ticket_order.amount_cents-tax),
+    ticket_order.amount_cents-tax,0,0,round(fee*10000.0/(ticket_order.amount_cents-tax)),fee,round(tax*10000.0/(ticket_order.amount_cents-tax)),tax,ticket_order.amount_cents,ticket_order.amount_cents-fee-tax,fee,'synthetic-terms-v1',now(),now()+interval '30 minutes');
 END $$;
 
 CREATE OR REPLACE FUNCTION payment_test.checkout(kind text, fee bigint DEFAULT 0, tax bigint DEFAULT 0) RETURNS uuid LANGUAGE plpgsql AS $$

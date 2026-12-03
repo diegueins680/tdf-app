@@ -24970,7 +24970,7 @@
       "authority": "Owner request 2026-11-17 (PayPhone card payments without the app); PayPhone sandbox evidence 2026-11-17/18; ADR 0136 for the Button confirmation design.",
       "source": "docs/adr/0136-marketplace-agreement-payments.md",
       "contract": "docs/adr/0136-marketplace-agreement-payments.md",
-      "property": "route label (payphone, card) = payphone_card; card offered iff PayPhone runtime configured and the query worker ready (coding password not required); status list with exactly one entry for the reference is read, otherwise rejected; approved -> Confirm follow-up; Succeeded only from a matching Confirm; hosted redirect host is PayPhone over HTTPS without credentials or port; a card request carries no buyer phone.",
+      "property": "route label (payphone, card) = payphone_card; card offered iff PayPhone runtime configured and the query worker ready (coding password not required); status list with exactly one entry for the reference is read, otherwise rejected; approved -> Confirm follow-up; Succeeded only from a matching Confirm; hosted redirect host is PayPhone over HTTPS without credentials or port; a card request carries no buyer phone. With private qualification configured, only the selected production USD 1.00 ticket checkout can use the card route. Its first create consumes the trial and exact-key replay returns the existing attempt.",
       "actors": [
         "Anonymous buyer",
         "PayPhone",
@@ -25021,16 +25021,22 @@
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
         "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
         "tdf-hq-ui/src/pages/MixingMasteringPage.tsx",
-        "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.tsx"
+        "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.tsx",
+        "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
+        "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
+        "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
         "tdf-hq-ui/src/api/providerPaymentSessions.test.ts",
         "tdf-hq-ui/src/api/paymentCapabilities.test.ts",
-        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx"
+        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
+        "scripts/__tests__/fixtures/provider-domain-fixtures.sql"
       ],
       "formalModels": [],
-      "verification": "Unit tests for the status list, follow-up confirmation, route label and card readiness without the coding password; UI tests for the card button without phone fields and the PayPhone redirect allowlist; PayPhone sandbox runs of Prepare, list-shaped status, Confirm and Reverse.",
+      "verification": "Unit tests for the status list, follow-up confirmation, route label and card readiness without the coding password; UI tests for the card button without phone fields and the PayPhone redirect allowlist; PayPhone sandbox runs of Prepare, list-shaped status, Confirm and Reverse. Full-schema PostgreSQL tests check missing confirmation evidence, concurrent keys and exact replay after a decline. The admission tests exercise every flow and method and arbitrary amounts.",
       "evidence": "docs/adr/0136-marketplace-agreement-payments.md",
       "critical": true,
       "status": "specified and implemented",

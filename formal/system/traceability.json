@@ -24971,7 +24971,7 @@
       "authority": "Owner request 2026-11-17 (PayPhone card payments without the app); PayPhone sandbox evidence 2026-11-17/18; ADR 0136 for the Button confirmation design.",
       "source": "docs/adr/0136-marketplace-agreement-payments.md",
       "contract": "docs/adr/0136-marketplace-agreement-payments.md",
-      "property": "route label (payphone, card) = payphone_card; card offered iff PayPhone runtime configured and the query worker ready (coding password not required); status list with exactly one entry for the reference is read, otherwise rejected; approved -> Confirm follow-up; Succeeded only from a matching Confirm; hosted redirect host is PayPhone over HTTPS without credentials or port; a card request carries no buyer phone.",
+      "property": "route label (payphone, card) = payphone_card; card offered iff PayPhone runtime configured and the query worker ready (coding password not required); status list with exactly one entry for the reference is read, otherwise rejected; approved -> Confirm follow-up; Succeeded only from a matching Confirm; hosted redirect host is PayPhone over HTTPS without credentials or port; a card request carries no buyer phone. With private qualification configured, only the selected production USD 1.00 ticket checkout can use the card route. Its first create consumes the trial and exact-key replay returns the existing attempt.",
       "actors": [
         "Anonymous buyer",
         "PayPhone",
@@ -25022,16 +25022,22 @@
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
         "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
         "tdf-hq-ui/src/pages/MixingMasteringPage.tsx",
-        "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.tsx"
+        "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.tsx",
+        "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
+        "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
+        "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
         "tdf-hq-ui/src/api/providerPaymentSessions.test.ts",
         "tdf-hq-ui/src/api/paymentCapabilities.test.ts",
-        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx"
+        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
+        "scripts/__tests__/fixtures/provider-domain-fixtures.sql"
       ],
       "formalModels": [],
-      "verification": "Unit tests for the status list, follow-up confirmation, route label and card readiness without the coding password; UI tests for the card button without phone fields and the PayPhone redirect allowlist; PayPhone sandbox runs of Prepare, list-shaped status, Confirm and Reverse.",
+      "verification": "Unit tests for the status list, follow-up confirmation, route label and card readiness without the coding password; UI tests for the card button without phone fields and the PayPhone redirect allowlist; PayPhone sandbox runs of Prepare, list-shaped status, Confirm and Reverse. Full-schema PostgreSQL tests check missing confirmation evidence, concurrent keys and exact replay after a decline. The admission tests exercise every flow and method and arbitrary amounts.",
       "evidence": "docs/adr/0136-marketplace-agreement-payments.md",
       "critical": true,
       "status": "specified and implemented",
@@ -31064,7 +31070,7 @@
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "730e7c59395f97d1ba97dd3134c1bfa504967f2eda8bdbda51d87ff9a4db0aa8",
+    "docs/catalog-persistence/catalog-list-decisions.json": "816195bb5c1a9811a765058c8abcc8849898f441838395a76787762309f0bd61",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31576,7 +31582,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "175bef2bf34a3748f3499dd4d0385d84fe8e25403fc8ce6670dc233964ee3adb",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "b7b9ea2fb7fa9235069fcc0b95e4bf2c5b666c8d5387bef46ff750119197412a",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -31606,7 +31612,7 @@
     "scripts/__tests__/fixtures/apple-provider-issuer-schema-mutants.json": "a66f789a8a0bb626c3bfa31f7cfa6deed7be711cec4d0dc32f1423160200ab87",
     "scripts/__tests__/fixtures/ci-selected-job-admission-before.json": "26b3c6db0d66d9897de3d8759c0093514dfbac749fc77ef54613c1896f15909e",
     "scripts/__tests__/fixtures/event-report.mjs": "3a289551a7c9f95d1811bd50ec60d292be48097a881e61a2895d30dc3043d7b8",
-    "scripts/__tests__/fixtures/provider-domain-fixtures.sql": "45eb25aee84047a1c8c8ccaefd69ebe9b776ededc9523812a7560286bade4e81",
+    "scripts/__tests__/fixtures/provider-domain-fixtures.sql": "e431925667bac0c8363f8e854f53153541845e1e47b764a76a0f5524bf7c6e01",
     "scripts/__tests__/fixtures/provider-retry-ledger-base.sql": "186495b321cdc2ac067af786a72dffa740b289eb1ac22429c1d6e5c14ce85a9c",
     "scripts/__tests__/formal-methods-audit.test.mjs": "130513a03b99243c8992dc830b3f27ada4ec3e19faaa36422c815f6fd2382baa",
     "scripts/__tests__/formal-result-summary.test.mjs": "a3ecce01af25cb49f4b62fc51459ed9b36543f347b8d80cac6d4b1f1abfeca8c",
@@ -31771,7 +31777,7 @@
     "scripts/process-music-release-audio.sh": "d5b33d6b6d605e2a7aaad3f9b89c7804136d1b9b71e1b418fb4bc4a50e63b505",
     "scripts/process-music-release-preview.sh": "51d1add10638e1c328f604602ceee22251f9b7e4dcd2bc9504cb7ac51da11260",
     "scripts/production-catalog-inventory.mjs": "24a26cec208edddba4c67010fe513bab0bc1f899f7932fb55a3eeedde9a061c7",
-    "scripts/production-migrations.json": "d22c5511afde2011020d16560b4c61c3400a1838dee75751f8acca226a79b90f",
+    "scripts/production-migrations.json": "7c67ae6f0ab1506320ccaa215caaee045187baac48b9668ea8111f14cda4ad58",
     "scripts/production-release.mjs": "ad0c935d3bcc523b875051f50582742baf566b3b6615e7c23f7fcab043f62a7e",
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
@@ -33096,13 +33102,14 @@
     "tdf-hq/src/TDF/Commerce/Merch.hs": "94e7b371a6a77ccf4ab2884d9a28b7d7155c3f3dfad7154e54dad8b42cf5d7e4",
     "tdf-hq/src/TDF/Commerce/Money.hs": "52545229a4f9015140658ded13b2e708a541187b47d6dfd3143e32914dae136c",
     "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs": "4a655de2a4eb6ad5edb36749d3001f32e9320aa326d9c8c7a84d3ae01cb9617a",
-    "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs": "53de0a15f69a98ee30a71b53e882acc9dae79ff7b938ad7177745ba5c89228dd",
+    "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs": "bcde18354e103e978d61d92753a8e31bd5a15ede418942920f8903d7ca966b24",
     "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs": "c12568bfac60b5734339eeec886cb23c0fe010a4d75df7f5d779480807805518",
     "tdf-hq/src/TDF/Commerce/ProviderAdapter.hs": "fdc03435bfcebb7ddd9408f31083e4e1958d5adb1c6ff3fb6c88012854c8ee2f",
     "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPalRefund.hs": "4632ba5c390ffb6711af14186ac736bb4077e548ad6610c971ad54a286dc42ac",
     "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs": "53653f55e56f23da0bff668b49ea4f8cf52de37f459864aaa16bb03dac5d6744",
     "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs": "922b7fcdda23faaea1ea30f4339998f4e4741e8737020fbb4bdef404a16261da",
     "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs": "eafb32778abc9e483394275a25a7c042e69600acfb4532fed2722578ab870d11",
+    "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs": "5a2bf729287f1c29ae25892422986636369d5da9870bedd93879f27bb7797d15",
     "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs": "51f8db31f08294c26ece5028394a0fc880ea1f58716ed10f33a4cd7df34b8619",
     "tdf-hq/src/TDF/Commerce/ProviderEventWorker.hs": "4ca431b040f1303496411b8e07219bf8f9d5794c9ae805afef9b3433d038ec62",
     "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs": "88c050e6eb296b688b1ac5dadc179e6c9925b4ed3820cdea36e0d9aec3bd20dd",
@@ -33196,7 +33203,7 @@
     "tdf-hq/src/TDF/Server/EventAdminDelegation.hs": "46d53f55d6b570e2dbdc7f077549a34d629cef8f157ee0cda991951c36456a2d",
     "tdf-hq/src/TDF/Server/EventAttendees.hs": "4e1b1f195ece4fab6899d969794534d51ec2ca5b7dde9d19e8862ff18151c9b9",
     "tdf-hq/src/TDF/Server/EventResearch.hs": "4cb4334711d838087bb3929bd5e7211455e67707f2a2f891cb8e82eb6dd92d13",
-    "tdf-hq/src/TDF/Server/EventTicketCheckout.hs": "d0957c858c2350bcd36f941fe0370dc2bbe43ffcde76d07006e8c441e054d912",
+    "tdf-hq/src/TDF/Server/EventTicketCheckout.hs": "3a50bb967c821dda011e6ed74eccde21d59e2a6cc8e6fd77758c0a156cc2f0f2",
     "tdf-hq/src/TDF/Server/EventTicketSale.hs": "add3221a1221ad632c6587688312757d525615adbd239e7eb7ed9d1d21cb3323",
     "tdf-hq/src/TDF/Server/EventTournament.hs": "1cc627c2c8f532c35a03abc6b2bb660b640e6cf25bacbc2b688fc7c407f3299a",
     "tdf-hq/src/TDF/Server/Merch.hs": "8c09adb2ece3fe388ee79a7f51a045e1755a1f8a16940d5c28e4953901b27875",
@@ -33209,8 +33216,8 @@
     "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs": "5aa65ff0b83eade6f0083a33a5403325f2a6af7525e25c69333b8978a5f0bc62",
     "tdf-hq/src/TDF/Server/NotificationDelivery.hs": "d307fb3570a9cf510205f376f2ef96878b59bff9d9a2333ba69cd563ab308ea0",
     "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs": "666bbc72610c9c181382940656ea6cdd5df3ad05ed2975ffc574c88ae3280782",
-    "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
-    "tdf-hq/src/TDF/Server/ProviderExecution.hs": "f8af85f35c6ac7cad7fd893208e7ad02b18f9a5e71e76f9ce0b74b8e4ca36dd6",
+    "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "8d5a87ccb4d0e16a516cf6b9e6b8f3ab7a0a90a88730cd7f73c6be4a1b14d334",
+    "tdf-hq/src/TDF/Server/ProviderExecution.hs": "fb357c2c691e3d6368541315cf73ffd0e4023be7e824c1c44efc45482bfba117",
     "tdf-hq/src/TDF/Server/ProviderTransport.hs": "e0a04ef1b4f99d5709d515f0be96d8071c510ebc5837d962e8ebe5f16d3f7ca6",
     "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "9cf767509f1244086f55c6332feacfac0fe265f5cceaeebe5c747e3090cde2d8",
     "tdf-hq/src/TDF/Server/PublicEventTicketSummary.hs": "9ec708b9886bc37b131a48003a35a2ae4ca97f1b09a2b78bd9d52587f5b10a6f",
@@ -33306,7 +33313,7 @@
     "tdf-hq/test/TDF/Commerce/DomoQuotePropertiesSpec.hs": "61dd0f6673c2132b50244e0a0a0b7b9342405e4fba03609b2ac21b7e265c9a7b",
     "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs": "05faa877282c56eb800f467ccbad1b53fe960adf65387cb07804df5d88a416e7",
     "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs": "427e5e58f1441e7f898847f5c37ba3d23f1a6b997f468e03a62a892333d13c7a",
-    "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs": "a8931c971cc13a24549a984c69574ce27c22ff8055598919c6670950b6af67c5",
+    "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs": "1ad58bdceacf37eb455aa0dafd7941fad2b9acbdc8316cd4bcee43b3774c23f7",
     "tdf-hq/test/TDF/Commerce/RefundRecoverySpec.hs": "ae1d310f45cdae97aefd053f7cc0907c993d7e32bedceac220558560460ef65d",
     "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs": "7e264a29dacc2345206bcbe3d9dbd1a8c2bf2c8d1d31007050908dbe802a0663",
     "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs": "ff5ad3c87bbbdbfe17fd4e14f5bf27c012c28789df192dbc53f8372a4ff44a84",
@@ -37564,6 +37571,10 @@
         "relationship": "tests"
       },
       {
+        "requirement": "PAY-PAYPHONE-CARD-001",
+        "relationship": "tests"
+      },
+      {
         "requirement": "PAY-HOSTED-NOTIFICATIONS-001",
         "relationship": "tests"
       },
@@ -37765,6 +37776,10 @@
       },
       {
         "requirement": "PAY-HOSTED-SESSION-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-PAYPHONE-CARD-001",
         "relationship": "implementation"
       },
       {
@@ -39084,6 +39099,10 @@
       {
         "requirement": "BOOK-PUBLIC-PAYMENT-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-PAYPHONE-CARD-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs": [
@@ -39131,6 +39150,10 @@
       },
       {
         "requirement": "EVT-PUBLIC-TICKET-CHECKOUT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-PAYPHONE-CARD-001",
         "relationship": "implementation"
       },
       {
@@ -49294,6 +49317,10 @@
       {
         "requirement": "PAY-DOMAIN-BINDING-001",
         "relationship": "tests"
+      },
+      {
+        "requirement": "PAY-PAYPHONE-CARD-001",
+        "relationship": "tests"
       }
     ],
     "scripts/load-payment-test-schema.sh": [
@@ -52537,6 +52564,12 @@
       },
       {
         "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs": [
+      {
+        "requirement": "PAY-PAYPHONE-CARD-001",
         "relationship": "implementation"
       }
     ],
@@ -58590,7 +58623,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "175bef2bf34a3748f3499dd4d0385d84fe8e25403fc8ce6670dc233964ee3adb",
+      "sha256": "b7b9ea2fb7fa9235069fcc0b95e4bf2c5b666c8d5387bef46ff750119197412a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59182,11 +59215,15 @@
     {
       "id": "SURFACE-c4bc5dde97871a0c",
       "path": "scripts/__tests__/fixtures/provider-domain-fixtures.sql",
-      "sha256": "45eb25aee84047a1c8c8ccaefd69ebe9b776ededc9523812a7560286bade4e81",
+      "sha256": "e431925667bac0c8363f8e854f53153541845e1e47b764a76a0f5524bf7c6e01",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "PAY-DOMAIN-BINDING-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "PAY-PAYPHONE-CARD-001",
           "relationship": "tests"
         }
       ]
@@ -61941,7 +61978,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "d22c5511afde2011020d16560b4c61c3400a1838dee75751f8acca226a79b90f",
+      "sha256": "7c67ae6f0ab1506320ccaa215caaee045187baac48b9668ea8111f14cda4ad58",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -87400,7 +87437,7 @@
     {
       "id": "SURFACE-f215d4911e9d9bef",
       "path": "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
-      "sha256": "53de0a15f69a98ee30a71b53e882acc9dae79ff7b938ad7177745ba5c89228dd",
+      "sha256": "bcde18354e103e978d61d92753a8e31bd5a15ede418942920f8903d7ca966b24",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -87421,6 +87458,10 @@
         },
         {
           "requirement": "BOOK-PUBLIC-PAYMENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-PAYPHONE-CARD-001",
           "relationship": "implementation"
         }
       ]
@@ -87519,9 +87560,14 @@
     {
       "id": "SURFACE-d117ca68ab1ef0d1",
       "path": "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
-      "sha256": "053d58a62c59f6dfbb1a4ded7979c306f1a36c8f11eee6d5dc0b736b1e2d1fd9",
+      "sha256": "5a2bf729287f1c29ae25892422986636369d5da9870bedd93879f27bb7797d15",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "PAY-PAYPHONE-CARD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-e499402b9aad0cfc",
@@ -89757,7 +89803,7 @@
     {
       "id": "SURFACE-7385d5c53761b485",
       "path": "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
-      "sha256": "d0957c858c2350bcd36f941fe0370dc2bbe43ffcde76d07006e8c441e054d912",
+      "sha256": "3a50bb967c821dda011e6ed74eccde21d59e2a6cc8e6fd77758c0a156cc2f0f2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89786,6 +89832,10 @@
         },
         {
           "requirement": "EVT-PUBLIC-TICKET-CHECKOUT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-PAYPHONE-CARD-001",
           "relationship": "implementation"
         },
         {
@@ -90073,7 +90123,7 @@
     {
       "id": "SURFACE-576775b1139a1557",
       "path": "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
-      "sha256": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
+      "sha256": "8d5a87ccb4d0e16a516cf6b9e6b8f3ab7a0a90a88730cd7f73c6be4a1b14d334",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90096,7 +90146,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "f8af85f35c6ac7cad7fd893208e7ad02b18f9a5e71e76f9ce0b74b8e4ca36dd6",
+      "sha256": "fb357c2c691e3d6368541315cf73ffd0e4023be7e824c1c44efc45482bfba117",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90117,6 +90167,10 @@
         },
         {
           "requirement": "PAY-HOSTED-SESSION-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-PAYPHONE-CARD-001",
           "relationship": "implementation"
         },
         {
@@ -92328,7 +92382,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "a8931c971cc13a24549a984c69574ce27c22ff8055598919c6670950b6af67c5",
+      "sha256": "1ad58bdceacf37eb455aa0dafd7941fad2b9acbdc8316cd4bcee43b3774c23f7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -92381,6 +92435,10 @@
         },
         {
           "requirement": "STORE-PAYPAL-WEBHOOK-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "PAY-PAYPHONE-CARD-001",
           "relationship": "tests"
         },
         {
@@ -99596,7 +99654,6 @@
     "SURFACE-42d48212b5b3fd40",
     "SURFACE-64cb8366887e5054",
     "SURFACE-059d1c74b4946473",
-    "SURFACE-d117ca68ab1ef0d1",
     "SURFACE-980d517db26f5cab",
     "SURFACE-b9f1acd9b5c4a2a3",
     "SURFACE-99343fbe22db2301",
@@ -101295,7 +101352,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "bf5a213676cdbab2b435419cbd78ce98fcbaf38a01bc635685279a7bd760c451",
+      "sourceSha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101323,7 +101380,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "bf5a213676cdbab2b435419cbd78ce98fcbaf38a01bc635685279a7bd760c451",
+      "sourceSha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
       "definition": {
         "states": [
           "absent",
@@ -101353,7 +101410,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "bf5a213676cdbab2b435419cbd78ce98fcbaf38a01bc635685279a7bd760c451",
+      "sourceSha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
       "definition": {
         "export": [
           "queued",
@@ -101410,7 +101467,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "bf5a213676cdbab2b435419cbd78ce98fcbaf38a01bc635685279a7bd760c451",
+      "sourceSha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
       "definition": {
         "states": [
           "pending",

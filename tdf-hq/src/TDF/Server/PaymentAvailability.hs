@@ -7,7 +7,9 @@
 module TDF.Server.PaymentAvailability
   ( ProductFlow(..)
   , availableImplementedPaymentMethods
+  , availableCheckoutPaymentMethods
   , loadRuntimeReadyRoutes
+  , loadRuntimeReadyRoutesForCheckout
   , publicPaymentRouteLabel
   , bankTransferInstructionsReady
   , payPhoneButtonSplitReady
@@ -30,7 +32,8 @@ import           System.Environment (lookupEnv)
 
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import           TDF.Commerce.ProviderCapabilities
-import           TDF.Commerce.ProviderCapabilityStore (loadProviderActivations)
+import           TDF.Commerce.ProviderCapabilityStore
+  ( loadCheckoutProviderActivations )
 import qualified TDF.Commerce.ProviderEventStore as ProviderEvent
 import qualified TDF.Commerce.ProviderExecutionStore as Execution
 import           TDF.Commerce.ProviderRuntimeConfig
@@ -51,8 +54,12 @@ availableImplementedPaymentMethods
   -> Text
   -> Bool
   -> AppM [Text]
-availableImplementedPaymentMethods environment flow amountMinor currency allowManual = do
-  routes <- concat <$> mapM (loadRuntimeReadyRoutes . requestFor)
+availableImplementedPaymentMethods = availableCheckoutPaymentMethods Nothing
+
+availableCheckoutPaymentMethods
+  :: Maybe Text -> Checkout.CheckoutEnvironment -> ProductFlow -> Int64 -> Text -> Bool -> AppM [Text]
+availableCheckoutPaymentMethods checkout environment flow amountMinor currency allowManual = do
+  routes <- concat <$> mapM (loadRuntimeReadyRoutesForCheckout checkout . requestFor)
     ( [ MethodCard
       , MethodPayPalWallet
       , MethodBankRedirect
@@ -77,10 +84,12 @@ availableImplementedPaymentMethods environment flow amountMinor currency allowMa
       }
 
 loadRuntimeReadyRoutes :: PaymentRouteRequest -> AppM [PaymentRoute]
-loadRuntimeReadyRoutes request = do
+loadRuntimeReadyRoutes = loadRuntimeReadyRoutesForCheckout Nothing
+
+loadRuntimeReadyRoutesForCheckout :: Maybe Text -> PaymentRouteRequest -> AppM [PaymentRoute]
+loadRuntimeReadyRoutesForCheckout checkout request = do
   Env{..} <- ask
-  activations <- liftIO $ flip runSqlPool envPool $
-    loadProviderActivations (prEnvironment request)
+  activations <- liftIO $ runSqlPool (loadCheckoutProviderActivations checkout request) envPool
   readyActivations <- filterM
     (runtimeReady (prEnvironment request) (prFlow request) (prMethod request)) activations
   pure (routePayments readyActivations (requireCheckoutCompletion request))

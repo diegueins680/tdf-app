@@ -4391,7 +4391,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "175bef2bf34a3748f3499dd4d0385d84fe8e25403fc8ce6670dc233964ee3adb",
+      "sha256": "b7b9ea2fb7fa9235069fcc0b95e4bf2c5b666c8d5387bef46ff750119197412a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4643,7 +4643,7 @@
     {
       "id": "SURFACE-c4bc5dde97871a0c",
       "path": "scripts/__tests__/fixtures/provider-domain-fixtures.sql",
-      "sha256": "45eb25aee84047a1c8c8ccaefd69ebe9b776ededc9523812a7560286bade4e81",
+      "sha256": "e431925667bac0c8363f8e854f53153541845e1e47b764a76a0f5524bf7c6e01",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6017,7 +6017,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "d22c5511afde2011020d16560b4c61c3400a1838dee75751f8acca226a79b90f",
+      "sha256": "7c67ae6f0ab1506320ccaa215caaee045187baac48b9668ea8111f14cda4ad58",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18887,7 +18887,7 @@
     {
       "id": "SURFACE-f215d4911e9d9bef",
       "path": "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
-      "sha256": "53de0a15f69a98ee30a71b53e882acc9dae79ff7b938ad7177745ba5c89228dd",
+      "sha256": "bcde18354e103e978d61d92753a8e31bd5a15ede418942920f8903d7ca966b24",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18935,7 +18935,7 @@
     {
       "id": "SURFACE-d117ca68ab1ef0d1",
       "path": "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
-      "sha256": "053d58a62c59f6dfbb1a4ded7979c306f1a36c8f11eee6d5dc0b736b1e2d1fd9",
+      "sha256": "5a2bf729287f1c29ae25892422986636369d5da9870bedd93879f27bb7797d15",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19673,7 +19673,7 @@
     {
       "id": "SURFACE-7385d5c53761b485",
       "path": "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
-      "sha256": "d0957c858c2350bcd36f941fe0370dc2bbe43ffcde76d07006e8c441e054d912",
+      "sha256": "3a50bb967c821dda011e6ed74eccde21d59e2a6cc8e6fd77758c0a156cc2f0f2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19751,7 +19751,7 @@
     {
       "id": "SURFACE-576775b1139a1557",
       "path": "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
-      "sha256": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
+      "sha256": "8d5a87ccb4d0e16a516cf6b9e6b8f3ab7a0a90a88730cd7f73c6be4a1b14d334",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19763,7 +19763,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "f8af85f35c6ac7cad7fd893208e7ad02b18f9a5e71e76f9ce0b74b8e4ca36dd6",
+      "sha256": "fb357c2c691e3d6368541315cf73ffd0e4023be7e824c1c44efc45482bfba117",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20483,7 +20483,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "a8931c971cc13a24549a984c69574ce27c22ff8055598919c6670950b6af67c5",
+      "sha256": "1ad58bdceacf37eb455aa0dafd7941fad2b9acbdc8316cd4bcee43b3774c23f7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -27264,7 +27264,7 @@
     },
     {
       "path": "docs/revenue/operaciones/cobros.md",
-      "sha256": "b1060d179e97c5274ae5f6ab6c9eaafbc17099fe9f9a8433eda2cd8eced68f48",
+      "sha256": "8161ab6fe953ca05e350eaba96f59f75bbeb90c678ad9588f53afc9e1db19a1f",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34194,7 +34194,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "bf5a213676cdbab2b435419cbd78ce98fcbaf38a01bc635685279a7bd760c451",
+      "sha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

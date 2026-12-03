@@ -6712,7 +6712,7 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   const added = {
     id: TIP_PAYPHONE_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_artist_tip_payphone.sql',
-    introducedBy: '81c0b46595374ebf11c93b277ce82330414b9380',
+    introducedBy: '1c10dd282ef31494f4b29756535baf529c57d689',
   };
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
   assert.deepEqual(withoutTipPayPhoneEntry(manifest), parent);
@@ -6725,11 +6725,13 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
   assert.equal(current.reviewBatch, TIP_PAYPHONE_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  const branch = 'c9f0c968e05606ec0875e787c1911a4587c41745';
-  const branchDecisions = expandAtRevision(await integrationParent(branch, DECISIONS_FILE),
-    objectPath => execFileSync('git', ['show', branch + ':' + objectPath],
+  // The squash commit preserves the reviewed branch snapshot in the catalog history.
+  const landed = expandAtRevision(await integrationParent(added.introducedBy, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', added.introducedBy + ':' + objectPath],
       { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
-  assert.deepEqual(current.concurrentReviewHistory, [branchDecisions.decisions.find(isManifest)]);
+  const landedReview = landed.decisions.find(isManifest);
+  assert.equal(landedReview.concurrentReviewHistory.length, 1);
+  assert.deepEqual(current.concurrentReviewHistory, landedReview.concurrentReviewHistory);
   assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
   assert.deepEqual(decisionBeforeTipPayPhone(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
 });

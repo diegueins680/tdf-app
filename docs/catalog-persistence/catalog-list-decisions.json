@@ -10779,6 +10779,28 @@
   },
   "decisions": [
     {
+      "id": "b90b35ecc6f8815c60ef",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A change affects whether production checkout can initiate a payment.",
+      "justification": "These three values encode the outcome of evaluating an optional checkout qualification setting. Payment methods and verification evidence continue to come from the provider account and capability tables.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "payphone-private-ticket-qualification",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
+        "line": 41,
+        "kind": "haskell-sum-type",
+        "name": "PayPhoneTrialAdmission",
+        "valueCount": 3,
+        "consumerCount": 0,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
       "id": "c3d1e41b543e7cbdaf00",
       "classification": "dynamic-business-catalog",
       "disposition": "consumer-update",
@@ -32303,7 +32325,7 @@
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
       "id": "2b1ff25b8ab4e2832500",
       "reviewed": true,
-      "justification": "Preserve the 280 reviewed migrations of protected main d395fab7d88ae5f6ab2b55f5353d18375feb98d2 in order, including 2026-12-01_course_notification_types, and every applied SQL byte; append only the original PayPhone artist tip migration 2026-12-01_artist_tip_payphone (PAY-TIP-002, ADR 0137), introduced at 81c0b46595374ebf11c93b277ce82330414b9380, which creates artist_tip_charge with its guards and sync triggers and inserts only disabled fans.artist_tips_payphone flags. The protected-main review is kept unchanged as previousDecision; the branch review of the same append on its earlier parent is kept unchanged in concurrentReviewHistory.",
+      "justification": "Preserve the 280 reviewed migrations of protected main d395fab7d88ae5f6ab2b55f5353d18375feb98d2 in order, including 2026-12-01_course_notification_types, and every applied SQL byte; append only the original PayPhone artist tip migration 2026-12-01_artist_tip_payphone (PAY-TIP-002, ADR 0137), originally authored at 81c0b46595374ebf11c93b277ce82330414b9380 and anchored to protected squash commit 1c10dd282ef31494f4b29756535baf529c57d689, which creates artist_tip_charge with its guards and sync triggers and inserts only disabled fans.artist_tips_payphone flags. The protected-main review is kept unchanged as previousDecision; the branch review of the same append on its earlier parent is kept unchanged in concurrentReviewHistory.",
       "reviewMethod": "successor-of-reviewed-decisions",
       "reviewBatch": "artist-tip-payphone-20261201",
       "evidence": {
