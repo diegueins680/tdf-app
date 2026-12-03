@@ -6617,10 +6617,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         when (T.null conceptVal) $ throwError err400{errBody = "concept is required"}
         when (amountVal <= 0) $ throwError err400{errBody = "amountCents must be greater than 0"}
         budgetLineKey <- resolveBudgetLineKey envPool eventKey (efeBudgetLineId dto)
-        liftIO $
-            runSqlPool
-                ( update
-                    entryKey
+        result <- liftIO $ try $ runSqlPool
+                (update entryKey
                     [ EventFinanceEntryBudgetLineId =. budgetLineKey
                     , EventFinanceEntryDirection =. directionVal
                     , EventFinanceEntrySource =. sourceVal
@@ -6634,9 +6632,11 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     , EventFinanceEntryOccurredAt =. efeOccurredAt dto
                     , EventFinanceEntryRecordedByPartyId =. Just currentPartyId
                     , EventFinanceEntryUpdatedAt =. now
-                    ]
-                )
-                envPool
+                    ]) envPool
+        case result of
+            Left e | sqlState e == "PT409" -> throwError err409{errBody = "Void the sponsorship credit and record its correction under a new reference."}
+                   | otherwise -> liftIO (throwIO e)
+            Right () -> pure ()
         mUpdated <- liftIO $ runSqlPool (getEntity entryKey) envPool
         updated <- maybe (throwError err500{errBody = "Could not update finance entry"}) pure mUpdated
         either (throwError . financeInvariantServerError) pure (financeEntryEntityToDTOEither updated)

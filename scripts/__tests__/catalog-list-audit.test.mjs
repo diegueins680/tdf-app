@@ -6651,7 +6651,7 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 const STUDIO_MIGRATION = {
   "id": "2026-12-02_event_production_studio",
   "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-  "introducedBy": "113bb77a0067f367c34b72717076cdcbe935f461"
+  "introducedBy": "2d58e94e1f1cf9f79395e97237c00133f6eb719b"
 };
 function beforeStudio(manifest) {
   assert.deepEqual(manifest.migrations.at(-1), STUDIO_MIGRATION);

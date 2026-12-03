@@ -4402,7 +4402,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "f16b209b64c719b8c1d9393193614efd8c5137c514ef6e0ba5eb3d6278bec0c3",
+      "sha256": "ef9224eb87218c045de59179c83c2075c9e068048948c3585e6e1a2478da6f7f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6028,7 +6028,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "598c9931f50b1c54915d099a2a23922fcae6177c2cb168e08ed0ddfc49ec9c96",
+      "sha256": "96f8b008477ee4c893d6021915e5de2bfa0a588c138ac959a88378db8623b6f2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6952,13 +6952,13 @@
     {
       "id": "SURFACE-ecd7d083b081214f",
       "path": "scripts/test-event-production-browser.cjs",
-      "sha256": "7bdee97d045b04f23426c4e6ab1c8b68d9d37e55e071b516d5f67d96ec323426",
+      "sha256": "538513d65f874448143e3b9f5e7f61beb7b15b41bfe7dfcf426b851896e4628d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9e416f48fe305382",
       "path": "scripts/test-event-production-browser.py",
-      "sha256": "5e3978055f6e4e4505aaa338bc9411d458cc4348c6b4f0ff2e9be16b9f7acb42",
+      "sha256": "1d7fa84dd88b1675676b3a4c4af3499c41cc115a14a86764a954ebdb3dd49ef5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9532,7 +9532,7 @@
     {
       "id": "SURFACE-b38100408189d548",
       "path": "tdf-hq-ui/src/api/records.ts",
-      "sha256": "894aa347435a50e7270c9790dae0d3db9f637db343fff22f090de70a48ddb90b",
+      "sha256": "46ea91e179e46c918e40a583cde3ecf742995e4c42b208099f4e2294e91addeb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11134,7 +11134,7 @@
     {
       "id": "SURFACE-11cbf81e6845dbbe",
       "path": "tdf-hq-ui/src/features/contests/ContestPremiere.tsx",
-      "sha256": "55b216a91c106ca4bb2f1ea6adbb161bd997e6a78b4069c1e86f186dc4b90607",
+      "sha256": "89871d54eedeabefe75cf6a49884a590c7b78ac9a5c89874b6194903abafa189",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13198,7 +13198,7 @@
     {
       "id": "SURFACE-56568ee47192d217",
       "path": "tdf-hq-ui/src/pages/RecordsPublicPage.tsx",
-      "sha256": "5856f66931a8496d04dac6f647c8cd0eebfffab4d20f48e7fc0ca5af5881473e",
+      "sha256": "31c19272adb90d80f5950779ddcf12aa49ade1239a1e3e557e824692758cbbe8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18364,7 +18364,7 @@
     {
       "id": "SURFACE-a25cc3e0fa7538fb",
       "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-      "sha256": "05735706ab68202df07d37ad2be87daa8d1647009ccbf44a87ca327729918144",
+      "sha256": "f81e6f689ae314c923196849b910f9e7701a2aab1a57d440b4e1e96c486b21f6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19084,7 +19084,7 @@
     {
       "id": "SURFACE-2b23cc9a08067b9e",
       "path": "tdf-hq/src/TDF/ContentStorage.hs",
-      "sha256": "648cad342c6e78190923dcdd812633bb4304fec49a186b455092979b2883b65a",
+      "sha256": "5c2f54fad7e14bdb416faa87b878ad2b74c9c38e64c547830f835c5b2897d3ca",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19888,7 +19888,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
+      "sha256": "d7dad902d4c15a861046c67807b55864c10ef6be7fb8935e59371d49baf4bf0a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34285,7 +34285,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "b005d003bade577593cefd43b7a0f2672516563977690f76298f1a25d9085608",
+      "sha256": "91eb260fdeab83bc4fa93a05703a400200ebed6e38b17405c3e08390ea94c20e",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

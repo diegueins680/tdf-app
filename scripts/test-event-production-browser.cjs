@@ -16,6 +16,7 @@ let passed=false;
   await new Promise(resolve=>server.listen(cfg.uiPort,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
   let browser;
   const contexts=[];
+  const authHeaders=new WeakMap();
   try{
     browser=await chromium.launch({channel:process.env.TDF_BROWSER_CHANNEL||undefined,headless:true});
     async function persona(role,width=1200,edition='spacetrip-2027'){
@@ -37,6 +38,7 @@ let passed=false;
       const auth=page.waitForResponse(r=>r.request().method()==='POST' && new URL(r.url()).pathname==='/login');
       await user.locator('xpath=ancestor::form').locator('button[type=submit]').click();
       const response=await auth;assert.equal(response.status(),200,'login status '+response.status()+': '+(response.status()!==200?(await response.text()).slice(0,160):''));
+      authHeaders.set(page,{Authorization:'Bearer '+(await response.json()).token});
       await page.waitForURL('**/concursos/'+edition+'*',{timeout:25000,waitUntil:'domcontentloaded'}).catch(async err=>{console.error('login landed on',new URL(page.url()).pathname,await page.locator('[role=alert]').allTextContents());throw err;});return page;
     }
     async function pane(page,title){
@@ -74,9 +76,17 @@ let passed=false;
     await fund.getByLabel('Auspicio que recibe el abono').fill(sponsor);await fund.getByLabel('Referencia única del abono').fill('synthetic-1');
     await fund.getByLabel('Importe acreditado',{exact:false}).fill('2500');
     await submit(finance,fund,'Conciliar abono','studio-credit');await submit(finance,fund,'Conciliar abono','studio-credit');
+    const fileRequest=finance.waitForResponse(r=>new URL(r.url()).pathname.startsWith('/storage/files/'));
     const download=finance.waitForEvent('download');await fund.getByRole('button',{name:'Descargar contrato'}).click();
     const artifact=await download;assert.equal(fs.readFileSync(await artifact.path(),'utf8'),'Synthetic agreement, no commercial effects.');
     checks.push('Finance proposed, signed, downloaded and credited a contract; retried the same bank reference');
+    const contractPath=new URL((await fileRequest).url()).pathname;
+    const admin=await persona('admin'),adminFund=await pane(admin,'Auspicios y conciliación');
+    const adminDownload=admin.waitForEvent('download');
+    await adminFund.getByRole('button',{name:'Descargar contrato'}).click();
+    assert.equal(fs.readFileSync(await (await adminDownload).path(),'utf8'),'Synthetic agreement, no commercial effects.');
+    assert.equal((await prod.request.get(cfg.origin+contractPath,{headers:authHeaders.get(prod)})).status(),404);
+    checks.push('Strict administrator downloaded the signed contract and production-only access was denied');
     const juror=await persona('jury',390);await juror.getByRole('heading',{name:'Producción de SpaceTrip'}).waitFor();
     assert.equal(await juror.getByText('Auspicios y conciliación',{exact:true}).count(),0);
     const fan=await persona('fan',390);await fan.getByRole('heading',{name:'Edición en preparación'}).waitFor();
@@ -91,11 +101,21 @@ let passed=false;
       assert.equal(resp.status(),200,(await resp.text()).slice(0,240));const body=await resp.json();
       assert(body.rows>=6);checks.push('Previewed and imported '+body.rows+' private records from an owned kit');
     }
-    const tpl=await pane(director,'Nueva edición desde plantilla');
+    const tpl=await pane(prod,'Nueva edición desde plantilla');
     await tpl.getByLabel('Identificador de nueva edición').fill('ensayo-concierto');await tpl.getByLabel('Nombre del evento').fill('Concierto de ensayo');
     await tpl.getByLabel('Fecha',{exact:true}).fill('2027-09-01');await tpl.getByLabel('Sede',{exact:true}).fill('Sede sintética');
     await tpl.getByLabel('Copiar presupuesto previsto').check();await tpl.getByLabel('Copiar tareas y calendario relativo').check();
-    await submit(director,tpl,'Crear edición','studio-create');await director.getByRole('link',{name:'Abrir la nueva edición'}).click();
+    await submit(prod,tpl,'Crear edición','studio-create');
+    const cloned=prod.waitForResponse(r=>new URL(r.url()).pathname==='/contests/ensayo-concierto/desk');
+    await prod.getByRole('link',{name:'Abrir la nueva edición'}).click();
+    const event=(await (await cloned).json()).studio.edition.event_id;
+    const tier=await prod.request.post(cfg.origin+'/social-events/events/'+event+'/ticket-tiers',{
+      headers:authHeaders.get(prod),data:{ticketTierCode:'rehearsal',ticketTierName:'Ensayo',ticketTierPriceCents:100,
+        ticketTierCurrency:'USD',ticketTierQuantityTotal:1,ticketTierQuantitySold:0,ticketTierActive:false}
+    });
+    assert(tier.ok(),'Cloning producer could not create an inactive ticket tier: '+tier.status()+' '+await tier.text());
+    checks.push('Producer created a private concert and managed its inactive ticket tier under their own account');
+    await director.goto(origin+'/concursos/ensayo-concierto');
     await director.getByRole('heading',{name:'Producción de Concierto de ensayo'}).waitFor();
     const cloneBudget=await pane(director,'Presupuesto y simulación');await cloneBudget.getByText(/Sonido sintético/).waitFor();
     const cloneFund=await pane(director,'Auspicios y conciliación');assert.equal(await cloneFund.locator('li').count(),0);
@@ -219,6 +239,14 @@ let passed=false;
     advance('retention');await director.reload();const report=await pane(director,'Producción del concurso');
     await report.getByText(/Canción artist2 · 1 fans adquiridos · 1 retenidos a 30 días · 1 regresos al estreno · 1 escuchas/).waitFor();
     checks.push('Four-song native Records session with rights, real audio/video, 30 seconds of playback, retained fan and deduplicated return on synthetic day 30');
+    const expectedAudio=await audio.getAttribute('src'),expectedVideo=await video.getAttribute('src');
+    await premiere.getByRole('link',{name:'Abrir ficha en Records'}).click();
+    await voter.waitForURL(/\/records\?session=[0-9a-f-]+$/);
+    const selected=voter.locator('.MuiCard-root[tabindex="-1"]').filter({has:voter.locator('video')});
+    assert.equal(await selected.locator('video').getAttribute('src'),expectedVideo);
+    assert.equal(await selected.locator('audio').getAttribute('src'),expectedAudio);
+    await selected.locator('video').evaluate(async el=>{el.muted=true;await el.play();el.pause();});
+    checks.push('Canonical Records URL selected the published session and played the same native master');
     const buyers=[prod,fan];
     await Promise.all(buyers.map(async (page,index)=>{
       await page.goto(origin+'/eventos/7002/entradas');

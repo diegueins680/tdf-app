@@ -1,6 +1,6 @@
 """Print a single rollback-only psql script comparing every bounded transition."""
 import json
-from finance_model import ACTIONS, INITIAL, graph, step
+from finance_model import ACTIONS, Action, graph, step
 
 def literal(v):
     return "'" + json.dumps(v, separators=(',', ':')).replace("'", "''") + "'::jsonb"
@@ -15,7 +15,7 @@ CREATE TEMP TABLE fixture(asset uuid,sponsor bigint);
 INSERT INTO fixture VALUES(gen_random_uuid(),NULL);
 INSERT INTO content_storage_upload(id,owner_party_id,request_key,fingerprint,byte_size,destination,visibility,file_name,media_type,sha256,status,lease_id,lease_until,completed_at)
 SELECT asset,actor,repeat('a',64),repeat('b',64),1,'tdf','private','synthetic.txt','text/plain',repeat('c',64),'completed',gen_random_uuid(),now(),now() FROM fixture,principals;
-SELECT event_production_new('refinement-fixture','Synthetic event','Test','2027-07-01',false);
+SELECT event_production_new('refinement-fixture','Synthetic event','Test','2027-07-01',false,(SELECT actor FROM principals));
 SELECT event_production_act('refinement-fixture',actor,true,false,'studio-sponsor','{"name":"Fixture","cashMinor":2,"kindMinor":0}') FROM principals;
 UPDATE fixture SET sponsor=(SELECT id FROM event_production_sponsor WHERE edition='refinement-fixture');""")
 
@@ -43,4 +43,38 @@ for i,(prior,trace) in enumerate(graph().items()):
         END $$;
         ROLLBACK TO edge; RELEASE edge;""")
     print('ROLLBACK TO state; RELEASE state;')
+# The ordinary finance editor can correct notes or void a reconciled receipt.
+# Exercise that separate entry point after the bounded studio-action graph.
+sign = invocation(Action(True, 'sign', '', 0))
+original = invocation(Action(True, 'credit', 'original', 2))
+replacement = invocation(Action(True, 'credit', 'replacement', 2))
+print(f"""DO $$ DECLARE ledger_id bigint; desk jsonb; refused boolean:=false; BEGIN
+  PERFORM {sign};
+  PERFORM {original};
+  SELECT ledger INTO STRICT ledger_id FROM event_production_credit WHERE edition='refinement-fixture' AND ref='original';
+  UPDATE event_finance_entry SET concept='Receipt note corrected' WHERE id=ledger_id;
+  BEGIN
+    UPDATE event_finance_entry SET amount_cents=1 WHERE id=ledger_id;
+    RAISE EXCEPTION 'A linked credit was repriced';
+  EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+  BEGIN
+    UPDATE event_finance_entry SET direction='expense' WHERE id=ledger_id;
+    RAISE EXCEPTION 'A linked credit changed direction';
+  EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+  UPDATE event_finance_entry SET status='void' WHERE id=ledger_id;
+  SELECT event_production_desk('refinement-fixture',actor,true,false) INTO desk FROM principals;
+  IF (desk#>>'{{sponsors,0,received}}')::bigint IS DISTINCT FROM 0 OR (desk->>'cashMinor')::bigint IS DISTINCT FROM 0
+    THEN RAISE EXCEPTION 'Voided receipt still counted'; END IF;
+  BEGIN PERFORM {original}; EXCEPTION WHEN raise_exception THEN refused:=true; END;
+  IF NOT refused THEN RAISE EXCEPTION 'Voided reference accepted on retry'; END IF;
+  PERFORM {replacement};
+  PERFORM {replacement};
+  SELECT event_production_desk('refinement-fixture',actor,true,false) INTO desk FROM principals;
+  IF (desk#>>'{{sponsors,0,received}}')::bigint IS DISTINCT FROM 2 OR (desk->>'cashMinor')::bigint IS DISTINCT FROM 2
+    THEN RAISE EXCEPTION 'Replacement receipt counted incorrectly'; END IF;
+  BEGIN
+    UPDATE event_finance_entry SET status='posted' WHERE id=ledger_id;
+    RAISE EXCEPTION 'A voided credit was restored';
+  EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+END $$;""")
 print("ROLLBACK; SELECT '7 states; all 70 concrete transitions match' AS result;")

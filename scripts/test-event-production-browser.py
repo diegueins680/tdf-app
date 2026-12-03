@@ -102,10 +102,12 @@ try:
     with (out/'backend.log').open('wb') as log:
         proc=start(0,log)
         users={}
-        for role in ('direction','finance','production','jury','artist1','artist2','fan'):
+        for role in ('direction','finance','production','jury','artist1','artist2','fan','admin'):
             result=post('/signup',{'firstName':'Synthetic','lastName':role,'email':role+'@studio.example.test','password':'Rehearsal-studio-34217','termsAccepted':True,'termsVersion':'tdf-account-terms-v1'})
             users[role]=result['partyId']
         proc.terminate();proc.wait(timeout=10);proc=None
+        sql(f"""INSERT INTO party_security_role(party_id,role_id,approval_mode,active,created_at,version)
+            SELECT {int(users['admin'])},id,'bootstrap',true,now(),1 FROM security_role WHERE code='admin'""")
         # External prerequisites for the owned sandbox shop. All applicant actions, holds,
         # payment reports and approvals run through the real service in the browser.
         fixture=(ROOT/'tdf-hq/test/integration/ticket_manual_review_fixture.sql').read_text()

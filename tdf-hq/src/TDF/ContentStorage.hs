@@ -38,7 +38,7 @@ import System.Posix.Files (setFileMode)
 
 import TDF.API.ContentStorage
 import TDF.API.Types (DriveUploadDTO(..))
-import TDF.Auth (AuthedUser(..), ModuleAccess(..), withCurrentAuthSession, withCurrentModuleAccess)
+import TDF.Auth (AuthedUser(..), ModuleAccess(..), hasStrictAdminAccess, withCurrentAuthorization, withCurrentAuthSession, withCurrentModuleAccess)
 import TDF.Config (assetsRootDir, resolveConfiguredAssetsBase)
 import TDF.DB (Env(..))
 
@@ -217,11 +217,11 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
       cfg <- asks envConfig
       approver <- liftIO $ lookupEnv "TDF_EVENT_APPROVER_PARTY_ID"
       let director = approver == Just (show owner)
-          readAuthorized delegated = do
+          readAuthorized delegated studioAdmin = do
             installed <- productionFilesInstalled
             let (studioAccess, studioParams) = if installed
                   then (" OR event_production_file_shared(file.id,?::bigint) OR (?::boolean AND event_production_file_bound(file.id))",
-                        [PersistInt64 owner, PersistBool director])
+                        [PersistInt64 owner, PersistBool (director || studioAdmin)])
                   else ("", [])
             rows <- rawSql
               ("SELECT visibility,media_type,sha256,byte_size FROM content_storage_upload file WHERE id=?::uuid AND status='completed' AND destination='tdf' AND (owner_party_id=? OR (?::boolean AND " <> liveReferenceSql <> ")" <> studioAccess <> ") FOR SHARE")
@@ -246,11 +246,17 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
                 pure (either (const (Left (storageError err503 "storage_integrity_failed"))) Right outcome)
               _ -> pure (Left err404)
       result <- runDB $ withCurrentAuthSession user $ do
-        own <- readAuthorized False
+        own <- readAuthorized False False
         case own of
           Left err | errHTTPCode err == 404 -> do
-            delegated <- withCurrentModuleAccess ModuleAdmin user (readAuthorized True)
-            pure (either (const (Left err404)) id delegated)
+            let moduleRead = withCurrentModuleAccess ModuleAdmin user (readAuthorized True False)
+            studio <- if hasStrictAdminAccess user
+              then withCurrentAuthorization (\current -> if hasStrictAdminAccess current then Right () else Left err403) user (readAuthorized False True)
+              else pure (Right (Left err404))
+            case studio of
+              Right value@(Right _) -> pure value
+              Right (Left err') | errHTTPCode err' /= 404 -> pure (Left err')
+              _ -> either (const (Left err404)) id <$> moduleRead
           _ -> pure own
       bytes <- either throwError pure (fromMaybe (Left err401) result)
       pure (addHeader ("private, no-store" :: Text) (addHeader ("attachment; filename=\"tdf-file\"" :: Text) (addHeader ("nosniff" :: Text) bytes)))
