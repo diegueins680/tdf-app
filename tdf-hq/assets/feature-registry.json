@@ -2216,6 +2216,66 @@
       ]
     },
     {
+      "id": "profile.top-songs",
+      "parentId": "profile.detail",
+      "webRoute": "/perfil/:partyId/canciones",
+      "routeType": "contextual",
+      "classification": "record-detail-contextual-action",
+      "label": {
+        "es": "Canciones más escuchadas",
+        "en": "Top Songs"
+      },
+      "synonyms": {
+        "es": [
+          "lista de escuchas"
+        ],
+        "en": [
+          "listening chart"
+        ]
+      },
+      "keywords": [
+        "music",
+        "chart"
+      ],
+      "description": {
+        "es": "Escucha las canciones que una persona ha compartido en su lista.",
+        "en": "Play recordings from a listener’s published chart."
+      },
+      "navigationGroup": "people",
+      "icon": "music",
+      "breadcrumb": [
+        "community",
+        "profile.detail"
+      ],
+      "requiredAuth": "public",
+      "permissions": {
+        "discover": {},
+        "view": {
+          "recordScope": "public"
+        }
+      },
+      "favoriteEligible": false,
+      "pinEligible": false,
+      "globalMenu": false,
+      "accessRequestEligible": false,
+      "searchable": false,
+      "recentBehavior": "none",
+      "mobilePresentation": {
+        "kind": "web-only",
+        "destination": null,
+        "documentedException": "Published listener charts open in the web player."
+      },
+      "apiScopes": [
+        {
+          "pathPrefix": "/music/listeners",
+          "pathContains": "/top-songs",
+          "methods": {
+            "GET": "view"
+          }
+        }
+      ]
+    },
+    {
       "id": "social",
       "parentId": null,
       "webRoute": "/social",

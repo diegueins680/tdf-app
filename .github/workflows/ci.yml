@@ -118,6 +118,12 @@ jobs:
           fi
           python3 scripts/check-new-specification-surfaces.py --base "$SPECIFICATION_BASE_SHA"
 
+      - name: Compare listener chart model with PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-16 postgresql-contrib
+          PG_BIN=/usr/lib/postgresql/16/bin python3 formal/listener-charts/verify.py
+
       - name: Verify private upload persistence across container replacement
         timeout-minutes: 8
         run: python3 scripts/test-persistent-uploads-container.py

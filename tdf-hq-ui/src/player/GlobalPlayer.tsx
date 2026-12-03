@@ -1,3 +1,4 @@
+import { RadioLink } from './RadioLink';
 import { useId, useRef, useState } from 'react';
 import { GLOBAL_PLAYER_HEIGHT_VAR, useDockedBarHeight } from '../utils/bottomDock';
 import {
@@ -74,6 +75,7 @@ export default function GlobalPlayer() {
 
   const statusMessage = player.error
     ?? (player.status === 'buffering' ? 'Almacenando en búfer…'
+      : player.status === 'ended' ? 'Llegaste al final de la lista.'
       : player.status === 'loading' ? 'Cargando…'
         : player.status === 'unavailable' ? 'Contenido no disponible'
           : null);
@@ -127,6 +129,9 @@ export default function GlobalPlayer() {
               <Typography variant="caption" color={player.error ? 'error' : 'text.secondary'} noWrap display="block" role="status">
                 {statusMessage}
               </Typography>
+            )}
+            {player.queue.stopAtEnd && (player.status === 'ended' || player.status === 'unavailable') && (
+              <RadioLink />
             )}
           </Box>
 

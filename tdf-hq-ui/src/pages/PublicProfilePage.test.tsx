@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 const getProfile = jest.fn(async () => ({
   sppPartyId: 248, sppDisplayName: 'Test member', sppAvatarUrl: 'https://example.test/portrait.jpg',
 }));
+jest.unstable_mockModule('../features/listening/ProfileSongs', () => ({ ListenerChart: () => null }));
 jest.unstable_mockModule('../api/social', () => ({
   SocialAPI: {
     getProfile,

@@ -6648,15 +6648,39 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // COURSE-SIGNUP-STAFF-ALERT-001: the course notification types migration is the newest
 // append, after the service booking inclusive tax. Earlier assertions compare the manifest
 // and the decision chain that precede it.
+const LISTENER_CHARTS_ENTRY = '2026-12-02_listener_charts';
+function withoutListenerCharts(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, LISTENER_CHARTS_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function beforeListenerCharts(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json');
+  assert.equal(tip.reviewBatch, 'listener-charts-20261202');
+  return tip.previousDecision;
+}
+test('listener charts append exactly one reachable migration and preserve the complete parent review', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(withoutListenerCharts(manifest), await integrationParent(base, file));
+  const added = manifest.migrations.at(-1);
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  const decisions = readExpandedDecisions(integrationRoot).decisions;
+  const readObject = name => execFileSync('git', ['show', base + ':' + name], { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const parent = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  assert.deepEqual(beforeListenerCharts(decisions), parent.decisions.find(d => d.evidence?.file === file));
+});
+
 const COURSE_NOTIFICATIONS_ENTRY = '2026-12-01_course_notification_types';
 const COURSE_NOTIFICATIONS_BATCH = 'course-notification-types-20261201';
-function withoutCourseNotificationsEntry(manifest) {
+function withoutCourseNotificationsEntry(current) {
+  const manifest = withoutListenerCharts(current);
   assert.equal(manifest.migrations.at(-1).id, COURSE_NOTIFICATIONS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeCourseNotifications(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = beforeListenerCharts(decisions);
   assert.equal(tip.reviewBatch, COURSE_NOTIFICATIONS_BATCH);
   return tip.previousDecision;
 }
@@ -6665,7 +6689,7 @@ test('the course notification types append their original SQL and keep the compl
   const file = 'scripts/production-migrations.json';
   const base = '1d921c3ec477fddc8cd4aec790b3ba7ee251f877';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutListenerCharts(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: COURSE_NOTIFICATIONS_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_course_notification_types.sql',
@@ -6678,7 +6702,7 @@ test('the course notification types append their original SQL and keep the compl
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = beforeListenerCharts(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, COURSE_NOTIFICATIONS_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);
@@ -7225,7 +7249,7 @@ async function generatePreservedParentMirror(ref, output) {
     { cwd: fixture, env: { ...process.env, TDF_MOBILE_ROOT: output } });
 }
 
-test('current My tickets mirror matches its generator and rejects the prior main review', async () => {
+test('current mobile chart mirror matches its generator and rejects the prior main review', async () => {
   const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'catalog-my-tickets-mirror-'));
   const file = 'tdf-mobile/src/features/generatedFeatureRegistry.ts';
   try {
@@ -7241,18 +7265,20 @@ test('current My tickets mirror matches its generator and rejects the prior main
     await fs.mkdir(path.join(repo, 'tdf-mobile/src/features'), { recursive: true });
     await fs.writeFile(path.join(repo, file), source);
     await integrationExec('git', ['add', '--', file], { cwd: repo });
-    const report = JSON.parse(await fs.readFile(path.join(integrationRoot, 'docs/catalog-persistence/reports/static-list-inventory.json'), 'utf8'));
+    const reportPath = path.join(temporary, 'scan.json');
+    await integrationExec(process.execPath, [path.join(integrationRoot, 'scripts/catalog-list-audit.mjs'), '--root', repo, '--output', reportPath], { cwd: repo });
+    const report = JSON.parse(await fs.readFile(reportPath, 'utf8'));
     const ids = new Set(report.candidates.filter(row => row.file === file).map(row => row.id));
     const register = readExpandedDecisions(integrationRoot);
     const selected = register.decisions.filter(row => ids.has(row.id));
     assert.equal(selected.length, ids.size);
     const current = selected.find(row => row.evidence?.name === 'mobileFeatureRegistry');
     assert.ok(current);
-    // The taxonomy filters successor (one appended feature) keeps the My
-    // tickets review whole as its predecessor.
-    assert.equal(current.id, 'd2149b0cbd417238e171');
-    assert.equal(current.previousDecision.id, '105fd7b2786498f6bb56');
-    assert.equal(current.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
+    assert.equal(current.id, '3baa702d1eb216383091');
+    const taxonomy = current.previousDecision;
+    assert.equal(taxonomy.id, 'd2149b0cbd417238e171');
+    assert.equal(taxonomy.previousDecision.id, '105fd7b2786498f6bb56');
+    assert.equal(taxonomy.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
     const decisions = path.join(temporary, 'decisions.json');
     await fs.writeFile(decisions, JSON.stringify(selected));
     const args = [path.join(integrationRoot, 'scripts/catalog-list-audit.mjs'), '--root', repo, '--decisions', decisions, '--fail-on-unreviewed'];

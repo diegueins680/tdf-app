@@ -1,0 +1,16 @@
+{
+  "id": "11fe4f961cebec185666",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Changing the constant could break parsing, transport, or implementation dispatch.",
+  "justification": "Client-side audio player mechanics (queue reducer actions, playback status, repeat mode and stream quality selection); local view state, not governed business catalog data.",
+  "reviewed": true,
+  "evidence": {
+    "file": "tdf-hq-ui/src/player/types.ts",
+    "line": 28
+  },
+  "reviewBatch": "music-release-platform-sync-2026-10-07",
+  "reviewMethod": "manual-source-review"
+}

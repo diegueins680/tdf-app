@@ -25,13 +25,14 @@ export interface PlayerTrack {
 }
 
 export type RepeatMode = 'off' | 'track' | 'queue' | 'release';
-export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'buffering' | 'error' | 'unavailable';
+export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'buffering' | 'error' | 'unavailable' | 'ended';
 
 export interface LoadPlayerTrackDetail {
   track: PlayerTrack;
   queue?: PlayerTrack[];
   autoplay?: boolean;
   startPositionMs?: number;
+  stopAtEnd?: boolean;
 }
 
 export const PLAYER_LOAD_TRACK_EVENT = 'tdf-player-load-track';

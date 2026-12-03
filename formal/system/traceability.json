@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
+  "mobileRevision": "ecaf0930991e5cc0bf06c6f288b333929e832c98",
   "scope": "Explicit reviewed obligations plus mechanically discovered boundaries; semantic gaps stay open.",
   "requirements": [
     {
@@ -30951,6 +30951,97 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "MEDIA-LISTENER-CHART-001",
+      "title": "Artist playback and personal listener charts",
+      "statement": "Visitors can play music directly from artist profiles and authorized Top Songs rows. Listeners can privately view and explicitly publish their own rolling top ten.",
+      "domain": "MEDIA",
+      "authority": "Owner approved recommended product choices and formal verification on 2026-12-02.",
+      "actors": [
+        "Listener",
+        "Visitor",
+        "Artist"
+      ],
+      "preconditions": [
+        "Public music enabled and a current asset grant is available for playback."
+      ],
+      "inputs": [
+        "Authenticated principal, public owner ID, trusted territory, eligible playback events, publication setting, selected recording."
+      ],
+      "state": {
+        "visibility": "private by default, published on explicit consent",
+        "queue": "ordered recording IDs and selected index"
+      },
+      "allowedTransitions": [
+        "Publish or withdraw own chart",
+        "Select a playable recording",
+        "Pause, switch source, or exhaust the profile queue"
+      ],
+      "forbiddenTransitions": [
+        "Implied public consent",
+        "Charge a visitor listen to the chart owner",
+        "Start playback on profile navigation"
+      ],
+      "effects": [
+        "Reauthorize selected rendition; rank eligible plays by recording over 720 hours."
+      ],
+      "authorization": "GET /music/me/top-songs and PUT /music/me/top-songs/published derive the account from the authenticated principal. GET /music/listeners/{partyId}/top-songs requires explicit publication. GET /music/artists/{artistPartyId}/songs requires a publicly listed artist.",
+      "privacy": "Public reads omit private charts. Server responses carrying listener information are private, no-store.",
+      "concurrency": "One visibility and ranking snapshot. Existing session and event deduplication serialize playback writes.",
+      "idempotency": "Replay of an accepted event, publish true twice, or withdraw twice has the same effect.",
+      "failure": "Unavailable recordings are omitted at projection time and rechecked at playback time.",
+      "recovery": "Refresh chart or catalog and retry. Explicit user intent supersedes late source resolution.",
+      "observability": "Persisted eligible-play events, rendered active recording and executable model comparisons.",
+      "source": "formal/listener-charts/README.md",
+      "contract": "formal/listener-charts/README.md",
+      "implementation": [
+        "tdf-hq/sql/2026-12-02_listener_charts.sql",
+        "tdf-hq/src/TDF/API/MusicRelease.hs",
+        "tdf-hq/src/TDF/Server/MusicRelease.hs",
+        "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
+        "tdf-hq-ui/src/utils/bottomDock.ts",
+        "tdf-hq-ui/src/player/PlayerProvider.tsx",
+        "tdf-hq-ui/src/player/analytics.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/player/RadioLink.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
+        "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
+        "tdf-hq-ui/src/player/GlobalPlayer.tsx",
+        "tdf-hq-ui/src/player/queue.ts",
+        "tdf-hq-ui/src/player/queueContinuation.ts",
+        "tdf-hq-ui/src/player/types.ts",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/listener-charts.yaml",
+        "tdf-hq/src/TDF/MusicRelease/CredentialCache.hs",
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-mobile/src/features/generatedFeatureRegistry.ts"
+      ],
+      "tests": [
+        "formal/listener-charts/browser.py",
+        "tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx",
+        "tdf-hq-ui/src/player/analytics.test.ts",
+        "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx",
+        "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs",
+        "tdf-hq-ui/src/components/NotificationNavigation.test.tsx",
+        "scripts/lib/listener_chart_conformance.py",
+        "scripts/test-booking-conformance.py"
+      ],
+      "formalModels": [
+        "formal/listener-charts/verify.py"
+      ],
+      "status": "specified and implemented",
+      "confidence": "Bounded reference-model and browser checks on synthetic data.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local SQL and browser correspondence. Compiled HTTP runtime, native device and production qualification remain independent."
+      },
+      "property": "Visibility = owner or published. TopSongs = first 10 authorized recordings ordered by eligible event count, recency, then recording UUID. A gesture selects that recording in the persistent player.",
+      "verification": "Execute model-to-PostgreSQL comparisons and the built web flow with real browser audio; regress asynchronous changes of intent.",
+      "evidence": "formal/listener-charts/verify.py; formal/listener-charts/browser.py; tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx"
     }
   ],
   "sourceFingerprints": {
@@ -30961,7 +31052,7 @@
     ".github/workflows/check-messaging-token.yml": "68ee6bacc89bb3d49176cd023a289b68c5fcaabf616fe599c645be7b34a20ddf",
     ".github/workflows/check-mobile-distribution.yml": "a02130cf5379c4a451ec8588b989a057a683dcf275fd3d6638b275aaec0ba599",
     ".github/workflows/ci-safe-install.yml": "57ba42c33f22512b669951996633641dedd9f598198ba320bf4bdd51a915547a",
-    ".github/workflows/ci.yml": "1b0b7f8e9fd5887285302fed66a5dcddda1cb6cc9b25c6d4d359a245725f58f3",
+    ".github/workflows/ci.yml": "3cd15ec4419feee040996ab719fa30639e3a6bba287f0b1543210d4c132f5435",
     ".github/workflows/datadog-synthetics.yml": "c51ae1a581d96eb197af0576ddd18ae9a063e5bf8b6f1763e0a89af0dcd6c637",
     ".github/workflows/desktop.yml": "ebe24b5faa892133cb7150fe1d2830c0d0654ae005f03f41d1ff6c00be7ff13a",
     ".github/workflows/domo-refund-validation.yml": "436ee524abb8d61b216bfb4ab716be30e02be6caf72b04aa301ca25f375c3d1c",
@@ -30973,7 +31064,7 @@
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "b71b6334e96301553db1e0bf8546ac00eb41e3f03136d7b0a69ef19e9dc602a6",
+    "docs/catalog-persistence/catalog-list-decisions.json": "6b1b7698c351168d7f291058d1556db6e6a06f5104cf5e02774a5d645ebada56",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31365,6 +31456,8 @@
     "formal/fans/EventAffinity.tla": "ae4de7deb4f1668aa6535e375fdd40dde7824406d90352bf473af88890431a27",
     "formal/fans/artist_similarity_ranking.py": "1c14d50afca7e97410a0e43430f2cde3ab35af1fefac78fa00d1f4bed071d098",
     "formal/fans/event_affinity_order.py": "d0814edcf219b2ecaa3e4c6680847aa419e074df9d99c3d7b80105c919a4e52c",
+    "formal/listener-charts/browser.py": "388806efbe077fcb2a537b20181f89acf161f1ae2e9252ab4dd0a66466caa609",
+    "formal/listener-charts/verify.py": "7c1c475a88977f5847312ddea1171d53a4a73c7ca0d3ab02a592b8abdaa8cd9e",
     "formal/music/MusicLoudnessBinding.cfg": "19ea840b31851ce7df505d4a6ad580835464a31133cd5d6a510205a9b7e8baba",
     "formal/music/MusicLoudnessBinding.tla": "277dd0eb625e06ca27260da40bac2ebc318439b3bd2ad33290da0b325646d384",
     "formal/music/MusicLoudnessBindingStoredMark.cfg": "420439a854303cc8651f0e809020445425296d9a3b8a02f0babacb5a3c89d2a9",
@@ -31423,14 +31516,14 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "8c9268d74a157b51287fbb2ca0c222dd4c78ce20f0a50c35a37ce30b84a1af91",
+    "formal/system/compiled-api-surface.json": "4cbe99f9c28678d4f74a75e391d0fecb537f36a8aa9fa03a15c31270a09dbd61",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
-    "formal/system/public-routes.json": "0aa1021f5889ec2c90677bc6aca382253d740c0a4902386bde5655afe3dfbc6a",
+    "formal/system/public-routes.json": "774a82654b5d53179d585d756ae1ec8122845656437929a4599ae7aa711652b9",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
     "formal/system/recovery-expiry-arithmetic.json": "da2e87d8994fbf664978d149ea232617125019be2ba74855aede5a8d1317c302",
-    "formal/system/route-requirements.json": "2922ee04862b436c1236afc28816965cf56d860879cd46d3c979cd477c1a6612",
+    "formal/system/route-requirements.json": "e319cea65a5e2ea92541869dd329d201e2ffe21aaf07854d57ac741b718cd7e6",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
@@ -31485,7 +31578,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "4c4b5a5dca9334ff1becf61f848060af422d5fe06a2c697335d07228df9fa149",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "24ce98763c7c4e833b7304d3dcf51e735f3bea62d72ab6e4c5a058e8ad6ca909",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -31642,6 +31735,7 @@
     "scripts/lib/hetzner-migration-rehearsal.mjs": "9856a792d57295d7e82f44072d09f26c645cffd22a347d2a94751f9f88e1f33a",
     "scripts/lib/hetzner-preparation.mjs": "a4db80638b54d44886f9a6391aae355caa875002ad13a7aa0ad7b17ec179ac9c",
     "scripts/lib/invoice_receipt_conformance.py": "c83a551fadd81cfe006dd6bc59f3a9f20ffea17629144efd9aba5d47e8cfa544",
+    "scripts/lib/listener_chart_conformance.py": "19d4f37e23518d0e1170bdbe8ed9ee3d3381b7d9cd7d5bd0c388e76831e5b6f2",
     "scripts/lib/migration-contract.mjs": "d73c8c55f2d8b4d19ca92ac1a4683848d90dfc69283350cdea7403b17655fb0c",
     "scripts/lib/music-api-s3-probe.mjs": "75c5a83fb7d2e265c52147d769ba81d9dff99d6596afaa5ce661d3ca3273a95f",
     "scripts/lib/music-browser-probe.mjs": "ebd681787353e145bda8f792aa7a2ac9163eecae231df3bc5099c90d02077018",
@@ -31656,7 +31750,7 @@
     "scripts/lib/music_payment_conformance.py": "2d06c9081c0386dcde94a0f39c381baf2c4e33cc8ae59b34d5a4192163588b49",
     "scripts/lib/operations_conformance.py": "1978873ba86472cc29198bf14fcc428102d69db29e6816a197a1140118ef2654",
     "scripts/lib/postgres-test-database.sh": "cf5ad7192790593e9f3f0a9f15d7ca73b54eccd1fd37875d00746bc83dece3e2",
-    "scripts/lib/production-release.mjs": "2a604e0ca28ebed264337a0f17c9fd50b8f4351be18a8f831e47fdff7d53ab1e",
+    "scripts/lib/production-release.mjs": "ad3c8629d50e9e75e64bcdcab9945314e389ebb343df593bd01957de9daac9e6",
     "scripts/lib/public_routes_conformance.py": "6a8b5ab35d9d821673605daed962bf3fd91f3ea28e8757c1ce702563b6bd2977",
     "scripts/lib/readiness_conformance.py": "13fbab1532035292f10da69eb1019970aab4299831a096f66ef7ffb98e5c1459",
     "scripts/lib/requirement_declarations.py": "ebaa157a7a67ad2fa1f2ff57ea8d611c33866d1dd455162f72a0fe9c3375e0a6",
@@ -31680,7 +31774,7 @@
     "scripts/process-music-release-audio.sh": "d5b33d6b6d605e2a7aaad3f9b89c7804136d1b9b71e1b418fb4bc4a50e63b505",
     "scripts/process-music-release-preview.sh": "51d1add10638e1c328f604602ceee22251f9b7e4dcd2bc9504cb7ac51da11260",
     "scripts/production-catalog-inventory.mjs": "24a26cec208edddba4c67010fe513bab0bc1f899f7932fb55a3eeedde9a061c7",
-    "scripts/production-migrations.json": "d67d160c2c64abbbbafbd68dbfd0bf7c62bea0a9b48e98146424a0d8f4bc8810",
+    "scripts/production-migrations.json": "1e7c1ea0f7c514805461a6c7d8a160bc2d4c7f577d85015f5330d590330bbadd",
     "scripts/production-release.mjs": "ad0c935d3bcc523b875051f50582742baf566b3b6615e7c23f7fcab043f62a7e",
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
@@ -31727,7 +31821,7 @@
     "scripts/test-auth-throttle-http.sh": "0761f381914a6c11968049ab002d2b2b8d75c3e8b2cc0b4b8a0985d4df0dffab",
     "scripts/test-automatic-migrations-production-schema.sh": "f71622458c22557216f874be1a251067e73ff0ae23321b4829694edf2d4357d8",
     "scripts/test-backend-version-rebuild.py": "c95cb13bdd2552413078ce5a568d079251070ca2f150c52c1041f29d8aecbacc",
-    "scripts/test-booking-conformance.py": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+    "scripts/test-booking-conformance.py": "b37d4c9b6c2691aebe68fe454431fe7b01261f5bbd1c7f28bc50b3a763185826",
     "scripts/test-catalog-production-cutover.sh": "04656c31ef9f3e5c34dbb70c1a3d82cf851a43e07af5f1ec0b67a9875d178b64",
     "scripts/test-chat-notifications.sh": "1fc07b78ce46f1fe6b8dbda96c3a522e57147cd1e29b65b931643f2c5f04b9f5",
     "scripts/test-checkout-money-verifier.py": "cff1bbe3bfb77b881d3e2c8e9f3f04070615f7e1353ccffc5c7891e30e2c023c",
@@ -32056,7 +32150,7 @@
     "tdf-hq-ui/src/api/fans.ts": "0e444c2c417b6ff4fe25bdbf169437dfcc37a66e7bdeaa6521d4a5aeca91e5a3",
     "tdf-hq-ui/src/api/feedback.test.ts": "6f631600a85bc3157e41510ab87599bec96e3e9d2b796497abe83ca195a0697f",
     "tdf-hq-ui/src/api/feedback.ts": "b61ff8899d5bf312b70b434ee9de4f01f5ef075a3a020134da881815698811c2",
-    "tdf-hq-ui/src/api/generated/types.ts": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+    "tdf-hq-ui/src/api/generated/types.ts": "806d7c01a2e03023c92f734e0ebd59461c87da4591f6111ab00eaf971db5527f",
     "tdf-hq-ui/src/api/internalFeedback.ts": "740d034752fe8fcbf5f14029149bee2d0a5b057ffa015bb09aee18d235f1460d",
     "tdf-hq-ui/src/api/inventory.ts": "579339fc25f2a17e8d34cfd23b25562a6242cca6df291887f904bac5483acc02",
     "tdf-hq-ui/src/api/inventory.upload.test.ts": "da727168f7e65d08d52a371cbe8ccfe0d0b1c91d4de940b827f7c37fdac72f85",
@@ -32141,7 +32235,7 @@
     "tdf-hq-ui/src/components/MenuFamilyTabs.test.tsx": "eb23c2a76c29d541acf2494d1b7ef9c8c7073e3031536bb0fe2a0fa78368f292",
     "tdf-hq-ui/src/components/MenuFamilyTabs.tsx": "3e1d76f29becd4077016326e4d178782834944ade0a6d68b9e5598eda2a6a520",
     "tdf-hq-ui/src/components/NotificationBell.tsx": "14f8f702675e5922530c6599ab0677ba2e6d084d809ac2d969410a3c054e6715",
-    "tdf-hq-ui/src/components/NotificationNavigation.test.tsx": "9596ad73723f9a44acbed461617a5f03f5e0f40f968cc71b36b2534980d294d1",
+    "tdf-hq-ui/src/components/NotificationNavigation.test.tsx": "c29ab98c01f1042e13d8d29e8c53a6649ae8e52672e8084580722730a2c4b62f",
     "tdf-hq-ui/src/components/PrivateAttachmentLink.tsx": "98b80a1937cfaf68bb86c04d2127f906c149e1c6d2b74fd0d779dfa552b3fc58",
     "tdf-hq-ui/src/components/PublicBranding.test.tsx": "e5c06174e6ff93db020828f979fdca5bf94f779178978685e1898ebf8cd2d2bd",
     "tdf-hq-ui/src/components/PublicBranding.tsx": "892f22e2a92c232eb5f31c63227a8e1df504f81ed48d1b62d4232a06521f87d2",
@@ -32301,6 +32395,7 @@
     "tdf-hq-ui/src/features/interactions/InteractionPanel.test.tsx": "91571421851e7524f6be3d35481824094327cd65cd39388f29620029c15e4635",
     "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx": "05fcda4385711ddd958c53037446fadd41081fe70e4879ededc9c9638e3e809e",
     "tdf-hq-ui/src/features/interactions/PublicationSelection.test.tsx": "a4c38b4329431d311a51ae9d9b0ffb2cc67edbd97a6a6e709aa580c7e15fcef1",
+    "tdf-hq-ui/src/features/listening/ProfileSongs.tsx": "0530d61e29ed76344710c92c8584b6d75050f2dcc4cc2e06235283210cf49027",
     "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx": "6918ea7589908412ef3ed59d5446f9b9a32c1ed02d8d2043add3f1f779f02f88",
     "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx": "dd97c055a8202c0cfe58b9dbd8f930637da76b4af96e63e5143225251600b42f",
     "tdf-hq-ui/src/features/marketplace/AgreementDisputesPanel.tsx": "b8c4e7e02c7334bc51bc562b07c56ac72805549cfa3ef2c5826b2f0e7655de32",
@@ -32376,7 +32471,7 @@
     "tdf-hq-ui/src/pages/ArtistOnboardingPage.tsx": "6e5bde9034b17084449365c05ff0d962bd9e80964414de6f36e3573cd002372f",
     "tdf-hq-ui/src/pages/ArtistPublicPage.component.test.tsx": "1699b33488035a15f8334b5247518efcca4fe2bbd745454887ce744de37665d9",
     "tdf-hq-ui/src/pages/ArtistPublicPage.intent.test.ts": "60afc03d528b10685cde5973a8a66d4e1b81d296663c6dc4360ab3280a269786",
-    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "ce522b2fb33a09f4139b848cd4cebd5c1a062e460ddec3004832d093534220e1",
     "tdf-hq-ui/src/pages/BookingsPage.tsx": "dc3a4317facda6348143f4737aab325a71044edf6182308dd028a22ced3ba693",
     "tdf-hq-ui/src/pages/BrainAdminPage.tsx": "f24310153284767120713e59c948cac1fc37b7e32c994906523ff3fdad515feb",
     "tdf-hq-ui/src/pages/CalendarSyncPage.tsx": "765803252df26ff78cf4125660a44d20f1f751539b5050327f84d83fa3c70418",
@@ -32502,7 +32597,8 @@
     "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
     "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
     "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
-    "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
+    "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx": "5e3c0f79bc65563ab017119091be846ac75cb9fa740f121258979184b14fb1f1",
+    "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "8c814f4a6cd799c20a9f49228b8f511a163b402cf9675b298a411853717450a5",
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
     "tdf-hq-ui/src/pages/PublicWhatsAppConsentPage.tsx": "542102063d3a9fedbb3f5b8bb9f6ac5d8d3846c9657ea03d5ef9a7ef2d381aca",
     "tdf-hq-ui/src/pages/PublicWhatsAppConsentSuccessPage.tsx": "26ac03557d2504fbb10a1d5f0f5a76f1a85a57fd18eebe271b5d05459ed9681a",
@@ -32547,14 +32643,15 @@
     "tdf-hq-ui/src/pages/collaborativeEventCreation.ts": "c7d5c4f0b3f4d557d090935fdefb8b757af401dbe440ede7e4334640a61d7413",
     "tdf-hq-ui/src/pages/eventDiscoveryFilters.test.ts": "69fa315b9b052118f56ace97aee84a3e9d615003da1bc87c6bcb3e0e8dbbeb97",
     "tdf-hq-ui/src/pages/eventDiscoveryFilters.ts": "2238077e25bf2dafea607c0dcbc740fac66475579b73bc47fefadcdbd3d68abc",
-    "tdf-hq-ui/src/player/GlobalPlayer.tsx": "be3a06647e7ff272108c2177720b84a7a98483f484a2916a1fd3b2eebf4c6950",
+    "tdf-hq-ui/src/player/GlobalPlayer.tsx": "8b24527e013aa5b79979b56139e0d24666dd0de6d3e0463945480ef5d9baff48",
     "tdf-hq-ui/src/player/PlayerIdentity.test.tsx": "ef8f21d27fda31ce8fad31623a62845bb2dd8816ff333844ed50a33492103727",
-    "tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx": "0690e32cc4f75788ef70f16ca077102949ff9db4f51b10c6be730faafa112c49",
+    "tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx": "caae14edbee7c9544189d5d2a0814cac8f935486e0c1dcb566282b57a5d46bd5",
     "tdf-hq-ui/src/player/PlayerProvider.test.tsx": "1817116d31aaccdfe90c6603a68b7f79ec4de53231ec8dc4827801cc5ac978b6",
-    "tdf-hq-ui/src/player/PlayerProvider.tsx": "e9535d71a6596751cffe95701d286f1c7cc755da4fcdac91888c1613d1b92dce",
+    "tdf-hq-ui/src/player/PlayerProvider.tsx": "f6e1c28f72e9da19ca5f62e19f947465a712163504dec7687f31eff9a19a56fe",
     "tdf-hq-ui/src/player/PlayerShell.tsx": "bce3f4680f8f764eed1302b5ad71ef9a801686cafb2f74e3377ce4d7ed5650a3",
-    "tdf-hq-ui/src/player/analytics.test.ts": "ea44642f88074faa812887cdbd611d6720eb77fbb8985c6ec681726673c65420",
-    "tdf-hq-ui/src/player/analytics.ts": "004329c88a0e171892b21295bf6464d3922bb379ab9c09239f1566ce6356b169",
+    "tdf-hq-ui/src/player/RadioLink.tsx": "d1c2c0fda6d03d1f41466fab3a8ded513aa592271d152b9d9804358343fafd36",
+    "tdf-hq-ui/src/player/analytics.test.ts": "901b011dacf2bea178e23a56aa35bbdbbccb4ea0a34c8ead951437010ef9634f",
+    "tdf-hq-ui/src/player/analytics.ts": "b85cf98e5f68e1835512d9682dce2dfcc80a51ef28b5d625c509712df0e4bf49",
     "tdf-hq-ui/src/player/assetAccess.ts": "a0da01ca4f664e57db6f1efcbcf5f6cb601c181679bd7d4c4d92b7c5c07c74d1",
     "tdf-hq-ui/src/player/loadQueueContinuation.ts": "f6a951e330a20682e01b3e7d118545a7bc3acdee918251029f751e0d086be359",
     "tdf-hq-ui/src/player/playbackSession.test.ts": "1746a3d439aac8777e16a48f350de923479e1113c555469e6bffef3c74c58416",
@@ -32562,12 +32659,12 @@
     "tdf-hq-ui/src/player/publicMusicTrack.test.ts": "d5b711ce4a179ea044776b1ceaded93815755ed140f505112013321b6131b4ad",
     "tdf-hq-ui/src/player/publicMusicTrack.ts": "e67236c3b1ff3b4dba7f49276b58ce0d943cdceaa6755defc09cd4c6671568cb",
     "tdf-hq-ui/src/player/queue.test.ts": "736c8b5550f3e3a8d7ad51e548e1fda55d6a899ee19058bf1d6f5fe4b6d9493e",
-    "tdf-hq-ui/src/player/queue.ts": "5c55aa09fdd0dbf24c32aea638fb1bcf38b620d761d6ca98c3b12c44c6ef375f",
+    "tdf-hq-ui/src/player/queue.ts": "13d11ea0b2813467aff0bbfa20d1a9733660afe87ec9f760fcd9d18524608858",
     "tdf-hq-ui/src/player/queueContinuation.test.ts": "c49a6c82ade53df2647748c5137bb2ea9bb0fb70ba391be86aab02007ae9d8c4",
-    "tdf-hq-ui/src/player/queueContinuation.ts": "d60d94add4884b38818773794b12e8937f8d331738321779fc33d2d862ecf08e",
+    "tdf-hq-ui/src/player/queueContinuation.ts": "fa893402f3d1edec21abb564808d4c920b2da3fa3cf6554b2cbf2e1ad1b387e2",
     "tdf-hq-ui/src/player/sourceMetadata.test.ts": "9f9e0396d6b5aca8ea3ec585c0c9babaf607e1066c9fa6033f45f951f74f33de",
     "tdf-hq-ui/src/player/sourceMetadata.ts": "2d2f6271f7718eb899b75b8afd5c1e1b73d77bf5db665438e42c5d3eea3dd55a",
-    "tdf-hq-ui/src/player/types.ts": "469cc2cbcd256ea4f59b510e82e8d54927ca4081f372575822e0f2c375fd558f",
+    "tdf-hq-ui/src/player/types.ts": "a2a9e37dd359baa77b03bf9069d3d4de5da947a58f1ac68f85cc81f35370f4d0",
     "tdf-hq-ui/src/routes/AppErrorBoundary.tsx": "35baba4fecaee526716c5a6cf97e24dd48c38528c3616a6ae47d4aa8c894cf87",
     "tdf-hq-ui/src/routes/AppShell.test.tsx": "21be5599f662afcf0fed289177d88edb77e86fa50bd4ad9b39070996563289a3",
     "tdf-hq-ui/src/routes/AppShell.tsx": "b920993031f7d5a120259f882775c87e132ed4e85ce36386352ac1139fde9a28",
@@ -32578,7 +32675,7 @@
     "tdf-hq-ui/src/routes/RouteLoadingFallback.tsx": "d6d3fe537c86d2159ded28cdc4f56543137a55fe1002acc8eb8381bf73b5b4ef",
     "tdf-hq-ui/src/routes/protectedRoutes.tsx": "9d0a17c6d20ed60b0ce6d3c3526855ed7aaa184e37966bc44f072080396e5f7f",
     "tdf-hq-ui/src/routes/publicRoutes.test.tsx": "b1d51f44ec9320845ae9fe0027eec9f45e088ae3b3d15b991f986e31448bbb5c",
-    "tdf-hq-ui/src/routes/publicRoutes.tsx": "a88a66d8753db1d483d1d3d59cf8a197250ee371c90b3e7064cd08ef07abcd48",
+    "tdf-hq-ui/src/routes/publicRoutes.tsx": "e3a6fc1f858d9a7c21767ed208c282d042b8deee64408391d2e5b15cc5530646",
     "tdf-hq-ui/src/services/cartSummary.test.ts": "06f52743acd43e8b31dd67ada1861052d581528caacdc902c1063f6506f4e6f0",
     "tdf-hq-ui/src/services/cartSummary.ts": "5a5aa5124166fcd225a1119be605a698f5790037a5c7158cd0fbf66092eee069",
     "tdf-hq-ui/src/services/directoryPreviewImage.ts": "fbc84ab48e53593022775a4dd0958710db6f56ac2c159d5ed62eb6d6bbea75f2",
@@ -32631,7 +32728,7 @@
     "tdf-hq-ui/src/utils/bookingStatusLabel.test.ts": "9b7bd1063d143f9c60a2d987a6b13f391ca91bfdc96c72cb24aac4a173622d5e",
     "tdf-hq-ui/src/utils/bookingStatusLabel.ts": "a5a6f91535a85037ea32b30656cc239acbedca437708bb440637c61d0b20b74d",
     "tdf-hq-ui/src/utils/bottomDock.test.tsx": "cd6a5f4017090e3d6073f7cb0b097a7d0ee8c03c393446eb3b50d973076b1a44",
-    "tdf-hq-ui/src/utils/bottomDock.ts": "9191d50ba61638b5025ee27bdff3bed3b02a049cd348a0535a401cf691102f0c",
+    "tdf-hq-ui/src/utils/bottomDock.ts": "29824094fe36a7253a20d9f3b2bff7c0c58f52d95cf6a4e74dab72182ae03e35",
     "tdf-hq-ui/src/utils/checkoutStripe.ts": "1c074e0363401634344800112291a32552aba9a1244dd7986c54257f05af24b2",
     "tdf-hq-ui/src/utils/coursePriceInput.test.ts": "a7008935fcbb61d875c0a6a6c45ce5eada7a6470fbbca0f086299abba761b1be",
     "tdf-hq-ui/src/utils/coursePriceInput.ts": "c90990c0191b99fa901720634b241e9d1dff5c4c3989dbe32a33a8db83050b4c",
@@ -32716,12 +32813,13 @@
     "tdf-hq/Dockerfile.runtime": "945d52f3dac740265e86c63ee8456f961e1414838cc1205de644a52adb58273a",
     "tdf-hq/app/Main.hs": "145b31d78e8edfa941efe858c7066bb3b014ea9bc5a9ec67763b625f3a6f4928",
     "tdf-hq/app/MusicDdexRenderMain.hs": "e70bf01308d7918735128deb87f309a35123c1764514f531e18f211355c561c1",
-    "tdf-hq/assets/feature-registry.json": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
+    "tdf-hq/assets/feature-registry.json": "d35c8f150468eb619cde2f206f29d893fb5f8da12c7342482bfdf8735a321bab",
     "tdf-hq/config/default.env.example": "72e89317b399a1d63a2fdc2bef8efedfb325201c2df39d5997cf21bfde41a9b6",
-    "tdf-hq/docs/openapi/api.yaml": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+    "tdf-hq/docs/openapi/api.yaml": "026520ceae8dbf5efbdeba2f2677887b964ae8b6cb755a56ebf565f7e2b29613",
     "tdf-hq/docs/openapi/artist-playback.yaml": "16c71adea21002fb54ecff645bba84be251a8537828d38342b1fb67a78acabcf",
     "tdf-hq/docs/openapi/directory.yaml": "e75fbc0a2c8675e2bf4566f9e8abc6fe373e5861de9a516320517a3ee02fb2e8",
     "tdf-hq/docs/openapi/interactions.yaml": "8d3ca2368a0ef1ea36a6c8f996b00d9a404c102fca1b44bf47eef8532a1fe598",
+    "tdf-hq/docs/openapi/listener-charts.yaml": "005a378522b657eb9832cc6d7d40026c3e3379d50a078fbda574b91c667e5b39",
     "tdf-hq/docs/openapi/media-health.yaml": "f0ad375529967c8db7b3427b8830058c5fc49f7fa8267fc84e59132d19bf1c33",
     "tdf-hq/docs/openapi/music-search.yaml": "459aa2ce8fa9552df8119510d59aa10e1795d870b6cb258f0cda521af1f95488",
     "tdf-hq/docs/openapi/reviews.yaml": "3c05bc6db0ebdbe04b72feb910a3f51e9c8631873c4de9a22c7beb52bb41e411",
@@ -32939,6 +33037,7 @@
     "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql": "e5f9bcb82dd3eb36b8f29e317f4b56cfb0836a86199c39407cbc8fa1b764e28d",
     "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql": "c4c49b6b5ed976390d5175d0d26f84102b91782986ff21d252a623e7476281da",
     "tdf-hq/sql/2026-12-01_course_notification_types.sql": "dd8475cb298bc6363b336b102481390a022cd505d5abf42b767ba3b354e8da64",
+    "tdf-hq/sql/2026-12-02_listener_charts.sql": "91e22282116c716dc23e430f93569020a84e3f3df66db43afdefb4baa6753971",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
     "tdf-hq/src/TDF/API.hs": "1506c0d6a8086d90f3c78f5edc1e4321aeae526e98659102618ec1196b50d86a",
@@ -32955,7 +33054,7 @@
     "tdf-hq/src/TDF/API/Label.hs": "aafbbcdcd0ed820ead7095073d9fd570c60c3f3e425669e89a32c135bf233f40",
     "tdf-hq/src/TDF/API/Marketplace.hs": "c3337b0e63f94327f1e01558e5be96fabecdd72290095309f426c5ca3e77b4e0",
     "tdf-hq/src/TDF/API/MerchReputation.hs": "84d721478ab6f904dee04ae3568a32d30f37a220937b703fc74a006c44995bdb",
-    "tdf-hq/src/TDF/API/MusicRelease.hs": "6d25546ffeeb29a6ef8501b8f45dcaa590710312fdbd2f51db6a34181e25bd07",
+    "tdf-hq/src/TDF/API/MusicRelease.hs": "a1fed01ca84e2f3590699b0b9a73c9b690dc5c11a5154d5f97c8ff43d8ec9cc3",
     "tdf-hq/src/TDF/API/NotificationDelivery.hs": "5e3ae4c9ab2f8fc188b138288c7bcfd7d9597230aa9643492c020496773fc2e3",
     "tdf-hq/src/TDF/API/ProviderExecution.hs": "655e7833a31fe2e21866b0740101464c80db934406547980932e02a3c557a1ab",
     "tdf-hq/src/TDF/API/Radio.hs": "3b01c772d15c8798d929bb0cfab1619bee8d58a363b8399cac3e5cf58b1e4906",
@@ -33066,7 +33165,7 @@
     "tdf-hq/src/TDF/Models/SocialEventsModels.hs": "c6f0a707566cf96e63d59890c04b499a67362d99d6f9c625380dc36f770473c9",
     "tdf-hq/src/TDF/ModelsExtra.hs": "08d7358681bb8d4df7fb1c6aad4ad6c93d2f4add460c92a90cdcf5ef2dcf91f0",
     "tdf-hq/src/TDF/MusicRelease/ContentValidation.hs": "1c3b5fae0cc4e5f4605aea8a1a0118badcafb8d83dbef671fce27f6cbf3d65d2",
-    "tdf-hq/src/TDF/MusicRelease/CredentialCache.hs": "91a8b3c360e9175f819599f55f2421f76502e908d76719ff2306c23d2614c329",
+    "tdf-hq/src/TDF/MusicRelease/CredentialCache.hs": "006851934dd33620ef3ff66661025ea4d7b960b7ff4629c5596bf4ae5c59ea83",
     "tdf-hq/src/TDF/MusicRelease/DDEX/ERN432.hs": "4dec7b8d3065fb925231203efe76181a645eb3701b3560b635eb364ece867677",
     "tdf-hq/src/TDF/MusicRelease/Domain.hs": "0f22bc111131e3a52d3d68bd6d9614c4b1005dd51dae59ac9fea1b92f0b7a193",
     "tdf-hq/src/TDF/MusicRelease/Loudness.hs": "86bb53c87c5aa7236895034aa3fc88b11f90a75d90e461c5b70a7c5ff5d12467",
@@ -33107,7 +33206,7 @@
     "tdf-hq/src/TDF/Server/EventTournament.hs": "1cc627c2c8f532c35a03abc6b2bb660b640e6cf25bacbc2b688fc7c407f3299a",
     "tdf-hq/src/TDF/Server/Merch.hs": "8c09adb2ece3fe388ee79a7f51a045e1755a1f8a16940d5c28e4953901b27875",
     "tdf-hq/src/TDF/Server/MerchReputation.hs": "7e350af012396bb5a846a13f29c91cf2a2f6b8a0d3498f73a050aa2d1d401fd9",
-    "tdf-hq/src/TDF/Server/MusicRelease.hs": "984916a5c55e88c3dc7a283419b2c10e4913429496e7dc4882b19aa42b72eb56",
+    "tdf-hq/src/TDF/Server/MusicRelease.hs": "19f004a6fcc14b1a485f8ce6c30a7f718cfae6740b547ff950b1c3f9e29a0132",
     "tdf-hq/src/TDF/Server/MusicReleaseAssets.hs": "b8a242ab8938a53cefac018e4b8c5b0c529b3fbeb7752876549ebd1078cdc8d0",
     "tdf-hq/src/TDF/Server/MusicReleaseCatalog.hs": "dd5b7364d2cb22d8571eb3abd9ed440671343e9d6915b23007d3b1c36a4329c7",
     "tdf-hq/src/TDF/Server/MusicReleaseCommerce.hs": "4a3d8e67343f142bd8e43644ce217ecb3542e38ebd7be8e0b27cecb1302a0d71",
@@ -33251,7 +33350,7 @@
     "tdf-hq/test/TDF/MarketplaceIdentitySpec.hs": "0cfaf43ff1207386bf1a360184290a96f8c7159335f51576a5dde376c9e68b2f",
     "tdf-hq/test/TDF/MetaRedeliverySpec.hs": "e1e1dcf22068ce44f41ea985d546235c844e468cdfe35a23ff297d6d0b8782b4",
     "tdf-hq/test/TDF/MetaWebhookSignatureSpec.hs": "6f440b98f7d532b31c37c1a7e22af4cf11affd21c38ce845fc49b86f50901389",
-    "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs": "3dca325d5573302d8a1c87285904502d7eea7975dc152d2b7829a07242306604",
+    "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs": "bb9b4b8da1a42dbff53116dfc12c6f40b5ea12bdeab4bb0fb53a26cacd937cdc",
     "tdf-hq/test/TDF/MusicPublicationSpec.hs": "f1e201ad215e4485d6bbf6c22c88dc482996e68183637a084395350cc04ee0e3",
     "tdf-hq/test/TDF/MusicPurchaseSpec.hs": "4796a78dd98a24860e1a4e657561233c5dafe5ae671db5bc09ae20d972429cec",
     "tdf-hq/test/TDF/MusicRelease/ContentSpec.hs": "8229ba3570ed3d0935709634d59a05279cbb25189497587d6e6bdf7f832c5c3e",
@@ -33420,7 +33519,7 @@
     "tdf-mobile/src/api/ddex.ts": "a759f90b1122de941993471585bb72fbb391cfff4a4af94cf0f54cdedd426a32",
     "tdf-mobile/src/api/directory.ts": "4acba88d2cb545e04f956dbff0e1825a34cff773a6c4f606c377f8c057488ba9",
     "tdf-mobile/src/api/events.ts": "2f951f30e78826c67e0b28d421f53db7007a463a175bf72e404964660b81f42d",
-    "tdf-mobile/src/api/generated/types.ts": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+    "tdf-mobile/src/api/generated/types.ts": "806d7c01a2e03023c92f734e0ebd59461c87da4591f6111ab00eaf971db5527f",
     "tdf-mobile/src/api/navigationPreferences.ts": "2f489fb220a1fd3154342be7a3180fc8f0c55ae0223e39a0e0c9301ed34498d8",
     "tdf-mobile/src/api/onboarding.ts": "d11c6e108497168c7d0241ab45f287adb505bf37480cfb45dc256beb418730ac",
     "tdf-mobile/src/api/taxonomy.ts": "9d374c640bc64691a8acbd0198cedcdd9e0b71edde8fbeebfcd90819184dc616",
@@ -33433,7 +33532,7 @@
     "tdf-mobile/src/experiments/NewUserOnboardingGate.tsx": "80c962ddd011c5b8121d9da53af1ddd4b4c691533d24fd233fbc4e39723f6e19",
     "tdf-mobile/src/features/directory/previewImage.ts": "c29605bbb2d8a794106068ab2dc1d3e0d568797403168a3e7fee0d7059c37674",
     "tdf-mobile/src/features/featureRegistry.ts": "1e4c7047aaaaf481b1dbeb0c5f07652eb0672bd382926a6863c82042f51f2864",
-    "tdf-mobile/src/features/generatedFeatureRegistry.ts": "73a7c6b8c60c57d4db58f8e518de9405572aa2df6c23f30b17801e875c586023",
+    "tdf-mobile/src/features/generatedFeatureRegistry.ts": "65dc68ba23c943f0f3193bdc432cf059a90962ddbe2f2d4094586d384599b767",
     "tdf-mobile/src/features/taxonomyFilters/GenreSuggestionModal.tsx": "38629e6808ac6a0bfa65cd8cad5ad8cd875dba76b7700c46cc76eac42a28a5a9",
     "tdf-mobile/src/features/taxonomyFilters/TaxonomyFilterBar.tsx": "8eb201770c1567e6e77b8fe13eb5319d7cb2e6d79b6cfd17b044376b9fb728e3",
     "tdf-mobile/src/features/taxonomyFilters/taxonomyFilterModel.ts": "3c6082aa5f9f40b47fd8a8fd01998d1133bfd390714ba10d51e69007c37162e3",
@@ -35223,6 +35322,10 @@
       {
         "requirement": "TAX-FILTER-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-mobile/src/api/generated/types.ts": [
@@ -35264,6 +35367,10 @@
       },
       {
         "requirement": "AUTH-APPLE-SIGNIN-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "implementation"
       }
     ],
@@ -35847,6 +35954,10 @@
       {
         "requirement": "TAX-GENRE-SUGGESTION-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-mobile/src/features/generatedFeatureRegistry.ts": [
@@ -35856,6 +35967,10 @@
       },
       {
         "requirement": "CAMP-SERVER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "implementation"
       }
     ],
@@ -36148,6 +36263,10 @@
       },
       {
         "requirement": "TAX-FILTER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "implementation"
       }
     ],
@@ -38534,6 +38653,10 @@
       },
       {
         "requirement": "BOOK-MANUAL-REVIEW-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "tests"
       }
     ],
@@ -42791,6 +42914,10 @@
       {
         "requirement": "EVT-ADMIN-DELEGATION-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/config/accountDeletionRollout.ts": [
@@ -43787,6 +43914,10 @@
       {
         "requirement": "TAX-FILTER-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq/src/TDF/Server/MusicRelease.hs": [
@@ -43840,6 +43971,10 @@
       },
       {
         "requirement": "TAX-FILTER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "implementation"
       }
     ],
@@ -44915,6 +45050,10 @@
       {
         "requirement": "SYS-WEB-LAYOUT-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/player/PlayerProvider.tsx": [
@@ -44933,6 +45072,10 @@
       {
         "requirement": "MEDIA-MUSIC-CONTINUATION-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/player/PlayerShell.tsx": [
@@ -44944,6 +45087,10 @@
     "tdf-hq-ui/src/player/analytics.ts": [
       {
         "requirement": "MEDIA-MUSIC-PLAYER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "implementation"
       }
     ],
@@ -44961,6 +45108,10 @@
       {
         "requirement": "MEDIA-MUSIC-PRIVACY-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/player/sourceMetadata.ts": [
@@ -44972,6 +45123,10 @@
     "tdf-hq-ui/src/player/types.ts": [
       {
         "requirement": "MEDIA-MUSIC-PLAYER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "implementation"
       }
     ],
@@ -45181,6 +45336,10 @@
       {
         "requirement": "ART-VIDEO-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/pages/FanHubPage.tsx": [
@@ -45341,6 +45500,10 @@
       {
         "requirement": "MEDIA-MUSIC-PLAYER-001",
         "relationship": "tests"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "tests"
       }
     ],
     "tdf-hq-ui/src/player/queue.test.ts": [
@@ -45398,6 +45561,10 @@
     "tdf-hq-ui/src/components/NotificationNavigation.test.tsx": [
       {
         "requirement": "MEDIA-MUSIC-PLAYER-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "tests"
       }
     ],
@@ -46324,6 +46491,10 @@
     "tdf-hq-ui/src/utils/bottomDock.ts": [
       {
         "requirement": "SYS-WEB-LAYOUT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "implementation"
       }
     ],
@@ -50773,6 +50944,10 @@
       {
         "requirement": "WEB-CONTENT-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": [
@@ -51320,6 +51495,10 @@
       },
       {
         "requirement": "MEDIA-SOURCE-HEALTH-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "tests"
       }
     ],
@@ -53256,6 +53435,10 @@
       },
       {
         "requirement": "MEDIA-SOURCE-HEALTH-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "implementation"
       }
     ],
@@ -56029,6 +56212,10 @@
       {
         "requirement": "MEDIA-MUSIC-CONTINUATION-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/player/loadQueueContinuation.ts": [
@@ -56052,6 +56239,10 @@
     "tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx": [
       {
         "requirement": "MEDIA-MUSIC-CONTINUATION-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
         "relationship": "tests"
       }
     ],
@@ -56340,6 +56531,54 @@
         "requirement": "EVT-TOURNAMENT-001",
         "relationship": "tests"
       }
+    ],
+    "tdf-hq/sql/2026-12-02_listener_charts.sql": [
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/listening/ProfileSongs.tsx": [
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/player/RadioLink.tsx": [
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/docs/openapi/listener-charts.yaml": [
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "implementation"
+      }
+    ],
+    "formal/listener-charts/browser.py": [
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx": [
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "tests"
+      }
+    ],
+    "scripts/lib/listener_chart_conformance.py": [
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/listener-charts/verify.py": [
+      {
+        "requirement": "MEDIA-LISTENER-CHART-001",
+        "relationship": "formalModels"
+      }
     ]
   },
   "surfaces": [
@@ -56434,7 +56673,7 @@
     {
       "id": "SURFACE-b803fcb7f17ed923",
       "path": ".github/workflows/ci.yml",
-      "sha256": "1b0b7f8e9fd5887285302fed66a5dcddda1cb6cc9b25c6d4d359a245725f58f3",
+      "sha256": "3cd15ec4419feee040996ab719fa30639e3a6bba287f0b1543210d4c132f5435",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58417,7 +58656,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "4c4b5a5dca9334ff1becf61f848060af422d5fe06a2c697335d07228df9fa149",
+      "sha256": "24ce98763c7c4e833b7304d3dcf51e735f3bea62d72ab6e4c5a058e8ad6ca909",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -61107,6 +61346,18 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-a5bae9e8f9b8ccf4",
+      "path": "scripts/lib/listener_chart_conformance.py",
+      "sha256": "19d4f37e23518d0e1170bdbe8ed9ee3d3381b7d9cd7d5bd0c388e76831e5b6f2",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-69f81b4cfc6d7588",
       "path": "scripts/lib/logical-correctness-audit.mjs",
       "sha256": "2fe5c61495d55a2b8934b3444dee4848be4517bc52d2ffdddf6570ee2e37b620",
@@ -61331,7 +61582,7 @@
     {
       "id": "SURFACE-a08b79c3f92a0538",
       "path": "scripts/lib/production-release.mjs",
-      "sha256": "2a604e0ca28ebed264337a0f17c9fd50b8f4351be18a8f831e47fdff7d53ab1e",
+      "sha256": "ad3c8629d50e9e75e64bcdcab9945314e389ebb343df593bd01957de9daac9e6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -61768,7 +62019,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "d67d160c2c64abbbbafbd68dbfd0bf7c62bea0a9b48e98146424a0d8f4bc8810",
+      "sha256": "1e7c1ea0f7c514805461a6c7d8a160bc2d4c7f577d85015f5330d590330bbadd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -63079,7 +63330,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+      "sha256": "b37d4c9b6c2691aebe68fe454431fe7b01261f5bbd1c7f28bc50b3a763185826",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -63188,6 +63439,10 @@
         },
         {
           "requirement": "BOOK-MANUAL-REVIEW-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "tests"
         }
       ]
@@ -68369,7 +68624,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "806d7c01a2e03023c92f734e0ebd59461c87da4591f6111ab00eaf971db5527f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68430,6 +68685,10 @@
         },
         {
           "requirement": "TAX-FILTER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -69963,11 +70222,15 @@
     {
       "id": "SURFACE-decf830c59ffbc6f",
       "path": "tdf-hq-ui/src/components/NotificationNavigation.test.tsx",
-      "sha256": "9596ad73723f9a44acbed461617a5f03f5e0f40f968cc71b36b2534980d294d1",
+      "sha256": "c29ab98c01f1042e13d8d29e8c53a6649ae8e52672e8084580722730a2c4b62f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MEDIA-MUSIC-PLAYER-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "tests"
         }
       ]
@@ -72677,6 +72940,18 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-6e91ecbd3d6ec919",
+      "path": "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
+      "sha256": "0530d61e29ed76344710c92c8584b6d75050f2dcc4cc2e06235283210cf49027",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-e3dae8e47713ceac",
       "path": "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx",
       "sha256": "6918ea7589908412ef3ed59d5446f9b9a32c1ed02d8d2043add3f1f779f02f88",
@@ -74122,7 +74397,7 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+      "sha256": "ce522b2fb33a09f4139b848cd4cebd5c1a062e460ddec3004832d093534220e1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74151,6 +74426,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -76688,18 +76967,27 @@
     {
       "id": "SURFACE-254fb45706913119",
       "path": "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx",
-      "sha256": "e675b53b8a5516319fa561fbb502a4b16369aa0b923b2d854af4dd4868d233ad",
+      "sha256": "5e3c0f79bc65563ab017119091be846ac75cb9fa740f121258979184b14fb1f1",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-1018b41644005497",
       "path": "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
-      "sha256": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
+      "sha256": "8c814f4a6cd799c20a9f49228b8f511a163b402cf9675b298a411853717450a5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "WEB-CONTENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -77747,7 +78035,7 @@
     {
       "id": "SURFACE-818df6bbb0d7fdd5",
       "path": "tdf-hq-ui/src/player/GlobalPlayer.tsx",
-      "sha256": "be3a06647e7ff272108c2177720b84a7a98483f484a2916a1fd3b2eebf4c6950",
+      "sha256": "8b24527e013aa5b79979b56139e0d24666dd0de6d3e0463945480ef5d9baff48",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77756,6 +78044,10 @@
         },
         {
           "requirement": "SYS-WEB-LAYOUT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -77779,11 +78071,15 @@
     {
       "id": "SURFACE-b7883b617728eedc",
       "path": "tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx",
-      "sha256": "0690e32cc4f75788ef70f16ca077102949ff9db4f51b10c6be730faafa112c49",
+      "sha256": "caae14edbee7c9544189d5d2a0814cac8f935486e0c1dcb566282b57a5d46bd5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MEDIA-MUSIC-CONTINUATION-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "tests"
         }
       ]
@@ -77811,7 +78107,7 @@
     {
       "id": "SURFACE-dd1278b42a98d8db",
       "path": "tdf-hq-ui/src/player/PlayerProvider.tsx",
-      "sha256": "e9535d71a6596751cffe95701d286f1c7cc755da4fcdac91888c1613d1b92dce",
+      "sha256": "f6e1c28f72e9da19ca5f62e19f947465a712163504dec7687f31eff9a19a56fe",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77829,6 +78125,10 @@
         {
           "requirement": "MEDIA-MUSIC-CONTINUATION-001",
           "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
+          "relationship": "implementation"
         }
       ]
     },
@@ -77845,13 +78145,29 @@
       ]
     },
     {
+      "id": "SURFACE-1d31d0d6930d0147",
+      "path": "tdf-hq-ui/src/player/RadioLink.tsx",
+      "sha256": "d1c2c0fda6d03d1f41466fab3a8ded513aa592271d152b9d9804358343fafd36",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-18838d99fb44fb5b",
       "path": "tdf-hq-ui/src/player/analytics.test.ts",
-      "sha256": "ea44642f88074faa812887cdbd611d6720eb77fbb8985c6ec681726673c65420",
+      "sha256": "901b011dacf2bea178e23a56aa35bbdbbccb4ea0a34c8ead951437010ef9634f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MEDIA-MUSIC-PLAYER-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "tests"
         }
       ]
@@ -77859,11 +78175,15 @@
     {
       "id": "SURFACE-4913394c742a60d8",
       "path": "tdf-hq-ui/src/player/analytics.ts",
-      "sha256": "004329c88a0e171892b21295bf6464d3922bb379ab9c09239f1566ce6356b169",
+      "sha256": "b85cf98e5f68e1835512d9682dce2dfcc80a51ef28b5d625c509712df0e4bf49",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MEDIA-MUSIC-PLAYER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -77959,7 +78279,7 @@
     {
       "id": "SURFACE-6f181a8eb8c4a407",
       "path": "tdf-hq-ui/src/player/queue.ts",
-      "sha256": "5c55aa09fdd0dbf24c32aea638fb1bcf38b620d761d6ca98c3b12c44c6ef375f",
+      "sha256": "13d11ea0b2813467aff0bbfa20d1a9733660afe87ec9f760fcd9d18524608858",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77968,6 +78288,10 @@
         },
         {
           "requirement": "MEDIA-MUSIC-PRIVACY-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -77987,11 +78311,15 @@
     {
       "id": "SURFACE-adc8ebd178bec137",
       "path": "tdf-hq-ui/src/player/queueContinuation.ts",
-      "sha256": "d60d94add4884b38818773794b12e8937f8d331738321779fc33d2d862ecf08e",
+      "sha256": "fa893402f3d1edec21abb564808d4c920b2da3fa3cf6554b2cbf2e1ad1b387e2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MEDIA-MUSIC-CONTINUATION-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -78023,11 +78351,15 @@
     {
       "id": "SURFACE-696ad66d25c26381",
       "path": "tdf-hq-ui/src/player/types.ts",
-      "sha256": "469cc2cbcd256ea4f59b510e82e8d54927ca4081f372575822e0f2c375fd558f",
+      "sha256": "a2a9e37dd359baa77b03bf9069d3d4de5da947a58f1ac68f85cc81f35370f4d0",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MEDIA-MUSIC-PLAYER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -78209,7 +78541,7 @@
     {
       "id": "SURFACE-f6a0ac8526319c29",
       "path": "tdf-hq-ui/src/routes/publicRoutes.tsx",
-      "sha256": "a88a66d8753db1d483d1d3d59cf8a197250ee371c90b3e7064cd08ef07abcd48",
+      "sha256": "e3a6fc1f858d9a7c21767ed208c282d042b8deee64408391d2e5b15cc5530646",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78238,6 +78570,10 @@
         },
         {
           "requirement": "EVT-ADMIN-DELEGATION-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -78996,11 +79332,15 @@
     {
       "id": "SURFACE-388a675bc4676cab",
       "path": "tdf-hq-ui/src/utils/bottomDock.ts",
-      "sha256": "9191d50ba61638b5025ee27bdff3bed3b02a049cd348a0535a401cf691102f0c",
+      "sha256": "29824094fe36a7253a20d9f3b2bff7c0c58f52d95cf6a4e74dab72182ae03e35",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "SYS-WEB-LAYOUT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -80514,7 +80854,7 @@
     {
       "id": "SURFACE-10242ef7f43c8f11",
       "path": "tdf-hq/assets/feature-registry.json",
-      "sha256": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
+      "sha256": "d35c8f150468eb619cde2f206f29d893fb5f8da12c7342482bfdf8735a321bab",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -80563,6 +80903,10 @@
         },
         {
           "requirement": "TAX-GENRE-SUGGESTION-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -80633,7 +80977,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "026520ceae8dbf5efbdeba2f2677887b964ae8b6cb755a56ebf565f7e2b29613",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -80723,6 +81067,10 @@
         {
           "requirement": "TAX-FILTER-001",
           "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
+          "relationship": "implementation"
         }
       ]
     },
@@ -80792,6 +81140,18 @@
       "sha256": "03bc7ffd250a525fbf9f02ecbf18f9ad775cedc20521fcb6af1d2469729d3a60",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-46e83401cf56dade",
+      "path": "tdf-hq/docs/openapi/listener-charts.yaml",
+      "sha256": "005a378522b657eb9832cc6d7d40026c3e3379d50a078fbda574b91c667e5b39",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-c62523ecc2d4f39e",
@@ -85788,6 +86148,18 @@
       ]
     },
     {
+      "id": "SURFACE-ec69cb6fbd85d15b",
+      "path": "tdf-hq/sql/2026-12-02_listener_charts.sql",
+      "sha256": "91e22282116c716dc23e430f93569020a84e3f3df66db43afdefb4baa6753971",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -86195,7 +86567,7 @@
     {
       "id": "SURFACE-a9f24603e446fa85",
       "path": "tdf-hq/src/TDF/API/MusicRelease.hs",
-      "sha256": "6d25546ffeeb29a6ef8501b8f45dcaa590710312fdbd2f51db6a34181e25bd07",
+      "sha256": "a1fed01ca84e2f3590699b0b9a73c9b690dc5c11a5154d5f97c8ff43d8ec9cc3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -86228,6 +86600,10 @@
         },
         {
           "requirement": "TAX-FILTER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -88517,7 +88893,7 @@
     {
       "id": "SURFACE-a1ed5e92fc4d243e",
       "path": "tdf-hq/src/TDF/MusicRelease/CredentialCache.hs",
-      "sha256": "91a8b3c360e9175f819599f55f2421f76502e908d76719ff2306c23d2614c329",
+      "sha256": "006851934dd33620ef3ff66661025ea4d7b960b7ff4629c5596bf4ae5c59ea83",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88526,6 +88902,10 @@
         },
         {
           "requirement": "MEDIA-SOURCE-HEALTH-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -89648,7 +90028,7 @@
     {
       "id": "SURFACE-83d8f1c82facfb02",
       "path": "tdf-hq/src/TDF/Server/MusicRelease.hs",
-      "sha256": "984916a5c55e88c3dc7a283419b2c10e4913429496e7dc4882b19aa42b72eb56",
+      "sha256": "19f004a6fcc14b1a485f8ce6c30a7f718cfae6740b547ff950b1c3f9e29a0132",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89701,6 +90081,10 @@
         },
         {
           "requirement": "TAX-FILTER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -92712,7 +93096,7 @@
     {
       "id": "SURFACE-d7d438e63b2b6932",
       "path": "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs",
-      "sha256": "3dca325d5573302d8a1c87285904502d7eea7975dc152d2b7829a07242306604",
+      "sha256": "bb9b4b8da1a42dbff53116dfc12c6f40b5ea12bdeab4bb0fb53a26cacd937cdc",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -92725,6 +93109,10 @@
         },
         {
           "requirement": "MEDIA-SOURCE-HEALTH-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "tests"
         }
       ]
@@ -96838,7 +97226,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "806d7c01a2e03023c92f734e0ebd59461c87da4591f6111ab00eaf971db5527f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -96879,6 +97267,10 @@
         },
         {
           "requirement": "AUTH-APPLE-SIGNIN-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -97359,7 +97751,7 @@
     {
       "id": "SURFACE-3cdceeb8afd26986",
       "path": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
-      "sha256": "73a7c6b8c60c57d4db58f8e518de9405572aa2df6c23f30b17801e875c586023",
+      "sha256": "65dc68ba23c943f0f3193bdc432cf059a90962ddbe2f2d4094586d384599b767",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -97368,6 +97760,10 @@
         },
         {
           "requirement": "CAMP-SERVER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "MEDIA-LISTENER-CHART-001",
           "relationship": "implementation"
         }
       ]
@@ -98853,7 +99249,6 @@
     "SURFACE-fc080c7e7b9e5e76",
     "SURFACE-554106b9be846d52",
     "SURFACE-0e999cb8927f4583",
-    "SURFACE-254fb45706913119",
     "SURFACE-69678f180f18c65b",
     "SURFACE-899553a57a354dd7",
     "SURFACE-8eb003936dd293c6",
@@ -101026,7 +101421,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "fa0bc57dd1ec2bf7890aba5c3d5c581a15448a1481c4027b7bb70b9cce87a4f9",
+      "sourceSha256": "54a109a8b46d0c57ac95c7f7c734bc51539dd6e459696d1a6d01846c14650a65",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101054,7 +101449,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "fa0bc57dd1ec2bf7890aba5c3d5c581a15448a1481c4027b7bb70b9cce87a4f9",
+      "sourceSha256": "54a109a8b46d0c57ac95c7f7c734bc51539dd6e459696d1a6d01846c14650a65",
       "definition": {
         "states": [
           "absent",
@@ -101084,7 +101479,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "fa0bc57dd1ec2bf7890aba5c3d5c581a15448a1481c4027b7bb70b9cce87a4f9",
+      "sourceSha256": "54a109a8b46d0c57ac95c7f7c734bc51539dd6e459696d1a6d01846c14650a65",
       "definition": {
         "export": [
           "queued",
@@ -101141,7 +101536,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "fa0bc57dd1ec2bf7890aba5c3d5c581a15448a1481c4027b7bb70b9cce87a4f9",
+      "sourceSha256": "54a109a8b46d0c57ac95c7f7c734bc51539dd6e459696d1a6d01846c14650a65",
       "definition": {
         "states": [
           "pending",
@@ -101188,6 +101583,59 @@
         "401",
         "403",
         "502"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
+    {
+      "id": "GET /music/artists/{artistPartyId}/songs",
+      "operationId": "listArtistProfileSongs",
+      "source": "tdf-hq/docs/openapi/listener-charts.yaml",
+      "security": [],
+      "responses": [
+        "200",
+        "400",
+        "404"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
+    {
+      "id": "GET /music/listeners/{partyId}/top-songs",
+      "operationId": "getSharedListenerChart",
+      "source": "tdf-hq/docs/openapi/listener-charts.yaml",
+      "security": [],
+      "responses": [
+        "200",
+        "404"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
+    {
+      "id": "GET /music/me/top-songs",
+      "operationId": "getMyListenerChart",
+      "source": "tdf-hq/docs/openapi/listener-charts.yaml",
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ],
+      "responses": [
+        "200",
+        "401"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
+    {
+      "id": "PUT /music/me/top-songs/published",
+      "operationId": "setMyListenerChartPublished",
+      "source": "tdf-hq/docs/openapi/listener-charts.yaml",
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ],
+      "responses": [
+        "200",
+        "401"
       ],
       "conformance": "not-established-by-client-generation"
     },
@@ -113015,6 +113463,50 @@
         "kind": "native-contextual",
         "destination": "/userProfile",
         "documentedException": null
+      },
+      "authority": "client discovery policy; backend denial requires independent verification"
+    },
+    {
+      "feature": "profile.top-songs",
+      "resource": "/perfil/:partyId/canciones",
+      "action": "discover",
+      "authentication": "public",
+      "rolesAny": [],
+      "rolesAll": [],
+      "modulesAll": [],
+      "modulesAny": [],
+      "strictAdmin": false,
+      "scope": "none",
+      "condition": {
+        "flag": null,
+        "maturity": "stable"
+      },
+      "mobile": {
+        "kind": "web-only",
+        "destination": null,
+        "documentedException": "Published listener charts open in the web player."
+      },
+      "authority": "client discovery policy; backend denial requires independent verification"
+    },
+    {
+      "feature": "profile.top-songs",
+      "resource": "/perfil/:partyId/canciones",
+      "action": "view",
+      "authentication": "public",
+      "rolesAny": [],
+      "rolesAll": [],
+      "modulesAll": [],
+      "modulesAny": [],
+      "strictAdmin": false,
+      "scope": "public",
+      "condition": {
+        "flag": null,
+        "maturity": "stable"
+      },
+      "mobile": {
+        "kind": "web-only",
+        "destination": null,
+        "documentedException": "Published listener charts open in the web player."
       },
       "authority": "client discovery policy; backend denial requires independent verification"
     },
@@ -124869,7 +125361,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 248,
+    "PARTIAL": 249,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },

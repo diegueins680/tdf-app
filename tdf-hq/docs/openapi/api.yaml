@@ -35,6 +35,14 @@ paths:
         '401': {description: Invalid session}
         '403': {description: AI tooling access required}
         '502': {description: Venice could not answer}
+  /music/artists/{artistPartyId}/songs:
+    $ref: './listener-charts.yaml#/paths/~1music~1artists~1{artistPartyId}~1songs'
+  /music/listeners/{partyId}/top-songs:
+    $ref: './listener-charts.yaml#/paths/~1music~1listeners~1{partyId}~1top-songs'
+  /music/me/top-songs:
+    $ref: './listener-charts.yaml#/paths/~1music~1me~1top-songs'
+  /music/me/top-songs/published:
+    $ref: './listener-charts.yaml#/paths/~1music~1me~1top-songs~1published'
   /music/artists/{artistPartyId}/featured-track:
     $ref: './artist-playback.yaml#/paths/~1music~1artists~1{artistPartyId}~1featured-track'
   /music/me/featured-track:
