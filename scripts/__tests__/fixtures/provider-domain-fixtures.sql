@@ -145,3 +145,28 @@ BEGIN
   END IF;
   RETURN checkout_key;
 END $$;
+
+CREATE FUNCTION payment_test.attach_artist_tip(checkout_key uuid, platform_fee bigint, processing_fee bigint, payer text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  checkout commerce_checkout_session%ROWTYPE;
+  artist_key bigint;
+  artist_profile_key bigint;
+  directory_key uuid;
+  account_key uuid;
+BEGIN
+  SELECT * INTO STRICT checkout FROM commerce_checkout_session WHERE id=checkout_key AND domain_type='artist_tip';
+  INSERT INTO party(display_name,is_org,created_at) VALUES ('Synthetic tip artist',false,now()) RETURNING id INTO artist_key;
+  INSERT INTO artist_profile(artist_party_id,slug,created_at)
+    VALUES (artist_key,'tip-'||artist_key,now()) RETURNING id INTO artist_profile_key;
+  INSERT INTO directory_profile(subject_party_id,profile_kind,public_name,slug,profile_status,visibility)
+    VALUES (artist_key,'artist','Synthetic tip artist','tip-'||artist_key,'draft','private') RETURNING id INTO directory_key;
+  INSERT INTO marketplace_payout_account(profile_id,provider,identifier_type,identifier)
+    VALUES (directory_key,'payphone','phone','+593999999999') RETURNING id INTO account_key;
+  INSERT INTO artist_tip_charge(id,artist_party_id,artist_profile_id,directory_profile_id,provider,amount_minor,
+    currency,platform_fee_minor,processing_fee_minor,processing_fee_payer,artist_amount_minor,payout_account_id,
+    payout_identifier_type,payout_identifier,checkout_id,tipper_email,idempotency_key,request_sha256,expires_at)
+    VALUES (checkout.domain_order_id::uuid,artist_key,artist_profile_key,directory_key,'payphone',checkout.total_minor,
+      checkout.currency,platform_fee,processing_fee,payer,checkout.total_minor-platform_fee-processing_fee,account_key,
+      'phone','+593999999999',checkout.id,checkout.customer_email,checkout.id::text,repeat('a',64),checkout.expires_at);
+END $$;

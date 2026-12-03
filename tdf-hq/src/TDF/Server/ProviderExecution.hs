@@ -205,17 +205,17 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
             maybe (EventTicketCheckout.ticketUnverifiedCaptureRefusal
               (Checkout.pacCheckout attemptCreation)) (pure . Just) closed
         | otherwise = pure Nothing
-      -- The agreement charge must still be payable, to the same recipients,
-      -- when the attempt is recorded: it can be replaced, cancelled or expired
+      -- The agreement charge or artist tip must still be payable, to the same
+      -- recipients, when the attempt is recorded: it can be replaced, cancelled or expired
       -- in the meantime. Once the attempt exists, cancellation and expiry wait.
       splitGuard
-        | Store.ceDomainType checkout == "marketplace_agreement" = do
+        | Store.ceDomainType checkout `elem` ["marketplace_agreement", "artist_tip"] = do
             current <- Store.lockCheckoutSplit checkout provider
             pure $ case current of
               Left problem -> Just problem
               Right recipients
                 | recipients == transfers -> Nothing
-                | otherwise -> Just "This agreement charge changed; start the payment again"
+                | otherwise -> Just "This charge changed; start the payment again"
         | otherwise = pure Nothing
       attemptGuard = ticketSalesGuard >>= maybe splitGuard (pure . Just)
   attempt <- liftIO (runSqlPool

@@ -1117,7 +1117,10 @@ fanPublicServer =
   :<|> fanArtistProfile
   :<|> fanArtistReleases
   :<|> fanArtistFans
-  :<|> tipArtist
+  :<|> createArtistTip
+  :<|> DirectoryServer.artistTipOptions
+  :<|> DirectoryServer.createPayPhoneArtistTip
+  :<|> DirectoryServer.payPhoneArtistTipStatus
   :<|> getPublicClub
   :<|> getPublicClubEvents
   where
@@ -1190,9 +1193,6 @@ fanPublicServer =
 
     getPublicClub = fanClubPublicGetClub
     getPublicClubEvents = fanClubPublicGetEvents
-
-    tipArtist :: Int64 -> Maybe Text -> APITypes.ArtistTipRequest -> AppM APITypes.ArtistTipResponse
-    tipArtist artistIdRaw mIdempotencyKey req = createArtistTip artistIdRaw mIdempotencyKey req
 
 artistPublicServer :: ServerT ArtistPublicAPI AppM
 artistPublicServer =
