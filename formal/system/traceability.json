@@ -31735,7 +31735,7 @@
     "scripts/lib/hetzner-migration-rehearsal.mjs": "9856a792d57295d7e82f44072d09f26c645cffd22a347d2a94751f9f88e1f33a",
     "scripts/lib/hetzner-preparation.mjs": "a4db80638b54d44886f9a6391aae355caa875002ad13a7aa0ad7b17ec179ac9c",
     "scripts/lib/invoice_receipt_conformance.py": "c83a551fadd81cfe006dd6bc59f3a9f20ffea17629144efd9aba5d47e8cfa544",
-    "scripts/lib/listener_chart_conformance.py": "9e2424b6a516988850f451dfb016315044a39c1f98c094b06b6b54c0d55ec209",
+    "scripts/lib/listener_chart_conformance.py": "19d4f37e23518d0e1170bdbe8ed9ee3d3381b7d9cd7d5bd0c388e76831e5b6f2",
     "scripts/lib/migration-contract.mjs": "d73c8c55f2d8b4d19ca92ac1a4683848d90dfc69283350cdea7403b17655fb0c",
     "scripts/lib/music-api-s3-probe.mjs": "75c5a83fb7d2e265c52147d769ba81d9dff99d6596afaa5ce661d3ca3273a95f",
     "scripts/lib/music-browser-probe.mjs": "ebd681787353e145bda8f792aa7a2ac9163eecae231df3bc5099c90d02077018",
@@ -61348,7 +61348,7 @@
     {
       "id": "SURFACE-a5bae9e8f9b8ccf4",
       "path": "scripts/lib/listener_chart_conformance.py",
-      "sha256": "9e2424b6a516988850f451dfb016315044a39c1f98c094b06b6b54c0d55ec209",
+      "sha256": "19d4f37e23518d0e1170bdbe8ed9ee3d3381b7d9cd7d5bd0c388e76831e5b6f2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {

@@ -12,7 +12,7 @@ def verify_listener_charts(sql, request, check, actor):
     setting = "flag_key='music_releases.public' AND environment='sandbox'"
     enabled = sql('SELECT enabled FROM revenue_feature_flag WHERE ' + setting)
     assert enabled in ('t', 'f')
-    sql(f"INSERT INTO artist_profile(artist_party_id,slug) VALUES ({owner},'chart-fixture')")
+    sql(f"INSERT INTO artist_profile(artist_party_id,slug,created_at) VALUES ({owner},'chart-fixture',now())")
     sql('UPDATE revenue_feature_flag SET enabled=true WHERE ' + setting)
 
     def expect_chart(path, token, published):
