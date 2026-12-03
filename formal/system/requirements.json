@@ -30999,6 +30999,7 @@
         "tdf-hq/src/TDF/API/MusicRelease.hs",
         "tdf-hq/src/TDF/Server/MusicRelease.hs",
         "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
+        "tdf-hq-ui/src/utils/bottomDock.ts",
         "tdf-hq-ui/src/player/PlayerProvider.tsx",
         "tdf-hq-ui/src/player/analytics.ts",
         "tdf-hq-ui/src/api/generated/types.ts",

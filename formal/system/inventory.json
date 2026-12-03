@@ -14172,7 +14172,7 @@
     {
       "id": "SURFACE-388a675bc4676cab",
       "path": "tdf-hq-ui/src/utils/bottomDock.ts",
-      "sha256": "9191d50ba61638b5025ee27bdff3bed3b02a049cd348a0535a401cf691102f0c",
+      "sha256": "c1f6fba1a377ed85e0d7e205fb5f83ac07e761191f1e54e3f3ee3b08bb82b265",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -32297,7 +32297,7 @@
     },
     {
       "path": "formal/listener-charts/README.md",
-      "sha256": "7ab8ec192e5c1b92b5ae0f17e52b12569acdf87f444bf8f6312e677c70353378",
+      "sha256": "3c946171cfe7368363b949133bbcc0950f602f92d3afc67f7c34c2c2780c0b79",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34208,7 +34208,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "b1faa1288a526365f6e3ad5e2d740483b52134ef57aab09d56f92ac0f0b02cdd",
+      "sha256": "b3e72f55c5aff1bd745ec911856f1d99216575e12fa85975a5cf92b5e7a87429",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

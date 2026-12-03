@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Built web routes + Chromium audio + PostgreSQL. The HTTP adapter is a fixture."""
+"""Built web routes, real browser audio and PostgreSQL with an HTTP fixture."""
+import argparse
 import io
 import json
 import mimetypes
@@ -27,7 +28,7 @@ def recording_audio():
     return output.getvalue()
 
 
-def run(data, rows):
+def run(data, rows, engine, executable):
     artist, visitor = rows[0]['owner'], rows[0]['guest']
     audio = recording_audio()
     requests = []
@@ -95,11 +96,13 @@ def run(data, rows):
         return reply([])
 
     with sync_playwright() as driver:
-        options = {'args':['--no-sandbox', '--disable-dev-shm-usage','--disable-gpu','--no-zygote',
-                           '--single-process','--autoplay-policy=no-user-gesture-required']}
-        if os.getenv('CHROME_BIN'):
-            options['executable_path'] = os.environ['CHROME_BIN']
-        browser = driver.chromium.launch(**options)
+        if engine == 'chromium':
+            browser = driver.chromium.launch(
+                executable_path=executable or os.getenv('CHROME_BIN'),
+                args=['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-zygote', '--single-process'],
+            )
+        else:
+            browser = driver.webkit.launch(executable_path=executable)
         def page_for(identity):
             context = browser.new_context(viewport={'width':390, 'height':844}, has_touch=True, service_workers='block')
             page = context.new_page()
@@ -145,13 +148,17 @@ def run(data, rows):
            WHERE eligible_play AND recording_id='{selected}' GROUP BY 1) counts;""")[0]
         assert totals == {str(artist):1, str(visitor):1, 'anonymous':1}, totals
         assert not errors, errors
-        print(f'Chromium {browser.version}: artist, private chart, publish, member/guest replay, attribution and revoke passed.')
+        print(f'{engine} {browser.version}: artist, private chart, publish, member/guest replay, attribution and revoke passed.')
         browser.close()
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium', 'webkit'], default='chromium')
+    parser.add_argument('--executable-path', help='Path to a compatible Playwright browser executable')
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='tdf-browser-chart-') as directory:
         data=Path(directory)/'data'
         subprocess.run([Path(os.environ['PG_BIN'])/'initdb','-D',data,'-U','postgres','-A','trust'],
                        check=True,stdout=subprocess.DEVNULL)
-        run(data,seed(data,duration_ms=6000))
+        run(data, seed(data, duration_ms=6000), args.browser, args.executable_path)
