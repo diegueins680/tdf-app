@@ -14528,6 +14528,80 @@
       }
     },
     {
+      "id": "PAY-TIP-003",
+      "title": "Web «Dar propina» on the public artist profile with the PayPhone split",
+      "domain": "PAY",
+      "statement": "The public artist profile offers «Dar propina» only when GET /fans/artists/{artistId}/tip-options says the artist takes a PayPhone tip now; when the route fails or answers unavailable nothing is shown. The fan picks a suggested or typed amount within the published limits, sees the preview of the split (artist, TDF, PayPhone) computed from the published rule exactly as the server freezes it, gives an email and optionally a name and message, and is sent only to an HTTPS PayPhone page. The tip request reuses its Idempotency-Key for the same request in the same tab and gets a new key for a changed one; before the payment session request leaves, the tab records the checkout, its lookup token and the session key, and an attempt already started is reopened rather than paid again. Back from PayPhone (?propina=<tipId>), the profile reads the tip with the lookup token kept in the tab and says whether it was paid, is being confirmed or did not complete.",
+      "authority": "Product owner decision 2026-12-01 (PayPhone split for artist tips; «Ok, let's do it» for the fan screens); ADR 0137 delivery 3",
+      "source": "docs/adr/0137-artist-tips-payphone-split.md",
+      "contract": "docs/adr/0137-artist-tips-payphone-split.md",
+      "property": "The previewed split equals TDF.Commerce.ArtistTip.artistTipPayPhoneSplit for every amount; no PayPhone page is opened from another host; no second tip or payment attempt is created by a retry of the same request in the same tab.",
+      "implementation": [
+        "tdf-hq-ui/src/api/artistTips.ts",
+        "tdf-hq-ui/src/features/fans/artistTip.ts",
+        "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
+        "docs/adr/0137-artist-tips-payphone-split.md"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/features/fans/artistTip.test.ts",
+        "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx"
+      ],
+      "verification": "Jest unit tests of the split preview against the server's worked examples, amount parsing, request-key reuse, recovery-before-payment ordering, reopening of a started attempt, refusal of foreign redirect hosts, replacement of a key that named a finished tip, and the gate/recipient refusals; component tests that the card is hidden while unavailable or unreadable, previews the split, sends the normalized request and thanks the fan for a paid tip. No browser run against a live PayPhone flow.",
+      "evidence": "Local Jest runs on 2026-12-01 (14 tip tests, 56 artist page tests).",
+      "status": "specified and implemented",
+      "critical": false,
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The screen is implemented and hidden until the backend (PAY-TIP-002) is deployed and fans.artist_tips_payphone is on; the mobile screen and a live PayPhone run remain open."
+      },
+      "actors": [
+        "Anonymous fan on the public artist profile",
+        "Artist (recipient named by the server)"
+      ],
+      "preconditions": [
+        "PAY-TIP-002 routes are deployed",
+        "fans.artist_tips_payphone is on and the artist has exactly one ready PayPhone recipient"
+      ],
+      "inputs": [
+        "GET /fans/artists/{artistId}/tip-options",
+        "POST /fans/artists/{artistId}/tips/payphone",
+        "POST /commerce/checkouts/{checkoutId}/payment-sessions",
+        "GET /commerce/checkouts/{checkoutId}/payment-sessions/{attemptId}",
+        "GET /fans/artists/{artistId}/tips/payphone/{tipId}",
+        "?propina=<tipId> on return from PayPhone"
+      ],
+      "state": {
+        "tabRecords": "tip request key per artist, tip lookup token per tip, provider payment pending and resume records",
+        "authority": "Server tip status (PAY-TIP-002); the tab records are recovery hints only"
+      },
+      "allowedTransitions": [
+        "hidden -> offered when the options say available",
+        "form -> PayPhone page after the tip and the payment session are created",
+        "return -> paid | confirming | not completed from the server's tip status"
+      ],
+      "forbiddenTransitions": [
+        "Offering a tip when the options are unavailable or unreadable",
+        "Opening a non-HTTPS or non-PayPhone page",
+        "Creating a second payment attempt while one this tab started may still charge"
+      ],
+      "effects": [
+        "One tip and one payment session per fan request; sessionStorage recovery records"
+      ],
+      "authorization": "Public; the tip read needs the lookup token kept by the tab that created the tip.",
+      "privacy": "The fan's email is sent only to create the tip; the lookup token stays in sessionStorage; no recipient identification is shown.",
+      "concurrency": "Single tab; a started attempt is reopened, never duplicated.",
+      "idempotency": "Same request, same Idempotency-Key in the tab; the payment session key is stored before the request leaves.",
+      "failure": "503 says tips are not available yet; 409 says the artist does not take tips; other errors ask to retry; a tab without storage starts nothing.",
+      "recovery": "A lost answer is replayed with the stored keys; a key that named a finished tip is replaced once.",
+      "observability": "None beyond the server's checkout audit.",
+      "formalModels": [],
+      "confidence": "Unit and component tests; no live PayPhone run.",
+      "ambiguity": [
+        "Mobile screen pending (ADR 0137 delivery 3)."
+      ]
+    },
+    {
       "id": "ART-PUBLIC-VISIBILITY-001",
       "title": "Public artist reads follow the directory's public-listing rule",
       "statement": "Every public artist read (/fans/artists list, profile, releases and fans; /artists list, search, profile by id and by public reference; /fans/clubs/{artistId} and its events) and tip admission show an artist only when the public directory lists it: a directory identity of the artist (by subject party or legacy artist_profile link) always wins and must be published, public, allowed and not merged; an artist without any directory identity is listed through its legacy profile. A hidden artist answers exactly like an absent one (404, or an empty event list). Administrative and owner reads are unaffected.",
