@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/event-raci-browser.yml'
       - 'scripts/*event-raci-browser*'
+      - 'scripts/test-event-production-browser.*'
+      - 'formal/event-production/**'
       - 'scripts/test-event-memories-http.py'
       - 'scripts/test-event-memory-*.mjs'
       - 'scripts/__tests__/fixtures/**'
@@ -74,10 +76,42 @@ jobs:
       - name: Verify runner isolation
         run: node --test scripts/__tests__/event-raci-browser-runner.test.mjs
       - name: Build canonical backend and generated package metadata
+        id: backend
         working-directory: tdf-hq
         run: stack build tdf-hq:exe:tdf-hq-exe
+      - name: Rehearse the production desk and paid contest through the web
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+        run: |
+          set -euo pipefail
+          export PGPASSWORD="$(openssl rand -hex 32)"
+          db="$(docker run --rm -d -e POSTGRES_PASSWORD="$PGPASSWORD" -p 127.0.0.1::5432 pgvector/pgvector:pg17)"
+          trap 'docker stop "$db" >/dev/null' EXIT
+          export PGPORT="$(docker port "$db" 5432/tcp | cut -d: -f2)"
+          for attempt in {1..60}; do
+            pg_isready -q && break
+            sleep 1
+          done
+          pg_isready
+          npm --prefix tdf-hq-ui run build:e2e
+          binary="$(cd tdf-hq && stack path --dist-dir)/build/tdf-hq-exe/tdf-hq-exe"
+          if [[ "$binary" != /* ]]; then binary="$PWD/tdf-hq/$binary"; fi
+          if ! python3 scripts/test-event-production-browser.py --binary "$binary" --output "$RUNNER_TEMP/event-production"; then
+            tail -n 30 "$RUNNER_TEMP/event-production/setup.log" >&2 || true
+            exit 1
+          fi
       - name: Real session, event API, PostgreSQL and browser journeys
+        if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
         run: sh scripts/test-event-raci-browser.sh --event-memories
+      - name: Retain synthetic production rehearsal receipt
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: event-production-rehearsal
+          path: ${{ runner.temp }}/event-production/browser.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Retain test-only evidence
         if: always()
         uses: actions/upload-artifact@v7

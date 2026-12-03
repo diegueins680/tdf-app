@@ -77,6 +77,7 @@ paths:
                   entries: { type: array, items: { type: object, additionalProperties: true } }
                   supported: { type: array, items: { type: integer } }
                   observations: { type: array, items: { type: object, additionalProperties: true } }
+                  studio: { type: object, nullable: true, additionalProperties: true, description: Edition-scoped production desk }
                   cohorts: { type: array, items: { type: object, additionalProperties: true } }
         '401': { description: Session required }
   /contests/{edition}/{action}:
@@ -85,7 +86,7 @@ paths:
       - name: action
         in: path
         required: true
-        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen] }
+        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen, studio-create, studio-capacity, studio-budget, studio-scenario, studio-sponsor, studio-sign, studio-credit, studio-grant, studio-item, studio-import] }
     post:
       operationId: updateMusicContest
       summary: Submit an authenticated contest action

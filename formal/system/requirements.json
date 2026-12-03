@@ -31038,6 +31038,99 @@
       "verification": "Apply the canonical migration batch in PostgreSQL and execute the transactional fixture covering registration, payment eligibility, ranking, cutoffs and audience cohorts.",
       "evidence": "tdf-hq/test/integration/music_contest.sql",
       "critical": true
+    },
+    {
+      "id": "EVENT-PRODUCTION-STUDIO-001",
+      "title": "Edition scoped production and sponsorship ledger",
+      "statement": "An authenticated event team can prepare an edition, adjust native inventory, manage private planning and settle signed sponsorship in the event ledger. Final decisions belong to the configured director.",
+      "domain": "EVENT",
+      "authority": "Organizer request for reusable TDF event operations and production release, December 2026.",
+      "actors": [
+        "Director",
+        "Production",
+        "Finance",
+        "Juror",
+        "Artist",
+        "Fan"
+      ],
+      "preconditions": [
+        "Active TDF session and edition-scoped grant, or strict administrator. Final approvals require TDF_EVENT_APPROVER_PARTY_ID."
+      ],
+      "inputs": [
+        "Private production desk and typed actions via /contests/{edition}/{action}"
+      ],
+      "state": {
+        "database": "event_production_edition, event_production_assignment, event_budget_line, event_finance_entry, event_production_item, event_production_change and private content_storage_upload"
+      },
+      "allowedTransitions": [
+        "Adjust capacity above committed inventory",
+        "Credit a signed sponsor up to remaining balance",
+        "Copy selected planning rows into a new edition"
+      ],
+      "forbiddenTransitions": [
+        "Post the same credit twice",
+        "Read another edition as an unassigned juror",
+        "Publish winner recording without matching rights"
+      ],
+      "effects": [
+        "Writes typed data, retains planning versions, and returns a scoped desk."
+      ],
+      "authorization": "Authenticated principal, scoped roles and separately configured director checked on each operation.",
+      "privacy": "Contracts, source files and review details require authenticated storage and edition checks.",
+      "concurrency": "Edition, event and sponsor row locks serialize financial and inventory changes.",
+      "idempotency": "Receipt reference and kit digest protect exact retries.",
+      "failure": "Invalid input or failed precondition rolls back the operation.",
+      "recovery": "Repeat the same import or payment reference and reload the authoritative desk.",
+      "observability": "Production changes retain actor and before/after details.",
+      "source": "docs/events/production-studio/README.md",
+      "implementation": [
+        "scripts/production-migrations.json",
+        "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq/src/TDF/ContentStorage.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
+        "tdf-hq-ui/src/api/records.ts",
+        "tdf-hq-ui/src/pages/RecordsPublicPage.tsx",
+        "tdf-hq-ui/src/features/contests/ContestPremiere.tsx",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq-ui/src/features/contests/KitImportForm.tsx",
+        "tdf-hq-ui/src/features/contests/kitImport.ts",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/package.json",
+        "package-lock.json",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/contests/ProductionScenarios.tsx",
+        "tdf-hq-ui/src/features/contests/scenarios.ts"
+      ],
+      "tests": [
+        "formal/event-production/refine_finance.py",
+        "scripts/__tests__/catalog-list-audit.test.mjs",
+        "scripts/test-event-production-browser.cjs",
+        "scripts/test-event-production-browser.py",
+        ".github/workflows/event-raci-browser.yml",
+        "tdf-hq/test/integration/music_contest.sql"
+      ],
+      "formalModels": [
+        "formal/event-production/finance_model.py",
+        "formal/event-production/refine_ranking.py"
+      ],
+      "status": "specified and implemented",
+      "confidence": "Finance has a bounded state-machine refinement test. Full production release and all role journeys require separate evidence.",
+      "ambiguity": [
+        "Final approved identity is provisioned in the target runtime. Local exercise is distinct from deployment."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Bounded sponsorship traces and local runtime checks cover separate slices. Exact production release remains gated."
+      },
+      "contract": "formal/event-production/README.md",
+      "property": "Every posted sponsorship credit refers to a signed agreement; a repeated reference cannot increase the posted total; the total cannot exceed that agreement. A cloned event begins without settled money or signed permissions.",
+      "verification": "python3 formal/event-production/refine_finance.py | psql -X -v ON_ERROR_STOP=1, on a disposable fully migrated database.",
+      "evidence": "formal/event-production/refine_finance.py",
+      "critical": true
     }
   ]
 }

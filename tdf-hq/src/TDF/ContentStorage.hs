@@ -38,7 +38,7 @@ import System.Posix.Files (setFileMode)
 
 import TDF.API.ContentStorage
 import TDF.API.Types (DriveUploadDTO(..))
-import TDF.Auth (AuthedUser(..), ModuleAccess(..), withCurrentAuthSession, withCurrentModuleAccess)
+import TDF.Auth (AuthedUser(..), ModuleAccess(..), hasStrictAdminAccess, withCurrentAuthorization, withCurrentAuthSession, withCurrentModuleAccess)
 import TDF.Config (assetsRootDir, resolveConfiguredAssetsBase)
 import TDF.DB (Env(..))
 
@@ -114,6 +114,13 @@ runReferenceMutation user action = do
     Left failure -> case fromException failure of
       Just err -> throwError (err :: ServerError)
       Nothing -> throwError (storageError err503 "storage_reference_unavailable")
+
+-- A storage-only installation uses the original file references. Once the
+-- production schema exists, its attachment checks must also succeed.
+productionFilesInstalled :: SqlPersistT IO Bool
+productionFilesInstalled = do
+  rows <- rawSql "SELECT to_regclass('event_production_edition') IS NOT NULL" []
+  pure (rows == [Single True])
 
 liveReferenceSql :: Text
 liveReferenceSql = "EXISTS(SELECT 1 FROM content_storage_reference ref WHERE ref.file_id=file.id AND ((ref.resource_kind='course_receipt' AND EXISTS(SELECT 1 FROM course_registration_receipt receipt WHERE receipt.id=ref.resource_id)) OR (ref.resource_kind='course_follow_up' AND EXISTS(SELECT 1 FROM course_registration_follow_up follow_up WHERE follow_up.id=ref.resource_id)) OR (ref.resource_kind='payment' AND EXISTS(SELECT 1 FROM payment WHERE payment.id=ref.resource_id))))"
@@ -208,10 +215,17 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
       pure [StorageFileDTO fileId name bytes state sharing | (Single fileId,Single name,Single bytes,Single state,Single sharing) <- rows]
     readPrivate fileId = do
       cfg <- asks envConfig
-      let readAuthorized delegated = do
+      approver <- liftIO $ lookupEnv "TDF_EVENT_APPROVER_PARTY_ID"
+      let director = approver == Just (show owner)
+          readAuthorized delegated studioAdmin = do
+            installed <- productionFilesInstalled
+            let (studioAccess, studioParams) = if installed
+                  then (" OR event_production_file_shared(file.id,?::bigint) OR (?::boolean AND event_production_file_bound(file.id))",
+                        [PersistInt64 owner, PersistBool (director || studioAdmin)])
+                  else ("", [])
             rows <- rawSql
-              ("SELECT visibility,media_type,sha256,byte_size FROM content_storage_upload file WHERE id=?::uuid AND status='completed' AND destination='tdf' AND (owner_party_id=? OR (?::boolean AND " <> liveReferenceSql <> ")) FOR SHARE")
-              [PersistText (UUID.toText fileId),PersistInt64 owner,PersistBool delegated]
+              ("SELECT visibility,media_type,sha256,byte_size FROM content_storage_upload file WHERE id=?::uuid AND status='completed' AND destination='tdf' AND (owner_party_id=? OR (?::boolean AND " <> liveReferenceSql <> ")" <> studioAccess <> ") FOR SHARE")
+              ([PersistText (UUID.toText fileId), PersistInt64 owner, PersistBool delegated] <> studioParams)
               :: SqlPersistT IO [(Single Text,Single Text,Single Text,Single Int64)]
             case rows of
               [(Single sharing,Single mime,Single expectedHash,Single expectedSize)] -> do
@@ -232,11 +246,17 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
                 pure (either (const (Left (storageError err503 "storage_integrity_failed"))) Right outcome)
               _ -> pure (Left err404)
       result <- runDB $ withCurrentAuthSession user $ do
-        own <- readAuthorized False
+        own <- readAuthorized False False
         case own of
           Left err | errHTTPCode err == 404 -> do
-            delegated <- withCurrentModuleAccess ModuleAdmin user (readAuthorized True)
-            pure (either (const (Left err404)) id delegated)
+            let moduleRead = withCurrentModuleAccess ModuleAdmin user (readAuthorized True False)
+            studio <- if hasStrictAdminAccess user
+              then withCurrentAuthorization (\current -> if hasStrictAdminAccess current then Right () else Left err403) user (readAuthorized False True)
+              else pure (Right (Left err404))
+            case studio of
+              Right value@(Right _) -> pure value
+              Right (Left err') | errHTTPCode err' /= 404 -> pure (Left err')
+              _ -> either (const (Left err404)) id <$> moduleRead
           _ -> pure own
       bytes <- either throwError pure (fromMaybe (Left err401) result)
       pure (addHeader ("private, no-store" :: Text) (addHeader ("attachment; filename=\"tdf-file\"" :: Text) (addHeader ("nosniff" :: Text) bytes)))
@@ -249,8 +269,10 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
           :: SqlPersistT IO [(Single Text,Single Text,Single Bool)]
         case found of
           [(Single sharing,Single mime,Single False)] -> do
+            installed <- productionFilesInstalled
+            let studioReference = if installed then " OR event_production_file_bound(file.id)" else ""
             references <- rawSql
-              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND " <> liveReferenceSql)
+              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND (" <> liveReferenceSql <> studioReference <> ")")
               [PersistText identifier] :: SqlPersistT IO [Single Int64]
             if not (null references) then pure (Left (storageError err409 "storage_file_in_use")) else do
               -- Persist intent before bytes; an uncertain deletion retains quota.

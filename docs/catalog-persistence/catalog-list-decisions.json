@@ -32301,24 +32301,27 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "098c1b6f3df7391f7812",
+      "id": "a607f7a9eb05f94e2a9c",
       "reviewed": true,
-      "justification": "Append 2026-12-01_music_contest after the complete 280-entry protected manifest. Preserve the parent decision and the reviewed source branch.",
+      "justification": "Append 2026-12-02_event_production_studio after the complete 281-entry protected manifest. Preserve the parent decision and the reviewed source branch.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "event-music-contest-20261201",
+      "reviewBatch": "event-production-studio-20261202",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 281
+        "valueCount": 282
       },
       "previousDecision": {
-        "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
+        "$historyRef": "sha256:2c13739c44d1a2a8748ff981aa010bbf7e4dcda6976d8a8684586ef1aad5e3d6"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:c2aaa021f6d3260e4de2189c0d47b506e0f8bf162762a0404fe49cdedf0b000b"
+          "$historyRef": "sha256:edbad2f14c8e66aacf9c6b306559ceb842f86a2f00d2e4f1d92b158e36cc54a0"
+        },
+        {
+          "$historyRef": "sha256:07033a3cc0cd8ec70b61918c76f00d315039b03347da4e2f26b8ae7b65a02429"
         }
       ]
     },
@@ -32662,6 +32665,60 @@
         "kind": "haskell-sum-type",
         "name": "Side",
         "valueCount": 2
+      }
+    },
+    {
+      "id": "48b0d303fcfed1f4db17",
+      "classification": "security-system-registry",
+      "disposition": "retain-contract-vocabulary-with-runtime-database-authority",
+      "specializedModel": "Production studio forms and event_production_act",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "Client options cover budget sides, an empty selector value and the edition roles. PostgreSQL rechecks the actor and edition and controls which operations are valid.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
+        "line": 68,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "32f3095ebe6f0fb8ee99",
+      "classification": "security-system-registry",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_assignment",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "These role codes select specific authorization branches for an edition. A new role needs an explicit permission rule and a migration.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 13,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "c69e134df4d1454ca0d6",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_item",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "The database constrains record kinds used by imports, jury assignments, recording rights, and publication. Users edit individual records within these kinds. Adding a kind requires its authorization and import behavior to be reviewed.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 42,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 9
       }
     }
   ],

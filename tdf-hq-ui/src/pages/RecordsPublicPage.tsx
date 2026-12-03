@@ -36,7 +36,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import PublicBrandBar from '../components/PublicBrandBar';
 import {
-  Records,
+  Records, nativeSessionMedia, type NativeSessionMedia,
   type RecordsRecordingDTO,
   type RecordsReleaseDTO,
   type RecordsResourceDTO,
@@ -650,7 +650,7 @@ interface SessionItem {
   id: string;
   title: string;
   guests: string;
-  youtubeId: string;
+  media?: NativeSessionMedia;
   embedUrl?: string;
   resource: RecordsResourceDTO;
   duration: string;
@@ -724,18 +724,20 @@ const mapRecordsRecording = (recording: RecordsRecordingDTO): RecordingItem | nu
 
 const mapRecordsSession = (session: RecordsSessionDTO): SessionItem | null => {
   const resource = primaryResource(session.resources, 'video');
-  if (resource?.providerCode !== 'youtube') return null;
+  if (!resource) return null;
+  const media = nativeSessionMedia(resource);
+  if (resource.providerCode !== 'youtube' && !media) return null;
   return {
     id: session.id,
     title: session.title,
     guests: session.contributors.map((contributor) => contributor.name).join(', '),
-    youtubeId: resource.externalCode,
+    media,
     resource,
-    embedUrl: resource.availability === 'unavailable' || resource.providerMetadata?.['embeddable'] === false
+    embedUrl: media || resource.availability === 'unavailable' || resource.providerMetadata?.['embeddable'] === false
       ? undefined : `https://www.youtube.com/embed/${resource.externalCode}`,
     duration: formatDurationMs(resource.durationMs),
     description: session.description ?? '',
-    url: resource.url,
+    url: media ? `/records?session=${encodeURIComponent(session.id)}` : resource.url,
     sortOrder: session.sortOrder,
   };
 };
@@ -931,9 +933,9 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
     renderItems={(visibleItems) => (
       <Grid container spacing={3}>
         {visibleItems.map((video) => {
-      const sessionHref = video.url ?? `https://www.youtube.com/watch?v=${video.youtubeId}`;
+      const sessionHref = video.url;
       return (
-        <Grid item xs={12} md={4} key={video.youtubeId}>
+        <Grid item xs={12} md={4} key={video.id}>
           <Card component={PublicationAnchor} selected={selection.requested === video.id}
             sx={{
               height: '100%',
@@ -946,7 +948,9 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
             }}
           >
             <Box sx={{ position: 'relative', pt: '56.25%', backgroundColor: '#0f1117' }}>
-              {video.embedUrl ? <Box
+              {video.media ? <Box component="video" controls preload="metadata" src={video.media.video}
+                aria-label={video.title} sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+                : video.embedUrl ? <Box
                 component="iframe"
                 src={video.embedUrl}
                 title={video.title}
@@ -985,6 +989,8 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
               <Typography variant="subtitle2" sx={{ color: 'text.secondary', fontWeight: 700 }}>
                 {video.guests}
               </Typography>
+              {video.media && <Box component="audio" controls preload="none" src={video.media.audio}
+                aria-label={`Audio · ${video.title}`} sx={{ width: '100%' }} />}
               <RecordDescription text={video.description} title={video.title} />
               <InteractionPanel kind="recording_session" entityKey={video.id} />
             </CardContent>
@@ -1176,7 +1182,7 @@ export default function RecordsPublicPage() {
                 {sessions.slice(0, 2).map((video) => {
                   const sessionHref = video.url;
                   return (
-                    <Stack key={video.youtubeId} direction="row" spacing={1} alignItems="center">
+                    <Stack key={video.id} direction="row" spacing={1} alignItems="center">
                       <Chip label="Sesión" size="small" sx={{ bgcolor: 'rgba(255,255,255,0.08)' }} />
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>
                         <MuiLink
