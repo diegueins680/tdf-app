@@ -2959,7 +2959,7 @@
     },
     {
       "authority": "reconciled",
-      "source": "Production outage 2026-10-07 (restart rejected by the verifier after checkout.paypal.refunds was enabled); AUTHORITY-050; owner decision 2026-11-29 to switch on course payments (AUTHORITY-100)",
+      "source": "Production outage 2026-10-07 (restart rejected by the verifier after checkout.paypal.refunds was enabled); AUTHORITY-050; owner decision 2026-11-29 to switch on course payments (AUTHORITY-100); PayPhone callback approval 2026-12-01 (AUTHORITY-101)",
       "contract": "formal/system/startup-gates.md",
       "domain": "DEPLOY",
       "actors": [
@@ -2986,7 +2986,7 @@
         "Missing gate or enabled staged provider -> rejected before serving"
       ],
       "forbiddenTransitions": [
-        "Approved enabled PayPal/Datafast or course checkout gate -> rejected",
+        "Approved enabled PayPal/Datafast, Payphone notification or course checkout gate -> rejected",
         "Verification -> gate enablement"
       ],
       "effects": [
@@ -3023,7 +3023,7 @@
       },
       "id": "DEPLOY-STARTUP-001",
       "title": "Startup schema verification accepts approved production state",
-      "statement": "The production entrypoint's schema verification must accept every approved production configuration, so that a restart or release cannot fail solely because an approved capability is enabled. All provider capability gates must exist; PayPal webhooks/refunds and Datafast webhooks/refunds may be enabled or disabled (AUTHORITY-050), and so may course checkout, commerce.courses (AUTHORITY-100); PlaceToPay and Payphone must remain disabled until approved. Verification never enables or alters a gate. The verifier also requires the manual-settlement gates (checkout.bank_transfer, checkout.cash, checkout.pos) and the marketplace sales and rentals gates to exist enabled, and the service-booking and course recurring-billing gates to exist disabled; enabling or disabling any of these in production is a verifier change in the same release.",
+      "statement": "The production entrypoint's schema verification must accept every approved production configuration, so that a restart or release cannot fail solely because an approved capability is enabled. All provider capability gates must exist; PayPal webhooks/refunds and Datafast webhooks/refunds may be enabled or disabled (AUTHORITY-050), and so may course checkout, commerce.courses (AUTHORITY-100), and Payphone notifications, checkout.payphone.notifications (AUTHORITY-101); PlaceToPay must remain disabled until approved. Verification never enables or alters a gate. The verifier also requires the manual-settlement gates (checkout.bank_transfer, checkout.cash, checkout.pos) and the marketplace sales and rentals gates to exist enabled, and the service-booking and course recurring-billing gates to exist disabled; enabling or disabling any of these in production is a verifier change in the same release.",
       "property": "Every approved provider gate state passes startup verification; staged providers and missing gates fail",
       "implementation": [
         "scripts/lib/production-release.mjs",
@@ -31302,7 +31302,7 @@
     "formal/event-operations/SessionCacheIsolation.tla": "49a1e4d7f27a1845ed6bfd0865fa37df54bdb54bafa1680cfbe2d929e18bdb02",
     "formal/event-operations/SignupIdentity.tla": "5d8ba90dae0dd870971694ddf8d6becd36ab9b44e0670e38cd0dc13636253c4a",
     "formal/event-operations/StartupGates.cfg": "e3f5eda4b6a1011d4c1833e16c3c3a9c3bc7417cd919b5bd27daf0a1b761c569",
-    "formal/event-operations/StartupGates.tla": "a59a23612e9859b5963e6615b610a8e55a72d94945ffe2c621406daea5c6b9a8",
+    "formal/event-operations/StartupGates.tla": "f791e1dcaa1b694717ce729b8bf6fb09204292f65b981b770b4a31a4780708df",
     "formal/event-operations/StartupGatesEitherRejected.cfg": "e5e1a9fc40d148fda964643f67d80228047b81b8dc9bb8e6da764d44287fc973",
     "formal/event-operations/StartupGatesMissingAccepted.cfg": "b27c55fa854977daf2534febd1f16aefb44fee9c16048a27c31b4b0bcf3c9d3f",
     "formal/event-operations/StartupGatesRequiredUnchecked.cfg": "fe98e3e81f68e2cb507b9729aea5a45e8f3f080a5a7736470a22f2ce7a72eca5",
@@ -31559,7 +31559,7 @@
     "scripts/__tests__/production-release.test.mjs": "818d0efbe877ded62fb12c393713cd65049971152a04ad4696a4fee5922869fb",
     "scripts/__tests__/provider-rollback.test.mjs": "bb6614e2b8bf986d87f3db00b88da105e2ec0beee4c7dffc6bf508ec334361c9",
     "scripts/__tests__/retired-messaging-refresher.test.mjs": "c7bb7180b1a750099e0744e70b73fac5c46298225744bbc76457d2fe2df2698a",
-    "scripts/__tests__/startup-gates-postgres.mjs": "a6ea5b82c77cb42cbb4db98b3fab97bc9648aed4469d17426800a6648b614417",
+    "scripts/__tests__/startup-gates-postgres.mjs": "90f7eb0d97b2632573e8eeffc2c01590116fb1b95e732e722651db04f966e06f",
     "scripts/__tests__/studio-internship-audit.test.mjs": "17d13b1f02ee443aa724c4378e184f588782fe704c7e330901291a8a2adf1311",
     "scripts/__tests__/test-child-completion.test.mjs": "5b6b04119090e05d9931a04993e0b8b4d2779b30513145da54485fd35f6c9a4e",
     "scripts/__tests__/test-process-session.test.mjs": "a3c6c8ab9be3f4083f0ff33cdc4c66bf0ff2cc13717bdbdea7a447a499a35bda",
@@ -31656,7 +31656,7 @@
     "scripts/lib/music_payment_conformance.py": "2d06c9081c0386dcde94a0f39c381baf2c4e33cc8ae59b34d5a4192163588b49",
     "scripts/lib/operations_conformance.py": "1978873ba86472cc29198bf14fcc428102d69db29e6816a197a1140118ef2654",
     "scripts/lib/postgres-test-database.sh": "cf5ad7192790593e9f3f0a9f15d7ca73b54eccd1fd37875d00746bc83dece3e2",
-    "scripts/lib/production-release.mjs": "6867a355ef4083f19183153aab92ef84c10ed7f13d30cbe83101c6ec06a5b174",
+    "scripts/lib/production-release.mjs": "2a604e0ca28ebed264337a0f17c9fd50b8f4351be18a8f831e47fdff7d53ab1e",
     "scripts/lib/public_routes_conformance.py": "6a8b5ab35d9d821673605daed962bf3fd91f3ea28e8757c1ce702563b6bd2977",
     "scripts/lib/readiness_conformance.py": "13fbab1532035292f10da69eb1019970aab4299831a096f66ef7ffb98e5c1459",
     "scripts/lib/requirement_declarations.py": "ebaa157a7a67ad2fa1f2ff57ea8d611c33866d1dd455162f72a0fe9c3375e0a6",
@@ -31725,7 +31725,7 @@
     "scripts/test-auth-predicates.py": "d84c51fe21419d6dc1ad6136be88b4231c4c53177c011be084444babb939c30b",
     "scripts/test-auth-recovery-migration.sh": "af61a328f292fc2afa97bbe58bdd3ea7d25719ac998552bd6a034e16c7bb523d",
     "scripts/test-auth-throttle-http.sh": "0761f381914a6c11968049ab002d2b2b8d75c3e8b2cc0b4b8a0985d4df0dffab",
-    "scripts/test-automatic-migrations-production-schema.sh": "81fbb614a812a9c29821c54188bced22da2e11ef597b22212871bf601869983c",
+    "scripts/test-automatic-migrations-production-schema.sh": "f71622458c22557216f874be1a251067e73ff0ae23321b4829694edf2d4357d8",
     "scripts/test-backend-version-rebuild.py": "c95cb13bdd2552413078ce5a568d079251070ca2f150c52c1041f29d8aecbacc",
     "scripts/test-booking-conformance.py": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
     "scripts/test-catalog-production-cutover.sh": "04656c31ef9f3e5c34dbb70c1a3d82cf851a43e07af5f1ec0b67a9875d178b64",
@@ -31989,7 +31989,7 @@
     "tdf-hq-ui/public/mobile-app/privacy.html": "5aadcfc8e72fe83f6ed58999ee0f1963ca3b1eec031212bc7a3fdf1fc51d4f5b",
     "tdf-hq-ui/public/mobile-app/support.html": "56a65c45903c596b908bf49416a1e8e073453accbb6186bb19cc22e9d85191c5",
     "tdf-hq-ui/public/mobile-app/terms.html": "cd1c821e65f488d4fcc9304714fc358ae13bc72aadf354cbc1a3b7bc89e3374c",
-    "tdf-hq-ui/public/mobile-distribution.json": "f071b8a8e76b6ca9ce441f307e99b585cad08cf4f2a48d0952bb5d6ffadfd99c",
+    "tdf-hq-ui/public/mobile-distribution.json": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
     "tdf-hq-ui/public/privacy.html": "94be476e1bf8e621f99bb2d01d7a48b3f9b0a3b30a0fd6b503419ebd5589994f",
     "tdf-hq-ui/public/robots.txt": "082606e607e29733ad0e44ad1efd702079008d9bf867b97638b289d9a18cfb76",
     "tdf-hq-ui/public/sitemap.xml": "8505cc2b842001ad079cd642fb689dce40e8710c6bee468661c204c24963780b",
@@ -59746,7 +59746,7 @@
     {
       "id": "SURFACE-8599bbddd15faa14",
       "path": "scripts/__tests__/startup-gates-postgres.mjs",
-      "sha256": "a6ea5b82c77cb42cbb4db98b3fab97bc9648aed4469d17426800a6648b614417",
+      "sha256": "90f7eb0d97b2632573e8eeffc2c01590116fb1b95e732e722651db04f966e06f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -61331,7 +61331,7 @@
     {
       "id": "SURFACE-a08b79c3f92a0538",
       "path": "scripts/lib/production-release.mjs",
-      "sha256": "6867a355ef4083f19183153aab92ef84c10ed7f13d30cbe83101c6ec06a5b174",
+      "sha256": "2a604e0ca28ebed264337a0f17c9fd50b8f4351be18a8f831e47fdff7d53ab1e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -63043,7 +63043,7 @@
     {
       "id": "SURFACE-5786747bd405aa1a",
       "path": "scripts/test-automatic-migrations-production-schema.sh",
-      "sha256": "81fbb614a812a9c29821c54188bced22da2e11ef597b22212871bf601869983c",
+      "sha256": "f71622458c22557216f874be1a251067e73ff0ae23321b4829694edf2d4357d8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67140,7 +67140,7 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "f071b8a8e76b6ca9ce441f307e99b585cad08cf4f2a48d0952bb5d6ffadfd99c",
+      "sha256": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -101026,7 +101026,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5c1d55cf5b6cadce611bbf963b7ba54d9a3c0542763de72ad6a3ab6fe31bd73f",
+      "sourceSha256": "fa0bc57dd1ec2bf7890aba5c3d5c581a15448a1481c4027b7bb70b9cce87a4f9",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101054,7 +101054,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5c1d55cf5b6cadce611bbf963b7ba54d9a3c0542763de72ad6a3ab6fe31bd73f",
+      "sourceSha256": "fa0bc57dd1ec2bf7890aba5c3d5c581a15448a1481c4027b7bb70b9cce87a4f9",
       "definition": {
         "states": [
           "absent",
@@ -101084,7 +101084,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5c1d55cf5b6cadce611bbf963b7ba54d9a3c0542763de72ad6a3ab6fe31bd73f",
+      "sourceSha256": "fa0bc57dd1ec2bf7890aba5c3d5c581a15448a1481c4027b7bb70b9cce87a4f9",
       "definition": {
         "export": [
           "queued",
@@ -101141,7 +101141,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5c1d55cf5b6cadce611bbf963b7ba54d9a3c0542763de72ad6a3ab6fe31bd73f",
+      "sourceSha256": "fa0bc57dd1ec2bf7890aba5c3d5c581a15448a1481c4027b7bb70b9cce87a4f9",
       "definition": {
         "states": [
           "pending",
