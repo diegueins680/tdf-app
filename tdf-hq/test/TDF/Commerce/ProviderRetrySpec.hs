@@ -456,6 +456,7 @@ spec = do
         datafastBoundReferenceSpec
         datafastClientPreflightSpec
         ticketLedgerSpec
+        artistTipLedgerSpec
         paymentSnapshotRestoreSpec
         datafastRecoveryWorkerSpec
         ticketAllocationSpec
@@ -2533,6 +2534,36 @@ isolatedRecoveryUrl = do
     fail "Restore laboratory requires a dedicated synthetic loopback connection"
   pure url
 
+artistTipLedgerSpec :: SpecWith ConnectionPool
+artistTipLedgerSpec = describe "PayPhone artist tip capture ledger" $
+  forM_ [("provider",1251,720),("platform",531,720),("platform",0,1251),("provider",1251,0)] $
+    \(payer,platformFee,processingFee) -> it ("posts the frozen split once " <> show (payer,platformFee,processingFee)) $ \pool -> do
+      withButtonCapabilities pool ["one_time","connected_accounts","split_settlement","seller_payouts"] $ do
+        seed <- newCheckoutForDomain "artist_tip" pool
+        let checkoutId = Checkout.checkoutReferenceId (Checkout.pacCheckout seed)
+            artistAmount = Checkout.pacAmountMinor seed - platformFee - processingFee
+        _ <- runSqlPool (rawSql "SELECT 1::bigint FROM payment_test.attach_artist_tip(?::uuid,?,?,?)"
+          [PersistText checkoutId,PersistInt64 platformFee,PersistInt64 processingFee,PersistText payer]) pool :: IO [Single Int64]
+        let provider = Checkout.ProviderPayPhone
+            creation = seed { Checkout.pacProvider = provider }
+            reference = providerReferenceFor provider MethodCard checkoutId
+        (_,operation,_) <- prepareReplayForMethod pool creation MethodCard
+        payment <- bindReconciliationFixture pool creation operation reference
+        let approved = Adapter.AdapterResult Adapter.AdapterSucceeded (Execution.bppProviderResourceId payment)
+              Nothing (Just (Execution.bppAmountMinor payment)) (Just "USD") ProviderSucceeded
+            capture = runSqlPool (Reconciliation.applyQueryResult payment approved "tip-capture" notificationTime) pool
+        capture `shouldReturn` Right Reconciliation.ReconciliationProcessed
+        capture `shouldReturn` Right Reconciliation.ReconciliationProcessed
+        assertPaymentPosted pool payment
+        entries <- runSqlPool (rawSql
+          "SELECT account_code,amount_minor FROM commerce_ledger_entry WHERE domain_type='artist_tip' AND domain_id=? ORDER BY account_code"
+          [PersistText checkoutId]) pool :: IO [(Single Text,Single Int64)]
+        entries `shouldBe`
+          ([(Single "cash.payphone",Single (Checkout.pacAmountMinor seed)),
+            (Single "liability.artist_payable",Single (negate artistAmount))]
+            ++ [(Single "liability.processing_fee_payable",Single (negate processingFee)) | processingFee > 0]
+            ++ [(Single "revenue.artist_tip",Single (negate platformFee)) | platformFee > 0])
+
 ticketLedgerSpec :: SpecWith ConnectionPool
 ticketLedgerSpec = describe "ticket capture ledger" $
   forM_ [(0,0),(0,261),(100,0),(100,261)] $ \(fee,tax) ->
@@ -3419,7 +3450,7 @@ reconciliationTransactionSpec = describe "authoritative query transaction owners
 
 buttonReturnSpec :: SpecWith ConnectionPool
 buttonReturnSpec = it "reconciles a returned Button transaction through its original preparation exactly once" $ \pool ->
-  withNotificationEnvironment $ bracket (seedCard pool) (clearCard pool) $ \_ -> do
+  withNotificationEnvironment $ withButtonCapabilities pool ["one_time"] $ do
     let provider = Checkout.ProviderPayPhone
         env = Env pool (error "Sandbox Button test must not access AppConfig")
     resetQueryBudget pool provider
@@ -3464,16 +3495,17 @@ buttonReturnSpec = it "reconciles a returned Button transaction through its orig
     Reconciliation.prrDisposition result `shouldBe` Reconciliation.ReconciliationProcessed
     readIORef calls `shouldReturn` 1
     assertPaymentPosted pool payment
+
+withButtonCapabilities :: ConnectionPool -> [Text] -> IO a -> IO a
+withButtonCapabilities pool capabilities action = bracket seed clear (const action)
   where
-    seedCard :: ConnectionPool -> IO [Single Text]
-    seedCard pool = runSqlPool (rawSql
+    seed = runSqlPool (concat <$> forM capabilities (\capability -> rawSql
       "INSERT INTO commerce_provider_capability\
       \ (provider_account_id,payment_method,capability,verification_status,source_reference,verified_at)\
-      \ SELECT id,'card','one_time','sandbox_verified','synthetic-button-test',NOW()\
+      \ SELECT id,'card',?,'sandbox_verified','synthetic-button-test',NOW()\
       \ FROM commerce_provider_account WHERE environment='sandbox' AND provider='payphone'\
-      \ ON CONFLICT DO NOTHING RETURNING id::text" [] :: SqlPersistT IO [Single Text]) pool
-    clearCard :: ConnectionPool -> [Single Text] -> IO ()
-    clearCard pool rows = forM_ rows $ \(Single row) -> runSqlPool (rawExecute
+      \ ON CONFLICT DO NOTHING RETURNING id::text" [PersistText capability])) pool :: IO [Single Text]
+    clear rows = forM_ rows $ \(Single row) -> runSqlPool (rawExecute
       "DELETE FROM commerce_provider_capability WHERE id=?::uuid AND source_reference='synthetic-button-test'"
       [PersistText row]) pool
 

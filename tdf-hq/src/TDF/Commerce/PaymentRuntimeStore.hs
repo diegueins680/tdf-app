@@ -314,6 +314,9 @@ productFlowForDomain domainType = case domainType of
   -- ADR 0136: agreement charges are marketplace money movement, so the
   -- connected-account, split and payout capabilities are required to route.
   "marketplace_agreement" -> Just FlowMarketplace
+  -- ADR 0137: a PayPhone tip pays the artist through the same split, so it
+  -- routes only where those capabilities are verified too.
+  "artist_tip" -> Just FlowMarketplace
   "merch_order" -> Just FlowMerchandise
   _ -> Nothing
 

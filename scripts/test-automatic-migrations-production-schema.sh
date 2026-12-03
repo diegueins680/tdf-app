@@ -203,7 +203,7 @@ test "$(psql "${database_url}" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT string_agg(
 verification_sql="$(node "${repo_root}/scripts/render-production-schema-verification.mjs")"
 assert_gate_rejected() {
   local mutation="$1"
-  local expected_error="${2:-Production provider capability gates must exist; PlaceToPay and Payphone must remain staged}"
+  local expected_error="${2:-Production provider capability gates must exist; PlaceToPay must remain staged}"
   local output
   if output="$(psql "${database_url}" -X -v ON_ERROR_STOP=1 2>&1 <<SQL
 BEGIN;
@@ -248,14 +248,12 @@ SQL
 for flag in checkout.paypal.webhooks checkout.paypal.refunds checkout.datafast.webhooks checkout.datafast.refunds checkout.placetopay.webhooks checkout.payphone.notifications; do
   assert_gate_rejected "DELETE FROM revenue_feature_flag WHERE environment = 'production' AND flag_key = '${flag}';"
 done
-# Approved production capabilities (AUTHORITY-050) must not block a restart.
-for flag in checkout.paypal.refunds checkout.datafast.webhooks checkout.datafast.refunds; do
+# Approved production capabilities (AUTHORITY-050, AUTHORITY-101) must not block a restart.
+for flag in checkout.paypal.refunds checkout.datafast.webhooks checkout.datafast.refunds checkout.payphone.notifications; do
   assert_gate_accepted "UPDATE revenue_feature_flag SET enabled = TRUE WHERE environment = 'production' AND flag_key = '${flag}';"
 done
-assert_gate_accepted "UPDATE revenue_feature_flag SET enabled = TRUE WHERE environment = 'production' AND flag_key IN ('checkout.paypal.webhooks', 'checkout.paypal.refunds', 'checkout.datafast.webhooks', 'checkout.datafast.refunds');"
-for flag in checkout.placetopay.webhooks checkout.payphone.notifications; do
-  assert_gate_rejected "UPDATE revenue_feature_flag SET enabled = TRUE WHERE environment = 'production' AND flag_key = '${flag}';"
-done
+assert_gate_accepted "UPDATE revenue_feature_flag SET enabled = TRUE WHERE environment = 'production' AND flag_key IN ('checkout.paypal.webhooks', 'checkout.paypal.refunds', 'checkout.datafast.webhooks', 'checkout.datafast.refunds', 'checkout.payphone.notifications');"
+assert_gate_rejected "UPDATE revenue_feature_flag SET enabled = TRUE WHERE environment = 'production' AND flag_key = 'checkout.placetopay.webhooks';"
 psql "${database_url}" -X -v ON_ERROR_STOP=1 -c \
   "UPDATE revenue_feature_flag SET enabled = FALSE WHERE environment = 'production' AND flag_key IN ('checkout.paypal.webhooks', 'checkout.paypal.refunds');" >/dev/null
 
