@@ -2958,7 +2958,7 @@
     },
     {
       "authority": "reconciled",
-      "source": "Production outage 2026-10-07 (restart rejected by the verifier after checkout.paypal.refunds was enabled); AUTHORITY-050; owner decision 2026-11-29 to switch on course payments (AUTHORITY-100)",
+      "source": "Production outage 2026-10-07 (restart rejected by the verifier after checkout.paypal.refunds was enabled); AUTHORITY-050; owner decision 2026-11-29 to switch on course payments (AUTHORITY-100); PayPhone callback approval 2026-12-01 (AUTHORITY-101)",
       "contract": "formal/system/startup-gates.md",
       "domain": "DEPLOY",
       "actors": [
@@ -2985,7 +2985,7 @@
         "Missing gate or enabled staged provider -> rejected before serving"
       ],
       "forbiddenTransitions": [
-        "Approved enabled PayPal/Datafast or course checkout gate -> rejected",
+        "Approved enabled PayPal/Datafast, Payphone notification or course checkout gate -> rejected",
         "Verification -> gate enablement"
       ],
       "effects": [
@@ -3022,7 +3022,7 @@
       },
       "id": "DEPLOY-STARTUP-001",
       "title": "Startup schema verification accepts approved production state",
-      "statement": "The production entrypoint's schema verification must accept every approved production configuration, so that a restart or release cannot fail solely because an approved capability is enabled. All provider capability gates must exist; PayPal webhooks/refunds and Datafast webhooks/refunds may be enabled or disabled (AUTHORITY-050), and so may course checkout, commerce.courses (AUTHORITY-100); PlaceToPay and Payphone must remain disabled until approved. Verification never enables or alters a gate. The verifier also requires the manual-settlement gates (checkout.bank_transfer, checkout.cash, checkout.pos) and the marketplace sales and rentals gates to exist enabled, and the service-booking and course recurring-billing gates to exist disabled; enabling or disabling any of these in production is a verifier change in the same release.",
+      "statement": "The production entrypoint's schema verification must accept every approved production configuration, so that a restart or release cannot fail solely because an approved capability is enabled. All provider capability gates must exist; PayPal webhooks/refunds and Datafast webhooks/refunds may be enabled or disabled (AUTHORITY-050), and so may course checkout, commerce.courses (AUTHORITY-100), and Payphone notifications, checkout.payphone.notifications (AUTHORITY-101); PlaceToPay must remain disabled until approved. Verification never enables or alters a gate. The verifier also requires the manual-settlement gates (checkout.bank_transfer, checkout.cash, checkout.pos) and the marketplace sales and rentals gates to exist enabled, and the service-booking and course recurring-billing gates to exist disabled; enabling or disabling any of these in production is a verifier change in the same release.",
       "property": "Every approved provider gate state passes startup verification; staged providers and missing gates fail",
       "implementation": [
         "scripts/lib/production-release.mjs",
