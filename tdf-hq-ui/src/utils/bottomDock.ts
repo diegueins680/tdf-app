@@ -51,7 +51,7 @@ export function useDockedBarHeight(cssVar: string, ref: RefObject<HTMLElement | 
     };
     const schedule = () => {
       // Reserving body space can resize the document during observer delivery.
-      if (frame === undefined) frame = window.requestAnimationFrame(publish);
+      frame ??= window.requestAnimationFrame(publish);
     };
     publish();
     reserveBody(cssVar);
