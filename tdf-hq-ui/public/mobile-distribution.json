@@ -2,8 +2,8 @@
   "ios": {
     "status": "testflight_external",
     "capacity": "available",
-    "verifiedAt": "2026-11-27T22:55:00Z",
-    "validUntil": "2026-12-04T22:55:00Z",
+    "verifiedAt": "2026-12-02T04:45:00Z",
+    "validUntil": "2026-12-09T04:45:00Z",
     "version": "1.0.1",
     "build": "34",
     "url": "https://testflight.apple.com/join/7k3VE2JJ"
@@ -11,8 +11,8 @@
   "android": {
     "status": "closed_testing",
     "capacity": "available",
-    "verifiedAt": "2026-11-27T22:40:00Z",
-    "validUntil": "2026-12-04T22:40:00Z",
+    "verifiedAt": "2026-12-02T04:50:00Z",
+    "validUntil": "2026-12-09T04:50:00Z",
     "admission": "approval_required",
     "url": "https://play.google.com/apps/testing/com.tdf.records",
     "version": "1.0.1",
