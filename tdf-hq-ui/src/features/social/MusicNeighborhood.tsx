@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Checkbox, FormControlLabel, Stack, TextField, Typography } from '@mui/material';
 import { SocialV2 } from '../../api/socialV2';
-import { emptyPreferences, project, reason, type Mode, type MusicNode, type MusicPreferences } from './neighborhoodModel';
+import { emptyPreferences, project, reason } from './neighborhoodModel';
+
+import type { Mode, MusicNode, MusicPreferences } from '../../api/musicNeighborhood';
 
 export default function MusicNeighborhood({ actor }: { actor: number }) {
   const [mode, setMode] = useState<Mode>('artist');

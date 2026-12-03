@@ -1,4 +1,4 @@
-import { neighborhoodSchema, route, type Mode, type MusicPreferences } from '../features/social/neighborhoodModel';
+import { neighborhoodSchema, route, type Mode, type MusicPreferences } from './musicNeighborhood';
 import { z } from 'zod';
 import type { components } from './generated/social-v2';
 import { get, post, put } from './client';

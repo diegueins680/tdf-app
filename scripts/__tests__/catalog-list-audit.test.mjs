@@ -6648,15 +6648,52 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // COURSE-SIGNUP-STAFF-ALERT-001: the course notification types migration is the newest
 // append, after the service booking inclusive tax. Earlier assertions compare the manifest
 // and the decision chain that precede it.
+const MUSIC_NEIGHBORHOOD_ENTRY = '2026-12-02_music_neighborhood';
+const MUSIC_NEIGHBORHOOD_BATCH = 'music-neighborhood-20261202';
+function withoutMusicNeighborhoodEntry(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, MUSIC_NEIGHBORHOOD_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function decisionBeforeMusicNeighborhood(decisions) {
+  const tip = decisions.find(row => (
+    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  assert.equal(tip.reviewBatch, MUSIC_NEIGHBORHOOD_BATCH);
+  return tip.previousDecision;
+}
+
+test('the music neighborhood routines append their original SQL and keep the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = {
+    id: MUSIC_NEIGHBORHOOD_ENTRY,
+    path: 'tdf-hq/sql/2026-12-02_music_neighborhood.sql',
+    introducedBy: 'dd8cfd8bb5af17fd5f71176b4c1bfc8305f7fd3d',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  assert.equal(current.reviewBatch, MUSIC_NEIGHBORHOOD_BATCH);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
+});
+
 const COURSE_NOTIFICATIONS_ENTRY = '2026-12-01_course_notification_types';
 const COURSE_NOTIFICATIONS_BATCH = 'course-notification-types-20261201';
-function withoutCourseNotificationsEntry(manifest) {
+function withoutCourseNotificationsEntry(current) {
+  const manifest = withoutMusicNeighborhoodEntry(current);
   assert.equal(manifest.migrations.at(-1).id, COURSE_NOTIFICATIONS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeCourseNotifications(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = decisionBeforeMusicNeighborhood(decisions);
   assert.equal(tip.reviewBatch, COURSE_NOTIFICATIONS_BATCH);
   return tip.previousDecision;
 }
@@ -6665,7 +6702,7 @@ test('the course notification types append their original SQL and keep the compl
   const file = 'scripts/production-migrations.json';
   const base = '1d921c3ec477fddc8cd4aec790b3ba7ee251f877';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutMusicNeighborhoodEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: COURSE_NOTIFICATIONS_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_course_notification_types.sql',
@@ -6678,7 +6715,7 @@ test('the course notification types append their original SQL and keep the compl
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = decisionBeforeMusicNeighborhood(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, COURSE_NOTIFICATIONS_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.equal(current.concurrentReviewHistory, undefined);

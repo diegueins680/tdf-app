@@ -573,6 +573,8 @@ export const MUSIC_RUNTIME_FUNCTION_SIGNATURES = Object.freeze([
   'music_merge_party_identifiers(jsonb,jsonb)',
   'music_minor_units_json(bigint)',
   'music_preview_matches(uuid)',
+  'music_neighborhood(bigint,bigint,text)',
+  'music_neighborhood_save(bigint,text,text,text,boolean,boolean)',
   'music_preview_spec(bigint,bigint,bigint)',
   'music_public_asset_accessible(uuid,text)',
   'music_publish_due(integer)',

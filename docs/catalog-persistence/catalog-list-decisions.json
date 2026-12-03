@@ -32301,20 +32301,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "105d4a16ca7773a5252d",
+      "id": "a6b6a87cf8f23e107cd8",
       "reviewed": true,
-      "justification": "Preserve the 279 reviewed migrations of protected main in order and append the migration that admits the course follow-up reminder and public course sign-up staff alert notification types where an allowlist exists (COURSE-SIGNUP-STAFF-ALERT-001). The parent decision is kept unchanged as the previous decision.",
+      "justification": "Append the music neighborhood schema and ranking functions after the 280 reviewed migrations. Preserve every previously admitted SQL file and its order.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "course-notification-types-20261201",
+      "reviewBatch": "music-neighborhood-20261202",
       "evidence": {
         "file": "scripts/production-migrations.json",
-        "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 280
+        "valueCount": 281,
+        "line": 3
       },
       "previousDecision": {
-        "$historyRef": "sha256:d4fed486280076f5ec2b39100429bc73e66caac52f695d2327cd1526acc9c19c"
+        "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
       }
     },
     {
@@ -32657,6 +32657,63 @@
         "kind": "haskell-sum-type",
         "name": "Side",
         "valueCount": 2
+      }
+    },
+    {
+      "id": "1d36e6cefce57c2186cc",
+      "reviewed": true,
+      "classification": "genuine-technical-constant",
+      "disposition": "canonical-contract",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P1-integrity",
+      "risk": "The client mode must select the matching server algorithm.",
+      "justification": "Artist and collaborator select different implemented ranking functions. Changing the allowed modes requires a coordinated API, client and database change.",
+      "reviewMethod": "source-review",
+      "reviewBatch": "music-neighborhood-20261202",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/musicNeighborhood.ts",
+        "kind": "literal-union",
+        "name": "Mode",
+        "valueCount": 2,
+        "line": 2
+      }
+    },
+    {
+      "id": "0d538338f93a018c6284",
+      "reviewed": true,
+      "classification": "genuine-technical-constant",
+      "disposition": "canonical-contract",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P1-integrity",
+      "risk": "The client mode must select the matching server algorithm.",
+      "justification": "Artist and collaborator select different implemented ranking functions. Changing the allowed modes requires a coordinated API, client and database change.",
+      "reviewMethod": "source-review",
+      "reviewBatch": "music-neighborhood-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2,
+        "line": 14
+      }
+    },
+    {
+      "id": "62f97b86340df4b11f75",
+      "reviewed": true,
+      "classification": "genuine-technical-constant",
+      "disposition": "canonical-contract",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P1-integrity",
+      "risk": "The client mode must select the matching server algorithm.",
+      "justification": "Artist and collaborator select different implemented ranking functions. Changing the allowed modes requires a coordinated API, client and database change.",
+      "reviewMethod": "source-review",
+      "reviewBatch": "music-neighborhood-20261202",
+      "evidence": {
+        "file": "tdf-mobile/src/features/musicNeighborhood.ts",
+        "kind": "literal-union",
+        "name": "Mode",
+        "valueCount": 2,
+        "line": 2
       }
     }
   ],

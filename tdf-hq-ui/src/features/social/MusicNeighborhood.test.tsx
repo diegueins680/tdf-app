@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { MusicNode } from './neighborhoodModel';
+import type { MusicNode } from '../../api/musicNeighborhood';
 
 const command = jest.fn<() => Promise<unknown>>();
 const node = (partyId: number, displayName: string, following: boolean): MusicNode =>
