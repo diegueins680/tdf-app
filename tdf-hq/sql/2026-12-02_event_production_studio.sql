@@ -37,6 +37,21 @@ CREATE TABLE event_production_credit (
   sponsor bigint NOT NULL REFERENCES event_production_sponsor, ledger bigint NOT NULL UNIQUE REFERENCES event_finance_entry(id),
   PRIMARY KEY(edition,ref)
 );
+-- Posted sponsorships keep the accounting identity accepted against the contract.
+-- An operator can void one and post its correction under a fresh reference.
+CREATE FUNCTION event_production_protect_credit() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM event_production_credit WHERE ledger=OLD.id) AND
+     (ROW(NEW.event_id,NEW.amount_cents,NEW.currency,NEW.direction,NEW.source,NEW.category,NEW.external_ref)
+      IS DISTINCT FROM ROW(OLD.event_id,OLD.amount_cents,OLD.currency,OLD.direction,OLD.source,OLD.category,OLD.external_ref)
+      OR (NEW.status IS DISTINCT FROM OLD.status AND NOT (OLD.status='posted' AND NEW.status='void'))) THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='Void the sponsorship credit before recording a correction under a new reference';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER event_production_protect_credit BEFORE UPDATE OF event_id,amount_cents,currency,direction,source,category,external_ref,status
+  ON event_finance_entry FOR EACH ROW EXECUTE FUNCTION event_production_protect_credit();
+
 CREATE TABLE event_production_item (
   edition text NOT NULL REFERENCES event_production_edition, code text NOT NULL CHECK(length(trim(code)) BETWEEN 1 AND 120),
   kind text NOT NULL CHECK(kind IN ('task','stage','risk','campaign','history','deliverable','rights','terms','jury')),
@@ -50,21 +65,21 @@ CREATE TABLE event_production_change (
   actor bigint REFERENCES party(id), action text NOT NULL, previous jsonb, current_value jsonb, at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
-CREATE FUNCTION event_production_new(k text, title text, venue text, festival_day date, has_contest boolean)
+CREATE FUNCTION event_production_new(k text, title text, venue text, festival_day date, has_contest boolean, organizer bigint)
 RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE event_key bigint; plan_id uuid;
 BEGIN
   IF length(trim(title)) NOT BETWEEN 1 AND 180 OR length(trim(venue)) NOT BETWEEN 1 AND 180 THEN RAISE EXCEPTION 'Revisa el nombre y el recinto.'; END IF;
   SELECT s.id INTO STRICT plan_id FROM workflow_state s JOIN workflow_definition w ON w.id=s.workflow_id
     WHERE w.code='social-event-lifecycle' AND s.code='planning' AND s.active AND w.active;
-  INSERT INTO social_event(title,start_time,capacity,timezone,metadata,workflow_state_id,event_type_id)
-  VALUES(title,festival_day::timestamp AT TIME ZONE 'America/Guayaquil',0,'America/Guayaquil','{"isPublic":false,"currency":"USD"}',plan_id,
+  INSERT INTO social_event(organizer_party_id,title,start_time,capacity,timezone,metadata,workflow_state_id,event_type_id)
+  VALUES(organizer::text,title,festival_day::timestamp AT TIME ZONE 'America/Guayaquil',0,'America/Guayaquil','{"isPublic":false,"currency":"USD"}',plan_id,
     (SELECT id FROM event_type WHERE code='concert')) RETURNING id INTO event_key;
   INSERT INTO event_production_edition VALUES(k,event_key,venue,festival_day,0,0,0,0,has_contest);
   RETURN event_key;
 END $$;
 
-SELECT event_production_new('spacetrip-2027','SpaceTrip','Domo del Pululahua','2027-07-17',true);
+SELECT event_production_new('spacetrip-2027','SpaceTrip','Domo del Pululahua','2027-07-17',true,NULL);
 UPDATE event_production_edition SET capacity=500,crew=50,invitations=20 WHERE slug='spacetrip-2027';
 UPDATE social_event SET capacity=430 WHERE id=(SELECT event_id FROM event_production_edition WHERE slug='spacetrip-2027');
 
@@ -79,7 +94,7 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
    JOIN event_production_edition e ON e.event_id=l.event_id LEFT JOIN event_production_cost c ON c.line_id=l.id WHERE e.slug=k
  ), sponsors AS (
    SELECT s.*,coalesce((SELECT sum(f.amount_cents) FROM event_production_credit c JOIN event_finance_entry f ON f.id=c.ledger
-     WHERE c.edition=k AND c.sponsor=s.id),0) AS received FROM event_production_sponsor s WHERE s.edition=k
+     WHERE c.edition=k AND c.sponsor=s.id AND f.status='posted'),0) AS received FROM event_production_sponsor s WHERE s.edition=k
  )
  SELECT jsonb_build_object('edition',to_jsonb(e)||jsonb_build_object('title',se.title,'sellable',se.capacity),
    'finance',g.finance,'production',g.production,'direction',director,'jury',g.jury,
@@ -109,7 +124,7 @@ BEGIN
   IF op='studio-create' THEN
     IF NOT admin AND NOT director AND NOT EXISTS(SELECT 1 FROM event_production_assignment a WHERE a.edition=k AND a.actor=actor_id AND a.role='production') THEN RAISE EXCEPTION 'Se requiere producción de la edición de origen.'; END IF;
     slug:=b->>'slug';
-    project:=event_production_new(slug,b->>'title',b->>'venue',(b->>'date')::date,coalesce((b->>'contest')::boolean,false));
+    project:=event_production_new(slug,b->>'title',b->>'venue',(b->>'date')::date,coalesce((b->>'contest')::boolean,false),actor_id);
     INSERT INTO event_production_assignment VALUES(slug,actor_id,'production');
     IF k IS DISTINCT FROM slug AND (b->>'copyBudget'='true' OR b->>'copyTasks'='true') THEN
       IF e.slug IS NULL THEN RAISE EXCEPTION 'Selecciona una edición de origen.'; END IF;
@@ -190,10 +205,10 @@ BEGIN
       amount:=(b->>'minor')::bigint;
       SELECT * INTO receipt FROM event_production_credit c WHERE c.edition=k AND c.ref=b->>'ref';
       IF FOUND THEN
-        IF receipt.sponsor=sp.id AND (SELECT amount_cents FROM event_finance_entry WHERE id=receipt.ledger)=amount THEN RETURN '{"saved":true}'; END IF;
+        IF receipt.sponsor=sp.id AND (SELECT amount_cents FROM event_finance_entry WHERE id=receipt.ledger AND status='posted')=amount THEN RETURN '{"saved":true}'; END IF;
         RAISE EXCEPTION 'La referencia ya corresponde a otro abono.';
       END IF;
-      SELECT coalesce(sum(l.amount_cents),0) INTO posted FROM event_production_credit c JOIN event_finance_entry l ON l.id=c.ledger WHERE c.sponsor=sp.id;
+      SELECT coalesce(sum(l.amount_cents),0) INTO posted FROM event_production_credit c JOIN event_finance_entry l ON l.id=c.ledger WHERE c.sponsor=sp.id AND l.status='posted';
       IF NOT sp.signed OR amount IS NULL OR amount<=0 OR posted+amount>sp.cash_minor THEN RAISE EXCEPTION 'El abono requiere contrato y saldo suficiente.'; END IF;
       INSERT INTO event_finance_entry(event_id,direction,source,category,concept,amount_cents,currency,status,external_ref,occurred_at,recorded_by_party_id)
         VALUES(e.event_id,'income','manual','sponsorship',sp.name,amount,'USD','posted',b->>'ref',now(),actor_id::text) RETURNING id INTO target;
