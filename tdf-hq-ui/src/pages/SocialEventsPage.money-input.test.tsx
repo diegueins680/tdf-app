@@ -16,6 +16,7 @@ const getArtistOption = jest.fn<(id: string) => Promise<SocialArtistDTO>>();
 const listVenues = jest.fn<() => Promise<SocialVenueDTO[]>>();
 const getVenue = jest.fn<(venueId: string, signal?: AbortSignal) => Promise<SocialVenueDTO>>();
 jest.unstable_mockModule('../api/socialEvents', () => ({ SocialEventsAPI: {
+  listRecentMoments: async () => [],
   createTicketTier, createBudgetLine, createFinanceEntry,
   listBudgetLines: empty, listFinanceEntries: empty, getFinanceSummary: async () => ({ efsEventId: '7', efsCurrency: 'EUR' }),
   listEvents, listVenues, getVenue, listInvitations: empty, listTicketTiers: empty, listTicketOrders: empty,

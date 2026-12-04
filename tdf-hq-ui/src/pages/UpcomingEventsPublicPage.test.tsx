@@ -2,17 +2,19 @@ import { jest } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import type { PublicUpcomingEventDTO } from '../api/socialEvents';
+import type { RecentMomentDTO, PublicUpcomingEventDTO } from '../api/socialEvents';
 
 const listPublicUpcomingEventsMock = jest.fn<
   (opts?: { city?: string; startAfter?: string; limit?: number; signal?: AbortSignal }) => Promise<PublicUpcomingEventDTO[]>
 >();
+const listRecentMoments = jest.fn<() => Promise<RecentMomentDTO[]>>();
 const funnelCapture = jest.fn();
 const analytics = { ready: true, capture: funnelCapture };
 jest.unstable_mockModule('../analytics/useAnalytics', () => ({ useAnalytics: () => analytics }));
 
 jest.unstable_mockModule('../api/socialEvents', () => ({
   SocialEventsAPI: {
+    listRecentMoments,
     listPublicUpcomingEvents: listPublicUpcomingEventsMock,
   },
 }));
@@ -33,8 +35,34 @@ const renderPage = () => {
 describe('UpcomingEventsPublicPage', () => {
   beforeEach(() => {
     sessionStorage.clear();
+    listRecentMoments.mockReset().mockResolvedValue([]);
     funnelCapture.mockClear();
     listPublicUpcomingEventsMock.mockReset().mockResolvedValue([]);
+  });
+
+  it('links a fresh card directly to the newest moment and ages older cards out', async () => {
+    const now = Date.now();
+    const card = (id: string, hours: number): RecentMomentDTO => ({
+      recentEventId: id, recentEventTitle: `Jam ${id}`, recentMomentId: '54',
+      recentPublishedAt: new Date(now - hours * 3_600_000).toISOString(),
+      recentMomentCount: 3, recentPreviewKind: 'image', recentPreviewUrl: null,
+    });
+    listRecentMoments.mockResolvedValue([card('1', 2), card('2', 24), card('3', 168)]);
+    renderPage();
+    const newest = await screen.findByRole('link', { name: /Jam 1/ });
+    expect(newest.getAttribute('href')).toBe('/social/eventos/1?moment=54');
+    expect(newest.textContent).toContain('Hace 2 h · 3 momentos');
+    expect(newest.textContent).toContain('Nuevo');
+    expect(screen.getByRole('link', { name: /Jam 2/ }).textContent).not.toContain('Nuevo');
+    expect(screen.queryByRole('link', { name: /Jam 3/ })).toBeNull();
+    expect(listRecentMoments).toHaveBeenCalledWith(false, expect.any(AbortSignal));
+  });
+
+  it('keeps the agenda available when recent moments cannot load', async () => {
+    listRecentMoments.mockRejectedValue(new Error('offline'));
+    renderPage();
+    expect(await screen.findByText('No hay eventos próximos para esa ciudad.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Momentos recientes' })).toBeNull();
   });
 
   it('counts a public impression only after half the card is visible and disconnects on unmount', async () => {

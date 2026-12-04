@@ -1,3 +1,4 @@
+import RecentEventMoments from '../components/events/RecentEventMoments';
 import { Taxonomy } from '../api/taxonomy';
 import TaxonomyFilterBar from '../components/taxonomyFilters/TaxonomyFilterBar';
 import { isTaxonomySelectionEmpty } from '../components/taxonomyFilters/taxonomyFilterModel';
@@ -1018,6 +1019,7 @@ export default function SocialEventsPage() {
         <Typography color="text.secondary">
           Descubre eventos, confirma asistencia y gestiona operación completa: tickets, presupuesto y contabilidad por evento.
         </Typography>
+        {session && <RecentEventMoments account={String(session.partyId ?? session.username)} />}
         <Stack direction={{ xs: 'column', md: 'row' }} useFlexGap flexWrap="wrap" spacing={1} alignItems={{ xs: 'stretch', md: 'flex-start' }}>
           {(
             <>
