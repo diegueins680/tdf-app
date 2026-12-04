@@ -10775,22 +10775,7 @@
           ]
         }
       }
-    ],
-    "recoveryEmailValidation": {
-      "sourceRevision": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
-      "successors": {
-        "0ebaf6c35df246735cd0": "8a83db6feb636cc40a37",
-        "b855e017c65163224770": "2fe85b48b7d176a60119"
-      },
-      "preservedReviews": [
-        {
-          "$historyRef": "sha256:3fe6121a95d7c52e95411721760d9513e41522fe9c822f5488449b4c6a8e19b9"
-        },
-        {
-          "$historyRef": "sha256:74f7db0e46bb60e54bb3e26ab3cfcfd5f079589de61f3f396fcf38d1230e0d82"
-        }
-      ]
-    }
+    ]
   },
   "decisions": [
     {
@@ -33773,6 +33758,21 @@
     "decisions": [
       {
         "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
+      }
+    ]
+  },
+  "recoveryEmailValidation": {
+    "sourceRevision": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
+    "successors": {
+      "0ebaf6c35df246735cd0": "8a83db6feb636cc40a37",
+      "b855e017c65163224770": "2fe85b48b7d176a60119"
+    },
+    "preservedReviews": [
+      {
+        "$historyRef": "sha256:3fe6121a95d7c52e95411721760d9513e41522fe9c822f5488449b4c6a8e19b9"
+      },
+      {
+        "$historyRef": "sha256:74f7db0e46bb60e54bb3e26ab3cfcfd5f079589de61f3f396fcf38d1230e0d82"
       }
     ]
   }
