@@ -1421,6 +1421,16 @@
       "id": "2026-11-30_service_booking_inclusive_tax",
       "path": "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
       "introducedBy": "f7929ba8b7a7449f339b99322429cf9d2650105b"
+    },
+    {
+      "id": "2026-12-01_course_notification_types",
+      "path": "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+      "introducedBy": "a8511fce5145f4f8f500f6b3f736f69d8991d930"
+    },
+    {
+      "id": "2026-12-01_artist_tip_payphone",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+      "introducedBy": "1c10dd282ef31494f4b29756535baf529c57d689"
     }
   ]
 }

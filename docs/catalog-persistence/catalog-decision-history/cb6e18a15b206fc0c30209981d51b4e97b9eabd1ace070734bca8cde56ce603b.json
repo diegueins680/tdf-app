@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "abf6a7131b7d9df7f1b1",
+  "reviewed": true,
+  "justification": "Append the original PayPhone artist tip migration (PAY-TIP-002, ADR 0137) after the service booking inclusive tax migration, the last of the 279 reviewed entries of protected main 1d921c3ec477fddc8cd4aec790b3ba7ee251f877. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "artist-tip-payphone-20261201",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 280
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:d4fed486280076f5ec2b39100429bc73e66caac52f695d2327cd1526acc9c19c"
+  }
+}
