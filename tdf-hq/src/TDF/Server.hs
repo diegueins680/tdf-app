@@ -189,7 +189,7 @@ import           TDF.ServerAdmin (adminServer)
 import qualified TDF.LogBuffer as LogBuf
 import qualified TDF.Server.PublicBookingNotifications as PublicBookingNotifications
 import           TDF.Server.SocialEventsHandlers
-  ( publicUpcomingEventsServer
+  ( recentMomentsServer, publicUpcomingEventsServer
   , socialEventsServer
   , stripeWebhookServer
   , eitherStripeServerError
@@ -790,7 +790,7 @@ server env =
   :<|> DirectoryServer.directoryPublicServer
   :<|> TaxonomyServer.taxonomyPublicServer
   :<|> MerchServer.merchPublicServer
-  :<|> publicUpcomingEventsServer
+  :<|> (publicUpcomingEventsServer :<|> recentMomentsServer Nothing)
   :<|> ReviewsServer.reviewsPublicServer
   :<|> PaymentCapabilitiesServer.paymentCapabilitiesServer
   :<|> MusicReleaseServer.musicReleasePublicServer
