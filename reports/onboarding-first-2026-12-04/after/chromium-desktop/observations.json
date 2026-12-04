@@ -1,0 +1,20 @@
+{
+  "resetRequests": 0,
+  "recovery": {
+    "text": "Recuperar acceso\nCorreo asociado a tu cuenta *\nCorreo asociado a tu cuenta *\n\nEscribe un correo válido, por ejemplo nombre@gmail.com.\n\nTe enviaremos un enlace temporal para que puedas definir una nueva contraseña.\n\nCerrar\nEnviar enlace",
+    "focused": true,
+    "invalid": "true",
+    "timing": {
+      "lcp": 916,
+      "cls": 0.05537977690166897
+    }
+  },
+  "booking": {
+    "focused": true,
+    "invalid": "true",
+    "timing": {
+      "lcp": 616,
+      "cls": 0.018313993162579006
+    }
+  }
+}

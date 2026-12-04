@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T06:44:05.855Z",
+  "generatedAt": "2026-12-04T16:39:09.767Z",
   "repositoryRoot": ".",
   "filesScanned": 3024,
   "candidateCount": 1555,
@@ -29928,7 +29928,7 @@
       "lines": [
         37
       ],
-      "consumerCount": 35,
+      "consumerCount": 36,
       "backendConsumers": [
         "tdf-hq/sql/2026-11-04_content_storage.sql",
         "tdf-hq/sql/2026-11-04_content_storage_accounting.sql",
@@ -29943,6 +29943,7 @@
         "tdf-hq-ui/src/api/drive.ts",
         "tdf-hq-ui/src/api/uploadFailure.test.ts",
         "tdf-hq-ui/src/components/taxonomyFilters/TaxonomyFilterBar.tsx",
+        "tdf-hq-ui/src/pages/LoginPage.tsx",
         "tdf-hq-ui/src/player/PlayerProvider.tsx",
         "tdf-hq-ui/src/services/googleDrive.recovery.test.ts",
         "tdf-hq-ui/src/services/googleDrive.ts",
@@ -76556,7 +76557,7 @@
       "domain": "studio-services-booking",
       "kind": "object-registry",
       "name": "bookingPayload",
-      "line": 769,
+      "line": 777,
       "values": [
         "pbFullName",
         "pbEmail",
@@ -76572,7 +76573,7 @@
       "valueCount": 10,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        769
+        777
       ],
       "consumerCount": 1,
       "backendConsumers": [
@@ -90549,7 +90550,7 @@
       "similarCandidateIds": []
     },
     {
-      "id": "0ebaf6c35df246735cd0",
+      "id": "8a83db6feb636cc40a37",
       "file": "tdf-hq-ui/src/utils/authErrorMessage.ts",
       "sourceKind": "production",
       "surface": "web",
@@ -90561,24 +90562,23 @@
         "network",
         "timeout",
         "credentials",
+        "invalid-email",
         "reset-token",
         "starting",
         "response"
       ],
-      "valueCount": 6,
+      "valueCount": 7,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
         3
       ],
-      "consumerCount": 71,
+      "consumerCount": 66,
       "backendConsumers": [
         "tdf-hq/sql/2026-11-06_music_media_health.sql",
         "tdf-hq/sql/2026-11-21_music_audio_measurement.sql",
-        "tdf-hq/src/TDF/API/MerchReputation.hs",
         "tdf-hq/src/TDF/App/StartupResponse.hs",
         "tdf-hq/src/TDF/DTO.hs",
         "tdf-hq/src/TDF/MusicRelease/Loudness.hs",
-        "tdf-hq/src/TDF/ServerExtra.hs",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
         "tdf-hq/src/TDF/Social/SuggestionStore.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
@@ -90594,13 +90594,14 @@
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-hq-ui/src/api/musicLoudness.test.ts",
         "tdf-hq-ui/src/components/RadioWidget.tsx",
+        "tdf-hq-ui/src/components/__tests__/TicketTransferDialog.test.tsx",
         "tdf-hq-ui/src/features/releases/TrackLoudnessCheck.test.tsx",
         "tdf-hq-ui/src/features/releases/TrackLoudnessCheck.tsx",
         "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
         "tdf-hq-ui/src/features/social/suggestionReason.test.ts",
         "tdf-hq-ui/src/features/social/suggestionReason.ts",
         "tdf-hq-ui/src/pages/AdminDiagnosticsPage.test.tsx",
-        "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx",
+        "tdf-hq-ui/src/pages/LoginPage.tsx",
         "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
         "tdf-hq-ui/src/player/PlayerProvider.test.tsx",
         "tdf-hq-ui/src/theme/AppThemeProvider.tsx",
@@ -90624,20 +90625,16 @@
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/music-linux-integration.test.mjs",
         "scripts/__tests__/music-test-database.test.mjs",
-        "scripts/__tests__/music-track-search-model.test.mjs",
-        "scripts/__tests__/thumbnail-failure-diagnostics.test.mjs",
         "scripts/continuous-improvement-loop-supervisor.sh",
         "scripts/lib/identity-inventory.sql",
         "scripts/lib/music-api-s3-probe.mjs",
         "scripts/lib/music-browser-probe.mjs",
         "scripts/lib/music-linux-integration.mjs",
-        "scripts/lib/music_payment_conformance.py",
         "scripts/measure-music-loudness.pl",
         "scripts/music-media-health.py",
         "scripts/production_access.py",
         "scripts/rehearse-hetzner-restore.mjs",
         "scripts/social/preview.mjs",
-        "scripts/test-event-memory-source-browser.mjs",
         "scripts/test-hetzner-inspection.py",
         "scripts/test-hetzner-restore.py",
         "scripts/test-music-loudness-query.mjs",
@@ -90656,7 +90653,6 @@
         "tdf-hq-ui/src/api/eventTaskCompletion.test.ts",
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-hq-ui/src/api/musicLoudness.test.ts",
-        "tdf-hq/src/TDF/API/MerchReputation.hs",
         "tdf-mobile/src/api/generated/types.ts",
         "tdf-mobile/src/api/pipelines.ts"
       ],
@@ -90665,12 +90661,12 @@
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
-      "justification": "Reviewed 2026-10-26: fixed auth failure discriminants and their localized copy mapping now include reset-token only for the reset-confirmation endpoint's exact invalid/expired-token response at400/401. Login credential, transport, server and other validation meanings are retained.30 focused tests pass; disabling endpoint classification fails4 expected regressions. This protocol classification is not an editable business catalog. Original decision 3ad9915d69339318f9ff remains in immutable protected source ed9eb9a1600f0a827e002bb2ab64a608f8352b2c.",
+      "justification": "The web recovery client recognizes the account service’s HTTP 400 invalid-address response so the user can correct the email field. The fixed client error discriminant and translation switch have no business configuration or authorization effect. Network failure and account-neutral success have separate browser coverage. Previous reviewed decision: 0ebaf6c35df246735cd0.",
       "exactDuplicateIds": [],
       "similarCandidateIds": []
     },
     {
-      "id": "b855e017c65163224770",
+      "id": "2fe85b48b7d176a60119",
       "file": "tdf-hq-ui/src/utils/authErrorMessage.ts",
       "sourceKind": "production",
       "surface": "web",
@@ -90681,16 +90677,17 @@
       "values": [
         "network",
         "timeout",
+        "invalid-email",
         "credentials",
         "reset-token",
         "starting"
       ],
-      "valueCount": 5,
+      "valueCount": 6,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
         15
       ],
-      "consumerCount": 85,
+      "consumerCount": 87,
       "backendConsumers": [
         "tdf-hq/sql/2026-11-06_music_media_health.sql",
         "tdf-hq/sql/2026-11-21_music_audio_measurement.sql",
@@ -90713,6 +90710,7 @@
         "tdf-hq-ui/src/api/musicLoudness.test.ts",
         "tdf-hq-ui/src/api/uploadFailure.ts",
         "tdf-hq-ui/src/components/RadioWidget.tsx",
+        "tdf-hq-ui/src/components/__tests__/TicketTransferDialog.test.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/TaxonomyFilterBar.tsx",
         "tdf-hq-ui/src/features/releases/TrackLoudnessCheck.test.tsx",
         "tdf-hq-ui/src/features/releases/TrackLoudnessCheck.tsx",
@@ -90720,6 +90718,7 @@
         "tdf-hq-ui/src/features/social/suggestionReason.test.ts",
         "tdf-hq-ui/src/features/social/suggestionReason.ts",
         "tdf-hq-ui/src/pages/AdminDiagnosticsPage.test.tsx",
+        "tdf-hq-ui/src/pages/LoginPage.tsx",
         "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
         "tdf-hq-ui/src/player/PlayerProvider.test.tsx",
         "tdf-hq-ui/src/player/PlayerProvider.tsx",
@@ -90801,7 +90800,7 @@
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
-      "justification": "Reviewed 2026-10-26: fixed auth failure discriminants and their localized copy mapping now include reset-token only for the reset-confirmation endpoint's exact invalid/expired-token response at400/401. Login credential, transport, server and other validation meanings are retained.30 focused tests pass; disabling endpoint classification fails4 expected regressions. This protocol classification is not an editable business catalog. Original decision 4b3f6f86992b9c64f7a3 remains in immutable protected source ed9eb9a1600f0a827e002bb2ab64a608f8352b2c.",
+      "justification": "The web recovery client recognizes the account service’s HTTP 400 invalid-address response so the user can correct the email field. The fixed client error discriminant and translation switch have no business configuration or authorization effect. Network failure and account-neutral success have separate browser coverage. Previous reviewed decision: b855e017c65163224770.",
       "exactDuplicateIds": [],
       "similarCandidateIds": []
     },
@@ -100747,7 +100746,7 @@
       "lines": [
         11772
       ],
-      "consumerCount": 1162,
+      "consumerCount": 1163,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -110135,7 +110134,7 @@
       "lines": [
         19568
       ],
-      "consumerCount": 1155,
+      "consumerCount": 1156,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",

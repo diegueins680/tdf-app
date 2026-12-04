@@ -10775,7 +10775,22 @@
           ]
         }
       }
-    ]
+    ],
+    "recoveryEmailValidation": {
+      "sourceRevision": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
+      "successors": {
+        "0ebaf6c35df246735cd0": "8a83db6feb636cc40a37",
+        "b855e017c65163224770": "2fe85b48b7d176a60119"
+      },
+      "preservedReviews": [
+        {
+          "$historyRef": "sha256:3fe6121a95d7c52e95411721760d9513e41522fe9c822f5488449b4c6a8e19b9"
+        },
+        {
+          "$historyRef": "sha256:74f7db0e46bb60e54bb3e26ab3cfcfd5f079589de61f3f396fcf38d1230e0d82"
+        }
+      ]
+    }
   },
   "decisions": [
     {
@@ -18632,23 +18647,23 @@
       "reviewed": true
     },
     {
-      "id": "0ebaf6c35df246735cd0",
+      "id": "8a83db6feb636cc40a37",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
-      "justification": "Reviewed 2026-10-26: fixed auth failure discriminants and their localized copy mapping now include reset-token only for the reset-confirmation endpoint's exact invalid/expired-token response at400/401. Login credential, transport, server and other validation meanings are retained.30 focused tests pass; disabling endpoint classification fails4 expected regressions. This protocol classification is not an editable business catalog. Original decision 3ad9915d69339318f9ff remains in immutable protected source ed9eb9a1600f0a827e002bb2ab64a608f8352b2c.",
+      "justification": "The web recovery client recognizes the account service’s HTTP 400 invalid-address response so the user can correct the email field. The fixed client error discriminant and translation switch have no business configuration or authorization effect. Network failure and account-neutral success have separate browser coverage. Previous reviewed decision: 0ebaf6c35df246735cd0.",
       "reviewed": true
     },
     {
-      "id": "b855e017c65163224770",
+      "id": "2fe85b48b7d176a60119",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
-      "justification": "Reviewed 2026-10-26: fixed auth failure discriminants and their localized copy mapping now include reset-token only for the reset-confirmation endpoint's exact invalid/expired-token response at400/401. Login credential, transport, server and other validation meanings are retained.30 focused tests pass; disabling endpoint classification fails4 expected regressions. This protocol classification is not an editable business catalog. Original decision 4b3f6f86992b9c64f7a3 remains in immutable protected source ed9eb9a1600f0a827e002bb2ab64a608f8352b2c.",
+      "justification": "The web recovery client recognizes the account service’s HTTP 400 invalid-address response so the user can correct the email field. The fixed client error discriminant and translation switch have no business configuration or authorization effect. Network failure and account-neutral success have separate browser coverage. Previous reviewed decision: b855e017c65163224770.",
       "reviewed": true
     },
     {
