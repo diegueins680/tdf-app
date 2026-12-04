@@ -395,9 +395,11 @@ export default function PublicBookingPage() {
   const bookingIdempotency = useRef<{ fingerprint: string; key: string } | null>(null);
   const [rememberProfile, setRememberProfile] = useState(false);
   const [editContact, setEditContact] = useState(false);
+  const [contactAttempted, setContactAttempted] = useState(false);
+  const contactEmailInput = useRef<HTMLInputElement>(null);
   const contactNameInput = useRef<HTMLInputElement>(null);
   const contactEditButton = useRef<HTMLButtonElement>(null);
-  const contactFocusTarget = useRef<'fields' | 'summary' | null>(null);
+  const contactFocusTarget = useRef<'fields' | 'summary' | 'email' | null>(null);
   const [engineers, setEngineers] = useState<PublicEngineer[]>([]);
   const [engineersLoading, setEngineersLoading] = useState(false);
   const [engineersError, setEngineersError] = useState<string | null>(null);
@@ -554,6 +556,7 @@ export default function PublicBookingPage() {
     setError(null);
     setSubmitting(false);
     setActiveStep(0);
+    setContactAttempted(false);
     const nextService = services[0];
     setForm({
       ...buildInitialForm(),
@@ -634,26 +637,33 @@ export default function PublicBookingPage() {
     };
   }, [availabilityNonce, form.durationMinutes, form.serviceOfferingId, form.startsAt, userTimeZone]);
 
-  const validateContactStep = () => {
-    if (!form.fullName.trim()) return 'Agrega tu nombre para continuar.';
-    const trimmedEmail = form.email.trim();
-    if (!trimmedEmail) return 'Necesitamos un correo para identificar tu reserva.';
-    if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      return 'Ingresa un correo válido para identificar tu reserva.';
-    }
-    return null;
-  };
-
-  const contactSummarized = Boolean(session) && !editContact && !validateContactStep();
+  const nameError = form.fullName.trim() ? null : 'Agrega tu nombre para continuar.';
+  const emailError = !form.email.trim()
+    ? 'Necesitamos un correo para identificar tu reserva.'
+    : EMAIL_PATTERN.test(form.email.trim()) ? null : 'Ingresa un correo válido para identificar tu reserva.';
+  const contactValid = !nameError && !emailError;
+  const contactSummarized = Boolean(session) && !editContact && contactValid;
   useEffect(() => {
-    if (contactFocusTarget.current === 'fields' && !contactSummarized) {
+    if (activeStep !== 0) return;
+    if (contactFocusTarget.current === 'email') {
+      contactEmailInput.current?.focus();
+    } else if (contactFocusTarget.current === 'fields' && !contactSummarized) {
       contactNameInput.current?.focus();
-      contactFocusTarget.current = null;
     } else if (contactFocusTarget.current === 'summary' && contactSummarized) {
       contactEditButton.current?.focus();
-      contactFocusTarget.current = null;
     }
-  }, [contactSummarized]);
+    contactFocusTarget.current = null;
+  }, [activeStep, contactSummarized]);
+
+  const showContactErrors = () => {
+    setContactAttempted(true);
+    if (activeStep === 0) {
+      (nameError ? contactNameInput : contactEmailInput).current?.focus();
+    } else {
+      contactFocusTarget.current = nameError ? 'fields' : 'email';
+      setActiveStep(0);
+    }
+  };
 
   const validateScheduleStep = () => {
     const selectedService = services.find((service) => service.id === form.serviceOfferingId);
@@ -689,9 +699,8 @@ export default function PublicBookingPage() {
 
   const goToScheduleStep = () => {
     setError(null);
-    const message = validateContactStep();
-    if (message) {
-      setError(message);
+    if (!contactValid) {
+      showContactErrors();
       return;
     }
     setActiveStep(1);
@@ -705,9 +714,8 @@ export default function PublicBookingPage() {
       return;
     }
 
-    const contactError = validateContactStep();
-    if (contactError) {
-      setError(contactError);
+    if (!contactValid) {
+      showContactErrors();
       return;
     }
     const scheduleError = validateScheduleStep();
@@ -1904,7 +1912,7 @@ export default function PublicBookingPage() {
 
             <Grid container spacing={2}>
               <Grid item xs={12}>
-                <form onSubmit={handleFormSubmit}>
+                <form onSubmit={handleFormSubmit} noValidate={activeStep === 0}>
                   <Stack spacing={2.5} useFlexGap>
                     {isMobile ? (
                       <Stack spacing={1}>
@@ -1959,6 +1967,9 @@ export default function PublicBookingPage() {
                             <TextField
                               label="Nombre completo"
                               inputRef={contactNameInput}
+                              autoComplete="name"
+                              error={contactAttempted && Boolean(nameError)}
+                              helperText={contactAttempted && nameError}
                               value={form.fullName}
                               onChange={(e) => { setEditContact(true); setForm((prev) => ({ ...prev, fullName: e.target.value })); }}
                               fullWidth
@@ -1970,6 +1981,10 @@ export default function PublicBookingPage() {
                             <TextField
                               label="Correo"
                               type="email"
+                              inputRef={contactEmailInput}
+                              autoComplete="email"
+                              error={contactAttempted && Boolean(emailError)}
+                              helperText={contactAttempted && emailError}
                               value={form.email}
                               onChange={(e) => { setEditContact(true); setForm((prev) => ({ ...prev, email: e.target.value })); }}
                               fullWidth
@@ -1981,6 +1996,7 @@ export default function PublicBookingPage() {
                             <TextField
                               type="tel"
                               label="WhatsApp / Teléfono"
+                              autoComplete="tel"
                               value={form.phone}
                               onChange={(e) => { setEditContact(true); setForm((prev) => ({ ...prev, phone: e.target.value })); }}
                               fullWidth
@@ -2011,7 +2027,7 @@ export default function PublicBookingPage() {
                             </Stack>
                           </Grid>
                             </Grid>
-                            {session && editContact && !validateContactStep() && <Button
+                            {session && editContact && contactValid && <Button
                               disabled={formDisabled} aria-controls="booking-contact-fields" aria-expanded={true}
                               onClick={() => { contactFocusTarget.current = 'summary'; setEditContact(false); }}>
                               Usar estos datos de contacto
@@ -2025,7 +2041,7 @@ export default function PublicBookingPage() {
                             >
                               <Button
                                 variant="contained"
-                                onClick={goToScheduleStep}
+                                type="submit"
                                 disabled={formDisabled}
                                 fullWidth={isMobile}
                               >
