@@ -1,3 +1,4 @@
+import ProfilePhotoWall from '../components/ProfilePhotoWall';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -261,6 +262,7 @@ export default function PublicProfilePage() {
           </Stack>
         </CardContent>
       </Card>
+      {session?.partyId && parsedId && <ProfilePhotoWall key={`${session.partyId}:${parsedId}`} viewerId={session.partyId} profileId={parsedId} />}
       <Box component="section" aria-labelledby="profile-activity-title">
         <Typography id="profile-activity-title" variant="h5" fontWeight={850} mb={1.5}>Actividad</Typography>
         <EventRsvpFeed partyId={String(parsedId)} isSelf={isSelf} locale={locale} />
