@@ -5,12 +5,13 @@ import { EventMemoryModerationPanel } from '../components/events/EventMemoryMode
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ImageIcon from '@mui/icons-material/Image';
 import LinkIcon from '@mui/icons-material/Link';
 import RouteIcon from '@mui/icons-material/Route';
 import ShareIcon from '@mui/icons-material/Share';
 import { Alert, Avatar, Box, Button, ButtonBase, Card, CardContent, Chip, CircularProgress, Divider, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
-import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PageShell, { EmptyState } from '../components/PageShell';
 import { ApiError } from '../api/client';
 import { SocialEventsAPI, type SocialEventMomentCreateDTO, type SocialTicketTierDTO } from '../api/socialEvents';
@@ -62,10 +63,11 @@ const memoriesUnavailable = (error: unknown) =>
 export default function SocialEventDetailPage() {
   const { eventId = '' } = useParams();
   const { search, pathname, hash, key: routeEntryKey } = useLocation();
+  const navigate = useNavigate();
+  const momentCards = useRef(new Map<number, HTMLDivElement>());
   const captionInput = useRef<HTMLInputElement>(null);
   const lastComposerFocus = useRef<string | null>(null);
   const requestedMoment = new URLSearchParams(search).get('moment');
-  const focusedMomentRef = useRef<HTMLDivElement>(null);
   const lastFocusedMoment = useRef<string | null>(null);
   const { session } = useSession();
   const accountScope = session ? `account:${session.partyId ?? session.username}` : 'anonymous';
@@ -108,13 +110,38 @@ export default function SocialEventDetailPage() {
     enabled: eventQuery.isSuccess,
     retry: false,
   });
+  const focusMoment = (index: number) => {
+    const card = momentCards.current.get(index);
+    if (!card) return;
+    card.scrollIntoView({ block: 'center' });
+    card.focus({ preventScroll: true });
+  };
+
   useEffect(() => {
-    const key = `${eventId}:${requestedMoment ?? ''}`;
-    if (!requestedMoment || !focusedMomentRef.current || lastFocusedMoment.current === key) return;
+    const index = requestedMoment ? momentsQuery.data?.findIndex((moment) => moment.emId === requestedMoment) : -1;
+    if (index == null || index < 0 || !momentCards.current.has(index)) {
+      lastFocusedMoment.current = null;
+      return;
+    }
+    const key = `${eventId}:${requestedMoment}`;
+    if (lastFocusedMoment.current === key) return;
     lastFocusedMoment.current = key;
-    focusedMomentRef.current.scrollIntoView({ block: 'center' });
-    focusedMomentRef.current.focus({ preventScroll: true });
+    focusMoment(index);
   }, [eventId, eventQuery.data, requestedMoment, momentsQuery.data]);
+
+  const browseMoment = (from: number, to: number) => {
+    const target = momentsQuery.data?.[to];
+    if (!target) return;
+    momentCards.current.get(from)?.querySelectorAll<HTMLMediaElement>('video, audio').forEach((media) => {
+      if (!media.paused) media.pause();
+    });
+    const params = new URLSearchParams(search);
+    params.delete('compose');
+    if (target.emId) params.set('moment', target.emId);
+    else params.delete('moment');
+    if (!target.emId || target.emId === requestedMoment) focusMoment(to);
+    navigate({ pathname, search: params.toString(), hash }, { replace: true, preventScrollReset: true });
+  };
   const tiersQuery = useQuery({
     queryKey: ['social-event-ticket-tiers', eventId],
     queryFn: () => SocialEventsAPI.listTicketTiers(eventId),
@@ -358,11 +385,15 @@ export default function SocialEventDetailPage() {
           )}
           {momentsQuery.data.length === 0 ? (
             <EmptyState icon={<ImageIcon fontSize="inherit" />} title="Todavía no hay publicaciones" description="Sé la primera persona en compartir un momento de este evento." />
-          ) : momentsQuery.data.map((moment) => (
+          ) : momentsQuery.data.map((moment, index, moments) => (
             <Card key={moment.emId ?? `${moment.emAuthorPartyId}-${moment.emCreatedAt}`} variant="outlined"
-              ref={moment.emId === requestedMoment ? focusedMomentRef : undefined}
-              tabIndex={moment.emId === requestedMoment ? -1 : undefined}
+              ref={(card: HTMLDivElement | null) => {
+                if (card) momentCards.current.set(index, card);
+                else momentCards.current.delete(index);
+              }}
+              tabIndex={-1}
               role="region" aria-label={`Publicación de ${moment.emAuthorName}`}
+              aria-description={`Momento ${index + 1} de ${moments.length}`}
               sx={{ '&:focus': { outline: '3px solid', outlineColor: 'primary.main', outlineOffset: 2 } }}
             >
               <CardContent>
@@ -391,6 +422,16 @@ export default function SocialEventDetailPage() {
                     </Stack>
                   )}
                   {moment.emMediaType === 'text' ? null : moment.emMediaType === 'audio' ? <Box component="audio" src={moment.emMediaUrl} controls preload="none" aria-label={`Audio de ${moment.emAuthorName}`} sx={{ width: '100%' }} /> : moment.emMediaType === 'video' ? <Box component="video" src={moment.emMediaUrl} controls preload="metadata" playsInline sx={{ width: '100%', maxHeight: 520, borderRadius: 2, bgcolor: 'black' }} /> : <Box component="img" loading="lazy" src={moment.emMediaUrl} alt={moment.emCaption ?? `Publicación de ${moment.emAuthorName}`} sx={{ width: '100%', maxHeight: 520, objectFit: 'contain', borderRadius: 2, bgcolor: 'action.hover' }} />}
+                  {moments.length > 1 && (
+                    <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={0.5}
+                      role="group" aria-label="Navegar por los momentos">
+                      <Button startIcon={<ArrowBackIcon />} disabled={index === 0} sx={{ minHeight: 44 }}
+                        onClick={() => browseMoment(index, index - 1)}>Anterior</Button>
+                      <Typography variant="body2" color="text.secondary">{index + 1} de {moments.length}</Typography>
+                      <Button endIcon={<ArrowForwardIcon />} disabled={index === moments.length - 1} sx={{ minHeight: 44 }}
+                        onClick={() => browseMoment(index, index + 1)}>Siguiente</Button>
+                    </Stack>
+                  )}
                   {moment.emCaption && <><Divider /><MarkdownText>{moment.emCaption}</MarkdownText></>}
                   {event?.eventPublicListable === true && moment.emId && <Button component={RouterLink} to={`/eventos/${encodeURIComponent(eventId)}?moment=${encodeURIComponent(moment.emId)}`} startIcon={<LinkIcon />}>Enlace a esta publicación</Button>}
                   {supportsExtended && moment.emId && String(session?.partyId) === moment.emAuthorPartyId && moment.emUpdatedAt && <Stack direction="row" spacing={1}>
