@@ -6691,15 +6691,56 @@ test('the course notification types append their original SQL and keep the compl
 // PAY-TIP-002 (ADR 0137): the PayPhone artist tip migration is the newest append, after
 // the course notification types. Earlier assertions compare the manifest and the
 // decision chain that precede it.
+const MUSIC_NEIGHBORHOOD_ENTRY = '2026-12-02_music_neighborhood';
+const MUSIC_NEIGHBORHOOD_BATCH = 'music-neighborhood-20261202';
+function withoutMusicNeighborhoodEntry(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, MUSIC_NEIGHBORHOOD_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function decisionBeforeMusicNeighborhood(decisions) {
+  const tip = decisions.find(row => (
+    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  assert.equal(tip.reviewBatch, MUSIC_NEIGHBORHOOD_BATCH);
+  return tip.previousDecision;
+}
+
+test('the music neighborhood routines append their original SQL and keep the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = 'b7845b4ee1ae5fce0848a3a647174e40c75c2fef';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = {
+    id: MUSIC_NEIGHBORHOOD_ENTRY,
+    path: 'tdf-hq/sql/2026-12-02_music_neighborhood.sql',
+    introducedBy: 'dd8cfd8bb5af17fd5f71176b4c1bfc8305f7fd3d',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  assert.equal(current.reviewBatch, MUSIC_NEIGHBORHOOD_BATCH);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  const featureHead = 'f921e17547ef51af9a88d5f101fd0a71f31ec031';
+  const featureDecisions = expandAtRevision(await integrationParent(featureHead, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', featureHead + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+  assert.deepEqual(current.concurrentReviewHistory, [featureDecisions.decisions.find(isManifest)]);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
+});
+
 const TIP_PAYPHONE_ENTRY = '2026-12-01_artist_tip_payphone';
 const TIP_PAYPHONE_BATCH = 'artist-tip-payphone-20261201';
-function withoutTipPayPhoneEntry(manifest) {
+function withoutTipPayPhoneEntry(actual) {
+  const manifest = withoutMusicNeighborhoodEntry(actual);
   assert.equal(manifest.migrations.at(-1).id, TIP_PAYPHONE_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeTipPayPhone(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = decisionBeforeMusicNeighborhood(decisions);
   assert.equal(tip.reviewBatch, TIP_PAYPHONE_BATCH);
   return tip.previousDecision;
 }
@@ -6708,21 +6749,21 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   const file = 'scripts/production-migrations.json';
   const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutMusicNeighborhoodEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: TIP_PAYPHONE_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_artist_tip_payphone.sql',
     introducedBy: '1c10dd282ef31494f4b29756535baf529c57d689',
   };
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
-  assert.deepEqual(withoutTipPayPhoneEntry(manifest), parent);
+  assert.deepEqual(manifest.migrations.slice(0, -1), parent.migrations);
   await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
   const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = decisionBeforeMusicNeighborhood(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, TIP_PAYPHONE_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   // The squash commit preserves the reviewed branch snapshot in the catalog history.
