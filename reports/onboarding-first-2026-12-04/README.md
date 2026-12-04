@@ -61,7 +61,7 @@ The inventory contains **440 surface entries** comprising 166 feature-registry e
 | Backend | Inspected ServerAuth and the existing OpenAPI contract. The patch changes presentation and client request ownership. No database migration or backend binary is part of the patch. |
 | Local performance | One unthrottled reading per route/device/build, captured with screenshots. Across the eight observations LCP ranged from 384 to 916 ms and the observed layout-shift sums from 0 to 0.056. Initial JS size was effectively flat. These small lab samples cannot establish a performance trend. Field p75 LCP, CLS and INP were not measured. |
 
-Run from the parent root with the exact mobile gitlink checked out. The normal browser configuration builds and serves a local preview. The evidence capture configuration expects a completed web build and uses port 4188.
+Run the web checks from the parent root. To reproduce the 749 native tests, use mobile draft commit c12e7dd in an isolated checkout of the submodule. Restore the parent’s admitted gitlink before running its specification checks. The normal browser configuration builds and serves a local preview. The evidence capture configuration expects a completed web build and uses port 4188.
 
 ```sh
 npm run ai:doctor
@@ -78,7 +78,7 @@ node scripts/ux-audit-inventory.mjs /tmp/tdf-ux-inventory
 
 To recreate a before image, build the stated baseline in a separate checkout and run the supplied capture spec and config there. Each JSON observation records the actual focus, submitted request count, invalid state and lab sample for its matching screenshot. The checked-in browser result list retains the original capture spec name used during execution.
 
-The repository catalog check detected two changed fingerprints for the same client error-code union and localization switch. Their successor reviews preserve the previous decisions and classify the new invalid-address code as a fixed client response. The specification discovery and traceability indexes were regenerated for the published mobile pin and changed files.
+The repository catalog check detected two changed fingerprints for the same client error-code union and localization switch. Their successor reviews preserve the previous decisions and classify the new invalid-address code as a fixed client response. The specification discovery and traceability indexes were regenerated for the admitted parent pin and changed web files. All 111 catalog history checks passed with the preserved reviews.
 
 ## Remaining work and usability script
 
@@ -95,4 +95,6 @@ The repository catalog check detected two changed fingerprints for the same clie
 - **Artist.** Open a shared artist page, start signup, return to that page and identify the separate actions for following the artist and requesting profile access.
 - **Customer.** From an interrupted booking, request a reset link. Change the address while the first request is pending. Describe which address you expect the next message to use and how you would return to the booking.
 
-The implementation is on parent branch `fix/onboarding-first-ux-20261204`. The mobile branch starts from the parent's pin so the parent advances by one focused commit. Reverting the web change and restoring the previous gitlink restores the prior UI. Neither change needs a schema rollback. [Mobile draft PR #255](https://github.com/diegueins680/TDF-mobile/pull/255)
+The web implementation is in [parent draft PR #903](https://github.com/diegueins680/tdf-app/pull/903) on branch `fix/onboarding-first-ux-20261204`. The native change lives in a separate draft based on the parent’s pin. Parent CI requires gitlinks to be reachable from mobile main, so the web PR retains f901838. Advance the parent after the mobile change has landed and the chosen revision is qualified. Revert the web patch or mobile patch independently to restore the prior UI. Neither needs a schema rollback. [Mobile draft PR #255](https://github.com/diegueins680/TDF-mobile/pull/255)
+
+At handoff, CI Safe Install had reported one high and one moderate DOMPurify advisory against the existing dependency lock. The first hosted Android smoke run passed four journeys and timed out after a fresh onboarding login tap. The emulator screenshot still showed the welcome screen. That run and the cancelled iOS simulator job were retried with their original assertions. See the pull requests for current hosted status.
