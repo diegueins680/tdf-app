@@ -31054,7 +31054,7 @@
       "authority": "Product owner request for music-first social discovery on web and mobile, December 2026.",
       "source": "docs/social/music-neighborhood.md",
       "contract": "tdf-hq/docs/openapi/social-v2.yaml",
-      "statement": "Authenticated users can explore discoverable musicians, inspect why they match, follow them, and separately choose musical interests, roles, listening personalization and connection sharing.",
+      "statement": "Authenticated users can explore discoverable musicians, inspect why they match, follow them, and separately choose musical interests, roles, listening personalization and connection sharing. GET /social/v2/neighborhood returns the visible neighborhood. PUT /social/v2/neighborhood saves the authenticated viewer’s preferences.",
       "property": "Musical fit precedes learned and mutual-connection tie breakers. Only visible edges contribute to third-party traversal and mutual counts.",
       "actors": [
         "Listeners",

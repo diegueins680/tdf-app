@@ -31055,7 +31055,7 @@
       "authority": "Product owner request for music-first social discovery on web and mobile, December 2026.",
       "source": "docs/social/music-neighborhood.md",
       "contract": "tdf-hq/docs/openapi/social-v2.yaml",
-      "statement": "Authenticated users can explore discoverable musicians, inspect why they match, follow them, and separately choose musical interests, roles, listening personalization and connection sharing.",
+      "statement": "Authenticated users can explore discoverable musicians, inspect why they match, follow them, and separately choose musical interests, roles, listening personalization and connection sharing. GET /social/v2/neighborhood returns the visible neighborhood. PUT /social/v2/neighborhood saves the authenticated viewer’s preferences.",
       "property": "Musical fit precedes learned and mutual-connection tie breakers. Only visible edges contribute to third-party traversal and mutual counts.",
       "actors": [
         "Listeners",
@@ -31611,7 +31611,7 @@
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
     "formal/system/recovery-expiry-arithmetic.json": "107e1e5c2784bce8bd27d3f8fd9b8d15131dc0a1ce1421489918e992f95de20d",
-    "formal/system/route-requirements.json": "38f2c587bfcf60366bd7c22e5faac6d0886c662a82f21d1a2da26af0c54a2318",
+    "formal/system/route-requirements.json": "42b9f7ba1b533f40720742f0118a4ade6c3f05d2af617ce087160b48d1bada8f",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
@@ -101773,7 +101773,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "76750fc5b4d1289ff5062368d225ca836e14caeb340ef67fce827be8f2e53b82",
+      "sourceSha256": "d0009f0cdc3f3c4efc480837177a288a6ea87063c8671282822ff5ad84e657ff",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101801,7 +101801,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "76750fc5b4d1289ff5062368d225ca836e14caeb340ef67fce827be8f2e53b82",
+      "sourceSha256": "d0009f0cdc3f3c4efc480837177a288a6ea87063c8671282822ff5ad84e657ff",
       "definition": {
         "states": [
           "absent",
@@ -101831,7 +101831,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "76750fc5b4d1289ff5062368d225ca836e14caeb340ef67fce827be8f2e53b82",
+      "sourceSha256": "d0009f0cdc3f3c4efc480837177a288a6ea87063c8671282822ff5ad84e657ff",
       "definition": {
         "export": [
           "queued",
@@ -101888,7 +101888,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "76750fc5b4d1289ff5062368d225ca836e14caeb340ef67fce827be8f2e53b82",
+      "sourceSha256": "d0009f0cdc3f3c4efc480837177a288a6ea87063c8671282822ff5ad84e657ff",
       "definition": {
         "states": [
           "pending",
