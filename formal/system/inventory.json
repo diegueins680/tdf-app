@@ -10649,13 +10649,13 @@
     {
       "id": "SURFACE-1e284143794d4910",
       "path": "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
-      "sha256": "cdd4fcac114781590d83695177faba6e56735999b9f69116496c4928ea28f068",
+      "sha256": "2137eaf42d9128e736b32164fec73c1e984e8e9f53fb8362914c91effb09d33a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-2a5741093931a563",
       "path": "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
-      "sha256": "0873a838eeba4fd8359b2af54d20d64495483c38b62d11480ca02a6db012868b",
+      "sha256": "861fb47a83880a8af6764a393e33fe057cb01abe6130722ff219bcc1695b7d48",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12263,7 +12263,7 @@
     {
       "id": "SURFACE-3d4d10b4fbba7c54",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-      "sha256": "4c014b1aeb30184a59a7d5c9f67af23882c30405f4837aaba1f7dd12849c31ef",
+      "sha256": "209f0162a699806ac64cab6ecba5b2184df81ab76fbf0b911896c2e0a5b9fdef",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13235,13 +13235,13 @@
     {
       "id": "SURFACE-edc6714214dc4ca9",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx",
-      "sha256": "2083cfbe19bc7288d2540b7a85d7b0f792c636b2873eaf28cbb40144a7ee7e87",
+      "sha256": "86fef37b4e3d44c8fefaff84d00167aca88d46cb81f8c39fffbd63dfd2837327",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-8b0fd4775d1e81e0",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
-      "sha256": "8b19168f47c0ea6d4ed781d03f755a1a881ccba9eab9bd74d5fee9b543d7561c",
+      "sha256": "e1cb461b649067a0ac847dafb2652d1ae1fe8bb2129ad0719ab6c2ab3cccf13c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
