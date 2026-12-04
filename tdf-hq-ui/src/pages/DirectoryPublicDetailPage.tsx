@@ -439,7 +439,7 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
               ) : null)}
 
               {kind === 'event' && !eventCancelled && (
-                <EventTournamentSection eventId={identifier} timeZone={text(value['timezone'])} canManage={Boolean(canManageEvent)} />
+                <EventTournamentSection key={identifier} english={english} eventId={identifier} timeZone={text(value['timezone'])} canManage={Boolean(canManageEvent)} />
               )}
 
               {kind === 'event' && publicLocation && (

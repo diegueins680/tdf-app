@@ -92,10 +92,19 @@ describe('EventTournamentSection (EVT-TOURNAMENT-001)', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('offers the organizer the tournament tools even before a tournament is public', async () => {
+  it('keeps unpublished extras off the public page even for organizers', async () => {
     getPublicMock.mockResolvedValue(null);
     renderSection({ canManage: true });
+    await waitFor(() => expect(getPublicMock).toHaveBeenCalledWith(220));
+    expect(screen.queryByRole('heading', { name: 'Extras del evento' })).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('groups the published tournament and its management link under event extras', async () => {
+    renderSection({ canManage: true });
+    const extras = await screen.findByRole('region', { name: 'Extras del evento' });
     const link = await screen.findByRole('link', { name: 'Administrar torneo' });
+    expect(extras.contains(link)).toBe(true);
     expect(link.getAttribute('href')).toBe('/social/eventos/220?torneo=1');
   });
 
