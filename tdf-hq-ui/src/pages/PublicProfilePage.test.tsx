@@ -15,7 +15,7 @@ jest.unstable_mockModule('../api/social', () => ({
   },
 }));
 jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: { getPresence: async () => null } }));
-jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session: null }) }));
+jest.unstable_mockModule('../session/SessionContext', () => ({ getStoredSessionToken: () => null, useSession: () => ({ session: null }) }));
 jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({ useLocalePreferences: () => ({ locale: 'es' }) }));
 jest.unstable_mockModule('../components/events/EventRsvpFeed', () => ({ default: () => null }));
 const { default: PublicProfilePage } = await import('./PublicProfilePage');

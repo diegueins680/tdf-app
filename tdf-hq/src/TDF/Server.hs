@@ -3283,6 +3283,7 @@ socialServer user =
   :<|> socialRemoveFriend user
   :<|> SocialProfiles.profileList user (socialListProfiles user)
   :<|> SocialProfiles.profileGet user (socialGetProfile user)
+  :<|> SocialProfiles.photoWall user
   :<|> SocialSuggestions.suggestions user
          (SocialReads.suggestions user (socialListSuggestedFriends user))
   :<|> socialV2Server user
