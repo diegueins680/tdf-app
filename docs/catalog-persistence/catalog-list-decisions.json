@@ -10779,6 +10779,28 @@
   },
   "decisions": [
     {
+      "id": "b90b35ecc6f8815c60ef",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A change affects whether production checkout can initiate a payment.",
+      "justification": "These three values encode the outcome of evaluating an optional checkout qualification setting. Payment methods and verification evidence continue to come from the provider account and capability tables.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "payphone-private-ticket-qualification",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
+        "line": 41,
+        "kind": "haskell-sum-type",
+        "name": "PayPhoneTrialAdmission",
+        "valueCount": 3,
+        "consumerCount": 0,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
       "id": "c3d1e41b543e7cbdaf00",
       "classification": "dynamic-business-catalog",
       "disposition": "consumer-update",
@@ -32301,21 +32323,26 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "a6b6a87cf8f23e107cd8",
+      "id": "e4cdb07a8ea83270fddb",
       "reviewed": true,
-      "justification": "Append the music neighborhood schema and ranking functions after the 280 reviewed migrations. Preserve every previously admitted SQL file and its order.",
+      "justification": "Preserve the protected artist tip migration and the original neighborhood review. Append only the reviewed neighborhood SQL.",
       "reviewMethod": "successor-of-reviewed-decisions",
       "reviewBatch": "music-neighborhood-20261202",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 281,
+        "valueCount": 282,
         "line": 3
       },
       "previousDecision": {
-        "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
-      }
+        "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:c4629010af7ca865968424dbb19a394320efa23bfe1725aa00c04a5717843e69"
+        }
+      ]
     },
     {
       "id": "02f33c240b0c77ab47d1",
@@ -32657,6 +32684,44 @@
         "kind": "haskell-sum-type",
         "name": "Side",
         "valueCount": 2
+      }
+    },
+    {
+      "id": "be1798c0c86488d6b7be",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another value would leave the split without a party that bears the processor fee, and the executor would not know whose share it reduces.",
+      "justification": "The constraint closes artist_tip_charge.processing_fee_payer to provider and platform, the two payers of marketplace_payment_fee_rule that the frozen split (TDF.Commerce.ArtistTip.artistTipPayPhoneSplit) knows; the tip copies the rule's payer at creation.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 47,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "6095daa296a05a33c2dd",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another status would escape the transition relation and the guard trigger, so a tip could be read as payable or paid outside the declared lifecycle.",
+      "justification": "The constraint closes artist_tip_charge.status to pending, paid, failed and expired, the states of artist_tip_charge_transition_allowed and TDF.Commerce.ArtistTip.allowedTipChargeTransition. It is a persistence invariant of the tip state machine.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 55,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
       }
     },
     {

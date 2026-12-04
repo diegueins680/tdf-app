@@ -34,7 +34,7 @@ BEGIN
   INSERT INTO event_ticket_checkout_policy(event_id,policy_version,currency,
     buyer_fee_bps,organizer_fee_bps,tax_bps,terms_version,terms_summary,refund_policy,
     approval_status,active,approved_at,approved_by,transfer_deadline)
-    VALUES (ticket_order.event_id,'synthetic-v1','USD',0,round(fee*10000.0/(12515-tax)),round(tax*10000.0/(12515-tax)),'synthetic-terms-v1',
+    VALUES (ticket_order.event_id,'synthetic-v1','USD',0,round(fee*10000.0/(ticket_order.amount_cents-tax)),round(tax*10000.0/(ticket_order.amount_cents-tax)),'synthetic-terms-v1',
       'Synthetic accepted terms','Synthetic refund policy','approved',true,now(),'test',now()+interval '1 hour')
     RETURNING id INTO policy_key;
   INSERT INTO event_ticket_checkout_runtime(order_id,event_id,tier_id,checkout_id,policy_id,policy_version,
@@ -44,8 +44,8 @@ BEGIN
     organizer_payable_minor,platform_fee_minor,terms_version,terms_accepted_at,hold_expires_at)
   VALUES (order_key,ticket_order.event_id,ticket_order.tier_id,checkout_key,policy_key,'synthetic-v1',
     encode(digest(checkout_key::text,'sha256'),'hex'),checkout_key::text,repeat('a',64),ticket_order.quantity,
-    'USD',unit_price,unit_price*ticket_order.quantity,unit_price*ticket_order.quantity-(12515-tax),
-    12515-tax,0,0,round(fee*10000.0/(12515-tax)),fee,round(tax*10000.0/(12515-tax)),tax,12515,12515-fee-tax,fee,'synthetic-terms-v1',now(),now()+interval '30 minutes');
+    'USD',unit_price,unit_price*ticket_order.quantity,unit_price*ticket_order.quantity-(ticket_order.amount_cents-tax),
+    ticket_order.amount_cents-tax,0,0,round(fee*10000.0/(ticket_order.amount_cents-tax)),fee,round(tax*10000.0/(ticket_order.amount_cents-tax)),tax,ticket_order.amount_cents,ticket_order.amount_cents-fee-tax,fee,'synthetic-terms-v1',now(),now()+interval '30 minutes');
 END $$;
 
 CREATE OR REPLACE FUNCTION payment_test.checkout(kind text, fee bigint DEFAULT 0, tax bigint DEFAULT 0) RETURNS uuid LANGUAGE plpgsql AS $$
@@ -144,4 +144,29 @@ BEGIN
     UPDATE commerce_checkout_session SET status='awaiting_payment' WHERE id=checkout_key;
   END IF;
   RETURN checkout_key;
+END $$;
+
+CREATE FUNCTION payment_test.attach_artist_tip(checkout_key uuid, platform_fee bigint, processing_fee bigint, payer text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  checkout commerce_checkout_session%ROWTYPE;
+  artist_key bigint;
+  artist_profile_key bigint;
+  directory_key uuid;
+  account_key uuid;
+BEGIN
+  SELECT * INTO STRICT checkout FROM commerce_checkout_session WHERE id=checkout_key AND domain_type='artist_tip';
+  INSERT INTO party(display_name,is_org,created_at) VALUES ('Synthetic tip artist',false,now()) RETURNING id INTO artist_key;
+  INSERT INTO artist_profile(artist_party_id,slug,created_at)
+    VALUES (artist_key,'tip-'||artist_key,now()) RETURNING id INTO artist_profile_key;
+  INSERT INTO directory_profile(subject_party_id,profile_kind,public_name,slug,profile_status,visibility)
+    VALUES (artist_key,'artist','Synthetic tip artist','tip-'||artist_key,'draft','private') RETURNING id INTO directory_key;
+  INSERT INTO marketplace_payout_account(profile_id,provider,identifier_type,identifier)
+    VALUES (directory_key,'payphone','phone','+593999999999') RETURNING id INTO account_key;
+  INSERT INTO artist_tip_charge(id,artist_party_id,artist_profile_id,directory_profile_id,provider,amount_minor,
+    currency,platform_fee_minor,processing_fee_minor,processing_fee_payer,artist_amount_minor,payout_account_id,
+    payout_identifier_type,payout_identifier,checkout_id,tipper_email,idempotency_key,request_sha256,expires_at)
+    VALUES (checkout.domain_order_id::uuid,artist_key,artist_profile_key,directory_key,'payphone',checkout.total_minor,
+      checkout.currency,platform_fee,processing_fee,payer,checkout.total_minor-platform_fee-processing_fee,account_key,
+      'phone','+593999999999',checkout.id,checkout.customer_email,checkout.id::text,repeat('a',64),checkout.expires_at);
 END $$;

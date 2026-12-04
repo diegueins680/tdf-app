@@ -44,6 +44,9 @@ Hechos verificados el 2026-12-01:
      (5,75 % por defecto).
    - `artist_amount_minor = monto − platform_fee − processing_fee` (si la asume el artista), nunca
      negativo. Si es cero, la propina se rechaza antes de crear el checkout.
+   Al verificar el cobro, el diario debita el total a `cash.payphone` y acredita el reparto
+   congelado: la parte de TDF a `revenue.artist_tip`, la del artista a `liability.artist_payable`
+   y la del procesador a `liability.processing_fee_payable`. Se omiten los importes de cero.
 4. **Límites.** Monto entre USD 1,00 y USD 500,00; solo USD. El mínimo garantiza un neto positivo
    para el artista después de las comisiones.
 5. **Estados.** `artist_tip_charge.status`: `pending` → `paid` | `failed` | `expired`. Solo la
@@ -53,7 +56,8 @@ Hechos verificados el 2026-12-01:
 6. **Ejecución.** `lockCheckoutSplit` gana un caso `artist_tip`: bloquea la fila, comprueba que
    siga `pending`, que proveedor, monto y moneda coincidan con el checkout y devuelve el receptor
    congelado con `artist_amount_minor`. El `splitGuard` del ejecutor lo vuelve a comprobar en la
-   transacción que registra el intento. Orden de bloqueo: propina → checkout.
+   transacción que registra el intento. Tanto el inicio del pago como la conciliación bloquean
+   primero el checkout y después la propina.
 7. **Idempotencia.** Se conserva la regla de PAY-TIP-001: la misma `Idempotency-Key` con la misma
    solicitud devuelve el mismo checkout; con otra solicitud es un conflicto.
 8. **Interfaz.** El perfil público del artista muestra «Dar propina» solo cuando el backend

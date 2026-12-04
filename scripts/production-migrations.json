@@ -1428,6 +1428,11 @@
       "introducedBy": "a8511fce5145f4f8f500f6b3f736f69d8991d930"
     },
     {
+      "id": "2026-12-01_artist_tip_payphone",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+      "introducedBy": "1c10dd282ef31494f4b29756535baf529c57d689"
+    },
+    {
       "id": "2026-12-02_music_neighborhood",
       "path": "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
       "introducedBy": "dd8cfd8bb5af17fd5f71176b4c1bfc8305f7fd3d"

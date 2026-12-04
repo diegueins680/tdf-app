@@ -915,7 +915,7 @@ loadPublicTicketPaymentMethods runtime = do
             then pure []
             else do
               terms <- runDB (loadManualTransferTerms (toSqlKey (trvOrderId runtime)))
-              methods <- PaymentAvailability.availableImplementedPaymentMethods
+              methods <- PaymentAvailability.availableCheckoutPaymentMethods (Just (trvCheckoutId runtime))
                 environment
                 PaymentAvailability.FlowEventTicket
                 (trvCheckoutTotalMinor runtime)
