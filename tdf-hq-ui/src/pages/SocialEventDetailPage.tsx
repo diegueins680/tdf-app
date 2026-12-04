@@ -5,11 +5,12 @@ import { EventMemoryModerationPanel } from '../components/events/EventMemoryMode
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ImageIcon from '@mui/icons-material/Image';
 import LinkIcon from '@mui/icons-material/Link';
 import RouteIcon from '@mui/icons-material/Route';
 import ShareIcon from '@mui/icons-material/Share';
-import { Alert, Avatar, Box, Button, ButtonBase, Card, CardContent, Chip, CircularProgress, Divider, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Avatar, Box, Button, ButtonBase, Card, CardContent, Chip, CircularProgress, Divider, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 import PageShell, { EmptyState } from '../components/PageShell';
 import { ApiError } from '../api/client';
@@ -423,7 +424,6 @@ export default function SocialEventDetailPage() {
             Compartir entradas
           </Button>
         )}
-        {session && (canManageEvent || hasStrictAdminAccess(session.roles, session.modules)) && <Button component={RouterLink} to={`/social/eventos/${eventId}?torneo=1`} variant="outlined">Torneo</Button>}
         {session && showPlanningLink && <Button component={RouterLink} to={`/social/eventos/${eventId}/logistica`} startIcon={<RouteIcon />} variant="contained">Logística</Button>}
       </Stack>}
     >
@@ -541,6 +541,17 @@ export default function SocialEventDetailPage() {
             </Stack>
           </CardContent>
         </Card>
+
+        {event && session && (canManageEvent || hasStrictAdminAccess(session.roles, session.modules)) && (
+          <Accordion variant="outlined" slotProps={{ transition: { unmountOnExit: true } }}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />} id="event-extras-heading" aria-controls="event-extras-content">
+              <Typography variant="h6">{locale.startsWith('en') ? 'Event extras' : 'Extras del evento'}</Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <Button component={RouterLink} to={`/social/eventos/${eventId}?torneo=1`} variant="outlined">Torneo por parejas</Button>
+            </AccordionDetails>
+          </Accordion>
+        )}
 
         {event && (adminAccess !== 'none' || hasStrictAdminAccess(session?.roles, session?.modules)) && <EventTicketSaleCard key={`ticket-sale:${editorScope}`} eventId={eventId} />}
         {event && adminAccess !== 'none' && <EventCourtesyTicketsCard key={`courtesy:${editorScope}`} eventId={eventId} tiers={tiersQuery.data ?? []} tiersLoading={tiersQuery.isLoading} />}
