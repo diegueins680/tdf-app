@@ -6623,7 +6623,7 @@ async function taxonomySourceBeforeIndexRepair(entry) {
   return current.replace(TAXONOMY_INDEX_REPAIR, '');
 }
 async function manifestBeforeTaxonomyIndexRepair(file) {
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = await manifestWithoutOccupancy(file);
   const migrations = [];
   for (const entry of manifest.migrations) {
     if (entry.id !== TAXONOMY_MIGRATION_ID) { migrations.push(entry); continue; }
