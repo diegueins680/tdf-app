@@ -6,6 +6,9 @@
 
 module TDF.Server.Directory
   ( directoryPublicServer
+  , artistTipOptions
+  , createPayPhoneArtistTip
+  , payPhoneArtistTipStatus
   , directoryProtectedServer
   , consumeRate
   , searchSql
@@ -19,7 +22,7 @@ import Control.Exception (SomeException, try)
 import Control.Exception.Safe (tryAny)
 import Control.Monad (forM_, forever, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
-import Control.Monad.Reader (ReaderT, asks)
+import Control.Monad.Reader (asks)
 import Crypto.Hash (Digest, SHA256, hash)
 import qualified Data.Aeson as Aeson
 import Data.Aeson (ToJSON, Value(..), encode, object, (.=))
@@ -55,32 +58,14 @@ import TDF.Directory.Policy
 import TDF.Directory.SemanticIndex (resolveQueryEmbedding)
 import TDF.Directory.SemanticSearch (plannedSearch, searchPlan)
 import TDF.Taxonomy.Filter (directoryTaxonomyClause, directoryTaxonomyFacetsSql, mkTaxonomyFilter, taxonomyInputParams)
+import TDF.Server.PayPhoneArtistTips (artistTipsPayPhoneFlag, artistTipOptions, createPayPhoneArtistTip, payPhoneArtistTipStatus)
+import TDF.Server.DirectoryStore
 import TDF.Server.DirectoryAgreementText
 import TDF.Models (RoleEnum(Admin))
 import qualified TDF.Models.SocialEventsModels as Social
 
-type AppM = ReaderT Env Handler
-
-runDB :: SqlPersistT IO a -> AppM a
-runDB action = do
-  pool <- asks envPool
-  liftIO (runSqlPool action pool)
-
-jsonRows :: Text -> [PersistValue] -> AppM [Value]
-jsonRows statement params = do
-  rows <- runDB (rawSql statement params :: SqlPersistT IO [Single CMS.AesonValue])
-  pure [CMS.unAesonValue value | Single value <- rows]
-
-jsonOne :: ServerError -> Text -> [PersistValue] -> AppM Value
-jsonOne missing statement params = do
-  rows <- jsonRows statement params
-  maybe (throwError missing) pure (listToMaybe rows)
-
 optionalUuid :: Maybe UUID -> PersistValue
 optionalUuid = maybe PersistNull toPersistValue
-
-optionalText :: Maybe Text -> PersistValue
-optionalText = maybe PersistNull PersistText
 
 optionalDouble :: Maybe Double -> PersistValue
 optionalDouble = maybe PersistNull PersistDouble
@@ -306,12 +291,6 @@ valueCursor (Object value) = case KeyMap.lookup (Key.fromText "cursor") value of
   Just (String cursor) -> Just cursor
   _ -> Nothing
 valueCursor _ = Nothing
-
-valueUuid :: Text -> Value -> Maybe UUID
-valueUuid key (Object value) = case KeyMap.lookup (Key.fromText key) value of
-  Just (String identifier) -> UUID.fromText identifier
-  _ -> Nothing
-valueUuid _ _ = Nothing
 
 suggestDirectory mQuery mCityId = do
   query <- validateQuery mQuery
@@ -1289,29 +1268,11 @@ minimumTime :: UTCTime -> Maybe UTCTime -> UTCTime
 minimumTime value Nothing = value
 minimumTime value (Just other) = min value other
 
-valueText :: Text -> Value -> Maybe Text
-valueText key (Object values) = case KeyMap.lookup (Key.fromText key) values of
-  Just (String value) -> Just value
-  _ -> Nothing
-valueText _ _ = Nothing
-
 valueBool :: Text -> Value -> Bool
 valueBool key (Object values) = case KeyMap.lookup (Key.fromText key) values of
   Just (Bool value) -> value
   _ -> False
 valueBool _ _ = False
-
-valueInt :: Text -> Value -> Maybe Int
-valueInt key (Object values) = case KeyMap.lookup (Key.fromText key) values of
-  Just (Number value) -> toBoundedInteger value
-  _ -> Nothing
-valueInt _ _ = Nothing
-
-valueInt64 :: Text -> Value -> Maybe Int64
-valueInt64 key (Object values) = case KeyMap.lookup (Key.fromText key) values of
-  Just (Number value) -> toBoundedInteger value
-  _ -> Nothing
-valueInt64 _ _ = Nothing
 
 valueTime :: Text -> Value -> Maybe UTCTime
 valueTime key (Object values) = case KeyMap.lookup (Key.fromText key) values of
@@ -1704,7 +1665,7 @@ listPayoutAccounts user =
 -- recipients are accepted for now (an identification or a phone); the value
 -- is validated, stored, and never returned in full.
 savePayoutAccount user profileId rawProvider PayoutAccountRequest{identifierType=rawKind,identifier=rawIdentifier} = do
-  requireAgreementPayments
+  requirePayoutAccounts
   let provider = T.toLower (T.strip rawProvider)
       kind = T.toLower (T.strip rawKind)
       recipient = T.strip rawIdentifier
@@ -1733,6 +1694,15 @@ disablePayoutAccount user profileId rawProvider = do
       [toPersistValue (auPartyId user),PersistText (UUID.toText profileId),PersistText ("payout-account-"<>UUID.toText profileId<>"-"<>provider),PersistText provider]
   jsonOne err404 ("SELECT " <> payoutAccountProjectionSql <> "WHERE account.profile_id=? AND account.provider=?")
     [toPersistValue profileId,PersistText provider]
+
+-- Payout accounts serve agreement charges (ADR 0136) and PayPhone artist tips
+-- (ADR 0137); either gate opens their registration.
+requirePayoutAccounts :: AppM ()
+requirePayoutAccounts = do
+  agreements <- marketplaceFeatureEnabled "marketplace.agreement_payments"
+  tips <- marketplaceFeatureEnabled artistTipsPayPhoneFlag
+  unless (agreements || tips) $ throwError err503
+    { errBody = "Payout accounts are not enabled in this environment" }
 
 -- The buyer starts the charge that the agreement is waiting for: the deposit
 -- while it is pending_deposit, the balance while it is balance_due. The split
@@ -2216,27 +2186,6 @@ validateReportTarget kind identifier = do
     throwError err400 {errBody="invalid report targetKind"}
   when (T.null (T.strip identifier) || T.length identifier>160) $
     throwError err400 {errBody="invalid report targetId"}
-
--- ADR 0134: the marketplace offer flow (amounts, counters, slot accounting)
--- ships behind the `marketplace.offers` runtime flag, read from the same
--- revenue_feature_flag table as the other commerce gates. Merging code never
--- enables it.
-marketplaceFeatureEnvironment :: IO Text
-marketplaceFeatureEnvironment = do
-  raw <- lookupEnv "APP_ENV"
-  pure $ case fmap (T.toLower . T.strip . T.pack) raw of
-    Just "production" -> "production"
-    Just "prod" -> "production"
-    Just "staging" -> "staging"
-    _ -> "sandbox"
-
-marketplaceFeatureEnabled :: Text -> AppM Bool
-marketplaceFeatureEnabled flag = do
-  environment <- liftIO marketplaceFeatureEnvironment
-  rows <- runDB (rawSql
-    "SELECT enabled FROM revenue_feature_flag WHERE flag_key=? AND environment=?"
-    [PersistText flag, PersistText environment] :: SqlPersistT IO [Single Bool])
-  pure (rows == [Single True])
 
 requireMarketplaceOffers :: AppM ()
 requireMarketplaceOffers = do

@@ -24,6 +24,7 @@ module TDF.ServerAuth
   , providerLoginUnderAttemptLimit
   , providerLinkRefusedMessage
   , signup
+  , runAccountCreationTx, runSignupDb, SignupDbError(SignupEmailExists)
   , changePassword
   , passwordReset
   , passwordResetConfirm
@@ -118,7 +119,7 @@ import Data.Time (NominalDiffTime, UTCTime, addUTCTime, getCurrentTime)
 import Data.UUID (UUID, fromText, toText)
 import Data.UUID.V4 (nextRandom)
 import Database.Persist (Entity (..), SelectOpt (Asc), get, getBy, getEntity, insert, insert_, insertBy, insertUnique, selectFirst, selectList, toPersistValue, update, upsert, upsertBy, (=.), (==.), (<=.), (>=.), (<-.))
-import Database.Persist.Sql (Single (..), fromSqlKey, rawExecute, rawSql, runSqlPool, toSqlKey, transactionUndo, updateWhereCount, SqlPersistT)
+import Database.Persist.Sql (IsolationLevel (ReadCommitted), Single (..), fromSqlKey, rawExecute, rawSql, runSqlPool, runSqlPoolWithIsolation, toSqlKey, transactionUndo, updateWhereCount, SqlPersistT)
 import Database.Persist.Types (PersistValue (PersistBool, PersistText, PersistInt64))
 import Database.Persist.SqlBackend (getRDBMS)
 import Network.HTTP.Client (Manager, Response, httpLbs, parseRequest, responseBody, responseStatus)
@@ -1698,7 +1699,7 @@ googleLogin forwardedFor peer GoogleLoginRequest{..} = do
     Right profile -> do
       address <- liftIO (ClientAddress.clientAddressKey peer forwardedFor)
       attemptedAt <- liftIO getCurrentTime
-      outcome <- liftIO $ flip runSqlPool pool $
+      outcome <- liftIO $ runAccountCreationTx pool $
         providerLoginUnderAttemptLimit address attemptedAt linkAccountClean
           (completeGoogleLogin (sessionTokenTtlFromConfig cfg) createNewAccount acceptedTermsVersion marketingOptIn onboardingIntentClean linkAccountClean profile)
       result <- maybe (throwError (authThrottleRefusal Throttle.ThrottleLoginFailure attemptedAt)) pure outcome
@@ -1745,7 +1746,7 @@ appleLogin forwardedFor peer AppleLoginRequest{..} = do
         Left msg -> throwError err401 { errBody = BL.fromStrict (TE.encodeUtf8 msg) }
         Right profile -> do
           address <- liftIO (ClientAddress.clientAddressKey peer forwardedFor)
-          outcome <- liftIO $ flip runSqlPool pool $
+          outcome <- liftIO $ runAccountCreationTx pool $
             providerLoginUnderAttemptLimit address now linkAccountClean
               (completeAppleLogin (sessionTokenTtlFromConfig cfg) createNewAccount acceptedTermsVersion marketingOptIn onboardingIntentClean linkAccountClean profile)
           result <- maybe (throwError (authThrottleRefusal Throttle.ThrottleLoginFailure now)) pure outcome
@@ -1906,7 +1907,7 @@ signup SignupRequest
     Throttle.consumeAuthThrottle Throttle.ThrottleSignup emailClean now
   when (Throttle.authThrottleOverLimit Throttle.ThrottleSignup signupAttempts) $
     throwError (authThrottleRefusal Throttle.ThrottleSignup now)
-  result <- liftIO $ flip runSqlPool pool $
+  result <- liftIO $ runAccountCreationTx pool $
     runSignupDb
       (sessionTokenTtlFromConfig cfg)
       emailClean
@@ -2329,6 +2330,19 @@ isValidAuthDomainLabel label =
 isValidAuthDomainChar :: Char -> Bool
 isValidAuthDomainChar c = isAsciiLower c || isDigit c || c == '-'
 
+-- The occupancy query must start a new statement snapshot after any lock wait.
+runAccountCreationTx :: ConnectionPool -> SqlPersistT IO a -> IO a
+runAccountCreationTx pool action = runSqlPoolWithIsolation action pool ReadCommitted
+
+-- Two-int advisory keys stay apart from the bigint subject lock providers hold;
+-- password signup takes only this email lock, lower()ed like the lookup.
+signupEmailExistsForCreation :: Text -> SqlPersistT IO Bool
+signupEmailExistsForCreation rawEmail = do
+  let email = T.strip rawEmail
+  _ <- rawSql "SELECT 1::bigint FROM pg_advisory_xact_lock(hashtext('tdf.auth.signup-email'), hashtext(lower(?)))"
+    [PersistText email] :: SqlPersistT IO [Single Int64]
+  signupEmailExists email
+
 signupEmailExists :: Text -> SqlPersistT IO Bool
 signupEmailExists rawEmail = do
   let emailQuery = T.strip rawEmail
@@ -2484,7 +2498,7 @@ completeProviderLogin ttl ProviderLoginSpec{..} creationIntent acceptedTermsVers
           -- An unbound subject never becomes a second account for an email that
           -- already signs in to TDF. The email grants no access to that account:
           -- the caller is sent to the password-proof linking path instead.
-          emailInUse <- maybe (pure False) signupEmailExists ppEmail
+          emailInUse <- maybe (pure False) signupEmailExistsForCreation ppEmail
           case (emailInUse, validateProviderAccountCreationTerms plsProviderLabel creationIntent acceptedTermsVersion) of
             (True, _) -> pure (Left (providerAccountEmailInUseError plsProviderLabel))
             (False, Left consentError) -> pure (Left consentError)
@@ -2674,7 +2688,7 @@ runSignupDb
   -> UTCTime
   -> SqlPersistT IO (Either SignupDbError LoginResponse)
 runSignupDb ttl emailVal passwordVal displayNameText phoneVal fanArtistIdsVal mClaimArtistId requestedOnboardingIntent acceptedTermsVersion marketingConsent nowVal = do
-  existing <- signupEmailExists emailVal
+  existing <- signupEmailExistsForCreation emailVal
   if existing
     then pure (Left SignupEmailExists)
     else do

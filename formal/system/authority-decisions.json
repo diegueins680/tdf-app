@@ -1166,6 +1166,34 @@
       "conflict": "Earlier dependency notes asserted current React Navigation/Expo incoming query parsing reached decoder0.2.2 and left0.5 compatibility unresolved. Fresh exact-version source inspection shows different incoming parsers, while query-string7 still installs and exposes the affected decoder; a direct0.5 override is not a callable CommonJS export.",
       "authority": "The user-authorized security repair preserves supported caller behavior and follows the maintainer fix; fresh version-bound source and actual-consumer tests govern reachability claims rather than historical prose.",
       "resolution": "Pin unchanged official upstream0.5.1 under an explicit npm alias, bind query-string7 to a private callable adapter through a root dependency-reference override, retain original0.2.2/namespace controls and add the actual0.5.0 distinct-run regression control. The original0.5.0 choice predates GHSA-qr28-fpjm-wq7f and its historical qualification does not qualify this successor. Narrow the old current incoming attack-path claim; preserve separately required audit/distribution gates."
+    },
+    {
+      "id": "AUTHORITY-100",
+      "sources": [
+        "formal/system/requirements.json#DEPLOY-STARTUP-001",
+        "scripts/lib/production-release.mjs",
+        "formal/system/startup-gates.md",
+        "formal/event-operations/StartupGates.tla",
+        "scripts/__tests__/startup-gates-postgres.mjs",
+        "docs/COURSE_PRODUCTION_ENROLLMENT.md"
+      ],
+      "conflict": "The startup verifier required commerce.courses to exist disabled in production (AUTHORITY-077 took that state from the code, with no product decision on record), while the product owner decided on 2026-11-29 to switch on course payments in production. Enabling the flag under that verifier would make every later API container start fail verification and return 502, the 2026-10-07 incident class (AUTHORITY-050).",
+      "authority": "Explicit product-owner decision on 2026-11-29: switch on every payment method, including course checkout, in production.",
+      "resolution": "The verifier still requires the commerce.courses production row to exist but accepts it enabled or disabled; commerce.course_recurring_billing, which is not being switched on, must still exist disabled, now under its own fixed message. The verifier never enables a gate: the flag is enabled in the release window after this verifier is deployed. The PostgreSQL sweep and StartupGates.tla move commerce.courses to the either-state set; COURSE_PRODUCTION_ENROLLMENT.md no longer restricts the flag to staging."
+    },
+    {
+      "id": "AUTHORITY-101",
+      "sources": [
+        "formal/system/requirements.json#DEPLOY-STARTUP-001",
+        "scripts/lib/production-release.mjs",
+        "formal/system/startup-gates.md",
+        "formal/event-operations/StartupGates.tla",
+        "scripts/__tests__/startup-gates-postgres.mjs",
+        "docs/revenue/operaciones/cobros.md"
+      ],
+      "conflict": "The startup verifier required checkout.payphone.notifications to exist disabled until approved. PayPhone approved the production notification callback on 2026-12-01 and the flag was enabled, so the verifier rejected the approved state and blocked the next release on 2026-12-02.",
+      "authority": "Provider approval of 2026-12-01, the condition the gate was staged for, and the product-owner decision of 2026-11-29 to switch on every payment method (AUTHORITY-100).",
+      "resolution": "The verifier still requires the checkout.payphone.notifications production row to exist but accepts it enabled or disabled, and never writes it. checkout.placetopay.webhooks, which has no merchant approval, must still exist disabled. The PostgreSQL sweep and StartupGates.tla move the Payphone gate to the either-state set. Offering PayPhone at checkout stays governed by checkout.payphone and the provider account state, unchanged here."
     }
   ]
 }

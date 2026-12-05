@@ -1408,6 +1408,31 @@
       "introducedBy": "4593f9f0a1c28bf8888ac6ec371914feb6c445d1"
     },
     {
+      "id": "2026-11-28_public_request_notification_types",
+      "path": "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+      "introducedBy": "35f291342ac260b68b1820fed5691348d64181d1"
+    },
+    {
+      "id": "2026-11-28_event_tournament",
+      "path": "tdf-hq/sql/2026-11-28_event_tournament.sql",
+      "introducedBy": "97617213c75882b01a848368ec58a99c1be91866"
+    },
+    {
+      "id": "2026-11-30_service_booking_inclusive_tax",
+      "path": "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
+      "introducedBy": "f7929ba8b7a7449f339b99322429cf9d2650105b"
+    },
+    {
+      "id": "2026-12-01_course_notification_types",
+      "path": "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+      "introducedBy": "a8511fce5145f4f8f500f6b3f736f69d8991d930"
+    },
+    {
+      "id": "2026-12-01_artist_tip_payphone",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+      "introducedBy": "1c10dd282ef31494f4b29756535baf529c57d689"
+    },
+    {
       "id": "2026-11-21_school_schedule_occupancy",
       "path": "tdf-hq/sql/2026-11-21_school_schedule_occupancy.sql",
       "introducedBy": "c97018569ad80d494695b58e7c79f74b26c41025"

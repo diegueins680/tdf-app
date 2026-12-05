@@ -19,6 +19,7 @@ Working material for TDF Records to start charging for its services and for the 
 | [plantillas/cotizacion-evento.md](plantillas/cotizacion-evento.md) | Plantilla de cotización de evento. / Event quote template. |
 | [terminos/verificado-por-tdf.md](terminos/verificado-por-tdf.md) | Términos de «Verificado por TDF». / "Verificado por TDF" terms. |
 | [terminos/tarjeta-de-regalo.md](terminos/tarjeta-de-regalo.md) | Términos de la tarjeta de regalo. / Gift card terms. |
+| [terminos/reservas-y-cancelaciones.md](terminos/reservas-y-cancelaciones.md) | Reservas, cambios y cancelaciones de los servicios del estudio. / Bookings, changes and cancellations for studio services. |
 | [operaciones/cobros.md](operaciones/cobros.md) | Cómo cobrar hoy y cómo activar el cobro en la app. / How to collect today and how to turn on payment in the app. |
 | [operaciones/manual.md](operaciones/manual.md) | Alta de proveedores, sesión de verificación, disputas y respuestas a clientes. / Provider onboarding, verification session, disputes and client replies. |
 | [decisions.md](decisions.md) | Decisiones tomadas y su razón. / Decisions taken and why. |

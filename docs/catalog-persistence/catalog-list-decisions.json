@@ -10779,6 +10779,28 @@
   },
   "decisions": [
     {
+      "id": "b90b35ecc6f8815c60ef",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A change affects whether production checkout can initiate a payment.",
+      "justification": "These three values encode the outcome of evaluating an optional checkout qualification setting. Payment methods and verification evidence continue to come from the provider account and capability tables.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "payphone-private-ticket-qualification",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
+        "line": 41,
+        "kind": "haskell-sum-type",
+        "name": "PayPhoneTrialAdmission",
+        "valueCount": 3,
+        "consumerCount": 0,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
       "id": "c3d1e41b543e7cbdaf00",
       "classification": "dynamic-business-catalog",
       "disposition": "consumer-update",
@@ -13416,36 +13438,23 @@
       }
     },
     {
-      "id": "ec80c5298d7de324e1b2",
+      "id": "f4792aec45df7f71d7c4",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Existing generated notification destination registry adds booking: a positive booking ID opens the fixed staff route /estudio/calendario (public_booking_request staff alerts). No ID, arbitrary URL, permission or recipient entitlement is placed in the path; the calendar keeps its own Scheduling authorization.",
+      "justification": "Existing generated notification destination registry adds course_registration: a positive registration ID opens the fixed staff route /configuracion/inscripciones-curso with that ID, plus the course slug only when it matches a lowercase slug pattern (public_course_registration and course_follow_up_reminder). No arbitrary URL, permission or recipient entitlement is placed in the path; the registrations page keeps its own authorization.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-hq-ui/src/components/notificationTarget.ts",
         "line": 14
       },
-      "reviewBatch": "public-booking-notifications-2026-11-21",
+      "reviewBatch": "course-registration-notification-destination-20261201",
       "reviewMethod": "successor-of-reviewed-decision",
       "previousDecision": {
-        "$historyRef": "sha256:33331555fa1d4d311f66c55c18b222c12770fb167e03671e9ce770937f87715f"
-      },
-      "mergedSourceDecision": {
-        "$historyRef": "sha256:a4c944041c168eb9276c2b88b11f7904e080a95d67321f537f1ce5832edee2d2"
-      },
-      "supersededReviews": [
-        {
-          "sourceRevision": "78fa351b469c1d2031df3232204dd722ac480e3b",
-          "sourceDecisionId": "2a0d6d57a51e35d91376",
-          "sourceDecisionSha256": "ccac20209c66a4957a170eb062eddf65ad6d5999731c45a94cb8d7ee00e2b07f",
-          "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
-          "sourceFileSha256": "d06b1a80f63eaebe219b75ac0cf46bcc827faf9ce94b5f7d99904c4446f11a56",
-          "reason": "Exact protected-parent decision retained in immutable Git; active candidate reflects combined memory source and keeps server authority unchanged."
-        }
-      ]
+        "$historyRef": "sha256:5ab24e2057e0b78de143e83224ed0c11f3cde30ee768483adaa250390242a6ef"
+      }
     },
     {
       "id": "e2824f018603453c9246",
@@ -29458,6 +29467,27 @@
       "reviewed": true
     },
     {
+      "id": "0a6ffe680ba8278eb0a5",
+      "classification": "genuine-technical-constant",
+      "disposition": "consumer-update",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-consumer",
+      "risk": "Test coverage can drift when a public signup method changes.",
+      "justification": "SignupMethod selects the Haskell action invoked by each concurrent test worker. Its constructors enumerate the Google, Apple and password test cases. Runtime signup availability is configured by the application.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "evidence": {
+        "file": "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
+        "line": 227,
+        "kind": "haskell-sum-type",
+        "name": "SignupMethod",
+        "valueCount": 3,
+        "consumerCount": 1,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
       "id": "2de186508bcd87434cc5",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -30447,41 +30477,22 @@
       "reviewed": true
     },
     {
-      "id": "a84c7c55f0b3ab1c2c11",
+      "id": "54fba28961e312d6fae5",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Generated Mobile notification destination registry adds booking with the same positive-ID guard and fixed /estudio/calendario route as the web resolver; arbitrary URL navigation remains rejected.",
+      "justification": "Generated copy of the web notification destination registry adds course_registration: a positive registration ID resolves to the fixed staff route /configuracion/inscripciones-curso with that ID, plus the course slug only when it matches a lowercase slug pattern (public_course_registration and course_follow_up_reminder). No arbitrary URL, permission or recipient entitlement is placed in the path.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-mobile/src/navigation/notificationTarget.ts",
         "line": 15
       },
-      "reviewBatch": "public-booking-notifications-2026-11-21",
+      "reviewBatch": "course-registration-notification-destination-20261201",
       "reviewMethod": "successor-of-reviewed-decision",
       "previousDecision": {
-        "$historyRef": "sha256:a0bbc8138285a034234fbc56260bc9da9765b58f139893bba5815b2da7ffe86a"
-      },
-      "supersededReviews": [
-        {
-          "sourceRevision": "cf723a45e24c7f9a8dd8300d4b7f199b261b5363",
-          "sourceDecisionId": "9de842d0529aa06faf6b",
-          "sourceDecisionSha256": "2718813db7c71f8745fcc5fcf0f52ad5161fca943a4dad578f726ae556059e24",
-          "reason": "Prior complete decision retained in Git; existing nested provenance is unchanged."
-        },
-        {
-          "sourceRevision": "78fa351b469c1d2031df3232204dd722ac480e3b",
-          "sourceDecisionId": "4beaac5c476079656a0a",
-          "sourceDecisionSha256": "4b0adcbe4bb243448dcd91fb2fed31264b27d1880b10be20a69610ece91a31ea",
-          "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
-          "sourceFileSha256": "d06b1a80f63eaebe219b75ac0cf46bcc827faf9ce94b5f7d99904c4446f11a56",
-          "reason": "Exact protected-parent decision retained in immutable Git; active candidate reflects combined memory source and keeps server authority unchanged."
-        }
-      ],
-      "mergedSourceDecision": {
-        "$historyRef": "sha256:7fc63dca4158e1b438e75807e4b95099cf5521a400cdaa059c117e120829652f"
+        "$historyRef": "sha256:ffacc779e3fa6fdc214435e1b98cfd050a09dd96d95195e06075e4a85d9ce404"
       }
     },
     {
@@ -32312,24 +32323,24 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "7d87209aa27faf67d9b0",
+      "id": "dd7df10461dd8372378d",
       "reviewed": true,
-      "justification": "Keep the reviewed migration sequence of protected main 38154744eb0d2585ac8884b32962eaf6ebf83ad2 unchanged and in order, including its staff note submission scope append, and append the school schedule occupancy migration (SCHOOL-SLOT-SUGGESTION-001) as the last entry. Its SQL is the immutable file introduced by c97018569ad80d494695b58e7c79f74b26c41025. Retain the review history of the branch's earlier integration on 04656e391.",
+      "justification": "Keep the reviewed migration sequence of protected main b7845b4ee1ae5fce0848a3a647174e40c75c2fef unchanged and in order, including its PayPhone artist tip append, and append the school schedule occupancy migration (SCHOOL-SLOT-SUGGESTION-001) as the last entry. Its SQL is the immutable file introduced by c97018569ad80d494695b58e7c79f74b26c41025. Retain the review history of the branch's earlier integration on 38154744e.",
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "lesson-slot-main-integration-20261129b",
+      "reviewBatch": "lesson-slot-main-integration-20261205",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 277
+        "valueCount": 282
       },
       "previousDecision": {
-        "$historyRef": "sha256:f84519fc71685b01d7106fc920aa269db4cfcd4dba9b0197f0ac47245cfb8cce"
+        "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:04c73c388b7ed9534528c600c809374881f7f66b563a6b2bc19b14964e6b9ece"
+          "$historyRef": "sha256:19ef9c6d04095c242f76ef71455efea0f4b350469359a312dd9b092c21f5099b"
         }
       ]
     },
@@ -32369,6 +32380,348 @@
         "kind": "haskell-sum-type",
         "name": "Answer",
         "valueCount": 3
+      }
+    },
+    {
+      "id": "ea0eea71a232c2406671",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A status outside the lifecycle would show the wrong state or the wrong controls for a tournament.",
+      "justification": "The web type mirrors the three tournament statuses the server computes and event_tournament constrains. They are a closed state machine of the bracket, not selectable business values.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventTournament.ts",
+        "line": 8,
+        "kind": "literal-union",
+        "name": "TournamentStatus",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "866d47694e7e5039e40d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Showing a wrong reason would tell a pair that sign-up is open or closed when it is not.",
+      "justification": "These are the four reasons the server reports for closed registration (drawn, disabled, deadline, full), computed by registrationState. The client only chooses a sentence for each.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventTournament.ts",
+        "line": 9,
+        "kind": "literal-union",
+        "name": "TournamentClosedReason",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "0956021c2054846d8ba8",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "An unknown action is refused by the server; a renamed one would stop the organizer from marking payments.",
+      "justification": "The four organizer actions on a pair are the request protocol of PATCH .../tournament/pairs/{pairId}; the handler matches exactly these strings and refuses any other.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventTournament.ts",
+        "line": 140,
+        "kind": "literal-union",
+        "name": "TournamentPairAction",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "61f2363f936a2aa8fb77",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong path would call another route or none.",
+      "justification": "The object keys are the method names of the typed web client for the nine tournament routes, not data: each maps one compiled route.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventTournament.ts",
+        "line": 163,
+        "kind": "object-registry",
+        "name": "EventTournamentAPI",
+        "valueCount": 9
+      }
+    },
+    {
+      "id": "687852178f912394c821",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misname a round in the public bracket.",
+      "justification": "The switch names rounds by their distance from the final (final, semi-finals, quarter-finals, round of sixteen) in Spanish. It is fixed presentation arithmetic over the round number, not a catalog.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventTournamentBracket.tsx",
+        "line": 8,
+        "kind": "switch-cases",
+        "name": "rounds - round",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "eebadde32f6de13549a4",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong sentence would misstate why sign-up is closed.",
+      "justification": "The switch maps the server's closed-registration reasons to Spanish sentences on the public event page; the reasons themselves are computed by the server.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
+        "line": 54,
+        "kind": "switch-cases",
+        "name": "tournament.closedReason",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "a855d82bf99419c142ed",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "An unmapped code falls back to a generic message; a wrong mapping would misreport a refusal.",
+      "justification": "The switch maps the stable refusal codes of the public sign-up route to Spanish messages. The codes are the server's error protocol (tournament_...), fixed in TDF.Server.EventTournament.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
+        "line": 64,
+        "kind": "switch-cases",
+        "name": "tournamentErrorCode(error.message)",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "2f0600e15c142790f3c3",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None beyond a wrong hint text.",
+      "justification": "A local union naming which organizer form produced an error, used only to choose the wording of the message. It is view state that never leaves the page.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
+        "line": 45,
+        "kind": "literal-union",
+        "name": "TournamentTask",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "683b6da56799d3315b67",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "An unmapped code falls back to a generic message.",
+      "justification": "The switch maps the server's stable refusal codes to Spanish messages on the organizer page; the codes are the error protocol of the tournament routes.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
+        "line": 51,
+        "kind": "switch-cases",
+        "name": "tournamentErrorCode(error.message)",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "3f0ed49b6de484ac13a2",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None beyond a wrong hint text.",
+      "justification": "The switch picks the hint for a state conflict by the organizer form that caused it. Its cases are the local view-state union of the page.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
+        "line": 59,
+        "kind": "switch-cases",
+        "name": "task",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "2211044f7afc079a7286",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate the tournament status to the organizer.",
+      "justification": "The object gives the Spanish label of each of the three tournament statuses on the organizer page; the statuses are the server's closed state machine.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
+        "line": 132,
+        "kind": "object-registry",
+        "name": "statusLabel",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "38898696dc0d26b6aedf",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Admitting another status would let a tournament sit outside the registration, drawn, finished lifecycle the handlers assume.",
+      "justification": "The constraint closes event_tournament.status to the three states of the bracket lifecycle written by TDF.Server.EventTournament. It is a persistence invariant of the state machine.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-28_event_tournament.sql",
+        "line": 40,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "34f7da1912202e2d4e6c",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another value would make a pair neither payable nor drawable by the paid-only draw.",
+      "justification": "The constraint closes event_tournament_pair.payment_status to pending and paid, the two values the organizer toggles; a sibling constraint ties paid to paid_at.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-28_event_tournament.sql",
+        "line": 63,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "0d37c1633dfa0fb278cc",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another value would escape the partial unique index and the capacity count, which read registered.",
+      "justification": "The constraint closes event_tournament_pair.status to registered and withdrawn; capacity, the duplicate rule and the draw all read exactly these two states.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-28_event_tournament.sql",
+        "line": 65,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "4845942548078b948096",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another value would escape the anonymous sign-up limits, which count public rows.",
+      "justification": "The constraint closes event_tournament_pair.source to public and organizer, recording whether a pair signed up itself or was added by a manager; the sign-up limits count public rows only.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-28_event_tournament.sql",
+        "line": 66,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "3c37b14aee5cb3ce11c3",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Swapping the sides would send winners to the wrong slot of the next match.",
+      "justification": "A two-value sum type naming the two slots of a match in the pure bracket rules; advancement and score validation pattern-match on it. It never reaches storage or the wire.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-tournament-20261128",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Events/TournamentBracket.hs",
+        "line": 180,
+        "kind": "haskell-sum-type",
+        "name": "Side",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "be1798c0c86488d6b7be",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another value would leave the split without a party that bears the processor fee, and the executor would not know whose share it reduces.",
+      "justification": "The constraint closes artist_tip_charge.processing_fee_payer to provider and platform, the two payers of marketplace_payment_fee_rule that the frozen split (TDF.Commerce.ArtistTip.artistTipPayPhoneSplit) knows; the tip copies the rule's payer at creation.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 47,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "6095daa296a05a33c2dd",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another status would escape the transition relation and the guard trigger, so a tip could be read as payable or paid outside the declared lifecycle.",
+      "justification": "The constraint closes artist_tip_charge.status to pending, paid, failed and expired, the states of artist_tip_charge_transition_allowed and TDF.Commerce.ArtistTip.allowedTipChargeTransition. It is a persistence invariant of the tip state machine.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 55,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
       }
     },
     {
