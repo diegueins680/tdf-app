@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/ServerAuth.hs": "6c34d165788b03cf94a2370fee6fb9da6a7712cc49e4bc75a125e3da1ede3889",
+    "tdf-hq/src/TDF/ServerAuth.hs": "0fbb8a89f41d1217dba8cb13eb48665816fe438f38b246022df63424d6271b47",
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
@@ -1308,9 +1308,9 @@
       "source": "tdf-hq/src/TDF/ServerAuth.hs",
       "reviewedAgainst": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
       "previousSha256": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
-      "currentSha256": "6c34d165788b03cf94a2370fee6fb9da6a7712cc49e4bc75a125e3da1ede3889",
+      "currentSha256": "0fbb8a89f41d1217dba8cb13eb48665816fe438f38b246022df63424d6271b47",
       "change": "Reconcile protected main b7845b4ee with this branch's reviewed tdf-hq/src/TDF/ServerAuth.hs changes.",
-      "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the lesson slot suggestion module, oracle executable and route): <> [\"LESSON_SLOT_SUGGESTIONS_ENABLED\" | lessonSlotSuggestionsEnabled cfg]. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "semanticReview": "The merged file is protected main's version with one change in buildSessionResponse: the session feature-flag list gains [\"LESSON_SLOT_SUGGESTIONS_ENABLED\" | lessonSlotSuggestionsEnabled cfg], appended on the same source line as the existing EVENT_DISCOVERY_ENABLED element so that the file stays at its recorded 3000-line ceiling (ADR 0133). The EVENT_DISCOVERY_ENABLED element is unchanged; no other line of protected main's version is added, removed or reordered. The change reports one more feature flag name in the session response and touches no password-reset, recovery or expiry code path.",
       "qualification": "This review covers the conditional solver source context."
     },
     {
