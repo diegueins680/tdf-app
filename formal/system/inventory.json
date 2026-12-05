@@ -691,6 +691,7 @@
       "scripts/test-public-routes.py",
       "scripts/test-public-ticket-checkout-runtime-migration.sh",
       "scripts/test-rag-index-privacy.sh",
+      "scripts/test-ranking-flags-http.py",
       "scripts/test-records-ingestion-runtime.sh",
       "scripts/test-records-youtube-catalog-migration.sh",
       "scripts/test-recovery-envelope.py",
@@ -3509,7 +3510,7 @@
     {
       "id": "SURFACE-b803fcb7f17ed923",
       "path": ".github/workflows/ci.yml",
-      "sha256": "1b0b7f8e9fd5887285302fed66a5dcddda1cb6cc9b25c6d4d359a245725f58f3",
+      "sha256": "c36dd28305f7bfb2480672a7584947f3e3b523e4bf8518f6bd4f44659e25a2c5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7500,6 +7501,12 @@
       "id": "SURFACE-a8d484816fb5b599",
       "path": "scripts/test-rag-index-privacy.sh",
       "sha256": "d7086eccde1db152d9a6b0df4d7f9c806157aed92f654b489d4e677fcfb00ce9",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-197f6482b3f662c0",
+      "path": "scripts/test-ranking-flags-http.py",
+      "sha256": "412cc92fe7ec142e3bc4a62713b93e1882b3cfd5b9183fba4d2fcf363315ef72",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -33872,7 +33879,7 @@
     },
     {
       "path": "formal/system/music-loudness-check.md",
-      "sha256": "53a65e6610df9bb77f855047843071708da4b96fe5988a5aa2f45647102104bf",
+      "sha256": "1669fa8cbfa059157d81209d4420804e46043ca8c9fe774b6e7ce338f2516d3b",
       "authority": "inferred",
       "authorityBasis": "Status: specified and implemented behind a disabled flag. The owner answered",
       "kind": "requirement-candidate"
@@ -34194,7 +34201,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
+      "sha256": "5af81bd858b7e102203314670a999bdfd935a2ad5cffbe7339c3c467cb780ea5",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
