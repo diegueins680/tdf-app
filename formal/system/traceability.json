@@ -31070,7 +31070,7 @@
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "816195bb5c1a9811a765058c8abcc8849898f441838395a76787762309f0bd61",
+    "docs/catalog-persistence/catalog-list-decisions.json": "be2b0353e8c9d96dadd8fa833d5cea7e839606c412680fc1a7680e1877307521",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31094,7 +31094,7 @@
     "e2e/web/artist-merch.spec.mjs": "6940cc484e165424623c0992f972b42436cc53de2a4489cfe3df2a170768ecf7",
     "e2e/web/auth-landing.spec.mjs": "2fb4d9f5419632c816eca9262679ace1fcf7c053be5701c740f4df5e01183cd0",
     "e2e/web/booking-catalog-recovery.spec.mjs": "04b68c770c5c7fb56db87697bf9d613c99f92e3d73bf087b24810128c68207be",
-    "e2e/web/booking-introduction.spec.mjs": "c46296e4f287004eb23e8e764ea4044c56ba955645b6abacc72650ae078e5aac",
+    "e2e/web/booking-introduction.spec.mjs": "583e8222959ea3c3a0feca3ed2b833a6347e881d5215f7025ed52a1a2e722a7f",
     "e2e/web/booking-service-picker.spec.mjs": "791e55ce6e9ce1dba931839bea55d732042f2a9af39c21ecf6f8d4f97aacc6d6",
     "e2e/web/booking-timezone.spec.mjs": "97b2aacfe448cf5d01ad4b8b54521d9b0fe03ba6354a3004ea2d7ac405b4d651",
     "e2e/web/campaign-accessibility.spec.mjs": "4e1b301bd4f7c45af74679e3cb1d9109273af1f77ff83e41bfebf8b49eb7248d",
@@ -31137,7 +31137,7 @@
     "e2e/web/notification-navigation.spec.mjs": "b2ef0d18e6f08d9610d8a91e24648e4cf1af66b45ab6fca8e9bc2d79b3d02619",
     "e2e/web/payment-choices-contact.spec.mjs": "6ba982189ab6eb888ab98f2abf76918e27c9a62635d7276275a8cf3573bcf234",
     "e2e/web/payment-field-errors.spec.mjs": "0116b1c7bdbef1d0d296a888ea72de15a5feb944d1c45a903dd8156be4055d67",
-    "e2e/web/persona-public.spec.mjs": "ba0d087b84e330d0d3bcf0642bcba17470121672047d8fd57f14b6cade433c50",
+    "e2e/web/persona-public.spec.mjs": "24757b23c12a9ab3b01ca1c1dfd7051b5b8ead44d765f1ce33b3d155577ba16f",
     "e2e/web/public-event-ticket-cards.spec.mjs": "89313c86af9093c9e204f3a934003b0e90229e9d6d2dbab8d0fcac68b4566c0a",
     "e2e/web/public-welcome.spec.mjs": "5ea6929ff8fd2ed143d3b4820befbfc46825cb646aea12dafccd8ad9af3504bc",
     "e2e/web/radio-navigation.spec.mjs": "ebb525a994536606532fd81c20f2cd773cf616a556dca6b2aef2739cb747d1ea",
@@ -32121,8 +32121,8 @@
     "tdf-hq-ui/src/api/artistProfileMedia.ts": "c65ad9b776938dead35bbe19e884ab2e8c0c49ba5f384088f0d46b8868b4d3d5",
     "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts": "26f48bfd4ea10067fe35c87a72553091e51349ca55d3638e315acfe492f9c36d",
     "tdf-hq-ui/src/api/artistUpcomingEvents.ts": "39f404af0080d8948d28fbe9e5b55ffa15ba2569343e9228639afd8f5968a3cf",
-    "tdf-hq-ui/src/api/auth.test.ts": "e49f4b09c0738d72071bf395f2d1c8a43975a2b0e818b4983c58c63e4879db72",
-    "tdf-hq-ui/src/api/auth.ts": "2eadedaafca015389db28cf1d35d75fd5b2388edad6d9f365a64d07d2daafee3",
+    "tdf-hq-ui/src/api/auth.test.ts": "e1909bf940ac981330f529c8bf6d884f18553ef5f7d31996e325ccb3afe13992",
+    "tdf-hq-ui/src/api/auth.ts": "6b4e6e8a1b14460c13309881dc980f68dda4039a5cd5edaaac20ad8e5be8f0f1",
     "tdf-hq-ui/src/api/bookings.ts": "3e1af33e4f0293ed6b14548cc0cfddbd0c9a1e0830619ac82de91a9d5bd1cccf",
     "tdf-hq-ui/src/api/chat.ts": "9bffa39419166e05055c5f508182ed6d5dcd7fe4f6549268c501c9cc2c6af8c8",
     "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts": "6f2af592e1de31c0e95782c709d18e698c33e797038b182964e5a0a85e6a84ca",
@@ -32440,8 +32440,8 @@
     "tdf-hq-ui/src/i18n/index.ts": "53c26394ae54a6dd8fbfd91429e0300bf5b2d324d7e66f48179e283f7fc832e5",
     "tdf-hq-ui/src/i18n/locales/accountDeletion.en.ts": "3d3f31a7f996c2cae65ef00ac0c87f8dbca1a2f16c76d8434bf878f03ba0754d",
     "tdf-hq-ui/src/i18n/locales/accountDeletion.es.ts": "955adc117a22842a12411607143fa81a156384b5be36339a51383d1abb853e3e",
-    "tdf-hq-ui/src/i18n/locales/authEntry.en.ts": "d0637de864bde975f24357b7ecc83c65cfe2bebe6d5e4a65e12c6eb194ff46ae",
-    "tdf-hq-ui/src/i18n/locales/authEntry.es.ts": "9442a329a3e6bdacab998ffb0f1edc552182884d17eed0ba1b379c3bc054ed12",
+    "tdf-hq-ui/src/i18n/locales/authEntry.en.ts": "ab4b1adca6b314d4388d728dcc2dae0eaa260b68bca5b46bbfb63ded89ccfff7",
+    "tdf-hq-ui/src/i18n/locales/authEntry.es.ts": "3dc6ca19f18be264cd0d31a80a84ffd9ec007fafa2176c347c0a106f53e292b4",
     "tdf-hq-ui/src/i18n/locales/de.ts": "cd27dfb75f876cc6d08a391d5252253ef7fb4ba75206a73e50bf38a510c017ba",
     "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts": "0b6e276c28371336fab3484e0ba0bedf5caa492f763b0c4dae2e04a884763a44",
     "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts": "968c6a931d82acbc33a405de2bd5db86f64c205d0a05af4691dbf9f2ce7e05c6",
@@ -32547,7 +32547,7 @@
     "tdf-hq-ui/src/pages/LiveSessionPublicPage.test.tsx": "a9e3c68b966d0449aa88bf45ddf8699f5fb439a4f75cf057bbf1ea17bbb54e74",
     "tdf-hq-ui/src/pages/LiveSessionPublicPage.tsx": "92a29403cea86f9248089d86285156bf517edb0acbab7d478bc751ce7940ae64",
     "tdf-hq-ui/src/pages/LoginPage.test.tsx": "bb6078e97918f5169b7d0764d449cff7e3f5042e95309beb4d504409412830a7",
-    "tdf-hq-ui/src/pages/LoginPage.tsx": "907e370ca6cf8ee903b188ab8806d8b7043d6666fc60c99fd793eb4bdcdcc253",
+    "tdf-hq-ui/src/pages/LoginPage.tsx": "ff4cbd8feea6bf498bb40eeda03177da2b4f7f0425894dd13ae5c7aade74d253",
     "tdf-hq-ui/src/pages/MarketplaceOrderTrackingPage.tsx": "6059f4004bfc7f095c5ae497377f07817bc39e9db08d6d98c1feeda7fac7ffe1",
     "tdf-hq-ui/src/pages/MarketplaceOrdersPage.test.tsx": "fb162fbafb8695f9954c90c50cd03f72177278679e29dfd912713fb4d0423284",
     "tdf-hq-ui/src/pages/MarketplaceOrdersPage.tsx": "e07cd7bcbb66d6c13cc79d9b2e15440d955cf8ec65b6a9c583475147113a034d",
@@ -32597,7 +32597,7 @@
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx": "25315ecc3aab4a0da1992c74ba82862fea6904bafa4b70a95f6c075e75f078a2",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx": "626c607aa3224b8f62d6ff51425fefa35b2e6868332fb934bf5a879ff70bcb7f",
     "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
-    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "5107f1b2a4301d196a1436a40cb35ca062b421beaadc9d7781b8ba1e04a5b382",
     "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
     "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
@@ -32722,7 +32722,7 @@
     "tdf-hq-ui/src/utils/artistIdentity.ts": "cb53889654ea5f1790c37d40acbf0839c4ba8bc1698870063530c09e8813174f",
     "tdf-hq-ui/src/utils/artistImage.ts": "d4d5b2e77247f434e0bb07d1cddf46ecd10022160933e7b3e9722e8c52795845",
     "tdf-hq-ui/src/utils/authErrorMessage.test.ts": "9c5762f7ecc5a28095746ce56460955fc98de234efbf7fa185eb9d4ec6c6eb6e",
-    "tdf-hq-ui/src/utils/authErrorMessage.ts": "1983475914b88d680127ff4e2beb785d5e550d84821895b912e97496739890f8",
+    "tdf-hq-ui/src/utils/authErrorMessage.ts": "6f1d234a52e1a627ef5e7c99c341f634419c14b42983c0e8075f25c747d10c54",
     "tdf-hq-ui/src/utils/bookingBillingUnitLabel.test.ts": "a02e0f74692885aa048d0cd701e629ce9a1d0b04bd7adae8868a605a7a60501d",
     "tdf-hq-ui/src/utils/bookingBillingUnitLabel.ts": "618c325df5c0fff85cd84af8f0e4617a10f3813fc62c3efd612155c6c3c6909e",
     "tdf-hq-ui/src/utils/bookingStatusLabel.test.ts": "9b7bd1063d143f9c60a2d987a6b13f391ca91bfdc96c72cb24aac4a173622d5e",
@@ -57139,7 +57139,7 @@
     {
       "id": "SURFACE-68715286d15c4a9a",
       "path": "e2e/web/booking-introduction.spec.mjs",
-      "sha256": "c46296e4f287004eb23e8e764ea4044c56ba955645b6abacc72650ae078e5aac",
+      "sha256": "583e8222959ea3c3a0feca3ed2b833a6347e881d5215f7025ed52a1a2e722a7f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -57729,7 +57729,7 @@
     {
       "id": "SURFACE-8e97f033e44df926",
       "path": "e2e/web/persona-public.spec.mjs",
-      "sha256": "ba0d087b84e330d0d3bcf0642bcba17470121672047d8fd57f14b6cade433c50",
+      "sha256": "24757b23c12a9ab3b01ca1c1dfd7051b5b8ead44d765f1ce33b3d155577ba16f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67957,7 +67957,7 @@
     {
       "id": "SURFACE-aecace78aa4aecae",
       "path": "tdf-hq-ui/src/api/auth.test.ts",
-      "sha256": "e49f4b09c0738d72071bf395f2d1c8a43975a2b0e818b4983c58c63e4879db72",
+      "sha256": "e1909bf940ac981330f529c8bf6d884f18553ef5f7d31996e325ccb3afe13992",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67973,7 +67973,7 @@
     {
       "id": "SURFACE-2a14b72d994c2399",
       "path": "tdf-hq-ui/src/api/auth.ts",
-      "sha256": "2eadedaafca015389db28cf1d35d75fd5b2388edad6d9f365a64d07d2daafee3",
+      "sha256": "6b4e6e8a1b14460c13309881dc980f68dda4039a5cd5edaaac20ad8e5be8f0f1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73605,7 +73605,7 @@
     {
       "id": "SURFACE-f53988d1fb48e7e5",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
-      "sha256": "d0637de864bde975f24357b7ecc83c65cfe2bebe6d5e4a65e12c6eb194ff46ae",
+      "sha256": "ab4b1adca6b314d4388d728dcc2dae0eaa260b68bca5b46bbfb63ded89ccfff7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73645,7 +73645,7 @@
     {
       "id": "SURFACE-5f4d9e37c1aca5da",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
-      "sha256": "9442a329a3e6bdacab998ffb0f1edc552182884d17eed0ba1b379c3bc054ed12",
+      "sha256": "3dc6ca19f18be264cd0d31a80a84ffd9ec007fafa2176c347c0a106f53e292b4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75952,7 +75952,7 @@
     {
       "id": "SURFACE-f46d0ae001744f15",
       "path": "tdf-hq-ui/src/pages/LoginPage.tsx",
-      "sha256": "907e370ca6cf8ee903b188ab8806d8b7043d6666fc60c99fd793eb4bdcdcc253",
+      "sha256": "ff4cbd8feea6bf498bb40eeda03177da2b4f7f0425894dd13ae5c7aade74d253",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76822,7 +76822,7 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+      "sha256": "5107f1b2a4301d196a1436a40cb35ca062b421beaadc9d7781b8ba1e04a5b382",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79138,7 +79138,7 @@
     {
       "id": "SURFACE-3b725d897439a2a6",
       "path": "tdf-hq-ui/src/utils/authErrorMessage.ts",
-      "sha256": "1983475914b88d680127ff4e2beb785d5e550d84821895b912e97496739890f8",
+      "sha256": "6f1d234a52e1a627ef5e7c99c341f634419c14b42983c0e8075f25c747d10c54",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {

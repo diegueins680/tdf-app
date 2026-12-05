@@ -165,13 +165,18 @@ export async function requestPasswordReset(email: string, redirect?: string | nu
   if (destination) params.set('redirect', destination);
   if (locale) params.set('locale', locale.toLowerCase().startsWith('es') ? 'es' : 'en');
   const query = params.size ? `?${params.toString()}` : '';
-  const message = await authFetch(`${API_BASE}/v1/password-reset${query}`, {
+  const error = await authFetch(`${API_BASE}/v1/password-reset${query}`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email }),
-  }, async (res) => res.ok ? null : readErrorMessage(res, 'No pudimos iniciar el reset. Verifica el correo.'));
-  if (message !== null) throw new Error(message);
+  }, async (res) => {
+    if (res.ok) return null;
+    const message = await readErrorMessage(res, 'No pudimos iniciar el reset. Verifica el correo.');
+    const invalidEmail = res.status === 400 && message.trim().toLowerCase() === 'invalid email address';
+    return new AuthRequestError(invalidEmail ? 'invalid-email' : 'response', message);
+  });
+  if (error) throw error;
 }
 
 export interface PasswordResetConfirmPayload {

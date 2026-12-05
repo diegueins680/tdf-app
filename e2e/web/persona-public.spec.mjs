@@ -689,6 +689,45 @@ test('PW-PER-01-MARKETPLACE removes fake notification capture and persistent con
   await page.screenshot({ path: testInfo.outputPath('marketplace-truthful-empty-state.png'), fullPage: true });
 });
 
+test('recovery keeps the result with the submitted address after editing or reopening', async ({ page }) => {
+  let releaseFirst;
+  const firstResponse = new Promise(resolve => { releaseFirst = resolve; });
+  const emails = [];
+  await page.route(/\/v1\/password-reset(?:\?.*)?$/, async route => {
+    const { email } = route.request().postDataJSON();
+    emails.push(email);
+    if (email === 'first@persona.test') await firstResponse;
+    if (email === 'a..b@persona.test') {
+      await route.fulfill({ status: 400, contentType: 'text/plain', body: 'Invalid email address' });
+    } else {
+      await route.fulfill({ status: 200, body: '' });
+    }
+  });
+  await page.goto('/login?recover=1&lang=es');
+  const dialog = page.getByRole('dialog', { name: 'Recuperar acceso' });
+  const email = dialog.getByRole('textbox');
+  await email.fill('first@persona.test');
+  await email.press('Enter');
+  await expect.poll(() => emails.length).toBe(1);
+  await dialog.getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByText('Recuperar acceso', { exact: true }).click();
+  await email.fill('a..b@persona.test');
+  const completed = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/v1/password-reset'
+      && response.request().method() === 'POST'
+      && response.request().postDataJSON()?.email === 'first@persona.test');
+  releaseFirst();
+  expect((await completed).status()).toBe(200);
+  await email.press('Enter');
+  await expect(email).toHaveAccessibleDescription(/Escribe un correo válido/);
+  await expect(email).toBeFocused();
+  await expect(dialog.getByText(/Si el correo existe/)).toHaveCount(0);
+  await email.fill('corrected@persona.test');
+  await email.press('Enter');
+  await expect(dialog.getByRole('alert')).toContainText('Si el correo existe');
+  expect(emails).toEqual(['first@persona.test', 'a..b@persona.test', 'corrected@persona.test']);
+});
+
 for (const locale of ['es', 'en']) {
   test(`@critical PW-PER-RESET-OFFLINE ${locale} reset confirmation retains language`, async ({ page }) => {
     const en = locale === 'en';
@@ -735,7 +774,15 @@ for (const locale of ['es', 'en']) {
       return route.abort('failed');
     });
     const email = dialog.getByLabel(en ? 'Account email' : 'Correo asociado a tu cuenta');
+    await email.fill('synthetic-invalid');
+    await dialog.getByRole('button', { name: en ? 'Send link' : 'Enviar enlace' }).click();
+    await expect(email).toBeFocused();
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    await expect(email).toHaveAccessibleDescription(en ? /Enter a valid email/ : /Escribe un correo válido/);
+    expect(requestedLocale).toBeUndefined();
+    await expectNoSeriousAxeViolations(page, testInfo, '[role="dialog"][aria-labelledby="login-reset-dialog-title"]');
     await email.fill('locale@persona.test');
+    await expect(email).toHaveAttribute('aria-invalid', 'false');
     await email.press('Enter');
     await expect(dialog.getByRole('alert')).toContainText(en ? 'Check your connection and try again' : 'Revisa tu conexión e inténtalo de nuevo');
     await expect(email).toHaveValue('locale@persona.test');

@@ -3689,7 +3689,7 @@
     {
       "id": "SURFACE-68715286d15c4a9a",
       "path": "e2e/web/booking-introduction.spec.mjs",
-      "sha256": "c46296e4f287004eb23e8e764ea4044c56ba955645b6abacc72650ae078e5aac",
+      "sha256": "583e8222959ea3c3a0feca3ed2b833a6347e881d5215f7025ed52a1a2e722a7f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3983,7 +3983,7 @@
     {
       "id": "SURFACE-8e97f033e44df926",
       "path": "e2e/web/persona-public.spec.mjs",
-      "sha256": "ba0d087b84e330d0d3bcf0642bcba17470121672047d8fd57f14b6cade433c50",
+      "sha256": "24757b23c12a9ab3b01ca1c1dfd7051b5b8ead44d765f1ce33b3d155577ba16f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8843,13 +8843,13 @@
     {
       "id": "SURFACE-aecace78aa4aecae",
       "path": "tdf-hq-ui/src/api/auth.test.ts",
-      "sha256": "e49f4b09c0738d72071bf395f2d1c8a43975a2b0e818b4983c58c63e4879db72",
+      "sha256": "e1909bf940ac981330f529c8bf6d884f18553ef5f7d31996e325ccb3afe13992",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-2a14b72d994c2399",
       "path": "tdf-hq-ui/src/api/auth.ts",
-      "sha256": "2eadedaafca015389db28cf1d35d75fd5b2388edad6d9f365a64d07d2daafee3",
+      "sha256": "6b4e6e8a1b14460c13309881dc980f68dda4039a5cd5edaaac20ad8e5be8f0f1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11741,13 +11741,13 @@
     {
       "id": "SURFACE-f53988d1fb48e7e5",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
-      "sha256": "d0637de864bde975f24357b7ecc83c65cfe2bebe6d5e4a65e12c6eb194ff46ae",
+      "sha256": "ab4b1adca6b314d4388d728dcc2dae0eaa260b68bca5b46bbfb63ded89ccfff7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-5f4d9e37c1aca5da",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
-      "sha256": "9442a329a3e6bdacab998ffb0f1edc552182884d17eed0ba1b379c3bc054ed12",
+      "sha256": "3dc6ca19f18be264cd0d31a80a84ffd9ec007fafa2176c347c0a106f53e292b4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12677,7 +12677,7 @@
     {
       "id": "SURFACE-f46d0ae001744f15",
       "path": "tdf-hq-ui/src/pages/LoginPage.tsx",
-      "sha256": "907e370ca6cf8ee903b188ab8806d8b7043d6666fc60c99fd793eb4bdcdcc253",
+      "sha256": "ff4cbd8feea6bf498bb40eeda03177da2b4f7f0425894dd13ae5c7aade74d253",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13037,7 +13037,7 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+      "sha256": "5107f1b2a4301d196a1436a40cb35ca062b421beaadc9d7781b8ba1e04a5b382",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14117,7 +14117,7 @@
     {
       "id": "SURFACE-3b725d897439a2a6",
       "path": "tdf-hq-ui/src/utils/authErrorMessage.ts",
-      "sha256": "1983475914b88d680127ff4e2beb785d5e550d84821895b912e97496739890f8",
+      "sha256": "6f1d234a52e1a627ef5e7c99c341f634419c14b42983c0e8075f25c747d10c54",
       "semanticConformance": "not-established-by-discovery"
     },
     {
