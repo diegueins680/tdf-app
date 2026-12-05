@@ -12,6 +12,9 @@ module TDF.Email.Service
   , sendEngineerBooking
   , sendPublicBookingRequestReceived
   , sendPublicBookingRequestStaff
+  , sendPublicTrialRequestReceived
+  , sendPublicTrialRequestStaff
+  , sendPublicCourseRegistrationStaff
   ) where
 
 import Data.Text (Text)
@@ -100,3 +103,15 @@ sendPublicBookingRequestReceived svc name email serviceLabel startsAtLabel holds
 sendPublicBookingRequestStaff :: EmailService -> Text -> Text -> Text -> Text -> Text -> Text -> Bool -> Maybe Text -> IO ()
 sendPublicBookingRequestStaff svc name email serviceLabel startsAtLabel customer contact holdsSlot mDetails =
   Email.sendPublicBookingRequestStaffEmail (esConfig svc) (esAppBase svc) name email serviceLabel startsAtLabel customer contact holdsSlot mDetails
+
+sendPublicTrialRequestReceived :: EmailService -> Text -> Text -> Text -> [Text] -> Maybe Text -> IO ()
+sendPublicTrialRequestReceived svc name email subjectName preferredTimes mNotes =
+  Email.sendPublicTrialRequestReceivedEmail (esConfig svc) name email subjectName preferredTimes mNotes
+
+sendPublicTrialRequestStaff :: EmailService -> Text -> Text -> Text -> [Text] -> Text -> Text -> Maybe Text -> IO ()
+sendPublicTrialRequestStaff svc name email subjectName preferredTimes customer contact mNotes =
+  Email.sendPublicTrialRequestStaffEmail (esConfig svc) (esAppBase svc) name email subjectName preferredTimes customer contact mNotes
+
+sendPublicCourseRegistrationStaff :: EmailService -> Text -> Text -> Int -> Text -> Text -> Text -> Text -> Text -> Text -> IO ()
+sendPublicCourseRegistrationStaff svc name email registrationId courseSlug courseTitle startLabel customer contact source =
+  Email.sendPublicCourseRegistrationStaffEmail (esConfig svc) (esAppBase svc) name email registrationId courseSlug courseTitle startLabel customer contact source

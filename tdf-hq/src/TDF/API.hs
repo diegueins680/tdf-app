@@ -63,6 +63,7 @@ import qualified TDF.ModelsExtra  as ME
 import           TDF.Routes.Academy (AcademyAPI, AcademyAccountAPI)
 import           TDF.Routes.Courses (CoursesPublicAPI, CoursesAdminAPI, WhatsAppHooksAPI, WhatsAppWebhookAPI)
 import           TDF.Routes.EventTickets (PublicEventTicketsAPI)
+import           TDF.Routes.EventTournament (EventTournamentAdminAPI, PublicEventTournamentAPI)
 import           TDF.Routes.DomoQuotes (PublicDomoQuotesAPI)
 import           TDF.API.LiveSessions (LiveSessionsAPI)
 import           TDF.API.Feedback    (FeedbackAPI, InternalFeedbackAPI)
@@ -487,6 +488,15 @@ type FanPublicAPI =
          :> Header "Idempotency-Key" Text
          :> ReqBody '[JSON] ArtistTipRequest
          :> Post '[JSON] ArtistTipResponse
+  -- ADR 0137: tips paid with the PayPhone split through the canonical checkout.
+  :<|> "artists" :> Capture "artistId" Int64 :> "tip-options" :> Get '[JSON] Value
+  :<|> "artists" :> Capture "artistId" Int64 :> "tips" :> "payphone"
+         :> Header "Idempotency-Key" Text
+         :> ReqBody '[JSON] ArtistTipRequest
+         :> Post '[JSON] Value
+  :<|> "artists" :> Capture "artistId" Int64 :> "tips" :> "payphone" :> Capture "tipId" Text
+         :> Header "X-Checkout-Lookup-Token" Text
+         :> Get '[JSON] Value
   :<|> "clubs" :> Capture "artistId" Int64 :> Get '[JSON] FanClubDTO
   :<|> "clubs" :> Capture "artistId" Int64 :> "events" :> Get '[JSON] [FanClubEventDTO]
 
@@ -731,6 +741,9 @@ type API =
   :<|> AssetsAPI
   :<|> AssetsServeAPI
   :<|> StripeWebhookAPI
+  -- EVT-TOURNAMENT-001: appended last so no earlier route changes position.
+  :<|> PublicEventTournamentAPI
+  :<|> AuthProtect "bearer-token" :> EventTournamentAdminAPI
 
 data HealthStatus = HealthStatus { status :: String, db :: String }
 

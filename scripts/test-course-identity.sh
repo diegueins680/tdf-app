@@ -18,6 +18,10 @@ INSERT INTO user_credential(party_id,username,password_hash,active) SELECT id,'s
 INSERT INTO course(slug,title,price_cents,currency,capacity) VALUES ('identity-paid-course','Synthetic paid identity course',1000,'USD',20);
 INSERT INTO course_checkout_policy(course_id,policy_version,currency,price_minor,terms_version,terms_summary,cancellation_policy,approval_status,active,approved_at,approved_by)
  SELECT id,'identity-test-v1','USD',1000,'identity-terms-v1','Synthetic terms','Synthetic cancellation','approved',TRUE,now(),'synthetic-test' FROM course WHERE slug='identity-paid-course';
+INSERT INTO course(slug,title,price_cents,currency,capacity) VALUES ('identity-open-course','Synthetic open identity course',1000,'USD',20);
+INSERT INTO course(slug,title,price_cents,currency,capacity) VALUES ('identity-closed-course','Synthetic closed identity course without a policy',1000,'USD',20);
+INSERT INTO course_checkout_policy(course_id,policy_version,currency,price_minor,terms_version,terms_summary,cancellation_policy,approval_status,active,approved_at,approved_by)
+ SELECT id,'identity-open-v1','USD',1000,'identity-terms-v1','Synthetic terms','Synthetic cancellation','approved',TRUE,now(),'synthetic-test' FROM course WHERE slug='identity-open-course';
 
 SQL
 export COMMERCE_CHECKOUT_ENV=production

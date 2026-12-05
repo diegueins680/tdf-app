@@ -46,6 +46,7 @@ import {
 } from '../utils/directoryContactRouting';
 import EventRsvpControls from '../components/events/EventRsvpControls';
 import EventRsvpFeed from '../components/events/EventRsvpFeed';
+import EventTournamentSection from '../components/events/EventTournamentSection';
 import { jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canonicalEventUrl } from '../utils/eventSharing';
 import { resolveDirectoryPreviewImage } from '../services/directoryPreviewImage';
@@ -436,6 +437,10 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                   <Typography color="text.secondary" mt={1}>{localizeTicketUnavailableReason(storefront.data.unavailableReason, english)}</Typography>
                 </Paper>
               ) : null)}
+
+              {kind === 'event' && !eventCancelled && (
+                <EventTournamentSection eventId={identifier} timeZone={text(value['timezone'])} canManage={Boolean(canManageEvent)} />
+              )}
 
               {kind === 'event' && publicLocation && (
                 <Typography color="text.secondary">{publicLocation}</Typography>

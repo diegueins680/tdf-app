@@ -30,6 +30,8 @@ In force from November 28, 2026. Prices in US dollars. Quito, Ecuador.
 | Podcast | Podcast | episodio / episode | $80 |
 | Sesión audiovisual en vivo (hasta 30 min) | Live audiovisual session (up to 30 min) | proyecto / project | $400 |
 
+Reservas, cambios y cancelaciones: [condiciones](terminos/reservas-y-cancelaciones.md). / Bookings, changes and cancellations: [terms](terminos/reservas-y-cancelaciones.md).
+
 ## 2. Ofertas de diciembre / December offers
 
 Válidas hasta el 31 de diciembre de 2026. / Valid until December 31, 2026.

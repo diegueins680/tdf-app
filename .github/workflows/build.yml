@@ -6,6 +6,11 @@ on:
       - main
     paths:
       - 'tdf-hq/**'
+      # Copied into the image (tdf-hq/Dockerfile): the migration bundle and the
+      # startup schema/capability verification run by production-entrypoint.sh.
+      - 'scripts/production-migrations.json'
+      - 'scripts/render-production-migration-batch.mjs'
+      - 'scripts/lib/production-release.mjs'
       - '.dockerignore'
       - '.github/workflows/build.yml'
   workflow_dispatch:
