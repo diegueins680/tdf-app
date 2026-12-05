@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
+  "mobileRevision": "96ac6dabe1f6078039a1f041be715ddbee841a14",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -23082,7 +23082,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "a8629af8e80ce1f8aca1822cd10521ac6645e318298a8f1cd05931517eb1f6f3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
