@@ -47,7 +47,7 @@ import qualified TDF.Commerce.ProviderExecutionStore as Store
 import           TDF.Commerce.ProviderRuntimeConfig
 import           TDF.DB (Env(..))
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckout
-import           TDF.Server.PaymentAvailability (loadRuntimeReadyRoutes, payPhoneNotificationCapability)
+import           TDF.Server.PaymentAvailability (loadRuntimeReadyRoutesForCheckout, payPhoneNotificationCapability)
 import           TDF.Server.PaymentCapabilities (parsePaymentMethod)
 
 type AppM = ReaderT Env Handler
@@ -142,7 +142,7 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
         , prRequiredCapabilities = PaymentRuntime.operationCapabilities
             flow Checkout.OperationCreate
         }
-  routes <- loadRuntimeReadyRoutes routeRequest
+  routes <- loadRuntimeReadyRoutesForCheckout (Just checkoutId) routeRequest
   unless (any ((== provider) . routeProvider) routes) $
     throwError unavailable
       { errBody = "Requested provider and payment method are not operationally available" }
@@ -205,17 +205,17 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
             maybe (EventTicketCheckout.ticketUnverifiedCaptureRefusal
               (Checkout.pacCheckout attemptCreation)) (pure . Just) closed
         | otherwise = pure Nothing
-      -- The agreement charge must still be payable, to the same recipients,
-      -- when the attempt is recorded: it can be replaced, cancelled or expired
+      -- The agreement charge or artist tip must still be payable, to the same
+      -- recipients, when the attempt is recorded: it can be replaced, cancelled or expired
       -- in the meantime. Once the attempt exists, cancellation and expiry wait.
       splitGuard
-        | Store.ceDomainType checkout == "marketplace_agreement" = do
+        | Store.ceDomainType checkout `elem` ["marketplace_agreement", "artist_tip"] = do
             current <- Store.lockCheckoutSplit checkout provider
             pure $ case current of
               Left problem -> Just problem
               Right recipients
                 | recipients == transfers -> Nothing
-                | otherwise -> Just "This agreement charge changed; start the payment again"
+                | otherwise -> Just "This charge changed; start the payment again"
         | otherwise = pure Nothing
       attemptGuard = ticketSalesGuard >>= maybe splitGuard (pure . Just)
   attempt <- liftIO (runSqlPool

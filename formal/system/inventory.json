@@ -2501,6 +2501,8 @@
       "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
       "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
       "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
+      "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+      "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
       "tdf-hq/sql/2026-12-01_course_notification_types.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
@@ -2726,6 +2728,7 @@
       "tdf-hq/src/TDF/Server/DatafastCheckoutContext.hs",
       "tdf-hq/src/TDF/Server/Directory.hs",
       "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
+      "tdf-hq/src/TDF/Server/DirectoryStore.hs",
       "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs",
       "tdf-hq/src/TDF/Server/DomoRefunds.hs",
       "tdf-hq/src/TDF/Server/EventAdminDelegation.hs",
@@ -2743,6 +2746,7 @@
       "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs",
       "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs",
       "tdf-hq/src/TDF/Server/NotificationDelivery.hs",
+      "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
       "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
       "tdf-hq/src/TDF/Server/PaymentCapabilities.hs",
       "tdf-hq/src/TDF/Server/ProviderExecution.hs",
@@ -4392,7 +4396,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "4c4b5a5dca9334ff1becf61f848060af422d5fe06a2c697335d07228df9fa149",
+      "sha256": "b7b9ea2fb7fa9235069fcc0b95e4bf2c5b666c8d5387bef46ff750119197412a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4644,7 +4648,7 @@
     {
       "id": "SURFACE-c4bc5dde97871a0c",
       "path": "scripts/__tests__/fixtures/provider-domain-fixtures.sql",
-      "sha256": "17d645e924bd5d6533523dcfb1e3a4522a403ac420de7dde45f94a44eca9e14d",
+      "sha256": "e431925667bac0c8363f8e854f53153541845e1e47b764a76a0f5524bf7c6e01",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6018,7 +6022,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "d67d160c2c64abbbbafbd68dbfd0bf7c62bea0a9b48e98146424a0d8f4bc8810",
+      "sha256": "7c67ae6f0ab1506320ccaa215caaee045187baac48b9668ea8111f14cda4ad58",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18304,6 +18308,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-8d63303503b1a6fc",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+      "sha256": "e5c83576cd40980349642c0e39e662e4b8d4914813d10321946a79a7eae87cab",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-93bed0e4af57c6fa",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
+      "sha256": "913b1365b1f9a23d99afc57b3b73fc1e11a17190e5632b6f1089ca51e78c3adb",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-6db88bb2bfc92c3d",
       "path": "tdf-hq/sql/2026-12-01_course_notification_types.sql",
       "sha256": "dd8475cb298bc6363b336b102481390a022cd505d5abf42b767ba3b354e8da64",
@@ -18342,7 +18358,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "1506c0d6a8086d90f3c78f5edc1e4321aeae526e98659102618ec1196b50d86a",
+      "sha256": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18780,7 +18796,7 @@
     {
       "id": "SURFACE-f423f120377b48f6",
       "path": "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
-      "sha256": "503335bd8155e94bca630e5323e8a38463985b42d1f84bcd350c2c7ef78015b3",
+      "sha256": "f8ff8268d210a3548630ec138ec0119748b23828b0925dd65d4dcb7fd0072272",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18792,7 +18808,7 @@
     {
       "id": "SURFACE-94890265a329cb44",
       "path": "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
-      "sha256": "4e1031e6416fa416dafdd8da29d80cb383c96966a4b7a9b4981d975feecdbaa9",
+      "sha256": "8a475fca00ce3bb282ecb5c35342dc04f553621bd8f0a0f9cea9175dc7c3efd8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18906,7 +18922,7 @@
     {
       "id": "SURFACE-f215d4911e9d9bef",
       "path": "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
-      "sha256": "d8b27ce401b562c8e24bd3889080ab3e5990e7cd826b2c39d6b54add53f935a1",
+      "sha256": "bcde18354e103e978d61d92753a8e31bd5a15ede418942920f8903d7ca966b24",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18954,7 +18970,7 @@
     {
       "id": "SURFACE-d117ca68ab1ef0d1",
       "path": "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
-      "sha256": "053d58a62c59f6dfbb1a4ded7979c306f1a36c8f11eee6d5dc0b736b1e2d1fd9",
+      "sha256": "5a2bf729287f1c29ae25892422986636369d5da9870bedd93879f27bb7797d15",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18972,7 +18988,7 @@
     {
       "id": "SURFACE-1d441708a9c7e070",
       "path": "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
-      "sha256": "a74ced685698399f55d2a78f8539ef012d95e6b355ae3342c212fb870678329d",
+      "sha256": "88c050e6eb296b688b1ac5dadc179e6c9925b4ed3820cdea36e0d9aec3bd20dd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19608,7 +19624,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "79563fb4b56a7bff460758776e54e2b4c68bb05aa36c9bc0aad79ed900f43220",
+      "sha256": "b34e35fa0912ce168cd25f28b3a7579d1beb2549b0ace828e6bf9da99dfd0ff9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19644,13 +19660,19 @@
     {
       "id": "SURFACE-0383785953b45d34",
       "path": "tdf-hq/src/TDF/Server/Directory.hs",
-      "sha256": "567e4c7bebc85170ddc7d1c8ba6550f49e1ec75d043baf9d7ba5536557b26bb6",
+      "sha256": "b454c9fbcfe50165dbb3edfc479bf155296798670ca4753fdfcd30f1b2e84099",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-1b093fb3647ce61a",
       "path": "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
       "sha256": "3fffa9b76eae802e1629413435696333a45947f8e946a48f28a8170bbe833c83",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-63c30985f0811158",
+      "path": "tdf-hq/src/TDF/Server/DirectoryStore.hs",
+      "sha256": "c6caafa81243992e831018f1f8e9823cff35c4829891d2407b03edea6f8f2d31",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19686,7 +19708,7 @@
     {
       "id": "SURFACE-7385d5c53761b485",
       "path": "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
-      "sha256": "d0957c858c2350bcd36f941fe0370dc2bbe43ffcde76d07006e8c441e054d912",
+      "sha256": "3a50bb967c821dda011e6ed74eccde21d59e2a6cc8e6fd77758c0a156cc2f0f2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19756,9 +19778,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-bfa03e96662ef63f",
+      "path": "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
+      "sha256": "666bbc72610c9c181382940656ea6cdd5df3ad05ed2975ffc574c88ae3280782",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-576775b1139a1557",
       "path": "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
-      "sha256": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
+      "sha256": "8d5a87ccb4d0e16a516cf6b9e6b8f3ab7a0a90a88730cd7f73c6be4a1b14d334",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19770,7 +19798,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
+      "sha256": "fb357c2c691e3d6368541315cf73ffd0e4023be7e824c1c44efc45482bfba117",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20268,7 +20296,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
+      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20352,7 +20380,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "041c8150f27127c21ff61c6ec6b315321a3cfb76aafaf70e6a2b3c73bc81d7f5",
+      "sha256": "811603f3173b46871acb3721bce5bfabca4ad00af211596c20bceb37256d8795",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20418,7 +20446,7 @@
     {
       "id": "SURFACE-4ef1e9594dedfc53",
       "path": "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
-      "sha256": "90dd3414e21ac856c338bcc2b46c1b32966e068001877bde90cee7fc2f1d11a6",
+      "sha256": "07d388b03dbce704b9824dcc609b6f4d650ed9f207783713e364582d0ca02383",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20490,7 +20518,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "e0bb096c8d27c0d1bdf83d2501b615527ff08dff61a5fe3ed7b7cafce1918ece",
+      "sha256": "1ad58bdceacf37eb455aa0dafd7941fad2b9acbdc8316cd4bcee43b3774c23f7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24646,7 +24674,7 @@
     },
     {
       "path": "docs/adr/0137-artist-tips-payphone-split.md",
-      "sha256": "be06ce6ab94f4c55a250cff907852fa598c8525a76fd7ee476b311fdef4e2b9f",
+      "sha256": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
       "authority": "inferred",
       "authorityBasis": "Estado: propuesto; dirección elegida por el dueño del producto el 2026-12-01 («PayPhone split»).",
       "kind": "requirement-candidate"
@@ -27271,7 +27299,7 @@
     },
     {
       "path": "docs/revenue/operaciones/cobros.md",
-      "sha256": "b1060d179e97c5274ae5f6ab6c9eaafbc17099fe9f9a8433eda2cd8eced68f48",
+      "sha256": "8161ab6fe953ca05e350eaba96f59f75bbeb90c678ad9588f53afc9e1db19a1f",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34201,7 +34229,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "d744702f03eeb073f9e1b8d120385b23e5d1c019cd2366869baf93dc9b7a31bc",
+      "sha256": "c5bc76c9e9068a237e7d760142c6c43b1b7de674f1ed8810e1d75e5ce65d7c91",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -36100,8 +36128,8 @@
       "gap": "Per-clause implementation correspondence not discharged by inventory"
     },
     {
-      "id": "0137-artist-tips-payphone-split:ec757de6431f",
-      "statement": "1. **La propina usa el checkout canónico.** Cada propina por PayPhone es una fila `artist_tip_charge` con su `commerce_checkout_session` de `domain_type='artist_tip'` y `domain_order_id` = id de la fila. `productFlowForDomain \"artist_tip\" = FlowMarketplace`. El ruteo existente solo ofrece PayPhone cuando la cuenta, las credenciales y las capacidades `connected_accounts`, `split_settlement` y `seller_payouts` están verificadas para `card`. Ningún módulo de propinas llama a PayPhone directamente. 2. **Receptor.** El artista se resuelve como hoy (perfil de artista de la parte, listado en el directorio). El receptor es la `marketplace_payout_account` de PayPhone, en estado `ready`, de su perfil público del directorio. Si el artista tiene cero o varios perfiles públicos con cuenta lista, la propina por PayPhone no se ofrece (409 «Este artista aún no recibe propinas»). Al crear la propina se congelan el tipo y el valor de la identificación. 3. **Reparto congelado.** - `platform_fee_minor = monto × 10 %` redondeado hacia abajo (`artistTipPlatformFeeCents`). - `processing_fee_minor` sale de `marketplace_payment_fee_rule` para `payphone` (5,75 % por defecto). - `artist_amount_minor = monto − platform_fee − processing_fee` (si la asume el artista), nunca negativo. Si es cero, la propina se rechaza antes de crear el checkout. 4. **Límites.** Monto entre USD 1,00 y USD 500,00; solo USD. El mínimo garantiza un neto positivo para el artista después de las comisiones. 5. **Estados.** `artist_tip_charge.status`: `pending` → `paid` | `failed` | `expired`. Solo la conciliación autenticada con PayPhone marca `paid`. Un trigger sobre `commerce_checkout_session` pasa la propina a `paid` cuando el checkout queda verificado, igual que en las entradas y los acuerdos (`*_require_verified_payment`). Ningún administrador puede marcarla pagada. 6. **Ejecución.** `lockCheckoutSplit` gana un caso `artist_tip`: bloquea la fila, comprueba que siga `pending`, que proveedor, monto y moneda coincidan con el checkout y devuelve el receptor congelado con `artist_amount_minor`. El `splitGuard` del ejecutor lo vuelve a comprobar en la transacción que registra el intento. Orden de bloqueo: propina → checkout. 7. **Idempotencia.** Se conserva la regla de PAY-TIP-001: la misma `Idempotency-Key` con la misma solicitud devuelve el mismo checkout; con otra solicitud es un conflicto. 8. **Interfaz.** El perfil público del artista muestra «Dar propina» solo cuando el backend informa que el artista la recibe. El fan elige el monto, ve el reparto (artista, TDF, procesador) y paga en la página alojada de PayPhone. El artista registra su cuenta de cobro de PayPhone en su perfil (componente existente de la pestaña Acuerdos). 9. **Gate.** Nuevo flag `fans.artist_tips_payphone`, FALSE en todos los entornos. Se enciende solo con la autorización de split de PayPhone y la evidencia de capacidades registrada. 10. **Stripe se mantiene** para artistas con cuenta conectada en un país soportado (PR #879 exige la capacidad de transferencias activa). Cuando ambos están disponibles, el fan elige.",
+      "id": "0137-artist-tips-payphone-split:58139bee0025",
+      "statement": "1. **La propina usa el checkout canónico.** Cada propina por PayPhone es una fila `artist_tip_charge` con su `commerce_checkout_session` de `domain_type='artist_tip'` y `domain_order_id` = id de la fila. `productFlowForDomain \"artist_tip\" = FlowMarketplace`. El ruteo existente solo ofrece PayPhone cuando la cuenta, las credenciales y las capacidades `connected_accounts`, `split_settlement` y `seller_payouts` están verificadas para `card`. Ningún módulo de propinas llama a PayPhone directamente. 2. **Receptor.** El artista se resuelve como hoy (perfil de artista de la parte, listado en el directorio). El receptor es la `marketplace_payout_account` de PayPhone, en estado `ready`, de su perfil público del directorio. Si el artista tiene cero o varios perfiles públicos con cuenta lista, la propina por PayPhone no se ofrece (409 «Este artista aún no recibe propinas»). Al crear la propina se congelan el tipo y el valor de la identificación. 3. **Reparto congelado.** - `platform_fee_minor = monto × 10 %` redondeado hacia abajo (`artistTipPlatformFeeCents`). - `processing_fee_minor` sale de `marketplace_payment_fee_rule` para `payphone` (5,75 % por defecto). - `artist_amount_minor = monto − platform_fee − processing_fee` (si la asume el artista), nunca negativo. Si es cero, la propina se rechaza antes de crear el checkout. Al verificar el cobro, el diario debita el total a `cash.payphone` y acredita el reparto congelado: la parte de TDF a `revenue.artist_tip`, la del artista a `liability.artist_payable` y la del procesador a `liability.processing_fee_payable`. Se omiten los importes de cero. 4. **Límites.** Monto entre USD 1,00 y USD 500,00; solo USD. El mínimo garantiza un neto positivo para el artista después de las comisiones. 5. **Estados.** `artist_tip_charge.status`: `pending` → `paid` | `failed` | `expired`. Solo la conciliación autenticada con PayPhone marca `paid`. Un trigger sobre `commerce_checkout_session` pasa la propina a `paid` cuando el checkout queda verificado, igual que en las entradas y los acuerdos (`*_require_verified_payment`). Ningún administrador puede marcarla pagada. 6. **Ejecución.** `lockCheckoutSplit` gana un caso `artist_tip`: bloquea la fila, comprueba que siga `pending`, que proveedor, monto y moneda coincidan con el checkout y devuelve el receptor congelado con `artist_amount_minor`. El `splitGuard` del ejecutor lo vuelve a comprobar en la transacción que registra el intento. Tanto el inicio del pago como la conciliación bloquean primero el checkout y después la propina. 7. **Idempotencia.** Se conserva la regla de PAY-TIP-001: la misma `Idempotency-Key` con la misma solicitud devuelve el mismo checkout; con otra solicitud es un conflicto. 8. **Interfaz.** El perfil público del artista muestra «Dar propina» solo cuando el backend informa que el artista la recibe. El fan elige el monto, ve el reparto (artista, TDF, procesador) y paga en la página alojada de PayPhone. El artista registra su cuenta de cobro de PayPhone en su perfil (componente existente de la pestaña Acuerdos). 9. **Gate.** Nuevo flag `fans.artist_tips_payphone`, FALSE en todos los entornos. Se enciende solo con la autorización de split de PayPhone y la evidencia de capacidades registrada. 10. **Stripe se mantiene** para artistas con cuenta conectada en un país soportado (PR #879 exige la capacidad de transferencias activa). Cuando ambos están disponibles, el fan elige.",
       "source": "docs/adr/0137-artist-tips-payphone-split.md#decisión",
       "status": "inferred",
       "deliveryScope": "Current-baseline applicability requires the domain traceability/rollout decision; approval is not automatic activation",

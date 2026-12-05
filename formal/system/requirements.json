@@ -14528,6 +14528,96 @@
       }
     },
     {
+      "id": "PAY-TIP-002",
+      "title": "Artist tips with the PayPhone split on the canonical checkout",
+      "domain": "PAY",
+      "statement": "With the fans.artist_tips_payphone gate on, POST /fans/artists/{artistId}/tips/payphone takes a tip for a publicly listed artist (addressed by PartyId) whose public directory identities carry exactly one ready PayPhone payout account. The tip is one artist_tip_charge row bound to one canonical checkout of domain artist_tip and freezes the recipient identification and the split: TDF keeps 10% rounded down, the PayPhone fee comes from marketplace_payment_fee_rule and is borne by the configured payer (the artist by default), and the artist receives the rest, which must be positive. Amounts run from USD 1.00 to USD 500.00, USD only. The Idempotency-Key is required: the same key with the same request answers with the same tip and lookup token, another request is a 409. The fan pays through the shared provider executor with the lookup token; the artist_tip domain routes as a marketplace flow, which requires verified connected-account, split and payout capabilities, and the executor reads the frozen recipient and artist amount under a row lock, checks them again in the transaction that records the attempt and passes them to the PayPhone Button transferTo. Only verified provider evidence bound to the tip's checkout marks it paid. GET /fans/artists/{artistId}/tip-options says which rails take a tip now, and GET /fans/artists/{artistId}/tips/payphone/{tipId} returns the tip to whoever holds its lookup token. TDF never holds the artist's part.",
+      "authority": "Product owner decision 2026-12-01 (PayPhone split as the payout rail for artist tips; 'You do it' on the open defaults: artist bears the PayPhone fee, USD 1 to USD 500); ADR 0137; ADR 0136; ADR 0115",
+      "source": "docs/adr/0137-artist-tips-payphone-split.md",
+      "contract": "docs/adr/0137-artist-tips-payphone-split.md",
+      "actors": [
+        "Anonymous tipper",
+        "Artist (manager of the directory profile with the payout account)",
+        "Payment reconciliation (canonical checkout runtime)"
+      ],
+      "preconditions": [
+        "Migration 2026-12-01_artist_tip_payphone is applied after 2026-11-12_marketplace_agreement_payments",
+        "The fans.artist_tips_payphone runtime flag is on for the environment",
+        "PayPhone authorized the split for the TDF store and the connected-account, split and payout capabilities are recorded for card",
+        "The artist has exactly one public directory identity with a ready PayPhone payout account"
+      ],
+      "inputs": [
+        "GET /fans/artists/{artistId}/tip-options",
+        "POST /fans/artists/{artistId}/tips/payphone (Idempotency-Key, ArtistTipRequest with tipperEmail)",
+        "GET /fans/artists/{artistId}/tips/payphone/{tipId} (X-Checkout-Lookup-Token)",
+        "commerce_checkout_session status changes written by payment reconciliation"
+      ],
+      "state": {
+        "artistTipCharge": "pending, paid, failed, expired",
+        "authority": "TDF.Commerce.ArtistTip.allowedTipChargeTransition, artist_tip_charge_guard trigger and the checkout sync triggers"
+      },
+      "allowedTransitions": [
+        "(none) -> pending when admitted",
+        "pending -> paid (verified checkout evidence only)",
+        "pending -> failed | expired",
+        "expired -> paid (verified money that arrived after the checkout expired; PayPhone already split it)"
+      ],
+      "forbiddenTransitions": [
+        "Any transition out of a paid or failed tip",
+        "A tip marked paid without verified evidence for its exact amount and currency, or by an administrator",
+        "A change of amount, split, recipient, checkout or idempotency binding after creation",
+        "A tip for an artist with zero or several public identities with a ready PayPhone account",
+        "A tip executed by a provider flow that cannot split it"
+      ],
+      "effects": [
+        "One artist_tip_charge row and one canonical checkout per admitted key, with platform fee + processor fee + artist amount = amount and artist amount > 0",
+        "A verified paid checkout marks its tip paid"
+      ],
+      "authorization": "Public intake (AUTH-PUBLIC-001 boundary public-intake) for creation and options; the tip read requires the lookup token derived from the fan's Idempotency-Key; a hidden artist answers exactly like an absent one (404).",
+      "privacy": "The recipient identification is stored to execute the split and is never returned by any tip route.",
+      "concurrency": "Requests with the same artist and key are serialised by a transaction advisory lock, with a unique (artist_party_id, idempotency_key) constraint as backstop. Lock order: (checkout) -> tip in reconciliation; the executor locks the tip in the transaction that records the attempt and never locks the checkout after it.",
+      "idempotency": "Required Idempotency-Key per artist; request fingerprint (PAY-TIP-001 canonical form) compared on replay; the lookup token is derived from the key so a replay returns the same token; the checkout idempotency key is derived from the tip id; the sync trigger updates a tip only while pending or expired.",
+      "failure": "Gate off or unusable fee rule returns 503; missing key or email, amount outside the limits, a non-USD currency or an amount the fees would swallow return 400; a key reused for another request returns 409; an artist without exactly one ready PayPhone recipient returns 409; the shared executor refuses tips while the split capabilities are unverified.",
+      "recovery": "Rollback 2026-12-01_artist_tip_payphone_rollback refuses to run when a paid tip exists; otherwise it drops the tip table, its guards and the checkout triggers and removes the gate.",
+      "observability": "Canonical checkout audit (checkout_created with the frozen split in the snapshot); payment attempts and provider operations of the shared executor.",
+      "property": "For every tip amount = platform fee + processor fee + artist amount, artist amount > 0 and platform fee <= floor(amount/10); every stored status change is a pair of the declared relation; no tip is paid without verified checkout evidence.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
+        "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
+        "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
+        "tdf-hq/src/TDF/Server/Directory.hs",
+        "tdf-hq/src/TDF/Server/DirectoryStore.hs",
+        "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "scripts/production-migrations.json",
+        "docs/adr/0137-artist-tips-payphone-split.md"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
+        "tdf-hq/test/Spec.hs"
+      ],
+      "formalModels": [],
+      "verification": "Hspec unit and property tests of the split arithmetic, limits, transition relation, lookup token and effective status; routing test that the artist_tip domain is a marketplace flow; local PostgreSQL exercise of the migration, rollback and guards. PostgreSQL provider tests cover both fee payers, zero shares, and duplicate capture. Local HTTP checks exercised the feature gate, options, idempotent creation, conflicting replay and token-scoped status using the compiled handlers and a disposable PostgreSQL database. PayPhone sandbox execution is pending.",
+      "evidence": "Local build and tests on 2026-12-01 and 2026-12-02; CI on the candidate.",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "Split and relation verified by property tests; handler exercised over HTTP against PostgreSQL; no tip can execute because the gate is off everywhere and PayPhone has not authorized the split.",
+      "ambiguity": [
+        "Whether the platform should bear the PayPhone fee on tips is a configurable rule (marketplace_payment_fee_rule.payer, shared with agreements).",
+        "Refunds of a paid tip are manual; tax receipts for tips are not issued (ADR 0137, out of scope)."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Domain, guards, routes and executor integration are implemented behind fans.artist_tips_payphone, which is off in every environment; the PayPhone split is not authorized for the TDF store, there is no sandbox evidence, and the web and mobile tip screens are a later delivery."
+      }
+    },
+    {
       "id": "PAY-TIP-003",
       "title": "Web «Dar propina» on the public artist profile with the PayPhone split",
       "domain": "PAY",
@@ -24954,7 +25044,7 @@
       "authority": "Owner request 2026-11-17 (PayPhone card payments without the app); PayPhone sandbox evidence 2026-11-17/18; ADR 0136 for the Button confirmation design.",
       "source": "docs/adr/0136-marketplace-agreement-payments.md",
       "contract": "docs/adr/0136-marketplace-agreement-payments.md",
-      "property": "route label (payphone, card) = payphone_card; card offered iff PayPhone runtime configured and the query worker ready (coding password not required); status list with exactly one entry for the reference is read, otherwise rejected; approved -> Confirm follow-up; Succeeded only from a matching Confirm; hosted redirect host is PayPhone over HTTPS without credentials or port; a card request carries no buyer phone.",
+      "property": "route label (payphone, card) = payphone_card; card offered iff PayPhone runtime configured and the query worker ready (coding password not required); status list with exactly one entry for the reference is read, otherwise rejected; approved -> Confirm follow-up; Succeeded only from a matching Confirm; hosted redirect host is PayPhone over HTTPS without credentials or port; a card request carries no buyer phone. With private qualification configured, only the selected production USD 1.00 ticket checkout can use the card route. Its first create consumes the trial and exact-key replay returns the existing attempt.",
       "actors": [
         "Anonymous buyer",
         "PayPhone",
@@ -25005,16 +25095,22 @@
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
         "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
         "tdf-hq-ui/src/pages/MixingMasteringPage.tsx",
-        "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.tsx"
+        "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.tsx",
+        "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
+        "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
+        "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
         "tdf-hq-ui/src/api/providerPaymentSessions.test.ts",
         "tdf-hq-ui/src/api/paymentCapabilities.test.ts",
-        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx"
+        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
+        "scripts/__tests__/fixtures/provider-domain-fixtures.sql"
       ],
       "formalModels": [],
-      "verification": "Unit tests for the status list, follow-up confirmation, route label and card readiness without the coding password; UI tests for the card button without phone fields and the PayPhone redirect allowlist; PayPhone sandbox runs of Prepare, list-shaped status, Confirm and Reverse.",
+      "verification": "Unit tests for the status list, follow-up confirmation, route label and card readiness without the coding password; UI tests for the card button without phone fields and the PayPhone redirect allowlist; PayPhone sandbox runs of Prepare, list-shaped status, Confirm and Reverse. Full-schema PostgreSQL tests check missing confirmation evidence, concurrent keys and exact replay after a decline. The admission tests exercise every flow and method and arbitrary amounts.",
       "evidence": "docs/adr/0136-marketplace-agreement-payments.md",
       "critical": true,
       "status": "specified and implemented",
