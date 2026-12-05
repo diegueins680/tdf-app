@@ -80,11 +80,45 @@ To recreate a before image, build the stated baseline in a separate checkout and
 
 The repository catalog check detected two changed fingerprints for the same client error-code union and localization switch. Their successor reviews preserve the previous decisions and classify the new invalid-address code as a fixed client response. The specification discovery and traceability indexes were regenerated for the admitted parent pin and changed web files. All 111 catalog history checks passed with the preserved reviews.
 
+## December 5 recovery walkthrough
+
+Starting from the shared DJ-booth booking, a visitor could recover the account and resume editing contact details for the selected service. Spanish Chromium (Pixel 7 profile) and English WebKit (iPhone 13 profile) each completed the journey using a real local API, PostgreSQL and SMTP. A separate iPhone 16 simulator running iOS 18.3 opened the English replacement from a native test mail reader in Safari.
+
+| Observation | Spanish | English |
+|---|---|---|
+| First message and replacement | Both delivered. The two request responses were HTTP 200. | Both delivered. The two request responses were HTTP 200. |
+| Expired link | HTTP 400 with a Spanish explanation and a working replacement action. [Error shown](after/recovery-expired-es-2026-12-05.png) | HTTP 400 with an English explanation and a working replacement action. [Error shown](after/recovery-expired-en-2026-12-05.png) |
+| Fresh browser profile | Confirmation and session lookup both returned HTTP 200 for the expected synthetic account. [Resumed booking](after/recovery-booking-es-2026-12-05.png) | Confirmation and session lookup both returned HTTP 200 for the expected synthetic account. [Resumed booking](after/recovery-booking-en-2026-12-05.png) |
+
+**Copy correction.** The reset form promised a dashboard. A visitor who started from a booking actually returned to that booking. The English and Spanish hints now explain that saving the password also signs the visitor in. The recovery regression fixture now mirrors the observed HTTP 200 and waits for the response to the original address in its delayed-response case. [Original hint in simulator Safari](before/recovery-safari-dashboard-hint-2026-12-05.png)
+
+**iOS Safari.** On an iPhone 16 simulator running iOS 18.3, a tap in the native test mail reader opened the delivered English link in system Safari. For the full completion run, the reader opened the replacement through the same OS mechanism and a local test script operated Safari’s rendered password fields and Save button. The API accepted the new password, the browser’s session matched the synthetic account, and the script edited the contact name on the original DJ-booth service URL. The simulator displayed its system password-saving prompt over the booking. There were zero booking or payment writes. [Corrected reset screen](after/recovery-safari-reset-2026-12-05.png) · [Returned booking and iOS prompt](after/recovery-safari-booking-2026-12-05.png)
+
+**Reproduction.** Use the web build and Haskell API from parent head `5f66fe5f4` for the original observation, or the follow-up revision for the copy correction. The local test build set Warp’s listener to loopback. Configure the frontend and `HQ_APP_URL` on the same local origin, initialize an empty disposable PostgreSQL database with startup migrations and `2026-10-04_auth_recovery_expiry.sql`, and route SMTP to a local HTML mailbox. The synthetic accounts sign up through the normal API. Use one Spanish and one English account.
+
+1. Open `/reservar?service=dj-booth-practice`, follow the booking’s sign-in link, choose **Recover access** or **Recuperar acceso**, and submit the account email.
+2. Open the delivered HTML and tap its reset button in a fresh browser profile. For the expiry case, age both timestamps of that account’s disposable challenge by 901 seconds before submitting a new password. Confirm the localized explanation and request a replacement from the page.
+3. Open the replacement message in another fresh profile. Save a new password, check that `/session` identifies the original account, and verify the exact service URL, selected service and editable contact step. Stop before submitting a booking. Both browser runs recorded zero booking or payment writes.
+
+The follow-up web build, bundle budget and lint passed. The reset component suite passed both Spanish and English cases. The delayed-response regression passed in desktop and phone Chromium. Both specification index checks and the catalog-list audit passed. The catalog inventory matched the checked-in report apart from the generation timestamp.
+
+```sh
+npm run build --workspace=tdf-hq-ui
+npm run lint --workspace=tdf-hq-ui
+npm run test --workspace=tdf-hq-ui -- --runInBand --watchman=false ResetPasswordPage
+npm run test:e2e:web -- persona-public --grep 'recovery keeps the result' --project=chromium-desktop --project=chromium-phone --workers=2
+python3 scripts/specification-inventory.py --check
+python3 scripts/specification-conformance.py --check
+npm run audit:catalog-lists
+```
+
+The English booking form still presents contact labels and actions in Spanish after the localized recovery journey. Physical mail clients, hardware screen readers and production mail delivery remain unverified.
+
 ## Remaining work and usability script
 
 | Priority | Dependency and impact | Acceptance |
 |---|---|---|
-| 1. Complete recovery on a device | Requires an isolated backend, a synthetic mailbox and an identified test build. Component and browser fixtures cannot show how a real mail app and the OS hand off the reset link. | Start from an artist or booking link, request and receive the email, open it, change the password and return to the original permitted task. Repeat in Spanish and English, including an expired link. |
+| 1. Complete recovery on a device | The local SMTP and phone-browser journey now passes in both languages. Actual Mail or Gmail behavior on physical phones still needs a hardware session. | Start from an artist or booking link, request and receive the email, open it, change the password and return to the original permitted task. Repeat in Spanish and English, including an expired link. |
 | 2. Verify accessibility on native hardware | Requires an iOS and Android build pointed at fixtures and a screen-reader session. The important uncertainty is whether people hear the error and can correct it with the keyboard open. | With VoiceOver and TalkBack, enter a malformed address, hear the correction, edit it and submit. Repeat at enlarged text sizes and after rotation. |
 | 3. Measure actual first value | Requires aggregate, consented telemetry with a valid signup denominator and enough observations by locale/device. Recovery checks and form submissions alone cannot demonstrate activation. | Report sample size, eligibility window and confirmed first action. Compare completion and abandonment only when there is sufficient coverage. |
 
@@ -97,4 +131,6 @@ The repository catalog check detected two changed fingerprints for the same clie
 
 The web implementation is in [parent draft PR #903](https://github.com/diegueins680/tdf-app/pull/903) on branch `fix/onboarding-first-ux-20261204`. The native change lives in a separate draft based on the parent’s pin. Parent CI requires gitlinks to be reachable from mobile main, so the web PR retains f901838. Advance the parent after the mobile change has landed and the chosen revision is qualified. Revert the web patch or mobile patch independently to restore the prior UI. Neither needs a schema rollback. [Mobile draft PR #255](https://github.com/diegueins680/TDF-mobile/pull/255)
 
-At handoff, CI Safe Install had reported one high and one moderate DOMPurify advisory against the existing dependency lock. The first hosted Android smoke run passed four journeys and timed out after a fresh onboarding login tap. The emulator screenshot still showed the welcome screen. That run and the cancelled iOS simulator job were retried with their original assertions. See the pull requests for current hosted status.
+At the December 4 handoff, CI Safe Install had reported one high and one moderate DOMPurify advisory against the existing dependency lock. The first hosted Android smoke run passed four journeys and timed out after a fresh onboarding login tap. The emulator screenshot still showed the welcome screen. That run and the cancelled iOS simulator job were retried with their original assertions. See the pull requests for current hosted status.
+
+On December 5, the hosted mobile checks passed, including the Android and iOS retries. The web Safe Install failure on the previous head is tracked by [dependency PR #901](https://github.com/diegueins680/tdf-app/pull/901).

@@ -3983,7 +3983,7 @@
     {
       "id": "SURFACE-8e97f033e44df926",
       "path": "e2e/web/persona-public.spec.mjs",
-      "sha256": "379cc610cdf6289368b02fb80fab058a43301f32620bff695b1b49084613e0f1",
+      "sha256": "24757b23c12a9ab3b01ca1c1dfd7051b5b8ead44d765f1ce33b3d155577ba16f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11741,13 +11741,13 @@
     {
       "id": "SURFACE-f53988d1fb48e7e5",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
-      "sha256": "d0637de864bde975f24357b7ecc83c65cfe2bebe6d5e4a65e12c6eb194ff46ae",
+      "sha256": "ab4b1adca6b314d4388d728dcc2dae0eaa260b68bca5b46bbfb63ded89ccfff7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-5f4d9e37c1aca5da",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
-      "sha256": "9442a329a3e6bdacab998ffb0f1edc552182884d17eed0ba1b379c3bc054ed12",
+      "sha256": "3dc6ca19f18be264cd0d31a80a84ffd9ec007fafa2176c347c0a106f53e292b4",
       "semanticConformance": "not-established-by-discovery"
     },
     {

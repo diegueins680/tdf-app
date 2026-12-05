@@ -700,7 +700,7 @@ test('recovery keeps the result with the submitted address after editing or reop
     if (email === 'a..b@persona.test') {
       await route.fulfill({ status: 400, contentType: 'text/plain', body: 'Invalid email address' });
     } else {
-      await route.fulfill({ status: 204 });
+      await route.fulfill({ status: 200, body: '' });
     }
   });
   await page.goto('/login?recover=1&lang=es');
@@ -712,9 +712,12 @@ test('recovery keeps the result with the submitted address after editing or reop
   await dialog.getByRole('button', { name: 'Cerrar' }).click();
   await page.getByText('Recuperar acceso', { exact: true }).click();
   await email.fill('a..b@persona.test');
-  const completed = page.waitForResponse(response => response.url().includes('/v1/password-reset') && response.status() === 204);
+  const completed = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/v1/password-reset'
+      && response.request().method() === 'POST'
+      && response.request().postDataJSON()?.email === 'first@persona.test');
   releaseFirst();
-  await completed;
+  expect((await completed).status()).toBe(200);
   await email.press('Enter');
   await expect(email).toHaveAccessibleDescription(/Escribe un correo válido/);
   await expect(email).toBeFocused();
