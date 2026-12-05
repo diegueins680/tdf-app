@@ -6750,14 +6750,15 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   const file = 'scripts/production-migrations.json';
   const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
   const parent = await integrationParent(base, file);
-  const manifest = withoutArtistPhotoEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const committed = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutArtistPhotoEntry(committed);
   const added = {
     id: TIP_PAYPHONE_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_artist_tip_payphone.sql',
     introducedBy: '1c10dd282ef31494f4b29756535baf529c57d689',
   };
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
-  assert.deepEqual(withoutTipPayPhoneEntry(manifest), parent);
+  assert.deepEqual(withoutTipPayPhoneEntry(committed), parent);
   await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
   const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
