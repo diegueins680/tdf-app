@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 558,
-    "named": 476,
+    "total": 560,
+    "named": 478,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 558
+    "covered": 560
   },
   "routes": [
     {
@@ -668,6 +668,22 @@
       "basis": "named",
       "requirements": [
         "ART-SELF-SERVICE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/artists/me/photos",
+      "basis": "named",
+      "requirements": [
+        "ART-PROFILE-PHOTOS-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/artists/me/photos/{photoId}",
+      "basis": "named",
+      "requirements": [
+        "ART-PROFILE-PHOTOS-001"
       ]
     },
     {

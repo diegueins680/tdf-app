@@ -23437,7 +23437,8 @@
       "observability": "HTTP status and stored rows only.",
       "implementation": [
         "tdf-hq/src/TDF/Server.hs",
-        "tdf-hq/src/TDF/Profiles/Artist.hs"
+        "tdf-hq/src/TDF/Profiles/Artist.hs",
+        "tdf-hq/src/TDF/Server/ArtistPhotos.hs"
       ],
       "tests": [
         "tdf-hq/test/TDF/Profiles/ArtistActivationSpec.hs"
@@ -23456,6 +23457,113 @@
       "conformance": {
         "classification": "IMPLEMENTED BUT UNSPECIFIED",
         "reason": "Describes current behaviour; intended behaviour awaits owner confirmation."
+      },
+      "historicalStatus": null
+    },
+    {
+      "id": "ART-PROFILE-PHOTOS-001",
+      "title": "Artist profile photo gallery",
+      "statement": "An artist keeps a gallery of photos on the public artist profile. GET /artists/me/photos lists the caller's photos newest first; POST /artists/me/photos stores one JPEG, PNG or WebP image of 1 byte to 10 MiB as a public file and lists it on the caller's profile; DELETE /artists/me/photos/{photoId} removes one of the caller's photos; GET /fans/artists/{artistId}/photos returns the photos of a publicly listed artist to anyone. One artist never holds the same content twice and a gallery holds at most 60 photos.",
+      "domain": "ART",
+      "authority": "Product owner request of 2026-12-05: photos shared from the phone must appear on the artist profile. docs/artist-profile-photo-gallery.md.",
+      "source": "docs/artist-profile-photo-gallery.md",
+      "contract": "docs/artist-profile-photo-gallery.md",
+      "property": "Every stored photo row belongs to the party that uploaded it, has a media type among image/jpeg, image/png and image/webp, a size from 1 to 10485760 bytes, a SHA-256 content hash unique within the artist, and a storage path of the form artists/{partyId}/photos/{uuid}.{jpg|png|webp} made by the server. An upload whose declared type, extension and file signature disagree stores nothing. An artist holds at most 60 rows. A caller can list publicly only the photos of an artist the public directory lists, and can delete only its own photos.",
+      "actors": [
+        "Artist",
+        "Public visitor"
+      ],
+      "preconditions": [
+        "Migration 2026-12-05_artist_profile_photo is applied after 2026-11-06_video_campaign_identity_references",
+        "Authenticated bearer session (AuthProtect) with the Artist, Artista or Admin role for the /artists/me routes",
+        "The public assets root is writable and served at the configured assets base"
+      ],
+      "inputs": [
+        "GET /artists/me/photos",
+        "POST /artists/me/photos (multipart, exactly one part named file)",
+        "DELETE /artists/me/photos/{photoId}",
+        "GET /fans/artists/{artistId}/photos"
+      ],
+      "state": {
+        "initial": "The artist's stored photo rows and their files under the public assets root",
+        "terminal": [
+          "Photo stored and listed",
+          "Stored photo returned for repeated content",
+          "Photo removed",
+          "Refusal without write"
+        ]
+      },
+      "allowedTransitions": [
+        "(absent) -> stored, by the owning artist, after type, size, signature, replay and limit checks",
+        "stored -> (absent), by the owning artist"
+      ],
+      "forbiddenTransitions": [
+        "A photo stored for or deleted from another party's gallery",
+        "A second row for content the artist already holds",
+        "A 61st photo",
+        "A stored file whose type is not JPEG, PNG or WebP or whose signature disagrees with its declared type",
+        "A storage path that contains anything the client sent",
+        "A public listing of photos of an artist the directory hides"
+      ],
+      "effects": [
+        "artist_profile_photo",
+        "artist_profile (created when absent)",
+        "One file under the public assets root at artists/{partyId}/photos/"
+      ],
+      "authorization": "Self only: the /artists/me routes use requireArtistAccess (Artist, Artista or Admin role with a coherent scope) and act on the caller's party; writes re-validate the bearer session inside the transaction (401 when it ended). The public read is AUTH-PUBLIC-001 boundary public-read behind requirePubliclyListedArtist.",
+      "privacy": "A stored photo is public at its address as soon as it is stored, like every file under the public assets root. Photos are stored as uploaded, so embedded image metadata is published with them.",
+      "concurrency": "Uploads of one artist serialize on a FOR UPDATE lock of the artist's party row, so the replay check, the limit and the insert see one gallery; the unique (artist_party_id, content_hash) constraint is the backstop.",
+      "idempotency": "Content-addressed per artist: repeating an upload returns the stored photo and writes neither a row nor a file. Deleting an absent photo answers 404.",
+      "failure": "400 for an invalid form, type, size, signature or artist id; 401 when the session ended; 403 without the artist role; 404 for another artist's or an absent photo and for a hidden artist; 409 when the gallery is full.",
+      "recovery": "A file copied before a failed insert is left unlisted under the assets root; removing a file is best effort after the row is deleted, so an operator may need to remove an orphaned file. Rollback 2026-12-05_artist_profile_photo_rollback refuses to run while any photo exists.",
+      "observability": "HTTP status, stored rows and files only.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-05_artist_profile_photo.sql",
+        "tdf-hq/sql/2026-12-05_artist_profile_photo_rollback.sql",
+        "tdf-hq/src/TDF/Models.hs",
+        "tdf-hq/src/TDF/DTO.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/API/ArtistPhotos.hs",
+        "tdf-hq/src/TDF/Profiles/Artist.hs",
+        "tdf-hq/src/TDF/Profiles/ArtistPhotos.hs",
+        "tdf-hq/src/TDF/Server/ArtistPhotos.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/artistPhotos.ts",
+        "tdf-hq-ui/src/api/fans.ts",
+        "tdf-hq-ui/src/api/types.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/components/ArtistPhotoGallery.tsx",
+        "tdf-hq-ui/src/components/ArtistProfilePhotosEditor.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
+        "tdf-hq-ui/src/pages/FanHubPage.tsx",
+        "scripts/production-migrations.json",
+        "docs/artist-profile-photo-gallery.md"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Profiles/ArtistPhotosSpec.hs",
+        "tdf-hq/test/Spec.hs",
+        "scripts/test-artist-profile-photo-migration.sh",
+        "tdf-hq-ui/src/api/artistPhotos.test.ts",
+        "tdf-hq-ui/src/api/fans.test.ts",
+        "tdf-hq-ui/src/components/ArtistPhotoGallery.test.tsx",
+        "tdf-hq-ui/src/components/ArtistProfilePhotosEditor.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "Hspec covers the multipart form, type, size and signature validation, the wire keys, replay of repeated content, the 60-photo limit, ordering and ownership of deletes against an in-memory database. scripts/test-artist-profile-photo-migration.sh rehearses the migration, its constraints, the Party reference registry and the rollback on PostgreSQL; it is run by hand and is not a CI job. Jest covers the web client paths, the public gallery and the editor. The HTTP handlers (session re-validation, party lock, file copy and removal) have no automated test.",
+      "evidence": "Local targeted build, Hspec, Jest and PostgreSQL rehearsal on 2026-12-05; CI on the candidate.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "Validation and persistence rules are tested; the handler composition is compiled and reviewed but not exercised over HTTP.",
+      "ambiguity": [
+        "Whether photos need moderation before they are public is undecided; they are public on upload, like event moment images.",
+        "Ordering, captions and choosing a gallery photo as the cover are not specified.",
+        "A file whose removal failed stays reachable at its address until an operator removes it."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Backend routes, storage, web gallery and web editor are implemented; the mobile share intake that motivated the request is a separate delivery, and the HTTP handlers have no end-to-end test."
       },
       "historicalStatus": null
     },

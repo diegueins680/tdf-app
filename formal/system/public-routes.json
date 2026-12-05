@@ -318,6 +318,13 @@
   },
   {
    "method": "GET",
+   "path": "/fans/artists/{artistId}/photos",
+   "boundary": "public-read",
+   "requirement": "ART-PROFILE-PHOTOS-001",
+   "note": "Lists only artists the public directory lists; a hidden artist answers like an absent one."
+  },
+  {
+   "method": "GET",
    "path": "/fans/artists/{artistId}/releases",
    "boundary": "public-read"
   },

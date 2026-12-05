@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "reviewedSources": {
     "tdf-hq/src/TDF/Auth.hs": "cbf9a2642b4e43acf65afc04812816703020981198d6e9cf8f090dac7e69b4fb",
-    "tdf-hq/src/TDF/Models.hs": "0ba4227346e64f32a08e46bc3ad1b03eb5d739e4d7df65bf4ec0279af58b8a4a",
+    "tdf-hq/src/TDF/Models.hs": "a18f082a9880030229e66d14777acf09d58f275462210f64c78402e70b240ae8",
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206"
+    "tdf-hq/tdf-hq.cabal": "5c6bbf07fc159542a6c0ace36dcbcb267790b753131c8e287e6b779b9cb9ae9f"
   },
   "obligations": [
     {
@@ -1153,6 +1153,24 @@
       "currentSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "change": "Register TDF.Server.DirectoryStore and TDF.Server.PayPhoneArtistTips as exposed library modules.",
       "semanticReview": "The Cabal diff adds only those two module names. Directory imports both modules and PayPhoneArtistTips imports DirectoryStore. All other reviewed input files match their pinned digests. The extracted handlers and database helpers do not change the imports, bindings or solver translation of the reviewed predicates.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/src/TDF/Models.hs",
+      "reviewedAgainst": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
+      "previousSha256": "0ba4227346e64f32a08e46bc3ad1b03eb5d739e4d7df65bf4ec0279af58b8a4a",
+      "currentSha256": "a18f082a9880030229e66d14777acf09d58f275462210f64c78402e70b240ae8",
+      "change": "Add the ArtistProfilePhoto entity (artist_profile_photo) after ArtistMediaAsset: artistPartyId, publicUrl, storagePath, contentHash, mimeType, byteSize, createdAt and the UniqueArtistProfilePhoto key on (artistPartyId, contentHash).",
+      "semanticReview": "The Models diff is exactly those ten added lines inside the persistLowerCase block. No existing entity, field, unique key, enum or instance changes; RoleEnum, Party, ApiToken, UserCredential and the security role entities the reviewed predicates read are byte-identical, so the solver translation of the reviewed predicates is unchanged.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
+      "previousSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "currentSha256": "5c6bbf07fc159542a6c0ace36dcbcb267790b753131c8e287e6b779b9cb9ae9f",
+      "change": "Register the artist profile photo gallery (ART-PROFILE-PHOTOS-001): three exposed library modules, TDF.API.ArtistPhotos, TDF.Profiles.ArtistPhotos and TDF.Server.ArtistPhotos, and one test module, TDF.Profiles.ArtistPhotosSpec.",
+      "semanticReview": "The Cabal file differs from protected main's by exactly those four added module lines. No source search paths, compiler options, CPP flags, dependencies, extensions or toolchain changes. The modules implement the gallery contract, storage rules and handlers; they define no authorization or recovery predicate, and the handlers receive TDF.Server.requireArtistAccess from the composition root unchanged. All other reviewed input files except tdf-hq/src/TDF/Models.hs, reviewed separately, match their pinned digests.",
       "qualification": "Change-author review of the conditional solver source context."
     }
   ]

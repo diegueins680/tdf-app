@@ -6688,18 +6688,60 @@ test('the course notification types append their original SQL and keep the compl
 // BOOK-PUBLIC-INTAKE-001: the service booking inclusive tax migration is the newest append,
 // after the event tournament. Earlier assertions compare the manifest and the decision chain
 // that precede it.
+// ART-PROFILE-PHOTOS-001: the artist profile photo migration is the newest append, after
+// the PayPhone artist tip. Earlier assertions compare the manifest and the decision
+// chain that precede it.
+const ARTIST_PHOTO_ENTRY = '2026-12-05_artist_profile_photo';
+const ARTIST_PHOTO_BATCH = 'artist-profile-photo-20261205';
+function withoutArtistPhotoEntry(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, ARTIST_PHOTO_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function decisionBeforeArtistPhoto(decisions) {
+  const tip = decisions.find(row => (
+    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  assert.equal(tip.reviewBatch, ARTIST_PHOTO_BATCH);
+  return tip.previousDecision;
+}
+
+test('the artist profile photo table appends its original SQL and keeps the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = 'b7845b4ee1ae5fce0848a3a647174e40c75c2fef';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = {
+    id: ARTIST_PHOTO_ENTRY,
+    path: 'tdf-hq/sql/2026-12-05_artist_profile_photo.sql',
+    introducedBy: 'e2490c081c61419610ba1842cfc96de7111132d8',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  assert.deepEqual(withoutArtistPhotoEntry(manifest), parent);
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  assert.equal(current.reviewBatch, ARTIST_PHOTO_BATCH);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
+  assert.deepEqual(decisionBeforeArtistPhoto(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
+});
+
 // PAY-TIP-002 (ADR 0137): the PayPhone artist tip migration is the newest append, after
 // the course notification types. Earlier assertions compare the manifest and the
 // decision chain that precede it.
 const TIP_PAYPHONE_ENTRY = '2026-12-01_artist_tip_payphone';
 const TIP_PAYPHONE_BATCH = 'artist-tip-payphone-20261201';
 function withoutTipPayPhoneEntry(manifest) {
-  assert.equal(manifest.migrations.at(-1).id, TIP_PAYPHONE_ENTRY);
-  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+  const prefix = withoutArtistPhotoEntry(manifest);
+  assert.equal(prefix.migrations.at(-1).id, TIP_PAYPHONE_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
 }
 function decisionBeforeTipPayPhone(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = decisionBeforeArtistPhoto(decisions);
   assert.equal(tip.reviewBatch, TIP_PAYPHONE_BATCH);
   return tip.previousDecision;
 }
@@ -6708,7 +6750,7 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   const file = 'scripts/production-migrations.json';
   const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutArtistPhotoEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: TIP_PAYPHONE_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_artist_tip_payphone.sql',
@@ -6722,7 +6764,7 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = decisionBeforeArtistPhoto(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, TIP_PAYPHONE_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   // The squash commit preserves the reviewed branch snapshot in the catalog history.

@@ -1431,6 +1431,11 @@
       "id": "2026-12-01_artist_tip_payphone",
       "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
       "introducedBy": "1c10dd282ef31494f4b29756535baf529c57d689"
+    },
+    {
+      "id": "2026-12-05_artist_profile_photo",
+      "path": "tdf-hq/sql/2026-12-05_artist_profile_photo.sql",
+      "introducedBy": "e2490c081c61419610ba1842cfc96de7111132d8"
     }
   ]
 }
