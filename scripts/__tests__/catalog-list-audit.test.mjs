@@ -6623,7 +6623,7 @@ async function taxonomySourceBeforeIndexRepair(entry) {
   return current.replace(TAXONOMY_INDEX_REPAIR, '');
 }
 async function manifestBeforeTaxonomyIndexRepair(file) {
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = await manifestWithoutOccupancy(file);
   const migrations = [];
   for (const entry of manifest.migrations) {
     if (entry.id !== TAXONOMY_MIGRATION_ID) { migrations.push(entry); continue; }
@@ -6642,6 +6642,40 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 
 // Qualify the new append against both published parents before running their historical assertions.
 // Compare historical compositions with the entire prefix preceding the verified Datafast append.
+// The school schedule occupancy append is the verified last entry; history below it is main's.
+async function manifestWithoutOccupancy(file) {
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const occupancy = manifest.migrations.at(-1);
+  assert.equal(occupancy.id, '2026-11-21_school_schedule_occupancy');
+  assert.deepEqual(occupancy, (await integrationParent('208e3a3b7438476ed8644e3b559554de8b0d9360', file)).migrations.at(-1));
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+
+function decisionBeforeOccupancy(decisions) {
+  const occupancy = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
+  assert.equal(occupancy.reviewBatch, 'lesson-slot-main-integration-20261205');
+  assert.equal(occupancy.evidence.valueCount, occupancy.previousDecision.evidence.valueCount + 1);
+  assert.equal(occupancy.concurrentReviewHistory.length, 1);
+  assert.equal(occupancy.concurrentReviewHistory[0].reviewBatch, 'lesson-slot-main-integration-20261129b');
+  return occupancy.previousDecision;
+}
+
+test('school schedule occupancy appends its original SQL after the protected manifest and keeps its decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const main = 'b7845b4ee1ae5fce0848a3a647174e40c75c2fef';
+  const current = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual({ ...current, migrations: current.migrations.slice(0, -1) }, await integrationParent(main, file));
+  assert.deepEqual(await manifestWithoutOccupancy(file), await integrationParent(main, file));
+  const entry = current.migrations.at(-1);
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  const readObject = objectPath => execFileSync('git', ['show', main + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(main, DECISIONS_FILE), readObject);
+  assert.deepEqual(decisionBeforeOccupancy(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
+});
+
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
@@ -6665,7 +6699,7 @@ test('the course notification types append their original SQL and keep the compl
   const file = 'scripts/production-migrations.json';
   const base = '1d921c3ec477fddc8cd4aec790b3ba7ee251f877';
   const parent = await integrationParent(base, file);
-  const manifest = withoutTipPayPhoneEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = withoutTipPayPhoneEntry(await manifestWithoutOccupancy(file));
   const added = {
     id: COURSE_NOTIFICATIONS_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_course_notification_types.sql',
@@ -6698,8 +6732,7 @@ function withoutTipPayPhoneEntry(manifest) {
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeTipPayPhone(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = decisionBeforeOccupancy(decisions);
   assert.equal(tip.reviewBatch, TIP_PAYPHONE_BATCH);
   return tip.previousDecision;
 }
@@ -6708,7 +6741,7 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   const file = 'scripts/production-migrations.json';
   const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = await manifestWithoutOccupancy(file);
   const added = {
     id: TIP_PAYPHONE_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_artist_tip_payphone.sql',
@@ -6722,7 +6755,7 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = decisionBeforeOccupancy(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, TIP_PAYPHONE_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   // The squash commit preserves the reviewed branch snapshot in the catalog history.
@@ -6753,7 +6786,7 @@ test('the booking inclusive tax appends its original SQL and keeps the complete 
   const file = 'scripts/production-migrations.json';
   const base = '8283a55ac4e76172c36704d813c12d0631464bb5';
   const parent = await integrationParent(base, file);
-  const current_manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const current_manifest = await manifestWithoutOccupancy(file);
   const manifest = withoutCourseNotificationsEntry(current_manifest);
   const added = {
     id: BOOKING_TAX_ENTRY,
@@ -6792,7 +6825,7 @@ test('the event tournament appends its original SQL and keeps the complete prote
   const file = 'scripts/production-migrations.json';
   const base = '064cfd151d7c5f3087f0d24764051f0eb58acf89';
   const parent = await integrationParent(base, file);
-  const manifest = withoutBookingTaxEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = withoutBookingTaxEntry(await manifestWithoutOccupancy(file));
   const added = {
     id: TOURNAMENT_ENTRY,
     path: 'tdf-hq/sql/2026-11-28_event_tournament.sql',
@@ -6818,7 +6851,7 @@ test('the event tournament appends its original SQL and keeps the complete prote
 // composition is compared with the prefix that precedes them.
 const PUBLIC_REQUEST_ALERTS_BATCH = 'public-request-notification-types-20261128';
 async function manifestBeforePublicRequestAlerts(file) {
-  const manifest = withoutTournamentEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = withoutTournamentEntry(await manifestWithoutOccupancy(file));
   assert.equal(manifest.migrations.at(-1).id, '2026-11-28_public_request_notification_types');
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
@@ -6838,7 +6871,7 @@ test('public request alert types append one migration after the staff note scope
   const file = 'scripts/production-migrations.json';
   const base = 'ede3b47f03d9be4d4b191fa1f9900e9890ae5d5a';
   const parent = await integrationParent(base, file);
-  const manifest = withoutTournamentEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = withoutTournamentEntry(await manifestWithoutOccupancy(file));
   const added = {
     id: '2026-11-28_public_request_notification_types',
     path: 'tdf-hq/sql/2026-11-28_public_request_notification_types.sql',

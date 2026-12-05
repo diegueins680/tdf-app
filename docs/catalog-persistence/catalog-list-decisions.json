@@ -32323,24 +32323,24 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "2b1ff25b8ab4e2832500",
+      "id": "dd7df10461dd8372378d",
       "reviewed": true,
-      "justification": "Preserve the 280 reviewed migrations of protected main d395fab7d88ae5f6ab2b55f5353d18375feb98d2 in order, including 2026-12-01_course_notification_types, and every applied SQL byte; append only the original PayPhone artist tip migration 2026-12-01_artist_tip_payphone (PAY-TIP-002, ADR 0137), originally authored at 81c0b46595374ebf11c93b277ce82330414b9380 and anchored to protected squash commit 1c10dd282ef31494f4b29756535baf529c57d689, which creates artist_tip_charge with its guards and sync triggers and inserts only disabled fans.artist_tips_payphone flags. The protected-main review is kept unchanged as previousDecision; the branch review of the same append on its earlier parent is kept unchanged in concurrentReviewHistory.",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "artist-tip-payphone-20261201",
+      "justification": "Keep the reviewed migration sequence of protected main b7845b4ee1ae5fce0848a3a647174e40c75c2fef unchanged and in order, including its PayPhone artist tip append, and append the school schedule occupancy migration (SCHOOL-SLOT-SUGGESTION-001) as the last entry. Its SQL is the immutable file introduced by c97018569ad80d494695b58e7c79f74b26c41025. Retain the review history of the branch's earlier integration on 38154744e.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "lesson-slot-main-integration-20261205",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 281
+        "valueCount": 282
       },
       "previousDecision": {
-        "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
+        "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:cb6e18a15b206fc0c30209981d51b4e97b9eabd1ace070734bca8cde56ce603b"
+          "$historyRef": "sha256:19ef9c6d04095c242f76ef71455efea0f4b350469359a312dd9b092c21f5099b"
         }
       ]
     },
@@ -32722,6 +32722,44 @@
         "kind": "sql-check-values",
         "name": "CHECK IN",
         "valueCount": 4
+      }
+    },
+    {
+      "id": "9fdb0ec5ae8a74351177",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Treating these discriminants as an editable catalog would let a stored value name a table or subject kind the projection triggers do not write, so an occupied teacher, student or room could escape the exclusion constraint.",
+      "justification": "Individually reviewed closed SQL discriminant of the schedule occupancy calendar (SCHOOL-SLOT-SUGGESTION-001): source_kind names the three tables whose triggers project into school_schedule_occupancy (class_session, trial_assignment, resource_allocation). Only the migration's own trigger functions write these values; nobody selects, labels or edits them.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "lesson-slot-suggestions-2026-11-21",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-21_school_schedule_occupancy.sql",
+        "line": 19,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "49d8db98a585f3249995",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Treating these discriminants as an editable catalog would let a stored value name a table or subject kind the projection triggers do not write, so an occupied teacher, student or room could escape the exclusion constraint.",
+      "justification": "Individually reviewed closed SQL discriminant of the schedule occupancy calendar (SCHOOL-SLOT-SUGGESTION-001): subject_kind names what a calendar row occupies (teacher, student, resource) and is one of the columns of the exclusion constraint. Only the migration's own trigger functions write these values; nobody selects, labels or edits them.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "lesson-slot-suggestions-2026-11-21",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-21_school_schedule_occupancy.sql",
+        "line": 23,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
       }
     }
   ],

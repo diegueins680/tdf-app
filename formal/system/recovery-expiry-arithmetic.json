@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/ServerAuth.hs": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
+    "tdf-hq/src/TDF/ServerAuth.hs": "0fbb8a89f41d1217dba8cb13eb48665816fe438f38b246022df63424d6271b47",
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+    "tdf-hq/tdf-hq.cabal": "5caeda9b0a741f0a9365e66de7b248193a097dc947456540e0ffa03285e0d3c3",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1285,6 +1285,42 @@
       "change": "Register TDF.Server.DirectoryStore and TDF.Server.PayPhoneArtistTips as exposed library modules.",
       "semanticReview": "The Cabal diff adds only those two module names. Directory imports both modules and PayPhoneArtistTips imports DirectoryStore. All other reviewed input files match their pinned digests. The extracted handlers and database helpers do not change the imports, bindings or solver translation of the reviewed predicates.",
       "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "087f5aa8ae4fb728b4ecbc5a6009d60674f1fcee",
+      "previousSha256": "48972a479cae7bb55ef55842ea33683cd5c49ebaacd54dead9ff6896dcdc2121",
+      "currentSha256": "7efc04a743a2525f7208514f42227d7a241cb20ca3d34fac8ef2d238b84c4898",
+      "change": "Report the LESSON_SLOT_SUGGESTIONS_ENABLED rollout flag in the session's feature flags on protected main 087f5aa8a.",
+      "semanticReview": "TDF/ServerAuth.hs differs from protected main's by exactly one added line in buildSessionResponse, appending the literal \"LESSON_SLOT_SUGGESTIONS_ENABLED\" to sessionFeatureFlags when lessonSlotSuggestionsEnabled cfg holds. recoveryWindowValid, createPasswordResetToken, createReusableSessionToken and every expression the recovery-time obligations extract are byte-identical to main's; no import, binding or type they use changes.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "087f5aa8ae4fb728b4ecbc5a6009d60674f1fcee",
+      "previousSha256": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
+      "currentSha256": "8d5d516ff54bc7389f5ecc8c8c4e6084815a2e0654b10f8ae4bf0c957c53fb38",
+      "change": "Register the TDF.Trials.SlotSuggestions library module, its TDF.Trials.SlotSuggestionsSpec test module and the tdf-slot-suggestions-oracle verification executable on protected main 087f5aa8a.",
+      "semanticReview": "The Cabal file differs from protected main's by exactly fifteen added lines: the TDF.Trials.SlotSuggestions entry in the library's other-modules, the TDF.Trials.SlotSuggestionsSpec entry in the test suite's other-modules, and one new executable stanza, tdf-slot-suggestions-oracle (app/SlotSuggestionsOracle.hs), which depends only on base, tdf-hq, aeson, bytestring, text and time, all already dependencies of the package. The library module holds a pure slot search and one read-only query, imports nothing from this package and is imported only by TDF.Trials.Server and the oracle; the test module imports only that module. No dependency, flag or build option of an existing component changes, so the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
+      "previousSha256": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
+      "currentSha256": "0fbb8a89f41d1217dba8cb13eb48665816fe438f38b246022df63424d6271b47",
+      "change": "Reconcile protected main b7845b4ee with this branch's reviewed tdf-hq/src/TDF/ServerAuth.hs changes.",
+      "semanticReview": "The merged file is protected main's version with one change in buildSessionResponse: the session feature-flag list gains [\"LESSON_SLOT_SUGGESTIONS_ENABLED\" | lessonSlotSuggestionsEnabled cfg], appended on the same source line as the existing EVENT_DISCOVERY_ENABLED element so that the file stays at its recorded 3000-line ceiling (ADR 0133). The EVENT_DISCOVERY_ENABLED element is unchanged; no other line of protected main's version is added, removed or reordered. The change reports one more feature flag name in the session response and touches no password-reset, recovery or expiry code path.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
+      "previousSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "currentSha256": "5caeda9b0a741f0a9365e66de7b248193a097dc947456540e0ffa03285e0d3c3",
+      "change": "Reconcile protected main b7845b4ee with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
+      "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the lesson slot suggestion module, oracle executable and route): TDF.Trials.SlotSuggestions; executable tdf-slot-suggestions-oracle; main-is:          SlotSuggestionsOracle.hs; hs-source-dirs:   app; default-language: Haskell2010; ghc-options:      -Wall -Wcompat -Wincomplete-uni-patterns -Wincomplete-record-updates -Wredundant-constraints; build-depends:; base                 >=4.14 && <5; , tdf-hq; , aeson; , bytestring; , text; , time; ; TDF.Trials.SlotSuggestionsSpec. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "qualification": "This review covers the conditional solver source context."
     }
   ]
 }

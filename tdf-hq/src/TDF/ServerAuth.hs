@@ -1312,7 +1312,7 @@ buildSessionResponse cfg mResolvedUsername AuthedUser{..} = do
     , sessionModules = map moduleName (Set.toList auModules)
     , sessionFeatureFlags =
         [ "CONTEXTUAL_REPUTATION_ENABLED" | contextualReputationEnabled cfg ]
-          <> ["EVENT_DISCOVERY_ENABLED" | eventDiscoveryEnabled cfg]
+          <> ["EVENT_DISCOVERY_ENABLED" | eventDiscoveryEnabled cfg] <> ["LESSON_SLOT_SUGGESTIONS_ENABLED" | lessonSlotSuggestionsEnabled cfg]
     , sessionPreferences = preferences
     }
 
