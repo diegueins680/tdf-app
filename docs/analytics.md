@@ -113,6 +113,8 @@ values. Native share sheets normally reveal neither the selected destination nor
 delivery, so `event_share_completed` means that the operating-system sheet completed its
 observable action. No referral rewards or inferred destinations are implemented.
 
+Web RSVP conversion now requires a successful response action and a known transition from no RSVP or declined to accepted/maybe. Privacy-only writes, repeated positive responses, unknown previous state and declines are excluded. The post-response invitation is shown only for that transition on an eligible public event, can be dismissed, and is cleared on removal or decline. Conversion deduplication is per mounted control/account/event, not globally authoritative; use distinct account/event pairs and reconcile with backend records before interpreting this as activation. Historical measurements before this contract change are not directly comparable. Mobile parity and server-side measurement require separate verification.
+
 ## Adding a new event
 
 1. Pick a stable lowercase snake_case name, no PII in the event name itself.
