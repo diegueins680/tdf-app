@@ -171,6 +171,14 @@ describe('Fans API optional query paths', () => {
     expect(delMock).toHaveBeenCalledWith(EXPECTED_FOLLOWED_ARTIST_PATH);
   });
 
+  it('reads the public photo gallery of an artist and refuses invalid artist ids', async () => {
+    await Fans.getArtistPhotos(FANS_API_PATH_FIXTURES.followedArtistId);
+    expect(getMock).toHaveBeenCalledWith(`/fans/artists/${FANS_API_PATH_FIXTURES.followedArtistId}/photos`);
+    await expect(Fans.getArtistPhotos(0)).rejects.toThrow(RangeError);
+    await expect(Fans.getArtistPhotos(Number.NaN)).rejects.toThrow(RangeError);
+    expect(getMock).toHaveBeenCalledTimes(1);
+  });
+
   it('uses the artist profile alias routes for profile creation and photo updates', async () => {
     const artistProfilePayload = {
       apuArtistId: FANS_API_PATH_FIXTURES.followedArtistId,

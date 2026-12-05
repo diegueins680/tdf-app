@@ -4066,6 +4066,83 @@ paths:
           description: Authentication required
         '403':
           description: Account or automatic artist policy does not allow activation
+  /artists/me/photos:
+    get:
+      tags: [FanHub]
+      summary: List my artist profile photos
+      description: Returns the authenticated artist's profile gallery, newest first. Reading creates the profile row when it does not exist yet.
+      operationId: listMyArtistProfilePhotos
+      security:
+        - bearerAuth: [ ]
+      responses:
+        '200':
+          description: My artist profile photos, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistProfilePhoto'
+        '401':
+          description: Authentication required
+        '403':
+          description: Artist access required
+    post:
+      tags: [FanHub]
+      summary: Add a photo to my artist profile gallery
+      description: Stores one JPEG, PNG or WebP image of at most 10 MiB as a public file and lists it on the caller's artist profile. The declared type, the file extension and the file signature must agree. Uploading content the gallery already holds returns the stored photo and stores nothing new. A gallery holds at most 60 photos.
+      operationId: uploadMyArtistProfilePhoto
+      security:
+        - bearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Photo stored, or the photo that already holds the same content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistProfilePhoto'
+        '400':
+          description: Invalid type, signature, file name or size
+        '401':
+          description: Authentication required
+        '403':
+          description: Artist access required
+        '409':
+          description: The gallery already holds 60 photos
+  /artists/me/photos/{photoId}:
+    parameters:
+      - name: photoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    delete:
+      tags: [FanHub]
+      summary: Remove a photo from my artist profile gallery
+      description: Deletes the photo row and then removes the stored file on a best-effort basis. A photo of another artist answers like an absent one.
+      operationId: deleteMyArtistProfilePhoto
+      security:
+        - bearerAuth: [ ]
+      responses:
+        '204':
+          description: Photo removed
+        '401':
+          description: Authentication required
+        '403':
+          description: Artist access required
+        '404':
+          description: Photo not found
   /artists/search:
     get:
       tags: [FanHub]
@@ -4142,6 +4219,33 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ArtistRelease'
+        '404':
+          description: Artist not found
+  /fans/artists/{artistId}/photos:
+    parameters:
+      - name: artistId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [FanHub]
+      summary: List the photo gallery of a public artist profile
+      description: Returns the photos the artist uploaded for the public profile, newest first. A hidden artist answers like an absent one.
+      operationId: listFanArtistPhotos
+      security: [ ]
+      responses:
+        '200':
+          description: Artist profile photos, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistProfilePhoto'
+        '400':
+          description: Invalid artist id
         '404':
           description: Artist not found
   /fans/me/profile:
@@ -17717,6 +17821,23 @@ components:
         apuHighlights:
           type: string
           nullable: true
+    ArtistProfilePhoto:
+      type: object
+      additionalProperties: false
+      required: [appPhotoId, appArtistId, appPublicUrl, appCreatedAt]
+      properties:
+        appPhotoId:
+          type: integer
+          format: int64
+        appArtistId:
+          type: integer
+          format: int64
+        appPublicUrl:
+          type: string
+          format: uri
+        appCreatedAt:
+          type: string
+          format: date-time
     ArtistRelease:
       type: object
       properties:

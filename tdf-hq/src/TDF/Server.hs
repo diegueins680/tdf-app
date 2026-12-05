@@ -228,6 +228,7 @@ import qualified TDF.Commerce.MarketplaceSales as MarketplaceSales
 import qualified TDF.Commerce.MarketplaceRentals as MarketplaceRentals
 import qualified TDF.Commerce.MarketplaceOperations as MarketplaceOperations
 import qualified TDF.Commerce.ServiceBookings as ServiceBookings
+import qualified TDF.Server.ArtistPhotos as ArtistPhotos
 import qualified TDF.Server.Directory as DirectoryServer
 import qualified TDF.Server.Taxonomy as TaxonomyServer
 import qualified TDF.Server.Merch as MerchServer
@@ -1123,6 +1124,7 @@ fanPublicServer =
   :<|> DirectoryServer.payPhoneArtistTipStatus
   :<|> getPublicClub
   :<|> getPublicClubEvents
+  :<|> ArtistPhotos.publicArtistPhotos requirePubliclyListedArtist
   where
     listFanArtists :: AppM [ArtistProfileDTO]
     listFanArtists = do
@@ -3272,6 +3274,7 @@ artistSecureServer user =
        )
   :<|> VideoCampaigns.campaignServer user
   :<|> artistUpdateOwnPhoto user
+  :<|> ArtistPhotos.artistPhotoSecureServer (requireArtistAccess user) user
 
 socialServer :: AuthedUser -> ServerT SocialAPI AppM
 socialServer user =
@@ -8378,29 +8381,9 @@ artistUpdateOwnProfile user payload = do
   either throwBadRequest pure result
 
 artistUpdateOwnPhoto :: AuthedUser -> ArtistProfilePhotoUpdate -> AppM ArtistProfileDTO
-artistUpdateOwnPhoto user ArtistProfilePhotoUpdate{..} = do
+artistUpdateOwnPhoto user payload = do
   requireArtistAccess user
-  let heroImageUrl = T.strip aphuHeroImageUrl
-  when (T.null heroImageUrl) $
-    throwBadRequest "heroImageUrl is required"
-  current <- artistGetOwnProfile user
-  let payload = ArtistProfileUpsert
-        { apuArtistId = fromSqlKey (auPartyId user)
-        , apuDisplayName = Just (apDisplayName current)
-        , apuSlug = apSlug current
-        , apuBio = apBio current
-        , apuCity = apCity current
-        , apuHeroImageUrl = Just heroImageUrl
-        , apuSpotifyArtistId = apSpotifyArtistId current
-        , apuSpotifyUrl = apSpotifyUrl current
-        , apuYoutubeChannelId = apYoutubeChannelId current
-        , apuYoutubeUrl = apYoutubeUrl current
-        , apuWebsiteUrl = apWebsiteUrl current
-        , apuFeaturedVideoUrl = apFeaturedVideoUrl current
-        , apuGenreIds = apGenreIds current
-        , apuHighlights = apHighlights current
-        }
-  artistUpdateOwnProfile user payload
+  ArtistPhotos.updateOwnHeroPhoto (artistGetOwnProfile user) (artistUpdateOwnProfile user) user payload
 
 -- ============================================================================
 -- Notifications

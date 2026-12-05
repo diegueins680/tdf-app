@@ -2934,6 +2934,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/artists/me/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my artist profile photos
+         * @description Returns the authenticated artist's profile gallery, newest first. Reading creates the profile row when it does not exist yet.
+         */
+        get: operations["listMyArtistProfilePhotos"];
+        put?: never;
+        /**
+         * Add a photo to my artist profile gallery
+         * @description Stores one JPEG, PNG or WebP image of at most 10 MiB as a public file and lists it on the caller's artist profile. The declared type, the file extension and the file signature must agree. Uploading content the gallery already holds returns the stored photo and stores nothing new. A gallery holds at most 60 photos.
+         */
+        post: operations["uploadMyArtistProfilePhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artists/me/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a photo from my artist profile gallery
+         * @description Deletes the photo row and then removes the stored file on a best-effort basis. A photo of another artist answers like an absent one.
+         */
+        delete: operations["deleteMyArtistProfilePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/artists/search": {
         parameters: {
             query?: never;
@@ -2990,6 +3036,28 @@ export interface paths {
          * @description Returns the releases registered for the artist.
          */
         get: operations["listFanArtistReleases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fans/artists/{artistId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artistId: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * List the photo gallery of a public artist profile
+         * @description Returns the photos the artist uploaded for the public profile, newest first. A hidden artist answers like an absent one.
+         */
+        get: operations["listFanArtistPhotos"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15313,6 +15381,16 @@ export interface components {
             apuGenreIds: string[];
             apuHighlights?: string | null;
         };
+        ArtistProfilePhoto: {
+            /** Format: int64 */
+            appPhotoId: number;
+            /** Format: int64 */
+            appArtistId: number;
+            /** Format: uri */
+            appPublicUrl: string;
+            /** Format: date-time */
+            appCreatedAt: string;
+        };
         ArtistRelease: {
             /** Format: int64 */
             arArtistId?: number;
@@ -26865,6 +26943,136 @@ export interface operations {
             };
         };
     };
+    listMyArtistProfilePhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My artist profile photos, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistProfilePhoto"][];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Artist access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadMyArtistProfilePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Photo stored, or the photo that already holds the same content */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistProfilePhoto"];
+                };
+            };
+            /** @description Invalid type, signature, file name or size */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Artist access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The gallery already holds 60 photos */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteMyArtistProfilePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Artist access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Photo not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     searchPublicArtists: {
         parameters: {
             query?: {
@@ -26943,6 +27151,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ArtistRelease"][];
                 };
+            };
+            /** @description Artist not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listFanArtistPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artistId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Artist profile photos, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistProfilePhoto"][];
+                };
+            };
+            /** @description Invalid artist id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Artist not found */
             404: {

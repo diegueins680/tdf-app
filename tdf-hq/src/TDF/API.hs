@@ -53,6 +53,7 @@ import           TDF.API.Pipelines (PipelinesAPI)
 import           TDF.API.Proposals (ProposalsAPI)
 import           TDF.API.Rooms     (RoomsAPI, RoomsPublicAPI)
 import           TDF.API.Sessions  (SessionsAPI)
+import           TDF.API.ArtistPhotos (ArtistPhotoPublicAPI, ArtistPhotoSecureAPI)
 import           TDF.API.Drive     (DriveAPI)
 import           TDF.API.Types     (ArtistTipRequest, ArtistTipResponse, DatafastCheckoutDTO, PaypalCreateDTO, PartyRelatedDTO, RawJSON, UserRoleSummaryDTO)
 import           TDF.API.Radio     (RadioAPI)
@@ -499,6 +500,7 @@ type FanPublicAPI =
          :> Get '[JSON] Value
   :<|> "clubs" :> Capture "artistId" Int64 :> Get '[JSON] FanClubDTO
   :<|> "clubs" :> Capture "artistId" Int64 :> "events" :> Get '[JSON] [FanClubEventDTO]
+  :<|> "artists" :> Capture "artistId" Int64 :> "photos" :> ArtistPhotoPublicAPI
 
 type ArtistPublicAPI =
        Get '[JSON] [ArtistProfileDTO]
@@ -577,6 +579,7 @@ type ArtistSecureAPI =
          )
   :<|> VideoCampaignAPI
   :<|> "me" :> "photo" :> ReqBody '[JSON] ArtistProfilePhotoUpdate :> Post '[JSON] ArtistProfileDTO
+  :<|> "me" :> "photos" :> ArtistPhotoSecureAPI
 
 type SeedAPI = Header "X-Seed-Token" Text :> Post '[JSON] NoContent
 

@@ -45,6 +45,7 @@ import RadioIcon from '@mui/icons-material/Radio';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import LaunchIcon from '@mui/icons-material/Launch';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import ArtistProfilePhotosEditor from '../components/ArtistProfilePhotosEditor';
 import GoogleDriveUploadWidget from '../components/GoogleDriveUploadWidget';
 import ArtistCoverPreview from '../components/ArtistCoverPreview';
 import { artistImageUrlError } from '../utils/artistImage';
@@ -1811,6 +1812,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                           Guardamos sólo enlaces hospedados (Drive/CDN) para que el perfil cargue rápido.
                         </Typography>
                       </Stack>
+                      {viewerId !== null && <ArtistProfilePhotosEditor key={viewerId} ownerId={viewerId} />}
                       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
                         <TextField
                           label="Spotify URL"

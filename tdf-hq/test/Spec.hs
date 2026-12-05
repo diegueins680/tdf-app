@@ -266,6 +266,7 @@ import TDF.Models (ArtistProfile (..), Party (..), RoleEnum (..), SocialSyncPost
 import qualified TDF.ModelsExtra as ME
 import qualified TDF.Profiles.ArtistSpec as ArtistSpec
 import qualified TDF.Profiles.ArtistActivationSpec as ArtistActivationSpec
+import qualified TDF.Profiles.ArtistPhotosSpec as ArtistPhotosSpec
 import qualified TDF.Operations.ModelSpec as OperationsModelSpec
 import qualified TDF.ServerAdminSpec as ServerAdminSpec
 import qualified TDF.DDEX.Detect as DDEXDetect
@@ -18602,6 +18603,7 @@ main = hspec $ do
     VenueSearchSpec.spec
     ArtistSpec.spec
     ArtistActivationSpec.spec
+    ArtistPhotosSpec.spec
     ServerAuthSpec.spec
     AppleSignInSpec.spec
     OperationsInboundCaptureSpec.spec

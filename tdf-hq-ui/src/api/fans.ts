@@ -2,6 +2,7 @@ import { get, post, put, del } from './client';
 import { saveArtistProfileMedia, type ArtistProfileMediaOptions } from './artistProfileMedia';
 import type {
   ArtistProfileDTO,
+  ArtistProfilePhotoDTO,
   ArtistReleaseDTO,
   ArtistProfilePhotoUpdate,
   ArtistProfileUpsert,
@@ -74,6 +75,10 @@ export const Fans = {
     if (!Number.isSafeInteger(artistId) || artistId <= 0) throw new RangeError('Invalid artist ID');
     return signal ? get<ArtistReleaseDTO[]>(`/fans/artists/${artistId}/releases`, { signal })
       : (await read(`/fans/artists/${artistId}/releases`)) as ArtistReleaseDTO[];
+  },
+  getArtistPhotos: async (artistId: number) => {
+    if (!Number.isSafeInteger(artistId) || artistId <= 0) throw new RangeError('Invalid artist ID');
+    return (await read(`/fans/artists/${artistId}/photos`)) as ArtistProfilePhotoDTO[];
   },
   getArtistFans: async (artistId: number, page = 1, pageSize = 5) =>
     (await read(`/fans/artists/${artistId}/fans?page=${page}&pageSize=${pageSize}`)) as ArtistFansResponse,

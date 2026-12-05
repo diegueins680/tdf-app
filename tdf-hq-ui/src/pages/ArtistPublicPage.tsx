@@ -37,6 +37,7 @@ import { getArtistHeroImage } from '../utils/artistFallbacks';
 import ArtistProfileImage from '../components/ArtistProfileImage';
 import { parseArtistJson, parseArtistTextItems } from '../utils/artistProfileContent';
 import ArtistFansList from '../components/ArtistFansList';
+import ArtistPhotoGallery from '../components/ArtistPhotoGallery';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { formatDateForUser } from '../utils/formatters';
 import { getAnalyticsClient } from '../analytics/posthog';
@@ -654,6 +655,8 @@ export default function ArtistPublicPage() {
                 </Box>
               </>
             )}
+
+            <ArtistPhotoGallery artistId={artist.apArtistId} artistName={artist.apDisplayName} />
 
             <Divider />
             <ArtistMerchStores artistPartyId={artist.apArtistId} />
