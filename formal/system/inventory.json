@@ -545,6 +545,7 @@
       "scripts/test-artist-invitation-auto-approval-migration.sh",
       "scripts/test-artist-merch-runtime.sh",
       "scripts/test-artist-merch-storefronts-migration.sh",
+      "scripts/test-artist-profile-photo-migration.sh",
       "scripts/test-artist-self-service.sh",
       "scripts/test-artist-similarity-postgres.sh",
       "scripts/test-artist-tip-idempotency-postgres.sh",
@@ -918,6 +919,8 @@
       "tdf-hq-ui/src/api/artistEnrichment.test.ts",
       "tdf-hq-ui/src/api/artistEnrichment.ts",
       "tdf-hq-ui/src/api/artistInvitations.ts",
+      "tdf-hq-ui/src/api/artistPhotos.test.ts",
+      "tdf-hq-ui/src/api/artistPhotos.ts",
       "tdf-hq-ui/src/api/artistProfileMedia.test.ts",
       "tdf-hq-ui/src/api/artistProfileMedia.ts",
       "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts",
@@ -1089,9 +1092,13 @@
       "tdf-hq-ui/src/components/ArtistFansList.tsx",
       "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.test.tsx",
       "tdf-hq-ui/src/components/ArtistInvitationLinksPanel.tsx",
+      "tdf-hq-ui/src/components/ArtistPhotoGallery.test.tsx",
+      "tdf-hq-ui/src/components/ArtistPhotoGallery.tsx",
       "tdf-hq-ui/src/components/ArtistProfileImage.test.tsx",
       "tdf-hq-ui/src/components/ArtistProfileImage.tsx",
       "tdf-hq-ui/src/components/ArtistProfileLink.tsx",
+      "tdf-hq-ui/src/components/ArtistProfilePhotosEditor.test.tsx",
+      "tdf-hq-ui/src/components/ArtistProfilePhotosEditor.tsx",
       "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx",
       "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
       "tdf-hq-ui/src/components/AssetDialogs.tsx",
@@ -2499,6 +2506,8 @@
       "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
       "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
       "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+      "tdf-hq/sql/2026-12-05_artist_profile_photo.sql",
+      "tdf-hq/sql/2026-12-05_artist_profile_photo_rollback.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
       "tdf-hq/sql/preflight_security_emergency_readiness.sql",
@@ -2506,6 +2515,7 @@
       "tdf-hq/sql/test_admin_operations_control_center.sql",
       "tdf-hq/src/TDF/API.hs",
       "tdf-hq/src/TDF/API/Admin.hs",
+      "tdf-hq/src/TDF/API/ArtistPhotos.hs",
       "tdf-hq/src/TDF/API/Bands.hs",
       "tdf-hq/src/TDF/API/Calendar.hs",
       "tdf-hq/src/TDF/API/Catalog.hs",
@@ -2703,6 +2713,7 @@
       "tdf-hq/src/TDF/Operations/Types.hs",
       "tdf-hq/src/TDF/Operations/Worker.hs",
       "tdf-hq/src/TDF/Profiles/Artist.hs",
+      "tdf-hq/src/TDF/Profiles/ArtistPhotos.hs",
       "tdf-hq/src/TDF/Profiles/ArtistVisibility.hs",
       "tdf-hq/src/TDF/PublicUrl.hs",
       "tdf-hq/src/TDF/RagStore.hs",
@@ -2716,6 +2727,7 @@
       "tdf-hq/src/TDF/Routes/EventTournament.hs",
       "tdf-hq/src/TDF/Seed.hs",
       "tdf-hq/src/TDF/Server.hs",
+      "tdf-hq/src/TDF/Server/ArtistPhotos.hs",
       "tdf-hq/src/TDF/Server/Catalog.hs",
       "tdf-hq/src/TDF/Server/CommerceOperations.hs",
       "tdf-hq/src/TDF/Server/CourseCheckout.hs",
@@ -2918,6 +2930,7 @@
       "tdf-hq/test/TDF/Operations/ModelSpec.hs",
       "tdf-hq/test/TDF/OperationsInboundCaptureSpec.hs",
       "tdf-hq/test/TDF/Profiles/ArtistActivationSpec.hs",
+      "tdf-hq/test/TDF/Profiles/ArtistPhotosSpec.hs",
       "tdf-hq/test/TDF/Profiles/ArtistSpec.hs",
       "tdf-hq/test/TDF/ProviderIdentitySpec.hs",
       "tdf-hq/test/TDF/RagIndexPrivacySpec.hs",
@@ -4391,7 +4404,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "b7b9ea2fb7fa9235069fcc0b95e4bf2c5b666c8d5387bef46ff750119197412a",
+      "sha256": "ba0520177b681a38147d33b3263c2f7f3bd69ce6648db7607e0634aef48ef19d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6017,7 +6030,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "7c67ae6f0ab1506320ccaa215caaee045187baac48b9668ea8111f14cda4ad58",
+      "sha256": "041b1cc32ef4e22ba2d16581c6fe0cbb035e4d8299d5047eda211cf86d709bfc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6624,6 +6637,12 @@
       "id": "SURFACE-b646ef7b32ab67a4",
       "path": "scripts/test-artist-merch-storefronts-migration.sh",
       "sha256": "5b85ce8d953db006c90f734d28269d11358690f4e03cb5e4cb1d90e865cd4704",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a9e1e76df045a807",
+      "path": "scripts/test-artist-profile-photo-migration.sh",
+      "sha256": "ba94a02fa9bb6d064af90101e192ac8e23ce579d1081f989dac1afe7469a873e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8817,6 +8836,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-20ed17d761eb6196",
+      "path": "tdf-hq-ui/src/api/artistPhotos.test.ts",
+      "sha256": "7ce047b193e7e8697abe77fb82f5c1f189acb59e96b9a18f94d38a6f6c638043",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-1c8c13431d1cca88",
+      "path": "tdf-hq-ui/src/api/artistPhotos.ts",
+      "sha256": "2e893b656fe6fa45be51c7268f6231fd4a840315aaf1fcd8b7e60131d8c32be4",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-dfed9ffddc3aa569",
       "path": "tdf-hq-ui/src/api/artistProfileMedia.test.ts",
       "sha256": "b057098aea819ef3c636c873aaf0e080e4a9183a70ad66a7bbb5f4a5626ac2b6",
@@ -9149,13 +9180,13 @@
     {
       "id": "SURFACE-743e4202864493ee",
       "path": "tdf-hq-ui/src/api/fans.test.ts",
-      "sha256": "c3db1d5ad738382a954094ff375a67ce23eb98dd3f2205ab74f9ed158a5ff1e7",
+      "sha256": "aae817fa7a2329a1202a7f65f13665225860bef080f871301ddc49abf95c2b0a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-ffd1f7d4f06774cf",
       "path": "tdf-hq-ui/src/api/fans.ts",
-      "sha256": "0e444c2c417b6ff4fe25bdbf169437dfcc37a66e7bdeaa6521d4a5aeca91e5a3",
+      "sha256": "dc6ba67d9528d93562290d6b5e7197c8688dbe9ed3045688104c2abe0b505519",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9191,7 +9222,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "a8629af8e80ce1f8aca1822cd10521ac6645e318298a8f1cd05931517eb1f6f3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9665,7 +9696,7 @@
     {
       "id": "SURFACE-9bac22f287db5deb",
       "path": "tdf-hq-ui/src/api/types.ts",
-      "sha256": "cb9e4040eb1054466158552ac2a7bc0ed2a0f7f60db50f7f758dffede67d9c21",
+      "sha256": "3bb36b6dc7a37acd922bccab5b5c14c30b373e940018866b8aea125d5ed795a4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9843,6 +9874,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-4aa163e7cd22be36",
+      "path": "tdf-hq-ui/src/components/ArtistPhotoGallery.test.tsx",
+      "sha256": "54f9b748cf443e80cdb1b6112bd6353c11c6898b65591f32c64fc75671e78b70",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-efc5bcb0cf9eac26",
+      "path": "tdf-hq-ui/src/components/ArtistPhotoGallery.tsx",
+      "sha256": "475d6a945b42cdbb83bc5b7e341376380e8a87fb139e35b1ad2a55d5d48b0742",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-907e3863c296aefd",
       "path": "tdf-hq-ui/src/components/ArtistProfileImage.test.tsx",
       "sha256": "826bfe01af0ec470ce6a8096068960b87b61df5f6a582568bfbfadfcbc950b0a",
@@ -9858,6 +9901,18 @@
       "id": "SURFACE-8fef27125aa18c8e",
       "path": "tdf-hq-ui/src/components/ArtistProfileLink.tsx",
       "sha256": "b320117e6d8108cad10a55c193ff7c05111a2abbaae149d4628499eef34ad15b",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-7b3ad6a50c2773c3",
+      "path": "tdf-hq-ui/src/components/ArtistProfilePhotosEditor.test.tsx",
+      "sha256": "421cc4074518d4ecfac323e357d91d7a352b24f7268815cee56bd042c340ba0a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-6d00e6ef17c4fe1f",
+      "path": "tdf-hq-ui/src/components/ArtistProfilePhotosEditor.tsx",
+      "sha256": "7005307e2ba009c141e7b43459248a89179a0ce762db5e6818aaba2af00de8fa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12017,7 +12072,7 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+      "sha256": "00d5333ea93718806152e1b6970b1d954b97ed6d75100841af7ea2c13e388d14",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12425,7 +12480,7 @@
     {
       "id": "SURFACE-a6c4ec4bd3a29d80",
       "path": "tdf-hq-ui/src/pages/FanHubPage.tsx",
-      "sha256": "50c31aa82c55eb2e3b9de8ba7e4e77532833a74a2ef1e50c0abe1a55b9a00598",
+      "sha256": "89832c26ea8e47c88a6be9116fc03479ac35ecd996f049b1d5a6d5b96f54b232",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15041,7 +15096,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "37975b8c5c24dfbb3c3cce81349bf4bdf5677b47e4f09f3a16cc5a6a5b760c13",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18291,6 +18346,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0b674700db6fd76e",
+      "path": "tdf-hq/sql/2026-12-05_artist_profile_photo.sql",
+      "sha256": "0a9dae3faed29be1b998e6667f6c8d6fa288ccf39f012b2d8766e545667fcc76",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-3f4ec1b4004bd8ff",
+      "path": "tdf-hq/sql/2026-12-05_artist_profile_photo_rollback.sql",
+      "sha256": "79c3348b39840cc01367a2050e4ec517e4e9a9e4ba4e94623d999d8b44f46a21",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -18323,13 +18390,19 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
+      "sha256": "1362f8010ab13830b5cfbe17b68147302961d08587912acfa2b88689230284cf",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-dfe3755c60d368f8",
       "path": "tdf-hq/src/TDF/API/Admin.hs",
       "sha256": "6bdbea3f4b2cccc20247f1e4d9a77dcefe0545b4158ff546312ffe7d59db825e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b0aeb1b5bfcf9450",
+      "path": "tdf-hq/src/TDF/API/ArtistPhotos.hs",
+      "sha256": "c396b18d68f691cd64255bfc39006d3742403e9fd3c030cf881cb1cc2d927bd5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19169,7 +19242,7 @@
     {
       "id": "SURFACE-70ca6d20ed6232ae",
       "path": "tdf-hq/src/TDF/DTO.hs",
-      "sha256": "edbc8deaf065d3b975ed365ab552038c43b89197d90100517fcf6afcf02b2dfc",
+      "sha256": "5500fce36b8ccbeafd07eee9c96f4e8e0e586f2491b5277ddd0af2bf02546a28",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19415,7 +19488,7 @@
     {
       "id": "SURFACE-a97719441b71656b",
       "path": "tdf-hq/src/TDF/Models.hs",
-      "sha256": "0ba4227346e64f32a08e46bc3ad1b03eb5d739e4d7df65bf4ec0279af58b8a4a",
+      "sha256": "a18f082a9880030229e66d14777acf09d58f275462210f64c78402e70b240ae8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19511,7 +19584,13 @@
     {
       "id": "SURFACE-2d796ef32d3ee01d",
       "path": "tdf-hq/src/TDF/Profiles/Artist.hs",
-      "sha256": "806657f972b93ae6ecc0b4e27bea896b3009de3123440a5eddef9e28e3fb3a21",
+      "sha256": "660ee572fbde4b5aa385f56a19d5643e25e16952ee46d7f96173f55c5bd29e50",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a622f21fdae7d086",
+      "path": "tdf-hq/src/TDF/Profiles/ArtistPhotos.hs",
+      "sha256": "2b830d81fc54740562f6490f0a3b5cf91849ee43c43226b14ab03bee627e0483",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19589,7 +19668,13 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "b34e35fa0912ce168cd25f28b3a7579d1beb2549b0ace828e6bf9da99dfd0ff9",
+      "sha256": "e5daba15670c9d2756b8c2336e08d7740ac84c70c032562b03111915a6d70c34",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-2e8d3c618327b76c",
+      "path": "tdf-hq/src/TDF/Server/ArtistPhotos.hs",
+      "sha256": "5c3dfd1e7e560efe71202160b27ee4d6689dd75db72ef1f661a048daa7182b58",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20261,7 +20346,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "sha256": "5c6bbf07fc159542a6c0ace36dcbcb267790b753131c8e287e6b779b9cb9ae9f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20345,7 +20430,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "811603f3173b46871acb3721bce5bfabca4ad00af211596c20bceb37256d8795",
+      "sha256": "2a436ba1d6dae1bfd6ef88126abbae8963940b7ec221fb83bab659642dc8d015",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20802,6 +20887,12 @@
       "id": "SURFACE-ee92e76c443dc34b",
       "path": "tdf-hq/test/TDF/Profiles/ArtistActivationSpec.hs",
       "sha256": "800836782553cecc8a7715636eec74e9fad398c772e4653b05a43e9766ff070e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-5613395316dc5757",
+      "path": "tdf-hq/test/TDF/Profiles/ArtistPhotosSpec.hs",
+      "sha256": "5309e95c17c9934a3051370c5aa1917c3a5a178a2320f81cade5c7ba5c5a319d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24745,6 +24836,13 @@
     {
       "path": "docs/artist-merch/media/README.md",
       "sha256": "8d749798dec0a96899d2d689308b7e4ee9e9b6497d3940d19bab772cd7265219",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/artist-profile-photo-gallery.md",
+      "sha256": "be393bb39aac022d6798eb1b1e9163585b64339bccebdbabbea92e5c20c7e9c4",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34194,7 +34292,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
+      "sha256": "c1ca46e243023479340ac8003d7815ee9cd6048395a69d90d87b2b8464712604",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34656,7 +34754,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "37975b8c5c24dfbb3c3cce81349bf4bdf5677b47e4f09f3a16cc5a6a5b760c13",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
