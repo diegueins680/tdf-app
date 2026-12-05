@@ -51,7 +51,7 @@ import Servant
 import Text.Read (readMaybe)
 
 import TDF.API.EventResearchAPI
-import TDF.Auth (AuthedUser (..), hasStrictAdminAccess)
+import TDF.Auth (AuthedUser (..), hasStrictAdminAccess, withCurrentAuthorization)
 import TDF.DB (Env (..))
 import TDF.DTO.EventResearchDTO
 import TDF.Models.SocialEventsModels hiding (eventResearchCandidateContentHash)
@@ -73,12 +73,32 @@ eventResearchServer user =
         :<|> upsertCandidate
         :<|> materializeCandidate
         :<|> listChanges
+        :<|> (\event -> editorial "preview" event partyIdText "")
+        :<|> (\event -> editorial "publish" event partyIdText "")
+        :<|> editorial "grant"
+        :<|> editorial "revoke"
   where
     requireAdmin =
         unless (hasStrictAdminAccess user) $
             throwError err403{errBody = "Strict admin access required"}
 
     partyIdText = renderKey (auPartyId user)
+
+    editorial operation rawEvent rawReviewer evidence = do
+        requireAdmin
+        eventId <- either (throwError . badRequest) pure (parseKey "event" rawEvent)
+        reviewer <- maybe (throwError (badRequest "Invalid reviewer")) pure (readMaybe (T.unpack rawReviewer) :: Maybe Int64)
+        Env{..} <- ask
+        let validate current = unless (hasStrictAdminAccess current) (Left err403)
+        result <- liftIO $ runSqlPool (withCurrentAuthorization validate user $ do
+            installed <- rawSql "SELECT to_regprocedure('agenda_editorial_review(bigint,bigint,bigint,text,text)') IS NOT NULL" []
+            if installed /= [Single True] then pure [Single False] else
+                rawSql "SELECT agenda_editorial_review(?,?,?,?,?)"
+                    [toPersistValue (eventId :: SocialEventId), toPersistValue (auPartyId user),
+                     PersistInt64 reviewer, PersistText operation, PersistText evidence]) envPool
+        rows <- either throwError pure result
+        if rows == [Single True] then pure True
+        else if operation == "preview" then pure False else throwError err403
 
     getPilot = do
         requireAdmin

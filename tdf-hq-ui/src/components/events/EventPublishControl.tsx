@@ -31,7 +31,7 @@ export function resolvePublishTarget(
   const target = current.transitions
     .filter((transition) => transition.directExecutionAllowed && !transition.requiresReview && inEffect(transition))
     .flatMap((transition) => states.filter((state) => state.id === transition.toStateId))
-    .filter((state) => state.active && state.capabilities.includes(PUBLIC_LISTABLE))
+    .filter((state) => state.active && state.code !== 'editorially_announced' && state.capabilities.includes(PUBLIC_LISTABLE))
     .sort((a, b) => a.sortOrder - b.sortOrder)[0];
   return target ? { workflowStateId: target.id } : null;
 }
