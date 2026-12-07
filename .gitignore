@@ -126,3 +126,6 @@ __pycache__/
 /TOOLS.md
 /memory/
 /docs/campaigns/
+
+# Private account statement exports
+/artifacts/reporte-esteban-munoz-*.pdf

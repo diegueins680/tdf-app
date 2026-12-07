@@ -1,124 +1,56 @@
 import {
-  ESTEBAN_MUNOZ_REPORT_SOURCE,
-  buildEstebanMunozReportPdfBlob,
-  buildEstebanMunozReportPdfSource,
-  buildEstebanMunozReport,
-  formatMonthLabel,
-  listMonthsAfterThrough,
+  buildEstebanMunozReport, buildEstebanMunozReportPdfBlob, buildEstebanMunozReportPdfSource,
+  formatMonthLabel, listMonthsAfterThrough, type EstebanReportSource,
 } from './estebanMunozReport';
 
-const buildJuneReport = () => buildEstebanMunozReport({ asOfDate: '2026-06-23' });
-const buildJulyReport = () => buildEstebanMunozReport({ asOfDate: '2026-07-10' });
+const example: EstebanReportSource = {
+  personName: 'Titular de prueba',
+  cutoffDate: '2030-03-06',
+  rent: { lastPaidMonth: '2029-12', monthlyAmountCents: 8_000 },
+  lastReceipt: {
+    source: 'Banco de prueba', date: '2030-01-02', originalDateLabel: '02-01-2030',
+    receiptNumber: 'TEST', amountCents: 3_700, description: 'Transferencia de prueba',
+    financialEntity: 'Banco de prueba', destinationAccount: 'XXX',
+  },
+  coursePayment: {
+    hourlyRateCents: 700,
+    courses: [{ slug: 'demo', title: 'Curso de prueba', sourceLabel: 'Ejemplo', sessionDates: ['2030-02-01'], hours: 4 }],
+  },
+  promotionShare: {
+    payerName: 'Cliente de prueba', concept: 'Servicio A', totalPaidCents: 5_000,
+    estebanSharePercent: 30, units: 1, sourceLabel: 'Ejemplo',
+  },
+  recordingFee: { recognizedOn: '2030-03-06', concept: 'Grabación de prueba', amountCents: 4_100 },
+  previousPayables: [{ id: 'prior', account: 'Saldo anterior', concept: 'Previo',
+    amountCents: 3_700, status: 'Por pagar', detail: 'Ejemplo' }],
+};
 
-describe('Esteban Muñoz account report', () => {
-  it('calculates corrected 200 dollar rent from January through June 2026', () => {
-    const report = buildJuneReport();
+it('counts all rent months through the supplied cutoff, including a year boundary', () => {
+  const report = buildEstebanMunozReport(example);
+  expect(report.unpaidRentMonths).toEqual(['2030-01', '2030-02', '2030-03']);
+  expect(report.rentDueCents).toBe(24_000);
+  expect(formatMonthLabel('2030-03')).toBe('marzo 2030');
+  expect(listMonthsAfterThrough('2030-03', '2030-02')).toEqual([]);
+});
 
-    expect(report.unpaidRentMonths).toEqual([
-      '2026-01',
-      '2026-02',
-      '2026-03',
-      '2026-04',
-      '2026-05',
-      '2026-06',
-    ]);
-    expect(report.source.rent.monthlyAmountCents).toBe(20_000);
-    expect(report.rentDueCents).toBe(120_000);
+it('books only earned credits, keeping the historical receipt separate from the outstanding balance', () => {
+  const report = buildEstebanMunozReport(example);
+  expect(report).toMatchObject({
+    coursePayableCents: 2_800, previousPayableCents: 3_700, studioPayableCents: 5_600,
+    payableToEstebanCents: 12_100, netAfterOffsetCents: 11_900, netDirection: 'esteban_owes_tdf',
   });
+  const before = buildEstebanMunozReport(example, { asOfDate: '2030-03-05' });
+  expect(before.studioPayableCents).toBe(1_500);
+  expect(before.accountPositions.some((row) => row.id === 'recording-fee')).toBe(false);
+  expect(report.accountPositions.filter((row) => row.id === 'recording-fee')).toHaveLength(1);
+});
 
-  it('advances the rent cutoff from the report date each month', () => {
-    const report = buildJulyReport();
-
-    expect(report.source.cutoffDate).toBe('2026-07-10');
-    expect(report.source.rent.throughMonth).toBe('2026-07');
-    expect(report.unpaidRentMonths).toEqual([
-      '2026-01',
-      '2026-02',
-      '2026-03',
-      '2026-04',
-      '2026-05',
-      '2026-06',
-      '2026-07',
-    ]);
-    expect(report.rentDueCents).toBe(140_000);
-  });
-
-  it('calculates two production courses at 16 hours each and 25 dollars per hour', () => {
-    const report = buildJulyReport();
-
-    expect(report.courseRows).toHaveLength(2);
-    expect(report.courseRows.map((course) => course.sessionDates)).toEqual([
-      ['2026-02-28', '2026-03-07', '2026-03-14', '2026-03-21'],
-      ['2026-06-06', '2026-06-13', '2026-06-20', '2026-06-27'],
-    ]);
-    expect(report.courseRows.map((course) => course.subtotalCents)).toEqual([40_000, 40_000]);
-    expect(report.coursePayableCents).toBe(80_000);
-  });
-
-  it('includes Paula Roman mastering work with Esteban receiving 40 percent', () => {
-    const report = buildJulyReport();
-
-    expect(report.promotionShareRow).toMatchObject({
-      payerName: 'Paula Roman',
-      concept: 'Realización de mastering',
-      totalPaidCents: 20_000,
-      estebanSharePercent: 40,
-      units: 5,
-      estebanShareCents: 8_000,
-    });
-    expect(report.accountPositions.find((item) => item.id === 'mastering-work')).toMatchObject({
-      direction: 'tdf_owes_esteban',
-      amountCents: 8_000,
-      status: 'Por pagar',
-    });
-  });
-
-  it('includes the previous 500 dollar payable TDF owed to Esteban', () => {
-    const report = buildJulyReport();
-
-    expect(report.previousPayableCents).toBe(50_000);
-    expect(report.payableToEstebanCents).toBe(138_000);
-    expect(report.accountPositions.find((item) => item.id === 'previous-tdf-payable')).toMatchObject({
-      account: 'Saldo anterior a favor',
-      direction: 'tdf_owes_esteban',
-      amountCents: 50_000,
-      status: 'Por pagar',
-    });
-  });
-
-  it('shows the compensated net as an amount owed from Esteban to TDF', () => {
-    const report = buildJulyReport();
-
-    expect(report.netAfterOffsetCents).toBe(2_000);
-    expect(report.netDirection).toBe('esteban_owes_tdf');
-    expect(report.accountPositions.find((item) => item.id === 'net')).toMatchObject({
-      amountCents: 2_000,
-      status: 'Saldo neto por cobrar',
-    });
-  });
-
-  it('keeps the receipt policy explicit', () => {
-    expect(ESTEBAN_MUNOZ_REPORT_SOURCE.lastReceipt.originalDateLabel).toBe('04-01-2026');
-    expect(formatMonthLabel(ESTEBAN_MUNOZ_REPORT_SOURCE.rent.lastPaidMonth)).toBe('diciembre 2025');
-    expect(listMonthsAfterThrough('2026-06', '2026-01')).toEqual([]);
-  });
-
-  it('generates a downloadable PDF document with report totals', () => {
-    const report = buildJulyReport();
-    const pdf = buildEstebanMunozReportPdfBlob(report);
-    const source = buildEstebanMunozReportPdfSource(report);
-
-    expect(pdf.type).toBe('application/pdf');
-    expect(source.startsWith('%PDF-1.4')).toBe(true);
-    expect(source).toContain('Reporte Esteban Munoz');
-    expect(source).toContain('Resumen ejecutivo');
-    expect(source).toContain('Participacion por realizacion de mastering');
-    expect(source).toContain('Paula Roman');
-    expect(source).toContain('$200.00');
-    expect(source).toContain('$1,400.00');
-    expect(source).toContain('$80.00');
-    expect(source).toContain('Saldo anterior');
-    expect(source).toContain('$500.00');
-    expect(source).toContain('Esteban debe a TDF: $20.00');
-  });
+it('prints the same cutoff, detail and reconciled totals as the page', () => {
+  const report = buildEstebanMunozReport(example);
+  const pdf = buildEstebanMunozReportPdfSource(report);
+  expect(pdf).toContain('6 de marzo de 2030');
+  expect(pdf).toContain('Grabacion de prueba');
+  expect(pdf).toContain('Total a favor de Esteban: $121.00');
+  expect(pdf).toContain('Esteban debe a TDF: $119.00');
+  expect(buildEstebanMunozReportPdfBlob(report).type).toBe('application/pdf');
 });

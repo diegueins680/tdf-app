@@ -79,6 +79,8 @@ module TDF.ServerAuth
   , isOnboardingEligible
   ) where
 
+import System.IO.Error (tryIOError)
+import qualified Data.ByteString as StrictBytes
 import Control.Applicative ((<|>))
 import TDF.Auth.AccountName (initialAccountName)
 import qualified TDF.Auth.Throttle as Throttle
@@ -90,7 +92,7 @@ import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (ReaderT, ask, asks)
 import qualified Crypto.Hash as CryptoHash
 import Crypto.BCrypt (hashPasswordUsingPolicy, slowerBcryptHashingPolicy, validatePassword)
-import Data.Aeson (FromJSON (..), Value (..), eitherDecode, object, withObject, (.:), (.:?), (.=))
+import Data.Aeson (FromJSON (..), Value (..), eitherDecodeStrict', eitherDecode, object, withObject, (.:), (.:?), (.=))
 import qualified Data.ByteString.Char8 as BS8
 import qualified Data.ByteString.Lazy as BL
 import Data.Char
@@ -142,6 +144,7 @@ import TDF.AppleSignIn
   , verifyAppleIdentityToken
   )
 import TDF.Auth (
+    withCurrentAuthSession,
     AuthedUser (..),
     ModuleAccess (ModuleAdmin),
     hasStrictAdminAccess,
@@ -569,6 +572,7 @@ isUnsafeAuthPhoneChar ch =
 sessionServer :: ServerT Api.SessionAPI AppM
 sessionServer =
        currentSessionMaybe
+  :<|> currentPrivateReport
   :<|> logoutSession
   :<|> currentLocalePreferences
   :<|> updateLocalePreferences
@@ -580,6 +584,33 @@ sessionServer =
   :<|> redeemArtistInvitation
   :<|> currentExperimentAssignment
   :<|> recordExperimentExposure
+
+-- Provisioned on the private uploads volume, outside the static assets root.
+-- Both reader IDs and the report travel together when the operator updates it.
+data PrivateAccountReport = PrivateAccountReport (Int64, Int64) Value
+
+instance FromJSON PrivateAccountReport where
+  parseJSON = withObject "PrivateAccountReport" $ \doc ->
+    PrivateAccountReport <$> doc .: "readers" <*> doc .: "report"
+
+currentPrivateReport
+  :: Maybe Text -> Maybe Text -> AppM (Headers '[Header "Cache-Control" Text] Value)
+currentPrivateReport authorization cookie = do
+  Env pool cfg <- ask
+  user <- requireSessionUser cfg pool authorization cookie
+  let noStore err = err { errHeaders = [("Cache-Control", "private, no-store")] }
+      unavailable = noStore err503
+      readReport = do
+        loaded <- tryIOError (StrictBytes.readFile "uploads/private-reports/esteban-munoz.json")
+        pure $ case loaded of
+          Right bytes | Right (PrivateAccountReport (first, second) payload) <- eitherDecodeStrict' bytes
+            , first > 0 && second > 0 && first /= second ->
+                if fromSqlKey (auPartyId user) `elem` [first, second]
+                  then Right payload else Left (noStore err404)
+          _ -> Left unavailable
+  result <- liftIO $ flip runSqlPool pool $ withCurrentAuthSession user (liftIO readReport)
+  either throwError (pure . addHeader ("private, no-store" :: Text))
+    (fromMaybe (Left (noStore err401)) result)
 
 onboardingIntentValues :: Set.Set Text
 onboardingIntentValues = Set.fromList

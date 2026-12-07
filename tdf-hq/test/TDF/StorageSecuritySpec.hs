@@ -182,6 +182,21 @@ spec = do
             owner <- fromJust <$> db (loadAuthedUser "storage-owner-a")
             other <- fromJust <$> db (loadAuthedUser "storage-owner-b")
             admin <- fromJust <$> db (loadAuthedUser "storage-admin")
+            let reportPath = "/session/reports/esteban-munoz"
+                reportDir = root </> "uploads/private-reports"
+                reportFile = reportDir </> "esteban-munoz.json"
+                payload = object ["description" .= ("private attachment bytes" :: T.Text)]
+                envelope = object ["readers" .= map (fromSqlKey . auPartyId) [owner, other], "report" .= payload]
+            createDirectoryIfMissing True reportDir
+            expectHttpDenial (Just "storage-owner-a") reportPath 503
+            BL.writeFile reportFile (encode envelope)
+            forM_ ["storage-owner-a", "storage-owner-b"] $ \reader -> do
+              response <- httpRead (Just reader) reportPath
+              statusCode (HTTP.responseStatus response) `shouldBe` 200
+              HTTP.responseBody response `shouldBe` encode payload
+              lookup "Cache-Control" (HTTP.responseHeaders response) `shouldBe` Just "private, no-store"
+            expectHttpDenial Nothing reportPath 401
+            expectHttpDenial (Just "storage-admin") reportPath 404
             setEnv "CONTENT_STORAGE_VAULT_KEY" (replicate 64 'a')
             run (storeConnection owner "bad\r\ntoken" Nothing 3600) >>= expectCode 502
             connected <- run (storeConnection owner "synthetic-access-secret" (Just "synthetic-refresh-secret") 3600)

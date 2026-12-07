@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Alert,
   Box,
@@ -23,6 +23,9 @@ import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import PrintIcon from '@mui/icons-material/Print';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import SchoolIcon from '@mui/icons-material/School';
+import { get, ApiError } from '../api/client';
+import { useSession } from '../session/SessionContext';
+import { getAuthSessionEpoch } from '../auth/authEvents';
 import PageShell from '../components/PageShell';
 import {
   ESTEBAN_MUNOZ_REPORT_PDF_FILENAME,
@@ -31,6 +34,8 @@ import {
   formatDateLabel,
   formatMonthLabel,
   type AccountDirection,
+  type EstebanMunozReport,
+  type EstebanReportSource,
 } from '../features/finance/estebanMunozReport';
 
 const money = (cents: number) =>
@@ -141,7 +146,36 @@ function MoneyCell({ cents, strong = false }: { cents: number; strong?: boolean 
 }
 
 export default function EstebanMunozReportPage() {
-  const report = useMemo(() => buildEstebanMunozReport(), []);
+  const { session, loading } = useSession();
+  if (loading || !session?.partyId) return null;
+  return <PrivateReport key={session.partyId} />;
+}
+
+function PrivateReport() {
+  const [report, setReport] = useState<EstebanMunozReport | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    const epoch = getAuthSessionEpoch();
+    const current = () => !controller.signal.aborted && getAuthSessionEpoch() === epoch;
+    void get<EstebanReportSource>('/session/reports/esteban-munoz', {
+      signal: controller.signal, cache: 'no-store', redirect: 'error',
+    }).then((source) => {
+      if (current()) setReport(buildEstebanMunozReport(source));
+    }).catch((cause: unknown) => {
+      if (current()) setError(cause instanceof ApiError && [401, 403, 404].includes(cause.status)
+        ? 'Esta cuenta no tiene acceso al reporte.'
+        : 'No se pudo cargar el reporte. Vuelve a intentar.');
+    });
+    return () => controller.abort();
+  }, []);
+  if (!report) return <PageShell title="Reporte Esteban Muñoz">
+    <Alert severity={error ? 'warning' : 'info'}>{error || 'Cargando reporte…'}</Alert>
+  </PageShell>;
+  return <ReportDetails report={report} />;
+}
+
+function ReportDetails({ report }: { report: EstebanMunozReport }) {
   const [pdfUrl, setPdfUrl] = useState('');
   const { source } = report;
   const netDirection = directionCopy[report.netDirection];
@@ -224,8 +258,8 @@ export default function EstebanMunozReportPage() {
               <Grid item xs={12} sm={6} md={4} lg={2.4}>
                 <Metric
                   icon={<LocalOfferIcon />}
-                  label="Mastering"
-                  value={money(report.promotionShareRow.estebanShareCents)}
+                  label="Servicios de estudio"
+                  value={money(report.studioPayableCents)}
                   tone="credit"
                 />
               </Grid>
