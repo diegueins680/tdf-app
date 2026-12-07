@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import i18n, { LOCALE_STORAGE_KEY, normalizeLocale, requestedAuthLocale } from '../i18n';
 import { Preferences, type LocalePreferences, type LocalePreferencesUpdate } from '../api/preferences';
@@ -128,6 +129,11 @@ const LocalePreferencesContext = createContext<LocalePreferencesContextValue | u
 
 export function LocalePreferencesProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
+  const location = useLocation();
+  const routeState = location.state as { recoveryLocale?: unknown } | null;
+  const recoveryLocale = location.pathname === '/reservar'
+    && (routeState?.recoveryLocale === 'es' || routeState?.recoveryLocale === 'en')
+    ? routeState.recoveryLocale : null;
   const [preferences, setPreferences] = useState<LocalePreferences>(readStoredPreferences);
   const [saving, setSaving] = useState(false);
   const regionalCatalogsQuery = useQuery({
@@ -203,15 +209,22 @@ export function LocalePreferencesProvider({ children }: { children: ReactNode })
 
   useEffect(() => {
     if (!session || requestedAuthLocale()) return;
+    // Keep the email language for this resumed booking while loading the
+    // account's currency and timezone. Leaving the booking restores its locale.
+    const applyAccount = (account: LocalePreferences) => apply(
+      recoveryLocale && account.locale !== recoveryLocale
+        ? { ...account, locale: recoveryLocale, localeId: '' }
+        : account,
+    );
     if (session.preferences) {
-      apply(session.preferences);
+      applyAccount(session.preferences);
       return;
     }
 
     let cancelled = false;
     void Preferences.get()
       .then((remotePreferences) => {
-        if (!cancelled) apply(remotePreferences);
+        if (!cancelled) applyAccount(remotePreferences);
       })
       .catch(() => {
         // A stored/browser preference remains usable when the profile request fails.
@@ -219,7 +232,7 @@ export function LocalePreferencesProvider({ children }: { children: ReactNode })
     return () => {
       cancelled = true;
     };
-  }, [apply, session]);
+  }, [apply, recoveryLocale, session]);
 
   const savePreferences = useCallback(async (input: LocalePreferencesUpdate) => {
     setSaving(true);

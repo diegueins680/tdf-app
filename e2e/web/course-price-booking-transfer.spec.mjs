@@ -71,61 +71,73 @@ test('course prices retain exact cents with decimal entry and invalid drafts sur
   expect(writes).toHaveLength(1);
 });
 
-test('booking transfer errors identify the reference and preserve rejected evidence for retry @critical @mobile-flow', async ({ page, baseURL }, info) => {
-  const writes = [], origin = new URL(baseURL).origin; let evidenceAttempts = 0;
-  const serviceId = '22222222-2222-4222-8222-222222222222';
-  const quote = { policyVersion: 'synthetic-policy', currency: 'USD', durationMinutes: 60, subtotalMinor: 5000, taxMinor: 0,
-    totalMinor: 5000, depositMinor: 2500, balanceMinor: 2500, depositBps: 5000, termsVersion: 'synthetic-terms' };
-  const checkout = { booking: { bookingId: 456, title: 'Sesión sintética', startsAt: '2030-11-20T17:00:00Z', endsAt: '2030-11-20T18:00:00Z', status: 'Tentative', serviceOfferingId: serviceId, serviceType: 'Práctica sintética', resources: [] },
-    checkoutId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', lookupToken: 'synthetic-booking-capability', paymentStatus: 'awaiting_payment', fulfillmentStatus: 'on_hold',
-    holdExpiresAt: '2030-11-20T16:15:00Z', quote, paymentMethods: ['bank_transfer'], manualPayment: null };
-  await page.route('**/*', async route => {
-    const request = route.request(), url = new URL(request.url());
-    if (!['fetch', 'xhr'].includes(request.resourceType())) return url.origin === origin ? route.continue() : route.abort();
-    const path = url.pathname.replace(/^\/api(?=\/)/, '');
-    if (request.method() !== 'GET') {
-      const body = request.postDataJSON(); writes.push({ path, method: request.method(), body });
-      if (path === '/bookings/public/checkout') { expect(body.pbcTermsAccepted).toBe(true); return route.fulfill({ json: checkout }); }
-      expect(request.headers()['x-order-lookup-token']).toBe('synthetic-booking-capability');
-      if (path === '/bookings/public/orders/456/manual-payment') return route.fulfill({ json: { ...checkout, manualPayment: { paymentMethod: 'bank_transfer', status: 'awaiting_evidence' } } });
-      expect(path).toBe('/bookings/public/orders/456/manual-payment/evidence'); expect(body.customerReference).toBe('REF-SYNTHETIC-77');
-      evidenceAttempts += 1;
-      if (evidenceAttempts === 1) return route.fulfill({ status: 503, json: { error: 'Synthetic evidence rejection; no payment confirmed' } });
-      return route.fulfill({ json: { ...checkout, manualPayment: { paymentMethod: 'bank_transfer', status: 'submitted' } } });
-    }
-    if (path === '/session') return route.fulfill({ status: 401, json: {} });
-    if (path === '/health') return route.fulfill({ json: { status: 'ok', db: 'ok' } });
-    if (path === '/services/catalog/public') return route.fulfill({ json: { sceSchemaVersion: 1, sceRevision: 1, sceLocale: 'es', sceItems: [{
-      scId: serviceId, scCode: 'dj-booth-practice', scName: 'Práctica sintética', scNameEs: 'Práctica sintética', scNameEn: 'Synthetic session',
-      scKind: 'dj-practice', scPricingModel: 'hourly', scRateCents: 5000, scCurrency: 'USD', scBillingUnit: 'hour', scDefaultDurationMinutes: 60, scRequiresEngineer: false, scDefaultResources: [], scActive: true, scSortOrder: 1,
-    }] } });
-    if (path === '/bookings/public/availability') return route.fulfill({ json: { available: true, quote } });
-    if (path.startsWith('/catalogs/')) return route.fulfill({ json: { catalogs: [], items: [] } });
-    if (path.startsWith('/reviews/')) return route.fulfill({ json: { items: [], summary: { count: 0, average: 0 }, nextCursor: null } });
-    return route.fulfill({ json: [] });
+for (const locale of ['es', 'en']) {
+  test(`booking transfer errors identify the reference and preserve rejected evidence for retry (${locale}) @critical @mobile-flow`, async ({ page, baseURL }, info) => {
+    const en = locale === 'en';
+    await page.addInitScript(language => localStorage.setItem('tdf-hq-ui/locale', language), locale);
+    const writes = [], origin = new URL(baseURL).origin; let evidenceAttempts = 0;
+    const serviceId = '22222222-2222-4222-8222-222222222222';
+    const quote = { policyVersion: 'synthetic-policy', currency: 'USD', durationMinutes: 60, subtotalMinor: 5000, taxMinor: 0,
+      totalMinor: 5000, depositMinor: 2500, balanceMinor: 2500, depositBps: 5000, termsVersion: 'synthetic-terms' };
+    const checkout = { booking: { bookingId: 456, title: 'Sesión sintética', startsAt: '2030-11-20T17:00:00Z', endsAt: '2030-11-20T18:00:00Z', status: 'Tentative', serviceOfferingId: serviceId, serviceType: 'Práctica sintética', resources: [] },
+      checkoutId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', lookupToken: 'synthetic-booking-capability', paymentStatus: 'awaiting_payment', fulfillmentStatus: 'on_hold',
+      holdExpiresAt: '2030-11-20T16:15:00Z', quote, paymentMethods: ['bank_transfer'], manualPayment: null };
+    await page.route('**/*', async route => {
+      const request = route.request(), url = new URL(request.url());
+      if (!['fetch', 'xhr'].includes(request.resourceType())) return url.origin === origin ? route.continue() : route.abort();
+      const path = url.pathname.replace(/^\/api(?=\/)/, '');
+      if (request.method() !== 'GET') {
+        const body = request.postDataJSON(); writes.push({ path, method: request.method(), body });
+        if (path === '/bookings/public/checkout') { expect(body.pbcTermsAccepted).toBe(true); return route.fulfill({ json: checkout }); }
+        expect(request.headers()['x-order-lookup-token']).toBe('synthetic-booking-capability');
+        if (path === '/bookings/public/orders/456/manual-payment') return route.fulfill({ json: { ...checkout, manualPayment: { paymentMethod: 'bank_transfer', status: 'awaiting_evidence' } } });
+        expect(path).toBe('/bookings/public/orders/456/manual-payment/evidence'); expect(body.customerReference).toBe('REF-SYNTHETIC-77');
+        evidenceAttempts += 1;
+        if (evidenceAttempts === 1) return route.fulfill({ status: 503, json: { error: 'Synthetic evidence rejection; no payment confirmed' } });
+        return route.fulfill({ json: { ...checkout, manualPayment: { paymentMethod: 'bank_transfer', status: 'submitted' } } });
+      }
+      if (path === '/session') return route.fulfill({ status: 401, json: {} });
+      if (path === '/health') return route.fulfill({ json: { status: 'ok', db: 'ok' } });
+      if (path === '/services/catalog/public') return route.fulfill({ json: { sceSchemaVersion: 1, sceRevision: 1, sceLocale: 'es', sceItems: [{
+        scId: serviceId, scCode: 'dj-booth-practice', scName: 'Práctica sintética', scNameEs: 'Práctica sintética', scNameEn: 'Synthetic session',
+        scKind: 'dj-practice', scPricingModel: 'hourly', scRateCents: 5000, scCurrency: 'USD', scBillingUnit: 'hour', scDefaultDurationMinutes: 60, scRequiresEngineer: false, scDefaultResources: [], scActive: true, scSortOrder: 1,
+      }] } });
+      if (path === '/bookings/public/availability') return route.fulfill({ json: { available: true, quote } });
+      if (path.startsWith('/catalogs/')) return route.fulfill({ json: { catalogs: [], items: [] } });
+      if (path.startsWith('/reviews/')) return route.fulfill({ json: { items: [], summary: { count: 0, average: 0 }, nextCursor: null } });
+      return route.fulfill({ json: [] });
+    });
+    await page.goto('/reservar?service=dj-booth-practice');
+    const contact = page.getByTestId('public-booking-card');
+    await expect(contact.getByRole('combobox')).toContainText(en ? 'Synthetic session' : 'Práctica sintética');
+    await expect(page.getByRole('heading', { name: en ? 'Service reviews' : 'Reseñas del servicio' })).toBeVisible();
+    await contact.getByRole('button', { name: en ? 'Continue' : 'Continuar', exact: true }).click();
+    await expect(contact.getByRole('textbox', { name: en ? 'Full name' : 'Nombre completo', exact: true }))
+      .toHaveAccessibleDescription(en ? 'Enter your name to continue.' : 'Agrega tu nombre para continuar.');
+    await page.getByRole('textbox', { name: en ? 'Full name' : 'Nombre completo', exact: true }).fill('Contacto sintético');
+    await page.getByRole('textbox', { name: en ? 'Email' : 'Correo', exact: true }).fill('contact@example.test');
+    await page.getByRole('button', { name: en ? 'Continue' : 'Continuar', exact: true }).click();
+    await page.getByLabel(en ? /^Date and time/ : /^Fecha y hora/).fill('2030-11-20T12:00');
+    await page.getByLabel(en ? 'Duration (min)' : 'Duración (min)', { exact: true }).fill('60');
+    await page.getByRole('checkbox', { name: en ? 'Accept booking price and policy' : 'Aceptar precio y política de reserva', exact: true }).check();
+    await page.getByRole('button', { name: en ? 'Create order and hold time' : 'Crear orden y retener horario', exact: true }).click();
+    expect(writes[0].body.pbcServiceOfferingId).toBe(serviceId);
+    await expect(page.getByText(en ? 'Order created · deposit pending' : 'Orden creada · depósito pendiente', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: en ? 'Register a bank transfer' : 'Registrar transferencia', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: en ? 'Register a bank transfer' : 'Registrar transferencia bancaria', exact: true });
+    const reference = dialog.getByRole('textbox', { name: en ? 'Bank reference or receipt number' : 'Referencia o comprobante bancario', exact: true });
+    await expect(reference).toBeFocused();
+    await reference.fill('aa'); await reference.press('Tab'); await inspectField(page, reference);
+    const submit = dialog.getByRole('button', { name: en ? 'Submit for review' : 'Enviar para revisión', exact: true });
+    await expect(submit).toBeDisabled(); expect(evidenceAttempts).toBe(0);
+    await showField(reference); await page.screenshot({ path: info.outputPath('booking-transfer-reference-error.png') });
+    await reference.fill('  REF-SYNTHETIC-77  '); await submit.click();
+    await expect(dialog.getByText(en ? 'We couldn’t send the reference. Payment is still unconfirmed.' : 'No pudimos enviar la referencia. No se confirmó ningún pago.', { exact: true })).toBeVisible();
+    await expect(reference).toHaveValue('  REF-SYNTHETIC-77  ');
+    await submit.click(); await expect(dialog).toBeHidden();
+    expect(evidenceAttempts).toBe(2); expect(writes).toHaveLength(4);
+    expect(writes[2].body).toEqual(writes[3].body);
+    await expect(page.getByText(en ? /We received your reference/ : /Referencia recibida. Permanece pendiente/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
-  await page.goto('/reservar?service=dj-booth-practice');
-  await page.getByRole('textbox', { name: 'Nombre completo', exact: true }).fill('Contacto sintético');
-  await page.getByRole('textbox', { name: 'Correo', exact: true }).fill('contact@example.test');
-  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await page.getByLabel(/^Fecha y hora/).fill('2030-11-20T12:00');
-  await page.getByLabel('Duración (min)', { exact: true }).fill('60');
-  await page.getByRole('checkbox', { name: 'Aceptar precio y política de reserva', exact: true }).check();
-  await page.getByRole('button', { name: 'Crear orden y retener horario', exact: true }).click();
-  await page.getByRole('button', { name: 'Registrar transferencia', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Registrar transferencia bancaria', exact: true });
-  const reference = dialog.getByRole('textbox', { name: 'Referencia o comprobante bancario', exact: true });
-  await expect(reference).toBeFocused();
-  await reference.fill('aa'); await reference.press('Tab'); await inspectField(page, reference);
-  const submit = dialog.getByRole('button', { name: 'Enviar para revisión', exact: true });
-  await expect(submit).toBeDisabled(); expect(evidenceAttempts).toBe(0);
-  await showField(reference); await page.screenshot({ path: info.outputPath('booking-transfer-reference-error.png') });
-  await reference.fill('  REF-SYNTHETIC-77  '); await submit.click();
-  await expect(dialog.getByText('No pudimos enviar la referencia. No se confirmó ningún pago.', { exact: true })).toBeVisible();
-  await expect(reference).toHaveValue('  REF-SYNTHETIC-77  ');
-  await submit.click(); await expect(dialog).toBeHidden();
-  expect(evidenceAttempts).toBe(2); expect(writes).toHaveLength(4);
-  expect(writes[2].body).toEqual(writes[3].body);
-  await expect(page.getByText(/Referencia recibida. Permanece pendiente/)).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
+}

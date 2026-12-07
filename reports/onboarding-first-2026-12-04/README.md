@@ -112,7 +112,24 @@ python3 scripts/specification-conformance.py --check
 npm run audit:catalog-lists
 ```
 
-The English booking form still presents contact labels and actions in Spanish after the localized recovery journey. Physical mail clients, hardware screen readers and production mail delivery remain unverified.
+That walkthrough exposed Spanish contact labels after English recovery. The follow-up below addresses the booking form. Physical mail clients, hardware screen readers and production mail delivery remain unverified.
+
+## December 5 bilingual booking follow-up
+
+Guests can now edit their contact details, correct invalid fields, choose a time, review the price and understand the deposit status in English or Spanish. The page displays the catalog’s name for the selected language and continues to submit the same service offering ID. It uses the studio and visitor time zones when explaining availability. The receipt distinguishes a pending deposit from a confirmed payment.
+
+The first real Spanish walkthrough exposed a second issue. Loading the returning account’s English preference switched the booking to English after its Spanish recovery email. The booking now keeps the email language for that return visit and resumes the saved account language when the visitor leaves it.
+
+| Journey | Verification |
+|---|---|
+| Returning visitor, real local services | A Pixel 7 Chromium profile in Spanish and an iPhone 13 WebKit profile in English each received two local SMTP messages, saw an expired link rejected (HTTP 400), and used the replacement to sign in (HTTP 200). The session matched the synthetic account. Each edited the contact name and reached the date/time selector and booking summary on the original DJ-booth URL. Both runs recorded zero booking or payment writes. |
+| Guest, synthetic checkout | Desktop Chromium, phone Chromium and iPhone WebKit passed nine cases covering the booking introduction and the bilingual deposit flow. The tests checked accessible contact errors, the submitted offering ID, the pending deposit and correction of a rejected transfer reference. The payment provider and transfer responses were fixtures. |
+
+[Earlier English recovery return](after/recovery-booking-en-2026-12-05.png) · [English contact step after the change](after/booking-contact-en-2026-12-05.png) · [English scheduling summary](after/booking-schedule-en-2026-12-05.png)
+
+On December 7 the final production build repeated both local recovery walkthroughs successfully. The build passed its initial JavaScript budget at 405,846 gzip bytes across five preloads. Lint, the specification checks, the catalog audit and its 111 tests passed. The six focused web suites passed all 36 tests. The full web run passed 428 of 435 suites on the first attempt. All seven remaining suites passed when rerun serially with the original test timeouts.
+
+The separate order-tracking page still contains Spanish-only messages. Physical-device mail delivery, hardware screen readers and live payment settlement remain unverified.
 
 ## Remaining work and usability script
 

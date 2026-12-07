@@ -31103,7 +31103,7 @@
     "e2e/web/commerce-money-input.spec.mjs": "411cd75a53aec38cab811e230c0d29c962342827ab2871c490232ed7b9a63902",
     "e2e/web/community-discovery.spec.mjs": "3131b3480f9ed9e6ea3fd5b1fc3a2c9fa2d2c559f6f7b8afcc4303a64ac53e2b",
     "e2e/web/course-enrollment.spec.mjs": "5330e8d056e9ef1407f7a3e711bd7b88fde84795896409db2b43164c69efc161",
-    "e2e/web/course-price-booking-transfer.spec.mjs": "3c627f962373bc400a3199042d2baa61e64f2bd1e47693716e4fd38d8fd83dfa",
+    "e2e/web/course-price-booking-transfer.spec.mjs": "2eb41a1d2e710f18d3c93cb87169be0b5298705e88a2fe35859d542e35a295c1",
     "e2e/web/directory-entry.spec.mjs": "08cbc831a6260271171aa65121ec655f0b3f916d0c468e670278157032d387a3",
     "e2e/web/directory-favorite-recovery.spec.mjs": "08dd8f020ec9c1f0ab75f00a2af230764e57acf65a224826c54b2201b5670fe3",
     "e2e/web/directory-language.spec.mjs": "bd2ea2a63805ab1b466e7056eeefdaed3fab6d430efa67e6c46f161904717800",
@@ -32347,7 +32347,7 @@
     "tdf-hq-ui/src/components/payments/StripePaymentAlternativesNotice.tsx": "8a6a32982da666c3f88e297f424fdbd1d033a5f73d19b49455643421274e4718",
     "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.test.tsx": "33f9c31935e8ce69c04a66ede76b682fa586afda515548093e00707ac45b270a",
     "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx": "e36144f325d096a7937957b0001f4c50aec66e844ce9d41db500ec28252b7acb",
-    "tdf-hq-ui/src/components/reviews/ExperienceReviews.tsx": "35e92aebdf3296f641b4fda585c9eb8302d65a78ade0486a7f967c4d9d468f2d",
+    "tdf-hq-ui/src/components/reviews/ExperienceReviews.tsx": "7681697dfb725bbcf2c8eeb1be230817bac611fdde563bf1f0fbd16f0e19b8b7",
     "tdf-hq-ui/src/components/sidebarMenuRules.test.ts": "d57fe4b0650dc7cb602f71aef123b11e1592966fe5e3338a0f727afdd8922da7",
     "tdf-hq-ui/src/components/sidebarMenuRules.ts": "0eb4e09d983ce3faebd89f2e328a3659d948aea7c676af968ad453bad975cf6e",
     "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx": "7d790cab06f1def2de782ce1e131d21b3f1f02a925208cfe41b0394e9470b3ec",
@@ -32363,7 +32363,7 @@
     "tdf-hq-ui/src/config/eventAffinityRollout.ts": "4d6dbb1df1072d059ed60817912fe59a1a56ef76c60c08e0ea660e722268a791",
     "tdf-hq-ui/src/config/queueContinuationRollout.ts": "a00f9304705090f7cb786113f14f44ce3c4c7670d8486ba442be69c7ca37b68a",
     "tdf-hq-ui/src/contexts/LocalePreferencesContext.test.ts": "40724d6817e05d242a914760487fd7494cef3847d35229a0b78ab1d16f02615d",
-    "tdf-hq-ui/src/contexts/LocalePreferencesContext.tsx": "1dc11b1cece10e40c193f15225f92e5b02a5b880c6e7b24239cdb574a64ca06b",
+    "tdf-hq-ui/src/contexts/LocalePreferencesContext.tsx": "019016f9a06e111c7010f883e16f41c6e585bba57f5156c8aeac72fb6f75a4ca",
     "tdf-hq-ui/src/desktop/shell.test.ts": "4a3ff436d1a4fc40424786499a45255e8e1b6b5c795408bcacbf17f874d55769",
     "tdf-hq-ui/src/desktop/shell.ts": "72405a96082db143d40b8ccd906d87ad217956a8e095d9b5dd980991255494ae",
     "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx": "a00ca314f75e38eb3d45483e68bbf1dd026b01cd4f5f152ffb392313627eac8f",
@@ -32597,7 +32597,7 @@
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx": "25315ecc3aab4a0da1992c74ba82862fea6904bafa4b70a95f6c075e75f078a2",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx": "626c607aa3224b8f62d6ff51425fefa35b2e6868332fb934bf5a879ff70bcb7f",
     "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
-    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "5107f1b2a4301d196a1436a40cb35ca062b421beaadc9d7781b8ba1e04a5b382",
+    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "bcef4a5f133618d7ec850e86be7ce9731863255046b8c173e4f2d2fb33dbffd6",
     "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
     "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
@@ -32606,7 +32606,7 @@
     "tdf-hq-ui/src/pages/RecentlyDiscoveredEventsPage.tsx": "6475325a20efd77e1fcd5687f1db29dd0a3d2b54a6ca94d17828fdf5fd6539b3",
     "tdf-hq-ui/src/pages/RecordsPublicPage.tsx": "5856f66931a8496d04dac6f647c8cd0eebfffab4d20f48e7fc0ca5af5881473e",
     "tdf-hq-ui/src/pages/ResetPasswordPage.test.tsx": "23fac48ff6208ec8ca79f31118dfc63eb54d8184aedb0f8ad7f8fbe98a4b663a",
-    "tdf-hq-ui/src/pages/ResetPasswordPage.tsx": "d85973816c4dc3ebac8f628e2e33ee26d28dc8bed14854451a5a639f16513030",
+    "tdf-hq-ui/src/pages/ResetPasswordPage.tsx": "c0bb014991fb25d2299ddc69c4bcaf0b79b8e8bb8715f8e96f85804713da8344",
     "tdf-hq-ui/src/pages/SecurityPage.test.tsx": "6d8f0f2af34f9312217af92971c67e977ec63403ffdef45ed9c908fcf1720c49",
     "tdf-hq-ui/src/pages/SecurityPage.tsx": "ffb3da2eefb582087a1338086edc143d046b8c3e1489004d315314f83151ed58",
     "tdf-hq-ui/src/pages/ServiceDatafastReturnPage.tsx": "f28e0af04c8548c34193d0be952af2b2105ffc27e1cc464376a6c141f309ebf9",
@@ -32723,8 +32723,8 @@
     "tdf-hq-ui/src/utils/artistImage.ts": "d4d5b2e77247f434e0bb07d1cddf46ecd10022160933e7b3e9722e8c52795845",
     "tdf-hq-ui/src/utils/authErrorMessage.test.ts": "9c5762f7ecc5a28095746ce56460955fc98de234efbf7fa185eb9d4ec6c6eb6e",
     "tdf-hq-ui/src/utils/authErrorMessage.ts": "6f1d234a52e1a627ef5e7c99c341f634419c14b42983c0e8075f25c747d10c54",
-    "tdf-hq-ui/src/utils/bookingBillingUnitLabel.test.ts": "a02e0f74692885aa048d0cd701e629ce9a1d0b04bd7adae8868a605a7a60501d",
-    "tdf-hq-ui/src/utils/bookingBillingUnitLabel.ts": "618c325df5c0fff85cd84af8f0e4617a10f3813fc62c3efd612155c6c3c6909e",
+    "tdf-hq-ui/src/utils/bookingBillingUnitLabel.test.ts": "c09aefb860694a88ee87d7e795b241aef00221b15a7045b68868dbc92fb87d55",
+    "tdf-hq-ui/src/utils/bookingBillingUnitLabel.ts": "2358446d7cda8eeeb73627cd60b19bae0713a896ae279ffbd4c45a82f7e634b5",
     "tdf-hq-ui/src/utils/bookingStatusLabel.test.ts": "9b7bd1063d143f9c60a2d987a6b13f391ca91bfdc96c72cb24aac4a173622d5e",
     "tdf-hq-ui/src/utils/bookingStatusLabel.ts": "a5a6f91535a85037ea32b30656cc239acbedca437708bb440637c61d0b20b74d",
     "tdf-hq-ui/src/utils/bottomDock.test.tsx": "cd6a5f4017090e3d6073f7cb0b097a7d0ee8c03c393446eb3b50d973076b1a44",
@@ -57266,7 +57266,7 @@
     {
       "id": "SURFACE-5536617b95247007",
       "path": "e2e/web/course-price-booking-transfer.spec.mjs",
-      "sha256": "3c627f962373bc400a3199042d2baa61e64f2bd1e47693716e4fd38d8fd83dfa",
+      "sha256": "2eb41a1d2e710f18d3c93cb87169be0b5298705e88a2fe35859d542e35a295c1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -72085,7 +72085,7 @@
     {
       "id": "SURFACE-440e95d6b22d32b3",
       "path": "tdf-hq-ui/src/components/reviews/ExperienceReviews.tsx",
-      "sha256": "35e92aebdf3296f641b4fda585c9eb8302d65a78ade0486a7f967c4d9d468f2d",
+      "sha256": "7681697dfb725bbcf2c8eeb1be230817bac611fdde563bf1f0fbd16f0e19b8b7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -72297,7 +72297,7 @@
     {
       "id": "SURFACE-6292138aaa393539",
       "path": "tdf-hq-ui/src/contexts/LocalePreferencesContext.storage.test.tsx",
-      "sha256": "7242d168f1db93cddeb85e04d8c79dcc7086188c3a28700cb424e922b01ac886",
+      "sha256": "b24baa8712531dfc6b100bb78ef7ae40e513079725d51c4acf389a9a9516257a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
     },
@@ -72316,7 +72316,7 @@
     {
       "id": "SURFACE-0ffaefaddac14c70",
       "path": "tdf-hq-ui/src/contexts/LocalePreferencesContext.tsx",
-      "sha256": "1dc11b1cece10e40c193f15225f92e5b02a5b880c6e7b24239cdb574a64ca06b",
+      "sha256": "019016f9a06e111c7010f883e16f41c6e585bba57f5156c8aeac72fb6f75a4ca",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73851,6 +73851,20 @@
       ]
     },
     {
+      "id": "SURFACE-466c81175d80d658",
+      "path": "tdf-hq-ui/src/i18n/locales/experienceReviews.en.ts",
+      "sha256": "661bc0f4f5108a5cc13101c7ffe1413481d3bbc9aefdbcdbfd47a120692ae4c0",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": []
+    },
+    {
+      "id": "SURFACE-5d406e639893c4cc",
+      "path": "tdf-hq-ui/src/i18n/locales/experienceReviews.es.ts",
+      "sha256": "9e8b3ed599960e64f58c42ee40793e7af2f7dde52a28bb8a7c31b7e3b053a7ef",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": []
+    },
+    {
       "id": "SURFACE-90a473fead52aa3c",
       "path": "tdf-hq-ui/src/i18n/locales/fr.ts",
       "sha256": "288d1e5e4e2e80c960d8c221187d5502265e2f9e41e141fb9c0ae9a8ec76f6d8",
@@ -73945,6 +73959,20 @@
           "relationship": "implementation"
         }
       ]
+    },
+    {
+      "id": "SURFACE-4191ae2cb280a40b",
+      "path": "tdf-hq-ui/src/i18n/locales/publicBooking.en.ts",
+      "sha256": "89f76b1a831ea9834cdec509ce110f6f58fa271b73b2b33ec674669cd93e74d1",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": []
+    },
+    {
+      "id": "SURFACE-450d4ad3935286ba",
+      "path": "tdf-hq-ui/src/i18n/locales/publicBooking.es.ts",
+      "sha256": "c498a5e952309f656890e8e7c1d8caf014db6bfde7b0edff9657cae97dcd2245",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": []
     },
     {
       "id": "SURFACE-80367c487396d9f0",
@@ -76822,7 +76850,7 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "5107f1b2a4301d196a1436a40cb35ca062b421beaadc9d7781b8ba1e04a5b382",
+      "sha256": "bcef4a5f133618d7ec850e86be7ce9731863255046b8c173e4f2d2fb33dbffd6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77081,7 +77109,7 @@
     {
       "id": "SURFACE-e9006bbb523fee68",
       "path": "tdf-hq-ui/src/pages/ResetPasswordPage.tsx",
-      "sha256": "d85973816c4dc3ebac8f628e2e33ee26d28dc8bed14854451a5a639f16513030",
+      "sha256": "c0bb014991fb25d2299ddc69c4bcaf0b79b8e8bb8715f8e96f85804713da8344",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79150,7 +79178,7 @@
     {
       "id": "SURFACE-d44e0061dcce1cc0",
       "path": "tdf-hq-ui/src/utils/bookingBillingUnitLabel.test.ts",
-      "sha256": "a02e0f74692885aa048d0cd701e629ce9a1d0b04bd7adae8868a605a7a60501d",
+      "sha256": "c09aefb860694a88ee87d7e795b241aef00221b15a7045b68868dbc92fb87d55",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79162,7 +79190,7 @@
     {
       "id": "SURFACE-0f2712cbaaf971e5",
       "path": "tdf-hq-ui/src/utils/bookingBillingUnitLabel.ts",
-      "sha256": "618c325df5c0fff85cd84af8f0e4617a10f3813fc62c3efd612155c6c3c6909e",
+      "sha256": "2358446d7cda8eeeb73627cd60b19bae0713a896ae279ffbd4c45a82f7e634b5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -99121,6 +99149,10 @@
     "SURFACE-b335212ef0158e9e",
     "SURFACE-51294f78fb44c49b",
     "SURFACE-23c5b7dd2d415a8c",
+    "SURFACE-466c81175d80d658",
+    "SURFACE-5d406e639893c4cc",
+    "SURFACE-4191ae2cb280a40b",
+    "SURFACE-450d4ad3935286ba",
     "SURFACE-b354b9104200a96e",
     "SURFACE-f2804d98461b2053",
     "SURFACE-7bc3d01f19102b0f",

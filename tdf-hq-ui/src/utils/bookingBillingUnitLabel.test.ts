@@ -8,6 +8,9 @@ describe('bookingBillingUnitLabel', () => {
     expect(bookingBillingUnitLabel('episode')).toBe('episodio');
     expect(bookingBillingUnitLabel('song')).toBe('canción');
     expect(bookingBillingUnitLabel(' PACKAGE ')).toBe('paquete');
+    expect(bookingBillingUnitLabel(' CANCIÓN ', 'en')).toBe('song');
+    expect(bookingBillingUnitLabel('hour', 'en')).toBe('hour');
+    expect(bookingBillingUnitLabel('studio day', 'en')).toBe('studio day');
     const service = mapServiceCatalogDto({ scBillingUnit: 'hour' } as ServiceCatalogDTO);
     bookingBillingUnitLabel(service.billingUnit);
     expect(service.billingUnit).toBe('hour');
