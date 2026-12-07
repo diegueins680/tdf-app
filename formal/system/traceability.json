@@ -31592,7 +31592,7 @@
     "formal/system/public-routes.json": "5c767ee02df72bc67f6cb8b15c8a7fb4c837b7794860a2a8bf7987863e61d7cc",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "107e1e5c2784bce8bd27d3f8fd9b8d15131dc0a1ce1421489918e992f95de20d",
+    "formal/system/recovery-expiry-arithmetic.json": "46972ec0c99c40aa3e547cce4fabdd1ffc0b0dde3df98c03d5087c102f21f3e1",
     "formal/system/route-requirements.json": "38f2c587bfcf60366bd7c22e5faac6d0886c662a82f21d1a2da26af0c54a2318",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
