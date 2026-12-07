@@ -32723,6 +32723,22 @@
         "name": "CHECK IN",
         "valueCount": 4
       }
+    },
+    {
+      "id": "d8e1d303d8d4d09a7e84",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Incorrect copy could describe an unverified deposit as paid.",
+      "justification": "The tracking page selects translated text and alert severity for the payment status returned by the checkout API. The payment service owns the status and its transitions.",
+      "reviewed": true,
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx",
+        "line": 34
+      },
+      "reviewBatch": "booking-order-language-2026-12-07",
+      "reviewMethod": "manual-source-review"
     }
   ],
   "sourceContextHistory": [

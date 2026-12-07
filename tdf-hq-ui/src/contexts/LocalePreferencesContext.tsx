@@ -1,3 +1,4 @@
+import { bookingRecoveryLocale } from '../utils/bookingRecoveryLocale';
 import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -130,10 +131,7 @@ const LocalePreferencesContext = createContext<LocalePreferencesContextValue | u
 export function LocalePreferencesProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
   const location = useLocation();
-  const routeState = location.state as { recoveryLocale?: unknown } | null;
-  const recoveryLocale = location.pathname === '/reservar'
-    && (routeState?.recoveryLocale === 'es' || routeState?.recoveryLocale === 'en')
-    ? routeState.recoveryLocale : null;
+  const recoveryLocale = bookingRecoveryLocale(location.pathname, location.state);
   const [preferences, setPreferences] = useState<LocalePreferences>(readStoredPreferences);
   const [saving, setSaving] = useState(false);
   const regionalCatalogsQuery = useQuery({

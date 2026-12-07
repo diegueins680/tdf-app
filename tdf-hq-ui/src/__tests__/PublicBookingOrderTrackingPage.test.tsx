@@ -1,7 +1,8 @@
 /** @jest-environment jsdom */
+import i18n from '../i18n';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { jest } from '@jest/globals';
 
 const getPublicCheckoutMock = jest.fn<() => Promise<unknown>>();
@@ -61,7 +62,8 @@ describe('PublicBookingOrderTrackingPage', () => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('es');
     window.sessionStorage.clear();
     window.sessionStorage.setItem('tdf-service-booking-order-lookup:456', 'lookup-secret');
     getPublicCheckoutMock.mockReset();
@@ -97,6 +99,64 @@ describe('PublicBookingOrderTrackingPage', () => {
     expect(container.textContent).toContain('Pago en verificación');
     expect(container.textContent).toContain('Aún no lo damos por pagado');
     expect(container.textContent).not.toContain('Depósito verificado');
+  });
+
+  it('changes the language of payment evidence without repeating provider confirmation', async () => {
+    confirmPublicDatafastStatusMock.mockResolvedValue(checkoutFixture('processing'));
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/reservas/orden/456?resourcePath=synthetic']}>
+          <Routes><Route path="/reservas/orden/:bookingId" element={<PublicBookingOrderTrackingPage />} /></Routes>
+        </MemoryRouter>,
+      );
+    });
+    await flush();
+    expect(container.textContent).toContain('Pago en verificación');
+    await act(async () => { await i18n.changeLanguage('en'); });
+    expect(container.textContent).toContain('Payment under review');
+    expect(container.textContent).toContain('Service: on hold');
+    expect(confirmPublicDatafastStatusMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['refunded', 'Deposit refunded'],
+    ['partially_refunded', 'Deposit partially refunded'],
+    ['chargeback', 'Payment disputed'],
+    ['expired', 'Booking hold ended'],
+    ['paid', 'Deposit verified'],
+  ])('shows the %s deposit separately from service cancellation', async (status, title) => {
+    await i18n.changeLanguage('en');
+    getPublicCheckoutMock.mockResolvedValue({ ...checkoutFixture(status), fulfillmentStatus: 'cancelled' });
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/reservas/orden/456']}>
+          <Routes><Route path="/reservas/orden/:bookingId" element={<PublicBookingOrderTrackingPage />} /></Routes>
+        </MemoryRouter>,
+      );
+    });
+    await flush();
+    expect(container.textContent).toContain(title);
+    expect(container.textContent).toContain('Service: cancelled');
+    expect(container.textContent).not.toContain('Held until:');
+  });
+
+  it('clears the previous order when another tracking link lacks browser access', async () => {
+    await i18n.changeLanguage('en');
+    getPublicCheckoutMock.mockResolvedValue(checkoutFixture('paid'));
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/reservas/orden/456']}>
+          <Link to="/reservas/orden/789">Other order</Link>
+          <Routes><Route path="/reservas/orden/:bookingId" element={<PublicBookingOrderTrackingPage />} /></Routes>
+        </MemoryRouter>,
+      );
+    });
+    await flush();
+    expect(container.textContent).toContain('Deposit verified');
+    await act(async () => { container.querySelector<HTMLAnchorElement>('a[href="/reservas/orden/789"]')!.click(); });
+    expect(container.textContent).toContain('This browser doesn’t have the secure link');
+    expect(container.textContent).not.toContain('Deposit verified');
+    expect(getPublicCheckoutMock).toHaveBeenCalledTimes(1);
   });
 
   it('shows verified wording only for a server-paid checkout', async () => {

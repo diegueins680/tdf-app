@@ -96,6 +96,10 @@ for (const locale of ['es', 'en']) {
         if (evidenceAttempts === 1) return route.fulfill({ status: 503, json: { error: 'Synthetic evidence rejection; no payment confirmed' } });
         return route.fulfill({ json: { ...checkout, manualPayment: { paymentMethod: 'bank_transfer', status: 'submitted' } } });
       }
+      if (path === '/bookings/public/orders/456') {
+        expect(request.headers()['x-order-lookup-token']).toBe(checkout.lookupToken);
+        return route.fulfill({ json: { ...checkout, manualPayment: { paymentMethod: 'bank_transfer', status: 'submitted' } } });
+      }
       if (path === '/session') return route.fulfill({ status: 401, json: {} });
       if (path === '/health') return route.fulfill({ json: { status: 'ok', db: 'ok' } });
       if (path === '/services/catalog/public') return route.fulfill({ json: { sceSchemaVersion: 1, sceRevision: 1, sceLocale: 'es', sceItems: [{
@@ -138,6 +142,18 @@ for (const locale of ['es', 'en']) {
     expect(evidenceAttempts).toBe(2); expect(writes).toHaveLength(4);
     expect(writes[2].body).toEqual(writes[3].body);
     await expect(page.getByText(en ? /We received your reference/ : /Referencia recibida. Permanece pendiente/)).toBeVisible();
+    await page.getByRole('link', { name: en ? 'Track this order' : 'Seguir esta orden' }).click();
+    await expect(page.getByRole('heading', { name: en ? 'Your order status' : 'Estado de tu orden' })).toBeVisible();
+    await expect(page.getByText(en ? 'Deposit pending' : 'Depósito pendiente', { exact: true })).toBeVisible();
+    await expect(page.getByText(en ? 'Service: on hold' : 'Servicio: en espera', { exact: true })).toBeVisible();
+    await expect(page.getByText(en ? /We received your bank reference/ : /La referencia bancaria fue recibida/)).toBeVisible();
+    await page.getByRole('button', { name: en ? 'Check again' : 'Verificar de nuevo' }).click();
+    await expect(page.getByRole('button', { name: en ? 'Check again' : 'Verificar de nuevo' })).toBeEnabled();
+    const statusCard = page.locator('.MuiCard-root').filter({
+      has: page.getByRole('heading', { name: en ? 'Your order status' : 'Estado de tu orden' }),
+    });
+    await statusCard.screenshot({ path: info.outputPath('booking-order-tracking.png') });
+    expect(writes).toHaveLength(4);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

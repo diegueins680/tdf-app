@@ -3,7 +3,7 @@ import axe from 'axe-core';
 
 const offering = {
   scId: '22222222-2222-4222-8222-222222222222', scCode: 'dj-booth-practice', scName: 'Práctica en cabina DJ con acompañamiento para preparación de una presentación en vivo',
-  scNameEs: 'Práctica en DJ Booth', scNameEn: 'DJ Booth practice',
+  scNameEn: 'DJ Booth practice',
   scCategoryId: '77777777-7777-4777-8777-777777777777', scKind: 'dj-practice',
   scPricingModelId: '44444444-4444-4444-8444-444444444444', scPricingModel: 'hourly',
   scRateCents: 5000, scCurrency: 'USD', scCurrencyId: '55555555-5555-4555-8555-555555555555',
@@ -16,7 +16,7 @@ const services = [
   { ...offering, scId: '33333333-3333-4333-8333-333333333333', scCode: 'long-song', scName: 'Preparación' + 'musical'.repeat(18), scBillingUnit: 'song', scRateCents: 0, scSortOrder: 21 },
   { ...offering, scId: '44444444-4444-4444-8444-444444444444', scCode: 'custom-rate', scName: 'Sesión con unidad personalizada', scBillingUnit: 'jornada extendida', scRateCents: 12550, scSortOrder: 22 },
   { ...offering, scId: '55555555-5555-4555-8555-555555555555', scCode: 'unpriced', scName: 'Servicio sin precio de referencia', scRateCents: null, scBillingUnit: null, scSortOrder: 23 },
-];
+].map(service => ({ ...service, scNameEs: service.scName }));
 
 // Inspect actual text rectangles against the control and its containing column.
 // Root overflow alone misses text clipped by a card or a select's hidden overflow.

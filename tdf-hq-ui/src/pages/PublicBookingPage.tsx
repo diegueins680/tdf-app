@@ -1,3 +1,4 @@
+import { bookingRecoveryLocale, rememberBookingRecoveryLocale } from '../utils/bookingRecoveryLocale';
 import { Trans, useTranslation } from 'react-i18next';
 import appI18n from '../i18n';
 import en from '../i18n/locales/publicBooking.en';
@@ -785,6 +786,9 @@ export default function PublicBookingPage() {
           bookingIdempotency.current.key,
         );
         storePublicBookingLookupToken(checkout.booking.bookingId, checkout.lookupToken);
+        if (bookingRecoveryLocale(location.pathname, location.state)) {
+          rememberBookingRecoveryLocale(checkout.booking.bookingId, locale);
+        }
         setCheckoutSuccess(checkout);
         setSuccess(checkout.booking);
       } else {

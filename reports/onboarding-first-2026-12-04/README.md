@@ -129,7 +129,15 @@ The first real Spanish walkthrough exposed a second issue. Loading the returning
 
 On December 7 the final production build repeated both local recovery walkthroughs successfully. The build passed its initial JavaScript budget at 405,846 gzip bytes across five preloads. Lint, the specification checks, the catalog audit and its 111 tests passed. The six focused web suites passed all 36 tests. The full web run passed 428 of 435 suites on the first attempt. All seven remaining suites passed when rerun serially with the original test timeouts.
 
-The separate order-tracking page still contains Spanish-only messages. Physical-device mail delivery, hardware screen readers and live payment settlement remain unverified.
+This run exposed Spanish-only messages on the separate order-tracking page. Physical-device mail delivery, hardware screen readers and live payment settlement remain unverified.
+
+## December 7 order tracking
+
+Following **Track this order** from an English receipt used to open an entirely Spanish page. The tracking page now shows the deposit, remaining balance, bank-reference review, service status, hold deadline and retry action in the visitor’s language. A confirmed deposit can appear alongside a cancelled service, and an expired hold no longer shows an active deadline. The page clears the previous order when a different link lacks lookup access.
+
+For a booking resumed from a recovery email, the tab remembers that language for the specific order. This lets a provider return open the tracking page in the same language. Account preferences apply again outside the recovered booking and its order.
+
+The guest browser scenario starts with a synthetic DJ-booth booking, corrects and submits a transfer reference after a simulated rejection, opens the tracking link, verifies the pending deposit and refreshes the order. The lookup uses the browser’s stored order token. The browser test intercepts all checkout and provider requests. Component tests cover refunds, disputes, payment verification and missing order access. [English desktop receipt tracking](after/booking-order-en-2026-12-07.png) · [Spanish phone receipt tracking](after/booking-order-es-2026-12-07.png)
 
 ## Remaining work and usability script
 

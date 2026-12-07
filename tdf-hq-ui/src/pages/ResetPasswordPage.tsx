@@ -1,3 +1,4 @@
+import { recoveryEmailLocale } from '../i18n';
 import { getLogoutRevision, ownsLogoutRevision } from '../auth/logoutIntent';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -115,12 +116,12 @@ export default function ResetPasswordPage() {
 
     if (!ownsLogoutRevision(authRevision)) return;
     const target = resolvePostAuthPath(null, user.roles, user.modules, redirectPath);
-    const recoveryLocale = new URLSearchParams(location.search).get('lang');
+    const recoveryLocale = recoveryEmailLocale(new URLSearchParams(location.search).get('lang'));
     login(user);
     navigate(target, {
       replace: true,
       ...(new URL(target, window.location.origin).pathname === '/reservar'
-        && (recoveryLocale === 'en' || recoveryLocale === 'es')
+        && recoveryLocale
         ? { state: { recoveryLocale } }
         : {}),
     });

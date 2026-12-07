@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Link, MemoryRouter } from 'react-router-dom';
 import { waitFor } from '@testing-library/dom';
 import i18n from '../i18n';
+import { rememberBookingRecoveryLocale } from '../utils/bookingRecoveryLocale';
 import type { LocalePreferences } from '../api/preferences';
 
 let session: { preferences: LocalePreferences } | null = null;
@@ -79,6 +80,7 @@ it('retains the recovery email language over a previous browser locale', async (
 });
 
 it('uses the email language on the resumed booking and the account language after leaving it', async () => {
+  rememberBookingRecoveryLocale(456, 'es');
   session = { preferences: {
     locale: 'en', localeId: 'synthetic-en', currency: 'USD', currencyId: 'synthetic-usd',
     timezone: 'America/Guayaquil', showEventRsvpsOnProfile: true, countryCode: null, countryId: null,
@@ -92,17 +94,20 @@ it('uses the email language on the resumed booking and the account language afte
       root.render(
         <MemoryRouter initialEntries={[{ pathname: '/reservar', state: { recoveryLocale: 'es' } }]}>
           <QueryClientProvider client={client}>
-            <LocalePreferencesProvider><Probe /><Link to="/inicio">Home</Link></LocalePreferencesProvider>
+            <LocalePreferencesProvider><Probe /><Link to="/reservas/orden/456">Order</Link><Link to="/inicio">Home</Link></LocalePreferencesProvider>
           </QueryClientProvider>
         </MemoryRouter>,
       );
     });
     await waitFor(() => expect(container.querySelector('p')?.textContent).toBe('synthetic-es/synthetic-usd'));
     expect(i18n.language).toBe('es');
-    await act(async () => { container.querySelector('a')!.click(); });
+    await act(async () => { container.querySelector<HTMLAnchorElement>('a[href="/reservas/orden/456"]')!.click(); });
+    expect(i18n.language).toBe('es');
+    await act(async () => { container.querySelector<HTMLAnchorElement>('a[href="/inicio"]')!.click(); });
     await waitFor(() => expect(container.querySelector('p')?.textContent).toBe('synthetic-en/synthetic-usd'));
     expect(i18n.language).toBe('en');
   } finally {
+    sessionStorage.clear();
     session = null;
     await act(async () => { root.unmount(); });
     client.clear();

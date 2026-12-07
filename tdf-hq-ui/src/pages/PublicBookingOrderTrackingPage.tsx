@@ -1,3 +1,7 @@
+import { useTranslation } from 'react-i18next';
+import appI18n from '../i18n';
+import en from '../i18n/locales/bookingOrder.en';
+import es from '../i18n/locales/bookingOrder.es';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -23,82 +27,43 @@ import HostedProviderCheckout from '../components/payments/HostedProviderCheckou
 
 const paidStatuses = new Set(['paid', 'partially_refunded', 'refunded']);
 
-const FULFILLMENT_LABELS: Record<string, string> = {
-  pending: 'pendiente',
-  scheduled: 'agendado',
-  confirmed: 'confirmado',
-  in_progress: 'en curso',
-  completed: 'completado',
-  fulfilled: 'completado',
-  cancelled: 'cancelado',
-  no_show: 'no asistió',
-};
+appI18n.addResourceBundle('en', 'bookingOrder', en);
+appI18n.addResourceBundle('es', 'bookingOrder', es);
 
-const statusCopy = (status: string): { title: string; detail: string; severity: 'success' | 'info' | 'warning' } => {
-  if (status === 'paid') {
-    return {
-      title: 'Depósito verificado',
-      detail: 'Pago confirmado. La reserva está confirmada; el saldo y la prestación siguen su propio flujo.',
-      severity: 'success',
-    };
+function paymentMessage(status: string) {
+  switch (status) {
+    case 'chargeback':
+    case 'disputed':
+      return { key: 'disputed', severity: 'warning' } as const;
+    case 'cancelled':
+    case 'expired':
+      return { key: 'expired', severity: 'warning' } as const;
+    case 'failed':
+      return { key: status, severity: 'warning' } as const;
+    case 'paid':
+      return { key: status, severity: 'success' } as const;
+    case 'partially_refunded':
+    case 'refunded':
+    case 'processing':
+      return { key: status, severity: 'info' } as const;
+    default:
+      return { key: 'pending', severity: 'info' } as const;
   }
-  if (status === 'partially_refunded') {
-    return {
-      title: 'Depósito parcialmente reembolsado',
-      detail: 'El pago fue verificado y existe un reembolso parcial registrado. La prestación se muestra por separado.',
-      severity: 'info',
-    };
-  }
-  if (status === 'refunded') {
-    return {
-      title: 'Depósito reembolsado',
-      detail: 'El pago fue verificado y después reembolsado. Esto no implica por sí solo que la reserva esté cancelada.',
-      severity: 'info',
-    };
-  }
-  if (status === 'disputed' || status === 'chargeback') {
-    return {
-      title: 'Pago en disputa',
-      detail: 'El depósito tiene una disputa o contracargo registrado. Contacta a soporte y consulta por separado el estado de la reserva.',
-      severity: 'warning',
-    };
-  }
-  if (status === 'processing') {
-    return {
-      title: 'Pago en verificación',
-      detail: 'Todavía no tenemos la confirmación del pago. Aún no lo damos por pagado.',
-      severity: 'info',
-    };
-  }
-  if (status === 'failed') {
-    return {
-      title: 'Intento no confirmado',
-      detail: 'No pudimos confirmar ningún pago. Puedes volver a intentar mientras el horario siga reservado.',
-      severity: 'warning',
-    };
-  }
-  if (status === 'expired' || status === 'cancelled') {
-    return {
-      title: 'La reserva temporal terminó',
-      detail: 'Este horario ya no está reservado. Si tu banco o tarjeta muestra un cobro, contacta a soporte para revisarlo.',
-      severity: 'warning',
-    };
-  }
-  return {
-    title: 'Depósito pendiente',
-    detail: 'La orden existe, pero aún no hay un pago confirmado por el servidor.',
-    severity: 'info',
-  };
-};
+}
 
 export default function PublicBookingOrderTrackingPage() {
+  const { bookingId } = useParams<{ bookingId: string }>();
+  return <BookingOrderStatus key={bookingId} bookingId={Number(bookingId)} />;
+}
+
+function BookingOrderStatus({ bookingId }: { bookingId: number }) {
+  const { t, i18n } = useTranslation('bookingOrder', { i18n: appI18n });
+  const locale = i18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en';
   useMetaTags({
-    title: 'Estado de reserva',
-    description: 'Consulta segura del pago y la prestación de una reserva TDF.',
+    title: t('meta'),
+    description: t('description'),
   });
-  const { bookingId: rawBookingId } = useParams<{ bookingId: string }>();
   const location = useLocation();
-  const bookingId = Number(rawBookingId);
   const validBookingId = Number.isSafeInteger(bookingId) && bookingId > 0;
   const lookupToken = validBookingId ? loadPublicBookingLookupToken(bookingId) : null;
   const resourcePath = useMemo(
@@ -112,7 +77,7 @@ export default function PublicBookingOrderTrackingPage() {
 
   const refresh = useCallback(async () => {
     if (!validBookingId || !lookupToken) {
-      setError('No encontramos un acceso seguro para esta orden en este navegador.');
+      setError('missing');
       setLoading(false);
       return;
     }
@@ -124,7 +89,7 @@ export default function PublicBookingOrderTrackingPage() {
         : await Bookings.getPublicCheckout(bookingId, lookupToken);
       setOrder(next);
     } catch {
-      setError('No pudimos verificar esta orden. Revisa el enlace o vuelve a intentar; no se confirmó ningún pago.');
+      setError('unavailable');
     } finally {
       setLoading(false);
     }
@@ -134,11 +99,13 @@ export default function PublicBookingOrderTrackingPage() {
     void refresh();
   }, [refresh]);
 
-  const paymentCopy = order ? statusCopy(order.paymentStatus) : null;
+  const paymentCopy = order ? paymentMessage(order.paymentStatus) : null;
   const holdLabel = order
-    ? DateTime.fromISO(order.holdExpiresAt).toLocaleString(DateTime.DATETIME_MED)
+    ? DateTime.fromISO(order.holdExpiresAt).setLocale(locale).toLocaleString(DateTime.DATETIME_MED)
     : null;
 
+  const showHold = order?.fulfillmentStatus === 'on_hold' && !paidStatuses.has(order.paymentStatus)
+    && paymentCopy?.key !== 'expired';
   return (
     <Box sx={{ minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', py: 5 }}>
       <Stack sx={{ width: '100%', maxWidth: 720 }} spacing={3}>
@@ -146,60 +113,61 @@ export default function PublicBookingOrderTrackingPage() {
           <CardContent sx={{ p: { xs: 3, md: 5 } }}>
             <Stack spacing={2.5}>
             <Stack spacing={0.5}>
-              <Typography variant="overline" color="text.secondary">Reserva TDF</Typography>
-              <Typography variant="h4" fontWeight={800}>Estado de tu orden</Typography>
+              <Typography variant="overline" color="text.secondary">{t('booking')}</Typography>
+              <Typography variant="h4" fontWeight={800}>{t('heading')}</Typography>
               <Typography color="text.secondary">
-                Pago y prestación se muestran por separado. Un retorno del navegador nunca confirma el depósito.
+                {t('intro')}
               </Typography>
             </Stack>
 
             {loading && (
               <Stack direction="row" spacing={1.5} alignItems="center" role="status">
                 <CircularProgress size={22} />
-                <Typography>Consultando evidencia del servidor…</Typography>
+                <Typography>{t('loading')}</Typography>
               </Stack>
             )}
 
-            {error && <Alert severity="warning">{error}</Alert>}
+            {error && <Alert severity="warning">{t(error)}</Alert>}
 
             {order && paymentCopy && (
               <>
                 <Alert severity={paymentCopy.severity}>
-                  <Typography fontWeight={800}>{paymentCopy.title}</Typography>
-                  <Typography variant="body2">{paymentCopy.detail}</Typography>
+                  <Typography fontWeight={800}>{t(`${paymentCopy.key}.title`)}</Typography>
+                  <Typography variant="body2">{t(`${paymentCopy.key}.detail`)}</Typography>
                 </Alert>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap flexWrap="wrap">
-                  <Chip label={`Orden ${order.booking.bookingId}`} />
+                  <Chip label={t('order', { id: order.booking.bookingId })} />
                   {/* The alert above already states the payment status in words. */}
-                  <Chip label={`Servicio: ${FULFILLMENT_LABELS[order.fulfillmentStatus] ?? order.fulfillmentStatus}`} />
-                  {!paidStatuses.has(order.paymentStatus) && <Chip label={`Reservado hasta: ${holdLabel}`} />}
+                  <Chip label={t('service', { status: t(`fulfillment.${order.fulfillmentStatus}`, { defaultValue: order.fulfillmentStatus }) })} />
+                  {showHold && <Chip label={t('heldUntil', { time: holdLabel })} />}
                 </Stack>
                 <Typography>
-                  Depósito: <strong>{order.quote.currency} {(order.quote.depositMinor / 100).toFixed(2)}</strong>
-                  {' '}· Saldo posterior: <strong>{order.quote.currency} {(order.quote.balanceMinor / 100).toFixed(2)}</strong>
+                  {t('deposit')} <strong>{order.quote.currency} {(order.quote.depositMinor / 100).toFixed(2)}</strong>
+                  {' '}· {t('balance')} <strong>{order.quote.currency} {(order.quote.balanceMinor / 100).toFixed(2)}</strong>
                 </Typography>
                 {order.manualPayment?.status === 'awaiting_evidence' && (
                   <Alert severity="info" variant="outlined">
-                    Elegiste transferencia bancaria, pero todavía no enviaste una referencia para revisión. No existe un pago confirmado.
+                    {t('awaitingEvidence')}
                   </Alert>
                 )}
                 {order.manualPayment?.status === 'submitted' && (
                   <Alert severity="info" variant="outlined">
-                    La referencia bancaria fue recibida y espera revisión independiente. Esto todavía no confirma el depósito.
+                    {t('submitted')}
                   </Alert>
                 )}
                 {order.manualPayment?.status === 'under_review' && (
                   <Alert severity="info" variant="outlined">
-                    La referencia bancaria está bajo revisión financiera. La reserva permanece pendiente hasta una aprobación verificada.
+                    {t('underReview')}
                   </Alert>
                 )}
                 {order.manualPayment?.status === 'rejected' && (
                   <Alert severity="warning" variant="outlined">
-                    La evidencia bancaria fue rechazada. Regresa al flujo de reserva o contacta a TDF para corregirla; no se confirmó ningún pago.
+                    {t('rejected')}
                   </Alert>
                 )}
                 {lookupToken && (
                   <HostedProviderCheckout
+                    english={locale === 'en'}
                     checkout={{
                       checkoutId: order.checkoutId,
                       lookupToken,
@@ -220,10 +188,10 @@ export default function PublicBookingOrderTrackingPage() {
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
               <Button variant="contained" onClick={() => void refresh()} disabled={loading || !lookupToken}>
-                Verificar de nuevo
+                {t('retry')}
               </Button>
               <Button variant="outlined" component={RouterLink} to="/reservar" disabled={hostedPaymentLocked}>
-                Nueva reserva
+                {t('newBooking')}
               </Button>
             </Stack>
             </Stack>
@@ -233,7 +201,7 @@ export default function PublicBookingOrderTrackingPage() {
           <ExperienceReviews
             targetKind="service_offering"
             targetId={order.booking.serviceOfferingId}
-            title={`Reseñas de ${order.booking.title}`}
+            title={t('reviews', { title: order.booking.title })}
           />
         ) : null}
       </Stack>
