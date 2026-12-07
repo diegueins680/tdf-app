@@ -2380,13 +2380,26 @@ privateTrialsServer user@AuthedUser{..} =
         ]
 
 
-trialsServer :: ConnectionPool -> Server TrialsAPI
-trialsServer pool =
+-- | 'afterPublicTrialRequest' receives the id of a public trial request once
+-- its transaction has committed, so the person and staff can be told about it
+-- (SCHOOL-PUBLIC-INTAKE-001). A retried submission calls it again with the same
+-- id; the callee decides whether anything is still owed.
+trialsServer :: (Int -> IO ()) -> ConnectionPool -> Server TrialsAPI
+trialsServer afterPublicTrialRequest pool =
   let trialsProxy = Proxy :: Proxy TrialsAPI
       ctxProxy    = Proxy :: Proxy '[AuthHandler Request AuthedUser]
       server      = publicTrialsServer :<|> authedPrivateServer
-  in hoistServerWithContext trialsProxy ctxProxy nt server
+  in case hoistServerWithContext trialsProxy ctxProxy nt server of
+       (signupH :<|> interestH :<|> trialRequestH :<|> publicRest) :<|> privateServer ->
+         (signupH :<|> interestH :<|> announced trialRequestH :<|> publicRest) :<|> privateServer
   where
+    announced :: (Maybe Text -> TrialRequestIn -> Handler TrialRequestOut)
+              -> Maybe Text -> TrialRequestIn -> Handler TrialRequestOut
+    announced handler requestKey input = do
+      saved@(TrialRequestOut savedId _) <- handler requestKey input
+      liftIO (afterPublicTrialRequest savedId)
+      pure saved
+
     nt :: AppM a -> Handler a
     nt x = do
       result <- liftIO (runTrialsAction x)

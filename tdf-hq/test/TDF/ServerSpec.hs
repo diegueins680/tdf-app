@@ -26,7 +26,7 @@ import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.Map.Strict as Map
 import qualified Data.Set as Set
-import Data.Time (fromGregorian)
+import Data.Time (diffDays, fromGregorian)
 import Data.Time.Clock (UTCTime (..), addUTCTime, getCurrentTime, secondsToDiffTime)
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import Database.Persist
@@ -147,6 +147,7 @@ import TDF.DTO
 import qualified TDF.DTO as DTO
 import qualified TDF.Server as NotificationServer
 import TDF.Services.LlmChat (extractApiErrorMessage, extractModelReplyText, openAIChatRequestErrorMessage, shouldRetryWithFallbackModel)
+import TDF.Studio.Gallery (validateStudioGalleryPayload, studioGalleryImageUrlAllowed)
 import TDF.Server
     ( createPurchase
     , MarketplaceCartTotalsState(..)
@@ -4484,6 +4485,67 @@ spec = describe "TDF.Server helpers" $ do
             assertInvalid
                 "title must not contain control characters or hidden formatting characters"
                 (validateOptionalCmsTitle (Just ("Hero" <> T.singleton '\x2028' <> "Draft")))
+
+    describe "validateStudioGalleryPayload" $ do
+        -- A later pair replaces an earlier one, so overrides follow the defaults.
+        let photoWith overrides = object
+                ( [ "id" .= ("sala-a" :: Text)
+                  , "title" .= ("Sala A" :: Text)
+                  , "alt" .= ("Sala de grabación" :: Text)
+                  , "imageUrl" .= ("https://images.example.invalid/sala-a.webp" :: Text)
+                  , "visible" .= True
+                  ] <> overrides )
+            gallery photos = object ["schemaVersion" .= (1 :: Int), "photos" .= (photos :: [A.Value])]
+            strict = validateStudioGalleryPayload False
+            draft = validateStudioGalleryPayload True
+
+        it "accepts a complete gallery and bundled or credential-free HTTPS image URLs" $ do
+            strict (gallery [photoWith []]) `shouldBe` Right ()
+            strict (gallery []) `shouldBe` Right ()
+            strict (gallery [photoWith ["capturedAt" .= ("2026-02" :: Text), "sourceUrl" .= ("https://maps.example.invalid/p/1" :: Text)]])
+                `shouldBe` Right ()
+            studioGalleryImageUrlAllowed "/assets/tdf-studio/sala-a-1280.webp" `shouldBe` True
+            studioGalleryImageUrlAllowed "https://images.example.invalid/a.webp" `shouldBe` True
+            studioGalleryImageUrlAllowed "https://images.example.invalid:8443/a.webp?w=640#top" `shouldBe` True
+            studioGalleryImageUrlAllowed "https://images.example.invalid/fotos/sal\243n.webp" `shouldBe` True
+
+        it "rejects remote image URLs whose host or port a URL parser refuses" $ do
+            studioGalleryImageUrlAllowed "https://example.com:abc/photo.webp" `shouldBe` False
+            studioGalleryImageUrlAllowed "https://example.com:99999/photo.webp" `shouldBe` False
+            studioGalleryImageUrlAllowed "https:///photo.webp" `shouldBe` False
+            studioGalleryImageUrlAllowed "https://user:secret@example.com/photo.webp" `shouldBe` False
+            studioGalleryImageUrlAllowed "http://example.com/photo.webp" `shouldBe` False
+            validateStudioGalleryPayload False
+                (gallery [photoWith ["imageUrl" .= ("https://example.com:abc/photo.webp" :: Text)]])
+                `shouldSatisfy` isLeft
+
+        it "rejects payloads the public gallery would refuse to render" $ do
+            strict (object ["schemaVersion" .= (1 :: Int), "photos" .= ("invalid" :: Text)]) `shouldSatisfy` isLeft
+            strict (object ["schemaVersion" .= (2 :: Int), "photos" .= ([] :: [A.Value])]) `shouldSatisfy` isLeft
+            strict (gallery [A.String "not a photo"]) `shouldSatisfy` isLeft
+            strict (gallery [photoWith ["title" .= (7 :: Int)]]) `shouldSatisfy` isLeft
+            strict (gallery [photoWith ["visible" .= ("yes" :: Text)]]) `shouldSatisfy` isLeft
+            strict (gallery [photoWith [], photoWith []]) `shouldSatisfy` isLeft
+            strict (gallery [photoWith ["id" .= ("sala a" :: Text)]]) `shouldSatisfy` isLeft
+            strict (gallery [photoWith ["credit" .= A.Null]]) `shouldSatisfy` isLeft
+            strict (gallery [photoWith ["capturedAt" .= ("2026-02-30" :: Text)]]) `shouldSatisfy` isLeft
+            strict (gallery (replicate 201 (photoWith []))) `shouldSatisfy` isLeft
+
+        it "rejects unsafe image and source URLs on publication" $ do
+            let unsafe url = strict (gallery [photoWith ["imageUrl" .= (url :: Text)]])
+            unsafe "http://images.example.invalid/a.webp" `shouldSatisfy` isLeft
+            unsafe "javascript:alert(1)" `shouldSatisfy` isLeft
+            unsafe "https://user:secret@images.example.invalid/a.webp" `shouldSatisfy` isLeft
+            unsafe "/assets/other/sala-a-1280.webp" `shouldSatisfy` isLeft
+            strict (gallery [photoWith ["thumbnailUrl" .= ("data:image/png;base64,AA==" :: Text)]]) `shouldSatisfy` isLeft
+            strict (gallery [photoWith ["sourceUrl" .= ("/assets/tdf-studio/sala-a-640.webp" :: Text)]]) `shouldSatisfy` isLeft
+
+        it "keeps incomplete drafts editable while still enforcing the payload shape" $ do
+            draft (gallery [photoWith ["title" .= ("" :: Text), "imageUrl" .= ("" :: Text)]]) `shouldBe` Right ()
+            strict (gallery [photoWith ["title" .= ("" :: Text)]]) `shouldSatisfy` isLeft
+            draft (object ["schemaVersion" .= (1 :: Int), "photos" .= ("invalid" :: Text)]) `shouldSatisfy` isLeft
+            draft (gallery [photoWith [], photoWith []]) `shouldSatisfy` isLeft
+            draft (gallery [photoWith ["visible" .= A.Null]]) `shouldSatisfy` isLeft
 
     describe "validateOptionalCmsPayload" $ do
         it "allows omitted and object payloads but rejects JSON null as ambiguous CMS content" $ do
@@ -13602,12 +13664,33 @@ spec = describe "TDF.Server helpers" $ do
                     assertInvalid (parseCourseFollowUpType (Just "   "))
                     assertInvalid (parseCourseFollowUpType (Just "telegram"))
 
-    describe "production course rolling schedule" $ do
-        it "selects a Saturday at least four weeks after the current day" $ do
-            let today = fromGregorian 2026 6 14
-                startDate = ProductionCourse.nextProductionCourseStartDate today
-            startDate `shouldBe` fromGregorian 2026 7 18
-            startDate >= ProductionCourse.minimumProductionStartDate today `shouldBe` True
+    describe "production course fixed schedule" $ do
+        it "keeps offering the same start date until one week before it, then offers the next course" $ do
+            let offered = ProductionCourse.offeredProductionCourseStartDate
+            map offered [fromGregorian 2026 11 29, fromGregorian 2026 12 6, fromGregorian 2026 12 11]
+                `shouldBe` replicate 3 (fromGregorian 2026 12 19)
+            map offered [fromGregorian 2026 12 12, fromGregorian 2026 12 19, fromGregorian 2027 1 8]
+                `shouldBe` replicate 3 (fromGregorian 2027 1 16)
+            offered (fromGregorian 2027 1 9) `shouldBe` fromGregorian 2027 2 13
+
+        it "starts each course the Saturday after the previous course's fourth session" $ do
+            let starts = take 4 (iterate (ProductionCourse.offeredProductionCourseStartDate) (fromGregorian 2026 12 19))
+                lastSession = last . ProductionCourse.productionCourseSessionDates
+            starts `shouldBe`
+                [ fromGregorian 2026 12 19, fromGregorian 2027 1 16
+                , fromGregorian 2027 2 13, fromGregorian 2027 3 13 ]
+            zipWith (\previous next -> diffDays next (lastSession previous)) starts (drop 1 starts)
+                `shouldBe` [7, 7, 7]
+            all ProductionCourse.isScheduledProductionCourseStart starts `shouldBe` True
+
+        it "keeps enrolment open until three days before the start" $ do
+            let start = fromGregorian 2026 12 19
+            ProductionCourse.productionCourseEnrollmentOpen (fromGregorian 2026 12 16) start `shouldBe` True
+            ProductionCourse.productionCourseEnrollmentOpen (fromGregorian 2026 12 17) start `shouldBe` False
+
+        it "never offers a date before the first scheduled course" $
+            ProductionCourse.offeredProductionCourseStartDate (fromGregorian 2026 6 14)
+                `shouldBe` fromGregorian 2026 12 19
 
         it "generates stable monthly and day-specific slugs for automatic cohorts" $ do
             let startDate = fromGregorian 2026 7 18
@@ -16336,6 +16419,7 @@ marketplaceTestConfig seedFlag =
         , publicReputationProjectionEnabled = False
         , singleFeatureOnboardingExperimentEnabled = False
         , fanFeedAffinityEnabled = False
+        , socialDiscoverAffinityEnabled = False
         , eventDiscoveryEnabled = False
         , eventDiscoveryAutoPublish = False
         , eventDiscoveryPilotLimit = 20

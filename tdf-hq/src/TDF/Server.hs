@@ -69,6 +69,7 @@ import           Data.Aeson (ToJSON(..), Value(..), Object, object, (.=), decode
 import qualified Data.Aeson.Key as AKey
 import qualified Data.Aeson.KeyMap as AKeyMap
 import           Data.Aeson.Types (Parser, parseEither, parseMaybe, withObject, (.:), (.:?), (.!=))
+import TDF.Studio.Gallery (validateStudioGalleryPayload)
 import           Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -221,6 +222,7 @@ import qualified TDF.Profiles.ArtistVisibility as ArtistVisibility
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import qualified TDF.Server.CourseCheckout as CourseCheckoutServer
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckoutServer
+import qualified TDF.Server.EventTournament as EventTournamentServer
 import qualified TDF.Server.DomoQuoteCheckout as DomoQuoteCheckoutServer
 import qualified TDF.Commerce.MarketplaceSales as MarketplaceSales
 import qualified TDF.Commerce.MarketplaceRentals as MarketplaceRentals
@@ -245,6 +247,7 @@ import qualified TDF.Trials.Server as TrialsServer
 import qualified TDF.Trials.Models as Trials
 import qualified TDF.Meta as Meta
 import           TDF.Version      (VersionInfo(..), getVersionInfo)
+import           TDF.App.FailureBoundary (bestEffortHandler, optionalHandler)
 import           TDF.App.Readiness (databaseReady)
 import qualified TDF.Handlers.InputList as InputList
 import qualified TDF.Email as Email
@@ -742,7 +745,7 @@ mkApp env =
       combinedProxy = Proxy :: Proxy CombinedAPI
       ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request AuthedUser]
       ctx      = authContext env
-      trials   = TrialsServer.trialsServer (envPool env)
+      trials   = TrialsServer.trialsServer (PublicBookingNotifications.notifyPublicTrialRequest env) (envPool env)
       apiSrv   = hoistServerWithContext apiProxy ctxProxy (nt env) (server env)
   in musicCredentialCache $ serveWithContext combinedProxy ctx (trials :<|> apiSrv)
 
@@ -802,6 +805,8 @@ server env =
   :<|> inventoryStaticServer assetsRoot
   :<|> assetsServeServer env assetsRoot
   :<|> stripeWebhookServer
+  :<|> EventTournamentServer.publicEventTournamentServer
+  :<|> EventTournamentServer.eventTournamentAdminServer
 
 versionServer :: ServerT Api.VersionAPI AppM
 versionServer = liftIO getVersionInfo
@@ -1112,7 +1117,10 @@ fanPublicServer =
   :<|> fanArtistProfile
   :<|> fanArtistReleases
   :<|> fanArtistFans
-  :<|> tipArtist
+  :<|> createArtistTip
+  :<|> DirectoryServer.artistTipOptions
+  :<|> DirectoryServer.createPayPhoneArtistTip
+  :<|> DirectoryServer.payPhoneArtistTipStatus
   :<|> getPublicClub
   :<|> getPublicClubEvents
   where
@@ -1185,9 +1193,6 @@ fanPublicServer =
 
     getPublicClub = fanClubPublicGetClub
     getPublicClubEvents = fanClubPublicGetEvents
-
-    tipArtist :: Int64 -> Maybe Text -> APITypes.ArtistTipRequest -> AppM APITypes.ArtistTipResponse
-    tipArtist artistIdRaw mIdempotencyKey req = createArtistTip artistIdRaw mIdempotencyKey req
 
 artistPublicServer :: ServerT ArtistPublicAPI AppM
 artistPublicServer =
@@ -1266,7 +1271,8 @@ parseArtistPublicRef ref
 -- @artistId@ is the artist's 'PartyId', exactly as in every sibling
 -- @/fans/artists/{artistId}@ route and in the public 'apArtistId'. Admission
 -- requires an artist the public directory currently lists and a completed
--- payout account ('ArtistTip.admitArtistTip'). Provider availability is
+-- payout account ('ArtistTip.admitArtistTip') whose Stripe transfers
+-- capability is active ('ArtistTip.payoutTransfersReady'). Provider availability is
 -- checked before anything is stored, so an unavailable provider leaves no
 -- row behind. The tip row is persisted in @pending@ status before the Stripe
 -- call so a transient provider error still leaves an audit trail; the
@@ -1313,6 +1319,19 @@ createArtistTip artistIdRaw mIdempotencyKey req = do
       Left ArtistTip.TipPayoutNotReady -> throwError err409
         { errBody = "This artist has not finished payout onboarding" }
   profileKey <- maybe (throwNotFound "Artista no encontrado") (pure . entityKey) mProfile
+  -- The account id is stored when the onboarding link is generated, before
+  -- the artist finishes. Ask Stripe whether transfers are active before any
+  -- row is reserved, so an unfinished account is a clean 409 instead of a
+  -- failed tip row and a provider error.
+  accountResult <- liftIO (Stripe.retrieveConnectAccount stripeCfg destinationAccountId)
+  case accountResult of
+    Left err -> do
+      liftIO $ hPutStrLn stderr $
+        "artist tip for party " <> show artistIdValid <> " Stripe account check error: " <> T.unpack err
+      throwError err503 { errBody = "Tips are not available right now" }
+    Right account ->
+      unless (ArtistTip.payoutTransfersReady (Stripe.recipientTransfersStatus account)) $
+        throwError err409 { errBody = "This artist has not finished payout onboarding" }
   let amountCents = APITypes.atrAmountCents req
       currency = T.toLower (T.strip (APITypes.atrCurrency req))
       platformFeeCents = ArtistTip.artistTipPlatformFeeCents amountCents
@@ -1417,9 +1436,18 @@ coursesPublicServer =
       meta <- loadCourseMetadata slug
       terms <- CourseCheckoutServer.loadPublicCourseCheckoutTerms (normalizeSlug (courseMetaSlug meta))
       pure meta { Courses.checkoutTerms = terms }
-    registrationH slug idempotencyKey payload =
-      CourseCheckoutServer.createCourseCheckoutRegistration
-        createOrUpdateRegistration slug idempotencyKey payload
+    -- COURSE-SIGNUP-STAFF-ALERT-001: every outcome (lead, checkout, or a keyed
+    -- replay of either) names the saved registration; staff hear about it once.
+    registrationH slug idempotencyKey payload = do
+      response <- CourseCheckoutServer.createCourseCheckoutRegistration
+        createOrUpdateRegistration openCourseSlug slug idempotencyKey payload
+      let Courses.CourseCheckoutResponse { Courses.registrationId = savedRegistrationId } = response
+      alertCourseRegistrationStaff savedRegistrationId
+      pure response
+    -- The course a new registration lands in: the requested one while it is
+    -- open, otherwise the production course currently on offer.
+    openCourseSlug requested =
+      normalizeSlug . courseMetaSlug <$> loadCourseMetadata requested
     registrationStatusH = CourseCheckoutServer.getPublicCourseCheckout
     datafastCheckoutH = CourseCheckoutServer.createPublicCourseDatafastCheckout
     datafastStatusH = CourseCheckoutServer.confirmPublicCourseDatafastStatus
@@ -5512,26 +5540,23 @@ ensureCurrentProductionCourseMetadata cfg waEnv today requestedSlug
   | not (isProductionCoursePublicSlug cfg requestedSlug) = pure Nothing
   | otherwise = do
       productionMetas <- loadProductionCourseMetadatasFromDB cfg waEnv
-      let hasRequiredLead meta =
-            CoursePublic.hasRequiredProductionLead today (firstCourseSessionDate meta)
-          mRequestedValid =
+      -- A dated link keeps serving its own course while that course is on the
+      -- published schedule and open for enrolment. Every other production link
+      -- serves the course currently on offer, whose start date is fixed.
+      let isOpenCohort meta =
+            CoursePublic.isOpenProductionCohort today (firstCourseSessionDate meta)
+          mRequestedOpen =
             find
-              (\meta -> normalizeSlug (courseMetaSlug meta) == requestedSlug && hasRequiredLead meta)
+              (\meta -> normalizeSlug (courseMetaSlug meta) == requestedSlug && isOpenCohort meta)
               productionMetas
-          mEarliestValid =
-            listToMaybe
-              (sortOn
-                (fromMaybe (fromGregorian 9999 12 31) . firstCourseSessionDate)
-                (filter hasRequiredLead productionMetas))
-      case mRequestedValid <|> mEarliestValid of
+      case mRequestedOpen of
         Just meta -> pure (Just meta)
-        Nothing -> do
-          meta <- createProductionCourseForStartDate
+        Nothing ->
+          Just <$> createProductionCourseForStartDate
             cfg
             waEnv
-            (ProductionCourse.nextProductionCourseStartDate today)
+            (ProductionCourse.offeredProductionCourseStartDate today)
             productionMetas
-          pure (Just meta)
 
 isProductionCoursePublicSlug :: AppConfig -> Text -> Bool
 isProductionCoursePublicSlug cfg =
@@ -6654,6 +6679,33 @@ courseEmailSentWithinLast24Hours registrationKey rawRecipientEmail = do
         [Desc ME.CourseEmailEventCreatedAt]
       pure (isJust mRecent)
 
+-- | Tell staff about a saved course registration (COURSE-SIGNUP-STAFF-ALERT-001).
+-- The once-per-registration check lives in the alert itself, so calling this
+-- for a replay only delivers when nothing was recorded before. The registration
+-- is already committed, so no step may fail the caller (see bestEffortHandler).
+alertCourseRegistrationStaff :: Int64 -> AppM ()
+alertCourseRegistrationStaff rawRegistrationId =
+  ask >>= \env -> liftIO (bestEffortHandler logSkipped env prepareAndSend)
+  where
+    logSkipped reason = hPutStrLn stderr $
+      "[course-registration-alert] registration " <> show rawRegistrationId <> " alert skipped: " <> reason
+    prepareAndSend :: AppM ()
+    prepareAndSend = do
+      let registrationKey = toSqlKey rawRegistrationId :: ME.CourseRegistrationId
+      mRegistration <- runDB (get registrationKey)
+      forM_ mRegistration $ \registration -> do
+        -- The saved slug's own cohort, never the public redirection to the course
+        -- now on offer, so a retried alert names the course the person chose.
+        alertEnv@Env{ envConfig = alertConfig } <- ask
+        alertWaEnv <- liftIO loadWhatsAppEnv
+        let savedSlug = ME.courseRegistrationCourseSlug registration
+        -- A failed course lookup still sends the alert, with fallback labels.
+        mCourse <- liftIO $ optionalHandler alertEnv
+          (loadCourseMetadataFromDB alertConfig alertWaEnv (normalizeSlug savedSlug))
+        let courseLabels = mCourse >>= PublicBookingNotifications.courseAlertLabels savedSlug
+        forM_ (PublicBookingNotifications.courseRegistrationAlert (fromIntegral rawRegistrationId) registration courseLabels) $
+          liftIO . PublicBookingNotifications.notifyPublicCourseRegistration alertEnv
+
 createOrUpdateRegistration :: Text -> Maybe Text -> CourseRegistrationRequest -> AppM CourseRegistrationResponse
 createOrUpdateRegistration = createCourseRegistrationInScope "public-course"
 
@@ -6685,7 +6737,10 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
     throwBadRequest "nombre requerido"
   when (sourceClean == "landing" && isNothing normalizedEmail) $
     throwBadRequest "email requerido"
-  let requestScope = namespace <> ":" <> slugVal
+  -- Public checkout receipts and locks follow the requested URL, not the
+  -- currently offered cohort. Preserve the existing scope for other callers.
+  let receiptSlug = if namespace == "public-course" then normalizeSlug rawSlug else slugVal
+      requestScope = namespace <> ":" <> receiptSlug
       requestBody = TE.decodeUtf8 (BL.toStrict (encode payload))
   (regId, savedStatus, created) <- runDB $ do
     _ <- rawSql "SELECT 1::bigint FROM pg_advisory_xact_lock(hashtextextended(?,0))"
@@ -6740,6 +6795,10 @@ createCourseRegistrationInScope namespace rawSlug mRequestKey payload@CourseRegi
           pure (regId, pendingStatus, True)
       _ -> liftIO $ throwIO err500 { errBody = "Could not resolve registration request" }
   when created $ sendConfirmation slugVal regId metaTitle metaLanding metaSessions nameClean normalizedEmail Nothing
+  -- COURSE-SIGNUP-STAFF-ALERT-001: the public course route alerts staff once
+  -- its outcome (lead or checkout) is known; other intakes alert here.
+  unless (namespace == "public-course") $
+    alertCourseRegistrationStaff (fromSqlKey regId)
   pure CourseRegistrationResponse { id = fromSqlKey regId, status = savedStatus }
   where
     sendConfirmation courseSlug regKey courseTitle landing metaSessions nameClean mEmail mNewUser =
@@ -10131,6 +10190,7 @@ data ApprovedServiceBookingPolicy = ApprovedServiceBookingPolicy
   , asbpRateMinor :: Int64
   , asbpRateUnitMinutes :: Int
   , asbpTaxBps :: Int
+  , asbpTaxIncluded :: Bool
   , asbpDepositBps :: Int
   , asbpHoldMinutes :: Int
   , asbpMinDurationMinutes :: Int
@@ -10166,12 +10226,12 @@ loadApprovedServiceBookingPolicy now offeringKey = do
      , Single minDurationMinutes, Single maxDurationMinutes
      )] -> do
       detailRows <- (rawSql
-        "SELECT duration_step_minutes, timezone, terms_version\
+        "SELECT duration_step_minutes, timezone, terms_version, tax_included\
         \ FROM service_booking_commerce_policy WHERE id = ?::uuid"
         [PersistText policyId]
-        :: SqlPersistT IO [(Single Int, Single Text, Single Text)])
+        :: SqlPersistT IO [(Single Int, Single Text, Single Text, Single Bool)])
       pure $ case detailRows of
-        [(Single durationStepMinutes, Single timezone, Single termsVersion)] ->
+        [(Single durationStepMinutes, Single timezone, Single termsVersion, Single taxIncluded)] ->
           Just ApprovedServiceBookingPolicy
             { asbpId = policyId
             , asbpVersion = version
@@ -10179,6 +10239,7 @@ loadApprovedServiceBookingPolicy now offeringKey = do
             , asbpRateMinor = rateMinor
             , asbpRateUnitMinutes = rateUnitMinutes
             , asbpTaxBps = taxBps
+            , asbpTaxIncluded = taxIncluded
             , asbpDepositBps = depositBps
             , asbpHoldMinutes = holdMinutes
             , asbpMinDurationMinutes = minDurationMinutes
@@ -10198,7 +10259,8 @@ calculateApprovedServiceBookingPrice ApprovedServiceBookingPolicy{..} durationMi
   either
     (Left . (\message -> err422 { errBody = BL.fromStrict (TE.encodeUtf8 message) }))
     Right
-    (ServiceBookings.calculateBookingPrice
+    (ServiceBookings.calculateBookingPriceWithTaxMode
+      asbpTaxIncluded
       asbpRateMinor
       asbpRateUnitMinutes
       asbpTaxBps
@@ -11433,6 +11495,7 @@ createServiceBookingCheckoutTransaction
             , "rate_minor" .= asbpRateMinor policy
             , "rate_unit_minutes" .= asbpRateUnitMinutes policy
             , "tax_bps" .= asbpTaxBps policy
+            , "tax_included" .= asbpTaxIncluded policy
             , "deposit_bps" .= asbpDepositBps policy
             , "subtotal_minor" .= ServiceBookings.bpbSubtotalMinor price
             , "tax_minor" .= ServiceBookings.bpbTaxMinor price
@@ -11464,10 +11527,10 @@ createServiceBookingCheckoutTransaction
         \ booking_id, service_order_id, checkout_id, service_offering_id, policy_id, policy_version,\
         \ lookup_token_hash, create_idempotency_key, create_request_sha256, fulfillment_status,\
         \ deposit_status, balance_status, starts_at, ends_at, timezone, duration_minutes, currency,\
-        \ rate_minor, rate_unit_minutes, tax_bps, deposit_bps, subtotal_minor, tax_minor, total_minor,\
+        \ rate_minor, rate_unit_minutes, tax_bps, tax_included, deposit_bps, subtotal_minor, tax_minor, total_minor,\
         \ deposit_minor, balance_minor, terms_version, terms_accepted_at, hold_expires_at\
         \) VALUES (?, ?, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?, 'on_hold',\
-        \ 'awaiting_payment', 'not_due', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)"
+        \ 'awaiting_payment', 'not_due', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)"
         [ toPersistValue bookingKey
         , toPersistValue serviceOrderKey
         , PersistText (Checkout.checkoutReferenceId checkout)
@@ -11485,6 +11548,7 @@ createServiceBookingCheckoutTransaction
         , PersistInt64 (asbpRateMinor policy)
         , PersistInt64 (fromIntegral (asbpRateUnitMinutes policy))
         , PersistInt64 (fromIntegral (asbpTaxBps policy))
+        , PersistBool (asbpTaxIncluded policy)
         , PersistInt64 (fromIntegral (asbpDepositBps policy))
         , PersistInt64 (ServiceBookings.bpbSubtotalMinor price)
         , PersistInt64 (ServiceBookings.bpbTaxMinor price)
@@ -20382,6 +20446,8 @@ cmsAdminServer user =
       title <- either throwError pure (validateOptionalCmsTitle cciTitle)
       payload <- either throwError pure (validateOptionalCmsPayload cciPayload)
       either throwError pure (validateCmsPayloadSchema contentType payload)
+      for_ (cmsPayloadShapeProblem True contentType payload) $ \problem ->
+        throwError err400 { errBody = BL.fromStrict (TE.encodeUtf8 problem) }
       nextVersion <- runDB $ do
         mLatest <- selectFirst
           [ CMS.CmsContentAuthoredContentId ==. Just authoredContentUuid
@@ -20418,6 +20484,19 @@ cmsAdminServer user =
             throwError err409 { errBody = "Legacy CMS content has no canonical authored content ID" }
           when (CMS.cmsContentCreatedBy ent == Just (auPartyId user)) $
             throwError err403 { errBody = "CMS draft authors cannot approve their own changes" }
+          -- Drafts may be incomplete, and may predate these rules or come from
+          -- another client, so the complete shape is checked again here.
+          mContentType <- case CMS.cmsContentAuthoredContentId ent of
+            Nothing -> pure Nothing
+            Just authoredId -> runDB $ do
+              mAuthored <- get (Catalog.AuthoredContentKey authoredId)
+              maybe (pure Nothing) (get . Catalog.authoredContentContentTypeId) mAuthored
+          contentType <- maybe
+            (throwError err503 { errBody = "Authored content type is unavailable" })
+            pure
+            mContentType
+          for_ (cmsPayloadShapeProblem False contentType (CMS.unAesonValue <$> CMS.cmsContentPayload ent)) $ \problem ->
+            throwError err409 { errBody = BL.fromStrict (TE.encodeUtf8 problem) }
           runDB $ do
             updateWhere
               [ CMS.CmsContentAuthoredContentId ==. CMS.cmsContentAuthoredContentId ent
@@ -20521,6 +20600,19 @@ validateCmsPayloadSchema contentType payload =
       | not (T.null (T.strip fieldName)) = Right (T.strip fieldName)
     requiredFieldName _ = Left err503
       { errBody = "Persisted content type schema contains a non-string required field" }
+
+-- | Content types whose payload has a stricter shape than the persisted
+-- @required@ list can express. A draft may leave required text incomplete;
+-- publication must satisfy the rules the public page enforces, because one
+-- malformed published revision replaces the whole public gallery with a
+-- warning.
+cmsPayloadShapeProblem :: Bool -> Catalog.ContentType -> Maybe Value -> Maybe Text
+cmsPayloadShapeProblem allowIncomplete contentType payload
+  | Catalog.contentTypeCode contentType /= "studio-photo-gallery" = Nothing
+  | otherwise =
+      case maybe (Left "a payload is required") (validateStudioGalleryPayload allowIncomplete) payload of
+        Right () -> Nothing
+        Left problem -> Just ("studio gallery payload is invalid: " <> problem)
 
 entityKeyInt :: ToBackendKey SqlBackend record => Key record -> Int
 entityKeyInt = fromIntegral . fromSqlKey

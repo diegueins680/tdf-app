@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "a32caf89be54121112fb73647b58532931a4cba4",
+  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -129,6 +129,7 @@
       "functions/reportes/eventos/[token].js"
     ],
     "ops": [
+      "ops/hetzner/approve-studio-booking-policies.sql",
       "ops/hetzner/backup-postgres.py",
       "ops/hetzner/backup-postgres.sh",
       "ops/hetzner/catalog-readonly-role.sql",
@@ -254,6 +255,7 @@
       "scripts/__tests__/navigation-http-runtime.mjs",
       "scripts/__tests__/onboarding-real-browser.mjs",
       "scripts/__tests__/operations-api-schema.test.mjs",
+      "scripts/__tests__/operations-ended-events-postgres.mjs",
       "scripts/__tests__/operations-worker-tick-postgres.mjs",
       "scripts/__tests__/payment-query-report-contract.test.mjs",
       "scripts/__tests__/payment-readiness-helper.test.mjs",
@@ -704,6 +706,8 @@
       "scripts/test-service-storefront-phase0-migration.sh",
       "scripts/test-session-invoice-issue.sh",
       "scripts/test-social-designation-postgres.sh",
+      "scripts/test-social-discover-affinity-postgres.sh",
+      "scripts/test-social-discover-affinity-sql.py",
       "scripts/test-social-event-optional-end-migration.sh",
       "scripts/test-specification-conformance.py",
       "scripts/test-specification-inventory.py",
@@ -907,7 +911,6 @@
       "tdf-hq-ui/src/api/accessRequests.ts",
       "tdf-hq-ui/src/api/accountDeletion.test.ts",
       "tdf-hq-ui/src/api/accountDeletion.ts",
-      "tdf-hq-ui/src/api/admin.connectOnboarding.test.ts",
       "tdf-hq-ui/src/api/admin.ts",
       "tdf-hq-ui/src/api/ads.ts",
       "tdf-hq-ui/src/api/artistCatalog.test.ts",
@@ -968,6 +971,8 @@
       "tdf-hq-ui/src/api/eventTaskCompletion.transport.test.ts",
       "tdf-hq-ui/src/api/eventTickets.test.ts",
       "tdf-hq-ui/src/api/eventTickets.ts",
+      "tdf-hq-ui/src/api/eventTournament.test.ts",
+      "tdf-hq-ui/src/api/eventTournament.ts",
       "tdf-hq-ui/src/api/fans.test.ts",
       "tdf-hq-ui/src/api/fans.ts",
       "tdf-hq-ui/src/api/feedback.test.ts",
@@ -996,6 +1001,8 @@
       "tdf-hq-ui/src/api/merch.ts",
       "tdf-hq-ui/src/api/merchReputation.ts",
       "tdf-hq-ui/src/api/meta.ts",
+      "tdf-hq-ui/src/api/musicEntitlementSelection.test.ts",
+      "tdf-hq-ui/src/api/musicEntitlementSelection.ts",
       "tdf-hq-ui/src/api/musicLoudness.test.ts",
       "tdf-hq-ui/src/api/musicLoudness.ts",
       "tdf-hq-ui/src/api/musicReleases.money.test.ts",
@@ -1076,8 +1083,6 @@
       "tdf-hq-ui/src/components/ApiStatusChip.tsx",
       "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx",
       "tdf-hq-ui/src/components/ArtistClaimPanel.tsx",
-      "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.test.tsx",
-      "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.tsx",
       "tdf-hq-ui/src/components/ArtistCoverPreview.test.tsx",
       "tdf-hq-ui/src/components/ArtistCoverPreview.tsx",
       "tdf-hq-ui/src/components/ArtistFansList.test.tsx",
@@ -1100,6 +1105,7 @@
       "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx",
       "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx",
       "tdf-hq-ui/src/components/InAppBrowserNotice.tsx",
+      "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
       "tdf-hq-ui/src/components/InstagramEntryLinks.tsx",
       "tdf-hq-ui/src/components/KeyboardShortcutsDialog.tsx",
       "tdf-hq-ui/src/components/LazyPaginatedList.test.tsx",
@@ -1155,11 +1161,15 @@
       "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
       "tdf-hq-ui/src/components/StudioGallery.test.tsx",
       "tdf-hq-ui/src/components/StudioGallery.tsx",
+      "tdf-hq-ui/src/components/StudioGalleryEditor.tsx",
+      "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
       "tdf-hq-ui/src/components/TicketCredentialQR.tsx",
       "tdf-hq-ui/src/components/TicketQRDisplay.tsx",
       "tdf-hq-ui/src/components/TicketTransferDialog.tsx",
       "tdf-hq-ui/src/components/TopBar.test.tsx",
       "tdf-hq-ui/src/components/TopBar.tsx",
+      "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
+      "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
       "tdf-hq-ui/src/components/UserProfileLink.test.tsx",
       "tdf-hq-ui/src/components/UserProfileLink.tsx",
       "tdf-hq-ui/src/components/UserRoleManagement.test.tsx",
@@ -1205,17 +1215,26 @@
       "tdf-hq-ui/src/components/events/EventRsvpFeed.test.tsx",
       "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
       "tdf-hq-ui/src/components/events/EventTaxDocumentsPanel.tsx",
+      "tdf-hq-ui/src/components/events/EventTicketCheckIn.test.tsx",
+      "tdf-hq-ui/src/components/events/EventTicketCheckIn.tsx",
       "tdf-hq-ui/src/components/events/EventTicketSaleCard.test.tsx",
       "tdf-hq-ui/src/components/events/EventTicketSaleCard.tsx",
       "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.test.tsx",
       "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.tsx",
+      "tdf-hq-ui/src/components/events/EventTournamentBracket.test.tsx",
+      "tdf-hq-ui/src/components/events/EventTournamentBracket.tsx",
+      "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
+      "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
       "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx",
       "tdf-hq-ui/src/components/events/MyEventsPanel.tsx",
+      "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx",
       "tdf-hq-ui/src/components/events/TicketPaymentReceiptDialog.tsx",
       "tdf-hq-ui/src/components/events/TicketPricePreview.tsx",
       "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
       "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
       "tdf-hq-ui/src/components/events/eventRsvpQueryKeys.ts",
+      "tdf-hq-ui/src/components/events/ticketCheckInScan.test.ts",
+      "tdf-hq-ui/src/components/events/ticketCheckInScan.ts",
       "tdf-hq-ui/src/components/events/ticketSaleQueryKeys.ts",
       "tdf-hq-ui/src/components/events/useSaveTicketTier.ts",
       "tdf-hq-ui/src/components/legal/LegalDisclosure.test.tsx",
@@ -1490,6 +1509,8 @@
       "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
       "tdf-hq-ui/src/pages/EventTaskPage.test.tsx",
       "tdf-hq-ui/src/pages/EventTaskPage.tsx",
+      "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx",
+      "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
       "tdf-hq-ui/src/pages/FanClubMemberProfilePage.tsx",
       "tdf-hq-ui/src/pages/FanClubPage.publication.test.tsx",
       "tdf-hq-ui/src/pages/FanClubPage.recovery.test.tsx",
@@ -1760,6 +1781,7 @@
       "tdf-hq-ui/src/session/useOwnedTabDraft.ts",
       "tdf-hq-ui/src/session/useSessionOwner.ts",
       "tdf-hq-ui/src/test/accessibility.ts",
+      "tdf-hq-ui/src/testFixtures/studioGallery.ts",
       "tdf-hq-ui/src/theme/AppThemeProvider.test.tsx",
       "tdf-hq-ui/src/theme/AppThemeProvider.tsx",
       "tdf-hq-ui/src/theme/appTheme.ts",
@@ -1888,6 +1910,8 @@
       "tdf-hq-ui/src/utils/socialEventRoutes.ts",
       "tdf-hq-ui/src/utils/stringValues.test.ts",
       "tdf-hq-ui/src/utils/stringValues.ts",
+      "tdf-hq-ui/src/utils/studioGallery.test.ts",
+      "tdf-hq-ui/src/utils/studioGallery.ts",
       "tdf-hq-ui/src/utils/ticketPass.ts",
       "tdf-hq-ui/src/utils/torrentAudio.test.ts",
       "tdf-hq-ui/src/utils/torrentAudio.ts",
@@ -2463,6 +2487,18 @@
       "tdf-hq/sql/2026-11-24_unicode_genre_suggestion_keys.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint.sql",
       "tdf-hq/sql/2026-11-24_venue_coordinate_constraint_rollback.sql",
+      "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
+      "tdf-hq/sql/2026-11-27_social_discover_affinity_rollback.sql",
+      "tdf-hq/sql/2026-11-28_event_tournament.sql",
+      "tdf-hq/sql/2026-11-28_event_tournament_rollback.sql",
+      "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
+      "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
+      "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+      "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
+      "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
+      "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+      "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
+      "tdf-hq/sql/2026-12-01_course_notification_types.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
       "tdf-hq/sql/preflight_security_emergency_readiness.sql",
@@ -2628,6 +2664,7 @@
       "tdf-hq/src/TDF/EventOperations/DatabaseBoundary.hs",
       "tdf-hq/src/TDF/EventOperations/Server.hs",
       "tdf-hq/src/TDF/EventOperations/Types.hs",
+      "tdf-hq/src/TDF/Events/TournamentBracket.hs",
       "tdf-hq/src/TDF/Fans/ArtistRecommendations.hs",
       "tdf-hq/src/TDF/Fans/ArtistSimilarity.hs",
       "tdf-hq/src/TDF/Fans/EventAffinity.hs",
@@ -2650,6 +2687,7 @@
       "tdf-hq/src/TDF/Merch/Reputation.hs",
       "tdf-hq/src/TDF/Meta.hs",
       "tdf-hq/src/TDF/Models.hs",
+      "tdf-hq/src/TDF/Models/EventTournament.hs",
       "tdf-hq/src/TDF/Models/SocialEventsModels.hs",
       "tdf-hq/src/TDF/ModelsExtra.hs",
       "tdf-hq/src/TDF/MusicRelease/ContentValidation.hs",
@@ -2675,6 +2713,7 @@
       "tdf-hq/src/TDF/Routes/DomoQuotes.hs",
       "tdf-hq/src/TDF/Routes/DomoRefunds.hs",
       "tdf-hq/src/TDF/Routes/EventTickets.hs",
+      "tdf-hq/src/TDF/Routes/EventTournament.hs",
       "tdf-hq/src/TDF/Seed.hs",
       "tdf-hq/src/TDF/Server.hs",
       "tdf-hq/src/TDF/Server/Catalog.hs",
@@ -2684,6 +2723,7 @@
       "tdf-hq/src/TDF/Server/DatafastCheckoutContext.hs",
       "tdf-hq/src/TDF/Server/Directory.hs",
       "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
+      "tdf-hq/src/TDF/Server/DirectoryStore.hs",
       "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs",
       "tdf-hq/src/TDF/Server/DomoRefunds.hs",
       "tdf-hq/src/TDF/Server/EventAdminDelegation.hs",
@@ -2691,6 +2731,7 @@
       "tdf-hq/src/TDF/Server/EventResearch.hs",
       "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
       "tdf-hq/src/TDF/Server/EventTicketSale.hs",
+      "tdf-hq/src/TDF/Server/EventTournament.hs",
       "tdf-hq/src/TDF/Server/Merch.hs",
       "tdf-hq/src/TDF/Server/MerchReputation.hs",
       "tdf-hq/src/TDF/Server/MusicRelease.hs",
@@ -2700,6 +2741,7 @@
       "tdf-hq/src/TDF/Server/MusicReleaseDDEX.hs",
       "tdf-hq/src/TDF/Server/MusicReleaseUpload.hs",
       "tdf-hq/src/TDF/Server/NotificationDelivery.hs",
+      "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
       "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
       "tdf-hq/src/TDF/Server/PaymentCapabilities.hs",
       "tdf-hq/src/TDF/Server/ProviderExecution.hs",
@@ -2747,6 +2789,7 @@
       "tdf-hq/src/TDF/Social/AccountOwnership.hs",
       "tdf-hq/src/TDF/Social/AccountOwnershipStore.hs",
       "tdf-hq/src/TDF/Social/Chat.hs",
+      "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
       "tdf-hq/src/TDF/Social/FanEffects.hs",
       "tdf-hq/src/TDF/Social/Profiles.hs",
       "tdf-hq/src/TDF/Social/RelationshipReads.hs",
@@ -2757,6 +2800,7 @@
       "tdf-hq/src/TDF/Social/SuggestionStore.hs",
       "tdf-hq/src/TDF/SocialEventLifecycle.hs",
       "tdf-hq/src/TDF/StorageVault.hs",
+      "tdf-hq/src/TDF/Studio/Gallery.hs",
       "tdf-hq/src/TDF/Taxonomy/Filter.hs",
       "tdf-hq/src/TDF/Taxonomy/GenreSuggestion.hs",
       "tdf-hq/src/TDF/Ticketing/Admission.hs",
@@ -2845,6 +2889,8 @@
       "tdf-hq/test/TDF/EventOperations/TypesSpec.hs",
       "tdf-hq/test/TDF/EventOrganizerSpec.hs",
       "tdf-hq/test/TDF/EventTicketSaleSpec.hs",
+      "tdf-hq/test/TDF/EventTournamentBracketSpec.hs",
+      "tdf-hq/test/TDF/EventTournamentSpec.hs",
       "tdf-hq/test/TDF/FailureBoundarySpec.hs",
       "tdf-hq/test/TDF/Fans/ArtistRecommendationsSpec.hs",
       "tdf-hq/test/TDF/Fans/ArtistSimilaritySpec.hs",
@@ -2892,6 +2938,7 @@
       "tdf-hq/test/TDF/Services/YouTubeSpec.hs",
       "tdf-hq/test/TDF/Social/AccountOwnershipSpec.hs",
       "tdf-hq/test/TDF/Social/AccountOwnershipStoreSpec.hs",
+      "tdf-hq/test/TDF/Social/DiscoverAffinitySpec.hs",
       "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
       "tdf-hq/test/TDF/Social/FollowSpec.hs",
       "tdf-hq/test/TDF/Social/SuggestionRankSpec.hs",
@@ -2991,6 +3038,7 @@
       "tdf-hq/test/integration/pipeline_workflow_cutover_postgres.sql",
       "tdf-hq/test/integration/records_cms_backfill_postgres.sql",
       "tdf-hq/test/integration/security_registry_postgres.sql",
+      "tdf-hq/test/integration/service_booking_inclusive_tax.sql",
       "tdf-hq/test/integration/social_event_workflow_cutover_negative.sh",
       "tdf-hq/test/integration/social_event_workflow_cutover_postgres.sql",
       "tdf-hq/test/integration/social_event_workflow_postgres.sql",
@@ -3425,7 +3473,7 @@
     {
       "id": "SURFACE-5c3fa597431eda03",
       "path": ".github/workflows/build.yml",
-      "sha256": "2b2b50ee403c6de8b26dc6190bb1137ebb8b1434c43af19fdc3e1feff67ea428",
+      "sha256": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3461,7 +3509,7 @@
     {
       "id": "SURFACE-b803fcb7f17ed923",
       "path": ".github/workflows/ci.yml",
-      "sha256": "60a98a18c206a9def1ef19cc22d40f6db2f08ac3975b05fc18905b91729c2741",
+      "sha256": "1b0b7f8e9fd5887285302fed66a5dcddda1cb6cc9b25c6d4d359a245725f58f3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3485,7 +3533,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "7f8d14c5c33fab9fe02c55f1c8718bff300987597c432abcee0f431bb17dbbd5",
+      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3953,7 +4001,7 @@
     {
       "id": "SURFACE-a2826b2994431e77",
       "path": "e2e/web/public-welcome.spec.mjs",
-      "sha256": "d130bcf12fa24c19e0017fa14806c15f97c414550ab9402b7ccb51b89b1e2b6d",
+      "sha256": "5ea6929ff8fd2ed143d3b4820befbfc46825cb646aea12dafccd8ad9af3504bc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4119,6 +4167,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-a2184ef4e4334493",
+      "path": "ops/hetzner/approve-studio-booking-policies.sql",
+      "sha256": "25d778f7ec4dd81e0a642635ec462ba3532ec5d1db5091aa10c88ebd098bc203",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-832bd4423fbaa666",
       "path": "ops/hetzner/backup-postgres.py",
       "sha256": "f54d3bc769fcad8ddb047c6fb30b4bcf69193c81fc1e50c23f1102c253518117",
@@ -4163,7 +4217,7 @@
     {
       "id": "SURFACE-9b36cc4cd4e2a67a",
       "path": "ops/hetzner/inspect-runtime.py",
-      "sha256": "cddcd987080a30135610431a89d262e4543bd5d22006b1e7c0b75149875c49db",
+      "sha256": "f8598752c4dc49b8128aa9a190d269bb25847e6ba7234137fb42dd866e42ba47",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4247,7 +4301,7 @@
     {
       "id": "SURFACE-053150b640a7ce75",
       "path": "package-lock.json",
-      "sha256": "e46db8282eff598a984400e92fc5b961d113c158cd661962370feaa8a1610701",
+      "sha256": "86a5bebcded124ba0cc08a1d49b261182b10f42b8b8f20cbcc16c4ef9e7edf8e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4337,7 +4391,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "7c7c018e949ff0e28fe732bb024f0b254d71ec3f83ca0f186d12ee629dc1951f",
+      "sha256": "b7b9ea2fb7fa9235069fcc0b95e4bf2c5b666c8d5387bef46ff750119197412a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4589,7 +4643,7 @@
     {
       "id": "SURFACE-c4bc5dde97871a0c",
       "path": "scripts/__tests__/fixtures/provider-domain-fixtures.sql",
-      "sha256": "17d645e924bd5d6533523dcfb1e3a4522a403ac420de7dde45f94a44eca9e14d",
+      "sha256": "e431925667bac0c8363f8e854f53153541845e1e47b764a76a0f5524bf7c6e01",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4833,6 +4887,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-edb9f41cad927ba6",
+      "path": "scripts/__tests__/operations-ended-events-postgres.mjs",
+      "sha256": "97a77118467c1e626b4c924bdc3ad0ee71f01c9b58d63b2804239ff4d45f22c5",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-dd65ba8a0bea2565",
       "path": "scripts/__tests__/operations-worker-tick-postgres.mjs",
       "sha256": "105914e3b21f12195ae1efbb543c16909185e9b348f8c275f9da7c8bc91ca4ab",
@@ -4883,7 +4943,7 @@
     {
       "id": "SURFACE-73a4c004bae044bb",
       "path": "scripts/__tests__/production-release.test.mjs",
-      "sha256": "00910002cee4c2c5f80aba23b85ed89d9d5f4004ac26f5ae0d58a21abe73f03a",
+      "sha256": "818d0efbe877ded62fb12c393713cd65049971152a04ad4696a4fee5922869fb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4913,7 +4973,7 @@
     {
       "id": "SURFACE-8599bbddd15faa14",
       "path": "scripts/__tests__/startup-gates-postgres.mjs",
-      "sha256": "8d32157e81dd8cae73a4669e6587ed04c19f3454e19ee0c6a5d8acd3e407bb07",
+      "sha256": "90f7eb0d97b2632573e8eeffc2c01590116fb1b95e732e722651db04f966e06f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5753,7 +5813,7 @@
     {
       "id": "SURFACE-a08b79c3f92a0538",
       "path": "scripts/lib/production-release.mjs",
-      "sha256": "0926058f5d20e58dfb5c68ef47b4cf3e2004b1fa1e34dd683c58c88346d13746",
+      "sha256": "2a604e0ca28ebed264337a0f17c9fd50b8f4351be18a8f831e47fdff7d53ab1e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5957,7 +6017,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "e43904645016e803690f27376d1eaf3d0ddeaa7f277b3595762b407b4e04dc06",
+      "sha256": "7c67ae6f0ab1506320ccaa215caaee045187baac48b9668ea8111f14cda4ad58",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6617,7 +6677,7 @@
     {
       "id": "SURFACE-5786747bd405aa1a",
       "path": "scripts/test-automatic-migrations-production-schema.sh",
-      "sha256": "b8b82512bc54823e0cbff1eddd80445f043254fb0359d03eaa2c706a81e54362",
+      "sha256": "f71622458c22557216f874be1a251067e73ff0ae23321b4829694edf2d4357d8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6713,7 +6773,7 @@
     {
       "id": "SURFACE-2984fa67245a1328",
       "path": "scripts/test-course-identity.sh",
-      "sha256": "a5015eb97b9548529eb7b7165379ed7c78f2c62a8d8186707b131927870cbbd9",
+      "sha256": "6637c3362a74c59cc0ad9ef01b3d1e470dcbf657f9a06f8ca057708e55375e7a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6851,7 +6911,7 @@
     {
       "id": "SURFACE-efadb35e0fa07952",
       "path": "scripts/test-event-operations-foundation-migration.sh",
-      "sha256": "2f1f98f22791d17e20e377db7f57c2607e50ac8bd35bd040f10c9393fac56ffc",
+      "sha256": "7dceab6634042f66f1ea0710925195cffa1dc108f040cfad21fa0b987cbf3f14",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7223,13 +7283,13 @@
     {
       "id": "SURFACE-d3a3e80fe4c29da0",
       "path": "scripts/test-music-release-api-e2e.mjs",
-      "sha256": "4de497fa218a19b4cd1101f35cadcbe63e8676b12917b4f053a08f07df1c656e",
+      "sha256": "27c2f738e6bf62c9055a09c71e487dbcb616a66d174392933532cd2a3639bb12",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-6508907c85e1859b",
       "path": "scripts/test-music-release-api-e2e.sh",
-      "sha256": "2b9370fcca6f4ee2208ea21eebc0bfe457639f8411d8cc421d08c6f19ee8c4c7",
+      "sha256": "d02d9ad48619258f4849318fdd4021e6d30e68c450e3e11405d08d00187b2ca1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7505,7 +7565,7 @@
     {
       "id": "SURFACE-b888f3a6579f797c",
       "path": "scripts/test-service-booking-checkout-runtime-migration.sh",
-      "sha256": "2b1f708b0a4181e61e05c65133f52a4d8cfef6fd65a2f62df61627922a394004",
+      "sha256": "4c320cfb9a7989a21f6d42d633fa048d7c24e82c75dbe43f950ecaaed7f76ab7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7530,6 +7590,18 @@
       "id": "SURFACE-49f1af3a82cc44b3",
       "path": "scripts/test-social-designation-postgres.sh",
       "sha256": "e83d08fc7e50b5fd5b8d1adb4058fec1348a7f4a73492ad33e30cf2839f78e86",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a1f0c08c290b3b34",
+      "path": "scripts/test-social-discover-affinity-postgres.sh",
+      "sha256": "63da681ed59431cec46c7a778cfa3474198aabfc08fd56f8df8ed52d0aa05800",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-69105dff74703851",
+      "path": "scripts/test-social-discover-affinity-sql.py",
+      "sha256": "6fdffcb70497b9778861fe58411b72cb0ae094a768034fd9ea74ada1464614c7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7811,7 +7883,7 @@
     {
       "id": "SURFACE-0c79563c67a4f75d",
       "path": "scripts/verify-google-account-name.py",
-      "sha256": "7f35b8dd6450d907905b76e76c9f689941ae0cc1a08f7bcb4611daf260698ea3",
+      "sha256": "48f41e6a3dc7b4478ffbea406f20814d473e1972acf8d4fafffb3fd9bd0b942b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7823,7 +7895,7 @@
     {
       "id": "SURFACE-6df6b3721bdf6587",
       "path": "scripts/verify-inductive-proofs.sh",
-      "sha256": "f4ee5f279051c223cc05285467c731286e7dc815f7e855f261bdfbc0e3871b8e",
+      "sha256": "8f063921d18ded09fa39881d0396c2c2b27d9c8d0830ed3903fb7ca5b9549dba",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8399,7 +8471,7 @@
     {
       "id": "SURFACE-52eaee55a9a4d661",
       "path": "tdf-hq-ui/package.json",
-      "sha256": "d1b87e228b73f0a5505e611e1b3ac95d271b6011e120b908fe2d5fbd72680185",
+      "sha256": "ab7d68e76ccd02b99676802f5ecf928ed77f34899aa523540e3b6b136ac0fab8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8477,7 +8549,7 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "f071b8a8e76b6ca9ce441f307e99b585cad08cf4f2a48d0952bb5d6ffadfd99c",
+      "sha256": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8703,15 +8775,9 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-550f940538b5239e",
-      "path": "tdf-hq-ui/src/api/admin.connectOnboarding.test.ts",
-      "sha256": "8aeb47710d9d8de6bbf1f65e80b5322a092ec1c8f23894722a4c1a23f3e05efb",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-c708f44fd07aaecc",
       "path": "tdf-hq-ui/src/api/admin.ts",
-      "sha256": "be0523ac0947504d093528e24a34df42af28081d2d370c532b0a2ad441e2adc7",
+      "sha256": "61f5d4bce6561301d7ab6d9630a5334fb37ec794d3ceaeeebab02769a44e7cfd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9069,6 +9135,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-570c8717f3abd8e5",
+      "path": "tdf-hq-ui/src/api/eventTournament.test.ts",
+      "sha256": "d576c433345c3bf852d0b21a720c70ef862d1edd334ea11e69a0105b33b87928",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-7b7406c949a9ed29",
+      "path": "tdf-hq-ui/src/api/eventTournament.ts",
+      "sha256": "7f00035890de6fc05c0cc316148af867c7b0fbf523897117aabd02d8e66ef63d",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-743e4202864493ee",
       "path": "tdf-hq-ui/src/api/fans.test.ts",
       "sha256": "c3db1d5ad738382a954094ff375a67ce23eb98dd3f2205ab74f9ed158a5ff1e7",
@@ -9237,6 +9315,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-d3a0ed32ffaa7a37",
+      "path": "tdf-hq-ui/src/api/musicEntitlementSelection.test.ts",
+      "sha256": "65e12553149dc52e21870d77e711b1afa8734ec40f1c2b2ab8e4072a9d0d15e9",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-5c34ac4ef1be557c",
+      "path": "tdf-hq-ui/src/api/musicEntitlementSelection.ts",
+      "sha256": "663852d81b92ef5c468797bcf4ee6bbcc0a1ce7d06af6110ae3518b9df1f616a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-104df448e1a5d3e8",
       "path": "tdf-hq-ui/src/api/musicLoudness.test.ts",
       "sha256": "bffcf41f8e9963081c9c6c050913543a851142c91ba3e646a142c4ca838d1e3b",
@@ -9269,7 +9359,7 @@
     {
       "id": "SURFACE-111a69931c7b0da3",
       "path": "tdf-hq-ui/src/api/musicReleases.ts",
-      "sha256": "d4d66d31fe2f704262ec3799441899e9ef5168a275a54506c34f9f331a60a8f9",
+      "sha256": "a96348bddf34b639fab0e91858b79823048f91fdbfc8bf52171c02ed921a19b7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9569,7 +9659,7 @@
     {
       "id": "SURFACE-356a0fb82dec0531",
       "path": "tdf-hq-ui/src/api/trials.ts",
-      "sha256": "fca9409feb0bf923e58c3d814bfa9ad3390855c417898415d769d3da054b1da6",
+      "sha256": "a8e09ab5b8d0821817869ce789a98c9c5e4b19c783970dd5a6203f4be7ac51f9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9717,18 +9807,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-49a6c4cbebf6c821",
-      "path": "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.test.tsx",
-      "sha256": "54e7f011ef832f1fd6713ece5925d630a6f7b1ba9b7dd458468c37865d246a92",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-10db8da354a62e08",
-      "path": "tdf-hq-ui/src/components/ArtistConnectOnboardingDialog.tsx",
-      "sha256": "5e045fc88435565801628d32ca23b779fd4e4fd8f4c5943ea8c2ebd9a3b98967",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-8e1723edf220f689",
       "path": "tdf-hq-ui/src/components/ArtistCoverPreview.test.tsx",
       "sha256": "06395a1892e95b4d05a90098e954daca051517b77ceb7e17fd5826abc37534ba",
@@ -9861,9 +9939,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-23066bebd8d037b7",
+      "path": "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts",
+      "sha256": "b22dc1a8b60f055752b0647cee961ce80801b68777d5ecdb07a9471778fa7531",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-19cebc297ff26373",
       "path": "tdf-hq-ui/src/components/InstagramEntryLinks.tsx",
-      "sha256": "b0f7c70bc37e4178d5a33e4104ad4083402da01262505a13d424f3299664fbfa",
+      "sha256": "3dd2d90dd27bfa5d99cd27a341673792abe957a1ab66e3b97e206ffef4169c78",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10181,13 +10265,25 @@
     {
       "id": "SURFACE-428957fe77018d21",
       "path": "tdf-hq-ui/src/components/StudioGallery.test.tsx",
-      "sha256": "4f8ca422f7722415c00ccd70540824b25ea3eb5af73f60b34ea53857fa446a48",
+      "sha256": "a4a418f0084338e8fe10b1cee3d57fec1a80d95d523e8a0747d5f76a1344f9e6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-cf86306debf08604",
       "path": "tdf-hq-ui/src/components/StudioGallery.tsx",
-      "sha256": "20cea2f374e690a0f3b65115628b2e76cfc080e31a96ac93cc5dfb2ab3e630b6",
+      "sha256": "e32e4567ed798f570bc040ef189aa9dff8d7dd03e064195af7b060de82a8fd26",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b9a81b0af6c907f7",
+      "path": "tdf-hq-ui/src/components/StudioGalleryEditor.tsx",
+      "sha256": "cee4736a1bc141d0dc7b3aa8ab20703a0590b3e9904ab7057c8fac4eb4fe75d3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-3f41bba71c906727",
+      "path": "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
+      "sha256": "f38da6386e13b8a39ec04e38623cb3447d60d5bd52e8b1455f7dad38ef55bef4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10218,6 +10314,18 @@
       "id": "SURFACE-22daf3b92079c9ee",
       "path": "tdf-hq-ui/src/components/TopBar.tsx",
       "sha256": "a8004b80c8597e8a74dee21966b17d6438cba756572f3f338d114754f823c479",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-39d93b5a6584aee4",
+      "path": "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
+      "sha256": "21ed98ffc8dfc010c54d1032bcc3fc8bd742e5ad9294b314cce46136fb2e1fcc",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-ac7b10b6e0bef182",
+      "path": "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
+      "sha256": "dd16db9189c86cb452b0924f3cb649b412db0353e473bb767b084ba84d6216e1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10491,6 +10599,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-140bd012e63e11a5",
+      "path": "tdf-hq-ui/src/components/events/EventTicketCheckIn.test.tsx",
+      "sha256": "66d8fae7246e7f8fb6c2c86b6be20f21108fccb8968fe37796eddf0609921d19",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-d6a7a24a9a47aac6",
+      "path": "tdf-hq-ui/src/components/events/EventTicketCheckIn.tsx",
+      "sha256": "839fd4bfa1eff7e2fd7d25448e39dd41a669b1b0c1ad88b03f9c558c5d421e20",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-a603775d4e30ef44",
       "path": "tdf-hq-ui/src/components/events/EventTicketSaleCard.test.tsx",
       "sha256": "abeb518ad9ba0fed947777c091ee5387c35ea9c312f3acdf9c28892cb82ffe06",
@@ -10515,6 +10635,30 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-e09afac86d01e1d1",
+      "path": "tdf-hq-ui/src/components/events/EventTournamentBracket.test.tsx",
+      "sha256": "1a629243637b9cf971c69db441bc55c51f79c38f522bf535fa0028cffc2b290a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-798182bfabe34d77",
+      "path": "tdf-hq-ui/src/components/events/EventTournamentBracket.tsx",
+      "sha256": "c573c67e1ce87c11e5e66cde24ef7206293c2cd07c180b4d32e6d07713772524",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-1e284143794d4910",
+      "path": "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
+      "sha256": "cdd4fcac114781590d83695177faba6e56735999b9f69116496c4928ea28f068",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-2a5741093931a563",
+      "path": "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
+      "sha256": "0873a838eeba4fd8359b2af54d20d64495483c38b62d11480ca02a6db012868b",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-a17dfa34ef337c89",
       "path": "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx",
       "sha256": "65f904a6cf8e33ce7401154167a2ae697e6603beedc52e7fbe1dbe4bdcb7746d",
@@ -10524,6 +10668,12 @@
       "id": "SURFACE-07395d7f84adf446",
       "path": "tdf-hq-ui/src/components/events/MyEventsPanel.tsx",
       "sha256": "239e397d3fafdbf8176572370f759a4d15be707791a9fc0cac4d0793521a1272",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-aa6b341fa87ea234",
+      "path": "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx",
+      "sha256": "89e948398fe24ade249439e4b6f1f3e3835bc3ef17edadf317b5ea2d85bee282",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10554,6 +10704,18 @@
       "id": "SURFACE-60f6d13fa85fffa5",
       "path": "tdf-hq-ui/src/components/events/eventRsvpQueryKeys.ts",
       "sha256": "86da5182e76873a793d6c6637948d169c7b21b6ee989cc521e5600001cd11811",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-390eaa2ee5a865c5",
+      "path": "tdf-hq-ui/src/components/events/ticketCheckInScan.test.ts",
+      "sha256": "06a243a1fb5a1e075d2a9ccb09c7deefa341000243befd9ab20fd01ac01e6987",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-e995a04bb7198f46",
+      "path": "tdf-hq-ui/src/components/events/ticketCheckInScan.ts",
+      "sha256": "695e7b72dafb4f0bbf91b86b0baf0e12da454c872da495f8d1e5fed47417be7a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10625,13 +10787,13 @@
     {
       "id": "SURFACE-5a528805907175e9",
       "path": "tdf-hq-ui/src/components/notificationTarget.test.ts",
-      "sha256": "b4724a34b12b95b40ec3620bd73d132b39bf59b84bee2319d82167ad33fc3e53",
+      "sha256": "d724a6503cfa6b82eaa63306762ba77ad1c6b28a8072cd121bdcdf6238ec143d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-45942cefd314d415",
       "path": "tdf-hq-ui/src/components/notificationTarget.ts",
-      "sha256": "e21bceb245d6114eebee2644cb683e33549b3b3eb8a48c97cca2e89795053f0d",
+      "sha256": "501847522af990cfd889edb4b39f27d1c96d0b4a518bb7730830639650b408c7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10865,7 +11027,7 @@
     {
       "id": "SURFACE-2a696a014a007a73",
       "path": "tdf-hq-ui/src/config/appConfig.ts",
-      "sha256": "29f5c5e8d461756baa2d66118623a4b7841affeb08ce5f38d0a07a62b664213e",
+      "sha256": "c2a005eed5b5757ac5adae4bf490fcf21d7e076f48b8645de1d77f10fa01509c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11435,13 +11597,13 @@
     {
       "id": "SURFACE-becf808f14372711",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
-      "sha256": "f51a44e85dedfb110f2df206367c5a2124827522af413bed1876ff2086b4790c",
+      "sha256": "51e0d042ed618f69d7134449924ead8d4ddf0931bdf4caeff04d5085b06e2534",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-fd02ef36057b6b05",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
-      "sha256": "94480b73ee96a50de9b174cec1e74fbfea0cb4c8aeb112f107ad0c744c550cad",
+      "sha256": "8ca7d388fbfc584f7799ffbf3925a08a48385512dbd3757029367e3241b33641",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11951,25 +12113,25 @@
     {
       "id": "SURFACE-10a1b2ad11b92606",
       "path": "tdf-hq-ui/src/pages/CmsAdminPage.test.tsx",
-      "sha256": "f1b4937d79da58850ae2060e849acd4c7f85f69548db771a4819f2068b691827",
+      "sha256": "2ad04e5a94b7602f5f13745aaa199acd0a2caef6598811616f84088ef30d88a5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9ec3af8f42eacde2",
       "path": "tdf-hq-ui/src/pages/CmsAdminPage.tsx",
-      "sha256": "34d190a224e5011cc799fbb9c25c86d5a8cc98a56bfd01a4df7e718d728a5ec8",
+      "sha256": "624435824c982373ec0eb0d09f0c459c0bda1a1c9aae33f04942728c8cacf2e1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-78d796fee86d9367",
       "path": "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx",
-      "sha256": "549bfe9a5d49f6a9c86a092b536b3baad5f43bcb926f7f77fb215fc5c5eff63e",
+      "sha256": "531397e7846f4c17a1adf2e14ade52e64ba62677d82e0e7f651ae479d3f806c5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-0c8ff6c8d35d5bd5",
       "path": "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.tsx",
-      "sha256": "239f2b534e109456ab21354a367c494c6b3124a07823af366264625082d7a79d",
+      "sha256": "1ac28cb708132049a141a6d92b1fed0d4278ac81b0ebe1227ee2091b553c3c4c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12029,13 +12191,13 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "660c582d2f99ca5a46e2e87ecce07b5321007a0fbc7f671a89051fe7ec86c8f5",
+      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "c5dc98227b5515c78e8d3364dd2613dad59ccd78aa566cb8815121bd9765d8f1",
+      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12083,25 +12245,25 @@
     {
       "id": "SURFACE-ac24f384b7949bc7",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts",
-      "sha256": "b68dae2863db9239158b04f5a6638623980b1eb23204a96c5cefe4512a50f9f3",
+      "sha256": "26d3ef47c4110c302867750ea134c566ddbbd7b4a3c9aa2fc9f5dc2df1ee50df",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-b1d115adebe79a56",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-      "sha256": "c0fe46cf4fd2921249219068f66a966a207d0608cd76db24ad3f7827f31c6d87",
+      "sha256": "225535634df99b732791a318dde418b3c135cec7f7a3060a32c62218366fe023",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-814a4782598cab3d",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
-      "sha256": "a82390c0bda44353dfe0a910b1eb9976dbe0f8a4243d4259f10e89e2d7559e75",
+      "sha256": "d19fe8e7977c475c15b9d2090dd670d0cec04e7d440d0b8215b593d5ff522cae",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-3d4d10b4fbba7c54",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-      "sha256": "4d763cefb804af63ef3ad1627aedbef4befc42d41daeb48acdf9b668b5408ff9",
+      "sha256": "4c014b1aeb30184a59a7d5c9f67af23882c30405f4837aaba1f7dd12849c31ef",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12198,6 +12360,18 @@
       "id": "SURFACE-63a292b2e11fa9e9",
       "path": "tdf-hq-ui/src/pages/EventTaskPage.tsx",
       "sha256": "ad593218eca4fc5a7186bca18f663281b7e671e8516d571eb60a9db9f10680cd",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-773886b21123c3ef",
+      "path": "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx",
+      "sha256": "407cffe41a61efbba05aa2d693135281d5f8896e951b896a1bf58dc1e14993fb",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-c9ca2a68cf0e4b20",
+      "path": "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
+      "sha256": "17895773263198a3a4e2a09740844176d5c6a29ce6be5fae4b72b64074c5d9df",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12407,13 +12581,13 @@
     {
       "id": "SURFACE-6c5ad1714500a7c5",
       "path": "tdf-hq-ui/src/pages/LabelArtistsPage.test.tsx",
-      "sha256": "7c4f4619271abd368b3d0a4ae6d50d20627c05d7442082a0680f5a9821353d9c",
+      "sha256": "5bf37c8fc363b406b689146f65e932fb3364d62c954be5c23a6b5a44a9e2a26e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-c9de0ed930b9721b",
       "path": "tdf-hq-ui/src/pages/LabelArtistsPage.tsx",
-      "sha256": "3599cc20f2e466e225fbfa97eb75054aeac8462602103dffc7bb090e9eb3a146",
+      "sha256": "69153915cc6fe006a7e3ed9ee31fa849a57943bb5f5d1d8fa2eb54b13bce155d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12713,7 +12887,7 @@
     {
       "id": "SURFACE-474a81a2327740d9",
       "path": "tdf-hq-ui/src/pages/MusicReleasePublicPage.tsx",
-      "sha256": "02b7dc725ef0650d7eea8e4de55a144fc9252c0ad841297a8359b7120fc0503f",
+      "sha256": "724b1108908872f281ce51e0cdbdef1d06485a194c6af1e345b76f984cf72a3e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13061,25 +13235,25 @@
     {
       "id": "SURFACE-edc6714214dc4ca9",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx",
-      "sha256": "68f7a68e44a96a32446a50aad3e730170f8890e6423b8c8a9a73d6e30b09f6d6",
+      "sha256": "2083cfbe19bc7288d2540b7a85d7b0f792c636b2873eaf28cbb40144a7ee7e87",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-8b0fd4775d1e81e0",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
-      "sha256": "39d8d5afb9e62580964f7d301e37fdd14c608ba7987a76075b14ca5707492401",
+      "sha256": "8b19168f47c0ea6d4ed781d03f755a1a881ccba9eab9bd74d5fee9b543d7561c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9adc2b202007eacf",
       "path": "tdf-hq-ui/src/pages/SocialEventWorkspacePage.test.tsx",
-      "sha256": "82a9ba466749caeea381933e338c02018cecb47714a70b5ee95598be7040d5d7",
+      "sha256": "b1fb4f6cf80efa333a779273e7c19e47aa42bb2352daf3d17155810e5202d387",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-81d3da97ed29847f",
       "path": "tdf-hq-ui/src/pages/SocialEventWorkspacePage.tsx",
-      "sha256": "63f3a400d3929f9baa0d9c12c126e16c5f332e80d57bcbe8bdd1d31f4cec5fc2",
+      "sha256": "0ac7ecc6dc2687dbf2a9b6ce87aeed7c9383abfc9ed37af3c3ac84d4016decbe",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13103,7 +13277,7 @@
     {
       "id": "SURFACE-42617e2d26348bd0",
       "path": "tdf-hq-ui/src/pages/SocialEventsPage.tsx",
-      "sha256": "d3a5d7daff89cf0d1063de1c97989a4d7e6dac8d2bbe3d5f6dea320590843014",
+      "sha256": "0f15bbc06f0f977d8ce69ad2dc07bdd4824c143d40e949a3475a6b5f71b9b9e5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13127,7 +13301,7 @@
     {
       "id": "SURFACE-fd4ee51751a45569",
       "path": "tdf-hq-ui/src/pages/StudentCreationDialogs.test.tsx",
-      "sha256": "fd1a3e19cff7df04981ef75bc8e74cd5d13cf20d5db45a2a4e29bab224215463",
+      "sha256": "b1cf40548bd1041ecf90a5c7dd1355722d7e72030be48c5661b8f8a75b74652f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13181,13 +13355,13 @@
     {
       "id": "SURFACE-bedc5ce954edaf67",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx",
-      "sha256": "5ecb6c6daf3993ba44beb1f69d76fbd3da012594f97154f27432cf30a4985f8b",
+      "sha256": "3f928c031bc07c9e567806dcce9f428bb5f11855d15e188810aea363e8f74bfa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-782201a2ba4f0447",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.tsx",
-      "sha256": "4eefae7511a9e5a78e7d111e4b9543d3e97caadfc041eeffe98da75ef6178033",
+      "sha256": "3a466340d6bacfa0f88acf56bc706f3959527768f872973c911cfad2f45b8ba3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13821,6 +13995,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7c4fe7f1b409f809",
+      "path": "tdf-hq-ui/src/testFixtures/studioGallery.ts",
+      "sha256": "2d018881bd274f2e183b0f8c7049b8b342b729fc6bb227e5f032e405f3499c47",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-3ca67f521e3dc4c4",
       "path": "tdf-hq-ui/src/theme/AppThemeProvider.test.tsx",
       "sha256": "c754f819d6fa85a83c701c2c596bd1818911da85b39868c6dbfcd5df024c61a8",
@@ -14345,7 +14525,7 @@
     {
       "id": "SURFACE-f57ff394c49a306f",
       "path": "tdf-hq-ui/src/utils/loginRouting.test.ts",
-      "sha256": "5c479a65858ca142eb22d5314b00b86b28cdef4d4637386ca001abebf150778e",
+      "sha256": "c294b94ad5ecd0114c3b744dfb3ab63f5f2583e093f9348e2368f049c2a81e0d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14589,6 +14769,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-3d0c6eff29dbf059",
+      "path": "tdf-hq-ui/src/utils/studioGallery.test.ts",
+      "sha256": "2dfa1260a3a0052aaf0d58f850275fd75a1e66cdfc923665cd763f75ab4af02a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-2bcac04e555d45b3",
+      "path": "tdf-hq-ui/src/utils/studioGallery.ts",
+      "sha256": "bb811f20ee26490604c6db8c11e88a220d07e4b5d334e1d2e31e901acdee13b1",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-76c9aaa071daaaac",
       "path": "tdf-hq-ui/src/utils/ticketPass.ts",
       "sha256": "f193d5a5aee863d4c9c9c72ee06c28f7b4113d3817b0156a74e8496063c55fc6",
@@ -14705,7 +14897,7 @@
     {
       "id": "SURFACE-084ed605284f4be6",
       "path": "tdf-hq-ui/vite.config.ts",
-      "sha256": "7e6bb4304f8709e2a17cb2aeba910c0df3a3139327e218ea13498fd241c4c284",
+      "sha256": "27b908480fae21f2477f9a97aea272c3f91e18a3b547237a1145ed9ca0de9932",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -17951,7 +18143,7 @@
     {
       "id": "SURFACE-849abcdada34a597",
       "path": "tdf-hq/sql/2026-11-21_location_genre_filters.sql",
-      "sha256": "e1712fe18f285960258cb8fb41c1ea13be44f648357d35a73e5a996f58a91fba",
+      "sha256": "c67fbe64fbce4b476e8387fc7dccecb2b0d778d6e2043ddbef52b85e07f78cc8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18027,6 +18219,78 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-ab06e0759a46b0f6",
+      "path": "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
+      "sha256": "4c0d31ba37b784ec0cd318b71b665c0914f76a13ef7d9ff5c757f78120e25eb2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-8f1304a17d7b1b34",
+      "path": "tdf-hq/sql/2026-11-27_social_discover_affinity_rollback.sql",
+      "sha256": "bc373734e021f331be306eea85c59173909166d4588632836547f0275d5bfaa7",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-041fe00e8ff08da8",
+      "path": "tdf-hq/sql/2026-11-28_event_tournament.sql",
+      "sha256": "83736cdec629b32f9f3a739ee6159d3cf1804b48aaba3141b596f412ec2db273",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-cc58fba43bf870c6",
+      "path": "tdf-hq/sql/2026-11-28_event_tournament_rollback.sql",
+      "sha256": "fdbefcfd8b6f902c606dfe67fce99a10fdad3ef8b7aa0182119da9f12c689248",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-4fe48c4681a2bb32",
+      "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
+      "sha256": "cd087b9ee6be24938b498f8adaea88d91a2f25c6d922a391e51171ea7a6d0e75",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-dd50ef3807bc6a75",
+      "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope_rollback.sql",
+      "sha256": "a4d27de27d9c366e9dabd2d50824e3449046f2a0dfa7d392ed74651ff2bdaa08",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-55de0a42c2956a64",
+      "path": "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+      "sha256": "8163beac7d94fe1ccb1ada0e429f13697886fe74f183d7b5392667e5be5b105f",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-7858ab52099d9b09",
+      "path": "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
+      "sha256": "e5f9bcb82dd3eb36b8f29e317f4b56cfb0836a86199c39407cbc8fa1b764e28d",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-6cc489c97173d6e9",
+      "path": "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
+      "sha256": "c4c49b6b5ed976390d5175d0d26f84102b91782986ff21d252a623e7476281da",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-8d63303503b1a6fc",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+      "sha256": "e5c83576cd40980349642c0e39e662e4b8d4914813d10321946a79a7eae87cab",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-93bed0e4af57c6fa",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
+      "sha256": "913b1365b1f9a23d99afc57b3b73fc1e11a17190e5632b6f1089ca51e78c3adb",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-6db88bb2bfc92c3d",
+      "path": "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+      "sha256": "dd8475cb298bc6363b336b102481390a022cd505d5abf42b767ba3b354e8da64",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -18059,13 +18323,13 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "78e696788c6e605d937deb62268890f757b12c5a63c4e7dda58f949e65eb26f7",
+      "sha256": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-dfe3755c60d368f8",
       "path": "tdf-hq/src/TDF/API/Admin.hs",
-      "sha256": "c0eaee7a26331693c78156ac8843bb12440159019e2831db139a578e1f33d1b0",
+      "sha256": "6bdbea3f4b2cccc20247f1e4d9a77dcefe0545b4158ff546312ffe7d59db825e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18353,13 +18617,13 @@
     {
       "id": "SURFACE-b36aba9e72486f8c",
       "path": "tdf-hq/src/TDF/App/Boot.hs",
-      "sha256": "7260323ae062fc41f078e3b3aaa46b4afcf1f1491515d141da8de8add3acd807",
+      "sha256": "995908f46eb00f49b18c5da3c798995788e0df701124a9d1194c17fb170ceee4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-4893f1464484dd6a",
       "path": "tdf-hq/src/TDF/App/FailureBoundary.hs",
-      "sha256": "158b961935c20e95aa6a43637e1ede2f078bb8ecb594de1d5f8abbf91764004f",
+      "sha256": "9a375410032098cffc45ce9c20b851ce71359b62b631926b99757d2b081e26ab",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18497,7 +18761,7 @@
     {
       "id": "SURFACE-f423f120377b48f6",
       "path": "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
-      "sha256": "023febe6a6fc4a1dd49f9d463a6f673572e80b08901df77f72b67f020cc60fdb",
+      "sha256": "f8ff8268d210a3548630ec138ec0119748b23828b0925dd65d4dcb7fd0072272",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18509,7 +18773,7 @@
     {
       "id": "SURFACE-94890265a329cb44",
       "path": "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
-      "sha256": "4e1031e6416fa416dafdd8da29d80cb383c96966a4b7a9b4981d975feecdbaa9",
+      "sha256": "8a475fca00ce3bb282ecb5c35342dc04f553621bd8f0a0f9cea9175dc7c3efd8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18623,7 +18887,7 @@
     {
       "id": "SURFACE-f215d4911e9d9bef",
       "path": "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
-      "sha256": "d8b27ce401b562c8e24bd3889080ab3e5990e7cd826b2c39d6b54add53f935a1",
+      "sha256": "bcde18354e103e978d61d92753a8e31bd5a15ede418942920f8903d7ca966b24",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18671,7 +18935,7 @@
     {
       "id": "SURFACE-d117ca68ab1ef0d1",
       "path": "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
-      "sha256": "053d58a62c59f6dfbb1a4ded7979c306f1a36c8f11eee6d5dc0b736b1e2d1fd9",
+      "sha256": "5a2bf729287f1c29ae25892422986636369d5da9870bedd93879f27bb7797d15",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18689,7 +18953,7 @@
     {
       "id": "SURFACE-1d441708a9c7e070",
       "path": "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
-      "sha256": "a74ced685698399f55d2a78f8539ef012d95e6b355ae3342c212fb870678329d",
+      "sha256": "88c050e6eb296b688b1ac5dadc179e6c9925b4ed3820cdea36e0d9aec3bd20dd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18719,7 +18983,7 @@
     {
       "id": "SURFACE-e566657be7de3ed5",
       "path": "tdf-hq/src/TDF/Commerce/ServiceBookings.hs",
-      "sha256": "90633aeb479ada1c852bfaa99544864a1501e218992789ef4d83945bf6fa7de7",
+      "sha256": "5ad48e30cd821b8567711881e054950e84e63d8fcb161e5b9627966d3df01cf4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18737,7 +19001,7 @@
     {
       "id": "SURFACE-5744413d2dc2ec2e",
       "path": "tdf-hq/src/TDF/Config.hs",
-      "sha256": "c15943b4cb85a74192f19d53f2dc3eed50c9599f3338d369407a8c394113a0f5",
+      "sha256": "89be38abab6eabeb7ec850a82217b96e713606652e6c8ddb83583189b07b31fd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18785,13 +19049,13 @@
     {
       "id": "SURFACE-b5ed9df91b31bc61",
       "path": "tdf-hq/src/TDF/Courses/Production.hs",
-      "sha256": "b2aa7b7febedf047bde371ee19114ecac6111b831da3bbbdf9b72f77f42ef756",
+      "sha256": "c3833f1928558d917812e276a56ce7f4c26fdb7dcf07cca7e8f20f4989a9c30b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-6585884b25e4a8d9",
       "path": "tdf-hq/src/TDF/Courses/PublicMetadata.hs",
-      "sha256": "f1b7d5faa26ac03e6217695f5b1dbf11ba31108bd1d3967969f62efe33b04376",
+      "sha256": "f03b641067fd2b5c5fb7903a20d129cbfa5c8d81a37e7005a3d7883f85599954",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18977,7 +19241,7 @@
     {
       "id": "SURFACE-d333d9e42e7c8cfc",
       "path": "tdf-hq/src/TDF/Email.hs",
-      "sha256": "facc9c82964701339f17b288e10e7e531c05ae101bf8ba83f4cd1dfd16b89196",
+      "sha256": "12d1120ba0d273206d1247f9915d552c9707d83832bae96596fc6bbe442098f7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18989,7 +19253,7 @@
     {
       "id": "SURFACE-f6ca65c5d4df5331",
       "path": "tdf-hq/src/TDF/Email/Service.hs",
-      "sha256": "3c127c8506531eed57c738e5beb7708b6f19aafb906c215a6867b5ef3c689059",
+      "sha256": "8092a38c6294367d2c2af827640b9b33a63640126d9d29aebe16b8292c77cec7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19014,6 +19278,12 @@
       "id": "SURFACE-4b41640bebd528e2",
       "path": "tdf-hq/src/TDF/EventOperations/Types.hs",
       "sha256": "04e18fa04d8876bad418393ac9b66912e43364d5fb62b18bd7448a785983b3d3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-9f9da4d72f431113",
+      "path": "tdf-hq/src/TDF/Events/TournamentBracket.hs",
+      "sha256": "7564ba71aa5557700ec236a665caf12d57c8693c9484b801afe270df5ffabb56",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19149,6 +19419,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-3676fb182f18bc93",
+      "path": "tdf-hq/src/TDF/Models/EventTournament.hs",
+      "sha256": "6e7f3ceb7afc75be22547abf0c9b290068addf2ff87ccb6119158dc6e19d01cb",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-9913c975520e953f",
       "path": "tdf-hq/src/TDF/Models/SocialEventsModels.hs",
       "sha256": "c6f0a707566cf96e63d59890c04b499a67362d99d6f9c625380dc36f770473c9",
@@ -19229,7 +19505,7 @@
     {
       "id": "SURFACE-3760e982b560b6c3",
       "path": "tdf-hq/src/TDF/Operations/Worker.hs",
-      "sha256": "45363018da50e080a6f8853ecbb32c5dfb5818bd4a16b5a42cd5527eeb2635ba",
+      "sha256": "9c401b8b4979da01bc19a41fc04cdc31bbaab4de7d23b0f1a4a984fa37e0929b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19253,7 +19529,7 @@
     {
       "id": "SURFACE-4d5b5b67e9af24f7",
       "path": "tdf-hq/src/TDF/RagStore.hs",
-      "sha256": "af2e414d4c295e9343c2a7917d32f1b55dffc388c3372a808078a13ea37ee2b3",
+      "sha256": "bdb97e2547ada98d7c2a49fe4efea5791bd1031bd2099a6f0f6f68338e06135e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19299,6 +19575,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-3de930e789788d3f",
+      "path": "tdf-hq/src/TDF/Routes/EventTournament.hs",
+      "sha256": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-6076c182710c4ad6",
       "path": "tdf-hq/src/TDF/Seed.hs",
       "sha256": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
@@ -19307,7 +19589,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "9b0fb59472cd3f64019648f69d8465203c32f845fe4a060d54a1a026fbb1e471",
+      "sha256": "b34e35fa0912ce168cd25f28b3a7579d1beb2549b0ace828e6bf9da99dfd0ff9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19325,7 +19607,7 @@
     {
       "id": "SURFACE-2834bdf776fa3c23",
       "path": "tdf-hq/src/TDF/Server/CourseCheckout.hs",
-      "sha256": "9f2007243635c0ae0294961ea3cf69cdc98cff0da88f2af86f5484bbdd764544",
+      "sha256": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19343,13 +19625,19 @@
     {
       "id": "SURFACE-0383785953b45d34",
       "path": "tdf-hq/src/TDF/Server/Directory.hs",
-      "sha256": "5b15626dff92eb0d75d4b3bb011ff08596f2cae373472ac592f386347d163e22",
+      "sha256": "b454c9fbcfe50165dbb3edfc479bf155296798670ca4753fdfcd30f1b2e84099",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-1b093fb3647ce61a",
       "path": "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
       "sha256": "3fffa9b76eae802e1629413435696333a45947f8e946a48f28a8170bbe833c83",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-63c30985f0811158",
+      "path": "tdf-hq/src/TDF/Server/DirectoryStore.hs",
+      "sha256": "c6caafa81243992e831018f1f8e9823cff35c4829891d2407b03edea6f8f2d31",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19385,13 +19673,19 @@
     {
       "id": "SURFACE-7385d5c53761b485",
       "path": "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
-      "sha256": "d0957c858c2350bcd36f941fe0370dc2bbe43ffcde76d07006e8c441e054d912",
+      "sha256": "3a50bb967c821dda011e6ed74eccde21d59e2a6cc8e6fd77758c0a156cc2f0f2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-861bcff9b9aafb09",
       "path": "tdf-hq/src/TDF/Server/EventTicketSale.hs",
       "sha256": "add3221a1221ad632c6587688312757d525615adbd239e7eb7ed9d1d21cb3323",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-d31b213f74a5bd3e",
+      "path": "tdf-hq/src/TDF/Server/EventTournament.hs",
+      "sha256": "1cc627c2c8f532c35a03abc6b2bb660b640e6cf25bacbc2b688fc7c407f3299a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19409,7 +19703,7 @@
     {
       "id": "SURFACE-83d8f1c82facfb02",
       "path": "tdf-hq/src/TDF/Server/MusicRelease.hs",
-      "sha256": "836a829d89756b666ac355a369671fa31528df97749c755ae26f0b1da6674438",
+      "sha256": "984916a5c55e88c3dc7a283419b2c10e4913429496e7dc4882b19aa42b72eb56",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19421,13 +19715,13 @@
     {
       "id": "SURFACE-56f96dfa75d0a802",
       "path": "tdf-hq/src/TDF/Server/MusicReleaseCatalog.hs",
-      "sha256": "2c848527dfcff004e724d1c32ce61ecc1b7279a996de43195b348de088e324f2",
+      "sha256": "dd5b7364d2cb22d8571eb3abd9ed440671343e9d6915b23007d3b1c36a4329c7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-49f08c89b93fed12",
       "path": "tdf-hq/src/TDF/Server/MusicReleaseCommerce.hs",
-      "sha256": "603e2bc8e39a6fac1f8814fc7c5ce3e9440e47b76ce033bbe68fa9875fdbed8d",
+      "sha256": "4a3d8e67343f142bd8e43644ce217ecb3542e38ebd7be8e0b27cecb1302a0d71",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19449,9 +19743,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-bfa03e96662ef63f",
+      "path": "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
+      "sha256": "666bbc72610c9c181382940656ea6cdd5df3ad05ed2975ffc574c88ae3280782",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-576775b1139a1557",
       "path": "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
-      "sha256": "806b5352d7bb38170c202d60614fee6f5880320da57eb0dc633c35e424b0e4ce",
+      "sha256": "8d5a87ccb4d0e16a516cf6b9e6b8f3ab7a0a90a88730cd7f73c6be4a1b14d334",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19463,7 +19763,7 @@
     {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
-      "sha256": "2ca1d4410c90bbe0633c01c66ccd803e620b4072374478b51ee3e8f66fac046d",
+      "sha256": "fb357c2c691e3d6368541315cf73ffd0e4023be7e824c1c44efc45482bfba117",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19475,7 +19775,7 @@
     {
       "id": "SURFACE-e6a81cd4686d612d",
       "path": "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
-      "sha256": "2febaf5e9291240b45ed6c2a0d29ef6bcc2bd2276e6f280eb3acfab18c5c999d",
+      "sha256": "9cf767509f1244086f55c6332feacfac0fe265f5cceaeebe5c747e3090cde2d8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19577,13 +19877,13 @@
     {
       "id": "SURFACE-b79d63603a30c4ce",
       "path": "tdf-hq/src/TDF/ServerAdmin.hs",
-      "sha256": "58e5605245bee4d4d0038717e5dea0cf1e4964a4bae749ab39f5934d1560a248",
+      "sha256": "275d926b7861b10ac4022f8d6f3ddf7d1348fcce214ec9416938cf6e2c43f645",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "a7abe3c9c58b940e9431fd455f321c4ef434ead5805de98d2a2f848318dcfe71",
+      "sha256": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19697,7 +19997,7 @@
     {
       "id": "SURFACE-1ac6ca33fd4e0411",
       "path": "tdf-hq/src/TDF/Services/Stripe.hs",
-      "sha256": "20e4b842f37ecab5459005da4641c4eb643e361def2201a39e7778c37af01fc6",
+      "sha256": "16fe9a5d7444fd969422884dbe5f39eea7287cd24680e230a2b2070c2054287e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19731,6 +20031,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-bda2089c351de4f8",
+      "path": "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
+      "sha256": "d37a547b6e260debb2de3082325a7d07f969798164baba708c24b484f3f33000",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-b16b93ab1b670275",
       "path": "tdf-hq/src/TDF/Social/FanEffects.hs",
       "sha256": "a55587dcef94c2f5efe35da182a3cd934ca705dc5a685b5ab15eccb89f3a7b26",
@@ -19757,7 +20063,7 @@
     {
       "id": "SURFACE-f0cebaafb30d082c",
       "path": "tdf-hq/src/TDF/Social/Server.hs",
-      "sha256": "3b1b4af11566dd037bf44c8fd89b2c198a085171ee23d5d2b4d1f11ab630a731",
+      "sha256": "a318c388b50a207c124f3a3c43cbfcd12ef3a9bae09afb2779fc1b28cb9e4a90",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19788,6 +20094,12 @@
       "id": "SURFACE-094697e0ab92272f",
       "path": "tdf-hq/src/TDF/StorageVault.hs",
       "sha256": "7f5d13cfc664291e3d23044322859c95f359b1e4bb00fbc82a87794e5da1849b",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-52fbce57aa68de29",
+      "path": "tdf-hq/src/TDF/Studio/Gallery.hs",
+      "sha256": "09e8d3f86ec69680a50f882258a7c0a5f12123fd67327935b093a7b93ef1c8ff",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19871,7 +20183,7 @@
     {
       "id": "SURFACE-f9d35ff622573006",
       "path": "tdf-hq/src/TDF/Trials/Server.hs",
-      "sha256": "c617719d5173d354e462ee6d64fc334243313958beeaa69a6cd911d69743d4a0",
+      "sha256": "2ffebf378523b07f1818db851441b5afcbf10242b82e12c1c7536d34d2e65c72",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19949,7 +20261,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "e9587211c3594265d855221ca59d7929306fb124c6f41e7963780915719dcbf4",
+      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20033,7 +20345,7 @@
     {
       "id": "SURFACE-d117cfc262185911",
       "path": "tdf-hq/test/Spec.hs",
-      "sha256": "81364949db895991ae939c29eac0d9b3ce387c7368f7217938d6b3eb7160f1af",
+      "sha256": "811603f3173b46871acb3721bce5bfabca4ad00af211596c20bceb37256d8795",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20099,7 +20411,7 @@
     {
       "id": "SURFACE-4ef1e9594dedfc53",
       "path": "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs",
-      "sha256": "ad485e08cc1c0433c8cfeb343d07feff37287d4fc63143126e827580776728c6",
+      "sha256": "07d388b03dbce704b9824dcc609b6f4d650ed9f207783713e364582d0ca02383",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20171,7 +20483,7 @@
     {
       "id": "SURFACE-9472263a2a388543",
       "path": "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-      "sha256": "e0bb096c8d27c0d1bdf83d2501b615527ff08dff61a5fe3ed7b7cafce1918ece",
+      "sha256": "1ad58bdceacf37eb455aa0dafd7941fad2b9acbdc8316cd4bcee43b3774c23f7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20189,7 +20501,7 @@
     {
       "id": "SURFACE-2c3fc05077df1f30",
       "path": "tdf-hq/test/TDF/Commerce/WorkerLoggingSpec.hs",
-      "sha256": "135de88596c0230d902d294fcb47728f872f5a668d4bd51659c8f7b1e27ec425",
+      "sha256": "ff5ad3c87bbbdbfe17fd4e14f5bf27c012c28789df192dbc53f8372a4ff44a84",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20213,19 +20525,19 @@
     {
       "id": "SURFACE-d181bc4924c66a49",
       "path": "tdf-hq/test/TDF/CourseIdentitySpec.hs",
-      "sha256": "b2a85128b237876bf57fcf54a8e1d0047032bf68f3591ed6bb5203df28f10203",
+      "sha256": "8f0c97f68e06f8e9075ee99b62683edd20ed5b392d16ea0290b015fea55e5101",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-0ca3fcf522edb0bf",
       "path": "tdf-hq/test/TDF/CoursePublicMetadataSpec.hs",
-      "sha256": "320d459c822262d4241f2cba3f7557de8717617d57dab9200b0182d5bb217dd6",
+      "sha256": "950476f863a56157f09bf99d07c410a7203b17c05272e9b74dab2826e89d9ca5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f0dabee697205b0c",
       "path": "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
-      "sha256": "d034554193df979a6bca21cbc04fe81989ca41e06e8933fbeead3a1ac0afa6bb",
+      "sha256": "5a1f9d030ba25bbc3e4537459540312b135ec66880a6e716c31004bfe621c7d2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20291,7 +20603,7 @@
     {
       "id": "SURFACE-6a2ebecd249230c2",
       "path": "tdf-hq/test/TDF/EventOperations/HttpTestConfig.hs",
-      "sha256": "c5b8518cba6ed23bb90620e9a5a7e84848730f399b712db55e3d70cf60a81580",
+      "sha256": "310da929db1b282576b178f308436fe25ef7f4984458780527eb1105bac33b11",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20316,6 +20628,18 @@
       "id": "SURFACE-78bfd9d40d6ce29d",
       "path": "tdf-hq/test/TDF/EventTicketSaleSpec.hs",
       "sha256": "c0645218656951aee61012df54df63ec2f9128b8d787d6899fcd323bc90294dd",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-fa33b7dad9aacb37",
+      "path": "tdf-hq/test/TDF/EventTournamentBracketSpec.hs",
+      "sha256": "a8e8dd459dddd7e6ab7fbf8945409de951753940fe2459b5a55f759cd127a891",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-8963d02817ecf4da",
+      "path": "tdf-hq/test/TDF/EventTournamentSpec.hs",
+      "sha256": "ab6233107e718b066ddcc621d03143dabda0190ede4f825c51997aec6c314740",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20495,7 +20819,7 @@
     {
       "id": "SURFACE-7a8c25536f4eeac3",
       "path": "tdf-hq/test/TDF/RagIndexPrivacySpec.hs",
-      "sha256": "5514a3375d74d379fafbce1e3f449e79a794b118d04a300514de191a07a61088",
+      "sha256": "912e6fd4934db569e39fa0ac17022a5cde2f419f027e764f6d579d5c7af8ba4c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20531,13 +20855,13 @@
     {
       "id": "SURFACE-d7671e17d5e5026c",
       "path": "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs",
-      "sha256": "020dd1d269b9c5841f390dd1e60767a824af1846a18e130a99394d39cf3d70ef",
+      "sha256": "0cec6ae76a413700dc433f3ee8c3ae5086edec46ce10376cda0b75dd2fbbe6af",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9c08dc84fc4d951b",
       "path": "tdf-hq/test/TDF/ServerAdminSpec.hs",
-      "sha256": "ea914a34239aff915a6fbf7cb2650449965cdd1d68c7a1ef5fb4b64a205a5210",
+      "sha256": "e7a0734ee48ad1e74fd70aae7b82928001c36512bc1de5f6aebaa2c80bc283b8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20567,7 +20891,7 @@
     {
       "id": "SURFACE-85fdfa0ceef5e10d",
       "path": "tdf-hq/test/TDF/ServerSpec.hs",
-      "sha256": "ba8ab42d9160fc3029ac41d3b2f957ef0032cf82dd49c4f7a034f99dac5f0358",
+      "sha256": "fafc9764f2817d7281bbaad1b530ce0d54010fcb34fd1e608fc78f61eb2201b3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20598,6 +20922,12 @@
       "id": "SURFACE-84995ad64af241c6",
       "path": "tdf-hq/test/TDF/Social/AccountOwnershipStoreSpec.hs",
       "sha256": "6383061eeafa7ea40eaba9dc8659c142c81b4489fc23dfbf9cd11454ee773b98",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-53fc718749574ac4",
+      "path": "tdf-hq/test/TDF/Social/DiscoverAffinitySpec.hs",
+      "sha256": "c369d32d0077f41476802b9316f24ca1fc28934188e236b576f4785015ce8403",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20687,7 +21017,7 @@
     {
       "id": "SURFACE-15bc343962df8561",
       "path": "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
-      "sha256": "eebde69c59c367555188cf00435c64dadb9b0c0c99fa724f58cade0c427b2242",
+      "sha256": "cbd07e059acc19e750d4508f0a9e54a3d302acc57d62e36dcd2457489431abd1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21192,6 +21522,12 @@
       "id": "SURFACE-0908b35750fd8c83",
       "path": "tdf-hq/test/integration/security_registry_postgres.sql",
       "sha256": "95f46cceeeda2fefd33441507588b2922a33c8236e93f163b74da48a7b648ae3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-82d7c43f26621bb7",
+      "path": "tdf-hq/test/integration/service_booking_inclusive_tax.sql",
+      "sha256": "e9bbafd4d25bd9eefb5b6cbff7d2814a6438d487ab99c36cc78c87e08f130db2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23477,7 +23813,7 @@
     {
       "id": "SURFACE-1b440686d0fdbde2",
       "path": "tdf-mobile/src/navigation/notificationTarget.ts",
-      "sha256": "475dbc77248442868e88b9d91a68fc47f7975b7c08f5c6825f406a0832e16f1b",
+      "sha256": "123dc6e8d4abb029480fe628c7ea625fc7653bc372968fb1c0c5b5e8bbd09d41",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23946,7 +24282,7 @@
     },
     {
       "path": "docs/COURSE_PRODUCTION_ENROLLMENT.md",
-      "sha256": "5cf37d5b5c94866428b9ee4a5b938d76aac552d40829751f26da27f7253bf382",
+      "sha256": "18bc21f603fc8f3a199b9fb94a5c6f298771d5fa177711c9b45c00f3d51d5073",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -24302,6 +24638,13 @@
       "kind": "requirement-candidate"
     },
     {
+      "path": "docs/adr/0137-artist-tips-payphone-split.md",
+      "sha256": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
+      "authority": "inferred",
+      "authorityBasis": "Estado: propuesto; dirección elegida por el dueño del producto el 2026-12-01 («PayPhone split»).",
+      "kind": "requirement-candidate"
+    },
+    {
       "path": "docs/analytics.md",
       "sha256": "de97d1084db4ba906edc1d8bbea02efffd8fa0a5ab11d4f8115dbb3d720bc5a7",
       "authority": "inferred",
@@ -24436,7 +24779,7 @@
     },
     {
       "path": "docs/automatic-production-migrations.md",
-      "sha256": "9f66e3c30ca944c61cf44c28f7ef5a595960772354fd7b27998c4d4eba646066",
+      "sha256": "ec28436057a57cb50a907f073ec5e422902cecb990dea99221b76f87a07d2861",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -24695,7 +25038,7 @@
     },
     {
       "path": "docs/engineering/welcome-first-discovery-2026-10-25.md",
-      "sha256": "6949566c6119bc37c0bff69f0c06d3b7db2d5748743823d6f4e1d69fa3267576",
+      "sha256": "c6ada7c2aee8a0b2c8917c4fc9a20cb41d99bf36533d19f47be0fd74b405d075",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -25822,7 +26165,7 @@
     },
     {
       "path": "docs/mobile-program/README.md",
-      "sha256": "19ccfabda9add1983e7f48cbdc920ad6777fa106fd113676e4177c4e1e5a9d24",
+      "sha256": "ca815ae3209897facce4b7910e5969e94502ce4db1f52a8de7099830f9350009",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26859,6 +27202,111 @@
     {
       "path": "docs/revenue-platform/threat-model.md",
       "sha256": "506b0863903358dfdc5bcc9aaeef0103f8a7ff43fdb78bb55d2b61c0d8b26206",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/README.md",
+      "sha256": "a6b09c472fefe185d1954580169345bcd0a085e43308be5b1fbfdd3b9d199624",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/evento-cliente.en.md",
+      "sha256": "51c4ab7a47f3afcb86d38e42da73854fad116f64a3eaebe60b5838351d54c7aa",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/evento-cliente.md",
+      "sha256": "96c0d8a8fe381f3a2e85650b7830b700ae1f07f3874f425bd8b6c749b3c35549",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/musico-evento.en.md",
+      "sha256": "c96fe0b3947667df84ed8ab550096a4454b6578786b9b122433a03a9c64344df",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/musico-evento.md",
+      "sha256": "339fb32148e1c3f9648386d477951a3badc5fa7dea2a2e964d99e99b31de36e5",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/proveedor-marketplace.en.md",
+      "sha256": "11e01e214b06b647a5affd6df8be639ac0864473ad756757d548ab3f2e5a92f5",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/contratos/proveedor-marketplace.md",
+      "sha256": "0f002f211fcb6ab86919cb889c887c90624fe91dbd55d4ba85732c62b6c27022",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/decisions.md",
+      "sha256": "b4f7932c3727df4a9e8598b30a16e5f6a8ecdd41ade642e6d38966d05d0f994c",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/operaciones/cobros.md",
+      "sha256": "8161ab6fe953ca05e350eaba96f59f75bbeb90c678ad9588f53afc9e1db19a1f",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/operaciones/manual.md",
+      "sha256": "a36647bf54a50107f4fe69f133b34b26a4d1bb83ef7f24e9cc50fbeee7002608",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/plantillas/cotizacion-evento.md",
+      "sha256": "cde41b47ad9ed4eefb0227aacb66d44c46ab46d56de6fc406cfc3ef8129cff10",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/precios.md",
+      "sha256": "4695c2da50f09a3ffcb39dbcc737bad03efb8981ff6ca6f20493f514f1ede4df",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/terminos/reservas-y-cancelaciones.md",
+      "sha256": "0bd975e8c6da30990b2c3356d0bb494da069fe55e6bb60448d6702953f312e05",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/terminos/tarjeta-de-regalo.md",
+      "sha256": "c4fa8f6ab0f9acb17eadbd28cf9d1751813712811417585fcb4bcd37852bbb1c",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "docs/revenue/terminos/verificado-por-tdf.md",
+      "sha256": "90c0b6d759b9980a8da36085ed040b164beb44ef9b48bb10a56ed1cd786c825a",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -30295,7 +30743,7 @@
     },
     {
       "path": "formal/event-operations/README.md",
-      "sha256": "0d49fc5482bbe259c2c6b7a0917da57c77dc631aa2004fb991f6db7ed771995b",
+      "sha256": "f36315a70b0b08643bf9ba22218fb4342a8c1f3d04ae34daf1e0a792f4387d2b",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -30939,7 +31387,7 @@
     },
     {
       "path": "formal/event-operations/StartupGates.tla",
-      "sha256": "9c8e168531e32d8fd66c08c6e0b58704ccc2f516bc4c2c6ecb690dcf0d49f4d6",
+      "sha256": "f791e1dcaa1b694717ce729b8bf6fb09204292f65b981b770b4a31a4780708df",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "formal-model"
@@ -32100,6 +32548,55 @@
       "kind": "model-configuration"
     },
     {
+      "path": "formal/social/DiscoverAffinity.cfg",
+      "sha256": "c1f1d6f1e4dfdbc9266d5cad019509fc149a21b260783d3d17266041d4524c0b",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinity.tla",
+      "sha256": "a34f1cd84a39a71297ac12211abd7129eef25c43600fb50d79e2fe2d1050d181",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "formal-model"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityGateOff.cfg",
+      "sha256": "8b7f40a7d00b986b0968cd3e87e72151ca58fd7b9193ebf1e5d69adacce809fc",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityNoCap.cfg",
+      "sha256": "4a4e1717eba3c3a8589d101055884877c6d7cfddc57f6b85efb0c2ec4d104f57",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityOptOutIgnored.cfg",
+      "sha256": "55fd191f9e74859cfe2a3338b95d3140733ee43698fa25465cdd491a762f36ee",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityThirdPartyEvidence.cfg",
+      "sha256": "64b787cb4a83dac048101540c035deee78bc0855d2a0e677077781a20b079853",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/social/DiscoverAffinityUnfilteredEvidence.cfg",
+      "sha256": "bcc45a1fbf57fa7cf7ccea4ab6e9f4ecb84e94039f59b8f74efda0e8116a4849",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
       "path": "formal/social/DmReadTraces.cfg",
       "sha256": "def47d1e4052c5072c71f531d1da8a70f10c05ee59537593ef4e12e3a3763cb9",
       "authority": "inferred",
@@ -32535,7 +33032,7 @@
     },
     {
       "path": "formal/system/README.md",
-      "sha256": "f45a02dce7ae1a97256423f0b5dad822702d7cac5ceae72045a119900105a143",
+      "sha256": "bf096327da910c1dda6501d6489e53dc71a6ec4c8ecb925eab613479dc1d276c",
       "authority": "inferred",
       "authorityBasis": "Status: active reconciliation on consolidated main, 2026-10-13. **System-wide",
       "kind": "requirement-candidate"
@@ -32619,7 +33116,7 @@
     },
     {
       "path": "formal/system/authority-decisions.json",
-      "sha256": "e6a3824e317fe503f859b2b71a8876fa173040dec72f90697d6c09f23b7448b3",
+      "sha256": "973a49e8da61edc528261c3c28693a39fcfa3d59235c67b9b2596d5b5ac6a869",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -32956,6 +33453,13 @@
     {
       "path": "formal/system/event-organizer-assignment.md",
       "sha256": "71f6f3da069ad720ab63d42217a987e35857a90e294aeb107c4030e926d01fcd",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
+      "path": "formal/system/event-pairs-tournament.md",
+      "sha256": "5cd7788a32d90c6538cfaccbcc3fd94c9f631cc698014f1840d9a1fcbee75ef0",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -33690,7 +34194,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "cfe8fbb5355cc4eaac6b3bd0fcb0ff168d47fd6e943f022703bc03bf559409fa",
+      "sha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -33724,6 +34228,13 @@
       "kind": "requirement-candidate"
     },
     {
+      "path": "formal/system/social-discover-affinity.md",
+      "sha256": "573260658a89a41d493332e88cf526dc76a2d2a429662bcb86bbd4679b3da38b",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
+    },
+    {
       "path": "formal/system/social-events-routes.md",
       "sha256": "2bb01afbe1e6e1010bc80923dcc5e57bd36174958020aace78ffef1594054ab3",
       "authority": "inferred",
@@ -33739,7 +34250,7 @@
     },
     {
       "path": "formal/system/startup-gates.md",
-      "sha256": "c6102f5b90542b4e2425b212217e91cd05cb530df756a0a97203a445b1da00b2",
+      "sha256": "5feac14a617a9df1768e11712dcdbcef7ad4e8d5fb6a59aca1f8f5e1b5fb6da7",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -35576,6 +36087,15 @@
       "id": "0136-marketplace-agreement-payments:bb22743bbb61",
       "statement": "1. **El cobro usa el checkout canónico.** Cada cobro de un acuerdo es una fila `marketplace_agreement_payment` (`kind` = `deposit` | `balance`) con su `commerce_checkout_session` de `domain_type='marketplace_agreement'` y `domain_order_id` = id del cobro. `productFlowForDomain` lo mapea a `FlowMarketplace`, de modo que el ruteo existente solo ofrece un proveedor cuando su cuenta, contrato, credenciales y las tres capacidades de marketplace están verificadas para ese método y entorno. Ningún módulo del marketplace llama a un proveedor directamente. 2. **Reparto congelado por cobro.** Al crear el cobro se guarda `platform_fee_minor`, `provider_amount_minor` y `processing_fee_minor`: - depósito: `platform_fee = min(commission_minor, deposit_minor)`; - saldo: `platform_fee = commission_minor − lo que los cobros pagados ya recaudaron para la plataforma` (0 con la tarifa por defecto; más que el resto nominal cuando la comisión del procesador se comió parte de un depósito menor que la comisión); - `provider_amount = monto − platform_fee − processing_fee`, nunca negativo. `processing_fee` sale de `marketplace_payment_fee_rule` (por proveedor: bps + fijo + quién la asume). Por defecto la asume el proveedor del servicio, porque en el cobro del saldo TDF no recibe nada de lo que descontarla. La regla es editable sin desplegar. 3. **Cuenta de cobro del proveedor.** `marketplace_payout_account` (perfil, proveedor, referencia, estado). PayPhone: el proveedor declara su identificación (tipo 3) o teléfono (tipo 4). Stripe: cuenta Express con onboarding alojado (reutiliza `Services.Stripe`). Sin una cuenta lista para algún proveedor ofrecible en la moneda del acuerdo, el acuerdo nace como en la parte A (`off_platform`, `confirmed`); no se bloquea la aceptación. 4. **Estados.** Con el gate `marketplace.agreement_payments` activo y cuenta de cobro lista, el acuerdo nace `pending_deposit` + `platform`, con `deposit_due_at` según la tarifa. - Depósito verificado → `confirmed`. - Depósito sin pagar al vencer → `expired`: retira la oferta y libera el cupo (misma rutina que cancelar). Corre al cargar los acuerdos de un participante y, para todos los acuerdos, cada cinco minutos en un job del servidor (`startAgreementDepositExpiryJob`). - El proveedor inicia (`in_progress`). El comprador confirma la entrega: con saldo pendiente pasa a `balance_due` y se crea el cobro del saldo; el saldo verificado lo lleva a `completed` y registra la interacción verificada. Sin saldo, pasa directo a `completed`. Mientras espera el saldo, cualquiera de las partes puede abrir una disputa: el cobro pendiente se cancela y un administrador resuelve. Las disputas abiertas se listan para administración en `GET /directory/admin/agreements/disputes` (más antigua primero, con quién la abrió, desde qué estado y por qué) y se resuelven con la ruta de estado del acuerdo. - Ningún participante ni administrador puede marcar un cobro como pagado: solo la reconciliación con consulta autenticada al proveedor (trigger `marketplace_agreement_payment_require_verified_payment`, mismo patrón que reservas y entradas). 5. **Proveedores.** - **PayPhone:** el adaptador añade `transferTo` cifrado cuando el checkout trae reparto. Queda cerrado hasta que PayPhone autorice el split para la tienda y se registre la evidencia de capacidad; se exige la modalidad «al día siguiente» para conservar el reverso del primer día. Implementación (B2b-1): el método `card` de PayPhone es el Botón de Pagos (`/api/button/Prepare` con `transferTo` = JSON `[{Identifier, Type 3|4, Amount}]` cifrado AES-256-CBC con la `PAYPHONE_CODING_PASSWORD` de 32 bytes como clave, IV en cero, PKCS#7, Base64). El ejecutor compartido lee el receptor y el neto del cobro bajo bloqueo y los vuelve a comprobar en la transacción que registra el intento; API Sale (billetera) y PlaceToPay rechazan un reparto. Las referencias del Botón empiezan con `TDFC-`. `Prepare` solo devuelve un `paymentId` opaco, que identifica la preparación y no la transacción; la conciliación busca la transacción por la referencia (`GET /api/Sale/client/{clientTransactionId}`) y, si está aprobada y coinciden referencia, monto y moneda, la confirma con su `transactionId` (`/api/button/V2/Confirm`) en el mismo intento. Para aplicar la respuesta de Confirm deben coincidir el ID enviado a Confirm, la referencia del comercio, el monto y la moneda. PayPhone exige confirmar en los cinco minutos siguientes al pago o revierte el cobro. Por eso el Botón solo se ofrece con el worker de consultas activo (proceso y flag `checkout.provider_query_recovery`), la página solo se entrega durante diez minutos desde la preparación y el vencimiento del depósito vuelve a comprobar los intentos vivos bajo el bloqueo del acuerdo. El método solo se ofrece con la contraseña de codificación configurada y con evidencia verificada de todas las capacidades de marketplace para `payphone`/`card`. - **Stripe:** adaptador canónico con Checkout Session alojada y cargo destino (`transfer_data.destination`, `application_fee_amount`); se entrega en un segundo PR (B2) junto con reembolsos y panel de disputas, porque incorpora Stripe al runtime canónico. - **DataWeb:** el dominio queda conectado al ruteo, y por tanto cerrado: no hay capacidad de split verificable. Se abre registrando evidencia cuando Datafast la contrate, sin código nuevo en el marketplace. 6. **Cancelación con dinero cobrado.** En B1, un acuerdo `platform` con depósito pagado no se cancela por los participantes, ni directamente ni retirando la oferta aceptada: abre disputa y un administrador resuelve. Tampoco se cancela ni se retira mientras un intento de pago pueda cobrar todavía. El reembolso automático según la política congelada (`cancellation_policy`) llega en B2, cuando exista la reversión del reparto por proveedor. 7. **Orden de bloqueo.** anuncio → oferta → acuerdo → cobro. La reconciliación bloquea checkout e intento primero (regla existente) y después el cobro y el acuerdo; ningún camino del marketplace toma un bloqueo de checkout mientras sostiene el acuerdo, salvo la creación del checkout, que es una inserción, y el inicio de una sesión de pago: el ejecutor bloquea acuerdo y cobro, vuelve a comprobar que el acuerdo espera ese cobro y después bloquea el checkout para registrar el intento. Así cancelar, vencer o reemplazar el cobro ve el intento o espera a que exista. Si eso coincide con la reconciliación del mismo checkout, PostgreSQL detecta el interbloqueo y aborta una de las dos transacciones; ambas se reintentan sin efectos parciales.",
       "source": "docs/adr/0136-marketplace-agreement-payments.md#decisión",
+      "status": "inferred",
+      "deliveryScope": "Current-baseline applicability requires the domain traceability/rollout decision; approval is not automatic activation",
+      "verification": "open",
+      "gap": "Per-clause implementation correspondence not discharged by inventory"
+    },
+    {
+      "id": "0137-artist-tips-payphone-split:58139bee0025",
+      "statement": "1. **La propina usa el checkout canónico.** Cada propina por PayPhone es una fila `artist_tip_charge` con su `commerce_checkout_session` de `domain_type='artist_tip'` y `domain_order_id` = id de la fila. `productFlowForDomain \"artist_tip\" = FlowMarketplace`. El ruteo existente solo ofrece PayPhone cuando la cuenta, las credenciales y las capacidades `connected_accounts`, `split_settlement` y `seller_payouts` están verificadas para `card`. Ningún módulo de propinas llama a PayPhone directamente. 2. **Receptor.** El artista se resuelve como hoy (perfil de artista de la parte, listado en el directorio). El receptor es la `marketplace_payout_account` de PayPhone, en estado `ready`, de su perfil público del directorio. Si el artista tiene cero o varios perfiles públicos con cuenta lista, la propina por PayPhone no se ofrece (409 «Este artista aún no recibe propinas»). Al crear la propina se congelan el tipo y el valor de la identificación. 3. **Reparto congelado.** - `platform_fee_minor = monto × 10 %` redondeado hacia abajo (`artistTipPlatformFeeCents`). - `processing_fee_minor` sale de `marketplace_payment_fee_rule` para `payphone` (5,75 % por defecto). - `artist_amount_minor = monto − platform_fee − processing_fee` (si la asume el artista), nunca negativo. Si es cero, la propina se rechaza antes de crear el checkout. Al verificar el cobro, el diario debita el total a `cash.payphone` y acredita el reparto congelado: la parte de TDF a `revenue.artist_tip`, la del artista a `liability.artist_payable` y la del procesador a `liability.processing_fee_payable`. Se omiten los importes de cero. 4. **Límites.** Monto entre USD 1,00 y USD 500,00; solo USD. El mínimo garantiza un neto positivo para el artista después de las comisiones. 5. **Estados.** `artist_tip_charge.status`: `pending` → `paid` | `failed` | `expired`. Solo la conciliación autenticada con PayPhone marca `paid`. Un trigger sobre `commerce_checkout_session` pasa la propina a `paid` cuando el checkout queda verificado, igual que en las entradas y los acuerdos (`*_require_verified_payment`). Ningún administrador puede marcarla pagada. 6. **Ejecución.** `lockCheckoutSplit` gana un caso `artist_tip`: bloquea la fila, comprueba que siga `pending`, que proveedor, monto y moneda coincidan con el checkout y devuelve el receptor congelado con `artist_amount_minor`. El `splitGuard` del ejecutor lo vuelve a comprobar en la transacción que registra el intento. Tanto el inicio del pago como la conciliación bloquean primero el checkout y después la propina. 7. **Idempotencia.** Se conserva la regla de PAY-TIP-001: la misma `Idempotency-Key` con la misma solicitud devuelve el mismo checkout; con otra solicitud es un conflicto. 8. **Interfaz.** El perfil público del artista muestra «Dar propina» solo cuando el backend informa que el artista la recibe. El fan elige el monto, ve el reparto (artista, TDF, procesador) y paga en la página alojada de PayPhone. El artista registra su cuenta de cobro de PayPhone en su perfil (componente existente de la pestaña Acuerdos). 9. **Gate.** Nuevo flag `fans.artist_tips_payphone`, FALSE en todos los entornos. Se enciende solo con la autorización de split de PayPhone y la evidencia de capacidades registrada. 10. **Stripe se mantiene** para artistas con cuenta conectada en un país soportado (PR #879 exige la capacidad de transferencias activa). Cuando ambos están disponibles, el fan elige.",
+      "source": "docs/adr/0137-artist-tips-payphone-split.md#decisión",
       "status": "inferred",
       "deliveryScope": "Current-baseline applicability requires the domain traceability/rollout decision; approval is not automatic activation",
       "verification": "open",
@@ -50416,6 +50936,132 @@
         "SPECIFICATION Spec",
         "INVARIANTS TypeOK ConsentIntegrity OwnConsentOnly InactiveActorCannotMutate DeletedTargetCannotMutate StaleRelationshipCommandsDenied AuthoritativeDenial AuthorizedReadAvailable AtMostOnce RequestAdmission",
         "PROPERTY Progress"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinity.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityGateOff.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = FALSE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityNoCap.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = FALSE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityOptOutIgnored.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = FALSE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityThirdPartyEvidence.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = TRUE",
+        "  OwnEvidenceOnly = FALSE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/social/DiscoverAffinityUnfilteredEvidence.cfg",
+      "declarations": [
+        "CONSTANTS",
+        "  Parties = {1, 2, 3}",
+        "  Posts = {1, 2}",
+        "  KeyValues = {0, 1}",
+        "  Half = 1",
+        "  Gate = TRUE",
+        "  HonourOptOut = TRUE",
+        "  FilterEvidence = FALSE",
+        "  OwnEvidenceOnly = TRUE",
+        "  CapPromotion = TRUE",
+        "INIT Init",
+        "NEXT Next",
+        "INVARIANTS TypeOK Safe",
+        "CHECK_DEADLOCK FALSE"
       ],
       "result": "not-revalidated-by-inventory",
       "correspondence": "See domain traceability; discovery establishes no refinement"

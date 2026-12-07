@@ -47,7 +47,7 @@ import TDF.Auth.AccountName (initialAccountName)
 # Explicit review boundaries for the effectful control flow and provider policy.
 # These hashes supplement the derived name projection; they do not prove SQL or
 # HTTP refinement. Any change to either block needs a new correspondence review.
-SHARED_LOGIN_SHA256 = '982259567aa5911c23115b4c6615f5194e44f9bd1c150981c7b33237e769d47d'
+SHARED_LOGIN_SHA256 = 'abc2eec8b8b013006051787f7180ecdd73ddf0f6b5252b6a40b8f5aa7df0a76a'
 GOOGLE_POLICY_SHA256 = '424142fce7ad71ceaa52ba98616bee88d2d6b7102a846b5d05bc8c549f2b7dd5'
 
 
