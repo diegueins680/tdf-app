@@ -3,9 +3,9 @@
   "baselineRevision": "ce0c3bc19e2d9030e871480e9e93790940c9eb12",
   "generatedFrom": "docs/catalog-persistence/reports/static-list-inventory.json",
   "reconciliation": {
-    "preservedDecisions": 1365,
-    "reviewedByPolicy": 187,
-    "removedStaleDecisions": 3,
+    "preservedDecisions": 1209,
+    "reviewedByPolicy": 170,
+    "removedStaleDecisions": 0,
     "reviewBatch": "deterministic-policy-v3",
     "consolidatedMainRetirements": {
       "sourceMain": "fdac8e76523befee1603f49f6c7cf7d00762931b",
@@ -1008,20 +1008,6 @@
           },
           {
             "$historyRef": "sha256:d31259bc22cd0ebe7f87fa8f4c86866d34be5269ffbb750435ede08c8e84f1f9"
-          }
-        ]
-      },
-      {
-        "reason": "Catalog refresh deterministic-policy-v3: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.",
-        "decisions": [
-          {
-            "$historyRef": "sha256:5af3602fc5588f783bfb2fa64afe4fc1d5d858360e99c1be6f32a3ae79fc38dd"
-          },
-          {
-            "$historyRef": "sha256:176d54075a4eba60fa002e385e27e6d543f411e7a2969c5d2a642fde82a65faa"
-          },
-          {
-            "$historyRef": "sha256:556e0f7dd1673c42fc1a4120777bba7b39f404c2bcfa5257a5575d7b7846f54c"
           }
         ]
       }
@@ -33742,6 +33728,20 @@
     "decisions": [
       {
         "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
+      }
+    ]
+  },
+  "privateReportListRetirement": {
+    "reason": "Catalog refresh deterministic-policy-v3: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.",
+    "decisions": [
+      {
+        "$historyRef": "sha256:5af3602fc5588f783bfb2fa64afe4fc1d5d858360e99c1be6f32a3ae79fc38dd"
+      },
+      {
+        "$historyRef": "sha256:176d54075a4eba60fa002e385e27e6d543f411e7a2969c5d2a642fde82a65faa"
+      },
+      {
+        "$historyRef": "sha256:556e0f7dd1673c42fc1a4120777bba7b39f404c2bcfa5257a5575d7b7846f54c"
       }
     ]
   }
