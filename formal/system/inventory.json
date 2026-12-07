@@ -4301,7 +4301,7 @@
     {
       "id": "SURFACE-053150b640a7ce75",
       "path": "package-lock.json",
-      "sha256": "86a5bebcded124ba0cc08a1d49b261182b10f42b8b8f20cbcc16c4ef9e7edf8e",
+      "sha256": "1872a8725a4a3a212e7bac94106c03e491d0b42f0c73c0e978edbef27dd588eb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9191,7 +9191,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "ebd0112a07bb8ffe11a220680011abdf79996f876bf4801ef5d9d3791385067c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11297,13 +11297,13 @@
     {
       "id": "SURFACE-1338ed612c6d3c18",
       "path": "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts",
-      "sha256": "46a1e1faed4e583b2b9d094c3b9a2d672ff010a8eb2bc3a51d100cc174ac950f",
+      "sha256": "2141a85e4e13971d416890132b43f21ed143d22e0ce32939190af24085c6e6ea",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-7ae85ac4928b21f0",
       "path": "tdf-hq-ui/src/features/finance/estebanMunozReport.ts",
-      "sha256": "71f50eebd70da510af76afb71dbf53c16534a69ea658a46bb3c44f300a016822",
+      "sha256": "412d136687b895691cc7e7d9d6686c3160b130e92ee13c88ae1d5ccd4b50d647",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12329,7 +12329,7 @@
     {
       "id": "SURFACE-29fec1655a519178",
       "path": "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx",
-      "sha256": "f5a01c076045e4bdec6717d5c21f579a617f0a8dc6e0bd61165ddfad4116a2eb",
+      "sha256": "963abb3ba950c367301a2c9400273a19558794f135c9deb74c28a51cda023932",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13715,7 +13715,7 @@
     {
       "id": "SURFACE-e21f5f9f9c9cf3d5",
       "path": "tdf-hq-ui/src/routes/AppShell.tsx",
-      "sha256": "b920993031f7d5a120259f882775c87e132ed4e85ce36386352ac1139fde9a28",
+      "sha256": "b75fecfff7641070023d02f7ef10192f29060275b75fcd187ffba0a26d9602de",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15041,7 +15041,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "c94aaed32d559641596aa60688bade2e1fb517dbdb614c1bf4a65efad5c35f47",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18323,7 +18323,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
+      "sha256": "8d5a06977089c38b54f2524fb9b67287ebe318463475b0eb7909a901118463b4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19883,7 +19883,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
+      "sha256": "9b281e2f9720b6be4c494e34edcae831d3cde91bd9e89d22f144b9af18731c77",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20963,7 +20963,7 @@
     {
       "id": "SURFACE-acc5e4157c112418",
       "path": "tdf-hq/test/TDF/StorageSecuritySpec.hs",
-      "sha256": "3358d870189320cab3387e054111df56893fbdb826b5ea09741579207a71d300",
+      "sha256": "4986364535773068f5fd59763dd5dfc0635a91685ca3ce91313968fa57255266",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34194,7 +34194,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
+      "sha256": "fce6cc4ce5d6293ce49b4a06998046955b45302a5fcb9f6b5cbb56062610d4a6",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34656,7 +34656,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "c94aaed32d559641596aa60688bade2e1fb517dbdb614c1bf4a65efad5c35f47",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"

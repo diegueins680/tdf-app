@@ -148,7 +148,7 @@ function MoneyCell({ cents, strong = false }: { cents: number; strong?: boolean 
 export default function EstebanMunozReportPage() {
   const { session, loading } = useSession();
   if (loading || !session?.partyId) return null;
-  return <PrivateReport key={session.partyId} />;
+  return <PrivateReport key={`${session.partyId}:${getAuthSessionEpoch()}`} />;
 }
 
 function PrivateReport() {
