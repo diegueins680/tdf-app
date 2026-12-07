@@ -35,7 +35,7 @@ import TDF.API.Admin
     , AdminWhatsAppResendRequest (..)
     , AdminWhatsAppSendRequest (..)
     , AdminWhatsAppSendResponse
-    , ConnectOnboardingLinkRequest
+    , ConnectOnboardingLinkRequest (..)
     , ConnectOnboardingLinkResponse
     , EmailTestRequest (..)
     , ArtistEnrichmentOverviewDTO
@@ -55,7 +55,7 @@ import TDF.API.Types
     , UserAccountUpdate (..)
     )
 import TDF.Auth (AuthedUser (..), modulesForRoles, secretTokenMatches)
-import TDF.Config (defaultLocale, defaultTimezone, loadConfig, seedTriggerToken)
+import TDF.Config (defaultLocale, defaultTimezone, loadConfig, seedTriggerToken, stripeSecretKey)
 import TDF.DB (Env (..))
 import TDF.DTO
     ( ArtistProfileDTO
@@ -1174,7 +1174,7 @@ spec = describe "TDF.ServerAdmin email broadcast helpers" $ do
 
         it "rejects non-positive artist and release ids before admin artist writes hit the database" $ do
             let artistProfiles :<|> artistReleases :<|> _connectOnboarding
-                    :<|> artistPromotions =
+                    :<|> _connectOnboardingByParty :<|> artistPromotions =
                     artistsHandlersFor (mkUser [Admin])
                 _listProfiles :<|> upsertArtistProfile = artistProfiles
                 createArtistRelease :<|> updateArtistRelease = artistReleases
@@ -1265,6 +1265,113 @@ spec = describe "TDF.ServerAdmin email broadcast helpers" $ do
                 "promotionId must be a positive integer"
                 deletePromotionResult
 
+        it "guards and validates both Connect onboarding routes before any database or Stripe access" $ do
+            let connectHandlers user =
+                    let _profiles :<|> _releases :<|> byProfile :<|> byParty :<|> _promotions =
+                            artistsHandlersFor user
+                    in [("artistProfileId" :: String, byProfile), ("artistId", byParty)]
+                httpsRequest =
+                    ConnectOnboardingLinkRequest
+                        { colRefreshUrl = "https://tdf.example/label/artistas"
+                        , colReturnUrl = "https://tdf.example/label/artistas"
+                        , colCountry = Just "EC"
+                        }
+            mapM_ (\(_, handler) -> do
+                result <- runAdminTest (handler 7 httpsRequest)
+                case result of
+                    Left err -> errHTTPCode err `shouldBe` 403
+                    Right value ->
+                        expectationFailure ("Expected a Fan to be refused, got " <> show value))
+                (connectHandlers (mkUser [Fan]))
+            mapM_ (\(idField, handler) -> do
+                invalidId <- runAdminTest (handler 0 httpsRequest)
+                expectBadRequestContaining (idField <> " must be a positive integer") invalidId
+                insecureUrl <- runAdminTest
+                    (handler 7 httpsRequest { colReturnUrl = "http://tdf.example/label/artistas" })
+                expectBadRequestContaining "must be https URLs" insecureUrl)
+                (connectHandlers (mkUser [Admin]))
+
+        it "resolves the Connect onboarding artist by party id on the party route and by profile id on the profile route" $ do
+            pool <- runStdoutLoggingT $ createSqlitePool ":memory:" 1
+            runSqlPool initializeArtistPromotionSchema pool
+            cfg <- loadConfig
+            let env = dummyEnv
+                    { envPool = pool
+                    , envConfig = cfg { stripeSecretKey = Nothing }
+                    }
+                _profiles :<|> _releases :<|> byProfile :<|> byParty :<|> _promotions =
+                    artistsHandlersFor (mkUser [Admin])
+                now = UTCTime (fromGregorian 2026 11 29) (secondsToDiffTime 0)
+                party name =
+                    Party
+                        { partyLegalName = Nothing
+                        , partyDisplayName = name
+                        , partyIsOrg = False
+                        , partyTaxId = Nothing
+                        , partyPrimaryEmail = Nothing
+                        , partyPrimaryPhone = Nothing
+                        , partyWhatsapp = Nothing
+                        , partyInstagram = Nothing
+                        , partyEmergencyContact = Nothing
+                        , partyNotes = Nothing
+                        , partyStripeCustomerId = Nothing
+                        , partyCountryCode = Nothing
+                        , partyCountryId = Nothing
+                        , partyCreatedAt = now
+                        }
+                request =
+                    ConnectOnboardingLinkRequest
+                        { colRefreshUrl = "https://tdf.example/label/artistas"
+                        , colReturnUrl = "https://tdf.example/label/artistas"
+                        , colCountry = Just "EC"
+                        }
+                -- With Stripe unconfigured, a resolved profile stops at the
+                -- configuration check; an unresolved one is a 404.
+                expectStatus expected result =
+                    case result of
+                        Left err -> errHTTPCode err `shouldBe` expected
+                        Right value ->
+                            expectationFailure
+                                ("Expected HTTP " <> show (expected :: Int) <> ", got " <> show value)
+            _otherPartyKey <- runSqlPool (insert (party "Sin Perfil")) pool
+            artistKey <- runSqlPool (insert (party "La Ruta")) pool
+            profileKey <- runSqlPool
+                (insert
+                    ArtistProfile
+                        { artistProfileArtistPartyId = artistKey
+                        , artistProfileSlug = Just "la-ruta"
+                        , artistProfileBio = Nothing
+                        , artistProfileCity = Nothing
+                        , artistProfileHeroImageUrl = Nothing
+                        , artistProfileSpotifyArtistId = Nothing
+                        , artistProfileSpotifyUrl = Nothing
+                        , artistProfileYoutubeChannelId = Nothing
+                        , artistProfileYoutubeUrl = Nothing
+                        , artistProfileWebsiteUrl = Nothing
+                        , artistProfileFeaturedVideoUrl = Nothing
+                        , artistProfileGenres = Nothing
+                        , artistProfileHighlights = Nothing
+                        , artistProfileStripeAccountId = Nothing
+                        , artistProfileCountryCode = Nothing
+                        , artistProfileCountryId = Nothing
+                        , artistProfileCreatedAt = now
+                        , artistProfileUpdatedAt = Nothing
+                        }
+                )
+                pool
+            let partyId = fromSqlKey artistKey
+                profileId = fromSqlKey profileKey
+            partyId `shouldNotBe` profileId
+
+            runAdminTestWith env (byParty partyId request) >>= expectStatus 500
+            runAdminTestWith env (byParty profileId request) >>= expectStatus 404
+            runAdminTestWith env (byParty 999 request) >>= expectStatus 404
+            runAdminTestWith env (byProfile profileId request) >>= expectStatus 500
+            runAdminTestWith env (byProfile partyId request) >>= expectStatus 404
+
+            stored <- runSqlPool (get profileKey) pool
+            fmap artistProfileStripeAccountId stored `shouldBe` Just Nothing
+
         it "returns artist promotion report previews ordered by Ecuador schedule time" $ do
             pool <- runStdoutLoggingT $ createSqlitePool ":memory:" 1
             runSqlPool initializeArtistPromotionSchema pool
@@ -1275,7 +1382,8 @@ spec = describe "TDF.ServerAdmin email broadcast helpers" $ do
                     }
                 env = dummyEnv { envPool = pool, envConfig = reportConfig }
                 _artistProfiles :<|> _artistReleases :<|> _connectOnboarding
-                    :<|> artistPromotions = artistsHandlersFor (mkUser [Admin])
+                    :<|> _connectOnboardingByParty :<|> artistPromotions =
+                    artistsHandlersFor (mkUser [Admin])
                 now = UTCTime (fromGregorian 2026 4 23) (secondsToDiffTime 0)
                 reportDay = fromGregorian 2026 4 23
             artistKey <- runSqlPool
@@ -2206,6 +2314,7 @@ artistsHandlersFor
         :<|> ((ArtistReleaseUpsert -> AdminTestM ArtistReleaseDTO)
               :<|> (Int64 -> ArtistReleaseUpsert -> AdminTestM ArtistReleaseDTO))
         :<|> (Int64 -> ConnectOnboardingLinkRequest -> AdminTestM ConnectOnboardingLinkResponse)
+        :<|> (Int64 -> ConnectOnboardingLinkRequest -> AdminTestM ConnectOnboardingLinkResponse)
         :<|> (Int64
             -> ((Day -> AdminTestM [ArtistPromoSlotDTO])
             :<|> (ArtistPromoSlotUpsert -> AdminTestM ArtistPromoSlotDTO)
@@ -2232,11 +2341,13 @@ artistsHandlersFor user =
                     profilesRouter
                         :<|> releasesRouter
                         :<|> connectRouter
+                        :<|> connectByPartyRouter
                         :<|> promotionsRouter
                         :<|> _enrichmentRouter ->
                             profilesRouter
                                 :<|> releasesRouter
                                 :<|> connectRouter
+                                :<|> connectByPartyRouter
                                 :<|> promotionsRouter
 
 enrichmentOverviewHandlerFor
@@ -2261,6 +2372,7 @@ enrichmentOverviewHandlerFor user =
                     _profiles
                         :<|> _releases
                         :<|> _connect
+                        :<|> _connectByParty
                         :<|> _promotions
                         :<|> enrichmentRouter ->
                             case enrichmentRouter of

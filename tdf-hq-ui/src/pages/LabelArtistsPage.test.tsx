@@ -14,6 +14,11 @@ const updateArtistPromoSlotMock = jest.fn<(artistId: number, promotionId: number
 const deleteArtistPromoSlotMock = jest.fn<(artistId: number, promotionId: number) => Promise<void>>();
 const getArtistPromoDayReportMock = jest.fn<(artistId: number, day: string) => Promise<ArtistPromoDayReportDTO>>();
 const getArtistPromoPdfBlobMock = jest.fn<(artistId: number, day: string) => Promise<Blob>>();
+const createArtistConnectOnboardingLinkMock = jest.fn<(artistId: number, payload: unknown) => Promise<{
+  colAccountId: string;
+  colOnboardingUrl: string;
+  colAccountCreated: boolean;
+}>>();
 const getPartyMock = jest.fn<(partyId: number) => Promise<PartyDTO>>();
 const updatePartyMock = jest.fn<(partyId: number, payload: unknown) => Promise<PartyDTO>>();
 const listCatalogItemsMock = jest.fn<() => Promise<{
@@ -40,6 +45,8 @@ jest.unstable_mockModule('../api/admin', () => ({
     deleteArtistPromoSlot: (artistId: number, promotionId: number) => deleteArtistPromoSlotMock(artistId, promotionId),
     getArtistPromoDayReport: (artistId: number, day: string) => getArtistPromoDayReportMock(artistId, day),
     getArtistPromoPdfBlob: (artistId: number, day: string) => getArtistPromoPdfBlobMock(artistId, day),
+    createArtistConnectOnboardingLink: (artistId: number, payload: unknown) =>
+      createArtistConnectOnboardingLinkMock(artistId, payload),
   },
 }));
 
@@ -238,6 +245,7 @@ describe('LabelArtistsPage', () => {
     getArtistPromoDayReportMock.mockReset();
     getArtistPromoPdfBlobMock.mockReset();
     getPartyMock.mockReset();
+    createArtistConnectOnboardingLinkMock.mockReset();
     updatePartyMock.mockReset();
     listCatalogItemsMock.mockReset();
     listArtistProfilesMock.mockResolvedValue([]);
@@ -681,6 +689,60 @@ describe('LabelArtistsPage', () => {
       await clickButton(dialog, 'Guardar');
       await waitForExpectation(() => expect(upsertArtistProfileMock).toHaveBeenCalledTimes(1));
       expect(savedHeroImage()).toBe(stored);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('starts Stripe payout onboarding for a listed artist by party id without leaving the page', async () => {
+    listArtistProfilesMock.mockResolvedValue([buildArtist({ apArtistId: 101, apDisplayName: 'La Ruta' })]);
+    createArtistConnectOnboardingLinkMock.mockResolvedValue({
+      colAccountId: 'acct_test_1',
+      colOnboardingUrl: 'https://connect.stripe.test/setup/e/acct_test_1/abc',
+      colAccountCreated: true,
+    });
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container);
+
+    try {
+      let connectButton: HTMLButtonElement | null = null;
+      await waitForExpectation(() => {
+        connectButton = container.querySelector<HTMLButtonElement>('button[aria-label="Conectar pagos de La Ruta"]');
+        expect(connectButton).not.toBeNull();
+      });
+      await act(async () => {
+        connectButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await flushPromises();
+      });
+      let dialog: HTMLElement | null = null;
+      await waitForExpectation(() => {
+        dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+        expect(dialog?.textContent).toContain('Conectar pagos de La Ruta');
+      });
+      if (!dialog) throw new Error('Connect onboarding dialog not found');
+      expect(createArtistConnectOnboardingLinkMock).not.toHaveBeenCalled();
+
+      const country = (dialog as HTMLElement).querySelector<HTMLInputElement>('input[aria-label="País de la cuenta"]');
+      if (!country) throw new Error('Country input not found');
+      await changeInput(country, 'US');
+      await clickButton(dialog, 'Generar enlace');
+      const pageUrl = `${window.location.origin}${window.location.pathname}`;
+      await waitForExpectation(() => {
+        expect(createArtistConnectOnboardingLinkMock).toHaveBeenCalledWith(101, {
+          colRefreshUrl: pageUrl,
+          colReturnUrl: pageUrl,
+          colCountry: 'US',
+        });
+        expect(document.body.textContent).toContain('Se creó una cuenta de Stripe nueva (acct_test_1).');
+      });
+
+      await clickButton(document.body, 'Cerrar');
+      await waitForExpectation(() => {
+        expect(document.body.textContent).not.toContain('Se creó una cuenta de Stripe nueva');
+      });
+      expect(container.textContent).toContain('Label / Artistas');
     } finally {
       await cleanup();
     }

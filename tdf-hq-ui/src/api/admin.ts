@@ -13,6 +13,18 @@ import type {
   DropdownOptionCreate,
   DropdownOptionUpdate,
 } from './types';
+export interface ConnectOnboardingLinkRequest {
+  colRefreshUrl: string;
+  colReturnUrl: string;
+  colCountry?: string | null;
+}
+
+export interface ConnectOnboardingLinkResponse {
+  colAccountId: string;
+  colOnboardingUrl: string;
+  colAccountCreated: boolean;
+}
+
 export interface CreateUserPayload {
   partyId: number;
   username?: string | null;
@@ -169,6 +181,12 @@ export const Admin = {
   listArtistProfiles: () => get<ArtistProfileDTO[]>('/admin/artists/profiles'),
   upsertArtistProfile: (payload: ArtistProfileUpsert, options?: ArtistProfileMediaOptions) =>
     saveArtistProfileMedia(payload, prepared => post<ArtistProfileDTO>('/admin/artists/profiles', prepared), options),
+  // Keyed by the artist's party id (ArtistProfileDTO.apArtistId).
+  createArtistConnectOnboardingLink: (artistId: number, payload: ConnectOnboardingLinkRequest) =>
+    post<ConnectOnboardingLinkResponse>(
+      `/admin/artists/${encodeURIComponent(String(artistId))}/connect/onboarding-link`,
+      payload,
+    ),
   listArtistPromoSlots: (artistId: number, day: string) =>
     get<ArtistPromoSlotDTO[]>(`/admin/artists/${encodeURIComponent(String(artistId))}/promotions${buildArtistPromoDayQuery(day)}`),
   createArtistPromoSlot: (artistId: number, payload: ArtistPromoSlotUpsert) =>

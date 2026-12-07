@@ -344,6 +344,7 @@ adminServer user =
       (listArtistProfilesAdmin :<|> upsertArtistProfileAdmin)
       :<|> (createArtistReleaseAdmin :<|> updateArtistReleaseAdmin)
       :<|> artistConnectOnboardingLinkAdmin
+      :<|> artistConnectOnboardingLinkByPartyAdmin
       :<|> artistPromotionsRouter
       :<|> artistEnrichmentRouter
 
@@ -951,19 +952,29 @@ adminServer user =
             Just (object ["artistId" .= artistId, "title" .= aruTitle])
           pure result
 
-    artistConnectOnboardingLinkAdmin artistIdRaw req = do
+    -- Keyed by the artist_profile primary key.
+    artistConnectOnboardingLinkAdmin =
+      issueArtistConnectOnboardingLink "artistProfileId" $ \profileId ->
+        let profileKey = toSqlKey profileId :: ArtistProfileId
+        in fmap (Entity profileKey) <$> get profileKey
+
+    -- Keyed by the artist's party id, the id the admin artist list carries.
+    artistConnectOnboardingLinkByPartyAdmin =
+      issueArtistConnectOnboardingLink "artistId" $ \partyId ->
+        getBy (UniqueArtistProfile (toSqlKey partyId))
+
+    issueArtistConnectOnboardingLink idField lookupProfile rawId req = do
       ensureModule ModuleAdmin user
-      artistId <- either throwError pure
-        (validatePositiveAdminLookupId "artistProfileId" artistIdRaw)
+      validId <- either throwError pure
+        (validatePositiveAdminLookupId idField rawId)
       let refreshUrl = T.strip (colRefreshUrl req)
           returnUrl = T.strip (colReturnUrl req)
       when (not ("https://" `T.isPrefixOf` refreshUrl) ||
             not ("https://" `T.isPrefixOf` returnUrl)) $
         throwError err400
           { errBody = "colRefreshUrl and colReturnUrl must be https URLs" }
-      let profileKey = toSqlKey artistId :: ArtistProfileId
-      mProfile <- withPool $ get profileKey
-      profile <- maybe (throwError err404) pure mProfile
+      mProfile <- withPool $ lookupProfile validId
+      Entity profileKey profile <- maybe (throwError err404) pure mProfile
       cfg <- asks envConfig
       case (stripeSecretKey cfg, stripeWebhookSecret cfg) of
         (Just secretKey, Just webhookSecret) -> do
@@ -1013,7 +1024,7 @@ adminServer user =
             Just url -> pure url
             Nothing -> throwError err500
               { errBody = "Could not parse Stripe account link url" }
-          recordActivity "artist_profile" (T.pack (show artistId)) "connect_onboarding_link" $
+          recordActivity "artist_profile" (T.pack (show (fromSqlKey profileKey))) "connect_onboarding_link" $
             Just (object ["accountCreated" .= accountCreated])
           pure ConnectOnboardingLinkResponse
             { colAccountId = accountId
