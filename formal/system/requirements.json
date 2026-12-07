@@ -31090,6 +31090,8 @@
       "implementation": [
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/src/TDF/Auth/SessionUser.hs",
+        "tdf-hq/src/TDF/Server/PrivateReport.hs",
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-hq-ui/src/routes/AppShell.tsx",
