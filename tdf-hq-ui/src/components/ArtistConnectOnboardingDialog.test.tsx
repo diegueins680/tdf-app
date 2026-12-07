@@ -89,7 +89,7 @@ describe('ArtistConnectOnboardingDialog', () => {
     createLinkMock.mockReset();
   });
 
-  it('requests a link for Ecuador by default and reports a newly created account with open and copy actions', async () => {
+  it('requires an explicit country before creating an account and offers open and copy actions', async () => {
     createLinkMock.mockResolvedValue({
       colAccountId: 'acct_test_7',
       colOnboardingUrl: onboardingUrl,
@@ -101,14 +101,16 @@ describe('ArtistConnectOnboardingDialog', () => {
 
     try {
       expect(text()).toContain('Conectar pagos de Banda Sur');
-      expect(countryInput().value).toBe('EC');
+      expect(countryInput().value).toBe('');
+      expect(button('Generar enlace').disabled).toBe(true);
+      await typeCountry('US');
       await click(button('Generar enlace'));
 
       expect(createLinkMock).toHaveBeenCalledTimes(1);
       expect(createLinkMock).toHaveBeenCalledWith(7, {
         colRefreshUrl: pageUrl(),
         colReturnUrl: pageUrl(),
-        colCountry: 'EC',
+        colCountry: 'US',
       });
       expect(text()).toContain('Se creó una cuenta de Stripe nueva (acct_test_7).');
       const openLink = Array.from(document.body.querySelectorAll<HTMLAnchorElement>('a')).find(
@@ -146,40 +148,12 @@ describe('ArtistConnectOnboardingDialog', () => {
     }
   });
 
-  it('offers Ecuador and the United States as one-click countries', async () => {
-    createLinkMock.mockResolvedValue({
-      colAccountId: 'acct_test_7',
-      colOnboardingUrl: onboardingUrl,
-      colAccountCreated: true,
-    });
-    const unmount = await renderDialog();
-    const chip = (label: string) => {
-      const match = Array.from(document.body.querySelectorAll<HTMLElement>('[role="button"]')).find(
-        (candidate) => (candidate.textContent ?? '').trim() === label,
-      );
-      if (!match) throw new Error(`Chip not found: ${label}`);
-      return match;
-    };
-
-    try {
-      await click(chip('Estados Unidos (US)'));
-      expect(countryInput().value).toBe('US');
-      await click(chip('Ecuador (EC)'));
-      expect(countryInput().value).toBe('EC');
-      await click(chip('Estados Unidos (US)'));
-      await click(button('Generar enlace'));
-      expect(createLinkMock).toHaveBeenCalledWith(7, expect.objectContaining({ colCountry: 'US' }));
-    } finally {
-      await unmount();
-    }
-  });
-
   it('blocks a country that is not two letters', async () => {
     const unmount = await renderDialog();
 
     try {
       await typeCountry('E');
-      expect(text()).toContain('Escribe un código de país de 2 letras, por ejemplo EC o US.');
+      expect(countryInput().getAttribute('aria-invalid')).toBe('true');
       expect(button('Generar enlace').disabled).toBe(true);
       await typeCountry('E1');
       expect(button('Generar enlace').disabled).toBe(true);
@@ -199,6 +173,7 @@ describe('ArtistConnectOnboardingDialog', () => {
     const unmount = await renderDialog();
 
     try {
+      await typeCountry('US');
       await click(button('Generar enlace'));
       expect(text()).toContain('colRefreshUrl and colReturnUrl must be https URLs');
       expect(text()).not.toContain('Enlace de registro de Stripe');
@@ -221,12 +196,14 @@ describe('ArtistConnectOnboardingDialog', () => {
     const unmount = await renderDialog(onClose);
 
     try {
+      await typeCountry('US');
       await click(button('Generar enlace'));
       expect(text()).toContain('Se creó una cuenta de Stripe nueva (acct_test_7).');
       await click(button('Cerrar'));
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(text()).not.toContain('Se creó una cuenta de Stripe nueva');
-      expect(button('Generar enlace')).toBeDefined();
+      expect(countryInput().value).toBe('');
+      expect(button('Generar enlace').disabled).toBe(true);
     } finally {
       await unmount();
     }

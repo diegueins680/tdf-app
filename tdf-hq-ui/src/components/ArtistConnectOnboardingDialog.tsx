@@ -3,7 +3,6 @@ import { useMutation } from '@tanstack/react-query';
 import {
   Alert,
   Button,
-  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -22,14 +21,13 @@ interface ArtistConnectOnboardingDialogProps {
   onClose: () => void;
 }
 
-const DEFAULT_COUNTRY = 'EC';
 const COUNTRY_PATTERN = /^[A-Z]{2}$/;
 
 // Stripe sends the artist back to the page the admin started from.
 const currentPageUrl = () => `${window.location.origin}${window.location.pathname}`;
 
 export default function ArtistConnectOnboardingDialog({ artist, onClose }: ArtistConnectOnboardingDialogProps) {
-  const [country, setCountry] = useState(DEFAULT_COUNTRY);
+  const [country, setCountry] = useState('');
   const [copied, setCopied] = useState(false);
   const normalizedCountry = country.trim().toUpperCase();
   const countryValid = COUNTRY_PATTERN.test(normalizedCountry);
@@ -49,7 +47,7 @@ export default function ArtistConnectOnboardingDialog({ artist, onClose }: Artis
 
   const handleClose = () => {
     linkMutation.reset();
-    setCountry(DEFAULT_COUNTRY);
+    setCountry('');
     setCopied(false);
     onClose();
   };
@@ -73,36 +71,16 @@ export default function ArtistConnectOnboardingDialog({ artist, onClose }: Artis
             Genera el enlace de Stripe para que el artista registre sus datos de cobro. Compártelo solo con el
             artista: el enlace caduca y puedes generar uno nuevo cuando haga falta.
           </Typography>
-          <Stack direction="row" spacing={1} alignItems="flex-start" flexWrap="wrap" useFlexGap>
-            <TextField
-              label="País de la cuenta (ISO de 2 letras)"
-              value={country}
-              onChange={(event) => setCountry(event.target.value)}
-              size="small"
-              disabled={linkMutation.isPending}
-              error={!countryValid}
-              helperText={
-                countryValid
-                  ? 'Solo se usa si el artista todavía no tiene cuenta de Stripe.'
-                  : 'Escribe un código de país de 2 letras, por ejemplo EC o US.'
-              }
-              inputProps={{ maxLength: 2, 'aria-label': 'País de la cuenta' }}
-            />
-            <Chip
-              label="Ecuador (EC)"
-              onClick={() => setCountry(DEFAULT_COUNTRY)}
-              disabled={linkMutation.isPending}
-              variant={normalizedCountry === DEFAULT_COUNTRY ? 'filled' : 'outlined'}
-              sx={{ mt: 0.5 }}
-            />
-            <Chip
-              label="Estados Unidos (US)"
-              onClick={() => setCountry('US')}
-              disabled={linkMutation.isPending}
-              variant={normalizedCountry === 'US' ? 'filled' : 'outlined'}
-              sx={{ mt: 0.5 }}
-            />
-          </Stack>
+          <TextField
+            label="País de registro del artista"
+            value={country}
+            onChange={(event) => setCountry(event.target.value)}
+            size="small"
+            disabled={linkMutation.isPending}
+            error={country.length > 0 && !countryValid}
+            helperText="Usa el código de dos letras del país donde el artista tiene registrada su actividad."
+            inputProps={{ maxLength: 2, 'aria-label': 'País de la cuenta' }}
+          />
           {linkMutation.isError && (
             <Alert severity="error">
               {linkMutation.error instanceof Error && linkMutation.error.message

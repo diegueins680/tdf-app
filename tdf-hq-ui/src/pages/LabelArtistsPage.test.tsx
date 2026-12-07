@@ -724,13 +724,16 @@ describe('LabelArtistsPage', () => {
       if (!dialog) throw new Error('Connect onboarding dialog not found');
       expect(createArtistConnectOnboardingLinkMock).not.toHaveBeenCalled();
 
+      const country = (dialog as HTMLElement).querySelector<HTMLInputElement>('input[aria-label="País de la cuenta"]');
+      if (!country) throw new Error('Country input not found');
+      await changeInput(country, 'US');
       await clickButton(dialog, 'Generar enlace');
       const pageUrl = `${window.location.origin}${window.location.pathname}`;
       await waitForExpectation(() => {
         expect(createArtistConnectOnboardingLinkMock).toHaveBeenCalledWith(101, {
           colRefreshUrl: pageUrl,
           colReturnUrl: pageUrl,
-          colCountry: 'EC',
+          colCountry: 'US',
         });
         expect(document.body.textContent).toContain('Se creó una cuenta de Stripe nueva (acct_test_1).');
       });
