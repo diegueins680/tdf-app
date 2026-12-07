@@ -145,6 +145,7 @@ import TDF.AppleSignIn
   )
 import TDF.Auth (
     withCurrentAuthSession,
+    isInteractiveSessionLabel,
     AuthedUser (..),
     ModuleAccess (ModuleAdmin),
     hasStrictAdminAccess,
@@ -608,7 +609,11 @@ currentPrivateReport authorization cookie = do
                 if fromSqlKey (auPartyId user) `elem` [first, second]
                   then Right payload else Left (noStore err404)
           _ -> Left unavailable
-  result <- liftIO $ flip runSqlPool pool $ withCurrentAuthSession user (liftIO readReport)
+  result <- liftIO $ flip runSqlPool pool $ withCurrentAuthSession user $ do
+    token <- maybe (pure Nothing) get (auApiTokenId user)
+    if maybe False (isInteractiveSessionLabel . apiTokenLabel) token
+      then liftIO readReport
+      else pure (Left (noStore err404))
   either throwError (pure . addHeader ("private, no-store" :: Text))
     (fromMaybe (Left (noStore err401)) result)
 

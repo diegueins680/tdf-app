@@ -356,7 +356,7 @@ function ReportDetails({ report }: { report: EstebanMunozReport }) {
 
         <Section
           title="Honorarios por clases de producción"
-          subtitle={`Tarifa aplicada: ${money(source.coursePayment.hourlyRateCents)} por hora. Total: ${report.courseRows.length} cursos de 16 horas cada uno.`}
+          subtitle={`Tarifa aplicada: ${money(source.coursePayment.hourlyRateCents)} por hora. Total: ${report.courseRows.length} cursos.`}
         >
           <TableContainer tabIndex={0} role="region" aria-label="Honorarios por clases">
             <Table size="small" sx={tableSx}>

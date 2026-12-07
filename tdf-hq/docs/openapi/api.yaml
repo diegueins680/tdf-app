@@ -2808,6 +2808,7 @@ paths:
       summary: Read the private account statement for its designated readers
       security:
       - bearerAuth: []
+      - sessionCookie: []
       responses:
         '200':
           description: Report inputs for the authorized session
