@@ -45,7 +45,10 @@ for (let mask = 0; mask < 2 ** catalog.length; mask++) {
             manualPayment: status && { paymentMethod: 'bank_transfer', status }, paymentMethods: [...offered, 'unknown'] };
           const open = paymentStatus !== 'other' && active && [null, 'awaiting_evidence', 'rejected'].includes(status);
           const expected = open ? offered.filter(method => configured || method !== 'paypal') : [];
-          assert.deepEqual(bookingTrackingMethods(order, now, configured), expected, JSON.stringify(order));
+          const menu = bookingTrackingMethods(order, now, configured);
+          assert.deepEqual(menu, expected, JSON.stringify(order));
+          const filteredOrder = { ...order, paymentMethods: menu };
+          assert.deepEqual(bookingTrackingMethods(filteredOrder, now, configured), menu, JSON.stringify(order));
           offersChecked++;
         }
       }
