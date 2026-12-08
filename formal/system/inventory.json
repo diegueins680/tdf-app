@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
+  "mobileRevision": "c12e7dd239d37605bc8affd88af18dc6a225c11f",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -21792,7 +21792,7 @@
     {
       "id": "SURFACE-889f3ed698a5ec59",
       "path": "tdf-mobile/__tests__/AuthScreen.test.tsx",
-      "sha256": "c5dcdc4be8f13834f4035c142bca57573a637376ed015e0745062ede209c7715",
+      "sha256": "2dfaef64a7bebf24970bcd8135b6e876cc5e89758b88aaf5d025ad53bd4d0553",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -22428,7 +22428,7 @@
     {
       "id": "SURFACE-4a53be70534cf501",
       "path": "tdf-mobile/app/auth.tsx",
-      "sha256": "a62e6581543a3ee7dccb4b42e8570c026eae06aebb5360951118f1bdd620db47",
+      "sha256": "baa596141dc8b4f670baa57a429475d5e4bdd6a87b40fb22189ceac18ea89224",
       "semanticConformance": "not-established-by-discovery"
     },
     {
