@@ -1,0 +1,38 @@
+name: Artist social sync
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/artist-social-sync.yml']
+  schedule:
+    # 05:37 Quito (UTC-5)
+    - cron: '37 10 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  instagram:
+    if: github.ref == 'refs/heads/main' && vars.ARTIST_28_INSTAGRAM_IMPORTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: artist-28-instagram
+    concurrency:
+      group: artist-social-28-instagram
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Import Diego Saá's public Instagram posts
+        env:
+          TDF_API_BASE: https://api.tdfrecords.net
+          TDF_SOCIAL_ADMIN_TOKEN: ${{ secrets.TDF_SOCIAL_ADMIN_TOKEN || secrets.ADMIN_TOKEN }}
+          INSTAGRAM_READ_TOKEN: ${{ secrets.INSTAGRAM_READ_TOKEN }}
+          INSTAGRAM_GRAPH_USER_ID: ${{ vars.INSTAGRAM_GRAPH_USER_ID }}
+          META_API_VERSION: ${{ vars.META_API_VERSION }}
+        run: node scripts/sync-artist-social.mjs --platform instagram --artist-id 28 --account 0iego.saa --apply
