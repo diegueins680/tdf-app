@@ -992,20 +992,28 @@ describe('PublicBookingPage', () => {
     });
     expect(getInputByLabel(container, 'Fecha y hora')).toBeInstanceOf(HTMLInputElement);
     expect(createPublicMock).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Selecciona ingeniero');
 
+    const userZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
+    const start = DateTime.fromISO('2030-01-01T12:00', { zone: 'America/Guayaquil' }).setZone(userZone);
     await act(async () => {
-      const userZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
-      const desiredStudio = DateTime.fromObject(
-        { year: 2030, month: 1, day: 1, hour: 12, minute: 0 },
-        { zone: 'America/Guayaquil' },
-      );
-      const desiredUser = desiredStudio.setZone(userZone);
       const dateInput = getInputByLabel(container, 'Fecha y hora');
-      setInputValue(dateInput, desiredUser.toFormat("yyyy-MM-dd'T'HH:mm"));
+      setInputValue(dateInput, start.toFormat("yyyy-MM-dd'T'HH:mm"));
+      setInputValue(getInputByLabel(container, 'Duración (min)'), '90');
       clickCheckboxNearText(container, 'Asignar ingeniero después');
       await flushPromises();
     });
     expect(container.textContent).toContain('Resumen rápido');
+    expect(container.textContent).toContain('Ingeniero: por asignar');
+    expect(container.textContent).not.toContain('Selecciona ingeniero');
+    const formatRange = (minutes: number) => start.until(start.plus({ minutes })).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY);
+    expect(container.textContent).toContain(`Horario en tu zona: ${formatRange(90)}`);
+    await act(async () => {
+      setInputValue(getInputByLabel(container, 'Duración (min)'), '60');
+      await flushPromises();
+    });
+    expect(container.textContent).toContain(`Horario en tu zona: ${formatRange(60)}`);
+    expect(container.textContent).not.toContain(formatRange(90));
     expect(createPublicMock).not.toHaveBeenCalled();
 
     await act(async () => {

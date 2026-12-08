@@ -2351,7 +2351,9 @@ export default function PublicBookingPage() {
                                       />
                                     )}
                                     <Chip
-                                      label={formattedStart ? `Inicio: ${formattedStart}` : 'Elige fecha y hora'}
+                                      label={bookingWindow
+                                        ? `Horario en tu zona: ${bookingWindow.startLocal.until(bookingWindow.endLocal).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY)}`
+                                        : 'Elige fecha y hora'}
                                       size="small"
                                       variant="outlined"
                                     />
@@ -2379,9 +2381,11 @@ export default function PublicBookingPage() {
                                     {selectedServiceRequiresEngineer && (
                                       <Chip
                                         label={
-                                          form.engineerName.trim()
-                                            ? `Ingeniero: ${form.engineerName}`
-                                            : 'Selecciona ingeniero'
+                                          assignEngineerLater
+                                            ? 'Ingeniero: por asignar'
+                                            : form.engineerName.trim()
+                                              ? `Ingeniero: ${form.engineerName.trim()}`
+                                              : 'Selecciona ingeniero'
                                         }
                                         size="small"
                                         color={form.engineerName.trim() ? 'primary' : 'default'}
