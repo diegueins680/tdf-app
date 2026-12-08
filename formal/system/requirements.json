@@ -24461,11 +24461,14 @@
         "tdf-hq-ui/src/components/ChatKitLauncher.tsx",
         "tdf-hq-ui/src/components/VeniceAssistant.tsx",
         "tdf-hq-ui/src/pages/ChatKitPage.tsx",
-        "tdf-hq/src/TDF/Services/LlmChat.hs"
+        "tdf-hq/src/TDF/Services/LlmChat.hs",
+        ".github/workflows/artist-social-sync.yml",
+        "scripts/sync-artist-social.mjs"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx"
+        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
+        "scripts/__tests__/artist-social-sync.test.mjs"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",

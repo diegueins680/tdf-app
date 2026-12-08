@@ -35,3 +35,7 @@ MSG-ACCESS/ATOMIC/NOTIFY-001 (chat), SOC-ABUSE-001 (write budget), PRIV-WHATSAPP
 **Concurrency**
 - Discovery reviews, social-sync ingest and the legacy chat thread open race into unique constraints (500); chat sends and Meta replies have no send-once guard.
 - The social-sync ingest path carries a duplicated `social-sync` segment.
+
+## Scheduled Instagram imports for Diego Saá
+
+When the repository variable `ARTIST_28_INSTAGRAM_IMPORTS_ENABLED` is `true`, the Artist social sync workflow runs daily at 10:37 UTC (05:37 Quito) on main. A workflow release or manual dispatch also triggers an import. The job uses the artist-28-instagram environment and the dedicated read-only Meta grant. It verifies the Business Discovery username `0iego.saa` before sending up to 50 public posts to the production administrator endpoint for party 28. Each run reports inserted and updated counts. The deployed v1 endpoint stores records for administrator access. Set the variable to `false` to pause future runs.
