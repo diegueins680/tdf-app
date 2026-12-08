@@ -33189,7 +33189,7 @@
     "tdf-hq/src/TDF/Routes/EventTickets.hs": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
     "tdf-hq/src/TDF/Routes/EventTournament.hs": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
     "tdf-hq/src/TDF/Seed.hs": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
-    "tdf-hq/src/TDF/Server.hs": "f00902e3bd01d9f65bb7f01dfbffc94b567266283131fed4693360ca0ab35b6f",
+    "tdf-hq/src/TDF/Server.hs": "9161b2809ba4a698e535cda3283bee73b972c5b048a22a909fa43748c94aa1ef",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
     "tdf-hq/src/TDF/Server/CourseCheckout.hs": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
@@ -33283,7 +33283,7 @@
     "tdf-hq/src/TDF/WhatsApp/History.hs": "758772747d261873ec0b7409f96c9f2318b9997dee3f851e2f7fcc897510460a",
     "tdf-hq/src/TDF/WhatsApp/Transport.hs": "a7efcd1ce4d11dc32d01f9d090097e9b99d6bdbbb4a2f862b1f8dc5d8528ab38",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
-    "tdf-hq/tdf-hq.cabal": "54bdcf2a0033dd66c04d0849bdad223f6872428841404eb2c25952182290d953",
+    "tdf-hq/tdf-hq.cabal": "d61b5cfe23792abc4fb3bf5aecc518c1ff159438daf51c05a8c9d6094672de55",
     "tdf-hq/test/ArtistSimilarityProbe.hs": "7cbbd2d3fadfb1890eee7ae27f838ce237dab93f317893926c9418248714a74a",
     "tdf-hq/test/EventOperationsHttpMain.hs": "44b34a362fa4e90172091d4311a22b05e48230e13d7b0bb7896f878b984393c8",
     "tdf-hq/test/MusicCorsProbeMain.hs": "3b3453d5fb07ced4e314a1045c7cf1b8059a9cd1a1b50c07fc0da04edb0a1d2d",
@@ -89214,7 +89214,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "f00902e3bd01d9f65bb7f01dfbffc94b567266283131fed4693360ca0ab35b6f",
+      "sha256": "9161b2809ba4a698e535cda3283bee73b972c5b048a22a909fa43748c94aa1ef",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90221,6 +90221,13 @@
           "relationship": "implementation"
         }
       ]
+    },
+    {
+      "id": "SURFACE-b416e6769b05d099",
+      "path": "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs",
+      "sha256": "a0695223bb12d371704bb9dcd8c73885c66d598cdd431ea1fd6be02ed0453333",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": []
     },
     {
       "id": "SURFACE-47563c71827743f5",
@@ -91655,7 +91662,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "54bdcf2a0033dd66c04d0849bdad223f6872428841404eb2c25952182290d953",
+      "sha256": "d61b5cfe23792abc4fb3bf5aecc518c1ff159438daf51c05a8c9d6094672de55",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -99699,6 +99706,7 @@
     "SURFACE-b5b5aa3bc4cc0232",
     "SURFACE-6f37d3a5f8237996",
     "SURFACE-2c8ed40114d9013d",
+    "SURFACE-b416e6769b05d099",
     "SURFACE-d29cf7654148ac4a",
     "SURFACE-81312ef85a6b405a",
     "SURFACE-3538414933fee775",

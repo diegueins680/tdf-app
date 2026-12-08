@@ -188,10 +188,9 @@ import           TDF.Seed       (seedAll, seedInventoryAssets, seedMarketplaceLi
 import           TDF.ServerAdmin (adminServer)
 import qualified TDF.LogBuffer as LogBuf
 import qualified TDF.Server.PublicBookingNotifications as PublicBookingNotifications
-import TDF.Server.RecentEventMoments (recentMomentsServer)
+import TDF.Server.PublicEventDiscovery (publicEventDiscoveryServer)
 import           TDF.Server.SocialEventsHandlers
-  ( publicUpcomingEventsServer
-  , socialEventsServer
+  ( socialEventsServer
   , stripeWebhookServer
   , eitherStripeServerError
   , parseStripePaymentIntentResponse
@@ -791,7 +790,7 @@ server env =
   :<|> DirectoryServer.directoryPublicServer
   :<|> TaxonomyServer.taxonomyPublicServer
   :<|> MerchServer.merchPublicServer
-  :<|> (publicUpcomingEventsServer :<|> recentMomentsServer Nothing)
+  :<|> publicEventDiscoveryServer
   :<|> ReviewsServer.reviewsPublicServer
   :<|> PaymentCapabilitiesServer.paymentCapabilitiesServer
   :<|> MusicReleaseServer.musicReleasePublicServer

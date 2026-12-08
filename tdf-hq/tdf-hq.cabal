@@ -239,6 +239,7 @@ library
     TDF.ServerInternships
     TDF.ServerInternAudit
     TDF.Server.EventAdminDelegation
+    TDF.Server.PublicEventDiscovery
     TDF.Server.RecentEventMoments
     TDF.Server.PublicEventTicketSummary
     TDF.Server.EventTicketSale

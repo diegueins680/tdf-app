@@ -2748,6 +2748,7 @@
       "tdf-hq/src/TDF/Server/ProviderExecution.hs",
       "tdf-hq/src/TDF/Server/ProviderTransport.hs",
       "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
+      "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs",
       "tdf-hq/src/TDF/Server/PublicEventTicketSummary.hs",
       "tdf-hq/src/TDF/Server/RecentEventMoments.hs",
       "tdf-hq/src/TDF/Server/RecordsIngestion.hs",
@@ -19597,7 +19598,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "f00902e3bd01d9f65bb7f01dfbffc94b567266283131fed4693360ca0ab35b6f",
+      "sha256": "9161b2809ba4a698e535cda3283bee73b972c5b048a22a909fa43748c94aa1ef",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19784,6 +19785,12 @@
       "id": "SURFACE-e6a81cd4686d612d",
       "path": "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
       "sha256": "9cf767509f1244086f55c6332feacfac0fe265f5cceaeebe5c747e3090cde2d8",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b416e6769b05d099",
+      "path": "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs",
+      "sha256": "a0695223bb12d371704bb9dcd8c73885c66d598cdd431ea1fd6be02ed0453333",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20275,7 +20282,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "54bdcf2a0033dd66c04d0849bdad223f6872428841404eb2c25952182290d953",
+      "sha256": "d61b5cfe23792abc4fb3bf5aecc518c1ff159438daf51c05a8c9d6094672de55",
       "semanticConformance": "not-established-by-discovery"
     },
     {
