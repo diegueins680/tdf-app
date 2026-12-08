@@ -9,7 +9,6 @@
 
 module TDF.Server.SocialEventsHandlers (
     publicUpcomingEventsServer,
-    recentMomentsServer,
     collectMatchingRows,
     decodeTicketAcceptedTermsVersion,
     encodeTicketCheckoutMetadata,
@@ -184,7 +183,7 @@ import Data.Ord (Down (..))
 import qualified Data.Set as Set
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
-import Data.Time (UTCTime, diffUTCTime, getCurrentTime, utctDay)
+import Data.Time (UTCTime, addUTCTime, diffUTCTime, getCurrentTime, utctDay)
 import Data.Time.Format (defaultTimeLocale, formatTime)
 import Data.Time.Format.ISO8601 (iso8601ParseM)
 import qualified Data.UUID as UUID
@@ -231,11 +230,11 @@ import Database.Persist.SqlBackend
     )
 import Database.PostgreSQL.Simple (SqlError (..))
 
-import Data.Time.Clock (addUTCTime)
 import TDF.API.SocialEventsAPI
 import qualified TDF.Ticketing.Admission as Admission
 import TDF.Ticketing.Issuance (finalizePaidTicketOrder, issueMissingTicketsForOrder)
 import qualified TDF.Server.EventAdminDelegation as EventAdmin
+import TDF.Server.RecentEventMoments (recentMomentsServer)
 import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPublicEventCard)
 import qualified TDF.Server.EventTicketSale as EventTicketSale
 import TDF.Server.EventAdminDelegation (eventNotOrganizerError, eventWithoutOrganizerError, isEventManager, isTicketTierSaleOpen, requireEventManager)
@@ -267,7 +266,6 @@ import TDF.DTO.SocialEventsDTO (
     DiscoverySourceWriteDTO (..),
     EventDTO (..),
     PublicUpcomingEventDTO (..),
-    RecentMomentDTO (..),
     EventFinanceEntryDTO (..),
     EventFinanceSummaryDTO (..),
     EventLogisticsActivityDTO (..),
@@ -388,35 +386,6 @@ publicUpcomingEventsServer mCity mArtistPartyId mStartAfter mLimit = do
                         rows
             )
             envPool
-
--- Rank after checking visibility, so hidden moments affect neither the cover nor the count.
-recentMomentsServer :: Maybe PartyId -> AppM (Headers '[Header "Cache-Control" T.Text] [RecentMomentDTO])
-recentMomentsServer viewer = do
-    Env{..} <- ask
-    now <- liftIO getCurrentTime
-    let previewKind = case viewer of
-            Nothing -> "'image'"
-            Just _ -> "CASE WHEN m.media_type='video' THEN 'video' ELSE 'image' END"
-        previewUrl = case viewer of
-            Nothing -> "e.image_url"
-            Just _ -> "CASE WHEN m.media_type IN ('image','video') THEN m.media_url ELSE e.image_url END"
-        query = T.unwords
-            [ "WITH ranked AS (SELECT e.id AS event_id, e.title, m.id, m.created_at,"
-            , previewKind <> " AS kind,", previewUrl <> " AS preview,"
-            , "count(*) OVER (PARTITION BY e.id) AS total,"
-            , "row_number() OVER (PARTITION BY e.id ORDER BY m.created_at DESC,m.id DESC) AS position"
-            , "FROM event_moment m JOIN directory_public_rsvp_event e ON e.id=m.event_id"
-            , "WHERE e.public_share_eligible AND m.created_at>? AND m.created_at<=?"
-            , "AND interaction_resolve('event_moment',m.id::text,?::bigint)->>'public'='true')"
-            , "SELECT event_id::text,title,id::text,created_at,total,kind,preview FROM ranked"
-            , "WHERE position=1 ORDER BY created_at DESC,ranked.id DESC LIMIT 12"
-            ]
-    rows <- liftIO $ runSqlPool (rawSql query
-        [toPersistValue (addUTCTime (-7 * 86400) now), toPersistValue now, toPersistValue viewer]) envPool
-    pure $ addHeader ("private, no-store" :: T.Text)
-        [ RecentMomentDTO eventId title momentId published count kind preview
-        | (Single eventId, Single title, Single momentId, Single published, Single count,
-           Single kind, Single preview) <- rows ]
 
 -- Apply every anonymous-listing predicate before LIMIT. In particular, city
 -- and lifecycle eligibility must not be evaluated by recursively loading the
@@ -3976,7 +3945,6 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             throwError err409{errBody = "Event is not currently accepting RSVPs"}
         pure row
 
-    -- Invitations
     invitationsServer :: ServerT InvitationsRoutes AppM
     invitationsServer eventIdStr =
         listInvitations eventIdStr

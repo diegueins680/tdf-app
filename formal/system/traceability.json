@@ -31070,7 +31070,7 @@
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "816195bb5c1a9811a765058c8abcc8849898f441838395a76787762309f0bd61",
+    "docs/catalog-persistence/catalog-list-decisions.json": "809fa356b3d3697a723631b58d594aa73c49300bc8b951110a7c834be8f3a447",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31520,10 +31520,10 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "8cbadd5f646310cc15c9e930757ed0f19ae16e16778d5f9df555aea8df91fb1b",
+    "formal/system/compiled-api-surface.json": "c7bb434a02aec604253de20dda4815ebf02185a7cfe932128f522e4154d1875b",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
-    "formal/system/public-routes.json": "5c767ee02df72bc67f6cb8b15c8a7fb4c837b7794860a2a8bf7987863e61d7cc",
+    "formal/system/public-routes.json": "a78bfa9c447544f596730039e6b67c3809c479741a8708325655463e20323b9f",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
     "formal/system/recovery-expiry-arithmetic.json": "107e1e5c2784bce8bd27d3f8fd9b8d15131dc0a1ce1421489918e992f95de20d",
@@ -31562,7 +31562,7 @@
     "ops/hetzner/tdf-postgres-backup.service": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
     "ops/hetzner/tdf-postgres-backup.timer": "d4a3a6e16b6ad1660d1e8c44a883d3e81198dada5db517547676ef60d5b4b3bc",
     "ops/privacy/request-workflow.json": "57ff7b2bf527cad61796b9b0d2abc608da34920d670fa135fcb720c5ce7e838d",
-    "package-lock.json": "86a5bebcded124ba0cc08a1d49b261182b10f42b8b8f20cbcc16c4ef9e7edf8e",
+    "package-lock.json": "1872a8725a4a3a212e7bac94106c03e491d0b42f0c73c0e978edbef27dd588eb",
     "package.json": "5fe81add4eef1c0bfddb256fa9425ec65865e2e9ae8025950879f49c60f814a6",
     "playwright.config.mjs": "37eb4ab6c22dc0a3f2e575361426a045ad760a32920fe4a3b36a1f50e660e71b",
     "playwright.desktop.config.mjs": "74292833e979da0f81610adcedcddcfe6a7053cd5dfa6a34b36b2f1ddbddeb92",
@@ -32190,7 +32190,7 @@
     "tdf-hq-ui/src/api/social.test.ts": "6d99f9d9e33af5b4015a8926e6a21997f1a67affb3d8bfa047645acf247ec4bd",
     "tdf-hq-ui/src/api/social.ts": "4b0b41b5d150e80746f6e5bb4c18354f32819c9786e51b608888f509fa3e7ee5",
     "tdf-hq-ui/src/api/socialEvents.test.ts": "94e606bd6901c34bcf460a614294be9f4eb027c39b9ef2110e55df65aef5962b",
-    "tdf-hq-ui/src/api/socialEvents.ts": "e42d404435c06419ecee6debf7b935b8de322e1afb26de72ad1290cc54fbc103",
+    "tdf-hq-ui/src/api/socialEvents.ts": "a1a91f8bf12bfefe71d3c8d4117c235a10f5de266ce457bf5c951e8ceca40d95",
     "tdf-hq-ui/src/api/socialV2.test.ts": "fe2b88bb9bd20e089e454b6aa661685b447d75e8c8a5dab94097091421cd2c14",
     "tdf-hq-ui/src/api/taxonomy.ts": "11edf7bd4d206c3a546d88969c3624078c10b16575e208c7b81d605e3d3f2ae3",
     "tdf-hq-ui/src/api/trials.ts": "a8e09ab5b8d0821817869ce789a98c9c5e4b19c783970dd5a6203f4be7ac51f9",
@@ -32615,14 +32615,14 @@
     "tdf-hq-ui/src/pages/ServiceTypesPage.form.test.tsx": "3763a9bf398693e0e99395b012354b51e57f8b470c918802764d260cf9161f9b",
     "tdf-hq-ui/src/pages/ServiceTypesPage.test.ts": "caae7a8be0f4a6debf6c7dc8a58856420b831f996a766522ac00077336e8f2bb",
     "tdf-hq-ui/src/pages/ServiceTypesPage.tsx": "0fd8410a01cd265baab9451f83c4cff0b466e408cdbe4a048616c621aaafc2a6",
-    "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx": "2083cfbe19bc7288d2540b7a85d7b0f792c636b2873eaf28cbb40144a7ee7e87",
-    "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx": "8b19168f47c0ea6d4ed781d03f755a1a881ccba9eab9bd74d5fee9b543d7561c",
+    "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx": "82f02e4fc1dbe379cc2d476cc4b1a8d26721f932b3db9aefaa3eb59144abbd3a",
+    "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx": "56f23ac447957cea369785d9dd000485d8235e5de0faa41f7a7246eb525e5955",
     "tdf-hq-ui/src/pages/SocialEventWorkspacePage.test.tsx": "b1fb4f6cf80efa333a779273e7c19e47aa42bb2352daf3d17155810e5202d387",
     "tdf-hq-ui/src/pages/SocialEventWorkspacePage.tsx": "0ac7ecc6dc2687dbf2a9b6ce87aeed7c9383abfc9ed37af3c3ac84d4016decbe",
-    "tdf-hq-ui/src/pages/SocialEventsPage.discovery.test.tsx": "3b1d354f528573cf26410dfab9fe532c51597e870c03fbc30c9480af457a8818",
+    "tdf-hq-ui/src/pages/SocialEventsPage.discovery.test.tsx": "913476734cb32d3d1988a5056cdbd4c45b0339f4adaabb63115f32d8ea1f0a06",
     "tdf-hq-ui/src/pages/SocialEventsPage.finance.test.tsx": "13ec4b6a28c24f5ba26105dd09c2b865b99540404e959c1319d1b54782fe77ae",
-    "tdf-hq-ui/src/pages/SocialEventsPage.money-input.test.tsx": "308861d9cb4ad9908aa6c1f8e0f0498f7ab1eaa2319869ad40bd8390689b7e1b",
-    "tdf-hq-ui/src/pages/SocialEventsPage.tsx": "0f15bbc06f0f977d8ce69ad2dc07bdd4824c143d40e949a3475a6b5f71b9b9e5",
+    "tdf-hq-ui/src/pages/SocialEventsPage.money-input.test.tsx": "ec21770773d6ed887f2e1df4777daf4db96254f39c4328c2ff53d9e2255f9951",
+    "tdf-hq-ui/src/pages/SocialEventsPage.tsx": "4dda8bdb3182886a3503b7c6119dd6d5d144340d82b99396ff3666562998ada4",
     "tdf-hq-ui/src/pages/SocialInboxPage.tsx": "df7168e2986e8eab0e85a8ce46a3bfa29fcbc033c95ae43fefef228d47e1bb18",
     "tdf-hq-ui/src/pages/SocialPage.tsx": "ff5f02cc3712386460da4957865800857f880e10b828e55c2b36de0a858432f7",
     "tdf-hq-ui/src/pages/StudentCreationDialogs.test.tsx": "b1cf40548bd1041ecf90a5c7dd1355722d7e72030be48c5661b8f8a75b74652f",
@@ -32634,8 +32634,8 @@
     "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx": "3f928c031bc07c9e567806dcce9f428bb5f11855d15e188810aea363e8f74bfa",
     "tdf-hq-ui/src/pages/TrialLessonsPage.tsx": "3a466340d6bacfa0f88acf56bc706f3959527768f872973c911cfad2f45b8ba3",
     "tdf-hq-ui/src/pages/TrialsPage.tsx": "7fed11537de4c53134cfc85c273f14e030dd7bb2e17ad5ae7abb44f520ba4f16",
-    "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.test.tsx": "4bee42296f99eb3ec62c521b1100e697015da025862383e1320f4db68af50b5f",
-    "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx": "0804ec845122bebf1c656def01be46e236cc7b755c2d3146094375c9021a4cbd",
+    "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.test.tsx": "48329d0e6a5c5c44e00b65e77f7b9cc6f5d719871f776f3ae0e321b9c52500b3",
+    "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx": "d914bee091cdad8b40ec158e0e94e2b86ecd0113d74d6d40da9ebf1c62dc1e52",
     "tdf-hq-ui/src/pages/VideoCampaignsPage.test.tsx": "83ab447bb2495618e93d48cfd3574881733b46cdd78e163be4dbe9a59b8b6a65",
     "tdf-hq-ui/src/pages/VideoCampaignsPage.tsx": "6d0278536a97bd73dfa4277f123aa44422ac34120d35ac069e2cfa6b2cb64c1f",
     "tdf-hq-ui/src/pages/WorkAccountReportBuilderPage.money.test.tsx": "a03bb6511561eb9fb2e2972440e9ae655b11e598e05347c1d1aed999d08f60ce",
@@ -33059,7 +33059,7 @@
     "tdf-hq/src/TDF/API/ProviderExecution.hs": "655e7833a31fe2e21866b0740101464c80db934406547980932e02a3c557a1ab",
     "tdf-hq/src/TDF/API/Radio.hs": "3b01c772d15c8798d929bb0cfab1619bee8d58a363b8399cac3e5cf58b1e4906",
     "tdf-hq/src/TDF/API/ServiceStorefront.hs": "9695a49d51f2b9c62f4c9703f09266daa50698dfab767dc473e6e2e7186d8d25",
-    "tdf-hq/src/TDF/API/SocialEventsAPI.hs": "518bbefbe360e85da7e0f0daf6f669d83e62a17a533193afec7d5177acbbb197",
+    "tdf-hq/src/TDF/API/SocialEventsAPI.hs": "350abe9fdd11c97f3135a9b5732138bf4933bd4f003d32bf18c8958ad97f1380",
     "tdf-hq/src/TDF/API/SocialRelationships.hs": "81b3b72e6087fe5fd3b708969dc32ee1a7290aec2aae89510c7fb7e7ba9069be",
     "tdf-hq/src/TDF/API/Taxonomy.hs": "b9087285c746dcc9195326e759aebaf6a3bb32ecd94f3751efa62c12404e0b49",
     "tdf-hq/src/TDF/API/Types.hs": "ba7307954095d886ed25ad0f5062a4dad076149906cb824965c325afa0fda4b4",
@@ -33134,7 +33134,7 @@
     "tdf-hq/src/TDF/DDEX/DB.hs": "6112dc50132668fa43db303e48c4214f4fcf156b62118ab0f2fb27fa5f2dbfb8",
     "tdf-hq/src/TDF/DDEX/Models.hs": "a3c5d3b4768aa58a5c413b773f482e09b1712e257220d1c33dae7da85950bbfa",
     "tdf-hq/src/TDF/DTO.hs": "edbc8deaf065d3b975ed365ab552038c43b89197d90100517fcf6afcf02b2dfc",
-    "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs": "2e0495d75a099784e39a7cc793d57b3e90183c7892ff475de6cf22b16da81a92",
+    "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs": "084ffd73aee5381ee57753bb06cb722ce9a0d420acbcb240f117cf552b0c47d9",
     "tdf-hq/src/TDF/DTO/TicketPaymentReceipt.hs": "79047936e9a4fff6cbf15767563a68cba32c1d4eaff754a2e6f18046615d3a43",
     "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
     "tdf-hq/src/TDF/Directory/SemanticIndex.hs": "02ece7e18c817111656b81df63f6c05b3b00237d9f5f779e0a03935328584633",
@@ -33189,7 +33189,7 @@
     "tdf-hq/src/TDF/Routes/EventTickets.hs": "c925dc3a2880dc662e369e8145b914a271da6cfc1f45a04d64ab1b7874aade17",
     "tdf-hq/src/TDF/Routes/EventTournament.hs": "73ee10ead517a00772b490cf110788f6312acfbdcd9f9a7c1cf20ad27e1d1edf",
     "tdf-hq/src/TDF/Seed.hs": "ca67f75f5e7408961b3baa9c273df119259bcd0fe3a55225050879d0fb17df4c",
-    "tdf-hq/src/TDF/Server.hs": "b34e35fa0912ce168cd25f28b3a7579d1beb2549b0ace828e6bf9da99dfd0ff9",
+    "tdf-hq/src/TDF/Server.hs": "f00902e3bd01d9f65bb7f01dfbffc94b567266283131fed4693360ca0ab35b6f",
     "tdf-hq/src/TDF/Server/Catalog.hs": "6d63ee47b90b56860ee9493db80fc510a3b7a064c5d4962c545d6025b0ec4887",
     "tdf-hq/src/TDF/Server/CommerceOperations.hs": "93cd13122c41d81ab133de2c60e29d9b3b14bca8860dafcaf8668009f091e9ce",
     "tdf-hq/src/TDF/Server/CourseCheckout.hs": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
@@ -33226,7 +33226,7 @@
     "tdf-hq/src/TDF/Server/ServiceStorefront.hs": "4f0276870c13154efee96ccb7396e81e065e35e1f7be7eb3cafaeb9e40a8c901",
     "tdf-hq/src/TDF/Server/SocialArtistOwnership.hs": "d6900b5226644c608988dc840a8138ee85973add27284f5763092d39ea50835f",
     "tdf-hq/src/TDF/Server/SocialDiscovery.hs": "fde6d33d4c212c327406565c94fb42818ebc0f1e6926d6e5e026124643340a4c",
-    "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
+    "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs": "773eac5b06b1c48ac2b915ce57f66ec4bdb84033368af6683ec521500e255e74",
     "tdf-hq/src/TDF/Server/SocialEventsTaxonomy.hs": "b0ded6258823c504b7d298b649ab4dfed2e5919cca74c44d5b337009b05c15df",
     "tdf-hq/src/TDF/Server/SocialSync.hs": "59e1fb4047fe3879d65f93037da9d8907855fac764f335530ffae78abbfce8f0",
     "tdf-hq/src/TDF/Server/StripeTicketCapture.hs": "b2a93b8ef71726410abeb79ec0ec07ef8e96d845ada7d7c0a401fda9b5b7c842",
@@ -33283,7 +33283,7 @@
     "tdf-hq/src/TDF/WhatsApp/History.hs": "758772747d261873ec0b7409f96c9f2318b9997dee3f851e2f7fcc897510460a",
     "tdf-hq/src/TDF/WhatsApp/Transport.hs": "a7efcd1ce4d11dc32d01f9d090097e9b99d6bdbbb4a2f862b1f8dc5d8528ab38",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
-    "tdf-hq/tdf-hq.cabal": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+    "tdf-hq/tdf-hq.cabal": "54bdcf2a0033dd66c04d0849bdad223f6872428841404eb2c25952182290d953",
     "tdf-hq/test/ArtistSimilarityProbe.hs": "7cbbd2d3fadfb1890eee7ae27f838ce237dab93f317893926c9418248714a74a",
     "tdf-hq/test/EventOperationsHttpMain.hs": "44b34a362fa4e90172091d4311a22b05e48230e13d7b0bb7896f878b984393c8",
     "tdf-hq/test/MusicCorsProbeMain.hs": "3b3453d5fb07ced4e314a1045c7cf1b8059a9cd1a1b50c07fc0da04edb0a1d2d",
@@ -58422,7 +58422,7 @@
     {
       "id": "SURFACE-053150b640a7ce75",
       "path": "package-lock.json",
-      "sha256": "86a5bebcded124ba0cc08a1d49b261182b10f42b8b8f20cbcc16c4ef9e7edf8e",
+      "sha256": "1872a8725a4a3a212e7bac94106c03e491d0b42f0c73c0e978edbef27dd588eb",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -69385,7 +69385,7 @@
     {
       "id": "SURFACE-b4f37f74b12d2493",
       "path": "tdf-hq-ui/src/api/socialEvents.ts",
-      "sha256": "e42d404435c06419ecee6debf7b935b8de322e1afb26de72ad1290cc54fbc103",
+      "sha256": "a1a91f8bf12bfefe71d3c8d4117c235a10f5de266ce457bf5c951e8ceca40d95",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71521,6 +71521,13 @@
           "relationship": "implementation"
         }
       ]
+    },
+    {
+      "id": "SURFACE-64a7d15c1ce01b61",
+      "path": "tdf-hq-ui/src/components/events/RecentEventMoments.tsx",
+      "sha256": "151655ea8e0962231a4c4a5bdf7127dc04247ece6a771071099e673ef45a6157",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": []
     },
     {
       "id": "SURFACE-aa6b341fa87ea234",
@@ -77219,7 +77226,7 @@
     {
       "id": "SURFACE-edc6714214dc4ca9",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx",
-      "sha256": "2083cfbe19bc7288d2540b7a85d7b0f792c636b2873eaf28cbb40144a7ee7e87",
+      "sha256": "82f02e4fc1dbe379cc2d476cc4b1a8d26721f932b3db9aefaa3eb59144abbd3a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77263,7 +77270,7 @@
     {
       "id": "SURFACE-8b0fd4775d1e81e0",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
-      "sha256": "8b19168f47c0ea6d4ed781d03f755a1a881ccba9eab9bd74d5fee9b543d7561c",
+      "sha256": "56f23ac447957cea369785d9dd000485d8235e5de0faa41f7a7246eb525e5955",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77339,7 +77346,7 @@
     {
       "id": "SURFACE-c4651b845e2e6ad1",
       "path": "tdf-hq-ui/src/pages/SocialEventsPage.discovery.test.tsx",
-      "sha256": "3b1d354f528573cf26410dfab9fe532c51597e870c03fbc30c9480af457a8818",
+      "sha256": "913476734cb32d3d1988a5056cdbd4c45b0339f4adaabb63115f32d8ea1f0a06",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77375,7 +77382,7 @@
     {
       "id": "SURFACE-45b9e7a1ccacd4bb",
       "path": "tdf-hq-ui/src/pages/SocialEventsPage.money-input.test.tsx",
-      "sha256": "308861d9cb4ad9908aa6c1f8e0f0498f7ab1eaa2319869ad40bd8390689b7e1b",
+      "sha256": "ec21770773d6ed887f2e1df4777daf4db96254f39c4328c2ff53d9e2255f9951",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77387,7 +77394,7 @@
     {
       "id": "SURFACE-42617e2d26348bd0",
       "path": "tdf-hq-ui/src/pages/SocialEventsPage.tsx",
-      "sha256": "0f15bbc06f0f977d8ce69ad2dc07bdd4824c143d40e949a3475a6b5f71b9b9e5",
+      "sha256": "4dda8bdb3182886a3503b7c6119dd6d5d144340d82b99396ff3666562998ada4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77635,7 +77642,7 @@
     {
       "id": "SURFACE-d4bbd15313dd4547",
       "path": "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.test.tsx",
-      "sha256": "4bee42296f99eb3ec62c521b1100e697015da025862383e1320f4db68af50b5f",
+      "sha256": "48329d0e6a5c5c44e00b65e77f7b9cc6f5d719871f776f3ae0e321b9c52500b3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77655,7 +77662,7 @@
     {
       "id": "SURFACE-d8426c3557e41bc4",
       "path": "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx",
-      "sha256": "0804ec845122bebf1c656def01be46e236cc7b755c2d3146094375c9021a4cbd",
+      "sha256": "d914bee091cdad8b40ec158e0e94e2b86ecd0113d74d6d40da9ebf1c62dc1e52",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -86606,7 +86613,7 @@
     {
       "id": "SURFACE-200737fdda273f28",
       "path": "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
-      "sha256": "518bbefbe360e85da7e0f0daf6f669d83e62a17a533193afec7d5177acbbb197",
+      "sha256": "350abe9fdd11c97f3135a9b5732138bf4933bd4f003d32bf18c8958ad97f1380",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88154,7 +88161,7 @@
     {
       "id": "SURFACE-3ff9ad29b119eeb6",
       "path": "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
-      "sha256": "2e0495d75a099784e39a7cc793d57b3e90183c7892ff475de6cf22b16da81a92",
+      "sha256": "084ffd73aee5381ee57753bb06cb722ce9a0d420acbcb240f117cf552b0c47d9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -89207,7 +89214,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "b34e35fa0912ce168cd25f28b3a7579d1beb2549b0ace828e6bf9da99dfd0ff9",
+      "sha256": "f00902e3bd01d9f65bb7f01dfbffc94b567266283131fed4693360ca0ab35b6f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90228,6 +90235,13 @@
       ]
     },
     {
+      "id": "SURFACE-d29cf7654148ac4a",
+      "path": "tdf-hq/src/TDF/Server/RecentEventMoments.hs",
+      "sha256": "0c693d1a9d272e522d397c3131b73f6cde66cbb87e90303775f59f88e58dbf5e",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": []
+    },
+    {
       "id": "SURFACE-f67b06f0b5eec0fc",
       "path": "tdf-hq/src/TDF/Server/RecordsIngestion.hs",
       "sha256": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
@@ -90350,7 +90364,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
+      "sha256": "773eac5b06b1c48ac2b915ce57f66ec4bdb84033368af6683ec521500e255e74",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91641,7 +91655,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "sha256": "54bdcf2a0033dd66c04d0849bdad223f6872428841404eb2c25952182290d953",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -99065,6 +99079,7 @@
     "SURFACE-615a78e009691805",
     "SURFACE-151891803a9e4745",
     "SURFACE-f29c4e265dd61680",
+    "SURFACE-64a7d15c1ce01b61",
     "SURFACE-6c08dcce1c9676c9",
     "SURFACE-85bd4c6fc1a45c48",
     "SURFACE-793045e8bae5158b",
@@ -99684,6 +99699,7 @@
     "SURFACE-b5b5aa3bc4cc0232",
     "SURFACE-6f37d3a5f8237996",
     "SURFACE-2c8ed40114d9013d",
+    "SURFACE-d29cf7654148ac4a",
     "SURFACE-81312ef85a6b405a",
     "SURFACE-3538414933fee775",
     "SURFACE-f53dee8d468f33b8",

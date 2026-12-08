@@ -27755,15 +27755,16 @@
       ]
     },
     {
-      "id": "0b3ac92723c2ac4f484a",
+      "id": "13247ba3870e17863b67",
       "file": "tdf-hq-ui/src/api/socialEvents.ts",
       "sourceKind": "production",
       "surface": "web",
       "domain": "events-ticketing",
       "kind": "object-registry",
       "name": "SocialEventsAPI",
-      "line": 692,
+      "line": 702,
       "values": [
+        "listRecentMoments",
         "listPublicUpcomingEvents",
         "listEvents",
         "listArtists",
@@ -27855,12 +27856,12 @@
         "decideTicketSaleRequest",
         "getTicketQR"
       ],
-      "valueCount": 90,
+      "valueCount": 91,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        692
+        702
       ],
-      "consumerCount": 73,
+      "consumerCount": 74,
       "backendConsumers": [
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
@@ -27914,13 +27915,13 @@
         "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.tsx",
         "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx",
         "tdf-hq-ui/src/components/events/MyEventsPanel.tsx",
+        "tdf-hq-ui/src/components/events/RecentEventMoments.tsx",
         "tdf-hq-ui/src/components/events/TicketPaymentReceiptDialog.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
         "tdf-hq-ui/src/components/events/useSaveTicketTier.ts",
         "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx",
-        "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.tsx",
-        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx"
+        "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.tsx"
       ],
       "mobileConsumers": [],
       "automationConsumers": [
@@ -27939,7 +27940,7 @@
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-      "justification": "Reviewed all 90 transport method keys: the four additions (getTicketSale, requestTicketSale, listTicketSaleRequests, decideTicketSaleRequest) call the five authenticated paid ticket sale request and approval routes of EVT-TICKET-SALE-001. The keys are typed HTTP dispatch, not a selectable or business catalog; persisted event_ticket_checkout_policy rows and the server's manager and strict-administrator checks remain authoritative. The prior 86-method review is retained as previousDecision.",
+      "justification": "The 91 typed web methods retain the previous 90 and add listRecentMoments for the public artwork and authenticated media feeds. The server checks moment visibility before ranking and counting.",
       "exactDuplicateIds": [],
       "similarCandidateIds": []
     },

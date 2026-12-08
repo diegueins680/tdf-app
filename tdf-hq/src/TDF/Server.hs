@@ -188,8 +188,9 @@ import           TDF.Seed       (seedAll, seedInventoryAssets, seedMarketplaceLi
 import           TDF.ServerAdmin (adminServer)
 import qualified TDF.LogBuffer as LogBuf
 import qualified TDF.Server.PublicBookingNotifications as PublicBookingNotifications
+import TDF.Server.RecentEventMoments (recentMomentsServer)
 import           TDF.Server.SocialEventsHandlers
-  ( recentMomentsServer, publicUpcomingEventsServer
+  ( publicUpcomingEventsServer
   , socialEventsServer
   , stripeWebhookServer
   , eitherStripeServerError

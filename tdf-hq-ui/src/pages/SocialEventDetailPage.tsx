@@ -393,7 +393,7 @@ export default function SocialEventDetailPage() {
               }}
               tabIndex={-1}
               role="region" aria-label={`Publicación de ${moment.emAuthorName}`}
-              aria-description={`Momento ${index + 1} de ${moments.length}`}
+              aria-describedby={moments.length > 1 ? `moment-position-${index}` : undefined}
               sx={{ '&:focus': { outline: '3px solid', outlineColor: 'primary.main', outlineOffset: 2 } }}
             >
               <CardContent>
@@ -427,7 +427,7 @@ export default function SocialEventDetailPage() {
                       role="group" aria-label="Navegar por los momentos">
                       <Button startIcon={<ArrowBackIcon />} disabled={index === 0} sx={{ minHeight: 44 }}
                         onClick={() => browseMoment(index, index - 1)}>Anterior</Button>
-                      <Typography variant="body2" color="text.secondary">{index + 1} de {moments.length}</Typography>
+                      <Typography id={`moment-position-${index}`} variant="body2" color="text.secondary">{index + 1} de {moments.length}</Typography>
                       <Button endIcon={<ArrowForwardIcon />} disabled={index === moments.length - 1} sx={{ minHeight: 44 }}
                         onClick={() => browseMoment(index, index + 1)}>Siguiente</Button>
                     </Stack>
