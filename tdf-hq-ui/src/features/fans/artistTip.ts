@@ -18,6 +18,7 @@ import {
   loadOrCreatePaymentIdempotencyKey,
   loadProviderPaymentPending,
   loadProviderPaymentResume,
+  markProviderPaymentResumeCompleted,
   saveProviderPaymentPending,
   saveProviderPaymentResume,
 } from '../../utils/providerPaymentResume';
@@ -194,8 +195,13 @@ export async function startArtistTip(
     const resume = loadProviderPaymentResume(undefined, prefix);
     if (resume) {
       const session = await getProviderPaymentSession(resume.checkoutId, resume.attemptId, resume.lookupToken);
-      if (!sessionEndedWithoutCharge(session)) return open(session);
-      forget(resume.checkoutId);
+      if (session.state === 'succeeded') {
+        if (!markProviderPaymentResumeCompleted(resume.checkoutId)) return outcome({ recoveryUnavailable: true });
+        clearProviderPaymentPending(resume.checkoutId);
+      } else {
+        if (!sessionEndedWithoutCharge(session)) return open(session);
+        forget(resume.checkoutId);
+      }
     }
     const pending = loadProviderPaymentPending(undefined, prefix);
     let checkout: { checkoutId: string; lookupToken: string; returnPath: string } | null = null;
@@ -207,6 +213,7 @@ export async function startArtistTip(
     }
     if (!checkout || !sessionKey) {
       const created = await ArtistTips.createPayPhone(artistId, loadOrCreateTipRequestKey(artistId, request), request);
+      if (created.tip.status === 'expired') return outcome({ inProgress: true });
       if (created.tip.status !== 'pending') {
         // The key named a tip that is already paid or over: start a fresh one once.
         clearTipRequestKey(artistId);
@@ -258,7 +265,8 @@ export async function startArtistTip(
       returnPath: checkout.returnPath,
       createdAt: Date.now(),
     });
-    if (resumed) clearProviderPaymentPending(checkout.checkoutId);
+    if (!resumed) return outcome({ recoveryUnavailable: true });
+    clearProviderPaymentPending(checkout.checkoutId);
     clearTipRequestKey(artistId);
     return open(session);
   } catch (error) {

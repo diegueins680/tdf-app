@@ -11188,13 +11188,13 @@
     {
       "id": "SURFACE-7a43e352060e0de8",
       "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
-      "sha256": "16286b8fe776bb88450c8872d8106ef4431201152665e4648fbfab2ffdd05ca3",
+      "sha256": "b7e30aadcc2abe3a6011ec17541535b3ee156845c780ddc1e235ed39f3dfe16e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-0592ba49b4d03e3d",
       "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
-      "sha256": "f536bc357ac9215e471e9d8bcc2b147cd3170a28b2bac1603ff2fa8d31c0a838",
+      "sha256": "6fb4073acfea0cb38b2c8ee78dafdd6918e2e5e09e9b9c6e51e67e5a8eda6028",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11272,13 +11272,13 @@
     {
       "id": "SURFACE-608fccd649dc2288",
       "path": "tdf-hq-ui/src/features/fans/artistTip.test.ts",
-      "sha256": "8597afb0cba492d6493bf1fafa529ca8ed96f25d460b635c05b9ef1aa782eb70",
+      "sha256": "d6e0b397963c6ac31678330d92303f400017cedae21665386a5533a4b25913aa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-9ced20fb1aca4185",
       "path": "tdf-hq-ui/src/features/fans/artistTip.ts",
-      "sha256": "79e1e936462ad15e46072aebbb36cc0ecbfd2613016fac8dfdb5ff3fc303162f",
+      "sha256": "6dac92ffce3c0750c8b87d9624894490f16a9079522ff068eb44d66071a74497",
       "semanticConformance": "not-established-by-discovery"
     },
     {

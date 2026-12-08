@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import {
@@ -11,6 +11,7 @@ import {
   Typography,
 } from '@mui/material';
 import VolunteerActivismIcon from '@mui/icons-material/VolunteerActivism';
+import { markProviderPaymentResumeCompleted } from '../../utils/providerPaymentResume';
 import { ArtistTips } from '../../api/artistTips';
 import {
   artistTipSplitPreview,
@@ -38,13 +39,16 @@ function ArtistTipReturn({ artistId, artistName, tipId }: ArtistTipCardProps & {
     queryFn: () => ArtistTips.getPayPhone(artistId, tipId, lookupToken ?? ''),
     enabled: lookupToken !== null,
     retry: false,
-    refetchInterval: (query) => (query.state.data?.status === 'pending' ? 5000 : false),
+    refetchInterval: (query) => (query.state.data?.status === 'pending' || query.state.data?.status === 'expired' ? 5000 : false),
   });
+  const tip = tipQuery.data;
+  useEffect(() => {
+    if (tip?.status === 'paid') markProviderPaymentResumeCompleted(tip.checkoutId);
+  }, [tip]);
   if (lookupToken === null) return null;
   if (tipQuery.isError) {
     return <Alert severity="warning">No pudimos leer el estado de tu propina. Si PayPhone te cobró, el pago llegará a {artistName}.</Alert>;
   }
-  const tip = tipQuery.data;
   if (!tip) return null;
   if (tip.status === 'paid') {
     return (
@@ -52,6 +56,9 @@ function ArtistTipReturn({ artistId, artistName, tipId }: ArtistTipCardProps & {
         ¡Gracias! Tu propina de {formatUsd(tip.amountMinor)} llegó. {artistName} recibe {formatUsd(tip.artistAmountMinor)}.
       </Alert>
     );
+  }
+  if (tip.status === 'expired') {
+    return <Alert severity="info">El plazo de pago venció. Aún esperamos la confirmación de PayPhone. Evita repetir el pago mientras se confirma.</Alert>;
   }
   if (tip.status === 'pending') {
     return <Alert severity="info">Estamos confirmando tu pago con PayPhone…</Alert>;
@@ -99,12 +106,13 @@ export default function ArtistTipCard({ artistId, artistName }: ArtistTipCardPro
     setFailed(false);
     setResult(null);
     try {
+      const normalizedMessage = message.replace(/[\r\n]+/g, ' ').trim();
       const started = await startArtistTip(artistId, {
         amountCents: split.amountMinor,
         currency: rule.currency.toLowerCase(),
         tipperEmail: email.trim().toLowerCase(),
         ...(name.trim() ? { tipperName: name.trim() } : {}),
-        ...(message.trim() ? { message: message.trim() } : {}),
+        ...(normalizedMessage ? { message: normalizedMessage } : {}),
       });
       setResult(started);
     } catch {

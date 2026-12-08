@@ -12,6 +12,7 @@ const loadProviderPaymentPending = jest.fn<(...args: unknown[]) => unknown>();
 const loadExistingPaymentIdempotencyKey = jest.fn<(...args: unknown[]) => string | null>();
 const clearProviderPaymentPending = jest.fn();
 const clearProviderPaymentResume = jest.fn();
+const markProviderPaymentResumeCompleted = jest.fn(() => true);
 const clearPaymentIdempotencyKey = jest.fn();
 jest.unstable_mockModule('../../api/artistTips', () => ({ ArtistTips: { createPayPhone } }));
 jest.unstable_mockModule('../../api/providerPaymentSessions', () => ({
@@ -21,6 +22,7 @@ jest.unstable_mockModule('../../api/providerPaymentSessions', () => ({
     url?.startsWith('https://pay.payphonetodoesposible.com/') ? url : null,
 }));
 jest.unstable_mockModule('../../utils/providerPaymentResume', () => ({
+  markProviderPaymentResumeCompleted,
   clearPaymentIdempotencyKey,
   clearProviderPaymentPending,
   clearProviderPaymentResume,
@@ -161,4 +163,31 @@ it('maps a closed gate and an artist without a recipient', async () => {
   expect((await startArtistTip(7, request, jest.fn())).notEnabled).toBe(true);
   createPayPhone.mockRejectedValueOnce(new ApiError('Este artista aún no recibe propinas', 409));
   expect((await startArtistTip(7, request, jest.fn())).notAvailable).toBe(true);
+});
+
+it('retains the completed attempt for return lookup and starts a fresh tip', async () => {
+  loadProviderPaymentResume.mockReturnValue({ checkoutId, attemptId, lookupToken });
+  getProviderPaymentSession.mockResolvedValue(session('succeeded'));
+  createPayPhone.mockResolvedValue(created());
+  createProviderPaymentSession.mockResolvedValue(session('requires_customer_action'));
+  expect((await startArtistTip(7, request, jest.fn())).redirected).toBe(true);
+  expect(markProviderPaymentResumeCompleted).toHaveBeenCalledWith(checkoutId);
+  expect(clearProviderPaymentResume).not.toHaveBeenCalled();
+});
+
+it('preserves pending recovery and stays on the page if the attempt cannot be saved', async () => {
+  createPayPhone.mockResolvedValue(created());
+  createProviderPaymentSession.mockResolvedValue(session('requires_customer_action'));
+  saveProviderPaymentResume.mockReturnValue(false);
+  const navigate = jest.fn();
+  expect((await startArtistTip(7, request, navigate)).recoveryUnavailable).toBe(true);
+  expect(clearProviderPaymentPending).not.toHaveBeenCalled();
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+it('does not replace an expired tip with an unconfirmed charge', async () => {
+  createPayPhone.mockResolvedValue(created('expired'));
+  expect((await startArtistTip(7, request, jest.fn())).inProgress).toBe(true);
+  expect(createPayPhone).toHaveBeenCalledTimes(1);
+  expect(createProviderPaymentSession).not.toHaveBeenCalled();
 });

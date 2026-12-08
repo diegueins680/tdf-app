@@ -68,9 +68,10 @@ it('previews the split and starts the PayPhone payment with the fan email', asyn
   const pay = screen.getByRole('button', { name: 'Pagar $10.00 con PayPhone' });
   expect(pay).toBeDisabled();
   fireEvent.change(screen.getByLabelText(/Tu correo/), { target: { value: 'Fan@Example.com ' } });
+  fireEvent.change(screen.getByLabelText(/Mensaje para el artista/), { target: { value: 'Gracias\npor la música' } });
   fireEvent.click(pay);
   await waitFor(() => expect(startArtistTip).toHaveBeenCalledWith(7, {
-    amountCents: 1000, currency: 'usd', tipperEmail: 'fan@example.com',
+    amountCents: 1000, currency: 'usd', tipperEmail: 'fan@example.com', message: 'Gracias por la música',
   }));
 });
 
@@ -90,3 +91,13 @@ it('thanks the fan when the returned tip is paid', async () => {
   expect(await screen.findByText(/Tu propina de \$10.00 llegó\. Diego Saa recibe \$8.42\./)).toBeInTheDocument();
   expect(getPayPhone).toHaveBeenCalledWith(7, tipIdWithToken, 'b'.repeat(64));
 });
+
+it('keeps an expired tip unconfirmed and reflects later settlement', async () => {
+  options.mockResolvedValue(available);
+  getPayPhone.mockResolvedValueOnce({ status: 'expired' }).mockResolvedValue({
+    status: 'paid', amountMinor: 1000, artistAmountMinor: 842,
+  });
+  renderCard(`/a/7?propina=${tipIdWithToken}`);
+  expect(await screen.findByText(/Aún esperamos la confirmación/)).toBeInTheDocument();
+  expect(await screen.findByText(/Tu propina de .* llegó/, {}, { timeout: 7500 })).toBeInTheDocument();
+}, 10000);
