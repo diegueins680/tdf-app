@@ -21,7 +21,7 @@ handlers who roles =
   let actor = AuthedUser (toSqlKey who) roles (modulesForRoles roles) Nothing Nothing
       _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
         :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
-        :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
+        :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
         :<|> mine :<|> detail :<|> save = privateTrialsServer actor
   in (mine, detail, save)
 
