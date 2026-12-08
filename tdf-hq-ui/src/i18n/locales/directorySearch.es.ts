@@ -17,6 +17,8 @@ const directorySearch = {
   },
   "searchPurpose": "Estos filtros describen lo que buscas, no quién eres. Puedes dejarlos vacíos y explorar los resultados.",
   "welcomeImageCaption": "La música empieza con personas. Conoce nuestras propuestas de grabación, producción y formación.",
+  "pauseGallery": "Pausar fotos",
+  "playGallery": "Reanudar fotos",
   "welcomeImageAlt": "Una persona junto a la consola, instrumentos y equipos de sonido",
   "welcomeSearch": "Buscar artistas y profesionales",
   "welcomeWork": "Mira sesiones y lanzamientos",
