@@ -175,6 +175,9 @@ run_negative_tlc InvoiceReceiptIgnoreReplayBinding.cfg invoicereceiptunbound 'In
 run_negative_tlc InvoiceReceiptIgnoreAuthorization.cfg invoicereceiptunauthorized 'Invariant AuthorizedCommit is violated' InvoiceReceipt.tla
 run_tlc BookingCommitRace.tla BookingCommitRace.cfg booking-commit
 run_negative_tlc BookingCommitRaceStale.cfg booking-stale 'Invariant Exclusive is violated' BookingCommitRace.tla
+run_tlc TicketDoorRollback.tla TicketDoorRollback.cfg ticket-door-rollback
+run_negative_tlc TicketDoorRollbackLeak.cfg ticket-door-rollback-leak 'Invariant RollbackAtomic is violated' TicketDoorRollback.tla
+run_negative_tlc TicketDoorRollbackWitness.cfg ticket-door-rollback-witness 'Invariant NoRecoveredWaiter is violated' TicketDoorRollback.tla
 run_tlc TicketDoorRace.tla TicketDoorRace.cfg ticket-door
 run_negative_tlc TicketDoorRaceStale.cfg ticket-door-stale 'Invariant DoorSafe is violated' TicketDoorRace.tla
 # A counterexample to this intentionally false invariant witnesses a real takeover.

@@ -22,15 +22,23 @@ The December 3 HTTP run passed all 793 checks on a freshly built backend. The or
 
 Both operations lock the event, order and ticket, then decide against the locked state. In the two-connection Haskell regression, the first operation held its transaction open until PostgreSQL reported the second waiting for its lock. Transfer first rotated the QR, made the old code unrecognizable, and admitted the recipient once. Scan first preserved the buyer and original code, rejected acceptance, and rejected the repeated scan. Each ordering produced exactly one admission audit. The direct suite passed all 24 examples on both baselines. At the HTTP boundary, accepting after a scan returned 409. Scanning the revoked QR after a transfer returned 404, the replacement returned 200, and its replay returned 409. [Database regression](../../tdf-hq/test/TicketAdmissionMain.hs) · [Transfer](../../tdf-hq/src/TDF/Ticketing/Transfer.hs) · [Admission](../../tdf-hq/src/TDF/Ticketing/Admission.hs)
 
+### Transfer failure at commit
+
+The [rollback model](TicketDoorRollback.tla) covers one transfer and one scanner presenting the original QR. TLC exhausted 15 reachable states. Its witness showed the transfer staging a replacement, the scanner waiting, the transfer rolling back, and the original QR being admitted. A mutation that retained only the replacement code after rollback violated the atomicity invariant.
+
+The PostgreSQL regression ran the real transfer inside a transaction and confirmed the new QR was visible to that transaction. A deferred fixture constraint then caused commit to fail with SQLSTATE `23505` after PostgreSQL reported that the scanner was waiting. The original QR admitted once, its replay was rejected, the replacement QR was rejected, the buyer remained the holder, the complete invitation row matched its pre-transfer snapshot, and the database contained one admission audit. This exercises a failed database commit. A lost response after a successful commit is a different outcome.
+
 ## Confirmation worker recovery
 
 The original lease model only allowed claims from the initial pending state. Its second lease could never be issued. The updated model permits takeover at expiry and tracks each worker’s pending callback independently. The SQL regression used the original worker’s real issued token, accelerated its expiry, and obtained a fresh lease using the application’s claim function. Both late success and late failure returned false and preserved every column, before and after the replacement completed. The confirmation worker suite passed six examples on the original baseline and eight on the December 3 baseline. This covers durable database acknowledgement. A crash between SMTP acceptance and database commit can still produce duplicate email. [Lease model and SQL behavior](../ticket-admission/confirmation-delivery.md) · [Database regression](../../scripts/test-ticket-confirmation-lease.py)
 
 ## Repository verification
 
-The full event-operations gate passed on the December 3 checkout with these changes. TLC completed 126 positive configurations and 370 expected counterexample configurations. Alloy found instances for all three scenarios and all 21 negative controls. Its 17 assertions had no counterexample within their stated scopes. The specification inventory and traceability checks passed on this checkout.
+The full event-operations gate passed for the original three models at `af6d76541` on the December 3 checkout. TLC completed 126 positive configurations and 370 expected counterexample configurations. Alloy found instances for all three scenarios and all 21 negative controls. Its 17 assertions had no counterexample within their stated scopes. The specification inventory and traceability checks passed on this checkout.
 
 The older workspace is supplemental runtime evidence. Its independent traceability generator stopped on a deferred API operation lacking requirement ownership. The review branch and its generated indexes use the December 3 baseline.
+
+The rollback follow-up ran its three TLC configurations and the full 25-example PostgreSQL ticket admission suite.
 
 ## Reproduce
 

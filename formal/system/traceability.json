@@ -4960,7 +4960,8 @@
       ],
       "formalModels": [
         "scripts/__tests__/ticket-admission-model.test.mjs",
-        "formal/event-operations/TicketDoorRace.tla"
+        "formal/event-operations/TicketDoorRace.tla",
+        "formal/event-operations/TicketDoorRollback.tla"
       ],
       "verification": "Finite eight-state abstraction and three mutants; actual PG simultaneous buyers/scans/transfers and rollback tests require current combined execution. Inclusive pricing: actual Haskell quantity/conservation and rejected client-field cases; PostgreSQL exact totals, arithmetic constraints, old-writer rejection, purchased/approved immutability and audit preservation; existing web quote rendering tests. Bound PayPal order-readback parser rejects absent/wrong provider identity and retains exact amount/merchant checks; full provider-to-ticket integration remains pending. PostgreSQL capture-ledger cases cover zero/nonzero fee and tax with exact account amounts, balance and replay preservation. Per-ticket canonical refund projection: Integer partition properties, actual PostgreSQL partial/replay/cancellation/denial/rollback and competing request/admission transactions; bounded two-ticket model with three refund mutants. This internal primitive is not an enabled refund endpoint or provider-to-ticket end-to-end proof. Regression cases exhaust eight inbox attempts before capture binding, test the late capture fence, legacy paid/cancelled/refunded mutations during and after a partial refund, PayPal/Datafast request routing, retained ticket transfers and concurrent transfer/refund allocation. Modal regressions cover legacy raw Stripe errors, HTTP 5xx, buyer detail retention and actionable inventory refusals. Provider request construction remains unchanged. Read-only account readiness is separate from actual provider payment completion; no successful real payment is asserted. Legacy Stripe execution: actual-handler PostgreSQL concurrency, lost-response, exception, invalid-response, rejection, configuration and successful-full-refund regressions; a two-approver bounded design model checks the durable claim and stale-rejection controls. These checks do not establish legacy partial-refund allocations, provider response authenticity, admission during uncertainty or recovery of pre-existing uncertain attempts. Completion-evidence follow-up: actual-handler field/status counterexamples and exact positive completion, held observed-ID preservation and no execution replay, with an independent finite evidence model and omitted-guard controls. Source-bound receipts distinguish tested implementation from bounded design verification; legacy allocation, admission and recovery remain separate obligations. Legacy inventory follow-up: actual handler counterexamples for invalid stock, quantity and event binding; concurrent distinct requests share one tier; finite design controls expose stale prechecks, foreign tiers and nonpositive releases. Existing negative counters and other writers remain outside the guarantee. Legacy request creation: actual-handler table-lock races and committed paid-state, buyer, amount and organizer changes; compatibility for default/full/partial amounts, invalid amounts, prior requests and organizer authority; a bounded two-requester model exposes missing locks, stale snapshots and stale eligibility. The transaction explicitly selects READ COMMITTED; source-bound receipts retain exact scope and isolation evidence. Historical legacy approval: actual-handler duplicate identity/status and lock-wait cases require zero provider callbacks with preserved history; canonical successive partial replay bypasses the legacy guard. A finite twenty-input model detects omitted-history and pending-only guards. Direct writers, historical reconciliation and full SQL refinement remain separate obligations. Legacy tier edit/reservation concurrency: actual-handler direct/free-checkout counterexamples in both mutation orders, current-sold conditional edits and shared locked inventory authority; empty/exact/increased tier and event capacity compatibility. A bounded two-writer design model exposes stale sold, cached totals and omitted tier locking; no SQL refinement or global all-writer inventory proof. Legacy new-hold eligibility: actual normal organizer lifecycle/privacy changes racing both legacy purchase routes, exact refusal with zero effects and reverse-order admitted-sale preservation. Current locked predicate is shared; bounded editor/buyer model exposes cached eligibility, omitted lock and committed refusal-effects controls. Capability-catalog governance and SQL refinement remain separate.; actual-handler final fee-inclusive admission boundary/promo/free/replay regressions and separately scoped arithmetic evidence; Legacy pricing snapshot: normal organizer price/currency edits before new-hold admission, zero-effect409, harmless edits, earlier-sale preservation and free idempotent replay. Bounded buyer/editor pricing model with omitted price/currency/lock/refusal-effect controls; historical snapshots and later provider recovery remain separate. Actual Tier FIFO schedules and controlled removal of only the financial read FOR UPDATE verify that the lock is necessary even while Inventory locking remains.; Legacy promo redemption: real organizer limit reductions against waiting checkout, NULL/nonexhausted/increased/unchanged compatibility, Promo-row FIFO claim recheck and historical replay preservation; atomic current-column predicate. Twenty-input/sixty-history design with cached-cap and refusal-effect controls; no global historical count<=cap or full SQL refinement claim.; Legacy promo quote terms: real organizer financial/window/tier/minimum edits before waiting new-order admission, zero-effect409, harmless description/currency-case compatibility, Promo-row editor-first FIFO and historical financial snapshot/replay. Prior current-cap changes remain admissible under the atomic current cap predicate. Bounded nine-dimension/two-value one-field-at-a-time model and field/lock/refusal-effect controls do not prove all combinations, elapsed-time expiry or SQL/Haskell refinement.",
       "evidence": "Incoming review/test evidence is historical; final consolidated candidate must rerun.",
@@ -31432,6 +31433,7 @@
     "formal/event-operations/TicketCaptureFenceStaleRead.cfg": "e3d3bb98c9e0738aeae58704a90b5fa28436d5839db8a4d2db950ecaea4e715d",
     "formal/event-operations/TicketCaptureFenceUnlockedWriter.cfg": "59ae120393cc3d46851dd6f6e1ce89832e4af719addcab736a3e26521afc2e1c",
     "formal/event-operations/TicketDoorRace.tla": "178e1140d8e64c600f16199a8eb59da281e901c6a83d3049b9356a38e7b9dba3",
+    "formal/event-operations/TicketDoorRollback.tla": "66e39b8a3db0a000f33f9791fad081515eea816068e29ffdf269c049a461b0fc",
     "formal/event-operations/TicketManualReview.cfg": "d2188f7899d8797c5aa15a61d5d32dd5f48ff7117b93d4ed7557b152344ffe76",
     "formal/event-operations/TicketManualReview.tla": "3ae4cd45bcca420ef17baf4ca3a7311d150ad0367b79c05a1f5cea246a65e983",
     "formal/event-operations/TicketManualReviewLockReleased.cfg": "6d345445daf969c94c0ba93bfcd21a892636d8ef1818d69bd06804dbfe58af8d",
@@ -31982,7 +31984,7 @@
     "scripts/verify-datafast-cart.py": "fa2f5ebef1b0954c334bc98740264df5685a831d7abbbd828d7e7c586a94870a",
     "scripts/verify-datafast-client-ip.py": "0fe25bd58b5e21c23b30275ef186e3c00bb63dced439700b5100633256b76c93",
     "scripts/verify-datafast-reference.py": "69824d615c26f961c3930df6746ab34785bebd2419d69cf23b881a5d4a70c92a",
-    "scripts/verify-event-operations-formal.sh": "5cae88f6780b6ea4bc5e24c83477aadbbbf55d9d71e2240710851570017adb54",
+    "scripts/verify-event-operations-formal.sh": "63b1ff8d52242de7f49b9a2d0d543d789e056216e9c892c400c057426150f6b4",
     "scripts/verify-event-operations-pluscal.mjs": "8b7cea941470cf2a3f8b169851a7116b52e6ab9bf51b0026720638afc600de5a",
     "scripts/verify-friend-suggestion-pagerank.py": "5c14674955a43f1874dda45b41f3ab3142187b8527132672ed59fe1cb4aba38a",
     "scripts/verify-google-account-name.py": "48f41e6a3dc7b4478ffbea406f20814d473e1972acf8d4fafffb3fd9bd0b942b",
@@ -33404,7 +33406,7 @@
     "tdf-hq/test/TDF/VideoCampaignsSpec.hs": "8a3d61f60286b5846516d8ea0bfd68154fa62172354f69232dc385e4615daad2",
     "tdf-hq/test/TDF/WhatsAppConsentSpec.hs": "abc739b58ab17d8c792a275bb9ec2f7ae26e265512d4f2a96daa8b4e268fe6df",
     "tdf-hq/test/TDF/WhatsAppRedeliverySpec.hs": "793ceed7d044f4ae86b61fd5bcbdf200fc833977d1408d6461f5536ac3c500fd",
-    "tdf-hq/test/TicketAdmissionMain.hs": "7195ca688f4f0c2efd280676e2e8ec09a747365f4797ccfaeff82a22b379edbb",
+    "tdf-hq/test/TicketAdmissionMain.hs": "8d39af672f30f2e299293302152a11654afaab087091a6291519cdccbe83232c",
     "tdf-hq/test/TicketConfirmationMain.hs": "0730368dc8389b8eb3973e3e355b37061f436167c90dd2456ba6442bf289f47f",
     "tdf-hq/test/TicketConfirmationSmtpMain.hs": "88ba8d4bec720b495356297d939ec3e9780fe22d81046fc31f9986a08dee20d6",
     "tdf-hq/test/TicketDatabaseRoutingMain.hs": "8297d23c35763c3f99dfb3e4c74898e85cb99321b3b0cebcc263452b8b4dedec",
@@ -40940,6 +40942,12 @@
       }
     ],
     "formal/event-operations/TicketDoorRace.tla": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/event-operations/TicketDoorRollback.tla": [
       {
         "requirement": "EVT-TICKET-001",
         "relationship": "formalModels"
@@ -65865,7 +65873,7 @@
     {
       "id": "SURFACE-39979c9e45d9f71b",
       "path": "scripts/verify-event-operations-formal.sh",
-      "sha256": "5cae88f6780b6ea4bc5e24c83477aadbbbf55d9d71e2240710851570017adb54",
+      "sha256": "63b1ff8d52242de7f49b9a2d0d543d789e056216e9c892c400c057426150f6b4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -94240,7 +94248,7 @@
     {
       "id": "SURFACE-0096fb04ca9db3fe",
       "path": "tdf-hq/test/TicketAdmissionMain.hs",
-      "sha256": "7195ca688f4f0c2efd280676e2e8ec09a747365f4797ccfaeff82a22b379edbb",
+      "sha256": "8d39af672f30f2e299293302152a11654afaab087091a6291519cdccbe83232c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -101388,7 +101396,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "86264b1f0f88a07581c8ebfd50d8d1f5d6977c8d70016fb402759d508e3a14de",
+      "sourceSha256": "b84ec12a7633c7b18543a081b03f632f582118366958b6bc88c64182319f883c",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101416,7 +101424,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "86264b1f0f88a07581c8ebfd50d8d1f5d6977c8d70016fb402759d508e3a14de",
+      "sourceSha256": "b84ec12a7633c7b18543a081b03f632f582118366958b6bc88c64182319f883c",
       "definition": {
         "states": [
           "absent",
@@ -101446,7 +101454,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "86264b1f0f88a07581c8ebfd50d8d1f5d6977c8d70016fb402759d508e3a14de",
+      "sourceSha256": "b84ec12a7633c7b18543a081b03f632f582118366958b6bc88c64182319f883c",
       "definition": {
         "export": [
           "queued",
@@ -101503,7 +101511,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "86264b1f0f88a07581c8ebfd50d8d1f5d6977c8d70016fb402759d508e3a14de",
+      "sourceSha256": "b84ec12a7633c7b18543a081b03f632f582118366958b6bc88c64182319f883c",
       "definition": {
         "states": [
           "pending",

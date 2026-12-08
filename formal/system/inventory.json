@@ -7872,7 +7872,7 @@
     {
       "id": "SURFACE-39979c9e45d9f71b",
       "path": "scripts/verify-event-operations-formal.sh",
-      "sha256": "5cae88f6780b6ea4bc5e24c83477aadbbbf55d9d71e2240710851570017adb54",
+      "sha256": "63b1ff8d52242de7f49b9a2d0d543d789e056216e9c892c400c057426150f6b4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21060,7 +21060,7 @@
     {
       "id": "SURFACE-0096fb04ca9db3fe",
       "path": "tdf-hq/test/TicketAdmissionMain.hs",
-      "sha256": "7195ca688f4f0c2efd280676e2e8ec09a747365f4797ccfaeff82a22b379edbb",
+      "sha256": "8d39af672f30f2e299293302152a11654afaab087091a6291519cdccbe83232c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -32016,6 +32016,34 @@
       "kind": "model-configuration"
     },
     {
+      "path": "formal/event-operations/TicketDoorRollback.cfg",
+      "sha256": "3c0fb92dbfa0c360acedbd09b908e4f3ee853f442b8495b3560082f1b63caa2f",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/event-operations/TicketDoorRollback.tla",
+      "sha256": "66e39b8a3db0a000f33f9791fad081515eea816068e29ffdf269c049a461b0fc",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "formal-model"
+    },
+    {
+      "path": "formal/event-operations/TicketDoorRollbackLeak.cfg",
+      "sha256": "530d805ca0d3782e36d7818b7cbd0579da7bce223e95b2c5e8788a50d597a7d8",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/event-operations/TicketDoorRollbackWitness.cfg",
+      "sha256": "72d47cebd9d019bf58353dd2e7e72443d2a5a60cf77d445593ee0e34f98137ed",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
       "path": "formal/event-operations/TicketManualReview.cfg",
       "sha256": "d2188f7899d8797c5aa15a61d5d32dd5f48ff7117b93d4ed7557b152344ffe76",
       "authority": "inferred",
@@ -32269,7 +32297,7 @@
     },
     {
       "path": "formal/event-operations/booking-ticket-lease-verification.md",
-      "sha256": "61e8dd4620318f738bf4422364239f365ddfac0c6b0076390777dcb00004b4f7",
+      "sha256": "42da5edf2c7a56ee6fc858880d82410fe7b7a4a76662690a47cc9a91825c9719",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34257,7 +34285,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "86264b1f0f88a07581c8ebfd50d8d1f5d6977c8d70016fb402759d508e3a14de",
+      "sha256": "b84ec12a7633c7b18543a081b03f632f582118366958b6bc88c64182319f883c",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -49874,6 +49902,39 @@
         "SPECIFICATION Spec",
         "CONSTANT Recheck = FALSE",
         "INVARIANTS DoorSafe Resolved RecipientCanEnter",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/event-operations/TicketDoorRollback.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CONSTANT UndoRotation = TRUE",
+        "INVARIANTS RollbackAtomic DecisionCorrect",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/event-operations/TicketDoorRollbackLeak.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CONSTANT UndoRotation = FALSE",
+        "INVARIANTS RollbackAtomic",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/event-operations/TicketDoorRollbackWitness.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CONSTANT UndoRotation = TRUE",
+        "INVARIANTS NoRecoveredWaiter",
         "CHECK_DEADLOCK FALSE"
       ],
       "result": "not-revalidated-by-inventory",

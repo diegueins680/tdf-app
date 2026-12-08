@@ -16,6 +16,7 @@ import Data.List (nub)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Time (UTCTime(..), getCurrentTime, addUTCTime)
+import Database.PostgreSQL.Simple (SqlError(..))
 import Database.Persist
 import Database.Persist.Postgresql (withPostgresqlPool)
 import Database.Persist.Sql
@@ -198,6 +199,42 @@ main = do
                    `shouldReturn` Left AdmissionAlreadyUsed
             runSqlPool (rawSql "SELECT count(*) FROM event_ticket_admission_audit" []) pool
               `shouldReturn` [Single (1 :: Int)]
+        it "admits the waiting original QR after a transfer fails at commit" $ do
+          invitation <- invite >>= invitationCode
+          let invitationSnapshot = runSqlPool
+                (rawSql "SELECT to_jsonb(t)::text FROM ticket_transfer t WHERE transfer_code=?"
+                  [PersistText invitation] :: SqlPersistT IO [Single Text]) pool
+          originalInvitation <- invitationSnapshot
+          length originalInvitation `shouldBe` 1
+          now <- getCurrentTime
+          replacement <- newTicketCode
+          ready <- newEmptyMVar
+          let old = "TDF-AB12CD34EF56"
+              scan qr = runSqlPool (admitTicket "10" (toSqlKey 1) (AdmissionByCode qr) now) pool
+              transfer = runSqlPool (do
+                rawExecute "CREATE TEMP TABLE commit_probe (n int CONSTRAINT ticket_rollback_probe UNIQUE DEFERRABLE INITIALLY DEFERRED) ON COMMIT DROP" []
+                result <- Transfer.acceptTransfer "30" invitation replacement now
+                liftIO $ case result of
+                  Right entity -> M.eventTicketCode (entityVal entity) `shouldBe` replacement
+                  Left err -> expectationFailure (T.unpack err)
+                rawExecute "INSERT INTO commit_probe VALUES (1), (1)" []
+                liftIO (putMVar ready ())
+                waitForBlockedTicketTransaction 500) pool
+              -- Catch only the expected commit failure. Other failures cancel the waiter.
+              failedCommit = transfer `shouldThrow` (\err ->
+                sqlState (err :: SqlError) == "23505"
+                  && "ticket_rollback_probe" `BS.isInfixOf` sqlErrorMsg err)
+          (_, admitted) <- concurrently failedCommit (takeMVar ready >> scan old)
+          admitted `shouldSatisfy` isRight
+          ticket <- runSqlPool (getJust (toSqlKey 1)) pool
+          M.eventTicketCurrentHolderPartyId ticket `shouldBe` Just "20"
+          M.eventTicketCode ticket `shouldBe` old
+          M.eventTicketStatus ticket `shouldBe` "checked_in"
+          invitationSnapshot `shouldReturn` originalInvitation
+          fmap (fmap (const ())) (scan replacement) `shouldReturn` Left AdmissionNotFound
+          fmap (fmap (const ())) (scan old) `shouldReturn` Left AdmissionAlreadyUsed
+          runSqlPool (rawSql "SELECT count(*) FROM event_ticket_admission_audit" []) pool
+            `shouldReturn` [Single (1 :: Int)]
         it "allows one recipient under eight concurrent acceptances, revokes old QR and keeps the buyer out" $ do
           code <- invite >>= invitationCode
           results <- mapConcurrently (\actor -> accept (T.pack (show actor)) code) [30..37 :: Int]
