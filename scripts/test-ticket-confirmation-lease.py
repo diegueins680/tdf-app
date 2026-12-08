@@ -105,3 +105,21 @@ fresh_claim('t')
 print('PASS lease creation uses post-wait real time; historical transaction-clock mutation fails')
 skip_locked_recovery(True)
 print('PASS locked expired intent does not block recovery polling; historical mutation times out')
+
+# Hold a real first-worker token across expiry and reassignment. Check the full
+# row before and after each late result, both before and after worker 2 commits.
+old, new = [str(uuid.uuid4()) for _ in range(2)]
+sql("DELETE FROM event_ticket_confirmation_delivery; SELECT event_ticket_queue_confirmation(1)")
+assert sql(f"SELECT event_ticket_claim_confirmation('{old}')") == '1'
+sql("UPDATE event_ticket_confirmation_delivery SET lease_expires_at=clock_timestamp()-interval '1 second'")
+assert sql(f"SELECT event_ticket_claim_confirmation('{new}')") == '1'
+for state in ['processing', 'accepted']:
+    if state == 'accepted':
+        assert sql(f"SELECT event_ticket_finish_confirmation(1,'{new}','accepted')") == 't'
+    snapshot = "SELECT to_jsonb(d) FROM event_ticket_confirmation_delivery d WHERE order_id=1"
+    before = sql(snapshot)
+    assert sql("SELECT state FROM event_ticket_confirmation_delivery WHERE order_id=1") == state
+    for outcome in ['accepted', 'delivery_failed']:
+        assert sql(f"SELECT event_ticket_finish_confirmation(1,'{old}','{outcome}')") == 'f'
+        assert sql(snapshot) == before
+print('PASS stale worker preserves replacement claim and committed outcome')

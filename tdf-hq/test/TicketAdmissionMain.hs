@@ -4,7 +4,8 @@
 -- Run only against a dedicated, disposable PostgreSQL database.
 module Main (main) where
 
-import Control.Concurrent.Async (mapConcurrently)
+import Control.Concurrent (newEmptyMVar, putMVar, takeMVar, threadDelay)
+import Control.Concurrent.Async (concurrently, mapConcurrently)
 import Control.Exception (SomeException, try)
 import Control.Monad (forM_, unless)
 import Control.Monad.IO.Class (liftIO)
@@ -164,6 +165,39 @@ main = do
             invitationCode result = case result of
               Right entity -> pure (M.ticketTransferTransferCode (entityVal entity))
               Left err -> fail (T.unpack err)
+        forM_ [True, False] $ \transferFirst ->
+          it ("serializes transfer against the old QR, transfer first = " ++ show transferFirst) $ do
+            code <- invite >>= invitationCode
+            now <- getCurrentTime
+            replacement <- newTicketCode
+            let old = "TDF-AB12CD34EF56"
+                scan qr = admitTicket "10" (toSqlKey 1) (AdmissionByCode qr) now
+                scanOld = either (T.pack . show) (const "ok") <$> scan old
+                transfer = either id (const "ok") <$> Transfer.acceptTransfer "30" code replacement now
+                (first, second) = if transferFirst then (transfer, scanOld) else (scanOld, transfer)
+            ready <- newEmptyMVar
+            -- Keep the winning transaction open until PostgreSQL confirms that the other
+            -- backend is actually waiting on its locks. No scheduler timing assumption.
+            let winner = runSqlPool (do
+                  result <- first
+                  liftIO (putMVar ready ())
+                  waitForBlockedTicketTransaction 500
+                  pure result) pool
+                contender = takeMVar ready >> runSqlPool second pool
+            (won, lost) <- concurrently winner contender
+            won `shouldBe` "ok"
+            lost `shouldBe` if transferFirst then "AdmissionNotFound" else "Transfer is no longer available"
+            ticket <- runSqlPool (getJust (toSqlKey 1)) pool
+            M.eventTicketCurrentHolderPartyId ticket `shouldBe` Just (if transferFirst then "30" else "20")
+            M.eventTicketCode ticket `shouldBe` if transferFirst then replacement else old
+            if transferFirst then do
+              runSqlPool (scan replacement) pool >>= (`shouldSatisfy` isRight)
+              fmap (fmap (const ())) (runSqlPool (scan replacement) pool)
+                `shouldReturn` Left AdmissionAlreadyUsed
+            else fmap (fmap (const ())) (runSqlPool (scan old) pool)
+                   `shouldReturn` Left AdmissionAlreadyUsed
+            runSqlPool (rawSql "SELECT count(*) FROM event_ticket_admission_audit" []) pool
+              `shouldReturn` [Single (1 :: Int)]
         it "allows one recipient under eight concurrent acceptances, revokes old QR and keeps the buyer out" $ do
           code <- invite >>= invitationCode
           results <- mapConcurrently (\actor -> accept (T.pack (show actor)) code) [30..37 :: Int]
@@ -279,3 +313,13 @@ seed pool = runSqlPool (do
   rawExecute "INSERT INTO event_ticket_order(id,event_id,tier_id,quantity,amount_cents,currency,status,purchased_at,created_at,updated_at) VALUES (1,1,1,1,2000,'USD','paid',now(),now(),now())" []
   rawExecute "INSERT INTO event_ticket(id,event_id,tier_ref_id,order_ref_id,code,status,created_at,updated_at) VALUES (1,1,1,1,'TDF-AB12CD34EF56','issued',now(),now())" []
   ) pool
+
+
+waitForBlockedTicketTransaction :: Int -> SqlPersistT IO ()
+waitForBlockedTicketTransaction 0 = liftIO (fail "Second ticket transaction never waited on the first")
+waitForBlockedTicketTransaction remaining = do
+  blocked <- rawSql
+    "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid)))" []
+  unless (blocked == [Single True]) $ do
+    liftIO (threadDelay 10000)
+    waitForBlockedTicketTransaction (remaining - 1)

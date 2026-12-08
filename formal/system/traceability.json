@@ -3149,7 +3149,8 @@
       "recovery": "Reread after conflict; migration abort requires reconciliation; preserve fixed handlers",
       "observability": "HTTP result, exact source and binary receipt; no private production payloads",
       "formalModels": [
-        "formal/event-operations/StudioBookingProjection.tla"
+        "formal/event-operations/StudioBookingProjection.tla",
+        "formal/event-operations/BookingCommitRace.tla"
       ],
       "verification": "Two bounded models, six named negative controls and actual PostgreSQL/HTTP conformance checks",
       "evidence": "Exact candidate test and formal receipts required",
@@ -4954,10 +4955,12 @@
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
         "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-        "scripts/test-ticket-payment-gate.sh"
+        "scripts/test-ticket-payment-gate.sh",
+        "scripts/lib/ticket_door_conformance.py"
       ],
       "formalModels": [
-        "scripts/__tests__/ticket-admission-model.test.mjs"
+        "scripts/__tests__/ticket-admission-model.test.mjs",
+        "formal/event-operations/TicketDoorRace.tla"
       ],
       "verification": "Finite eight-state abstraction and three mutants; actual PG simultaneous buyers/scans/transfers and rollback tests require current combined execution. Inclusive pricing: actual Haskell quantity/conservation and rejected client-field cases; PostgreSQL exact totals, arithmetic constraints, old-writer rejection, purchased/approved immutability and audit preservation; existing web quote rendering tests. Bound PayPal order-readback parser rejects absent/wrong provider identity and retains exact amount/merchant checks; full provider-to-ticket integration remains pending. PostgreSQL capture-ledger cases cover zero/nonzero fee and tax with exact account amounts, balance and replay preservation. Per-ticket canonical refund projection: Integer partition properties, actual PostgreSQL partial/replay/cancellation/denial/rollback and competing request/admission transactions; bounded two-ticket model with three refund mutants. This internal primitive is not an enabled refund endpoint or provider-to-ticket end-to-end proof. Regression cases exhaust eight inbox attempts before capture binding, test the late capture fence, legacy paid/cancelled/refunded mutations during and after a partial refund, PayPal/Datafast request routing, retained ticket transfers and concurrent transfer/refund allocation. Modal regressions cover legacy raw Stripe errors, HTTP 5xx, buyer detail retention and actionable inventory refusals. Provider request construction remains unchanged. Read-only account readiness is separate from actual provider payment completion; no successful real payment is asserted. Legacy Stripe execution: actual-handler PostgreSQL concurrency, lost-response, exception, invalid-response, rejection, configuration and successful-full-refund regressions; a two-approver bounded design model checks the durable claim and stale-rejection controls. These checks do not establish legacy partial-refund allocations, provider response authenticity, admission during uncertainty or recovery of pre-existing uncertain attempts. Completion-evidence follow-up: actual-handler field/status counterexamples and exact positive completion, held observed-ID preservation and no execution replay, with an independent finite evidence model and omitted-guard controls. Source-bound receipts distinguish tested implementation from bounded design verification; legacy allocation, admission and recovery remain separate obligations. Legacy inventory follow-up: actual handler counterexamples for invalid stock, quantity and event binding; concurrent distinct requests share one tier; finite design controls expose stale prechecks, foreign tiers and nonpositive releases. Existing negative counters and other writers remain outside the guarantee. Legacy request creation: actual-handler table-lock races and committed paid-state, buyer, amount and organizer changes; compatibility for default/full/partial amounts, invalid amounts, prior requests and organizer authority; a bounded two-requester model exposes missing locks, stale snapshots and stale eligibility. The transaction explicitly selects READ COMMITTED; source-bound receipts retain exact scope and isolation evidence. Historical legacy approval: actual-handler duplicate identity/status and lock-wait cases require zero provider callbacks with preserved history; canonical successive partial replay bypasses the legacy guard. A finite twenty-input model detects omitted-history and pending-only guards. Direct writers, historical reconciliation and full SQL refinement remain separate obligations. Legacy tier edit/reservation concurrency: actual-handler direct/free-checkout counterexamples in both mutation orders, current-sold conditional edits and shared locked inventory authority; empty/exact/increased tier and event capacity compatibility. A bounded two-writer design model exposes stale sold, cached totals and omitted tier locking; no SQL refinement or global all-writer inventory proof. Legacy new-hold eligibility: actual normal organizer lifecycle/privacy changes racing both legacy purchase routes, exact refusal with zero effects and reverse-order admitted-sale preservation. Current locked predicate is shared; bounded editor/buyer model exposes cached eligibility, omitted lock and committed refusal-effects controls. Capability-catalog governance and SQL refinement remain separate.; actual-handler final fee-inclusive admission boundary/promo/free/replay regressions and separately scoped arithmetic evidence; Legacy pricing snapshot: normal organizer price/currency edits before new-hold admission, zero-effect409, harmless edits, earlier-sale preservation and free idempotent replay. Bounded buyer/editor pricing model with omitted price/currency/lock/refusal-effect controls; historical snapshots and later provider recovery remain separate. Actual Tier FIFO schedules and controlled removal of only the financial read FOR UPDATE verify that the lock is necessary even while Inventory locking remains.; Legacy promo redemption: real organizer limit reductions against waiting checkout, NULL/nonexhausted/increased/unchanged compatibility, Promo-row FIFO claim recheck and historical replay preservation; atomic current-column predicate. Twenty-input/sixty-history design with cached-cap and refusal-effect controls; no global historical count<=cap or full SQL refinement claim.; Legacy promo quote terms: real organizer financial/window/tier/minimum edits before waiting new-order admission, zero-effect409, harmless description/currency-case compatibility, Promo-row editor-first FIFO and historical financial snapshot/replay. Prior current-cap changes remain admissible under the atomic current cap predicate. Bounded nine-dimension/two-value one-field-at-a-time model and field/lock/refusal-effect controls do not prove all combinations, elapsed-time expiry or SQL/Haskell refinement.",
       "evidence": "Incoming review/test evidence is historical; final consolidated candidate must rerun.",
@@ -31186,6 +31189,7 @@
     "formal/event-operations/AccountDeletionResolution.tla": "8796ed24b3e872a7eca305f2e962f1c226965a489847f55038c9c849b9054fa1",
     "formal/event-operations/AccountDeletionResolutionNoOwnerLock.cfg": "330e3713093f7c592335b71c217ad048f7ddb6a00df471f5f8690fb6d4825982",
     "formal/event-operations/ApplicationCanary.tla": "0aa431a595b11112508c1042b88d5ba787f630798f6762d51cdc924bf7f879d1",
+    "formal/event-operations/BookingCommitRace.tla": "94aaf2582607a62e5246be4c835985ed5c69ed396449f4761c6bb91a8992db32",
     "formal/event-operations/CatalogReorder.tla": "ab228ae812143f050feac4035e9724fb647a1072cb7816d500894ea1ba335c5d",
     "formal/event-operations/ChatMutationBoundary.cfg": "dc76bf1caa1a43de6891a51256da9efc4264ac45b882fef969bc15895068e0fa",
     "formal/event-operations/ChatMutationBoundary.tla": "21f20bc7d01648705472982b37d9dad6d7cf9711eb83d0f1b2202ed31497d74a",
@@ -31315,7 +31319,7 @@
     "formal/event-operations/MusicWithdrawalFairness.tla": "b3601c95025c442fb5aa924d302b8060382080060ea5083cec488ea6a8fae90c",
     "formal/event-operations/MusicWithdrawalStarvation.cfg": "f25e357bc8d3cc3f09144cce60e16acceaf43d5fb7876d15834582faadf636ca",
     "formal/event-operations/NativeArtistFollow.tla": "1a4bdcf27bbf69e0aa3c58bb6742290cd6dcdd64d0ad4dc8b196e8c38519d4ef",
-    "formal/event-operations/NotificationLease.tla": "e3ee096b8c79eca3fe93d5f0fab0345312d2295dfe5ab3ded75a92bd41050a5a",
+    "formal/event-operations/NotificationLease.tla": "e547bb8f05bf4238359892fad43e71ac6c4ff915640d5807e47122c6b4587fdf",
     "formal/event-operations/OperationsApproval.tla": "471ee2b49075d444febc4883a7c7269a347a571eecd7bfbd80df3efa2072e49e",
     "formal/event-operations/OperationsAuxiliaryWrite.cfg": "f73f1cc35037c5bf4eaadf8b3994ba57002eb44c2870ad53671238fecc7ed960",
     "formal/event-operations/OperationsAuxiliaryWrite.tla": "d8ebed9ffa6a7441b7698c07bfbbc7d259ef10bc799f48910aa05df6084005ab",
@@ -31427,6 +31431,7 @@
     "formal/event-operations/TicketCaptureFence.tla": "b3ed88ca239fd17c55789eef7879137e7a720dc3da8b0fc98155763ef21b06ea",
     "formal/event-operations/TicketCaptureFenceStaleRead.cfg": "e3d3bb98c9e0738aeae58704a90b5fa28436d5839db8a4d2db950ecaea4e715d",
     "formal/event-operations/TicketCaptureFenceUnlockedWriter.cfg": "59ae120393cc3d46851dd6f6e1ce89832e4af719addcab736a3e26521afc2e1c",
+    "formal/event-operations/TicketDoorRace.tla": "178e1140d8e64c600f16199a8eb59da281e901c6a83d3049b9356a38e7b9dba3",
     "formal/event-operations/TicketManualReview.cfg": "d2188f7899d8797c5aa15a61d5d32dd5f48ff7117b93d4ed7557b152344ffe76",
     "formal/event-operations/TicketManualReview.tla": "3ae4cd45bcca420ef17baf4ca3a7311d150ad0367b79c05a1f5cea246a65e983",
     "formal/event-operations/TicketManualReviewLockReleased.cfg": "6d345445daf969c94c0ba93bfcd21a892636d8ef1818d69bd06804dbfe58af8d",
@@ -31760,6 +31765,7 @@
     "scripts/lib/studio-audit-safety.mjs": "4cec971d00a5ec16524dd94c490289ffc33d69d9cae32ba9db0910275f3e80d8",
     "scripts/lib/test-child-completion.mjs": "b2254b43a28ad96b7c522a18fd57fa17479bfd783513f1f4bd056bc6c4fbf039",
     "scripts/lib/test-process-session.mjs": "a72afc0f71c80033d4e231db77c8e9e288a2b9bc70c43242c2451015c56797ef",
+    "scripts/lib/ticket_door_conformance.py": "23f3acdec313d723f40de404a5d1d3efd5881887841adec7ab8fa80d37d07fb0",
     "scripts/lib/verification-evidence.mjs": "c68d746491dff899357e144f373a8f49225cb0aef1198538cf1d2fa120acf35c",
     "scripts/lib/whatsapp_consent_conformance.py": "e7e6f0221bb7bcf5ef631827e2dfa6c329d5b4c16733fa5bca6e61bdb748c4a8",
     "scripts/load-payment-test-schema.sh": "8f8e8385a59b6b118c049ab7ac5f48e5525152c45fc8a15d882c37f78b0330d7",
@@ -31824,7 +31830,7 @@
     "scripts/test-auth-throttle-http.sh": "0761f381914a6c11968049ab002d2b2b8d75c3e8b2cc0b4b8a0985d4df0dffab",
     "scripts/test-automatic-migrations-production-schema.sh": "f71622458c22557216f874be1a251067e73ff0ae23321b4829694edf2d4357d8",
     "scripts/test-backend-version-rebuild.py": "c95cb13bdd2552413078ce5a568d079251070ca2f150c52c1041f29d8aecbacc",
-    "scripts/test-booking-conformance.py": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+    "scripts/test-booking-conformance.py": "6dd4c6243bc101cfbce1c2ef50550be51ab7026dd91a9280d487be1759bc29d6",
     "scripts/test-catalog-production-cutover.sh": "04656c31ef9f3e5c34dbb70c1a3d82cf851a43e07af5f1ec0b67a9875d178b64",
     "scripts/test-chat-notifications.sh": "1fc07b78ce46f1fe6b8dbda96c3a522e57147cd1e29b65b931643f2c5f04b9f5",
     "scripts/test-checkout-money-verifier.py": "cff1bbe3bfb77b881d3e2c8e9f3f04070615f7e1353ccffc5c7891e30e2c023c",
@@ -31950,7 +31956,7 @@
     "scripts/test-studio-internship-audit-api-e2e.sh": "13c745c4dad1a5e11a5dba96c32c57da0d5b8b4b1bd8285670cd08d31f077d1b",
     "scripts/test-studio-internship-audit-migration.sh": "0898a7f6b32336840a85bf97c29a9aca4bbe7addc9e6360c97ac21169fc7f99e",
     "scripts/test-ticket-admission.sh": "e861b2b98961f0c24ddacd5e67f3622ea665d118ad69979948dc82cb1aa81800",
-    "scripts/test-ticket-confirmation-lease.py": "9246ce1669f1f6bb32352897b290dd3ef85efa222655bf54680b027dc6129420",
+    "scripts/test-ticket-confirmation-lease.py": "4ac63a6f59d646b3720f88ea3fd3c62339944efaef538661a16235f9424407fd",
     "scripts/test-ticket-confirmation-smtp.py": "ab36fc612102863669f18a8b12db86ee4192f77d56bbad31b5dc7aa3a5834743",
     "scripts/test-ticket-confirmation.sh": "a7557190ab0174d23944f013e0aa0ea6a64dc564f37f6fd626a9182fb1e1f2e6",
     "scripts/test-ticket-manual-review-concurrency.sh": "e3d3acc10c89eee0113077972d0b36d85008182275d146fdd7a06134c44f553b",
@@ -31976,7 +31982,7 @@
     "scripts/verify-datafast-cart.py": "fa2f5ebef1b0954c334bc98740264df5685a831d7abbbd828d7e7c586a94870a",
     "scripts/verify-datafast-client-ip.py": "0fe25bd58b5e21c23b30275ef186e3c00bb63dced439700b5100633256b76c93",
     "scripts/verify-datafast-reference.py": "69824d615c26f961c3930df6746ab34785bebd2419d69cf23b881a5d4a70c92a",
-    "scripts/verify-event-operations-formal.sh": "91570f8c9cafbbc39a6fec16d0d6537c2c0141b3bea70e575f1858a5ea889370",
+    "scripts/verify-event-operations-formal.sh": "5cae88f6780b6ea4bc5e24c83477aadbbbf55d9d71e2240710851570017adb54",
     "scripts/verify-event-operations-pluscal.mjs": "8b7cea941470cf2a3f8b169851a7116b52e6ab9bf51b0026720638afc600de5a",
     "scripts/verify-friend-suggestion-pagerank.py": "5c14674955a43f1874dda45b41f3ab3142187b8527132672ed59fe1cb4aba38a",
     "scripts/verify-google-account-name.py": "48f41e6a3dc7b4478ffbea406f20814d473e1972acf8d4fafffb3fd9bd0b942b",
@@ -33398,7 +33404,7 @@
     "tdf-hq/test/TDF/VideoCampaignsSpec.hs": "8a3d61f60286b5846516d8ea0bfd68154fa62172354f69232dc385e4615daad2",
     "tdf-hq/test/TDF/WhatsAppConsentSpec.hs": "abc739b58ab17d8c792a275bb9ec2f7ae26e265512d4f2a96daa8b4e268fe6df",
     "tdf-hq/test/TDF/WhatsAppRedeliverySpec.hs": "793ceed7d044f4ae86b61fd5bcbdf200fc833977d1408d6461f5536ac3c500fd",
-    "tdf-hq/test/TicketAdmissionMain.hs": "4c8c47c34c9d031cfa9355962d3610fd6a7337cb8332fb16a7a865b87b6e6f88",
+    "tdf-hq/test/TicketAdmissionMain.hs": "7195ca688f4f0c2efd280676e2e8ec09a747365f4797ccfaeff82a22b379edbb",
     "tdf-hq/test/TicketConfirmationMain.hs": "0730368dc8389b8eb3973e3e355b37061f436167c90dd2456ba6442bf289f47f",
     "tdf-hq/test/TicketConfirmationSmtpMain.hs": "88ba8d4bec720b495356297d939ec3e9780fe22d81046fc31f9986a08dee20d6",
     "tdf-hq/test/TicketDatabaseRoutingMain.hs": "8297d23c35763c3f99dfb3e4c74898e85cb99321b3b0cebcc263452b8b4dedec",
@@ -38691,6 +38697,12 @@
         "relationship": "formalModels"
       }
     ],
+    "formal/event-operations/BookingCommitRace.tla": [
+      {
+        "requirement": "BOOK-CALENDAR-001",
+        "relationship": "formalModels"
+      }
+    ],
     "tdf-hq-ui/src/components/LazyPaginatedList.tsx": [
       {
         "requirement": "SYS-UX-001",
@@ -40919,6 +40931,18 @@
       {
         "requirement": "EVT-TICKET-001",
         "relationship": "tests"
+      }
+    ],
+    "scripts/lib/ticket_door_conformance.py": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/event-operations/TicketDoorRace.tla": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "formalModels"
       }
     ],
     "tdf-hq/src/TDF/Operations/Server.hs": [
@@ -61710,6 +61734,18 @@
       ]
     },
     {
+      "id": "SURFACE-079451be42ba2aae",
+      "path": "scripts/lib/ticket_door_conformance.py",
+      "sha256": "23f3acdec313d723f40de404a5d1d3efd5881887841adec7ab8fa80d37d07fb0",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVT-TICKET-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-f1db2c4adbf5dce0",
       "path": "scripts/lib/ui-static-audit.mjs",
       "sha256": "aa1a6d08e2b3fcfecb12aa6b2e4697cf580e8ee9d146ce5a3ddbd10bdd24ff09",
@@ -63293,7 +63329,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+      "sha256": "6dd4c6243bc101cfbce1c2ef50550be51ab7026dd91a9280d487be1759bc29d6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -65443,7 +65479,7 @@
     {
       "id": "SURFACE-f5260c2b48379b27",
       "path": "scripts/test-ticket-confirmation-lease.py",
-      "sha256": "9246ce1669f1f6bb32352897b290dd3ef85efa222655bf54680b027dc6129420",
+      "sha256": "4ac63a6f59d646b3720f88ea3fd3c62339944efaef538661a16235f9424407fd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -65829,7 +65865,7 @@
     {
       "id": "SURFACE-39979c9e45d9f71b",
       "path": "scripts/verify-event-operations-formal.sh",
-      "sha256": "91570f8c9cafbbc39a6fec16d0d6537c2c0141b3bea70e575f1858a5ea889370",
+      "sha256": "5cae88f6780b6ea4bc5e24c83477aadbbbf55d9d71e2240710851570017adb54",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -94204,7 +94240,7 @@
     {
       "id": "SURFACE-0096fb04ca9db3fe",
       "path": "tdf-hq/test/TicketAdmissionMain.hs",
-      "sha256": "4c8c47c34c9d031cfa9355962d3610fd6a7337cb8332fb16a7a865b87b6e6f88",
+      "sha256": "7195ca688f4f0c2efd280676e2e8ec09a747365f4797ccfaeff82a22b379edbb",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -101352,7 +101388,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
+      "sourceSha256": "86264b1f0f88a07581c8ebfd50d8d1f5d6977c8d70016fb402759d508e3a14de",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101380,7 +101416,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
+      "sourceSha256": "86264b1f0f88a07581c8ebfd50d8d1f5d6977c8d70016fb402759d508e3a14de",
       "definition": {
         "states": [
           "absent",
@@ -101410,7 +101446,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
+      "sourceSha256": "86264b1f0f88a07581c8ebfd50d8d1f5d6977c8d70016fb402759d508e3a14de",
       "definition": {
         "export": [
           "queued",
@@ -101467,7 +101503,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "88c77f0aff9f07a85160da74fbf80dd4b4419af2627a9b3f81f6aa2df0a50d90",
+      "sourceSha256": "86264b1f0f88a07581c8ebfd50d8d1f5d6977c8d70016fb402759d508e3a14de",
       "definition": {
         "states": [
           "pending",
