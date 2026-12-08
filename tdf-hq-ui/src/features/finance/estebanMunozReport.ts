@@ -281,6 +281,17 @@ export const buildEstebanMunozReport = (input: EstebanReportSource, options: Est
 
 export type EstebanMunozReport = ReturnType<typeof buildEstebanMunozReport>;
 
+export interface ReviewedStatement {
+  kind: 'reviewed-statement';
+  evidencePdfBase64?: string;
+  cutoffDate: string;
+  summary: string;
+  evidence: { concept: string; finding: string; source: string }[];
+  scope: string;
+}
+
+type PrintableStatement = EstebanMunozReport | ReviewedStatement;
+
 export const ESTEBAN_MUNOZ_REPORT_PDF_FILENAME = 'reporte-esteban-munoz.pdf';
 
 const formatMoneyPdf = (cents: number) =>
@@ -369,7 +380,7 @@ const color = (rgb: readonly number[]) => rgb.join(' ');
 const textWidthEstimate = (value: string, fontSize: number, bold = false) =>
   escapePdfStringForWidth(value).length * fontSize * (bold ? 0.55 : 0.5);
 
-const buildPdfContentStream = (report: EstebanMunozReport) => {
+const buildPdfContentStream = (report: PrintableStatement) => {
   const pages: string[][] = [];
   let commands: string[] = [];
   let y: number = PDF.headerTop;
@@ -545,6 +556,29 @@ const buildPdfContentStream = (report: EstebanMunozReport) => {
   };
 
   newPage();
+  if ('kind' in report) {
+    const paragraph = (value: string, size: number, bold = false) => {
+      const lines = wrapPdfText(value, Math.floor(PDF.contentWidth / (size * 0.56)));
+      ensureSpace(lines.length * (size + 4) + 4);
+      for (const row of lines) {
+        text(row, PDF.marginX, y, { size, bold });
+        y -= size + 4;
+      }
+      y -= 4;
+    };
+    sectionTitle('Esteban Muñoz', `Revisión documental al ${formatDateLabel(report.cutoffDate)}`);
+    paragraph(report.summary, 11, true);
+    for (const item of report.evidence) {
+      y -= 8;
+      paragraph(item.concept, 12, true);
+      paragraph(item.finding, 10);
+      paragraph(item.source, 9);
+    }
+    y -= 8;
+    paragraph(report.scope, 9);
+    pages.push(commands);
+    return pages.map((page) => page.join('\n'));
+  }
 
   text('Reporte Esteban Munoz', PDF.marginX, y, { size: 24, bold: true });
   text(`Estado de cuentas con TDF al ${formatDateLabel(report.source.cutoffDate)}.`, PDF.marginX, y - 20, {
@@ -761,8 +795,10 @@ const buildPdfDocument = (contentStreams: string[]) => {
   return pdf;
 };
 
-export const buildEstebanMunozReportPdfSource = (report: EstebanMunozReport) =>
+export const buildEstebanMunozReportPdfSource = (report: PrintableStatement) =>
   buildPdfDocument(buildPdfContentStream(report));
 
-export const buildEstebanMunozReportPdfBlob = (report: EstebanMunozReport) =>
-  new Blob([buildEstebanMunozReportPdfSource(report)], { type: 'application/pdf' });
+export const buildEstebanMunozReportPdfBlob = (report: PrintableStatement) =>
+  'kind' in report && report.evidencePdfBase64
+    ? new Blob([Uint8Array.from(atob(report.evidencePdfBase64), (char) => char.charCodeAt(0))], { type: 'application/pdf' })
+    : new Blob([buildEstebanMunozReportPdfSource(report)], { type: 'application/pdf' });

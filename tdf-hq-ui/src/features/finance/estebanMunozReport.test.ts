@@ -54,3 +54,31 @@ it('prints the same cutoff, detail and reconciled totals as the page', () => {
   expect(pdf).toContain('Esteban debe a TDF: $119.00');
   expect(buildEstebanMunozReportPdfBlob(report).type).toBe('application/pdf');
 });
+
+it('prints only reviewed entries when the statement is based on documentary evidence', () => {
+  const pdf = buildEstebanMunozReportPdfSource({
+    kind: 'reviewed-statement',
+    cutoffDate: '2030-03-06',
+    summary: 'Saldo pendiente por determinar.',
+    evidence: [{
+      concept: 'Transferencia documentada',
+      finding: 'Abono de USD 37 ya realizado.',
+      source: 'Comprobante de prueba R-42.',
+    }],
+    scope: 'Corte de prueba.',
+  });
+  expect(pdf).toContain('USD 37 ya realizado');
+  expect(pdf).toContain('Comprobante de prueba R-42');
+  expect(pdf).toContain('Saldo pendiente por determinar');
+  expect(pdf).not.toContain('Saldo neto si se aprueba compensacion');
+});
+
+it('delivers the original evidence PDF bytes with a reviewed statement', () => {
+  const content = '%PDF-1.4 sample evidence';
+  const pdf = buildEstebanMunozReportPdfBlob({
+    kind: 'reviewed-statement', cutoffDate: '2030-03-06', summary: 'Revisión',
+    evidence: [], scope: 'Ejemplo', evidencePdfBase64: btoa(content),
+  });
+  expect(pdf.type).toBe('application/pdf');
+  expect(pdf.size).toBe(content.length);
+});

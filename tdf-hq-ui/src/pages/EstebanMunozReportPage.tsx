@@ -36,6 +36,7 @@ import {
   type AccountDirection,
   type EstebanMunozReport,
   type EstebanReportSource,
+  type ReviewedStatement,
 } from '../features/finance/estebanMunozReport';
 
 const money = (cents: number) =>
@@ -152,16 +153,16 @@ export default function EstebanMunozReportPage() {
 }
 
 function PrivateReport() {
-  const [report, setReport] = useState<EstebanMunozReport | null>(null);
+  const [report, setReport] = useState<EstebanMunozReport | ReviewedStatement | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     const epoch = getAuthSessionEpoch();
     const current = () => !controller.signal.aborted && getAuthSessionEpoch() === epoch;
-    void get<EstebanReportSource>('/session/reports/esteban-munoz', {
+    void get<EstebanReportSource | ReviewedStatement>('/session/reports/esteban-munoz', {
       signal: controller.signal, cache: 'no-store', redirect: 'error',
     }).then((source) => {
-      if (current()) setReport(buildEstebanMunozReport(source));
+      if (current()) setReport('kind' in source ? source : buildEstebanMunozReport(source));
     }).catch((cause: unknown) => {
       if (current()) setError(cause instanceof ApiError && [401, 403, 404].includes(cause.status)
         ? 'Esta cuenta no tiene acceso al reporte.'
@@ -172,19 +173,47 @@ function PrivateReport() {
   if (!report) return <PageShell title="Reporte Esteban Muñoz">
     <Alert severity={error ? 'warning' : 'info'}>{error || 'Cargando reporte…'}</Alert>
   </PageShell>;
+  if ('kind' in report) return <ReviewedDetails report={report} />;
   return <ReportDetails report={report} />;
 }
 
+function useStatementPdf(report: ReviewedStatement | EstebanMunozReport) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const nextUrl = URL.createObjectURL(buildEstebanMunozReportPdfBlob(report));
+    setUrl(nextUrl);
+    return () => URL.revokeObjectURL(nextUrl);
+  }, [report]);
+  return url;
+}
+
+function ReviewedDetails({ report }: { report: ReviewedStatement }) {
+  const pdfUrl = useStatementPdf(report);
+  return (
+    <PageShell title="Reporte Esteban Muñoz" subtitle={`Revisión documental al ${formatDateLabel(report.cutoffDate)}.`}>
+      <Stack spacing={2}>
+        <Alert severity="info">{report.summary}</Alert>
+        {report.evidence.map((item) => (
+          <Paper key={item.concept} variant="outlined" sx={{ p: 2 }}>
+            <Typography variant="h6">{item.concept}</Typography>
+            <Typography>{item.finding}</Typography>
+            <Typography variant="body2" color="text.secondary">{item.source}</Typography>
+          </Paper>
+        ))}
+        <Typography variant="body2">{report.scope}</Typography>
+        <Button component="a" href={pdfUrl || undefined} disabled={!pdfUrl}
+          download={ESTEBAN_MUNOZ_REPORT_PDF_FILENAME} startIcon={<DownloadIcon />} sx={{ alignSelf: 'start' }}>
+          Descargar PDF
+        </Button>
+      </Stack>
+    </PageShell>
+  );
+}
+
 function ReportDetails({ report }: { report: EstebanMunozReport }) {
-  const [pdfUrl, setPdfUrl] = useState('');
+  const pdfUrl = useStatementPdf(report);
   const { source } = report;
   const netDirection = directionCopy[report.netDirection];
-
-  useEffect(() => {
-    const url = URL.createObjectURL(buildEstebanMunozReportPdfBlob(report));
-    setPdfUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [report]);
 
   return (
     <PageShell

@@ -32460,8 +32460,8 @@
     "tdf-hq-ui/src/features/fans/useOwnedProfileDraft.ts": "945dc8892a1e1cb88fbf8cd725535d402a2032dfa9a31b13c5b8c76ec2a0f004",
     "tdf-hq-ui/src/features/finance/davidCelayaReport.test.ts": "bf25e1dff1ceaa68d386642924890977b0d7e46d519dd08a5d1c96a67a789890",
     "tdf-hq-ui/src/features/finance/davidCelayaReport.ts": "c0ba767b6280580292afa74d2826e567648bb5758f31bb20a5e3d850712b7839",
-    "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts": "2141a85e4e13971d416890132b43f21ed143d22e0ce32939190af24085c6e6ea",
-    "tdf-hq-ui/src/features/finance/estebanMunozReport.ts": "412d136687b895691cc7e7d9d6686c3160b130e92ee13c88ae1d5ccd4b50d647",
+    "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts": "447d26c5d18a985d4b6defb01c288d0744971ad4ad105b3238702e9fa0ebf604",
+    "tdf-hq-ui/src/features/finance/estebanMunozReport.ts": "3a471ed3facd3e154fcb12bf1719c13be8e77513abad499f212587e5a0e34714",
     "tdf-hq-ui/src/features/finance/workAccountReport.test.ts": "aff5da85df9de1747bf8342539d4327ec5b7b7f51f90aa4c47bd4ba930466785",
     "tdf-hq-ui/src/features/interactions/AccountControls.tsx": "a0a9d06ab76c3b18b8ebdca452c45d5455611772e27a7bd08601db5fdc19fc1b",
     "tdf-hq-ui/src/features/interactions/DiscussionControls.tsx": "96ac5ff77378b010affd5fd635182087d08a96aff85d3f153932fa16dd6e828a",
@@ -32580,7 +32580,7 @@
     "tdf-hq-ui/src/pages/DomoQuoteCheckoutPage.tsx": "cf84798fc9aa8afdad0af5272c6d1b4ba84f892325d35be8d7fc509ac174c1ab",
     "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx": "ff462bdf6febe3b83a73935009e770fbb1b9bafe5497749b7eef73bcf382e4ab",
     "tdf-hq-ui/src/pages/DomoVenuePage.tsx": "8ca17a3b14e7dc4b0a389cda819d2d7deb22cbee3d23dceb22350453874b9401",
-    "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx": "963abb3ba950c367301a2c9400273a19558794f135c9deb74c28a51cda023932",
+    "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx": "8fe83f509765f2311f1ea183a6e29eeef326a1f4a1075cfb9a3a83fe186be8ee",
     "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx": "c0d2368f5146b8e0ed3552c6e8b98ce50be7ed215a88cc10092f7034843dc913",
     "tdf-hq-ui/src/pages/EventLogisticsPage.tsx": "ef0bc404a0629dd450f959bfc86230b0d3c7bf08f6de74adb3e73a40b49cd4d9",
     "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx": "407cffe41a61efbba05aa2d693135281d5f8896e951b896a1bf58dc1e14993fb",
@@ -72902,7 +72902,7 @@
     {
       "id": "SURFACE-1338ed612c6d3c18",
       "path": "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts",
-      "sha256": "2141a85e4e13971d416890132b43f21ed143d22e0ce32939190af24085c6e6ea",
+      "sha256": "447d26c5d18a985d4b6defb01c288d0744971ad4ad105b3238702e9fa0ebf604",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -72914,7 +72914,7 @@
     {
       "id": "SURFACE-7ae85ac4928b21f0",
       "path": "tdf-hq-ui/src/features/finance/estebanMunozReport.ts",
-      "sha256": "412d136687b895691cc7e7d9d6686c3160b130e92ee13c88ae1d5ccd4b50d647",
+      "sha256": "3a471ed3facd3e154fcb12bf1719c13be8e77513abad499f212587e5a0e34714",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75282,7 +75282,7 @@
     {
       "id": "SURFACE-29fec1655a519178",
       "path": "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx",
-      "sha256": "963abb3ba950c367301a2c9400273a19558794f135c9deb74c28a51cda023932",
+      "sha256": "8fe83f509765f2311f1ea183a6e29eeef326a1f4a1075cfb9a3a83fe186be8ee",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
