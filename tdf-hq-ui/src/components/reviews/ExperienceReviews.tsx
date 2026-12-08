@@ -1,3 +1,7 @@
+import { useTranslation } from 'react-i18next';
+import appI18n from '../../i18n';
+import en from '../../i18n/locales/experienceReviews.en';
+import es from '../../i18n/locales/experienceReviews.es';
 import UserProfileLink from '../UserProfileLink';
 import MarkdownText from '../MarkdownText';
 import { useMemo, useRef, useState } from 'react';
@@ -24,10 +28,12 @@ import {
 import { Directory } from '../../api/directory';
 import {
   Reviews,
-  type ExperienceReviewEligibility,
   type ExperienceReviewTargetKind,
 } from '../../api/reviews';
 import { useSession } from '../../session/SessionContext';
+
+appI18n.addResourceBundle('en', 'experienceReviews', en);
+appI18n.addResourceBundle('es', 'experienceReviews', es);
 
 interface Props {
   targetKind: ExperienceReviewTargetKind;
@@ -35,14 +41,8 @@ interface Props {
   title?: string;
 }
 
-const sourceLabel: Record<ExperienceReviewEligibility['sourceKind'], string> = {
-  event_ticket_order: 'Compra de entrada verificada',
-  marketplace_order: 'Pedido de marketplace verificado',
-  service_booking: 'Reserva completada',
-  service_storefront_order: 'Servicio completado',
-};
-
-export default function ExperienceReviews({ targetKind, targetId, title = 'Reseñas' }: Props) {
+export default function ExperienceReviews({ targetKind, targetId, title }: Props) {
+  const { t, i18n } = useTranslation('experienceReviews', { i18n: appI18n });
   const { session } = useSession();
   const queryClient = useQueryClient();
   const [rating, setRating] = useState<number | null>(null);
@@ -67,7 +67,7 @@ export default function ExperienceReviews({ targetKind, targetId, title = 'Rese�
 
   const createMutation = useMutation({
     mutationFn: () => {
-      if (!eligibility || !rating) throw new Error('No hay una interacción elegible para reseñar.');
+      if (!eligibility || !rating) throw new Error(t('ineligible'));
       const request = {
         targetKind,
         targetId,
@@ -104,16 +104,16 @@ export default function ExperienceReviews({ targetKind, targetId, title = 'Rese�
   const reviews = reviewsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const summary = reviewsQuery.data?.pages[0]?.summary;
   const summaryLabel = useMemo(() => {
-    if (!summary || summary.count === 0) return 'Aún no hay reseñas';
-    return `${Number(summary.average ?? 0).toFixed(1)} de 5 · ${summary.count} ${summary.count === 1 ? 'reseña' : 'reseñas'}`;
-  }, [summary]);
+    if (!summary || summary.count === 0) return t('empty');
+    return t('summary', { average: Number(summary.average ?? 0).toFixed(1), count: summary.count });
+  }, [summary, t]);
 
   return (
     <Card variant="outlined" component="section" aria-labelledby={`reviews-${targetKind}-${targetId}`}>
       <CardContent>
         <Stack spacing={2}>
           <Box>
-            <Typography id={`reviews-${targetKind}-${targetId}`} variant="h5" fontWeight={800}>{title}</Typography>
+            <Typography id={`reviews-${targetKind}-${targetId}`} variant="h5" fontWeight={800}>{title ?? t('title')}</Typography>
             <Stack direction="row" spacing={1} alignItems="center" mt={0.5}>
               <Rating value={summary?.average ?? 0} precision={0.1} readOnly aria-label={summaryLabel} />
               <Typography variant="body2" color="text.secondary">{summaryLabel}</Typography>
@@ -124,42 +124,43 @@ export default function ExperienceReviews({ targetKind, targetId, title = 'Rese�
             <Stack spacing={1.25} sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <VerifiedIcon color="success" fontSize="small" />
-                <Typography fontWeight={700}>{sourceLabel[eligibility.sourceKind]}</Typography>
+                <Typography fontWeight={700}>{t(`sources.${eligibility.sourceKind}`)}</Typography>
               </Stack>
               <Rating
                 value={rating}
                 onChange={(_, value) => setRating(value)}
                 size="large"
-                aria-label="Calificación de una a cinco estrellas"
+                getLabelText={value => t('rate', { count: value })}
+                aria-label={t('rating')}
               />
               <TextField
-                label="Cuéntanos cómo fue (opcional)"
+                label={t('comment')}
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
                 multiline
                 minRows={3}
                 inputProps={{ minLength: 10, maxLength: 2000 }}
                 error={!bodyValid}
-                helperText={!bodyValid ? 'Escribe al menos 10 caracteres o deja el comentario vacío.' : `${normalizedBody.length}/2000`}
+                helperText={!bodyValid ? t('commentLength') : `${normalizedBody.length}/2000`}
               />
-              {createMutation.error && <Alert severity="error">{createMutation.error instanceof Error ? createMutation.error.message : 'No se pudo publicar la reseña.'}</Alert>}
+              {createMutation.error && <Alert severity="error">{createMutation.error instanceof Error ? createMutation.error.message : t('publishFailed')}</Alert>}
               <Button
                 variant="contained"
                 onClick={() => createMutation.mutate()}
                 disabled={!rating || !bodyValid || createMutation.isPending}
                 sx={{ alignSelf: 'flex-start' }}
               >
-                {createMutation.isPending ? <CircularProgress size={20} color="inherit" /> : 'Publicar reseña verificada'}
+                {createMutation.isPending ? <CircularProgress size={20} color="inherit" /> : t('publish')}
               </Button>
             </Stack>
           )}
 
           {session && eligibilityQuery.isSuccess && !eligibility && (
-            <Alert severity="info">Podrás reseñar después de completar una compra, asistencia o servicio relacionado.</Alert>
+            <Alert severity="info">{t('eligibility')}</Alert>
           )}
-          {!session && <Alert severity="info">Inicia sesión para publicar una reseña después de completar una interacción.</Alert>}
+          {!session && <Alert severity="info">{t('signIn')}</Alert>}
           {reviewsQuery.isLoading && <CircularProgress size={24} />}
-          {reviewsQuery.error && <Alert severity="error">No se pudieron cargar las reseñas.</Alert>}
+          {reviewsQuery.error && <Alert severity="error">{t('loadFailed')}</Alert>}
 
           {reviews.map((review, index) => (
             <Box key={review.id}>
@@ -169,19 +170,19 @@ export default function ExperienceReviews({ targetKind, targetId, title = 'Rese�
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={0.75} alignItems={{ sm: 'center' }}>
                     <UserProfileLink partyId={review.author.partyId}><Typography fontWeight={700}>{review.author.name}</Typography></UserProfileLink>
-                    <Chip icon={<VerifiedIcon />} label="Interacción verificada" size="small" color="success" variant="outlined" />
+                    <Chip icon={<VerifiedIcon />} label={t('verified')} size="small" color="success" variant="outlined" />
                   </Stack>
-                  <Rating value={review.rating} readOnly size="small" aria-label={`${review.rating} de 5 estrellas`} />
+                  <Rating value={review.rating} readOnly size="small" aria-label={t('stars', { value: review.rating })} />
                   {review.body && <MarkdownText sx={{ mt: 0.5, }}>{review.body}</MarkdownText>}
                   <Typography variant="caption" color="text.secondary">
-                    {new Date(review.createdAt).toLocaleDateString()}
+                    {new Date(review.createdAt).toLocaleDateString(i18n.resolvedLanguage)}
                   </Typography>
                 </Box>
                 {session && (
-                  <Tooltip title="Reportar reseña">
+                  <Tooltip title={t('report')}>
                     <IconButton
                       size="small"
-                      aria-label={`Reportar reseña de ${review.author.name}`}
+                      aria-label={t('reportAuthor', { name: review.author.name })}
                       onClick={() => reportMutation.mutate(review.id)}
                       disabled={reportMutation.isPending}
                     >
@@ -199,10 +200,10 @@ export default function ExperienceReviews({ targetKind, targetId, title = 'Rese�
               disabled={reviewsQuery.isFetchingNextPage}
               sx={{ alignSelf: 'flex-start' }}
             >
-              {reviewsQuery.isFetchingNextPage ? 'Cargando…' : 'Ver más reseñas'}
+              {reviewsQuery.isFetchingNextPage ? t('loading') : t('more')}
             </Button>
           )}
-          {reportMutation.isSuccess && <Alert severity="success">Gracias. La reseña fue enviada a moderación.</Alert>}
+          {reportMutation.isSuccess && <Alert severity="success">{t('reported')}</Alert>}
         </Stack>
       </CardContent>
     </Card>

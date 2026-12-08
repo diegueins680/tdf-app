@@ -2,11 +2,16 @@ import { jest } from '@jest/globals';
 import { act, Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Link, MemoryRouter } from 'react-router-dom';
 import { waitFor } from '@testing-library/dom';
 import i18n from '../i18n';
+import { rememberBookingRecoveryLocale } from '../utils/bookingRecoveryLocale';
+import type { LocalePreferences } from '../api/preferences';
+
+let session: { preferences: LocalePreferences } | null = null;
 
 jest.unstable_mockModule('../session/SessionContext', () => ({
-  useSession: () => ({ session: null }),
+  useSession: () => ({ session }),
 }));
 jest.unstable_mockModule('../api/preferences', () => ({
   Preferences: { get: jest.fn(), update: jest.fn() },
@@ -45,7 +50,7 @@ it.each(['operations', 'access'] as const)('applies fetched catalog preferences 
   try {
     await act(async () => {
       root.render(<ErrorBoundary><QueryClientProvider client={client}>
-        <LocalePreferencesProvider><Probe /></LocalePreferencesProvider>
+        <BrowserRouter><LocalePreferencesProvider><Probe /></LocalePreferencesProvider></BrowserRouter>
       </QueryClientProvider></ErrorBoundary>);
     });
     await waitFor(() => expect(container.textContent).toBe('synthetic-es/synthetic-usd'));
@@ -65,11 +70,48 @@ it('retains the recovery email language over a previous browser locale', async (
   const root = createRoot(container);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   try {
-    await act(async () => { root.render(<QueryClientProvider client={client}><LocalePreferencesProvider><Probe /></LocalePreferencesProvider></QueryClientProvider>); });
+    await act(async () => { root.render(<QueryClientProvider client={client}><BrowserRouter><LocalePreferencesProvider><Probe /></LocalePreferencesProvider></BrowserRouter></QueryClientProvider>); });
     await waitFor(() => expect(container.textContent).toBe('synthetic-en/synthetic-usd'));
     expect(i18n.language).toBe('en');
   } finally {
     await act(async () => { root.unmount(); }); client.clear(); container.remove();
     localStorage.clear(); window.history.replaceState({}, '', '/');
+  }
+});
+
+it('uses the email language on the resumed booking and the account language after leaving it', async () => {
+  rememberBookingRecoveryLocale(456, 'es');
+  session = { preferences: {
+    locale: 'en', localeId: 'synthetic-en', currency: 'USD', currencyId: 'synthetic-usd',
+    timezone: 'America/Guayaquil', showEventRsvpsOnProfile: true, countryCode: null, countryId: null,
+  } };
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  try {
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={[{ pathname: '/reservar', state: { recoveryLocale: 'es' } }]}>
+          <QueryClientProvider client={client}>
+            <LocalePreferencesProvider><Probe /><Link to="/reservas/orden/456">Order</Link><Link to="/inicio">Home</Link></LocalePreferencesProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+    });
+    await waitFor(() => expect(container.querySelector('p')?.textContent).toBe('synthetic-es/synthetic-usd'));
+    expect(i18n.language).toBe('es');
+    await act(async () => { container.querySelector<HTMLAnchorElement>('a[href="/reservas/orden/456"]')!.click(); });
+    expect(i18n.language).toBe('es');
+    await act(async () => { container.querySelector<HTMLAnchorElement>('a[href="/inicio"]')!.click(); });
+    await waitFor(() => expect(container.querySelector('p')?.textContent).toBe('synthetic-en/synthetic-usd'));
+    expect(i18n.language).toBe('en');
+  } finally {
+    sessionStorage.clear();
+    session = null;
+    await act(async () => { root.unmount(); });
+    client.clear();
+    container.remove();
+    localStorage.clear();
   }
 });

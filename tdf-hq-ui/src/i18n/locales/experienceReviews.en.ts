@@ -1,0 +1,30 @@
+export default {
+  "title": "Reviews",
+  "ineligible": "There’s no eligible experience to review.",
+  "empty": "No reviews yet",
+  "rating": "Rating from one to five stars",
+  "comment": "Tell us about your experience (optional)",
+  "commentLength": "Enter at least 10 characters or leave the comment blank.",
+  "publishFailed": "Couldn’t publish the review.",
+  "publish": "Publish verified review",
+  "eligibility": "You can leave a review after a related purchase, event or service.",
+  "signIn": "Sign in to leave a review after your experience.",
+  "loadFailed": "Couldn’t load reviews.",
+  "verified": "Verified experience",
+  "report": "Report review",
+  "loading": "Loading…",
+  "more": "Show more reviews",
+  "reported": "Thank you. Your report was sent for review.",
+  "summary_one": "{{average}} out of 5 · {{count}} review",
+  "summary_other": "{{average}} out of 5 · {{count}} reviews",
+  "rate_one": "{{count}} star",
+  "rate_other": "{{count}} stars",
+  "stars": "{{value}} out of 5 stars",
+  "reportAuthor": "Report review by {{name}}",
+  "sources": {
+    "event_ticket_order": "Verified ticket purchase",
+    "marketplace_order": "Verified marketplace order",
+    "service_booking": "Completed booking",
+    "service_storefront_order": "Completed service"
+  }
+};

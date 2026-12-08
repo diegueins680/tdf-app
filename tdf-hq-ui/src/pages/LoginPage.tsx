@@ -1,5 +1,5 @@
 import { getLogoutRevision, getLogoutStatus, hasLogoutIntent, ownsLogoutRevision, subscribeLogoutIntent } from '../auth/logoutIntent';
-import { authErrorMessage } from '../utils/authErrorMessage';
+import { AuthRequestError, authErrorMessage } from '../utils/authErrorMessage';
 import { logger } from '../utils/logger';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import {
@@ -186,7 +186,8 @@ export default function LoginPage() {
   const [googleLinkAccount, setGoogleLinkAccount] = useState({ username: '', password: '' });
   const [googleLinkOnly, setGoogleLinkOnly] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
-  const [resetFeedback, setResetFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [resetEmailError, setResetEmailError] = useState<string | null>(null);
+  const resetEmailInput = useRef<HTMLInputElement>(null);
   const [signupDialogOpen, setSignupDialogOpen] = useState(false);
   const [signupForm, setSignupForm] = useState({
     firstName: '',
@@ -741,7 +742,7 @@ export default function LoginPage() {
   const openResetDialog = () => {
     setResetDialogOpen(true);
     setResetEmail(identifier.includes('@') ? identifier.trim() : '');
-    setResetFeedback(null);
+    setResetEmailError(null);
     resetMutation.reset();
   };
 
@@ -751,35 +752,29 @@ export default function LoginPage() {
     const query = params.toString();
     navigate(`${location.pathname}${query ? `?${query}` : ''}${location.hash}`, { replace: true });
     setResetDialogOpen(false);
-    setResetFeedback(null);
+    setResetEmailError(null);
     resetMutation.reset();
   };
 
-  const handleResetSubmit = async () => {
-    if (servicePreparing) {
-      setResetFeedback({ type: 'error', message: servicePreparingMessage });
+  const handleResetSubmit = () => {
+    if (servicePreparing || resetMutation.isPending) return;
+    const email = resetEmail.trim();
+    const fieldError = email
+      ? validateSignupFields(email, null, t).email
+      : t('authEntry.resetEmailRequired');
+    if (fieldError) {
+      setResetEmailError(fieldError);
+      resetEmailInput.current?.focus();
       return;
     }
-
-    const emailValue = resetEmail.trim();
-    if (!emailValue) {
-      setResetFeedback({ type: 'error', message: t('authEntry.resetEmailRequired') });
-      return;
-    }
-    setResetFeedback(null);
-    try {
-      await resetMutation.mutateAsync(emailValue);
-      setResetFeedback({
-        type: 'success',
-        message: t('authEntry.resetSent'),
-      });
-    } catch (err) {
-      logger.warn('Password reset request failed', err);
-      setResetFeedback({
-        type: 'error',
-        message: t('authEntry.resetRequestError'),
-      });
-    }
+    resetMutation.mutate(email, {
+      onError: (error) => {
+        if (error instanceof AuthRequestError && error.code === 'invalid-email') {
+          setResetEmailError(t('authEntry.emailInvalid'));
+          resetEmailInput.current?.focus();
+        }
+      },
+    });
   };
 
   const closeSignupDialog = () => {
@@ -1263,7 +1258,7 @@ export default function LoginPage() {
               <TextField required type="password" autoComplete="current-password" label={t('authEntry.googleLinkPassword')}
                 value={googleLinkAccount.password} onChange={event => setGoogleLinkAccount(value => ({ ...value, password: event.target.value }))} />
               {googleError && <Alert severity="error">{googleError}</Alert>}
-              <Button onClick={() => { setGoogleLinkToken(null); setGoogleLinkAccount({ username: '', password: '' }); setResetDialogOpen(true); }}>
+              <Button onClick={() => { openResetDialog(); setResetEmail(googleLinkAccount.username); setGoogleLinkToken(null); setGoogleLinkAccount({ username: '', password: '' }); }}>
                 {t('authEntry.googleLinkReset')}
               </Button>
             </Stack>
@@ -1290,7 +1285,7 @@ export default function LoginPage() {
           noValidate
           onSubmit={(event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
-            void handleResetSubmit();
+            handleResetSubmit();
           }}
         >
           <DialogContent>
@@ -1302,16 +1297,20 @@ export default function LoginPage() {
               autoComplete="email"
               required
               value={resetEmail}
-              onChange={(event) => setResetEmail(event.target.value)}
+              inputRef={resetEmailInput}
+              error={Boolean(resetEmailError)}
+              helperText={resetEmailError}
+              onChange={(event) => {
+                setResetEmail(event.target.value);
+                setResetEmailError(null);
+                resetMutation.reset();
+              }}
               fullWidth
               placeholder="tu.correo@tdf.com"
               sx={dialogFieldSx}
             />
-            {resetFeedback && (
-              <Alert severity={resetFeedback.type === 'success' ? 'success' : 'error'}>
-                {resetFeedback.message}
-              </Alert>
-            )}
+            {resetMutation.isSuccess && <Alert severity="success">{t('authEntry.resetSent')}</Alert>}
+            {resetMutation.isError && !resetEmailError && <Alert severity="error">{t('authEntry.resetRequestError')}</Alert>}
             <Typography variant="body2" color="text.secondary">
               {t('authEntry.resetExplanation')}
             </Typography>

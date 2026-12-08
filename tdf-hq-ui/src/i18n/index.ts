@@ -24,10 +24,13 @@ export function normalizeLocale(value: string | null | undefined): SupportedLoca
   return base && Object.prototype.hasOwnProperty.call(resources, base) ? base as SupportedLocale : null;
 }
 
-export function requestedAuthLocale(): SupportedLocale | null {
-  if (typeof window === 'undefined' || !['/reset', '/login', '/app'].includes(window.location.pathname)) return null;
-  const value = new URLSearchParams(window.location.search).get('lang');
+export function recoveryEmailLocale(value: unknown) {
   return value === 'en' || value === 'es' ? value : null;
+}
+
+export function requestedAuthLocale() {
+  if (typeof window === 'undefined' || !['/reset', '/login', '/app'].includes(window.location.pathname)) return null;
+  return recoveryEmailLocale(new URLSearchParams(window.location.search).get('lang'));
 }
 
 function initialLocale(): SupportedLocale {

@@ -1,3 +1,4 @@
+import { recoveryEmailLocale } from '../i18n';
 import { getLogoutRevision, ownsLogoutRevision } from '../auth/logoutIntent';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -94,38 +95,36 @@ export default function ResetPasswordPage() {
       ...(response.partyId !== undefined ? { partyId: response.partyId } : {}),
     };
 
+    let user = fallbackSession;
     try {
       const snapshot = await loadSessionSnapshot();
-      if (!snapshot) {
-        if (!ownsLogoutRevision(authRevision)) return;
-        login(fallbackSession);
-        navigate(resolvePostAuthPath(null, fallbackSession.roles, fallbackSession.modules, redirectPath), {
-          replace: true,
-        });
-        return;
+      if (snapshot) {
+        const resolvedSession: SessionUser = {
+          username: snapshot.username,
+          displayName: snapshot.displayName,
+          roles: normalizeRoles(snapshot.roles),
+          ...(response.token ? { apiToken: response.token } : {}),
+          modules: snapshot.modules,
+          partyId: snapshot.partyId,
+          ...(snapshot.preferences ? { preferences: snapshot.preferences } : {}),
+        };
+        user = resolvedSession;
       }
-
-      const resolvedSession: SessionUser = {
-        username: snapshot.username,
-        displayName: snapshot.displayName,
-        roles: normalizeRoles(snapshot.roles),
-        ...(response.token ? { apiToken: response.token } : {}),
-        modules: snapshot.modules,
-        partyId: snapshot.partyId,
-      };
-
-      if (!ownsLogoutRevision(authRevision)) return;
-      login(resolvedSession);
-      navigate(resolvePostAuthPath(null, resolvedSession.roles, resolvedSession.modules, redirectPath), {
-        replace: true,
-      });
     } catch {
-      if (!ownsLogoutRevision(authRevision)) return;
-      login(fallbackSession);
-      navigate(resolvePostAuthPath(null, fallbackSession.roles, fallbackSession.modules, redirectPath), {
-        replace: true,
-      });
+      // Confirmation already signed the user in. The session can refresh later.
     }
+
+    if (!ownsLogoutRevision(authRevision)) return;
+    const target = resolvePostAuthPath(null, user.roles, user.modules, redirectPath);
+    const recoveryLocale = recoveryEmailLocale(new URLSearchParams(location.search).get('lang'));
+    login(user);
+    navigate(target, {
+      replace: true,
+      ...(new URL(target, window.location.origin).pathname === '/reservar'
+        && recoveryLocale
+        ? { state: { recoveryLocale } }
+        : {}),
+    });
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {

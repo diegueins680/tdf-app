@@ -111,7 +111,7 @@ export default {
   "loginLink": "Ir a login",
   "requestNewLink": "Solicitar nuevo enlace",
   "choosePassword": "Elige tu nueva contraseña",
-  "resetLoginHint": "Cuando la guardes, te dejaremos con la sesión abierta para que entres directo a tu panel.",
+  "resetLoginHint": "Al guardar tu nueva contraseña, también iniciarás sesión.",
   "newPassword": "Nueva contraseña",
   "passwordHint": "Mínimo 8 caracteres.",
   "confirmPassword": "Confirmar contraseña",
