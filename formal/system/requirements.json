@@ -31103,6 +31103,7 @@
         "tdf-hq/src/TDF/Social/Profiles.hs",
         "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
         "tdf-hq-ui/src/components/ProfilePhotoWall.tsx",
+        "tdf-hq/src/TDF/Server/ProfilePhotoWall.hs",
         "tdf-hq/sql/2026-12-04_profile_photo_wall.sql",
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-mobile/src/api/generated/types.ts"

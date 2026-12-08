@@ -28,6 +28,6 @@ it('posts all six photos to the visited profile under one retry-safe request', a
     requestId: expect.any(String), caption: 'Fotos de David Celaya', fileIds: photos.map(photo => photo.name),
   }]);
   expect(post.mock.calls[1]).toEqual(post.mock.calls[0]);
-  await waitFor(() => expect((screen.getByLabelText('Descripción y créditos') as HTMLTextAreaElement).value).toBe(''));
+  await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>('Descripción y créditos').value).toBe(''));
   client.clear();
 });

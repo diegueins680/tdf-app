@@ -32323,26 +32323,24 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "2b1ff25b8ab4e2832500",
+      "id": "680222b6e38a9748edaf",
       "reviewed": true,
-      "justification": "Preserve the 280 reviewed migrations of protected main d395fab7d88ae5f6ab2b55f5353d18375feb98d2 in order, including 2026-12-01_course_notification_types, and every applied SQL byte; append only the original PayPhone artist tip migration 2026-12-01_artist_tip_payphone (PAY-TIP-002, ADR 0137), originally authored at 81c0b46595374ebf11c93b277ce82330414b9380 and anchored to protected squash commit 1c10dd282ef31494f4b29756535baf529c57d689, which creates artist_tip_charge with its guards and sync triggers and inserts only disabled fans.artist_tips_payphone flags. The protected-main review is kept unchanged as previousDecision; the branch review of the same append on its earlier parent is kept unchanged in concurrentReviewHistory.",
+      "justification": "Append the photo-wall migration after the PayPhone migration. It adds album persistence and account-scoped read and write functions.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "artist-tip-payphone-20261201",
+      "reviewBatch": "personal-photo-wall-20261204",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 281
+        "valueCount": 282,
+        "consumerCount": 101,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
       },
       "previousDecision": {
-        "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:cb6e18a15b206fc0c30209981d51b4e97b9eabd1ace070734bca8cde56ce603b"
-        }
-      ]
+        "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
+      }
     },
     {
       "id": "02f33c240b0c77ab47d1",
@@ -32722,6 +32720,33 @@
         "kind": "sql-check-values",
         "name": "CHECK IN",
         "valueCount": 4
+      }
+    },
+    {
+      "id": "54da944c1d8d7d609152",
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P1-cross-platform",
+      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
+      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
+      "reviewed": true,
+      "reviewMethod": "deterministic-policy-v3",
+      "reviewBatch": "personal-photo-wall-20261204",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/ProfilePhotoWall.tsx",
+        "line": 14,
+        "kind": "array",
+        "name": "imageTypes",
+        "valueCount": 4,
+        "consumerCount": 72,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": [
+          "0c575e3bf3fa4309062a",
+          "84b896cbe258f816048c",
+          "ce1ee3e70c38da374de8",
+          "cad50f2c27954ef86bbe"
+        ]
       }
     }
   ],
