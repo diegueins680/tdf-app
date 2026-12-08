@@ -5,7 +5,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, waitFor } from '@testing-library/react';
 
-const search = jest.fn(async () => []);
+import type { RadioStreamDTO } from '../api/radio';
+
+const search = jest.fn(async (): Promise<RadioStreamDTO[]> => []);
 const clearPresence = jest.fn(async () => undefined);
 jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: { search, clearPresence, listAutoStopOptions: jest.fn(async () => []) } }));
 jest.unstable_mockModule('../api/taxonomy', () => ({
@@ -228,6 +230,61 @@ it.each([320, 360, 1024])('minimizes a restored floating player at %ipx without 
     expect(container.querySelector('[data-testid="radio-floating-panel"]')).toBeNull();
     expect(container.querySelector('[data-testid="radio-docked-bar"]')).not.toBeNull();
   } finally {
+    await unmount();
+  }
+});
+
+it('loads the TDF studio clip when the catalog is empty', async () => {
+  const { container, unmount } = await renderWidget();
+  try {
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('/audio/tdf-studio.m4a');
+  } finally {
+    await unmount();
+  }
+});
+
+it('preserves a saved station, then advances through TDF audio and skips failed sources', async () => {
+  const urls = ['https://one.example/live', 'https://two.example/live', 'https://media.tdfrecords.net/live'];
+  search.mockResolvedValue(urls.map((rsStreamUrl, rsId) => ({ rsStreamUrl, rsId, rsActive: true })));
+  window.localStorage.setItem('radio-active-id', 'db-0');
+  const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { container, unmount } = await renderWidget();
+  try {
+    const audio = container.querySelector('audio')!;
+    await waitFor(() => expect(audio.src).toBe(urls[0]));
+    await act(async () => { fireEvent.error(audio); });
+    expect(audio.src).toBe(urls[2]);
+    expect(play).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(container.querySelector('[aria-label="Reproducir radio"]')!); });
+    await act(async () => { fireEvent.error(audio); });
+    expect(audio.getAttribute('src')).toBe('/audio/tdf-studio.m4a');
+    await act(async () => { fireEvent.ended(audio); });
+    expect(audio.src).toBe(urls[1]);
+    expect(container.querySelector('[aria-label="Pausar radio"]')).not.toBeNull();
+  } finally {
+    play.mockRestore();
+    search.mockResolvedValue([]);
+    await unmount();
+  }
+});
+
+it('keeps the source ready when the browser requires another play gesture', async () => {
+  const play = jest.spyOn(HTMLMediaElement.prototype, 'play')
+    .mockRejectedValueOnce(new DOMException('Gesture required', 'NotAllowedError'))
+    .mockResolvedValue(undefined);
+  const { container, unmount } = await renderWidget();
+  try {
+    const audio = container.querySelector('audio')!;
+    const source = audio.src;
+    const clickPlay = () => fireEvent.click(container.querySelector('[aria-label="Reproducir radio"]')!);
+    await act(async () => { clickPlay(); });
+    expect(audio.src).toBe(source);
+    expect(container.querySelector('[aria-label="Reproducir radio"]')).not.toBeNull();
+    await act(async () => { clickPlay(); });
+    expect(audio.src).toBe(source);
+    expect(container.querySelector('[aria-label="Pausar radio"]')).not.toBeNull();
+  } finally {
+    play.mockRestore();
     await unmount();
   }
 });

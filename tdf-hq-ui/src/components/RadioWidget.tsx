@@ -53,7 +53,6 @@ import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import SkipNextIcon from '@mui/icons-material/SkipNext';
 import SkipPreviousIcon from '@mui/icons-material/SkipPrevious';
-import BoltIcon from '@mui/icons-material/Bolt';
 import ShareIcon from '@mui/icons-material/Share';
 import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
 import PushPinIcon from '@mui/icons-material/PushPin';
@@ -118,13 +117,37 @@ const RADIO_STATION_ROWS_PER_PAGE_OPTIONS = [
   RADIO_STATION_INITIAL_ROWS_PER_PAGE * 4,
 ] as const satisfies readonly number[];
 
-const EMPTY_STATION: Station = {
-  id: 'radio-empty',
-  name: 'Sin emisoras disponibles',
-  mood: 'Radio',
-  streamUrl: '',
+const studioClip: Station = {
+  id: 'tdf-studio-clip',
+  name: 'TDF Estudios',
+  mood: 'Clip de estudio',
+  streamUrl: '/audio/tdf-studio.m4a',
   prompts: [],
 };
+
+function stationFromStream(dto: RadioStreamDTO): Station {
+  return {
+    id: `db-${dto.rsId}`,
+    name: dto.rsName ?? 'Radio',
+    streamUrl: dto.rsStreamUrl,
+    countryId: dto.rsCountryId ?? undefined,
+    country: dto.rsCountry ?? undefined,
+    genreId: dto.rsGenreId ?? undefined,
+    genre: dto.rsGenre ?? undefined,
+    mood: dto.rsGenre ?? 'Live',
+    prompts: [],
+    source: 'db',
+  };
+}
+
+function isTdfMedia(station: Station) {
+  try {
+    const { hostname, origin } = new URL(station.streamUrl, window.location.origin);
+    return origin === window.location.origin || /(^|\.)tdfrecords\.net$/i.test(hostname);
+  } catch {
+    return false;
+  }
+}
 
 function PromptList({ prompts }: { prompts: Prompt[] }) {
   if (prompts.length === 0) {
@@ -233,7 +256,7 @@ export default function RadioWidget() {
   const [editCountryId, setEditCountryId] = useState('');
   const [editGenreId, setEditGenreId] = useState('');
   const [lastUpdatedTs, setLastUpdatedTs] = useState<number | null>(null);
-  const [autoSkipOnError, setAutoSkipOnError] = useState(false);
+  const failedSources = useRef(new Set<string>());
   // Start minimized by default; respect previous user choice if stored.
   const [miniBarVisible, setMiniBarVisible] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -334,9 +357,9 @@ export default function RadioWidget() {
   const torrentLoadRequestRef = useRef(0);
   const [expanded, setExpanded] = useState(false);
   const [activeId, setActiveId] = useState<string>(() => {
-    if (typeof window === 'undefined') return EMPTY_STATION.id;
+    if (typeof window === 'undefined') return '';
     const stored = readOptionalBrowserStorage('local', 'radio-active-id');
-    return stored ?? EMPTY_STATION.id;
+    return stored ?? '';
   });
   const [isPlaying, setIsPlaying] = useState(false);
   const isPlayingRef = useRef(false);
@@ -519,6 +542,12 @@ export default function RadioWidget() {
     gcTime: 5 * 60_000,
     retry: false,
   });
+  const fullCatalog = useQuery<RadioStreamDTO[], Error>({
+    queryKey: ['radio-streams', 'unfiltered'],
+    queryFn: () => RadioAPI.search(),
+    staleTime: 60_000,
+    retry: false,
+  });
   const radioFacets = useQuery({
     queryKey: ['radio-streams', 'facets', taxonomyKey],
     queryFn: ({ signal }) => Taxonomy.radioFacets(taxonomySelection, signal),
@@ -581,25 +610,12 @@ export default function RadioWidget() {
   const favoriteSet = useMemo(() => new Set(favoriteKeys), [favoriteKeys]);
   const hiddenSet = useMemo(() => new Set(hiddenKeys), [hiddenKeys]);
 
-  const dbStations = useMemo<Station[]>(() => {
-    if (!radioSearch.data) return [];
-    return radioSearch.data.map((dto) => ({
-      id: `db-${dto.rsId}`,
-      name: dto.rsName ?? 'Radio',
-      streamUrl: dto.rsStreamUrl,
-      countryId: dto.rsCountryId ?? undefined,
-      country: dto.rsCountry ?? undefined,
-      genreId: dto.rsGenreId ?? undefined,
-      genre: dto.rsGenre ?? undefined,
-      mood: dto.rsGenre ?? 'Live',
-      prompts: [],
-      source: 'db',
-    }));
-  }, [radioSearch.data]);
+  const dbStations = useMemo(() => radioSearch.data?.filter((station) => station.rsActive !== false).map(stationFromStream) ?? [], [radioSearch.data]);
   const allStations = useMemo<Station[]>(() => {
     const merged = [...dbStations, ...customStations];
     const map = new Map<string, Station>();
     merged.forEach((station) => {
+      if (!station.streamUrl?.trim()) return;
       const key = station.streamUrl.toLowerCase();
       if (!map.has(key)) {
         map.set(key, station);
@@ -610,13 +626,23 @@ export default function RadioWidget() {
     });
     return Array.from(map.values());
   }, [customStations, dbStations]);
-  const defaultStation = allStations[0] ?? EMPTY_STATION;
-  useEffect(() => {
-    if (allStations.length > 0 && !allStations.some((station) => station.id === activeId)) {
-      setActiveId(allStations[0]!.id);
+  const availableStations = useMemo(() => {
+    const catalog = [...allStations, ...customStations, ...(fullCatalog.data ?? []).filter((station) => station.rsActive !== false).map(stationFromStream)];
+    const stations = new Map<string, Station>();
+    for (const station of catalog) {
+      if (station.streamUrl?.trim() && !stations.has(station.id)) stations.set(station.id, station);
     }
-  }, [activeId, allStations]);
-  const availableStations = allStations;
+    return [...stations.values(), studioClip];
+  }, [allStations, customStations, fullCatalog.data]);
+  const playbackQueue = useMemo(() => availableStations
+    .filter((station) => !hiddenSet.has(keyFor(station)))
+    .sort((a, b) => Number(isTdfMedia(b)) - Number(isTdfMedia(a))), [availableStations, hiddenSet, keyFor]);
+  const defaultStation = playbackQueue.find((station) => station !== studioClip) ?? studioClip;
+  useEffect(() => {
+    if (fullCatalog.isFetched && !availableStations.some((station) => station.id === activeId)) {
+      setActiveId(defaultStation.id);
+    }
+  }, [activeId, availableStations, defaultStation.id, fullCatalog.isFetched]);
   const visibleStations = useMemo(
     () =>
       allStations.filter((s) => {
@@ -642,9 +668,27 @@ export default function RadioWidget() {
     [allStations, hiddenSet, keyFor],
   );
   const activeStation = useMemo<Station>(
-    () => allStations.find((s) => s.id === activeId) ?? defaultStation,
-    [activeId, allStations, defaultStation],
+    () => availableStations.find((s) => s.id === activeId) ?? defaultStation,
+    [activeId, availableStations, defaultStation],
   );
+  const advancePlayback = useCallback((failed: boolean) => {
+    const current = activeStation.streamUrl;
+    if (failed) failedSources.current.add(current);
+    const currentIndex = playbackQueue.findIndex((station) => station.streamUrl === current);
+    const following = [...playbackQueue.slice(currentIndex + 1), ...playbackQueue.slice(0, currentIndex + 1)];
+    const candidates = failed ? following.sort((a, b) => Number(isTdfMedia(b)) - Number(isTdfMedia(a))) : following;
+    const next = candidates.find((station) =>
+      station.streamUrl !== current && !failedSources.current.has(station.streamUrl));
+    if (next) {
+      setPlaybackWarning(null);
+      setActiveId(next.id);
+    } else {
+      setIsPlaying(false);
+      setPlaybackWarning(failed ? 'No hay audio disponible. Pulsa reproducir para reintentar.' : null);
+    }
+  }, [activeStation.streamUrl, playbackQueue]);
+  const advanceRef = useRef(advancePlayback);
+  useEffect(() => { advanceRef.current = advancePlayback; }, [advancePlayback]);
   const activeTorrentSource = activeStation.torrentFile ?? (
     isMagnetLink(activeStation.streamUrl) ? activeStation.streamUrl : null
   );
@@ -897,9 +941,10 @@ export default function RadioWidget() {
         );
       }
       const raw = readOptionalBrowserStorage('local', 'radio-prompts');
-      if (!raw) return;
-      const saved: Record<string, Prompt[]> = JSON.parse(raw);
-      setPromptState((prev) => ({ ...prev, ...saved }));
+      if (raw) {
+        const saved: Record<string, Prompt[]> = JSON.parse(raw);
+        setPromptState((prev) => ({ ...prev, ...saved }));
+      }
     } catch {
       // ignore parse errors
     }
@@ -907,7 +952,7 @@ export default function RadioWidget() {
       const rawSettings = readOptionalBrowserStorage('local', 'radio-settings');
       if (rawSettings) {
         const parsed = JSON.parse(rawSettings) as { stationId?: string; playOnLoad?: boolean; muted?: boolean };
-        if (parsed.stationId) setActiveId(parsed.stationId);
+        if (parsed.stationId && !readOptionalBrowserStorage('local', 'radio-active-id')) setActiveId(parsed.stationId);
         if (parsed.muted !== undefined) setMuted(parsed.muted);
         if (parsed.playOnLoad) setIsPlaying(true);
       }
@@ -957,15 +1002,9 @@ export default function RadioWidget() {
     audio.load();
     setTorrentProgress(null);
 
-    if (!activeStation.streamUrl) {
-      setTorrentStatus('idle');
-      setIsPlaying(false);
-      setPlaybackWarning('La emisora no tiene un stream disponible. Elige otra estación.');
-      return undefined;
-    }
-
     if (!activeTorrentSource) {
       setTorrentStatus('idle');
+      setPlaybackWarning(null);
       audio.src = activeStation.streamUrl;
       audio.load();
       return undefined;
@@ -996,19 +1035,11 @@ export default function RadioWidget() {
         torrentSessionRef.current = session;
         setTorrentStatus('ready');
         setPlaybackWarning(null);
-        if (audioRef.current && isPlayingRef.current) {
-          void audioRef.current.play().catch(() => {
-            setIsPlaying(false);
-            setPlaybackWarning('El torrent está listo. Pulsa reproducir para iniciar el audio.');
-          });
-        }
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (torrentLoadRequestRef.current !== requestId) return;
-        const message = error instanceof Error ? error.message : 'No pudimos abrir este torrent.';
         setTorrentStatus('error');
-        setIsPlaying(false);
-        setPlaybackWarning(message);
+        advanceRef.current(true);
       });
 
     return () => {
@@ -1039,64 +1070,56 @@ export default function RadioWidget() {
     }
     if (isActiveTorrent && torrentStatus !== 'ready') return;
     window.dispatchEvent(new CustomEvent(RADIO_TAKEOVER_EVENT));
-    void audio.play().catch(() => {
-      setIsPlaying(false);
-      setPlaybackWarning(
-        isActiveTorrent
-          ? 'El torrent está listo. Pulsa reproducir otra vez para iniciar el audio.'
-          : 'No se pudo reproducir este stream. Intenta con otra estación o revisa la URL.',
-      );
+    let cancelled = false;
+    void audio.play().catch((error: unknown) => {
+      if (cancelled) return;
+      const name = error instanceof Error ? error.name : '';
+      if (name === 'AbortError') return;
+      if (name === 'NotAllowedError') {
+        setIsPlaying(false);
+        setPlaybackWarning('Pulsa reproducir para iniciar el audio.');
+      } else {
+        advanceRef.current(true);
+      }
     });
+    return () => { cancelled = true; };
   }, [activeStation.streamUrl, isActiveTorrent, isPlaying, muted, torrentStatus]);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    let clearTimer: number | undefined;
-    const handleError = () => {
-      setIsPlaying(false);
-      const fallbackToDefault = !isActiveTorrent && activeStation.id !== defaultStation.id;
-      setPlaybackWarning(
-        isActiveTorrent
-          ? `No pudimos reproducir ${torrentProgress?.fileName ?? 'el audio de este torrent'}.`
-          : fallbackToDefault
-          ? `No pudimos reproducir ${activeStation.name || 'esta emisora'}. Cambiamos a ${defaultStation.name}.`
-          : 'No pudimos reproducir esta emisora. Revisa el stream o prueba con otra.',
-      );
-      if (fallbackToDefault) {
-        setActiveId(defaultStation.id);
-        setTimeout(() => setIsPlaying(true), 160);
-      }
-    };
-    const handleCanPlay = () => {
-      if (clearTimer) {
-        window.clearTimeout(clearTimer);
-      }
-      if (!playbackWarning) return;
-      clearTimer = window.setTimeout(() => setPlaybackWarning(null), 2400);
-    };
+    const handleError = () => advanceRef.current(true);
+    const handleEnded = () => advanceRef.current(false);
     audio.addEventListener('error', handleError);
-    audio.addEventListener('canplay', handleCanPlay);
+    audio.addEventListener('ended', handleEnded);
     return () => {
-      if (clearTimer) {
-        window.clearTimeout(clearTimer);
-      }
       audio.removeEventListener('error', handleError);
-      audio.removeEventListener('canplay', handleCanPlay);
+      audio.removeEventListener('ended', handleEnded);
     };
-  }, [
-    activeStation.id,
-    activeStation.name,
-    defaultStation.id,
-    defaultStation.name,
-    isActiveTorrent,
-    playbackWarning,
-    torrentProgress?.fileName,
-  ]);
+  }, []);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !isPlaying) return;
+    let timeout: number;
+    const stopTimer = () => window.clearTimeout(timeout);
+    const startTimer = () => {
+      stopTimer();
+      timeout = window.setTimeout(() => advanceRef.current(true), 20_000);
+    };
+    if (audio.paused || audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) startTimer();
+    audio.addEventListener('waiting', startTimer);
+    audio.addEventListener('playing', stopTimer);
+    return () => {
+      stopTimer();
+      audio.removeEventListener('waiting', startTimer);
+      audio.removeEventListener('playing', stopTimer);
+    };
+  }, [activeStation.streamUrl, isPlaying]);
 
   // Publish presence so other perfiles can see current stream.
   useEffect(() => {
-    if (!isPlaying || !activeStation.streamUrl || isActiveTorrent) {
+    if (!isPlaying || activeStation.streamUrl === studioClip.streamUrl || isActiveTorrent) {
       void RadioAPI.clearPresence().catch(() => undefined);
       return undefined;
     }
@@ -1115,7 +1138,7 @@ export default function RadioWidget() {
   }, [activeStation.id, activeStation.name, activeStation.streamUrl, isActiveTorrent, isPlaying]);
 
   const fetchNowPlaying = useCallback(async () => {
-    if (!activeStation.streamUrl || isActiveTorrent) {
+    if (activeStation.streamUrl === studioClip.streamUrl || isActiveTorrent) {
       setNowPlayingTitle(null);
       return;
     }
@@ -1132,7 +1155,7 @@ export default function RadioWidget() {
   }, [activeStation.streamUrl, isActiveTorrent]);
 
   useEffect(() => {
-    if (!isPlaying || !activeStation.streamUrl || isActiveTorrent) {
+    if (!isPlaying || activeStation.streamUrl === studioClip.streamUrl || isActiveTorrent) {
       setNowPlayingTitle(null);
       return;
     }
@@ -1200,20 +1223,12 @@ export default function RadioWidget() {
         setIsPlaying(true);
         return;
       }
-      window.dispatchEvent(new CustomEvent(RADIO_TAKEOVER_EVENT));
-      void audio
-        .play()
-        .then(() => {
-          setPlaybackWarning(null);
-          setIsPlaying(true);
-        })
-        .catch(() => {
-          setIsPlaying(false);
-          setPlaybackWarning('No se pudo reproducir este stream. Intenta con otra estación o revisa la URL.');
-          if (autoSkipOnError) {
-            setTimeout(() => jumpToNextStation(), 200);
-          }
-        });
+      if (failedSources.current.has(activeStation.streamUrl)) {
+        failedSources.current.clear();
+        audio.load();
+      }
+      setPlaybackWarning(null);
+      setIsPlaying(true);
     }
   };
 
@@ -2380,18 +2395,6 @@ export default function RadioWidget() {
                 {showAdvanced ? <ExpandLessIcon /> : <ExpandMoreIcon />}
               </IconButton>
             </Tooltip>
-            <Tooltip title={autoSkipOnError ? 'Desactivar auto-skip al fallar' : 'Saltar al siguiente si falla'}>
-              <IconButton
-                onClick={() => setAutoSkipOnError((v) => !v)}
-                color={autoSkipOnError ? 'success' : 'inherit'}
-                data-no-drag
-                aria-label={autoSkipOnError ? 'Desactivar auto-skip al fallar' : 'Saltar al siguiente si falla'}
-                aria-pressed={autoSkipOnError}
-                sx={controlFadeSx}
-              >
-                <BoltIcon />
-              </IconButton>
-            </Tooltip>
             <IconButton
               onClick={() => {
                 setExpanded((p) => !p);
@@ -3294,7 +3297,7 @@ export default function RadioWidget() {
       )}
       {/* Audio is programmatically controlled; captions are not available for live streams. */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <audio ref={audioRef} preload="none" aria-hidden="true" />
+      <audio ref={audioRef} preload="metadata" aria-hidden="true" />
       {!miniBarDismissed && miniBarVisible && miniBarContent}
     </>
   );
