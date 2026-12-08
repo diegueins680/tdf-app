@@ -60,6 +60,16 @@ export interface SocialEventDTO {
   eventArtists: SocialArtistDTO[];
 }
 
+export interface RecentMomentDTO {
+  recentEventId: string;
+  recentEventTitle: string;
+  recentMomentId: string;
+  recentPublishedAt: string;
+  recentMomentCount: number;
+  recentPreviewKind: 'image' | 'video';
+  recentPreviewUrl: string | null;
+}
+
 export interface PublicUpcomingEventDTO {
   publicUpcomingEventId: string;
   publicUpcomingEventTitle: string;
@@ -690,6 +700,8 @@ const buildQuery = (params: QueryParams) => {
 };
 
 export const SocialEventsAPI = {
+  listRecentMoments: async (signedIn: boolean, signal: AbortSignal) =>
+    await getUnknown(signedIn ? '/social-events/me/recent-moments' : '/social-events/recent-moments', { signal }) as RecentMomentDTO[],
   listPublicUpcomingEvents: async (opts?: { city?: string; startAfter?: string; limit?: number; signal?: AbortSignal }) => {
     const qs = buildQuery({ city: opts?.city, startAfter: opts?.startAfter, limit: opts?.limit });
     const path = `/social-events/upcoming${qs}`;

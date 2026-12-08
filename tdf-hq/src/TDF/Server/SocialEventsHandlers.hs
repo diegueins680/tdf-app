@@ -183,7 +183,7 @@ import Data.Ord (Down (..))
 import qualified Data.Set as Set
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
-import Data.Time (UTCTime, diffUTCTime, getCurrentTime, utctDay)
+import Data.Time (UTCTime, addUTCTime, diffUTCTime, getCurrentTime, utctDay)
 import Data.Time.Format (defaultTimeLocale, formatTime)
 import Data.Time.Format.ISO8601 (iso8601ParseM)
 import qualified Data.UUID as UUID
@@ -230,11 +230,11 @@ import Database.Persist.SqlBackend
     )
 import Database.PostgreSQL.Simple (SqlError (..))
 
-import Data.Time.Clock (addUTCTime)
 import TDF.API.SocialEventsAPI
 import qualified TDF.Ticketing.Admission as Admission
 import TDF.Ticketing.Issuance (finalizePaidTicketOrder, issueMissingTicketsForOrder)
 import qualified TDF.Server.EventAdminDelegation as EventAdmin
+import TDF.Server.RecentEventMoments (recentMomentsServer)
 import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPublicEventCard)
 import qualified TDF.Server.EventTicketSale as EventTicketSale
 import TDF.Server.EventAdminDelegation (eventNotOrganizerError, eventWithoutOrganizerError, isEventManager, isTicketTierSaleOpen, requireEventManager)
@@ -3945,7 +3945,6 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             throwError err409{errBody = "Event is not currently accepting RSVPs"}
         pure row
 
-    -- Invitations
     invitationsServer :: ServerT InvitationsRoutes AppM
     invitationsServer eventIdStr =
         listInvitations eventIdStr
@@ -3962,6 +3961,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> commentOnMoment
             :<|> editMoment
             :<|> deleteMoment
+            :<|> recentMomentsServer (Just (auPartyId user))
 
     liveBroadcastsServer :: ServerT LiveBroadcastsRoutes AppM
     liveBroadcastsServer =

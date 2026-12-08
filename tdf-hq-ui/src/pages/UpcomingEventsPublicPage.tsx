@@ -1,3 +1,4 @@
+import RecentEventMoments from '../components/events/RecentEventMoments';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -101,6 +102,8 @@ export default function UpcomingEventsPublicPage() {
           Descubre eventos que vienen en tu ciudad. No necesitas iniciar sesión para consultar la agenda.
         </Typography>
       </Stack>
+
+      <RecentEventMoments />
 
       <TextField
         fullWidth

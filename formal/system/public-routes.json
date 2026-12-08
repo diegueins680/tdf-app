@@ -992,6 +992,11 @@
    "boundary": "credential-intake"
   },
   {
+   "method": "GET",
+   "path": "/social-events/recent-moments",
+   "boundary": "public-read"
+  },
+  {
    "method": "POST",
    "path": "/social-events/stripe/webhook",
    "boundary": "signed-provider-callback",
