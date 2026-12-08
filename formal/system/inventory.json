@@ -10120,7 +10120,7 @@
     {
       "id": "SURFACE-d385ed9b2a05df5c",
       "path": "tdf-hq-ui/src/components/RadioWidget.layout.test.tsx",
-      "sha256": "72d4103c80721ffeb7bac906016f9a10dbed5fe3b40e8027550f5e7327c061ed",
+      "sha256": "8d28206043d55c4383505dffe618f09433100a6227b20e17d489d74883189329",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10132,7 +10132,7 @@
     {
       "id": "SURFACE-a1dac13c9010be34",
       "path": "tdf-hq-ui/src/components/RadioWidget.tsx",
-      "sha256": "51ed72ea67a1c61ced0421ae874389e91761653f435ac16ef077fe846f33758b",
+      "sha256": "63e7eb4f1a6e2c8d8a2b7fd34e467154dd13c8eb45b51a631ee99248a37d3dba",
       "semanticConformance": "not-established-by-discovery"
     },
     {
