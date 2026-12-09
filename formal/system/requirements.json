@@ -4929,7 +4929,12 @@
         "tdf-hq-ui/src/utils/checkoutStripe.ts",
         "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
         "tdf-hq/src/TDF/Server/TicketSalesWindow.hs",
-        "tdf-hq/tdf-hq.cabal"
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-mobile/app/eventDetail.tsx",
+        "tdf-mobile/src/api/events.ts",
+        "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+        "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
+        "tdf-mobile/src/lib/ticketCheckInScan.ts"
       ],
       "tests": [
         "tdf-hq/test/TicketAdmissionMain.hs",
@@ -4955,7 +4960,10 @@
         "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
         "scripts/test-ticket-payment-gate.sh",
-        "scripts/lib/ticket_door_conformance.py"
+        "scripts/lib/ticket_door_conformance.py",
+        "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
+        "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+        "tdf-mobile/__tests__/ticketCheckInScan.test.ts"
       ],
       "formalModels": [
         "scripts/__tests__/ticket-admission-model.test.mjs",
