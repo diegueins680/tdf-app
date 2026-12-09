@@ -5,6 +5,7 @@
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
+      ".github/workflows/artist-social-sync.yml",
       ".github/workflows/build.yml",
       ".github/workflows/campaign-platform.yml",
       ".github/workflows/catalog-list-audit.yml",
@@ -167,6 +168,7 @@
       "scripts/__tests__/artist-enrichment.test.mjs",
       "scripts/__tests__/artist-image-download.test.mjs",
       "scripts/__tests__/artist-import-idempotency.test.mjs",
+      "scripts/__tests__/artist-social-sync.test.mjs",
       "scripts/__tests__/browser-vendor.test.mjs",
       "scripts/__tests__/build-trust.test.mjs",
       "scripts/__tests__/calendar-http-runtime.mjs",
@@ -535,6 +537,7 @@
       "scripts/start-continuous-improvement-loop.sh",
       "scripts/sync-artist-drive.js",
       "scripts/sync-artist-shows-to-social-events.py",
+      "scripts/sync-artist-social.mjs",
       "scripts/sync-concerts-with-apis.py",
       "scripts/sync-country-reference.mjs",
       "scripts/test-access-request-notification-migration.sh",
@@ -3482,6 +3485,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-82b67ad47aa9ac65",
+      "path": ".github/workflows/artist-social-sync.yml",
+      "sha256": "03a672d174f0bf494ef2984a2af61c610a3e7d3a57df0563b29646b50182f013",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-5c3fa597431eda03",
       "path": ".github/workflows/build.yml",
       "sha256": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
@@ -4367,6 +4376,12 @@
       "id": "SURFACE-35a1af26327814c1",
       "path": "scripts/__tests__/artist-import-idempotency.test.mjs",
       "sha256": "88f35f30ba9f3ca09699ce098a3f38c1b6489988e9f564b40aaa3f5f242b59cd",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-f4088611597cfd33",
+      "path": "scripts/__tests__/artist-social-sync.test.mjs",
+      "sha256": "b95dc4fedc2533447ab3d3e132ad5edbde1bec66e087205474e7b02fcad96db9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6575,6 +6590,12 @@
       "id": "SURFACE-a7f318be5cea52e5",
       "path": "scripts/sync-artist-shows-to-social-events.py",
       "sha256": "6b94035103eb212b2eb933cd730601b76fc072380b3f841ce26663807c6a51d0",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-626800042b00c4ac",
+      "path": "scripts/sync-artist-social.mjs",
+      "sha256": "913484ffeb10ab47275bd79a2aa75a2ad147345fa3c161cff80fb9a468a7dbd1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34271,7 +34292,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
+      "sha256": "a268a5a425ba0b4eac29ae3655f1e8dba03e642c9b0047c5061315f8c832db0e",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34320,7 +34341,7 @@
     },
     {
       "path": "formal/system/social-messaging-routes.md",
-      "sha256": "e0a118125f6824d6bd16e239bdabfc69157ee3701ae5a3ea4085d88622d0c1df",
+      "sha256": "b06ede6ba364960394c22c29c6029400d35e786ab145d559f922de9e81ebb05e",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
