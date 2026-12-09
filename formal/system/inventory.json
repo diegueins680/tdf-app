@@ -923,6 +923,7 @@
       "tdf-hq-ui/src/api/artistInvitations.ts",
       "tdf-hq-ui/src/api/artistProfileMedia.test.ts",
       "tdf-hq-ui/src/api/artistProfileMedia.ts",
+      "tdf-hq-ui/src/api/artistTips.ts",
       "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts",
       "tdf-hq-ui/src/api/artistUpcomingEvents.ts",
       "tdf-hq-ui/src/api/auth.test.ts",
@@ -1315,6 +1316,8 @@
       "tdf-hq-ui/src/features/fanclubs/FanClubPreview.tsx",
       "tdf-hq-ui/src/features/fanclubs/LegacyClubReactions.test.tsx",
       "tdf-hq-ui/src/features/fanclubs/LegacyClubReactions.tsx",
+      "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
+      "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
       "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx",
       "tdf-hq-ui/src/features/fans/FanProfileEditor.tsx",
       "tdf-hq-ui/src/features/fans/FirstFollowStarter.test.tsx",
@@ -1327,6 +1330,8 @@
       "tdf-hq-ui/src/features/fans/artistAudience.ts",
       "tdf-hq-ui/src/features/fans/artistRecommendations.test.ts",
       "tdf-hq-ui/src/features/fans/artistRecommendations.ts",
+      "tdf-hq-ui/src/features/fans/artistTip.test.ts",
+      "tdf-hq-ui/src/features/fans/artistTip.ts",
       "tdf-hq-ui/src/features/fans/reconcileFollowState.test.ts",
       "tdf-hq-ui/src/features/fans/reconcileFollowState.ts",
       "tdf-hq-ui/src/features/fans/useFanHubOnboarding.ts",
@@ -8859,6 +8864,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-8804a0262fbd6a4d",
+      "path": "tdf-hq-ui/src/api/artistTips.ts",
+      "sha256": "45c1d06fd13a8696fe0efc2e57baff81bab782f54e9a289e52d73e3f33786bb2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-fa5eff3f33ac2893",
       "path": "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts",
       "sha256": "26f48bfd4ea10067fe35c87a72553091e51349ca55d3638e315acfe492f9c36d",
@@ -11211,6 +11222,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7a43e352060e0de8",
+      "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
+      "sha256": "b7e30aadcc2abe3a6011ec17541535b3ee156845c780ddc1e235ed39f3dfe16e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-0592ba49b4d03e3d",
+      "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
+      "sha256": "6fb4073acfea0cb38b2c8ee78dafdd6918e2e5e09e9b9c6e51e67e5a8eda6028",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-bc1fb58e7180fec5",
       "path": "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx",
       "sha256": "c12556996684edd36b7dc736ae88cbc2153a3b7b47a095078dbcce9d025e3dba",
@@ -11280,6 +11303,18 @@
       "id": "SURFACE-baff66803823d83f",
       "path": "tdf-hq-ui/src/features/fans/artistRecommendations.ts",
       "sha256": "69b02c0dab8f6b42dc02ea24222b65543f7a9aa86e9e1c4854e2be7c99da7245",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-608fccd649dc2288",
+      "path": "tdf-hq-ui/src/features/fans/artistTip.test.ts",
+      "sha256": "d6e0b397963c6ac31678330d92303f400017cedae21665386a5533a4b25913aa",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-9ced20fb1aca4185",
+      "path": "tdf-hq-ui/src/features/fans/artistTip.ts",
+      "sha256": "6dac92ffce3c0750c8b87d9624894490f16a9079522ff068eb44d66071a74497",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12071,7 +12106,7 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+      "sha256": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34285,7 +34320,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "d0009f0cdc3f3c4efc480837177a288a6ea87063c8671282822ff5ad84e657ff",
+      "sha256": "40563921ea783fe92ee8e70240934c29d59a20b181163b320f7301998f592f21",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
