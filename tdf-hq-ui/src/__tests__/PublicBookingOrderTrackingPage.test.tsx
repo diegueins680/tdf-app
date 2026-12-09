@@ -4,6 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { jest } from '@jest/globals';
 
+const selectTransfer = jest.fn<(...args: unknown[]) => Promise<unknown>>();
+const submitEvidence = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const getPublicCheckoutMock = jest.fn<() => Promise<unknown>>();
 const confirmPublicDatafastStatusMock = jest.fn<() => Promise<unknown>>();
 
@@ -12,6 +14,8 @@ jest.unstable_mockModule('../api/bookings', () => ({
     window.sessionStorage.getItem(`tdf-service-booking-order-lookup:${bookingId}`),
   Bookings: {
     getPublicCheckout: getPublicCheckoutMock,
+    selectPublicManualPayment: selectTransfer,
+    submitPublicManualEvidence: submitEvidence,
     confirmPublicDatafastStatus: confirmPublicDatafastStatusMock,
   },
 }));
@@ -74,6 +78,55 @@ describe('PublicBookingOrderTrackingPage', () => {
   afterEach(async () => {
     await act(async () => root.unmount());
     container.remove();
+  });
+
+  it('selects bank transfer and submits a reference on the recovered order', async () => {
+    const order = { ...checkoutFixture('awaiting_payment'), paymentMethods: ['bank_transfer'] };
+    const manual = (status: string) => ({ ...order, manualPayment: { status, paymentMethod: 'bank_transfer' } });
+    getPublicCheckoutMock.mockResolvedValue(order);
+    selectTransfer.mockResolvedValue(manual('awaiting_evidence'));
+    submitEvidence.mockResolvedValue(manual('submitted'));
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={['/reservas/orden/456']}><Routes>
+        <Route path="/reservas/orden/:bookingId" element={<PublicBookingOrderTrackingPage />} />
+      </Routes></MemoryRouter>);
+    });
+    await flush();
+    const button = (label: string) => [...container.querySelectorAll('button')].find(b => b.textContent === label)!;
+    await act(async () => button('Elegir transferencia bancaria').click());
+    expect(selectTransfer).toHaveBeenCalledWith(456, 'lookup-secret');
+    const input = container.querySelector('input')!;
+    expect(button('Enviar referencia para revisión').disabled).toBe(true);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, ' REF-123 ');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => button('Enviar referencia para revisión').click());
+    expect(submitEvidence).toHaveBeenCalledWith(456, 'REF-123', 'lookup-secret');
+    expect(container.textContent).toContain('espera revisión independiente');
+    expect(container.textContent).not.toContain('Enviar referencia para revisión');
+    expect(container.textContent).not.toContain('Depósito verificado');
+  });
+
+  it('requires a fresh order read after an ambiguous bank selection', async () => {
+    getPublicCheckoutMock.mockResolvedValue({ ...checkoutFixture('awaiting_payment'), paymentMethods: ['bank_transfer'] });
+    selectTransfer.mockRejectedValueOnce(new Error('response lost'));
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={['/reservas/orden/456']}><Routes>
+        <Route path="/reservas/orden/:bookingId" element={<PublicBookingOrderTrackingPage />} />
+      </Routes></MemoryRouter>);
+    });
+    await flush();
+    const button = (label: string) => [...container.querySelectorAll('button')].find(b => b.textContent === label);
+    await act(async () => button('Elegir transferencia bancaria')!.click());
+    expect(button('Elegir transferencia bancaria')).toBeUndefined();
+    getPublicCheckoutMock.mockResolvedValueOnce({
+      ...checkoutFixture('awaiting_payment'), paymentMethods: ['bank_transfer'],
+      manualPayment: { paymentMethod: 'bank_transfer', status: 'awaiting_evidence' },
+    });
+    await act(async () => button('Verificar de nuevo')!.click());
+    expect(button('Elegir transferencia bancaria')).toBeUndefined();
+    expect(button('Enviar referencia para revisión')).toBeDefined();
   });
 
   it('treats a Datafast browser return as pending until the server verifies it', async () => {

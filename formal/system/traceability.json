@@ -29463,7 +29463,8 @@
         "tdf-hq-ui/src/components/payments/PaymentAlternativesNotice.tsx",
         "tdf-hq-ui/src/components/payments/StripePaymentAlternativesNotice.tsx",
         "tdf-hq-ui/src/api/checkoutPaymentAlternatives.ts",
-        "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx"
+        "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx",
+        "tdf-hq-ui/src/utils/bookingTransferAction.ts"
       ],
       "tests": [
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
@@ -29476,9 +29477,13 @@
         "tdf-hq-ui/src/pages/MixingMasteringPage.test.tsx",
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
         "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.test.tsx",
-        "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx"
+        "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx",
+        "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx",
+        "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx"
       ],
-      "formalModels": [],
+      "formalModels": [
+        "formal/system/booking-transfer-recovery.mjs"
+      ],
       "status": "specified and implemented",
       "confidence": "Scoped UI/component and read-only lookup coverage; no whole-system or production payment proof.",
       "ambiguity": [
@@ -31143,7 +31148,7 @@
     ".github/workflows/datadog-synthetics.yml": "c51ae1a581d96eb197af0576ddd18ae9a063e5bf8b6f1763e0a89af0dcd6c637",
     ".github/workflows/desktop.yml": "ebe24b5faa892133cb7150fe1d2830c0d0654ae005f03f41d1ff6c00be7ff13a",
     ".github/workflows/domo-refund-validation.yml": "436ee524abb8d61b216bfb4ab716be30e02be6caf72b04aa301ca25f375c3d1c",
-    ".github/workflows/event-operations-formal.yml": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
+    ".github/workflows/event-operations-formal.yml": "bdecad5abd045b5642010d21553f30f66c2050e6e5ba18e198d65d60571865b8",
     ".github/workflows/event-raci-browser.yml": "31f61022d65f338c58980aa0bc052a38f81ec70f15fa98ef62d1604ddb8da401",
     ".github/workflows/interaction-verification.yml": "2a62b01d774c7c75653cf265251824a829fa3c4f189a01eca79ac7f1f44e75f0",
     ".github/workflows/merge-admission.yml": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
@@ -31152,7 +31157,7 @@
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "0a6e2a946437b6104d7821ab95ef0ce2510ba57e584f4f4fcc3d147ce5f11ea0",
+    "docs/catalog-persistence/catalog-list-decisions.json": "48bcfb0bd6c095e9040aa7aac3c8051f0db7b81aa7e07ee7d6090eefd87e16ed",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31601,6 +31606,7 @@
     "formal/system/api-availability.json": "67ebaf0974ad3c2cdf3949f44e834e6ce13ff4444cce7304e73aaabd1f48b25d",
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
+    "formal/system/booking-transfer-recovery.mjs": "3696745dbd5b34065d6a3f1a97d6f4e53d59682313193bb9400cbae913f59006",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
     "formal/system/compiled-api-surface.json": "8cbadd5f646310cc15c9e930757ed0f19ae16e16778d5f9df555aea8df91fb1b",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
@@ -32178,8 +32184,8 @@
     "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx": "152baf8a3d873c419962724362e246a5474d451a62a639ed3ac4fffd370066d2",
     "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx": "28607796911121e3d2ca19081bbaab16180c0e0517f363ccafb43db6515043b7",
     "tdf-hq-ui/src/__tests__/MarketplacePage.test.tsx": "ae2ad3f7be703b347c428926fce27a779f7da84e99fdac8b45637950667edf57",
-    "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx": "205cd4ebacf67f48da978914e77c6ca5c5a0dac6a24b26c557865df5dc587bb1",
-    "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+    "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx": "137270ebccc3276df251ad4205fd7dbda54bd07e9e88beeff756a9f5746002a4",
+    "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx": "38db4f2c4db4e2eb880a66cd3cb9e78470bf7834e4d8829c31982b2107cde4c2",
     "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx": "b0441cbcba602a812c779515fbdf6b7d7c9238374780d2a8b31a7bbbec695ff1",
     "tdf-hq-ui/src/__tests__/TrialsPage.test.tsx": "b27a208c02d62cc6013968ee4971b7729c46e6300aae35fad89576b6371b906b",
     "tdf-hq-ui/src/__tests__/analytics.test.ts": "747fc315cb53391ce599f6e9fafa5f230114af4e6dab86db1de479c62560b0f9",
@@ -32208,8 +32214,8 @@
     "tdf-hq-ui/src/api/auth.ts": "2eadedaafca015389db28cf1d35d75fd5b2388edad6d9f365a64d07d2daafee3",
     "tdf-hq-ui/src/api/bookings.ts": "3e1af33e4f0293ed6b14548cc0cfddbd0c9a1e0830619ac82de91a9d5bd1cccf",
     "tdf-hq-ui/src/api/chat.ts": "9bffa39419166e05055c5f508182ed6d5dcd7fe4f6549268c501c9cc2c6af8c8",
-    "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts": "6f2af592e1de31c0e95782c709d18e698c33e797038b182964e5a0a85e6a84ca",
-    "tdf-hq-ui/src/api/checkoutPaymentAlternatives.ts": "593c59e32e1a178f8b6d0fb72a8c8e6c8719fc13bd5b11fabca509a3f8bc4069",
+    "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts": "a7516d0f20a47be06b651d6131a66729a520e38b036cc14a6fad3e4e66bb53a7",
+    "tdf-hq-ui/src/api/checkoutPaymentAlternatives.ts": "d48be6f9bf87c835e733b102f9974c7535b6cbe39ed48af96d4f1bbb43198a8d",
     "tdf-hq-ui/src/api/client.test.ts": "facbbb69135af34782629f290941dfa88036c91f24fbf8d6c395c41021d75a76",
     "tdf-hq-ui/src/api/client.ts": "85285706aed397034d2bfd9797ae9661f2adfbbe9ed13f81e23d2ea685a4b155",
     "tdf-hq-ui/src/api/commerceOperations.test.ts": "db89fb6aced78a08f9e13cdc47da3d97b27317be3adf6480e0322cfca0f41b57",
@@ -32683,8 +32689,8 @@
     "tdf-hq-ui/src/pages/PaymentsPage.tsx": "bd0c0f004588ffa15b6bebe83a66238ae54cb636f5053bb9c648cd4eac854c61",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx": "25315ecc3aab4a0da1992c74ba82862fea6904bafa4b70a95f6c075e75f078a2",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx": "626c607aa3224b8f62d6ff51425fefa35b2e6868332fb934bf5a879ff70bcb7f",
-    "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
-    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+    "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "111cc3c977ccd238df48e177a2b4a3e86a49a584ae39cbcff63391792ac577e0",
+    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "b47aab434f511afed1496cdcacf71f297ec8ef3b8ccfca66d2e4196435d67736",
     "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
     "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
@@ -32814,6 +32820,7 @@
     "tdf-hq-ui/src/utils/bookingBillingUnitLabel.ts": "618c325df5c0fff85cd84af8f0e4617a10f3813fc62c3efd612155c6c3c6909e",
     "tdf-hq-ui/src/utils/bookingStatusLabel.test.ts": "9b7bd1063d143f9c60a2d987a6b13f391ca91bfdc96c72cb24aac4a173622d5e",
     "tdf-hq-ui/src/utils/bookingStatusLabel.ts": "a5a6f91535a85037ea32b30656cc239acbedca437708bb440637c61d0b20b74d",
+    "tdf-hq-ui/src/utils/bookingTransferAction.ts": "4a12ed09ca56d5f2a2f65cbc1e96962cbf22f38fc7ee7bee1eeb1540beb1a99d",
     "tdf-hq-ui/src/utils/bottomDock.test.tsx": "cd6a5f4017090e3d6073f7cb0b097a7d0ee8c03c393446eb3b50d973076b1a44",
     "tdf-hq-ui/src/utils/bottomDock.ts": "9191d50ba61638b5025ee27bdff3bed3b02a049cd348a0535a401cf691102f0c",
     "tdf-hq-ui/src/utils/checkoutStripe.ts": "1c074e0363401634344800112291a32552aba9a1244dd7986c54257f05af24b2",
@@ -46640,6 +46647,10 @@
         "relationship": "tests"
       },
       {
+        "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
+        "relationship": "tests"
+      },
+      {
         "requirement": "UX-COGLOAD-001",
         "relationship": "tests"
       }
@@ -55328,6 +55339,12 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-hq-ui/src/utils/bookingTransferAction.ts": [
+      {
+        "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
+        "relationship": "implementation"
+      }
+    ],
     "tdf-hq-ui/src/components/payments/PaymentAlternativesNotice.test.tsx": [
       {
         "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
@@ -55360,6 +55377,22 @@
       {
         "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
         "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx": [
+      {
+        "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "UX-COGLOAD-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/system/booking-transfer-recovery.mjs": [
+      {
+        "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
+        "relationship": "formalModels"
       }
     ],
     "tdf-hq/src/TDF/Server/EventTicketSale.hs": [
@@ -55725,12 +55758,6 @@
       }
     ],
     "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx": [
-      {
-        "requirement": "UX-COGLOAD-001",
-        "relationship": "tests"
-      }
-    ],
-    "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx": [
       {
         "requirement": "UX-COGLOAD-001",
         "relationship": "tests"
@@ -56967,7 +56994,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
+      "sha256": "bdecad5abd045b5642010d21553f30f66c2050e6e5ba18e198d65d60571865b8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67683,9 +67710,13 @@
     {
       "id": "SURFACE-5869f030ade79029",
       "path": "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx",
-      "sha256": "205cd4ebacf67f48da978914e77c6ca5c5a0dac6a24b26c557865df5dc587bb1",
+      "sha256": "137270ebccc3276df251ad4205fd7dbda54bd07e9e88beeff756a9f5746002a4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
+          "relationship": "tests"
+        },
         {
           "requirement": "UX-COGLOAD-001",
           "relationship": "tests"
@@ -67695,7 +67726,7 @@
     {
       "id": "SURFACE-822b40e105c55487",
       "path": "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
-      "sha256": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+      "sha256": "38db4f2c4db4e2eb880a66cd3cb9e78470bf7834e4d8829c31982b2107cde4c2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67708,6 +67739,10 @@
         },
         {
           "requirement": "BOOK-STUDIO-TIMEZONE-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
           "relationship": "tests"
         },
         {
@@ -68267,7 +68302,7 @@
     {
       "id": "SURFACE-1d09ddeab94ba6a9",
       "path": "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts",
-      "sha256": "6f2af592e1de31c0e95782c709d18e698c33e797038b182964e5a0a85e6a84ca",
+      "sha256": "a7516d0f20a47be06b651d6131a66729a520e38b036cc14a6fad3e4e66bb53a7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68279,7 +68314,7 @@
     {
       "id": "SURFACE-2b059a98e1595451",
       "path": "tdf-hq-ui/src/api/checkoutPaymentAlternatives.ts",
-      "sha256": "593c59e32e1a178f8b6d0fb72a8c8e6c8719fc13bd5b11fabca509a3f8bc4069",
+      "sha256": "d48be6f9bf87c835e733b102f9974c7535b6cbe39ed48af96d4f1bbb43198a8d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77045,7 +77080,7 @@
     {
       "id": "SURFACE-841726035def3268",
       "path": "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx",
-      "sha256": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
+      "sha256": "111cc3c977ccd238df48e177a2b4a3e86a49a584ae39cbcff63391792ac577e0",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77061,7 +77096,7 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+      "sha256": "b47aab434f511afed1496cdcacf71f297ec8ef3b8ccfca66d2e4196435d67736",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79430,6 +79465,18 @@
       "requirements": [
         {
           "requirement": "UX-COGLOAD-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-251724c006f1def5",
+      "path": "tdf-hq-ui/src/utils/bookingTransferAction.ts",
+      "sha256": "4a12ed09ca56d5f2a2f65cbc1e96962cbf22f38fc7ee7bee1eeb1540beb1a99d",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SYS-PAYMENT-ALTERNATIVES-001",
           "relationship": "implementation"
         }
       ]
@@ -100471,7 +100518,6 @@
     "SYS-DESKTOP-001",
     "MEDIA-ARTIST-FEATURED-001",
     "MEDIA-SOURCE-HEALTH-001",
-    "SYS-PAYMENT-ALTERNATIVES-001",
     "PAY-COMMERCE-OVERVIEW-PRECISION-001"
   ],
   "stateMachines": [
@@ -101671,7 +101717,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
+      "sourceSha256": "9b9727472220c209848772eca58295a0454d9b14d19d90fb0938bd324ee60343",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101699,7 +101745,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
+      "sourceSha256": "9b9727472220c209848772eca58295a0454d9b14d19d90fb0938bd324ee60343",
       "definition": {
         "states": [
           "absent",
@@ -101729,7 +101775,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
+      "sourceSha256": "9b9727472220c209848772eca58295a0454d9b14d19d90fb0938bd324ee60343",
       "definition": {
         "export": [
           "queued",
@@ -101786,7 +101832,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
+      "sourceSha256": "9b9727472220c209848772eca58295a0454d9b14d19d90fb0938bd324ee60343",
       "definition": {
         "states": [
           "pending",

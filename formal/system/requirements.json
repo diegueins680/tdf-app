@@ -29462,7 +29462,8 @@
         "tdf-hq-ui/src/components/payments/PaymentAlternativesNotice.tsx",
         "tdf-hq-ui/src/components/payments/StripePaymentAlternativesNotice.tsx",
         "tdf-hq-ui/src/api/checkoutPaymentAlternatives.ts",
-        "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx"
+        "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx",
+        "tdf-hq-ui/src/utils/bookingTransferAction.ts"
       ],
       "tests": [
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
@@ -29475,9 +29476,13 @@
         "tdf-hq-ui/src/pages/MixingMasteringPage.test.tsx",
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
         "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.test.tsx",
-        "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx"
+        "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx",
+        "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx",
+        "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx"
       ],
-      "formalModels": [],
+      "formalModels": [
+        "formal/system/booking-transfer-recovery.mjs"
+      ],
       "status": "specified and implemented",
       "confidence": "Scoped UI/component and read-only lookup coverage; no whole-system or production payment proof.",
       "ambiguity": [
