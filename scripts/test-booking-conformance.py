@@ -171,7 +171,7 @@ try:
     buyer_codes = set()
     for index in range(2):
         event = sql(f"""INSERT INTO social_event(organizer_party_id,title,start_time,end_time,event_type_id,workflow_state_id)
-            VALUES ('{actors['admin']}','Wallet fixture',now(),now()+interval '1 hour',
+            VALUES ('{actors['admin']}','Wallet fixture',now()+interval '1 day',now()+interval '2 days',
             (SELECT id FROM event_type WHERE active ORDER BY code LIMIT 1),
             (SELECT s.id FROM workflow_state s JOIN workflow_definition w ON w.id=s.workflow_id
              WHERE w.code='social-event-lifecycle' AND s.code='planning' AND s.active LIMIT 1)) RETURNING id""")

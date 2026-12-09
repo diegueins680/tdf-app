@@ -6702,7 +6702,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "7a5c04c4f1b1d9694e4ad1ebdacaf69b7665366479d207b6f73196ba8ca91278",
+      "sha256": "2dce0aced86a62768cf9692a578d7eb0275013f7089743e2d450924a70f950d5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
