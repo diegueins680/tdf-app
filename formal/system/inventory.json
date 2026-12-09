@@ -1115,6 +1115,8 @@
       "tdf-hq-ui/src/components/MarkdownText.tsx",
       "tdf-hq-ui/src/components/MarketplaceCartButton.test.tsx",
       "tdf-hq-ui/src/components/MarketplaceCartButton.tsx",
+      "tdf-hq-ui/src/components/MediaFrame.test.tsx",
+      "tdf-hq-ui/src/components/MediaFrame.tsx",
       "tdf-hq-ui/src/components/MenuFamilyTabs.test.tsx",
       "tdf-hq-ui/src/components/MenuFamilyTabs.tsx",
       "tdf-hq-ui/src/components/NotificationBell.contracts.test.ts",
@@ -1715,6 +1717,7 @@
       "tdf-hq-ui/src/pages/teachersPageLogic.test.ts",
       "tdf-hq-ui/src/pages/teachersPageLogic.ts",
       "tdf-hq-ui/src/player/GlobalPlayer.tsx",
+      "tdf-hq-ui/src/player/PlatformPlayer.tsx",
       "tdf-hq-ui/src/player/PlayerIdentity.test.tsx",
       "tdf-hq-ui/src/player/PlayerProvider.continuation.test.tsx",
       "tdf-hq-ui/src/player/PlayerProvider.test.tsx",
@@ -1723,7 +1726,10 @@
       "tdf-hq-ui/src/player/analytics.test.ts",
       "tdf-hq-ui/src/player/analytics.ts",
       "tdf-hq-ui/src/player/assetAccess.ts",
+      "tdf-hq-ui/src/player/audioTransport.ts",
       "tdf-hq-ui/src/player/loadQueueContinuation.ts",
+      "tdf-hq-ui/src/player/mediaPlayback.test.ts",
+      "tdf-hq-ui/src/player/mediaPlayback.ts",
       "tdf-hq-ui/src/player/playbackSession.test.ts",
       "tdf-hq-ui/src/player/playbackSession.ts",
       "tdf-hq-ui/src/player/publicMusicTrack.test.ts",
@@ -8584,7 +8590,7 @@
     {
       "id": "SURFACE-02bd88f022e926a3",
       "path": "tdf-hq-ui/src/App.tsx",
-      "sha256": "02d7a46c7c7593eade15f1b2bd79d6b43b2da13d8e583316a9997c9eb1ef7749",
+      "sha256": "5008a9e8d2b602ac9f2e2d9ca3523d855cf7fc942eb15021e9586553f8e5d5fa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9370,7 +9376,7 @@
     {
       "id": "SURFACE-111a69931c7b0da3",
       "path": "tdf-hq-ui/src/api/musicReleases.ts",
-      "sha256": "a96348bddf34b639fab0e91858b79823048f91fdbfc8bf52171c02ed921a19b7",
+      "sha256": "9a31519ccbc9136f22aa28df36db0e13a75e8b49783ed720e8fccdb67855c494",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10004,6 +10010,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-ff179bc815f4c7fe",
+      "path": "tdf-hq-ui/src/components/MediaFrame.test.tsx",
+      "sha256": "f3818631032f8e33e4c9a9fd95c0b2e78c1dc57829d7cdae0f8a6c439582121d",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-5f72d318bc9c1444",
+      "path": "tdf-hq-ui/src/components/MediaFrame.tsx",
+      "sha256": "5c59588e010474b964b39874e6d3181bed587410a4e47ccf38bed2aab5652abf",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7070e98f6e47aca2",
       "path": "tdf-hq-ui/src/components/MenuFamilyTabs.test.tsx",
       "sha256": "eb23c2a76c29d541acf2494d1b7ef9c8c7073e3031536bb0fe2a0fa78368f292",
@@ -10120,7 +10138,7 @@
     {
       "id": "SURFACE-d385ed9b2a05df5c",
       "path": "tdf-hq-ui/src/components/RadioWidget.layout.test.tsx",
-      "sha256": "8d28206043d55c4383505dffe618f09433100a6227b20e17d489d74883189329",
+      "sha256": "f7cc1e68fb0d804b4cd340df3d40609112166ea6950e4c17c2e671fafed71f71",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10132,7 +10150,7 @@
     {
       "id": "SURFACE-a1dac13c9010be34",
       "path": "tdf-hq-ui/src/components/RadioWidget.tsx",
-      "sha256": "63e7eb4f1a6e2c8d8a2b7fd34e467154dd13c8eb45b51a631ee99248a37d3dba",
+      "sha256": "eae0e5c5badf35b040072a7f011c6fe8d0b0db5ecbb5657c217e3d800138bc6f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10192,13 +10210,13 @@
     {
       "id": "SURFACE-30ea18f2f9ded258",
       "path": "tdf-hq-ui/src/components/RoutedRadioWidget.test.tsx",
-      "sha256": "cd309f4d99ff53d00ff14e40f1fd0770ceba7e5e2996bb5979753a1f486ff01a",
+      "sha256": "9765b5a47e8cac545964b10d81332b4910afce7e861f69cfd21995901d445ba1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-d9960955f95c03fb",
       "path": "tdf-hq-ui/src/components/RoutedRadioWidget.tsx",
-      "sha256": "c63efc0a19273be2c831bc5d020f250c1ee563bcc4f7b397f42a4000b2240a12",
+      "sha256": "fe1c7b42e52426a7f51963cecc2d8e5f9927a258076f9da220a8c556cce00222",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10234,7 +10252,7 @@
     {
       "id": "SURFACE-a64f86cb6be0afe2",
       "path": "tdf-hq-ui/src/components/SessionVideoPreview.tsx",
-      "sha256": "7c0a354060de778ed182706bafcf32759da550c845ef97aca1c4711740230ef3",
+      "sha256": "5646046265cfbdc944be4287a185d593dfeb78914c146aed91c5151e3bc7cbcb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10252,7 +10270,7 @@
     {
       "id": "SURFACE-cda3bc72aa9693f9",
       "path": "tdf-hq-ui/src/components/StreamingPlayer.tsx",
-      "sha256": "3b4577b82858d1cfd74b7e38107084a35ff6b56952c6b1050e38e0ababaca8cb",
+      "sha256": "318c9e3cad64d312430565036270da7576ae6367b3fed76d2fe2aeaf57c6e623",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12052,7 +12070,7 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
+      "sha256": "11248f750b7d1aa06f0738ddfb540049d1e919f2a4e6e19e5fb59062bbd6f45f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12904,7 +12922,7 @@
     {
       "id": "SURFACE-a4131610c954eb01",
       "path": "tdf-hq-ui/src/pages/MusicMakerPage.tsx",
-      "sha256": "d495e6d8db40d2bb0865169b3f6fe5260db2c58eb217282267196498fda3ea97",
+      "sha256": "78ca862ac14e3ee586d477a2d95472751798316ae5769d35020fb8e4407b2622",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13156,7 +13174,7 @@
     {
       "id": "SURFACE-56568ee47192d217",
       "path": "tdf-hq-ui/src/pages/RecordsPublicPage.tsx",
-      "sha256": "5856f66931a8496d04dac6f647c8cd0eebfffab4d20f48e7fc0ca5af5881473e",
+      "sha256": "28124cc8ddab08c95dfa7a4e5a0036ccfc94339155fe3285c5439d22b89305a4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13276,7 +13294,7 @@
     {
       "id": "SURFACE-8b0fd4775d1e81e0",
       "path": "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
-      "sha256": "8b19168f47c0ea6d4ed781d03f755a1a881ccba9eab9bd74d5fee9b543d7561c",
+      "sha256": "678f4c27bbea8a4019313c05e15a28b007e1dfc8095382aae50807d0b235fab8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13604,9 +13622,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-e2431d0684a55dee",
+      "path": "tdf-hq-ui/src/player/PlatformPlayer.tsx",
+      "sha256": "6ab553fd9f57a0a782ec3723ae02337bda72e121807e06c2ecebbe443927cf16",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-4fcbb0b9c41b6de4",
       "path": "tdf-hq-ui/src/player/PlayerIdentity.test.tsx",
-      "sha256": "ef8f21d27fda31ce8fad31623a62845bb2dd8816ff333844ed50a33492103727",
+      "sha256": "9eebbfdfaf7aa6f8d7ae518db38267e259131210ca70d602e5e091e0826a1ba6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13624,13 +13648,13 @@
     {
       "id": "SURFACE-dd1278b42a98d8db",
       "path": "tdf-hq-ui/src/player/PlayerProvider.tsx",
-      "sha256": "e9535d71a6596751cffe95701d286f1c7cc755da4fcdac91888c1613d1b92dce",
+      "sha256": "c2fd07e9515ef5053556cdc12f82034cb074939a7b571c0fbea6690731e0acdf",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-89e8da86b1aae065",
       "path": "tdf-hq-ui/src/player/PlayerShell.tsx",
-      "sha256": "bce3f4680f8f764eed1302b5ad71ef9a801686cafb2f74e3377ce4d7ed5650a3",
+      "sha256": "1b8b33c3a1d75440fb46990ba6cf541e89f1eb517ad4c558aee38bd4f20872fd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13652,9 +13676,27 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-d840f64d5c94ebb0",
+      "path": "tdf-hq-ui/src/player/audioTransport.ts",
+      "sha256": "45621328047e9cf90d6f3a9ddadbd9627075b551949d01a569a30eb1fb1af145",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-bdcf94a3c8fe11b0",
       "path": "tdf-hq-ui/src/player/loadQueueContinuation.ts",
       "sha256": "f6a951e330a20682e01b3e7d118545a7bc3acdee918251029f751e0d086be359",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-91bab36de9e95ee2",
+      "path": "tdf-hq-ui/src/player/mediaPlayback.test.ts",
+      "sha256": "0ae25e029929680f23e9bd0c59ae1ea5fcd51cdb9f9e7cf6080db0bd64fef08a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-057eca23dc8b3979",
+      "path": "tdf-hq-ui/src/player/mediaPlayback.ts",
+      "sha256": "3f2f335e3a7cb566184275c66f0af5b698db64cc9c61bf9b3d17def91ad4e8c8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34103,7 +34145,7 @@
     },
     {
       "path": "formal/system/player-session.md",
-      "sha256": "03510ba14584b6be7077f0860aa5b806e28c6686eac3c8b9c09c237802ec09a8",
+      "sha256": "9a588ceca461837d7566dab6613d227496da6a9bdbcf8ae6e8c636c3f51d5805",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34229,7 +34271,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "c5bc76c9e9068a237e7d760142c6c43b1b7de674f1ed8810e1d75e5ce65d7c91",
+      "sha256": "90769080fce2b904df0118f3942a7d46acd2876019b85ec5c31aa2808ca6e08d",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

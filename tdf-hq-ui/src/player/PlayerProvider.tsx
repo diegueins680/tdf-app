@@ -1,3 +1,5 @@
+import { AudioTransport, type AudioMode } from './audioTransport';
+import { claimMedia, installMediaPlayback, pauseActiveMedia, releaseMedia } from './mediaPlayback';
 import {
   createContext,
   useCallback,
@@ -276,7 +278,17 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
   })), [setPreferences]);
   const updateQuality = useCallback((value: PlayerQuality | 'auto') => setPreferences((current) => ({ ...current, quality: value })), [setPreferences]);
   const [sourceRefresh, setSourceRefresh] = useState(0);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const element = useRef<HTMLAudioElement | null>(null);
+  const inactive = useRef<HTMLAudioElement | null>(null);
+  const [mode, setMode] = useState<AudioMode>('music');
+  const audioRef = mode === 'music' ? element : inactive;
+  const modeRef = useRef<AudioMode>('music');
+  const selectMode = useCallback((next: AudioMode) => {
+    if (modeRef.current === next) return;
+    pauseActiveMedia();
+    modeRef.current = next;
+    setMode(next);
+  }, []);
   const positionsRef = useRef<Record<string, number>>(persisted.positions);
   const autoplayRef = useRef(false);
   const retryRef = useRef(0);
@@ -289,6 +301,8 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
   const lastContinuousPositionRef = useRef(0);
   const listenedSinceProgressRef = useRef(0);
   const currentTrack = queue.currentIndex >= 0 ? queue.tracks[queue.currentIndex] ?? null : null;
+  const hasMusic = Boolean(currentTrack);
+  const transport = useMemo(() => ({ element, mode, select: selectMode, hasMusic }), [mode, selectMode, hasMusic]);
   const candidates = useMemo(() => orderedSources(currentTrack, quality), [currentTrack, quality]);
   const source = candidates[0] ?? null;
 
@@ -334,6 +348,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
 
   // Stops the audio without touching a pending continuation; `next` uses it
   // when the queue ends, every explicit pause goes through `pause`.
+  useEffect(installMediaPlayback, []);
   const haltPlayback = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -346,7 +361,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       flushProgress(currentTrack, audio);
       emitPlayerEvent('pause', currentTrack, audio.currentTime);
     }
-  }, [cancelRetry, currentTrack, flushProgress]);
+  }, [audioRef, cancelRetry, currentTrack, flushProgress]);
 
   const pause = useCallback(() => {
     cancelContinuation();
@@ -355,12 +370,18 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
 
   const play = useCallback(async () => {
     cancelContinuation();
+    if (modeRef.current !== 'music' && currentTrack && source) {
+      selectMode('music');
+      autoplayRef.current = true;
+      return;
+    }
     const audio = audioRef.current;
     if (!audio || !currentTrack || !source) {
       setStatus('unavailable');
       setError('No hay una fuente autorizada disponible para esta pista.');
       return;
     }
+    claimMedia(audio, pause);
     autoplayRef.current = true;
     if (pendingPositionRef.current?.generation === sourceGenerationRef.current) {
       setStatus('loading');
@@ -402,7 +423,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
           : 'No se pudo iniciar la reproducción. Revisa la conexión o vuelve a intentarlo.');
       logger.warn('Global player could not start playback', caught);
     }
-  }, [cancelContinuation, currentTrack, scheduleRecovery, source]);
+  }, [audioRef, cancelContinuation, currentTrack, pause, scheduleRecovery, selectMode, source]);
 
   const selectTrack = useCallback((index: number) => {
     cancelContinuation();
@@ -422,7 +443,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
     lastContinuousPositionRef.current = nextTime;
     setCurrentTime(nextTime);
     if (currentTrack) emitPlayerEvent('seek', currentTrack, nextTime);
-  }, [currentTrack]);
+  }, [audioRef, currentTrack]);
 
   const next = useCallback(() => {
     const nextIndex = nextQueueIndex(queue);
@@ -466,7 +487,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       autoplayRef.current = true;
       dispatchQueue({ type: 'select', index: previousIndex });
     }
-  }, [cancelContinuation, dispatchQueue, queue, seek]);
+  }, [audioRef, cancelContinuation, dispatchQueue, queue, seek]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -528,7 +549,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       setStatus((current) => current === 'error' || current === 'unavailable' || current === 'loading' ? current : 'paused');
     };
     const handleEnded = () => {
-      if (!ownsNativeSource() || pendingPositionRef.current) return;
+      if (!ownsNativeSource() || pendingPositionRef.current || !autoplayRef.current) return;
       const track = queue.tracks[queue.currentIndex];
       if (track) emitPlayerEvent('complete', track, audio.currentTime, {
         listenedDeltaMs: Math.round(listenedSinceProgressRef.current),
@@ -588,10 +609,10 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
     };
-  }, [currentTrack, flushProgress, next, play, queue, scheduleRecovery, source?.assetId]);
+  }, [audioRef, currentTrack, flushProgress, next, play, queue, scheduleRecovery, source?.assetId]);
 
   useEffect(() => {
-    const audio = audioRef.current;
+    const audio = element.current;
     return () => {
       cancelRetry();
       sourceGenerationRef.current += 1;
@@ -599,6 +620,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       loadedSourceRef.current = null;
       autoplayRef.current = false;
       if (audio) {
+        releaseMedia(audio);
         audio.pause();
         audio.removeAttribute('src');
         audio.load();
@@ -700,14 +722,14 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       removePreparationListener();
       if (pendingPositionRef.current?.generation === generation) pendingPositionRef.current = null;
     };
-  }, [cancelRetry, candidates, currentTrack, play, quality, scheduleRecovery, source, sourceRefresh]);
+  }, [audioRef, cancelRetry, candidates, currentTrack, play, quality, scheduleRecovery, source, sourceRefresh]);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     audio.muted = muted;
     audio.volume = normalizedVolume(volume, currentTrack?.loudnessLufs);
-  }, [currentTrack?.loudnessLufs, muted, volume]);
+  }, [audioRef, currentTrack?.loudnessLufs, muted, volume]);
 
   useEffect(() => {
     const handleLoad = (event: Event) => {
@@ -718,7 +740,9 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
         positionsRef.current[detail.track.id] = detail.startPositionMs / 1000;
       }
       cancelContinuation();
+      selectMode('music');
       autoplayRef.current = detail.autoplay !== false;
+      if (autoplayRef.current && audioRef.current) claimMedia(audioRef.current, pause);
       dispatchQueue({ type: 'replace', tracks, currentTrackId: detail.track.id });
     };
     const handleRadioTakeover = () => pause();
@@ -728,7 +752,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       window.removeEventListener(PLAYER_LOAD_TRACK_EVENT, handleLoad as EventListener);
       window.removeEventListener(RADIO_TAKEOVER_EVENT, handleRadioTakeover);
     };
-  }, [cancelContinuation, dispatchQueue, pause]);
+  }, [audioRef, cancelContinuation, dispatchQueue, pause, selectMode]);
 
   useEffect(() => installPlayerAnalyticsBridge(), []);
 
@@ -773,7 +797,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       if ((target instanceof HTMLElement && target.isContentEditable) || target?.closest(
         'input, textarea, select, button, a[href], [role="button"], [role="slider"], [role="combobox"], [role="menu"], [role="listbox"], [role="option"], [role="dialog"], [role="alertdialog"]',
       )) return;
-      if (!currentTrack) return;
+      if (!currentTrack || modeRef.current !== 'music') return;
       if (event.code === 'Space' && !event.altKey) {
         event.preventDefault();
         if (status === 'playing' || status === 'buffering') pause(); else void play();
@@ -830,9 +854,11 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       return;
     }
     const tracks = replacementQueue?.filter(isTrack) ?? [track];
+    selectMode('music');
     autoplayRef.current = autoplay;
+    if (autoplay && audioRef.current) claimMedia(audioRef.current, pause);
     dispatchQueue({ type: 'replace', tracks, currentTrackId: track.id });
-  }, [cancelContinuation, currentTrack, dispatchQueue, pause, play]);
+  }, [audioRef, cancelContinuation, currentTrack, dispatchQueue, pause, play, selectMode]);
 
   const contextValue = useMemo<PlayerContextValue>(() => ({
     queue,
@@ -872,10 +898,10 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
 
   return (
     <PlayerContext.Provider value={contextValue}>
-      {children}
-      {/* One release-audio element for the entire app shell. */}
+      <AudioTransport.Provider value={transport}>{children}</AudioTransport.Provider>
+      {/* Music, radio and their previews share this session-owned audio element. */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <audio ref={audioRef} preload="metadata" aria-hidden="true" />
+      <audio data-managed-playback={mode} ref={element} preload="metadata" aria-hidden="true" />
     </PlayerContext.Provider>
   );
 }

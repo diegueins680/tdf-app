@@ -4,12 +4,11 @@ import { useLocation } from 'react-router-dom';
 
 import AppErrorBoundary from './routes/AppErrorBoundary';
 import RouteLoadingFallback from './routes/RouteLoadingFallback';
-import RoutedRadioWidget from './components/RoutedRadioWidget';
+import PlatformPlayer from './player/PlatformPlayer';
 import OnboardingRecovery from './session/OnboardingRecovery';
 import { lazyWithReload } from './utils/lazyWithReload';
 
 const AppRoutes = lazyWithReload(() => import('./routes/AppRoutes'));
-const GlobalPlayer = lazyWithReload(() => import('./player/GlobalPlayer'));
 
 export default function App() {
   const location = useLocation();
@@ -21,10 +20,7 @@ export default function App() {
       <Suspense fallback={<RouteLoadingFallback />}>
         <AppRoutes />
       </Suspense>
-      <Suspense fallback={null}>
-        <GlobalPlayer />
-      </Suspense>
-      <RoutedRadioWidget />
+      <PlatformPlayer />
     </AppErrorBoundary>
   );
 }

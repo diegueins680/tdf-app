@@ -13,12 +13,27 @@ jest.unstable_mockModule('../api/session', () => ({
   reconcileOnboardingProgress: async () => ({ newlyCompleted: false, progress: { eligible: false, completedAt: null, firstValue: null } }),
   completeOnboardingProgress: async () => ({ newlyCompleted: false, progress: { eligible: false, completedAt: null, firstValue: null } }),
 }));
-jest.unstable_mockModule('../api/catalogs', () => ({ Catalogs: { listPublicBatch: async () => ({ catalogs: [] }) } }));
+const { Slider } = await import('@mui/material');
+jest.unstable_mockModule('@mui/material/Slider', () => ({ default: Slider }));
+jest.unstable_mockModule('../api/taxonomy', () => ({
+  Taxonomy: { filterOptions: async () => ({ countries: [], regions: [], cities: [], genres: [] }), radioFacets: async () => ({}) },
+  appendTaxonomyParams: (params: URLSearchParams) => params,
+}));
+jest.unstable_mockModule('../api/fans', () => ({ Fans: { getProfile: async () => ({}) } }));
+jest.unstable_mockModule('../api/musicReleases', () => ({ musicReleases: { listPublic: async () => [] } }));
+jest.unstable_mockModule('../services/tidalAgent', () => ({ generateTidalCode: () => ({ code: '' }) }));
+jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: {
+  search: async () => [{ rsId: 5, rsName: 'TDF live', rsActive: true, rsStreamUrl: 'https://media.invalid/radio' }],
+  nowPlaying: async () => ({}), listAutoStopOptions: async () => ({ options: [] }),
+  clearPresence: async () => undefined, setPresence: async () => undefined,
+} }));
+jest.unstable_mockModule('../api/catalogs', () => ({ Catalogs: { listItems: async () => ({ items: [] }), listPublicBatch: async () => ({ catalogs: [] }) } }));
 jest.unstable_mockModule('../analytics/posthog', () => ({ getAnalyticsClient: () => ({ ready: false, capture() {}, identify() {}, reset() {} }) }));
 jest.unstable_mockModule('./analytics', () => ({ installPlayerAnalyticsBridge: () => () => undefined }));
 jest.unstable_mockModule('./assetAccess', () => ({ authorizePlayerAsset: jest.fn() }));
 jest.unstable_mockModule('../utils/logger', () => ({ logger: { warn: jest.fn(), error: jest.fn() } }));
-jest.unstable_mockModule('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'es', resolvedLanguage: 'es' } }) }));
+const i18nBindings = await import('react-i18next');
+jest.unstable_mockModule('react-i18next', () => ({ ...i18nBindings, useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'es', resolvedLanguage: 'es' } }) }));
 // Actual App, GlobalPlayer and session boundaries; only route contents, APIs,
 // layout adapters and native media are deterministic test doubles.
 jest.unstable_mockModule('../routes/AppRoutes', () => ({ default: Controls }));
@@ -40,7 +55,7 @@ function Controls() {
     <button onClick={() => player.playTrack(track('B'))}>select B</button>
     <button onClick={() => navigate('/musica/releases/fixture')}>navigate</button></main>;
 }
-const mountApp = () => render(<MemoryRouter initialEntries={['/musica']}><SessionProviders><App /></SessionProviders></MemoryRouter>);
+const mountApp = (path = '/musica') => render(<MemoryRouter initialEntries={[path]}><SessionProviders><App /></SessionProviders></MemoryRouter>);
 const actor = async (id: number | 'anonymous') => { await waitFor(() => expect(screen.getByTestId('actor').textContent).toBe(`${id}:false`)); };
 const readSaved = () => JSON.parse(localStorage.getItem(KEY) ?? '{}') as { ownerPartyId?: number | null; queue?: { tracks: PlayerTrack[] }; positions?: Record<string, number> };
 const seed = (owner: unknown = 101) => {
@@ -353,4 +368,26 @@ it('releases the detached source once when the actual App unmounts', async () =>
   await act(async () => { oldAudio.dispatchEvent(new Event('loadedmetadata')); oldAudio.dispatchEvent(new Event('playing')); });
   expect(oldLoads()).toBe(beforeLoads + 1);
   expect(play.mock.calls.length).toBe(afterPlay);
+});
+
+it('uses the same audio element and one dock for radio, a release and radio again', async () => {
+  snapshot = async () => userA;
+  const view = mountApp('/social/eventos/240');
+  await actor(101);
+  const radioPlay = await screen.findByRole('button', { name: 'Reproducir radio' });
+  const audio = view.container.querySelector('audio')!;
+  expect(view.container.querySelectorAll('audio')).toHaveLength(1);
+  fireEvent.click(radioPlay);
+  await waitFor(() => { expect(audio.src).toBe('https://media.invalid/radio'); expect(audio.paused).toBe(false); });
+  fireEvent.click(screen.getByRole('button', { name: 'select A' }));
+  await waitFor(() => { expect(audio.src).toBe('https://media.invalid/A.m4a'); expect(audio.paused).toBe(false); });
+  await screen.findByRole('region', { name: 'Reproductor global' });
+  expect(screen.queryByTestId('radio-docked-bar')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir radio' }));
+  const resume = await screen.findByRole('button', { name: 'Reproducir radio' });
+  expect(view.container.querySelector('[aria-label="Reproductor global"]')).toBeNull();
+  fireEvent.click(resume);
+  await waitFor(() => { expect(audio.src).toBe('https://media.invalid/radio'); expect(audio.paused).toBe(false); });
+  expect(view.container.querySelectorAll('audio')).toHaveLength(1);
+  expect(view.container.querySelector('audio')).toBe(audio);
 });

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import { useSession } from '../session/SessionContext';
@@ -7,7 +7,7 @@ import { shouldRenderRadioWidget } from '../utils/radioRouteVisibility';
 
 const RadioWidget = lazyWithReload(() => import('./RadioWidget'));
 
-export default function RoutedRadioWidget() {
+export default function RoutedRadioWidget({ controlsVisible = true, switchControl }: { controlsVisible?: boolean; switchControl?: ReactNode } = {}) {
   const location = useLocation();
   const { session, loading } = useSession();
   const [activated, setActivated] = useState(false);
@@ -22,7 +22,8 @@ export default function RoutedRadioWidget() {
   if (!session || loading || (!canOpen && !activated)) return null;
   return (
     <Suspense fallback={null}>
-      <RadioWidget />
+      <RadioWidget controlsVisible={controlsVisible} />
+      {switchControl}
     </Suspense>
   );
 }

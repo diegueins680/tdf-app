@@ -1,3 +1,4 @@
+import MediaFrame from '../components/MediaFrame';
 import { buildArtistPublicPath } from '../utils/artistIdentity';
 import { invalidateArtistAudience, setArtistFollowing } from '../features/fans/artistAudience';
 import { PublishedReleaseCard } from '../features/releases/PublishedReleaseCard';
@@ -680,8 +681,7 @@ export default function ArtistPublicPage() {
                   <Typography component="h2" variant="h6" fontWeight={800} gutterBottom>
                     Escucha en Spotify
                   </Typography>
-                  <Box
-                    component="iframe"
+                  <MediaFrame
                     src={`https://open.spotify.com/embed/artist/${artist.apSpotifyArtistId}?utm_source=generator`}
                     width="100%"
                     height="352"

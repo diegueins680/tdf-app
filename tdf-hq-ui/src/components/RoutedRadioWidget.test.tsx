@@ -4,6 +4,9 @@ import { act, Suspense } from 'react';
 import { BrowserRouter, Link } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+jest.unstable_mockModule('../api/musicReleases', () => ({ musicReleases: { listPublic: jest.fn(async () => []) } }));
+jest.unstable_mockModule('../player/assetAccess', () => ({ authorizePlayerAsset: jest.fn() }));
+
 let authenticated = true;
 let loading = false;
 const readSession = () => ({ session: authenticated ? { username: 'listener', partyId: 42 } : null, loading });

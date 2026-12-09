@@ -8,6 +8,16 @@ import { fireEvent, waitFor } from '@testing-library/react';
 import type { RadioStreamDTO } from '../api/radio';
 
 const search = jest.fn(async (): Promise<RadioStreamDTO[]> => []);
+const listPublic = jest.fn(async (): Promise<{ slug: string }[]> => []);
+const getPublic = jest.fn(async (slug: string) => ({
+  slug, displayArtist: 'TDF', tracks: ['preview', 'first', 'second'].map((id) => ({
+    trackId: id, recordingId: id, title: id, displayArtist: 'Artista',
+    sources: [{ role: id === 'preview' ? 'preview_audio' : 'stream_audio', assetId: id }],
+  })),
+}));
+const authorize = jest.fn(async (id: string) => ({ url: 'https://cdn.test/' + id }));
+jest.unstable_mockModule('../api/musicReleases', () => ({ musicReleases: { listPublic, getPublic } }));
+jest.unstable_mockModule('../player/assetAccess', () => ({ authorizePlayerAsset: authorize }));
 const clearPresence = jest.fn(async () => undefined);
 jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: { search, clearPresence, listAutoStopOptions: jest.fn(async () => []) } }));
 jest.unstable_mockModule('../api/taxonomy', () => ({
@@ -284,6 +294,52 @@ it('keeps the source ready when the browser requires another play gesture', asyn
     expect(audio.src).toBe(source);
     expect(container.querySelector('[aria-label="Pausar radio"]')).not.toBeNull();
   } finally {
+    play.mockRestore();
+    await unmount();
+  }
+});
+
+it('queues full TDF tracks, authorizes on Play and advances after a denied asset', async () => {
+  listPublic.mockResolvedValue([{ slug: 'public-release' }]);
+  authorize.mockRejectedValueOnce(new Error('Grant expired'));
+  const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { container, unmount } = await renderWidget();
+  try {
+    await waitFor(() => expect(container.textContent).toContain('first'));
+    expect(authorize).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(container.querySelector('[aria-label="Reproducir radio"]')!); });
+    const audio = container.querySelector('audio')!;
+    await waitFor(() => expect(audio.src).toBe('https://cdn.test/second'));
+    expect(authorize.mock.calls.map(([id]) => id)).toEqual(['first', 'second']);
+    expect(play).toHaveBeenCalled();
+    await act(async () => { fireEvent.ended(audio); });
+    expect(audio.getAttribute('src')).toBe('/audio/tdf-studio.m4a');
+  } finally {
+    listPublic.mockResolvedValue([]);
+    authorize.mockClear();
+    play.mockRestore();
+    await unmount();
+  }
+});
+
+it('cannot start a late catalog grant after a different media source takes over', async () => {
+  listPublic.mockResolvedValue([{ slug: 'public-release' }]);
+  let finish!: (value: { url: string }) => void;
+  authorize.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { claimMedia, releaseMedia } = await import('../player/mediaPlayback');
+  const other = {};
+  const { container, unmount } = await renderWidget();
+  try {
+    await waitFor(() => expect(container.textContent).toContain('first'));
+    await act(async () => { fireEvent.click(container.querySelector('[aria-label="Reproducir radio"]')!); });
+    act(() => claimMedia(other, () => undefined));
+    await act(async () => { finish({ url: 'https://cdn.test/late' }); });
+    expect(play).not.toHaveBeenCalled();
+    expect(container.querySelector('audio')?.getAttribute('src')).toBeNull();
+  } finally {
+    releaseMedia(other);
+    listPublic.mockResolvedValue([]);
     play.mockRestore();
     await unmount();
   }
