@@ -1320,6 +1320,12 @@ paths:
     $ref: './trials-identity.yaml#/paths/~1trials~1v1~1signup'
   /trials/v1/trial-requests:
     $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests'
+  /trials/v1/trial-requests/mine:
+    $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests~1mine'
+  /trials/v1/trial-requests/{id}/detail:
+    $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests~1{id}~1detail'
+  /trials/v1/trial-requests/{id}/follow-up/{key}:
+    $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests~1{id}~1follow-up~1{key}'
   /trials/v1/students:
     $ref: './trials-identity.yaml#/paths/~1trials~1v1~1students'
   /social/v2/me:

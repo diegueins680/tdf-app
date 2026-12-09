@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206"
+    "tdf-hq/tdf-hq.cabal": "cd4883b9c07faf5672474e28d20fa3c9ebce5485969cf9af15fa5b83975f2ffb"
   },
   "obligations": [
     {
@@ -1153,6 +1153,15 @@
       "currentSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "change": "Register TDF.Server.DirectoryStore and TDF.Server.PayPhoneArtistTips as exposed library modules.",
       "semanticReview": "The Cabal diff adds only those two module names. Directory imports both modules and PayPhoneArtistTips imports DirectoryStore. All other reviewed input files match their pinned digests. The extracted handlers and database helpers do not change the imports, bindings or solver translation of the reviewed predicates.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c52b7d6fbd8cfa61d8597b548621edb11b7fad8c",
+      "previousSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "currentSha256": "cd4883b9c07faf5672474e28d20fa3c9ebce5485969cf9af15fa5b83975f2ffb",
+      "change": "Register TDF.TrialFollowUpSpec in the tdf-hq-test suite.",
+      "semanticReview": "The sole Cabal edit adds the follow-up test to other-modules. It exercises the trial handlers with teacher and staff identities. The production library configuration and all other pinned inputs to this verifier match the reviewed base.",
       "qualification": "Change-author review of the conditional solver source context."
     }
   ]

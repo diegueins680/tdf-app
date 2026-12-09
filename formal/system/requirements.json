@@ -20469,7 +20469,7 @@
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/trials-routes.md.",
       "source": "formal/system/trials-routes.md",
       "contract": "formal/system/trials-routes.md",
-      "property": "Assign and schedule need school staff; the teacher must hold the Teacher role and be linked to the subject, the room must be a Room allowed for the subject, and the teacher and room must be free (409). Scheduling upserts the single assignment per request and marks it Scheduled. Availability writes need school access; a non-staff caller may only write their own slots and must be linked to the subject; updating or deleting an existing slot needs its owner or ModuleAdmin.",
+      "property": "Assign and schedule need school staff; the teacher must hold the Teacher role and be linked to the subject, the room must be a Room allowed for the subject, and the teacher and room must be free (409). Scheduling upserts the single assignment per request and marks it Scheduled. Availability writes need school access; a non-staff caller may only write their own slots and must be linked to the subject; updating or deleting an existing slot needs its owner or ModuleAdmin. The teacher portal lists requests assigned to the signed-in party. School staff and the currently assigned teacher can read contact details and append notes. Notes stay with the request after reassignment.",
       "actors": [
         "School staff",
         "Teacher"
@@ -20481,7 +20481,10 @@
         "POST /trials/v1/trial-requests/{id}/assign",
         "POST /trials/v1/trial-assignments",
         "POST /trials/v1/trial-availability",
-        "DELETE /trials/v1/trial-availability/{id}"
+        "DELETE /trials/v1/trial-availability/{id}",
+        "GET /trials/v1/trial-requests/mine",
+        "GET /trials/v1/trial-requests/{id}/detail",
+        "PUT /trials/v1/trial-requests/{id}/follow-up/{key}"
       ],
       "state": {
         "initial": "Stored event-scoped rows",
@@ -20511,10 +20514,20 @@
       "observability": "HTTP status and stored rows only.",
       "implementation": [
         "tdf-hq/src/TDF/Trials/Server.hs",
-        "tdf-hq/src/TDF/Trials/API.hs"
+        "tdf-hq/src/TDF/Trials/API.hs",
+        "tdf-hq-ui/src/api/trials.ts",
+        "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
+        "tdf-hq-ui/src/components/TrialRequestStudent.tsx",
+        "tdf-hq-ui/src/pages/TeacherPortalPage.tsx",
+        "tdf-hq/sql/2026-12-08_trial_request_follow_up.sql",
+        "tdf-hq/docs/openapi/trials-identity.yaml"
       ],
       "tests": [
-        "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs"
+        "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
+        "tdf-hq/test/TDF/TrialFollowUpSpec.hs",
+        "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx",
+        "tdf-hq-ui/src/pages/TeacherPortalPage.test.tsx",
+        "tdf-hq/test/TDF/TrialIdentitySpec.hs"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
