@@ -166,6 +166,30 @@ try:
     check('fixture executable revision matches candidate source',
           status == 200 and version_info.get('commit') == revision)
 
+    # One buyer keeps a sibling ticket while the recipient holds tickets at two events.
+    recipient_codes = set()
+    buyer_codes = set()
+    for index in range(2):
+        event = sql(f"""INSERT INTO social_event(organizer_party_id,title,start_time,end_time,event_type_id,workflow_state_id)
+            VALUES ('{actors['admin']}','Wallet fixture',now(),now()+interval '1 hour',
+            (SELECT id FROM event_type WHERE active ORDER BY code LIMIT 1),
+            (SELECT s.id FROM workflow_state s JOIN workflow_definition w ON w.id=s.workflow_id
+             WHERE w.code='social-event-lifecycle' AND s.code='planning' AND s.active LIMIT 1)) RETURNING id""")
+        tier = sql(f"""INSERT INTO event_ticket_tier(event_id,code,name,price_cents,currency,quantity_total,quantity_sold,is_active)
+            VALUES ({event},'WALLET','Wallet',100,'USD',2,2,true) RETURNING id""")
+        order = sql(f"""INSERT INTO event_ticket_order(event_id,tier_id,buyer_party_id,quantity,amount_cents,currency,status,purchased_at)
+            VALUES ({event},{tier},'{actors['admin']}',2,200,'USD','paid',now()) RETURNING id""")
+        for holder, codes in [('admin', buyer_codes), ('artist', recipient_codes)]:
+            code = 'TDF-' + uuid.uuid4().hex.upper()
+            codes.add(code)
+            sql(f"""INSERT INTO event_ticket(event_id,tier_ref_id,order_ref_id,code,status,current_holder_party_id,original_holder_party_id)
+                VALUES ({event},{tier},{order},'{code}','issued','{actors[holder]}','{actors['admin']}')""")
+    check('holder wallet requires authentication', request('/social-events/tickets', token=None)[0] == 401)
+    for viewer, expected in [('artist', recipient_codes), ('admin', buyer_codes)]:
+        status, body = request('/social-events/tickets', token='fixture-' + viewer)
+        check('holder wallet returns only current credentials across events for ' + viewer,
+              status == 200 and {row['ticketCode'] for row in json.loads(body)} == expected)
+
     # OpenAPI requires bearer authentication for party radio presence. A removed
     # shadow public declaration must never turn listener state into anonymous data.
     sql("INSERT INTO party_radio_presence(party_id,stream_url,station_name,updated_at) VALUES (" + owner + ",'https://example.invalid/synthetic-stream','SYNTHETIC_RADIO_STATION',now())")

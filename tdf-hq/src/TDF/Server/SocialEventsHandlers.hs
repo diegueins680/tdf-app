@@ -4464,6 +4464,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         listTicketTiers
             :<|> createTicketTier
             :<|> updateTicketTier
+            :<|> listCurrentPartyTickets
             :<|> listCurrentPartyTicketOrders
             :<|> listTicketOrders
             :<|> createTicketOrder
@@ -4641,6 +4642,14 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             (throwError err409{errBody = "Ticket tier changed; quantity cannot be below sold quantity"})
             (pure . ticketTierEntityToDTO eventKey)
             mUpdated
+
+    listCurrentPartyTickets :: AppM [TicketDTO]
+    listCurrentPartyTickets = do
+        Env{..} <- ask
+        rows <- liftIO $ runSqlPool
+            (selectList [EventTicketCurrentHolderPartyId ==. Just currentPartyId] [Desc EventTicketId])
+            envPool
+        pure (map ticketEntityToDTO rows)
 
     listCurrentPartyTicketOrders :: Maybe T.Text -> AppM [TicketOrderDTO]
     listCurrentPartyTicketOrders mStatus = do

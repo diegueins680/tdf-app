@@ -552,6 +552,7 @@ type TicketsRoutes =
     "events" :> Capture "eventId" Text :> "ticket-tiers" :> Get '[JSON] [TicketTierDTO]
         :<|> "events" :> Capture "eventId" Text :> "ticket-tiers" :> ReqBody '[JSON] TicketTierDTO :> Post '[JSON] TicketTierDTO
         :<|> "events" :> Capture "eventId" Text :> "ticket-tiers" :> Capture "tierId" Text :> ReqBody '[JSON] TicketTierDTO :> Put '[JSON] TicketTierDTO
+        :<|> "tickets" :> Get '[JSON] [TicketDTO]
         :<|> "ticket-orders" :> QueryParam "status" Text :> Get '[JSON] [TicketOrderDTO]
         :<|> "events"
             :> Capture "eventId" Text
