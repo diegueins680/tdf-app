@@ -31128,6 +31128,87 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "SOC-PHOTO-WALL-001",
+      "title": "Personal profile photo albums",
+      "domain": "SOCIAL",
+      "statement": "A signed-in member can attach their public photos to a personal profile under their own authorship. GET /social/profiles/{partyId}/photos, POST /social/profiles/{partyId}/photos and DELETE /social/profiles/{partyId}/photos/{postId}.",
+      "authority": "Owner request, December 4, 2026, to publish the jam photographs on the photographer’s personal TDF profile.",
+      "source": "tdf-hq/docs/openapi/api.yaml",
+      "contract": "tdf-hq/src/TDF/API/SocialProfiles.hs",
+      "property": "Ordered attachments resolve to completed public raster uploads owned by the authenticated publisher. Blocking between participants hides the album.",
+      "actors": [
+        "Authenticated publisher",
+        "Profile owner",
+        "Signed-in reader"
+      ],
+      "preconditions": [
+        "Migration applied",
+        "TDF managed public uploads enabled"
+      ],
+      "inputs": [
+        "Profile ID",
+        "Caption",
+        "Ordered upload IDs",
+        "Request UUID"
+      ],
+      "state": {
+        "boundary": "profile_photo_post and content_storage_upload",
+        "states": [
+          "visible",
+          "removed"
+        ]
+      },
+      "allowedTransitions": [
+        "Create album",
+        "Remove owned album or an album on own wall"
+      ],
+      "forbiddenTransitions": [
+        "Attribute publication to the profile owner by changing the request",
+        "Attach foreign or private uploads"
+      ],
+      "effects": [
+        "Create one post per author and request ID"
+      ],
+      "authorization": "Existing active social session verifies both parties for creation. Only author and wall owner can remove.",
+      "privacy": "Profile and author blocks apply to reads. The composer identifies media as publicly accessible by link.",
+      "concurrency": "Account locks serialize writes and storage rows are checked in the transaction.",
+      "idempotency": "Same request and payload return the original ID. Conflicting replays receive 409.",
+      "failure": "Malformed or ineligible photos receive 400. Unavailable write targets receive 404.",
+      "recovery": "Repeat the same submitted request after an ambiguous response.",
+      "observability": "Authenticated reads return post IDs, author IDs, timestamps and photo order.",
+      "implementation": [
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/API/SocialProfiles.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Social/Profiles.hs",
+        "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
+        "tdf-hq-ui/src/components/ProfilePhotoWall.tsx",
+        "tdf-hq/src/TDF/Server/ProfilePhotoWall.hs",
+        "tdf-hq/sql/2026-12-04_profile_photo_wall.sql",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/profile_photo_wall.sql",
+        "tdf-hq-ui/src/components/ProfilePhotoWall.test.tsx",
+        "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "PostgreSQL 16 fixture and focused Jest suites passed locally.",
+      "evidence": "tdf-hq/test/integration/profile_photo_wall.sql",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "Retry, ownership, display order and pair-block cases exercised with fixtures.",
+      "ambiguity": [
+        "A published album accepts one to twelve photos."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local SQL and web integration coverage. Hosted deployment and end-to-end album publication remain open."
+      },
+      "historicalStatus": null
     }
   ]
 }

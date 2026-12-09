@@ -231,6 +231,7 @@ library
     TDF.Server.EventTicketCheckout
     TDF.ServerAuth
     TDF.ServerAdmin
+    TDF.Server.ProfilePhotoWall
     TDF.Server.SocialDiscovery
     TDF.Server.SocialSync
     TDF.ServerExtra

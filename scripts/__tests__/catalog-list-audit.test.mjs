@@ -6693,13 +6693,22 @@ test('the course notification types append their original SQL and keep the compl
 // decision chain that precede it.
 const TIP_PAYPHONE_ENTRY = '2026-12-01_artist_tip_payphone';
 const TIP_PAYPHONE_BATCH = 'artist-tip-payphone-20261201';
-function withoutTipPayPhoneEntry(manifest) {
+function withoutPhotoWallEntry(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, '2026-12-04_profile_photo_wall');
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function beforePhotoWallDecision(decisions) {
+  const wall = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations');
+  assert.equal(wall.reviewBatch, 'personal-photo-wall-20261204');
+  return wall.previousDecision;
+}
+function withoutTipPayPhoneEntry(full) {
+  const manifest = withoutPhotoWallEntry(full);
   assert.equal(manifest.migrations.at(-1).id, TIP_PAYPHONE_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function decisionBeforeTipPayPhone(decisions) {
-  const tip = decisions.find(row => (
-    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  const tip = beforePhotoWallDecision(decisions);
   assert.equal(tip.reviewBatch, TIP_PAYPHONE_BATCH);
   return tip.previousDecision;
 }
@@ -6708,21 +6717,22 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   const file = 'scripts/production-migrations.json';
   const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const full = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutPhotoWallEntry(full);
   const added = {
     id: TIP_PAYPHONE_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_artist_tip_payphone.sql',
     introducedBy: '1c10dd282ef31494f4b29756535baf529c57d689',
   };
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
-  assert.deepEqual(withoutTipPayPhoneEntry(manifest), parent);
+  assert.deepEqual(withoutTipPayPhoneEntry(full), parent);
   await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
   const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  const current = beforePhotoWallDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.reviewBatch, TIP_PAYPHONE_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   // The squash commit preserves the reviewed branch snapshot in the catalog history.
@@ -6734,6 +6744,16 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   assert.deepEqual(current.concurrentReviewHistory, landedReview.concurrentReviewHistory);
   assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
   assert.deepEqual(decisionBeforeTipPayPhone(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
+});
+
+test('personal photo wall appends exactly its reviewed migration', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = 'b7845b4ee1ae5fce0848a3a647174e40c75c2fef';
+  const full = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(withoutPhotoWallEntry(full), JSON.parse(await integrationSource(base, file)));
+  const entry = full.migrations.at(-1);
+  assert.equal(entry.path, 'tdf-hq/sql/2026-12-04_profile_photo_wall.sql');
+  assert.equal(await integrationSource(entry.introducedBy, entry.path), await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'));
 });
 
 const BOOKING_TAX_ENTRY = '2026-11-30_service_booking_inclusive_tax';

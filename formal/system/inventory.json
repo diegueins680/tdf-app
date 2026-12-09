@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "1815d3e028b4f7a99e1ec7704b0aa28fb71c7acd",
+  "mobileRevision": "f8063acd244a014f087ba4cf9b918ecad7b5313a",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -1127,6 +1127,8 @@
       "tdf-hq-ui/src/components/PartyRelatedPopover.test.tsx",
       "tdf-hq-ui/src/components/PartyRelatedPopover.tsx",
       "tdf-hq-ui/src/components/PrivateAttachmentLink.tsx",
+      "tdf-hq-ui/src/components/ProfilePhotoWall.test.tsx",
+      "tdf-hq-ui/src/components/ProfilePhotoWall.tsx",
       "tdf-hq-ui/src/components/PromoCodeField.logic.test.ts",
       "tdf-hq-ui/src/components/PromoCodeField.logic.ts",
       "tdf-hq-ui/src/components/PromoCodeField.tsx",
@@ -2504,6 +2506,7 @@
       "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
       "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql",
       "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+      "tdf-hq/sql/2026-12-04_profile_photo_wall.sql",
       "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "tdf-hq/sql/init_schema.sql",
       "tdf-hq/sql/preflight_security_emergency_readiness.sql",
@@ -2749,6 +2752,7 @@
       "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
       "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
       "tdf-hq/src/TDF/Server/PaymentCapabilities.hs",
+      "tdf-hq/src/TDF/Server/ProfilePhotoWall.hs",
       "tdf-hq/src/TDF/Server/ProviderExecution.hs",
       "tdf-hq/src/TDF/Server/ProviderTransport.hs",
       "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
@@ -3041,6 +3045,7 @@
       "tdf-hq/test/integration/pipeline_authorization_http.sh",
       "tdf-hq/test/integration/pipeline_workflow_cutover_negative.sh",
       "tdf-hq/test/integration/pipeline_workflow_cutover_postgres.sql",
+      "tdf-hq/test/integration/profile_photo_wall.sql",
       "tdf-hq/test/integration/records_cms_backfill_postgres.sql",
       "tdf-hq/test/integration/security_registry_postgres.sql",
       "tdf-hq/test/integration/service_booking_inclusive_tax.sql",
@@ -4402,7 +4407,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "b7b9ea2fb7fa9235069fcc0b95e4bf2c5b666c8d5387bef46ff750119197412a",
+      "sha256": "494a2fb3e1a7fe0cb344b301dc8e71d425d03ce6a71b494f6a3c6a78d7b00343",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6028,7 +6033,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "7c67ae6f0ab1506320ccaa215caaee045187baac48b9668ea8111f14cda4ad58",
+      "sha256": "c3f6d47de231e59a886793a2b34705ebdf965f5f8cf2aab144f55dec4f0e5ad4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9208,7 +9213,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "a44c1bc3459418ed4d14144249692488780fb6830dbc22b1c75840c7b1759cd2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10042,7 +10047,7 @@
     {
       "id": "SURFACE-decf830c59ffbc6f",
       "path": "tdf-hq-ui/src/components/NotificationNavigation.test.tsx",
-      "sha256": "9596ad73723f9a44acbed461617a5f03f5e0f40f968cc71b36b2534980d294d1",
+      "sha256": "beeb463ada3bb25f79e163fac40c285f4f5df298ba959a476687c205803d8b0b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10079,6 +10084,18 @@
       "id": "SURFACE-41ba14741905f71f",
       "path": "tdf-hq-ui/src/components/PrivateAttachmentLink.tsx",
       "sha256": "98b80a1937cfaf68bb86c04d2127f906c149e1c6d2b74fd0d779dfa552b3fc58",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-e3df8cbcd03bea29",
+      "path": "tdf-hq-ui/src/components/ProfilePhotoWall.test.tsx",
+      "sha256": "1ffe5901892b8f9660b034ba8d1ce11e25bcca5ee33cc505613d49a1ed6a28b2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-8806593d28fc9775",
+      "path": "tdf-hq-ui/src/components/ProfilePhotoWall.tsx",
+      "sha256": "5b71d6380cbf9b0b05ec531ce286b1ba6cc04886b78a2ff023c476e0c1ea59e0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13090,13 +13107,13 @@
     {
       "id": "SURFACE-254fb45706913119",
       "path": "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx",
-      "sha256": "e675b53b8a5516319fa561fbb502a4b16369aa0b923b2d854af4dd4868d233ad",
+      "sha256": "148057597d33578007bc0877c76ea7f84772b3041a7a1fea827da64d89745b2f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-1018b41644005497",
       "path": "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
-      "sha256": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
+      "sha256": "a7a58608aa57b6020c5c5d5da55c41aee78618a0f95a44bea02b6c327d361cea",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15082,7 +15099,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "8df4d05e23a017aeec304c718c7620989c9384ea1b722557bdee021da5e77642",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18332,6 +18349,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-b91e9b16ded28526",
+      "path": "tdf-hq/sql/2026-12-04_profile_photo_wall.sql",
+      "sha256": "4339bf42f0eb2a51a7e1ebd73d0dcea44e603bdf6b23aa059c9721c61d2cfaff",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-7c4cd603babd8c4c",
       "path": "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
       "sha256": "987a0fd68fb17864d5699fb057a64b3f161eb43ab873fcfd0e7fdd07b5afe470",
@@ -18364,7 +18387,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
+      "sha256": "498acc9884c521ffaa351bff55dd8eac5afc51f9a9e2b713b214e20299b7e4f4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18622,7 +18645,7 @@
     {
       "id": "SURFACE-c1e9e07dfd2c941f",
       "path": "tdf-hq/src/TDF/API/SocialProfiles.hs",
-      "sha256": "7a9a20d9334d9d029fe4977545855054b06c5fa6f4e88d4e9173c7e7406a40cf",
+      "sha256": "8e11efb4eab1d966ee701f0de77f3b66dd855099cc7607aee1a6250e8c706925",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19630,7 +19653,7 @@
     {
       "id": "SURFACE-30631eda0c3b4bf0",
       "path": "tdf-hq/src/TDF/Server.hs",
-      "sha256": "b34e35fa0912ce168cd25f28b3a7579d1beb2549b0ace828e6bf9da99dfd0ff9",
+      "sha256": "a9f2910a16e06f420b405ccd5b87382a364c2e8a57a77f8707e3e0b8d0402ab8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19799,6 +19822,12 @@
       "id": "SURFACE-2c8ed40114d9013d",
       "path": "tdf-hq/src/TDF/Server/PaymentCapabilities.hs",
       "sha256": "27f7ca03fafdeb22b9d2c4cf76a2cffe49ff79d09ba138c6da3bae79cb690c6f",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-cdfc56df7b5a9969",
+      "path": "tdf-hq/src/TDF/Server/ProfilePhotoWall.hs",
+      "sha256": "402e09f48ab0a06f92b25251a2554666130cd7687837b18d828a938b851fec8a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20302,7 +20331,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "sha256": "9b4c21cdbf28dc7397c8b9a38f4e74bece065545bc0f89a69c199a9c65968ea4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21551,6 +21580,12 @@
       "id": "SURFACE-ceea7650ae2e3282",
       "path": "tdf-hq/test/integration/pipeline_workflow_cutover_postgres.sql",
       "sha256": "f02c6e14caa7f5aa6fb4f1c9095decd4eb4f363d6bba55d38ffbdbd7edd75652",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-d6f5d0f6060bf8c9",
+      "path": "tdf-hq/test/integration/profile_photo_wall.sql",
+      "sha256": "3195fb55d34db3b702a1661dc7bf81b88e0a90b97e470ef804d041bc7f467367",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23050,7 +23085,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "a44c1bc3459418ed4d14144249692488780fb6830dbc22b1c75840c7b1759cd2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34271,7 +34306,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
+      "sha256": "df057ba8e3c426f500b36410838b58133f79a2d201cd34a50bb303cc55c7402a",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34733,7 +34768,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "8df4d05e23a017aeec304c718c7620989c9384ea1b722557bdee021da5e77642",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
