@@ -14619,6 +14619,80 @@
       }
     },
     {
+      "id": "PAY-TIP-003",
+      "title": "Web «Dar propina» on the public artist profile with the PayPhone split",
+      "domain": "PAY",
+      "statement": "The public artist profile offers «Dar propina» only when GET /fans/artists/{artistId}/tip-options says the artist takes a PayPhone tip now; when the route fails or answers unavailable nothing is shown. The fan picks a suggested or typed amount within the published limits, sees the preview of the split (artist, TDF, PayPhone) computed from the published rule exactly as the server freezes it, gives an email and optionally a name and message, and is sent only to an HTTPS PayPhone page. The tip request reuses its Idempotency-Key for the same request in the same tab and gets a new key for a changed one; before the payment session request leaves, the tab records the checkout, its lookup token and the session key, and an attempt already started is reopened rather than paid again. Back from PayPhone (?propina=<tipId>), the profile reads the tip with the lookup token kept in the tab and says whether it was paid, is being confirmed or did not complete.",
+      "authority": "Product owner decision 2026-12-01 (PayPhone split for artist tips; «Ok, let's do it» for the fan screens); ADR 0137 delivery 3",
+      "source": "docs/adr/0137-artist-tips-payphone-split.md",
+      "contract": "docs/adr/0137-artist-tips-payphone-split.md",
+      "property": "The previewed split equals TDF.Commerce.ArtistTip.artistTipPayPhoneSplit for every amount; no PayPhone page is opened from another host; no second tip or payment attempt is created by a retry of the same request in the same tab.",
+      "implementation": [
+        "tdf-hq-ui/src/api/artistTips.ts",
+        "tdf-hq-ui/src/features/fans/artistTip.ts",
+        "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
+        "docs/adr/0137-artist-tips-payphone-split.md"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/features/fans/artistTip.test.ts",
+        "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx"
+      ],
+      "verification": "Jest unit tests of the split preview against the server's worked examples, amount parsing, request-key reuse, recovery-before-payment ordering, reopening of a started attempt, refusal of foreign redirect hosts, replacement of a key that named a finished tip, and the gate/recipient refusals; component tests that the card is hidden while unavailable or unreadable, previews the split, sends the normalized request and thanks the fan for a paid tip. No browser run against a live PayPhone flow.",
+      "evidence": "Local Jest runs on 2026-12-01 (14 tip tests, 56 artist page tests).",
+      "status": "specified and implemented",
+      "critical": false,
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The screen is implemented and hidden until the backend (PAY-TIP-002) is deployed and fans.artist_tips_payphone is on; the mobile screen and a live PayPhone run remain open."
+      },
+      "actors": [
+        "Anonymous fan on the public artist profile",
+        "Artist (recipient named by the server)"
+      ],
+      "preconditions": [
+        "PAY-TIP-002 routes are deployed",
+        "fans.artist_tips_payphone is on and the artist has exactly one ready PayPhone recipient"
+      ],
+      "inputs": [
+        "GET /fans/artists/{artistId}/tip-options",
+        "POST /fans/artists/{artistId}/tips/payphone",
+        "POST /commerce/checkouts/{checkoutId}/payment-sessions",
+        "GET /commerce/checkouts/{checkoutId}/payment-sessions/{attemptId}",
+        "GET /fans/artists/{artistId}/tips/payphone/{tipId}",
+        "?propina=<tipId> on return from PayPhone"
+      ],
+      "state": {
+        "tabRecords": "tip request key per artist, tip lookup token per tip, provider payment pending and resume records",
+        "authority": "Server tip status (PAY-TIP-002); the tab records are recovery hints only"
+      },
+      "allowedTransitions": [
+        "hidden -> offered when the options say available",
+        "form -> PayPhone page after the tip and the payment session are created",
+        "return -> paid | confirming | not completed from the server's tip status"
+      ],
+      "forbiddenTransitions": [
+        "Offering a tip when the options are unavailable or unreadable",
+        "Opening a non-HTTPS or non-PayPhone page",
+        "Creating a second payment attempt while one this tab started may still charge"
+      ],
+      "effects": [
+        "One tip and one payment session per fan request; sessionStorage recovery records"
+      ],
+      "authorization": "Public; the tip read needs the lookup token kept by the tab that created the tip.",
+      "privacy": "The fan's email is sent only to create the tip; the lookup token stays in sessionStorage; no recipient identification is shown.",
+      "concurrency": "Single tab; a started attempt is reopened, never duplicated.",
+      "idempotency": "Same request, same Idempotency-Key in the tab; the payment session key is stored before the request leaves.",
+      "failure": "503 says tips are not available yet; 409 says the artist does not take tips; other errors ask to retry; a tab without storage starts nothing.",
+      "recovery": "A lost answer is replayed with the stored keys; a key that named a finished tip is replaced once.",
+      "observability": "None beyond the server's checkout audit.",
+      "formalModels": [],
+      "confidence": "Unit and component tests; no live PayPhone run.",
+      "ambiguity": [
+        "Mobile screen pending (ADR 0137 delivery 3)."
+      ]
+    },
+    {
       "id": "ART-PUBLIC-VISIBILITY-001",
       "title": "Public artist reads follow the directory's public-listing rule",
       "statement": "Every public artist read (/fans/artists list, profile, releases and fans; /artists list, search, profile by id and by public reference; /fans/clubs/{artistId} and its events) and tip admission show an artist only when the public directory lists it: a directory identity of the artist (by subject party or legacy artist_profile link) always wins and must be published, public, allowed and not merged; an artist without any directory identity is listed through its legacy profile. A hidden artist answers exactly like an absent one (404, or an empty event list). Administrative and owner reads are unaffected.",
@@ -31608,7 +31682,7 @@
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
     "formal/system/recovery-expiry-arithmetic.json": "06284d6cee67daa42169eb00e6070c7b25855f2f7e3cdb70062a314f0231decf",
-    "formal/system/route-requirements.json": "132bd33251a5055e813b4398934a3e73189b7b3120193ee93ef6c66cfd795482",
+    "formal/system/route-requirements.json": "a9ffc6e97a8e440429bba94821ab6fcfc87bbdf507e94d733f5508e1ba659c23",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
@@ -32200,6 +32274,7 @@
     "tdf-hq-ui/src/api/artistInvitations.ts": "22b382c361b9ee99744c24a7ebb2888ac7037482cc607460a84a353614937a17",
     "tdf-hq-ui/src/api/artistProfileMedia.test.ts": "b057098aea819ef3c636c873aaf0e080e4a9183a70ad66a7bbb5f4a5626ac2b6",
     "tdf-hq-ui/src/api/artistProfileMedia.ts": "c65ad9b776938dead35bbe19e884ab2e8c0c49ba5f384088f0d46b8868b4d3d5",
+    "tdf-hq-ui/src/api/artistTips.ts": "45c1d06fd13a8696fe0efc2e57baff81bab782f54e9a289e52d73e3f33786bb2",
     "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts": "26f48bfd4ea10067fe35c87a72553091e51349ca55d3638e315acfe492f9c36d",
     "tdf-hq-ui/src/api/artistUpcomingEvents.ts": "39f404af0080d8948d28fbe9e5b55ffa15ba2569343e9228639afd8f5968a3cf",
     "tdf-hq-ui/src/api/auth.test.ts": "e49f4b09c0738d72071bf395f2d1c8a43975a2b0e818b4983c58c63e4879db72",
@@ -32319,7 +32394,7 @@
     "tdf-hq-ui/src/components/MenuFamilyTabs.test.tsx": "eb23c2a76c29d541acf2494d1b7ef9c8c7073e3031536bb0fe2a0fa78368f292",
     "tdf-hq-ui/src/components/MenuFamilyTabs.tsx": "3e1d76f29becd4077016326e4d178782834944ade0a6d68b9e5598eda2a6a520",
     "tdf-hq-ui/src/components/NotificationBell.tsx": "14f8f702675e5922530c6599ab0677ba2e6d084d809ac2d969410a3c054e6715",
-    "tdf-hq-ui/src/components/NotificationNavigation.test.tsx": "9596ad73723f9a44acbed461617a5f03f5e0f40f968cc71b36b2534980d294d1",
+    "tdf-hq-ui/src/components/NotificationNavigation.test.tsx": "beeb463ada3bb25f79e163fac40c285f4f5df298ba959a476687c205803d8b0b",
     "tdf-hq-ui/src/components/PrivateAttachmentLink.tsx": "98b80a1937cfaf68bb86c04d2127f906c149e1c6d2b74fd0d779dfa552b3fc58",
     "tdf-hq-ui/src/components/ProfilePhotoWall.test.tsx": "1ffe5901892b8f9660b034ba8d1ce11e25bcca5ee33cc505613d49a1ed6a28b2",
     "tdf-hq-ui/src/components/ProfilePhotoWall.tsx": "5b71d6380cbf9b0b05ec531ce286b1ba6cc04886b78a2ff023c476e0c1ea59e0",
@@ -32456,6 +32531,8 @@
     "tdf-hq-ui/src/features/discovery/useDirectorySearch.ts": "0f4409994400c7190c601c87d8306189974bada850687b4b25bb21459313ecd4",
     "tdf-hq-ui/src/features/fanclubs/FanClubPreview.test.tsx": "e7109413fd72f29596cf005bfad400f7b2bc60e7e0babb3116a8d7f4942fb826",
     "tdf-hq-ui/src/features/fanclubs/FanClubPreview.tsx": "d332a4b9f06873ed1fd60cde5dd8ab87b44820648dd267e7cb6bc17b0d0f0fb4",
+    "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx": "b7e30aadcc2abe3a6011ec17541535b3ee156845c780ddc1e235ed39f3dfe16e",
+    "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx": "6fb4073acfea0cb38b2c8ee78dafdd6918e2e5e09e9b9c6e51e67e5a8eda6028",
     "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx": "c12556996684edd36b7dc736ae88cbc2153a3b7b47a095078dbcce9d025e3dba",
     "tdf-hq-ui/src/features/fans/FanProfileEditor.tsx": "9d09b7acdcb9bd3c0d83e5115bd01eac89b32b0f2d133e884c0797f4a5ca9b5d",
     "tdf-hq-ui/src/features/fans/FirstFollowStarter.test.tsx": "4a9db8ea6c7155008b4aafc9094d80d05fb3e8314df91402a78c44edda048d55",
@@ -32468,6 +32545,8 @@
     "tdf-hq-ui/src/features/fans/artistAudience.ts": "cfc29f38e81930764756ed66badd00da723f8b62b1ada9a46a04031f34207b95",
     "tdf-hq-ui/src/features/fans/artistRecommendations.test.ts": "2cada24ae59e49b3c54e67b21fc7f50b2ffd0528c3629dc743c8b16fb9cd0470",
     "tdf-hq-ui/src/features/fans/artistRecommendations.ts": "69b02c0dab8f6b42dc02ea24222b65543f7a9aa86e9e1c4854e2be7c99da7245",
+    "tdf-hq-ui/src/features/fans/artistTip.test.ts": "d6e0b397963c6ac31678330d92303f400017cedae21665386a5533a4b25913aa",
+    "tdf-hq-ui/src/features/fans/artistTip.ts": "6dac92ffce3c0750c8b87d9624894490f16a9079522ff068eb44d66071a74497",
     "tdf-hq-ui/src/features/fans/reconcileFollowState.test.ts": "782a11f3d42cf616f73e42f872468efabd2b40ee902a5d66a9fc7cb449b98db4",
     "tdf-hq-ui/src/features/fans/reconcileFollowState.ts": "e88364850fb7660faa7a731f35754d05e097036a549c7207682356c5a10392d1",
     "tdf-hq-ui/src/features/fans/useFanProfile.ts": "5d5117b2bc97d999546a3ea417cb38ee797883744f4329c113b791e6bde0b53f",
@@ -32556,7 +32635,7 @@
     "tdf-hq-ui/src/pages/ArtistOnboardingPage.tsx": "6e5bde9034b17084449365c05ff0d962bd9e80964414de6f36e3573cd002372f",
     "tdf-hq-ui/src/pages/ArtistPublicPage.component.test.tsx": "1699b33488035a15f8334b5247518efcca4fe2bbd745454887ce744de37665d9",
     "tdf-hq-ui/src/pages/ArtistPublicPage.intent.test.ts": "60afc03d528b10685cde5973a8a66d4e1b81d296663c6dc4360ab3280a269786",
-    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
     "tdf-hq-ui/src/pages/BookingsPage.tsx": "dc3a4317facda6348143f4737aab325a71044edf6182308dd028a22ced3ba693",
     "tdf-hq-ui/src/pages/BrainAdminPage.tsx": "f24310153284767120713e59c948cac1fc37b7e32c994906523ff3fdad515feb",
     "tdf-hq-ui/src/pages/CalendarSyncPage.tsx": "765803252df26ff78cf4125660a44d20f1f751539b5050327f84d83fa3c70418",
@@ -45426,6 +45505,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "PAY-TIP-003",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "WEB-CONTENT-001",
         "relationship": "implementation"
       },
@@ -50178,6 +50261,40 @@
       {
         "requirement": "PAY-TIP-002",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/artistTips.ts": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/fans/artistTip.ts": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/fans/artistTip.test.ts": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "tests"
       }
     ],
     "tdf-hq/src/TDF/ServerFanClub.hs": [
@@ -68088,6 +68205,18 @@
       ]
     },
     {
+      "id": "SURFACE-8804a0262fbd6a4d",
+      "path": "tdf-hq-ui/src/api/artistTips.ts",
+      "sha256": "45c1d06fd13a8696fe0efc2e57baff81bab782f54e9a289e52d73e3f33786bb2",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-fa5eff3f33ac2893",
       "path": "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts",
       "sha256": "26f48bfd4ea10067fe35c87a72553091e51349ca55d3638e315acfe492f9c36d",
@@ -70338,7 +70467,7 @@
     {
       "id": "SURFACE-decf830c59ffbc6f",
       "path": "tdf-hq-ui/src/components/NotificationNavigation.test.tsx",
-      "sha256": "9596ad73723f9a44acbed461617a5f03f5e0f40f968cc71b36b2534980d294d1",
+      "sha256": "beeb463ada3bb25f79e163fac40c285f4f5df298ba959a476687c205803d8b0b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -72703,6 +72832,30 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-7a43e352060e0de8",
+      "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
+      "sha256": "b7e30aadcc2abe3a6011ec17541535b3ee156845c780ddc1e235ed39f3dfe16e",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-0592ba49b4d03e3d",
+      "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
+      "sha256": "6fb4073acfea0cb38b2c8ee78dafdd6918e2e5e09e9b9c6e51e67e5a8eda6028",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-bc1fb58e7180fec5",
       "path": "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx",
       "sha256": "c12556996684edd36b7dc736ae88cbc2153a3b7b47a095078dbcce9d025e3dba",
@@ -72850,6 +73003,30 @@
       "requirements": [
         {
           "requirement": "COMMUNITY-FAN-RECOMMENDATION-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-608fccd649dc2288",
+      "path": "tdf-hq-ui/src/features/fans/artistTip.test.ts",
+      "sha256": "d6e0b397963c6ac31678330d92303f400017cedae21665386a5533a4b25913aa",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-9ced20fb1aca4185",
+      "path": "tdf-hq-ui/src/features/fans/artistTip.ts",
+      "sha256": "6dac92ffce3c0750c8b87d9624894490f16a9079522ff068eb44d66071a74497",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
           "relationship": "implementation"
         }
       ]
@@ -74521,7 +74698,7 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+      "sha256": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74530,6 +74707,10 @@
         },
         {
           "requirement": "COMM-FOLLOW-RECOVERY-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-003",
           "relationship": "implementation"
         },
         {
@@ -101601,7 +101782,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "ac0f6a1f04ae6f6468982d10bc436ea832fc1376940f65ee64a8d85c018364de",
+      "sourceSha256": "f45c42b78f2b25937510c2de7f301274f6da3780b2b1a0b61b75b62098c0540a",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101629,7 +101810,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "ac0f6a1f04ae6f6468982d10bc436ea832fc1376940f65ee64a8d85c018364de",
+      "sourceSha256": "f45c42b78f2b25937510c2de7f301274f6da3780b2b1a0b61b75b62098c0540a",
       "definition": {
         "states": [
           "absent",
@@ -101659,7 +101840,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "ac0f6a1f04ae6f6468982d10bc436ea832fc1376940f65ee64a8d85c018364de",
+      "sourceSha256": "f45c42b78f2b25937510c2de7f301274f6da3780b2b1a0b61b75b62098c0540a",
       "definition": {
         "export": [
           "queued",
@@ -101716,7 +101897,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "ac0f6a1f04ae6f6468982d10bc436ea832fc1376940f65ee64a8d85c018364de",
+      "sourceSha256": "f45c42b78f2b25937510c2de7f301274f6da3780b2b1a0b61b75b62098c0540a",
       "definition": {
         "states": [
           "pending",
@@ -125490,7 +125671,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 250,
+    "PARTIAL": 251,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },

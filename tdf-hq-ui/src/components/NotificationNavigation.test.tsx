@@ -22,6 +22,7 @@ jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () =>
 jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({ useLocalePreferences: () => ({ locale: 'es-EC' }) }));
 jest.unstable_mockModule('../analytics/posthog', () => ({ getAnalyticsClient: () => ({ capture: jest.fn() }) }));
 jest.unstable_mockModule('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'es' } }) }));
+jest.unstable_mockModule('./ProfilePhotoWall', () => ({ default: () => null }));
 jest.unstable_mockModule('./events/EventRsvpFeed', () => ({ default: () => null }));
 const { default: NotificationPage } = await import('../pages/NotificationPage');
 const { default: Bell } = await import('./NotificationBell');
