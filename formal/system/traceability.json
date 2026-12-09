@@ -10121,7 +10121,9 @@
         "scripts/test-music-directory-migration.sh",
         "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
         "scripts/test-public-event-card-tickets-http.py",
-        "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx"
+        "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx",
+        "tdf-hq-ui/src/api/directory.test.ts",
+        "e2e/web/persona-public.spec.mjs"
       ],
       "formalModels": [],
       "verification": "PostgreSQL integration checks for create, edit, unsafe image, same-origin image, lineup genres, bounded expiry, private, republish, suppression, venue rename, delete, city resolution, kind words, reindex metrics and full-refresh agreement; genre alias add, move to another genre, change away and back, profession alias ignored, unrelated events untouched, and the migration repairing a document left stale by an alias added before the trigger existed without alerting saved searches; rollback and reapply; HTTP checks of /directory/search (Eventos + city, Todo, tab counts, people-only filters, lineup genre, card fields) against the real API; web page tests for the deep link, tab counts, event date and history back.",
@@ -31160,7 +31162,7 @@
     "docs/catalog-persistence/catalog-list-decisions.json": "0a6e2a946437b6104d7821ab95ef0ce2510ba57e584f4f4fcc3d147ce5f11ea0",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
-    "docs/directory/event-search-sync.md": "7574f9905a6a5734a467cbc0c88708a9ace3fc814514aa377db78536cf7f9405",
+    "docs/directory/event-search-sync.md": "8f06bcb56ca51234ba64db46c9ab910ea2c7f5c7a6ea5c196505261ff9e0d89a",
     "docs/music-directory/formal-model.yaml": "6fe6eb444ee62cd4912b47cecdd4e1354e0a42017b2d10a234b2d78f27a291ab",
     "docs/release/android-beta-crm-email.md": "382ceec4a4f4feca5ef1be050e1f053a488430b08d5dffc08e70003c2472ade3",
     "docs/release/delivery-evidence-matrix.md": "6044ad469758e8e6459c413acd7d3fe290920af123a3ed29d388e88d133b2015",
@@ -31224,7 +31226,7 @@
     "e2e/web/notification-navigation.spec.mjs": "b2ef0d18e6f08d9610d8a91e24648e4cf1af66b45ab6fca8e9bc2d79b3d02619",
     "e2e/web/payment-choices-contact.spec.mjs": "6ba982189ab6eb888ab98f2abf76918e27c9a62635d7276275a8cf3573bcf234",
     "e2e/web/payment-field-errors.spec.mjs": "0116b1c7bdbef1d0d296a888ea72de15a5feb944d1c45a903dd8156be4055d67",
-    "e2e/web/persona-public.spec.mjs": "ba0d087b84e330d0d3bcf0642bcba17470121672047d8fd57f14b6cade433c50",
+    "e2e/web/persona-public.spec.mjs": "7b61ae987c0960c613978b0570af1d8e051e68baeebfbc75fc61696eef27440b",
     "e2e/web/public-event-ticket-cards.spec.mjs": "89313c86af9093c9e204f3a934003b0e90229e9d6d2dbab8d0fcac68b4566c0a",
     "e2e/web/public-welcome.spec.mjs": "5ea6929ff8fd2ed143d3b4820befbfc46825cb646aea12dafccd8ad9af3504bc",
     "e2e/web/radio-navigation.spec.mjs": "ebb525a994536606532fd81c20f2cd773cf616a556dca6b2aef2739cb747d1ea",
@@ -32222,8 +32224,8 @@
     "tdf-hq-ui/src/api/contentStorage.security.test.ts": "d6849af6c603322b3180734bdcb551e0d3736cef6c4351346fc4a1f63ad97c36",
     "tdf-hq-ui/src/api/contentStorage.ts": "1342d461b505d17bbfe6ac62ea20f2854f9b64e18b1d4c6c0d936d0645044a21",
     "tdf-hq-ui/src/api/courses.ts": "d64ccdbdcd198dc325fa6363273727fae1306a81354e7b0ac522db1c7d5f4513",
-    "tdf-hq-ui/src/api/directory.test.ts": "ee9c96a31856a1945af7e3f238974a43533d8ebf7f32f0cdadea2dcf834fa9ed",
-    "tdf-hq-ui/src/api/directory.ts": "d6275ec1ae599cc611d4ae059c84514c4a4ecf9e937588b9bcc56588ae30d220",
+    "tdf-hq-ui/src/api/directory.test.ts": "6a869deb1a3c1fb57f9ca27eb4feb921fc4377ba4775569d64a99bfa8ed2a4fc",
+    "tdf-hq-ui/src/api/directory.ts": "a4e9d9114459c781871095840f6eadaa04936b9ad03828a21e9805192ece7826",
     "tdf-hq-ui/src/api/domoQuotes.test.ts": "667cea36c2f98a12b4bc7355019a31ba5028cdfc29d8a7b0481da566ff6d40af",
     "tdf-hq-ui/src/api/domoQuotes.ts": "d1353a1cd98093582b6d90df3fd061ea759d003bc1b7d4112809f9789af32373",
     "tdf-hq-ui/src/api/drive.ts": "20fd352104f999fb2fad3a387e6235067c49e0d0eb38cdc3571bba46b61c93d4",
@@ -35215,6 +35217,10 @@
       },
       {
         "requirement": "LEGAL-DISCLOSURE-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
         "relationship": "tests"
       },
       {
@@ -47328,6 +47334,16 @@
         "relationship": "tests"
       }
     ],
+    "tdf-hq-ui/src/api/directory.test.ts": [
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "DISCOVERY-NAV-001",
+        "relationship": "tests"
+      }
+    ],
     "tdf-hq/sql/2026-10-07_directory_artist_derived_listings.sql": [
       {
         "requirement": "MKT-ARTIST-LISTING-001",
@@ -48404,12 +48420,6 @@
       {
         "requirement": "TAX-FILTER-001",
         "relationship": "implementation"
-      }
-    ],
-    "tdf-hq-ui/src/api/directory.test.ts": [
-      {
-        "requirement": "DISCOVERY-NAV-001",
-        "relationship": "tests"
       }
     ],
     "e2e/web/helpers/thumbnail-failure-diagnostics.mjs": [
@@ -57932,7 +57942,7 @@
     {
       "id": "SURFACE-8e97f033e44df926",
       "path": "e2e/web/persona-public.spec.mjs",
-      "sha256": "ba0d087b84e330d0d3bcf0642bcba17470121672047d8fd57f14b6cade433c50",
+      "sha256": "7b61ae987c0960c613978b0570af1d8e051e68baeebfbc75fc61696eef27440b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -57949,6 +57959,10 @@
         },
         {
           "requirement": "LEGAL-DISCLOSURE-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
           "relationship": "tests"
         },
         {
@@ -68451,9 +68465,13 @@
     {
       "id": "SURFACE-28e0fc6f8f75d5aa",
       "path": "tdf-hq-ui/src/api/directory.test.ts",
-      "sha256": "ee9c96a31856a1945af7e3f238974a43533d8ebf7f32f0cdadea2dcf834fa9ed",
+      "sha256": "6a869deb1a3c1fb57f9ca27eb4feb921fc4377ba4775569d64a99bfa8ed2a4fc",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
+          "relationship": "tests"
+        },
         {
           "requirement": "DISCOVERY-NAV-001",
           "relationship": "tests"
@@ -68463,7 +68481,7 @@
     {
       "id": "SURFACE-eea9abd0a36ffd69",
       "path": "tdf-hq-ui/src/api/directory.ts",
-      "sha256": "d6275ec1ae599cc611d4ae059c84514c4a4ecf9e937588b9bcc56588ae30d220",
+      "sha256": "a4e9d9114459c781871095840f6eadaa04936b9ad03828a21e9805192ece7826",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -101727,7 +101745,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "daee0f8eb00c524563e06f62abc547ccfc79fe1c4505e67d9ef61a18f1c61082",
+      "sourceSha256": "cce42a71938892b8102e82e23eee448b100dec25e3b92f8c9438585486c9a792",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101755,7 +101773,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "daee0f8eb00c524563e06f62abc547ccfc79fe1c4505e67d9ef61a18f1c61082",
+      "sourceSha256": "cce42a71938892b8102e82e23eee448b100dec25e3b92f8c9438585486c9a792",
       "definition": {
         "states": [
           "absent",
@@ -101785,7 +101803,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "daee0f8eb00c524563e06f62abc547ccfc79fe1c4505e67d9ef61a18f1c61082",
+      "sourceSha256": "cce42a71938892b8102e82e23eee448b100dec25e3b92f8c9438585486c9a792",
       "definition": {
         "export": [
           "queued",
@@ -101842,7 +101860,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "daee0f8eb00c524563e06f62abc547ccfc79fe1c4505e67d9ef61a18f1c61082",
+      "sourceSha256": "cce42a71938892b8102e82e23eee448b100dec25e3b92f8c9438585486c9a792",
       "definition": {
         "states": [
           "pending",
