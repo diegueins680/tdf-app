@@ -179,11 +179,22 @@ try:
             VALUES ({event},'WALLET','Wallet',100,'USD',2,2,true) RETURNING id""")
         order = sql(f"""INSERT INTO event_ticket_order(event_id,tier_id,buyer_party_id,quantity,amount_cents,currency,status,purchased_at)
             VALUES ({event},{tier},'{actors['admin']}',2,200,'USD','paid',now()) RETURNING id""")
-        for holder, codes in [('admin', buyer_codes), ('artist', recipient_codes)]:
+        for transfer in (False, True):
             code = 'TDF-' + uuid.uuid4().hex.upper()
-            codes.add(code)
-            sql(f"""INSERT INTO event_ticket(event_id,tier_ref_id,order_ref_id,code,status,current_holder_party_id,original_holder_party_id)
-                VALUES ({event},{tier},{order},'{code}','issued','{actors[holder]}','{actors['admin']}')""")
+            ticket = sql(f"""INSERT INTO event_ticket(event_id,tier_ref_id,order_ref_id,code,status,current_holder_party_id,original_holder_party_id)
+                VALUES ({event},{tier},{order},'{code}','issued','{actors['admin']}','{actors['admin']}') RETURNING id""")
+            if not transfer:
+                buyer_codes.add(code)
+                continue
+            invitation = uuid.uuid4().hex
+            sql(f"""INSERT INTO ticket_transfer(ticket_id,from_party_id,transfer_code,expires_at)
+                VALUES ({ticket},'{actors['admin']}','{invitation}',now()+interval '1 hour')""")
+            status, body = request(f'/social-events/ticket-transfers/{invitation}/accept',
+                                   token='fixture-artist', method='POST')
+            check(f'wallet fixture transfer commits for event {index + 1}', status == 200)
+            replacement = json.loads(body)['ticketCode']
+            check(f'wallet fixture credential rotates for event {index + 1}', replacement != code)
+            recipient_codes.add(replacement)
     check('holder wallet requires authentication', request('/social-events/tickets', token=None)[0] == 401)
     for viewer, expected in [('artist', recipient_codes), ('admin', buyer_codes)]:
         status, body = request('/social-events/tickets', token='fixture-' + viewer)
