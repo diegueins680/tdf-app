@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
+  "mobileRevision": "1815d3e028b4f7a99e1ec7704b0aa28fb71c7acd",
   "scope": "Explicit reviewed obligations plus mechanically discovered boundaries; semantic gaps stay open.",
   "requirements": [
     {
@@ -4929,7 +4929,12 @@
         "tdf-hq-ui/src/utils/checkoutStripe.ts",
         "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
         "tdf-hq/src/TDF/Server/TicketSalesWindow.hs",
-        "tdf-hq/tdf-hq.cabal"
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-mobile/app/eventDetail.tsx",
+        "tdf-mobile/src/api/events.ts",
+        "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+        "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
+        "tdf-mobile/src/lib/ticketCheckInScan.ts"
       ],
       "tests": [
         "tdf-hq/test/TicketAdmissionMain.hs",
@@ -4954,7 +4959,10 @@
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
         "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-        "scripts/test-ticket-payment-gate.sh"
+        "scripts/test-ticket-payment-gate.sh",
+        "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
+        "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+        "tdf-mobile/__tests__/ticketCheckInScan.test.ts"
       ],
       "formalModels": [
         "scripts/__tests__/ticket-admission-model.test.mjs"
@@ -14617,6 +14625,80 @@
         "classification": "PARTIAL",
         "reason": "Domain, guards, routes and executor integration are implemented behind fans.artist_tips_payphone, which is off in every environment; the PayPhone split is not authorized for the TDF store, there is no sandbox evidence, and the web and mobile tip screens are a later delivery."
       }
+    },
+    {
+      "id": "PAY-TIP-003",
+      "title": "Web «Dar propina» on the public artist profile with the PayPhone split",
+      "domain": "PAY",
+      "statement": "The public artist profile offers «Dar propina» only when GET /fans/artists/{artistId}/tip-options says the artist takes a PayPhone tip now; when the route fails or answers unavailable nothing is shown. The fan picks a suggested or typed amount within the published limits, sees the preview of the split (artist, TDF, PayPhone) computed from the published rule exactly as the server freezes it, gives an email and optionally a name and message, and is sent only to an HTTPS PayPhone page. The tip request reuses its Idempotency-Key for the same request in the same tab and gets a new key for a changed one; before the payment session request leaves, the tab records the checkout, its lookup token and the session key, and an attempt already started is reopened rather than paid again. Back from PayPhone (?propina=<tipId>), the profile reads the tip with the lookup token kept in the tab and says whether it was paid, is being confirmed or did not complete.",
+      "authority": "Product owner decision 2026-12-01 (PayPhone split for artist tips; «Ok, let's do it» for the fan screens); ADR 0137 delivery 3",
+      "source": "docs/adr/0137-artist-tips-payphone-split.md",
+      "contract": "docs/adr/0137-artist-tips-payphone-split.md",
+      "property": "The previewed split equals TDF.Commerce.ArtistTip.artistTipPayPhoneSplit for every amount; no PayPhone page is opened from another host; no second tip or payment attempt is created by a retry of the same request in the same tab.",
+      "implementation": [
+        "tdf-hq-ui/src/api/artistTips.ts",
+        "tdf-hq-ui/src/features/fans/artistTip.ts",
+        "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
+        "docs/adr/0137-artist-tips-payphone-split.md"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/features/fans/artistTip.test.ts",
+        "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx"
+      ],
+      "verification": "Jest unit tests of the split preview against the server's worked examples, amount parsing, request-key reuse, recovery-before-payment ordering, reopening of a started attempt, refusal of foreign redirect hosts, replacement of a key that named a finished tip, and the gate/recipient refusals; component tests that the card is hidden while unavailable or unreadable, previews the split, sends the normalized request and thanks the fan for a paid tip. No browser run against a live PayPhone flow.",
+      "evidence": "Local Jest runs on 2026-12-01 (14 tip tests, 56 artist page tests).",
+      "status": "specified and implemented",
+      "critical": false,
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The screen is implemented and hidden until the backend (PAY-TIP-002) is deployed and fans.artist_tips_payphone is on; the mobile screen and a live PayPhone run remain open."
+      },
+      "actors": [
+        "Anonymous fan on the public artist profile",
+        "Artist (recipient named by the server)"
+      ],
+      "preconditions": [
+        "PAY-TIP-002 routes are deployed",
+        "fans.artist_tips_payphone is on and the artist has exactly one ready PayPhone recipient"
+      ],
+      "inputs": [
+        "GET /fans/artists/{artistId}/tip-options",
+        "POST /fans/artists/{artistId}/tips/payphone",
+        "POST /commerce/checkouts/{checkoutId}/payment-sessions",
+        "GET /commerce/checkouts/{checkoutId}/payment-sessions/{attemptId}",
+        "GET /fans/artists/{artistId}/tips/payphone/{tipId}",
+        "?propina=<tipId> on return from PayPhone"
+      ],
+      "state": {
+        "tabRecords": "tip request key per artist, tip lookup token per tip, provider payment pending and resume records",
+        "authority": "Server tip status (PAY-TIP-002); the tab records are recovery hints only"
+      },
+      "allowedTransitions": [
+        "hidden -> offered when the options say available",
+        "form -> PayPhone page after the tip and the payment session are created",
+        "return -> paid | confirming | not completed from the server's tip status"
+      ],
+      "forbiddenTransitions": [
+        "Offering a tip when the options are unavailable or unreadable",
+        "Opening a non-HTTPS or non-PayPhone page",
+        "Creating a second payment attempt while one this tab started may still charge"
+      ],
+      "effects": [
+        "One tip and one payment session per fan request; sessionStorage recovery records"
+      ],
+      "authorization": "Public; the tip read needs the lookup token kept by the tab that created the tip.",
+      "privacy": "The fan's email is sent only to create the tip; the lookup token stays in sessionStorage; no recipient identification is shown.",
+      "concurrency": "Single tab; a started attempt is reopened, never duplicated.",
+      "idempotency": "Same request, same Idempotency-Key in the tab; the payment session key is stored before the request leaves.",
+      "failure": "503 says tips are not available yet; 409 says the artist does not take tips; other errors ask to retry; a tab without storage starts nothing.",
+      "recovery": "A lost answer is replayed with the stored keys; a key that named a finished tip is replaced once.",
+      "observability": "None beyond the server's checkout audit.",
+      "formalModels": [],
+      "confidence": "Unit and component tests; no live PayPhone run.",
+      "ambiguity": [
+        "Mobile screen pending (ADR 0137 delivery 3)."
+      ]
     },
     {
       "id": "ART-PUBLIC-VISIBILITY-001",
@@ -24462,14 +24544,11 @@
         "tdf-hq-ui/src/components/ChatKitLauncher.tsx",
         "tdf-hq-ui/src/components/VeniceAssistant.tsx",
         "tdf-hq-ui/src/pages/ChatKitPage.tsx",
-        "tdf-hq/src/TDF/Services/LlmChat.hs",
-        ".github/workflows/artist-social-sync.yml",
-        "scripts/sync-artist-social.mjs"
+        "tdf-hq/src/TDF/Services/LlmChat.hs"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
-        "scripts/__tests__/artist-social-sync.test.mjs"
+        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -31054,7 +31133,6 @@
   ],
   "sourceFingerprints": {
     ".github/workflows/artist-enrichment-daily.yml": "9c03d8d4b12e843409fa87606e773f76ff2fdbfdd4b919a44c34c5e32f5e4ade",
-    ".github/workflows/artist-social-sync.yml": "03a672d174f0bf494ef2984a2af61c610a3e7d3a57df0563b29646b50182f013",
     ".github/workflows/build.yml": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
     ".github/workflows/campaign-platform.yml": "285bec8277f776afd71d0659e48497e6ad070c766a3070b2025252832b17826e",
     ".github/workflows/catalog-list-audit.yml": "8f40aa2c4caffde1bc8ab4e39c63d113d47483cd1683c92d489936af3768f17f",
@@ -31074,7 +31152,7 @@
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "816195bb5c1a9811a765058c8abcc8849898f441838395a76787762309f0bd61",
+    "docs/catalog-persistence/catalog-list-decisions.json": "0a6e2a946437b6104d7821ab95ef0ce2510ba57e584f4f4fcc3d147ce5f11ea0",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31531,7 +31609,7 @@
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
     "formal/system/recovery-expiry-arithmetic.json": "107e1e5c2784bce8bd27d3f8fd9b8d15131dc0a1ce1421489918e992f95de20d",
-    "formal/system/route-requirements.json": "38f2c587bfcf60366bd7c22e5faac6d0886c662a82f21d1a2da26af0c54a2318",
+    "formal/system/route-requirements.json": "ecd19134bace20b2b01b6625a1436623efd5a20607f290143f1a9c020114eb0f",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
@@ -31566,7 +31644,7 @@
     "ops/hetzner/tdf-postgres-backup.service": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
     "ops/hetzner/tdf-postgres-backup.timer": "d4a3a6e16b6ad1660d1e8c44a883d3e81198dada5db517547676ef60d5b4b3bc",
     "ops/privacy/request-workflow.json": "57ff7b2bf527cad61796b9b0d2abc608da34920d670fa135fcb720c5ce7e838d",
-    "package-lock.json": "86a5bebcded124ba0cc08a1d49b261182b10f42b8b8f20cbcc16c4ef9e7edf8e",
+    "package-lock.json": "1872a8725a4a3a212e7bac94106c03e491d0b42f0c73c0e978edbef27dd588eb",
     "package.json": "5fe81add4eef1c0bfddb256fa9425ec65865e2e9ae8025950879f49c60f814a6",
     "playwright.config.mjs": "37eb4ab6c22dc0a3f2e575361426a045ad760a32920fe4a3b36a1f50e660e71b",
     "playwright.desktop.config.mjs": "74292833e979da0f81610adcedcddcfe6a7053cd5dfa6a34b36b2f1ddbddeb92",
@@ -31582,7 +31660,6 @@
     "scripts/__tests__/artist-enrichment.test.mjs": "045b26e1fbb6697cf16314850fd71df4896aa647f5b90036ddc8f908929c303f",
     "scripts/__tests__/artist-image-download.test.mjs": "fe0af2d7a4754bfaeadeec4000974c2d3ebaa8642d2197ae5471989f679352de",
     "scripts/__tests__/artist-import-idempotency.test.mjs": "88f35f30ba9f3ca09699ce098a3f38c1b6489988e9f564b40aaa3f5f242b59cd",
-    "scripts/__tests__/artist-social-sync.test.mjs": "b95dc4fedc2533447ab3d3e132ad5edbde1bec66e087205474e7b02fcad96db9",
     "scripts/__tests__/browser-vendor.test.mjs": "07f0672117d5d3d54fe175f6a5f70fbc0c02c3a8d3db9125ddc790e80e11397a",
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
@@ -31814,7 +31891,6 @@
     "scripts/specification-conformance.py": "2c9aa59e5ae08fb6357d1fed83e2591e45d7e6fd1791ebfb6dc52dccab5e0fb0",
     "scripts/specification-inventory.py": "0ce276017ebb1e0ab2a01ed08fb36dae0ad8173c935edef5819d5690eec74b7f",
     "scripts/start-continuous-improvement-loop.sh": "f36c33ec0d9767180c2543c3596964794e02c3e943efa72b3fbb2e970ec81850",
-    "scripts/sync-artist-social.mjs": "913484ffeb10ab47275bd79a2aa75a2ad147345fa3c161cff80fb9a468a7dbd1",
     "scripts/test-account-deletion-api.mjs": "917c2ec0721f5b2d22d9d11fa7c68d2e84579350dabb87f329d9845d6da5d244",
     "scripts/test-api-token-session-expiry-migration.sh": "af72a6da6641bdb8ecd8ba35d70c9f2586ae3b5e056b42ad63dbd07bcdac7036",
     "scripts/test-artist-featured-track.mjs": "9869559e38353964bd5a0757b7f341d7d83c009a92c929ab583ed89201282758",
@@ -32125,6 +32201,7 @@
     "tdf-hq-ui/src/api/artistInvitations.ts": "22b382c361b9ee99744c24a7ebb2888ac7037482cc607460a84a353614937a17",
     "tdf-hq-ui/src/api/artistProfileMedia.test.ts": "b057098aea819ef3c636c873aaf0e080e4a9183a70ad66a7bbb5f4a5626ac2b6",
     "tdf-hq-ui/src/api/artistProfileMedia.ts": "c65ad9b776938dead35bbe19e884ab2e8c0c49ba5f384088f0d46b8868b4d3d5",
+    "tdf-hq-ui/src/api/artistTips.ts": "45c1d06fd13a8696fe0efc2e57baff81bab782f54e9a289e52d73e3f33786bb2",
     "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts": "26f48bfd4ea10067fe35c87a72553091e51349ca55d3638e315acfe492f9c36d",
     "tdf-hq-ui/src/api/artistUpcomingEvents.ts": "39f404af0080d8948d28fbe9e5b55ffa15ba2569343e9228639afd8f5968a3cf",
     "tdf-hq-ui/src/api/auth.test.ts": "e49f4b09c0738d72071bf395f2d1c8a43975a2b0e818b4983c58c63e4879db72",
@@ -32379,6 +32456,8 @@
     "tdf-hq-ui/src/features/discovery/useDirectorySearch.ts": "0f4409994400c7190c601c87d8306189974bada850687b4b25bb21459313ecd4",
     "tdf-hq-ui/src/features/fanclubs/FanClubPreview.test.tsx": "e7109413fd72f29596cf005bfad400f7b2bc60e7e0babb3116a8d7f4942fb826",
     "tdf-hq-ui/src/features/fanclubs/FanClubPreview.tsx": "d332a4b9f06873ed1fd60cde5dd8ab87b44820648dd267e7cb6bc17b0d0f0fb4",
+    "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx": "b7e30aadcc2abe3a6011ec17541535b3ee156845c780ddc1e235ed39f3dfe16e",
+    "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx": "6fb4073acfea0cb38b2c8ee78dafdd6918e2e5e09e9b9c6e51e67e5a8eda6028",
     "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx": "c12556996684edd36b7dc736ae88cbc2153a3b7b47a095078dbcce9d025e3dba",
     "tdf-hq-ui/src/features/fans/FanProfileEditor.tsx": "9d09b7acdcb9bd3c0d83e5115bd01eac89b32b0f2d133e884c0797f4a5ca9b5d",
     "tdf-hq-ui/src/features/fans/FirstFollowStarter.test.tsx": "4a9db8ea6c7155008b4aafc9094d80d05fb3e8314df91402a78c44edda048d55",
@@ -32391,6 +32470,8 @@
     "tdf-hq-ui/src/features/fans/artistAudience.ts": "cfc29f38e81930764756ed66badd00da723f8b62b1ada9a46a04031f34207b95",
     "tdf-hq-ui/src/features/fans/artistRecommendations.test.ts": "2cada24ae59e49b3c54e67b21fc7f50b2ffd0528c3629dc743c8b16fb9cd0470",
     "tdf-hq-ui/src/features/fans/artistRecommendations.ts": "69b02c0dab8f6b42dc02ea24222b65543f7a9aa86e9e1c4854e2be7c99da7245",
+    "tdf-hq-ui/src/features/fans/artistTip.test.ts": "d6e0b397963c6ac31678330d92303f400017cedae21665386a5533a4b25913aa",
+    "tdf-hq-ui/src/features/fans/artistTip.ts": "6dac92ffce3c0750c8b87d9624894490f16a9079522ff068eb44d66071a74497",
     "tdf-hq-ui/src/features/fans/reconcileFollowState.test.ts": "782a11f3d42cf616f73e42f872468efabd2b40ee902a5d66a9fc7cb449b98db4",
     "tdf-hq-ui/src/features/fans/reconcileFollowState.ts": "e88364850fb7660faa7a731f35754d05e097036a549c7207682356c5a10392d1",
     "tdf-hq-ui/src/features/fans/useFanProfile.ts": "5d5117b2bc97d999546a3ea417cb38ee797883744f4329c113b791e6bde0b53f",
@@ -32479,7 +32560,7 @@
     "tdf-hq-ui/src/pages/ArtistOnboardingPage.tsx": "6e5bde9034b17084449365c05ff0d962bd9e80964414de6f36e3573cd002372f",
     "tdf-hq-ui/src/pages/ArtistPublicPage.component.test.tsx": "1699b33488035a15f8334b5247518efcca4fe2bbd745454887ce744de37665d9",
     "tdf-hq-ui/src/pages/ArtistPublicPage.intent.test.ts": "60afc03d528b10685cde5973a8a66d4e1b81d296663c6dc4360ab3280a269786",
-    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
     "tdf-hq-ui/src/pages/BookingsPage.tsx": "dc3a4317facda6348143f4737aab325a71044edf6182308dd028a22ced3ba693",
     "tdf-hq-ui/src/pages/BrainAdminPage.tsx": "f24310153284767120713e59c948cac1fc37b7e32c994906523ff3fdad515feb",
     "tdf-hq-ui/src/pages/CalendarSyncPage.tsx": "765803252df26ff78cf4125660a44d20f1f751539b5050327f84d83fa3c70418",
@@ -33469,6 +33550,7 @@
     "tdf-mobile/__tests__/SocialScreen.test.tsx": "75d5a858f1e96b9848c15c8a2defd07d93fd010747331bc3452b1977a343628e",
     "tdf-mobile/__tests__/TesterFeedback.test.tsx": "6fc954f56f719da54adcc2e884cc6709939abfd53d3f10c7a8a3b10fbf31f131",
     "tdf-mobile/__tests__/TesterParticipation.test.ts": "9563727c9da1716712235258df7baa5632be26909887496eaf7cefe8b28ce027",
+    "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx": "b2a67e5d32865a233710d8610efa2de6b73bafb3b18295ba45d529d84b42bae2",
     "tdf-mobile/__tests__/TicketCheckout.test.tsx": "eaf60203acf718ae2b4760cadb773cf96f0d4ac0864c349a842c97b340467ddf",
     "tdf-mobile/__tests__/UserProfileRsvpActivity.test.tsx": "f09ef80d0a302e5bb6902d1521dc9cf23c2e8b7f447bd000e75d0d0376611ed3",
     "tdf-mobile/__tests__/apiClient.test.ts": "8054d64aa2c394f51a77be5398b54218f3fbb53dcb4741371a2a824f3aa40472",
@@ -33488,6 +33570,8 @@
     "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts": "fc0cfd4f44e229e61e64320041776ef82ad457e14474206179cfd86351234455",
     "tdf-mobile/__tests__/taxonomyFilterModel.test.ts": "355ab31e45d49b7429044b72c74f96151b44475c55b7922b9a02df2be20256d0",
     "tdf-mobile/__tests__/taxonomyFilterStore.test.tsx": "be823e466cfa0f931aa9ff9c4d30c2c299e4249ddcf6f93ee1c642e38e44a1c4",
+    "tdf-mobile/__tests__/ticketCheckInApi.test.ts": "0a1ea98fb0e751cad94706e022df83413e28fd75353b8c3240016ad6a1e91818",
+    "tdf-mobile/__tests__/ticketCheckInScan.test.ts": "f457d8212220ed1ff5e381d3af9830f4a4f185f3f3588d8e8dfb31d77b25c8bc",
     "tdf-mobile/__tests__/usePartyOwnership.test.tsx": "ccdd151045745a81c7bd461d8aeddded98cd102a5cfa97e6cd561872cbf438d1",
     "tdf-mobile/app.config.ts": "7e8e36bb728bb9a2f3c4f9ef773e8addebbd8e4fc036c59e849057fb3f2c1a87",
     "tdf-mobile/app.json": "d2800274db4ea7adacf3aac8acf695ca0f3b64b513fcfec4e8da83294bc37ed0",
@@ -33502,7 +33586,7 @@
     "tdf-mobile/app/ddex/partners.tsx": "9e2e2baf6b696a5880fd3f59f7d52bd8a6508762296a55564fb873af6d23be61",
     "tdf-mobile/app/directory/manage.tsx": "86c9219769a3bddefd54fa47c6aca22b60f23c8f1be86ec65414ff84defd0724",
     "tdf-mobile/app/editArtistProfile.tsx": "ea43df05ac7cc1c1c308e146f5cec750e8152a7b2ac19fa47a40c907acecd9a0",
-    "tdf-mobile/app/eventDetail.tsx": "25d455699a1a707c9c0408aaa2c2841e6ec829c05ca73f1eb043d0b160f2f07f",
+    "tdf-mobile/app/eventDetail.tsx": "cef955b9fc911282e0e9a03775d410e1f617467bdbae9ba788ed0f72ef05a111",
     "tdf-mobile/app/reputation/consents.tsx": "c040edf2f60acb2ffb11aa8398f03e050c7615f1897636af710268b9cc38ca4b",
     "tdf-mobile/app/ticketCheckout.tsx": "009598287928ffbeab933b348f727d5de8c2ebbf9979dc886ff6f250efc1ba8d",
     "tdf-mobile/app/userProfile.tsx": "cf1d6d3f9896e2d6ced654cfc0f530bc5d7d7869c228ca95c3250297cde2bfe4",
@@ -33527,7 +33611,7 @@
     "tdf-mobile/src/api/client.ts": "406ab62be2e1a562c231d0a3a296a4bd206bb483e91cd3d8a52aebffd1771312",
     "tdf-mobile/src/api/ddex.ts": "a759f90b1122de941993471585bb72fbb391cfff4a4af94cf0f54cdedd426a32",
     "tdf-mobile/src/api/directory.ts": "4acba88d2cb545e04f956dbff0e1825a34cff773a6c4f606c377f8c057488ba9",
-    "tdf-mobile/src/api/events.ts": "2f951f30e78826c67e0b28d421f53db7007a463a175bf72e404964660b81f42d",
+    "tdf-mobile/src/api/events.ts": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
     "tdf-mobile/src/api/generated/types.ts": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
     "tdf-mobile/src/api/navigationPreferences.ts": "2f489fb220a1fd3154342be7a3180fc8f0c55ae0223e39a0e0c9301ed34498d8",
     "tdf-mobile/src/api/onboarding.ts": "d11c6e108497168c7d0241ab45f287adb505bf37480cfb45dc256beb418730ac",
@@ -33538,6 +33622,8 @@
     "tdf-mobile/src/components/EventCard.tsx": "4eaba1e6a6ac76b67bbc7f5a6a8d24e0e14e81ebb0eb29041da70265dacd21a2",
     "tdf-mobile/src/components/EventMomentCard.tsx": "d157367b980c01a8425a396971519124105860e6394b5c27d90cc5c2fc7dd9c8",
     "tdf-mobile/src/components/LegalDisclosure.tsx": "6d9cf58f5bc2df5379ad3ba2b3b7a847291d8e0e779be853a57795f6a1136bea",
+    "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx": "7bc06ccfe781a63392dd1a00e483aa8500464f65eaa1f3bd9d64abc3d6e3b33c",
+    "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx": "1530415b784184177542f654c2c73e91c8a1617d4a7f940f18a5e7553982a898",
     "tdf-mobile/src/experiments/NewUserOnboardingGate.tsx": "80c962ddd011c5b8121d9da53af1ddd4b4c691533d24fd233fbc4e39723f6e19",
     "tdf-mobile/src/features/directory/previewImage.ts": "c29605bbb2d8a794106068ab2dc1d3e0d568797403168a3e7fee0d7059c37674",
     "tdf-mobile/src/features/featureRegistry.ts": "1e4c7047aaaaf481b1dbeb0c5f07652eb0672bd382926a6863c82042f51f2864",
@@ -33565,6 +33651,7 @@
     "tdf-mobile/src/lib/onboardingIntent.ts": "cfe60e2d5ce8cc09314d2e8728c5603ceca0dceffbe920c91b9ff7234d1d4f4e",
     "tdf-mobile/src/lib/queryClient.ts": "149f05c3a7463dfe5de259414a14fa30619277ce4f46adc6f166b51e775a4ff2",
     "tdf-mobile/src/lib/savedEvents.ts": "d43e5d39203ce4a1670f3ced2a03e3ebb9ac81b61127cc497ecda8fea69c31a8",
+    "tdf-mobile/src/lib/ticketCheckInScan.ts": "9ff19775a23c26d5edab5a76e0bc8f74d0c578ed822d83f2ee786155997839a4",
     "tdf-mobile/src/localization/eventExperienceCopy.ts": "5ddb85172b79e36a24366b30b573b51462adb0500a94747355d47943d5b238e4",
     "tdf-mobile/src/localization/onboardingCopy.ts": "58e4e181760d5850403bb9e01980e09ee21caddb46e4c82f6207d01abfc0c949",
     "tdf-mobile/src/navigation/deepLinks.ts": "e4ea7c89f4ac6262c1a90d7398576889d872ee5b1d454ac2a159b513ec318753",
@@ -40141,6 +40228,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "SOCIAL-EVENT-MEMORY-001",
         "relationship": "implementation"
       }
@@ -40777,6 +40868,42 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-mobile/src/api/events.ts": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MOB-SOCIAL-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "LEGAL-CONSENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-EVENT-MEMORY-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-mobile/src/lib/ticketCheckInScan.ts": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "implementation"
+      }
+    ],
     "scripts/__tests__/ticket-admission-model.test.mjs": [
       {
         "requirement": "EVT-TICKET-001",
@@ -40922,6 +41049,24 @@
       }
     ],
     "scripts/test-ticket-payment-gate.sh": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-mobile/__tests__/ticketCheckInApi.test.ts": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-mobile/__tests__/ticketCheckInScan.test.ts": [
       {
         "requirement": "EVT-TICKET-001",
         "relationship": "tests"
@@ -42174,20 +42319,6 @@
     "tdf-mobile/src/api/directory.ts": [
       {
         "requirement": "MOB-SOCIAL-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-mobile/src/api/events.ts": [
-      {
-        "requirement": "MOB-SOCIAL-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "LEGAL-CONSENT-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "SOCIAL-EVENT-MEMORY-001",
         "relationship": "implementation"
       }
     ],
@@ -45324,6 +45455,10 @@
       },
       {
         "requirement": "COMM-FOLLOW-RECOVERY-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-TIP-003",
         "relationship": "implementation"
       },
       {
@@ -50079,6 +50214,40 @@
       {
         "requirement": "PAY-TIP-002",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/artistTips.ts": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/fans/artistTip.ts": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/fans/artistTip.test.ts": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx": [
+      {
+        "requirement": "PAY-TIP-003",
+        "relationship": "tests"
       }
     ],
     "tdf-hq/src/TDF/ServerFanClub.hs": [
@@ -52493,25 +52662,7 @@
         "relationship": "implementation"
       }
     ],
-    ".github/workflows/artist-social-sync.yml": [
-      {
-        "requirement": "SOCIAL-STAFF-TOOLS-001",
-        "relationship": "implementation"
-      }
-    ],
-    "scripts/sync-artist-social.mjs": [
-      {
-        "requirement": "SOCIAL-STAFF-TOOLS-001",
-        "relationship": "implementation"
-      }
-    ],
     "tdf-hq-ui/src/pages/ChatKitPage.test.tsx": [
-      {
-        "requirement": "SOCIAL-STAFF-TOOLS-001",
-        "relationship": "tests"
-      }
-    ],
-    "scripts/__tests__/artist-social-sync.test.mjs": [
       {
         "requirement": "SOCIAL-STAFF-TOOLS-001",
         "relationship": "tests"
@@ -56586,18 +56737,6 @@
       ]
     },
     {
-      "id": "SURFACE-82b67ad47aa9ac65",
-      "path": ".github/workflows/artist-social-sync.yml",
-      "sha256": "03a672d174f0bf494ef2984a2af61c610a3e7d3a57df0563b29646b50182f013",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "SOCIAL-STAFF-TOOLS-001",
-          "relationship": "implementation"
-        }
-      ]
-    },
-    {
       "id": "SURFACE-5c3fa597431eda03",
       "path": ".github/workflows/build.yml",
       "sha256": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
@@ -58458,7 +58597,7 @@
     {
       "id": "SURFACE-053150b640a7ce75",
       "path": "package-lock.json",
-      "sha256": "86a5bebcded124ba0cc08a1d49b261182b10f42b8b8f20cbcc16c4ef9e7edf8e",
+      "sha256": "1872a8725a4a3a212e7bac94106c03e491d0b42f0c73c0e978edbef27dd588eb",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58593,18 +58732,6 @@
       "requirements": [
         {
           "requirement": "OPS-CLIENT-001",
-          "relationship": "tests"
-        }
-      ]
-    },
-    {
-      "id": "SURFACE-f4088611597cfd33",
-      "path": "scripts/__tests__/artist-social-sync.test.mjs",
-      "sha256": "b95dc4fedc2533447ab3d3e132ad5edbde1bec66e087205474e7b02fcad96db9",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "SOCIAL-STAFF-TOOLS-001",
           "relationship": "tests"
         }
       ]
@@ -63090,18 +63217,6 @@
       "sha256": "6b94035103eb212b2eb933cd730601b76fc072380b3f841ce26663807c6a51d0",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
-    },
-    {
-      "id": "SURFACE-626800042b00c4ac",
-      "path": "scripts/sync-artist-social.mjs",
-      "sha256": "913484ffeb10ab47275bd79a2aa75a2ad147345fa3c161cff80fb9a468a7dbd1",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "SOCIAL-STAFF-TOOLS-001",
-          "relationship": "implementation"
-        }
-      ]
     },
     {
       "id": "SURFACE-35cee8013045146d",
@@ -67991,6 +68106,18 @@
       ]
     },
     {
+      "id": "SURFACE-8804a0262fbd6a4d",
+      "path": "tdf-hq-ui/src/api/artistTips.ts",
+      "sha256": "45c1d06fd13a8696fe0efc2e57baff81bab782f54e9a289e52d73e3f33786bb2",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-fa5eff3f33ac2893",
       "path": "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts",
       "sha256": "26f48bfd4ea10067fe35c87a72553091e51349ca55d3638e315acfe492f9c36d",
@@ -72578,6 +72705,30 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-7a43e352060e0de8",
+      "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
+      "sha256": "b7e30aadcc2abe3a6011ec17541535b3ee156845c780ddc1e235ed39f3dfe16e",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-0592ba49b4d03e3d",
+      "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
+      "sha256": "6fb4073acfea0cb38b2c8ee78dafdd6918e2e5e09e9b9c6e51e67e5a8eda6028",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-bc1fb58e7180fec5",
       "path": "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx",
       "sha256": "c12556996684edd36b7dc736ae88cbc2153a3b7b47a095078dbcce9d025e3dba",
@@ -72725,6 +72876,30 @@
       "requirements": [
         {
           "requirement": "COMMUNITY-FAN-RECOMMENDATION-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-608fccd649dc2288",
+      "path": "tdf-hq-ui/src/features/fans/artistTip.test.ts",
+      "sha256": "d6e0b397963c6ac31678330d92303f400017cedae21665386a5533a4b25913aa",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-9ced20fb1aca4185",
+      "path": "tdf-hq-ui/src/features/fans/artistTip.ts",
+      "sha256": "6dac92ffce3c0750c8b87d9624894490f16a9079522ff068eb44d66071a74497",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "PAY-TIP-003",
           "relationship": "implementation"
         }
       ]
@@ -74396,7 +74571,7 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+      "sha256": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74405,6 +74580,10 @@
         },
         {
           "requirement": "COMM-FOLLOW-RECOVERY-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "PAY-TIP-003",
           "relationship": "implementation"
         },
         {
@@ -95643,6 +95822,18 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-e8f601384ac54bbf",
+      "path": "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
+      "sha256": "b2a67e5d32865a233710d8610efa2de6b73bafb3b18295ba45d529d84b42bae2",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVT-TICKET-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-24e99beac8cf6857",
       "path": "tdf-mobile/__tests__/TicketCheckout.test.tsx",
       "sha256": "eaf60203acf718ae2b4760cadb773cf96f0d4ac0864c349a842c97b340467ddf",
@@ -96082,6 +96273,30 @@
       ]
     },
     {
+      "id": "SURFACE-274eb085416bc257",
+      "path": "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+      "sha256": "0a1ea98fb0e751cad94706e022df83413e28fd75353b8c3240016ad6a1e91818",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVT-TICKET-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-a77749e031c4fe61",
+      "path": "tdf-mobile/__tests__/ticketCheckInScan.test.ts",
+      "sha256": "f457d8212220ed1ff5e381d3af9830f4a4f185f3f3588d8e8dfb31d77b25c8bc",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVT-TICKET-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-f93a5b36f29ce79c",
       "path": "tdf-mobile/__tests__/ticketCheckoutIdempotency.test.ts",
       "sha256": "3f6d21613c9932c434090cb0012220edc7539603745dbe01aaa1844137f7e15f",
@@ -96478,11 +96693,15 @@
     {
       "id": "SURFACE-ab43846a5d628103",
       "path": "tdf-mobile/app/eventDetail.tsx",
-      "sha256": "25d455699a1a707c9c0408aaa2c2841e6ec829c05ca73f1eb043d0b160f2f07f",
+      "sha256": "cef955b9fc911282e0e9a03775d410e1f617467bdbae9ba788ed0f72ef05a111",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MEDIA-STREAM-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVT-TICKET-001",
           "relationship": "implementation"
         },
         {
@@ -97191,9 +97410,13 @@
     {
       "id": "SURFACE-5cc50673dc611e52",
       "path": "tdf-mobile/src/api/events.ts",
-      "sha256": "2f951f30e78826c67e0b28d421f53db7007a463a175bf72e404964660b81f42d",
+      "sha256": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "EVT-TICKET-001",
+          "relationship": "implementation"
+        },
         {
           "requirement": "MOB-SOCIAL-001",
           "relationship": "implementation"
@@ -97650,6 +97873,30 @@
       "sha256": "0e2da5b1745f2ab4a296a7968e0b9ca3d2fbb7915356a7b2eeb9b319ba4105d9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-921dd509952694b1",
+      "path": "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+      "sha256": "7bc06ccfe781a63392dd1a00e483aa8500464f65eaa1f3bd9d64abc3d6e3b33c",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVT-TICKET-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-5c8843e4d3820b63",
+      "path": "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
+      "sha256": "1530415b784184177542f654c2c73e91c8a1617d4a7f940f18a5e7553982a898",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVT-TICKET-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-f6fe8714240b267d",
@@ -98339,6 +98586,18 @@
       "sha256": "c42702d3369b9bbf938e436ce9d63ecb67c32834cfe274b8a137ed8b15396f09",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-a58fbc48c61b75e2",
+      "path": "tdf-mobile/src/lib/ticketCheckInScan.ts",
+      "sha256": "9ff19775a23c26d5edab5a76e0bc8f74d0c578ed822d83f2ee786155997839a4",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVT-TICKET-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-6ebc1ecf580ae9e1",
@@ -101412,7 +101671,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "0114af159fef3e6aa7d8754d5e60084df11aa51bddf0dd5782a3c709359e31c5",
+      "sourceSha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101440,7 +101699,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "0114af159fef3e6aa7d8754d5e60084df11aa51bddf0dd5782a3c709359e31c5",
+      "sourceSha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
       "definition": {
         "states": [
           "absent",
@@ -101470,7 +101729,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "0114af159fef3e6aa7d8754d5e60084df11aa51bddf0dd5782a3c709359e31c5",
+      "sourceSha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
       "definition": {
         "export": [
           "queued",
@@ -101527,7 +101786,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "0114af159fef3e6aa7d8754d5e60084df11aa51bddf0dd5782a3c709359e31c5",
+      "sourceSha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
       "definition": {
         "states": [
           "pending",
@@ -125255,7 +125514,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 249,
+    "PARTIAL": 250,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },
