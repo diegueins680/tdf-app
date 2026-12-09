@@ -253,6 +253,8 @@ library
     TDF.Server.EventResearch
     TDF.Server.DDEX
     TDF.Server.Directory
+    TDF.Server.DirectoryStore
+    TDF.Server.PayPhoneArtistTips
     TDF.Server.Taxonomy
     TDF.Taxonomy.Filter
     TDF.Taxonomy.GenreSuggestion

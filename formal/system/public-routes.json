@@ -333,6 +333,22 @@
   },
   {
    "method": "GET",
+   "path": "/fans/artists/{artistId}/tip-options",
+   "boundary": "public-read"
+  },
+  {
+   "method": "POST",
+   "path": "/fans/artists/{artistId}/tips/payphone",
+   "boundary": "public-intake"
+  },
+  {
+   "method": "GET",
+   "path": "/fans/artists/{artistId}/tips/payphone/{tipId}",
+   "boundary": "capability-header",
+   "header": "X-Checkout-Lookup-Token"
+  },
+  {
+   "method": "GET",
    "path": "/fans/clubs/{artistId}",
    "boundary": "public-read"
   },

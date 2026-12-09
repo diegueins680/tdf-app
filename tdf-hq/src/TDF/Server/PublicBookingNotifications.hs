@@ -5,6 +5,11 @@
 module TDF.Server.PublicBookingNotifications
   ( notifyPublicBookingRequest
   , notifyPublicTrialRequest
+  , notifyPublicCourseRegistration
+  , PublicCourseRegistration(..)
+  , courseRegistrationAlert
+  , courseAlertLabels
+  , courseStartLabel
   , trialPreferredTimeLabels
   , resolveAlertRecipients
   , parseAlertPartyIds
@@ -17,10 +22,10 @@ import           Control.Monad (forM_, mfilter, unless, void)
 import           Data.Char (isDigit)
 import           Data.Int (Int64)
 import           Data.List (nub)
-import           Data.Maybe (catMaybes, fromMaybe)
+import           Data.Maybe (catMaybes, fromMaybe, listToMaybe)
 import           Data.Text (Text)
 import qualified Data.Text as T
-import           Data.Time (UTCTime, getCurrentTime, hoursToTimeZone, utcToLocalTime)
+import           Data.Time (Day, TimeOfDay(..), UTCTime, getCurrentTime, hoursToTimeZone, utcToLocalTime)
 import           Data.Time.Format (defaultTimeLocale, formatTime)
 import           Database.Persist (PersistValue(PersistText), count, get, insert_, (==.))
 import           Database.Persist.Sql (Single, SqlPersistT, rawSql, runSqlPool, toSqlKey)
@@ -31,8 +36,11 @@ import           Text.Read (readMaybe)
 import           TDF.Catalog.Security (selectCanonicalPartyIdsByRole)
 import           TDF.DB (Env(..))
 import qualified TDF.DTO as DTO
+import           TDF.Email (courseRegistrationAdminPath)
 import qualified TDF.Email.Service as EmailSvc
 import qualified TDF.LogBuffer as LogBuf
+import qualified TDF.ModelsExtra as ME
+import qualified TDF.Routes.Courses as Courses
 import           TDF.Models (Party, PartyId)
 import qualified TDF.Models as M
 import qualified TDF.Trials.Models as Trials
@@ -74,6 +82,7 @@ notifyPublicBookingRequest env booking customerName customerEmail mPhone = do
     { alertNotifType = "public_booking_request"
     , alertTargetType = "booking"
     , alertTargetId = fromIntegral bookingKey
+    , alertTargetKey = Nothing
     , alertLogScope = "[Bookings]"
     , alertLogSubject = "booking " <> T.pack (show bookingKey)
     , alertOncePerTarget = False
@@ -128,6 +137,7 @@ notifyPublicTrialRequest env@Env{envPool = pool} requestId = do
         { alertNotifType = "public_trial_request"
         , alertTargetType = "trial_request"
         , alertTargetId = requestId
+        , alertTargetKey = Nothing
         , alertLogScope = "[Trials]"
         , alertLogSubject = "trial request " <> T.pack (show requestId)
         , alertOncePerTarget = True
@@ -151,6 +161,110 @@ notifyPublicTrialRequest env@Env{envPool = pool} requestId = do
       hPutStrLn stderr (T.unpack msg)
       LogBuf.addLog LogBuf.LogWarning msg
 
+-- | What a new course sign-up tells staff. The handler has all of it at hand
+-- after the registration commits, so nothing is read again.
+data PublicCourseRegistration = PublicCourseRegistration
+  { pcrRegistrationId  :: Int
+  , pcrCourseSlug            :: Text
+  , pcrCourseTitle           :: Text
+  , pcrStartsAt        :: Text
+  , pcrCustomerName    :: Maybe Text
+  , pcrCustomerEmail   :: Maybe Text
+  , pcrCustomerPhone   :: Maybe Text
+  , pcrSource          :: Text
+  }
+
+-- | A course sign-up reaches staff the way a trial class request does
+-- (COURSE-SIGNUP-STAFF-ALERT-001): the staff recipients get an in-app
+-- notification, an email and a WhatsApp alert, once per registration. The
+-- person already got the course confirmation email from the handler, so no
+-- receipt is sent here. It must run after the registration's transaction
+-- commits; a keyed replay calls it again and finds the earlier alert.
+notifyPublicCourseRegistration :: Env -> PublicCourseRegistration -> IO ()
+notifyPublicCourseRegistration env registration =
+  deliverPublicRequestAlert env PublicRequestAlert
+    { alertNotifType = "public_course_registration"
+    , alertTargetType = "course_registration"
+    , alertTargetId = registrationId
+    , alertTargetKey = Just slug
+    , alertLogScope = "[Courses]"
+    , alertLogSubject = "course registration " <> T.pack (show registrationId)
+    , alertOncePerTarget = True
+    , alertServiceLabel = "Curso · " <> title
+    , alertStartLabel = startLabel
+    , alertCustomerName = customerName
+    , alertContact = contact
+    , alertDetails = Nothing
+    , alertStaffHint = "Confirma el cupo y el pago en TDF HQ (" <> courseRegistrationAdminPath registrationId slug <> ")."
+    , alertWhatsAppSource = "public_course_registration_staff_alert"
+    , alertEmailStaff = \emailSvc staffName staffEmail ->
+        EmailSvc.sendPublicCourseRegistrationStaff emailSvc staffName staffEmail
+          registrationId slug title startLabel customerName contact source
+    , alertEmailCustomer = \_ -> pure ()
+    }
+  where
+    PublicCourseRegistration
+      { pcrRegistrationId = registrationId
+      , pcrCourseSlug = slug
+      , pcrCourseTitle = title
+      , pcrStartsAt = startLabel
+      , pcrCustomerName = mName
+      , pcrCustomerEmail = mEmail
+      , pcrCustomerPhone = mPhone
+      , pcrSource = source
+      } = registration
+    contactParts = catMaybes [nonBlankText mEmail, nonBlankText mPhone]
+    customerName = fromMaybe (fromMaybe "Sin nombre" (listToMaybe contactParts)) (nonBlankText mName)
+    contact = if null contactParts then "sin contacto" else T.intercalate " · " contactParts
+
+-- | The staff alert for a saved registration, whichever public path saved it
+-- (lead, checkout, or a keyed replay of either). The course title and start
+-- label come from the course metadata when it loads; otherwise the slug
+-- stands in. A cancelled registration alerts no one.
+courseRegistrationAlert :: Int -> ME.CourseRegistration -> Maybe (Text, Text) -> Maybe PublicCourseRegistration
+courseRegistrationAlert registrationId registration mCourse
+  | T.toLower (ME.courseRegistrationStatus registration) == "cancelled" = Nothing
+  | otherwise = Just PublicCourseRegistration
+      { pcrRegistrationId = registrationId
+      , pcrCourseSlug = slug
+      , pcrCourseTitle = maybe slug fst mCourse
+      , pcrStartsAt = maybe "fecha por confirmar" snd mCourse
+      , pcrCustomerName = ME.courseRegistrationFullName registration
+      , pcrCustomerEmail = ME.courseRegistrationEmail registration
+      , pcrCustomerPhone = ME.courseRegistrationPhoneE164 registration
+      , pcrSource = ME.courseRegistrationSource registration
+      }
+  where
+    slug = ME.courseRegistrationCourseSlug registration
+
+-- | The title and start label of the cohort a registration was saved under.
+-- Only metadata of that exact slug counts: public course lookups send a closed
+-- production cohort to the one now on offer, and an alert retried after the
+-- cohort closed must still name the course the person signed up for.
+courseAlertLabels :: Text -> Courses.CourseMetadata -> Maybe (Text, Text)
+courseAlertLabels savedSlug Courses.CourseMetadata
+  { Courses.slug = metaSlug
+  , Courses.title = metaTitle
+  , Courses.sessionStartHour = startHour
+  , Courses.sessions = metaSessions
+  }
+  | canonical metaSlug /= canonical savedSlug = Nothing
+  | otherwise = Just
+      ( metaTitle
+      , courseStartLabel startHour (map (\Courses.CourseSession{ Courses.date = d } -> d) metaSessions)
+      )
+  where
+    canonical = T.toLower . T.strip
+
+-- | The course's first session in Ecuador time, from its session dates and
+-- the hour sessions start.
+courseStartLabel :: Int -> [Day] -> Text
+courseStartLabel startHour days = case days of
+  [] -> "sin fechas publicadas"
+  _ -> T.pack (formatTime defaultTimeLocale "%Y-%m-%d" (minimum days))
+         <> " " <> T.pack (formatTime defaultTimeLocale "%H:00" (TimeOfDay (max 0 (min 23 startHour)) 0 0))
+         <> " (hora Ecuador)"
+
 -- | The request's preferred start times in Ecuador time, in order of preference.
 trialPreferredTimeLabels :: Trials.TrialRequest -> [Text]
 trialPreferredTimeLabels request = map ecuadorTimeLabel $
@@ -170,6 +284,8 @@ data PublicRequestAlert = PublicRequestAlert
   { alertNotifType      :: Text
   , alertTargetType     :: Text
   , alertTargetId       :: Int
+  , alertTargetKey      :: Maybe Text
+    -- ^ Extra typed identity the web link needs (a course slug), if any.
   , alertLogScope       :: Text
   , alertLogSubject     :: Text
   , alertOncePerTarget  :: Bool
@@ -190,6 +306,7 @@ deliverPublicRequestAlert Env{envPool = pool, envConfig = cfg} PublicRequestAler
   { alertNotifType = notifType
   , alertTargetType = targetType
   , alertTargetId = targetId
+  , alertTargetKey = targetKey
   , alertLogScope = logScope
   , alertLogSubject = logSubject
   , alertOncePerTarget = oncePerTarget
@@ -237,7 +354,7 @@ deliverPublicRequestAlert Env{envPool = pool, envConfig = cfg} PublicRequestAler
         , M.notificationBody = customerName <> " · " <> startLabel <> " · " <> contact
         , M.notificationTargetType = Just targetType
         , M.notificationTargetId = Just targetId
-        , M.notificationTargetKey = Nothing
+        , M.notificationTargetKey = targetKey
         , M.notificationIsRead = False
         , M.notificationCreatedAt = now
         }
