@@ -54,6 +54,7 @@ const venueAgendaSchema = z.array(z.object({
   id: z.string(),
   title: z.string(),
   startTime: z.iso.datetime({ offset: true }),
+  timezone: z.string().nullish(),
 }));
 
 export const Directory = {

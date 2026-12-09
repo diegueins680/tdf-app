@@ -166,16 +166,26 @@ def main():
         check('Inactive tiers create neither price nor sold-out signal', summary(cards()['918758001']) == (None, None, False))
         venue_id = int(sql("INSERT INTO venue(name,city,created_at,updated_at) VALUES ('Synthetic agenda venue','Quito',now(),now()) RETURNING id"))
         sql(f"UPDATE social_event SET venue_id={venue_id} WHERE id BETWEEN 918758001 AND 918758007 AND id<>918758005")
-        sql("UPDATE social_event SET start_time=now()-interval '2 hours', end_time=NULL WHERE id=918758002")
+        second_venue = int(sql("INSERT INTO venue(name,city,created_at,updated_at) VALUES ('Second agenda venue','Madrid',now(),now()) RETURNING id"))
+        second_path = f'/directory/venues/{second_venue}/upcoming-events'
+        promoter_a = int(sql("INSERT INTO party(display_name,is_org,created_at) VALUES ('Synthetic promoter A',true,now()) RETURNING id"))
+        promoter_b = int(sql("INSERT INTO party(display_name,is_org,created_at) VALUES ('Synthetic promoter B',true,now()) RETURNING id"))
+        sql(f"UPDATE social_event SET organizer_party_id='{promoter_a}' WHERE id=918758001")
+        sql(f"UPDATE social_event SET organizer_party_id='{promoter_b}', timezone='Europe/Madrid', start_time=now()-interval '2 hours', end_time=NULL WHERE id=918758002")
         sql("UPDATE social_event SET start_time=now()-interval '2 days', end_time=NULL WHERE id=918758003")
         sql("UPDATE social_event SET start_time=now()-interval '2 hours', end_time=now()-interval '1 hour' WHERE id=918758004")
         agenda_path = f'/directory/venues/{venue_id}/upcoming-events'
         agenda = request(agenda_path)
         check('Venue agenda lists only this venue’s current public events in date order',
               [row['id'] for row in agenda] == ['918758002', '918758001'])
-        check('Agenda provides the public title, ID and start time',
-              set(agenda[0]) == {'id', 'title', 'startTime'} and agenda[0]['title'] == 'Synthetic ticket card 2')
-        sql("UPDATE social_event SET venue_id=NULL WHERE id=918758001")
+        check('Agenda provides the title, ID, start time and event timezone for public display',
+              set(agenda[0]) == {'id', 'title', 'startTime', 'timezone'}
+              and agenda[0]['title'] == 'Synthetic ticket card 2' and agenda[0]['timezone'] == 'Europe/Madrid')
+        check('Another venue starts with an empty agenda', request(second_path) == [])
+        sql(f"UPDATE social_event SET venue_id={second_venue} WHERE id=918758001")
+        check('An event moves to its new venue on the next read',
+              [row['id'] for row in request(second_path)] == ['918758001']
+              and [row['id'] for row in request(agenda_path)] == ['918758002'])
         sql("""UPDATE social_event SET metadata='{"isPublic":false}' WHERE id=918758002""")
         check('Moving or unpublishing an event removes it on the next read', request(agenda_path) == [])
         check('Read-only requests leave the migration ledger intact', ledger() == expected_ids)

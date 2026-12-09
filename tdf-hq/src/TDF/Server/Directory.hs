@@ -447,7 +447,7 @@ publicVenue venueId = jsonOne err404
 
 publicVenueUpcomingEvents :: Int64 -> AppM [Value]
 publicVenueUpcomingEvents venueId = jsonRows
-  ( "SELECT jsonb_build_object('id',id::text,'title',title,'startTime',start_time) "
+  ( "SELECT jsonb_build_object('id',id::text,'title',title,'startTime',start_time,'timezone',timezone) "
  <> "FROM directory_public_event WHERE venue_id=? AND coalesce(end_time,start_time + interval '1 day')>now() "
  <> "ORDER BY start_time,id" )
   [PersistInt64 venueId]

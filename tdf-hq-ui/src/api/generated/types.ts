@@ -35464,6 +35464,8 @@ export interface operations {
                         title: string;
                         /** Format: date-time */
                         startTime: string;
+                        /** @description Event time zone when supplied by the organizer. */
+                        timezone?: string | null;
                     }[];
                 };
             };
