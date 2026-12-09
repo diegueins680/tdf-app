@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "2b1fb56f97cea338c45891ba5991aeeafe058f78",
+  "mobileRevision": "0bad30e3bba1f1a7de140e2cd0ae7b3f09a2b017",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -920,6 +920,7 @@
       "tdf-hq-ui/src/api/artistInvitations.ts",
       "tdf-hq-ui/src/api/artistProfileMedia.test.ts",
       "tdf-hq-ui/src/api/artistProfileMedia.ts",
+      "tdf-hq-ui/src/api/artistTips.ts",
       "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts",
       "tdf-hq-ui/src/api/artistUpcomingEvents.ts",
       "tdf-hq-ui/src/api/auth.test.ts",
@@ -1312,6 +1313,8 @@
       "tdf-hq-ui/src/features/fanclubs/FanClubPreview.tsx",
       "tdf-hq-ui/src/features/fanclubs/LegacyClubReactions.test.tsx",
       "tdf-hq-ui/src/features/fanclubs/LegacyClubReactions.tsx",
+      "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
+      "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
       "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx",
       "tdf-hq-ui/src/features/fans/FanProfileEditor.tsx",
       "tdf-hq-ui/src/features/fans/FirstFollowStarter.test.tsx",
@@ -1324,6 +1327,8 @@
       "tdf-hq-ui/src/features/fans/artistAudience.ts",
       "tdf-hq-ui/src/features/fans/artistRecommendations.test.ts",
       "tdf-hq-ui/src/features/fans/artistRecommendations.ts",
+      "tdf-hq-ui/src/features/fans/artistTip.test.ts",
+      "tdf-hq-ui/src/features/fans/artistTip.ts",
       "tdf-hq-ui/src/features/fans/reconcileFollowState.test.ts",
       "tdf-hq-ui/src/features/fans/reconcileFollowState.ts",
       "tdf-hq-ui/src/features/fans/useFanHubOnboarding.ts",
@@ -3112,6 +3117,7 @@
       "tdf-mobile/__tests__/TesterFeedback.test.tsx",
       "tdf-mobile/__tests__/TesterParticipation.test.ts",
       "tdf-mobile/__tests__/ThemeProvider.test.tsx",
+      "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
       "tdf-mobile/__tests__/TicketCheckout.test.tsx",
       "tdf-mobile/__tests__/TicketPurchaseCard.test.tsx",
       "tdf-mobile/__tests__/UserProfileRsvpActivity.test.tsx",
@@ -3160,6 +3166,8 @@
       "tdf-mobile/__tests__/socialVCard.test.ts",
       "tdf-mobile/__tests__/taxonomyFilterModel.test.ts",
       "tdf-mobile/__tests__/taxonomyFilterStore.test.tsx",
+      "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+      "tdf-mobile/__tests__/ticketCheckInScan.test.ts",
       "tdf-mobile/__tests__/ticketCheckoutIdempotency.test.ts",
       "tdf-mobile/__tests__/tickets.test.ts",
       "tdf-mobile/__tests__/usePartyOwnership.test.tsx",
@@ -3337,6 +3345,8 @@
       "tdf-mobile/src/components/skeletons/EventCardSkeleton.tsx",
       "tdf-mobile/src/components/skeletons/EventListSkeleton.tsx",
       "tdf-mobile/src/components/skeletons/ListSkeleton.tsx",
+      "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+      "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
       "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
       "tdf-mobile/src/components/tickets/TicketPurchaseCard.tsx",
       "tdf-mobile/src/experiments/ExperimentProvider.tsx",
@@ -3415,6 +3425,7 @@
       "tdf-mobile/src/lib/savedEvents.ts",
       "tdf-mobile/src/lib/serviceCatalogSnapshot.test.ts",
       "tdf-mobile/src/lib/serviceCatalogSnapshot.ts",
+      "tdf-mobile/src/lib/ticketCheckInScan.ts",
       "tdf-mobile/src/lib/ticketCheckoutIdempotency.ts",
       "tdf-mobile/src/lib/tickets.ts",
       "tdf-mobile/src/lib/time.ts",
@@ -4305,7 +4316,7 @@
     {
       "id": "SURFACE-053150b640a7ce75",
       "path": "package-lock.json",
-      "sha256": "86a5bebcded124ba0cc08a1d49b261182b10f42b8b8f20cbcc16c4ef9e7edf8e",
+      "sha256": "1872a8725a4a3a212e7bac94106c03e491d0b42f0c73c0e978edbef27dd588eb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8833,6 +8844,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-8804a0262fbd6a4d",
+      "path": "tdf-hq-ui/src/api/artistTips.ts",
+      "sha256": "45c1d06fd13a8696fe0efc2e57baff81bab782f54e9a289e52d73e3f33786bb2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-fa5eff3f33ac2893",
       "path": "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts",
       "sha256": "26f48bfd4ea10067fe35c87a72553091e51349ca55d3638e315acfe492f9c36d",
@@ -11185,6 +11202,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7a43e352060e0de8",
+      "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
+      "sha256": "b7e30aadcc2abe3a6011ec17541535b3ee156845c780ddc1e235ed39f3dfe16e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-0592ba49b4d03e3d",
+      "path": "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
+      "sha256": "6fb4073acfea0cb38b2c8ee78dafdd6918e2e5e09e9b9c6e51e67e5a8eda6028",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-bc1fb58e7180fec5",
       "path": "tdf-hq-ui/src/features/fans/FanProfileEditor.test.tsx",
       "sha256": "c12556996684edd36b7dc736ae88cbc2153a3b7b47a095078dbcce9d025e3dba",
@@ -11254,6 +11283,18 @@
       "id": "SURFACE-baff66803823d83f",
       "path": "tdf-hq-ui/src/features/fans/artistRecommendations.ts",
       "sha256": "69b02c0dab8f6b42dc02ea24222b65543f7a9aa86e9e1c4854e2be7c99da7245",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-608fccd649dc2288",
+      "path": "tdf-hq-ui/src/features/fans/artistTip.test.ts",
+      "sha256": "d6e0b397963c6ac31678330d92303f400017cedae21665386a5533a4b25913aa",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-9ced20fb1aca4185",
+      "path": "tdf-hq-ui/src/features/fans/artistTip.ts",
+      "sha256": "6dac92ffce3c0750c8b87d9624894490f16a9079522ff068eb44d66071a74497",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12027,7 +12068,7 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "4b6c3ec93afa578e11ac45d43123dd183ede5cee97d09fdea35fb08db44d5f72",
+      "sha256": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21961,6 +22002,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-e8f601384ac54bbf",
+      "path": "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
+      "sha256": "b2a67e5d32865a233710d8610efa2de6b73bafb3b18295ba45d529d84b42bae2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-24e99beac8cf6857",
       "path": "tdf-mobile/__tests__/TicketCheckout.test.tsx",
       "sha256": "eaf60203acf718ae2b4760cadb773cf96f0d4ac0864c349a842c97b340467ddf",
@@ -22249,6 +22296,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-274eb085416bc257",
+      "path": "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+      "sha256": "0a1ea98fb0e751cad94706e022df83413e28fd75353b8c3240016ad6a1e91818",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a77749e031c4fe61",
+      "path": "tdf-mobile/__tests__/ticketCheckInScan.test.ts",
+      "sha256": "f457d8212220ed1ff5e381d3af9830f4a4f185f3f3588d8e8dfb31d77b25c8bc",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-f93a5b36f29ce79c",
       "path": "tdf-mobile/__tests__/ticketCheckoutIdempotency.test.ts",
       "sha256": "3f6d21613c9932c434090cb0012220edc7539603745dbe01aaa1844137f7e15f",
@@ -22515,7 +22574,7 @@
     {
       "id": "SURFACE-ab43846a5d628103",
       "path": "tdf-mobile/app/eventDetail.tsx",
-      "sha256": "25d455699a1a707c9c0408aaa2c2841e6ec829c05ca73f1eb043d0b160f2f07f",
+      "sha256": "cef955b9fc911282e0e9a03775d410e1f617467bdbae9ba788ed0f72ef05a111",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23001,7 +23060,7 @@
     {
       "id": "SURFACE-5cc50673dc611e52",
       "path": "tdf-mobile/src/api/events.ts",
-      "sha256": "2f951f30e78826c67e0b28d421f53db7007a463a175bf72e404964660b81f42d",
+      "sha256": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23308,6 +23367,18 @@
       "id": "SURFACE-b47377bbf0acf358",
       "path": "tdf-mobile/src/components/skeletons/ListSkeleton.tsx",
       "sha256": "0e2da5b1745f2ab4a296a7968e0b9ca3d2fbb7915356a7b2eeb9b319ba4105d9",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-921dd509952694b1",
+      "path": "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+      "sha256": "7bc06ccfe781a63392dd1a00e483aa8500464f65eaa1f3bd9d64abc3d6e3b33c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-5c8843e4d3820b63",
+      "path": "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
+      "sha256": "1530415b784184177542f654c2c73e91c8a1617d4a7f940f18a5e7553982a898",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23776,6 +23847,12 @@
       "id": "SURFACE-d58967285ab2cbe5",
       "path": "tdf-mobile/src/lib/serviceCatalogSnapshot.ts",
       "sha256": "c42702d3369b9bbf938e436ce9d63ecb67c32834cfe274b8a137ed8b15396f09",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a58fbc48c61b75e2",
+      "path": "tdf-mobile/src/lib/ticketCheckInScan.ts",
+      "sha256": "9ff19775a23c26d5edab5a76e0bc8f74d0c578ed822d83f2ee786155997839a4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34222,7 +34299,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "4422ff4363458122938af033020e99918847f3812220bfc8cb2823411ab4407e",
+      "sha256": "52cfd0588120d912c31f0f76d55dc24964844847f4a2b103de95b36080286d13",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

@@ -20519,7 +20519,8 @@
         "tdf-hq-ui/src/components/TrialRequestQueue.tsx",
         "tdf-hq-ui/src/components/TrialRequestStudent.tsx",
         "tdf-hq-ui/src/pages/TeacherPortalPage.tsx",
-        "tdf-hq/sql/2026-12-08_trial_request_follow_up.sql"
+        "tdf-hq/sql/2026-12-08_trial_request_follow_up.sql",
+        "tdf-hq/docs/openapi/trials-identity.yaml"
       ],
       "tests": [
         "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
