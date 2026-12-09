@@ -3,10 +3,10 @@
   "baselineRevision": "ce0c3bc19e2d9030e871480e9e93790940c9eb12",
   "generatedFrom": "docs/catalog-persistence/reports/static-list-inventory.json",
   "reconciliation": {
-    "preservedDecisions": 1556,
-    "reviewedByPolicy": 2,
-    "removedStaleDecisions": 1,
-    "reviewBatch": "booking-payment-recovery",
+    "preservedDecisions": 1209,
+    "reviewedByPolicy": 170,
+    "removedStaleDecisions": 0,
+    "reviewBatch": "deterministic-policy-v3",
     "consolidatedMainRetirements": {
       "sourceMain": "fdac8e76523befee1603f49f6c7cf7d00762931b",
       "reason": "These fingerprints have no current candidate after combining the reviewed parents. Preserve full decisions and source locators as history; active Mobile/manifest successor decisions retain both parent decisions. No catalog values are deleted by this classification reconciliation.",
@@ -1008,14 +1008,6 @@
           },
           {
             "$historyRef": "sha256:d31259bc22cd0ebe7f87fa8f4c86866d34be5269ffbb750435ede08c8e84f1f9"
-          }
-        ]
-      },
-      {
-        "reason": "Catalog refresh deterministic-policy-v3: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.",
-        "decisions": [
-          {
-            "$historyRef": "sha256:f51b46eeac1c316dcc99603258f03836d4de58bc09e3efd220c04cfb0534305a"
           }
         ]
       }
@@ -33821,6 +33813,22 @@
     "decisions": [
       {
         "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
+      }
+    ]
+  },
+  "bookingPaymentRecoveryReview": {
+    "preservedDecisions": 1556,
+    "reviewedByPolicy": 2,
+    "removedStaleDecisions": 1,
+    "reviewBatch": "booking-payment-recovery",
+    "sourceRemovalRetirements": [
+      {
+        "reason": "Catalog refresh deterministic-policy-v3: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.",
+        "decisions": [
+          {
+            "$historyRef": "sha256:f51b46eeac1c316dcc99603258f03836d4de58bc09e3efd220c04cfb0534305a"
+          }
+        ]
       }
     ]
   }
