@@ -4884,6 +4884,10 @@
       "property": "At-most-once admission, authorized-only and durable-audit in an eight-state design abstraction; not Haskell refinement; inclusive total equals advertised face less discount plus disclosed buyer fee and conserves integer tax/fee/liability components",
       "contract": "formal/ticket-admission/README.md",
       "implementation": [
+        "tdf-hq/src/TDF/Ticketing/Wallet.hs",
+        "tdf-mobile/app/tickets.tsx",
+        "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
+        "tdf-mobile/src/api/events.ts",
         "tdf-hq/src/TDF/Ticketing/Admission.hs",
         "tdf-hq/src/TDF/Ticketing/Inventory.hs",
         "tdf-hq/src/TDF/Ticketing/Transfer.hs",
@@ -4937,6 +4941,9 @@
         "tdf-mobile/src/lib/ticketCheckInScan.ts"
       ],
       "tests": [
+        "tdf-mobile/__tests__/MyTicketsScreen.test.tsx",
+        "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts",
+        "scripts/test-booking-conformance.py",
         "tdf-hq/test/TicketAdmissionMain.hs",
         "scripts/test-ticket-admission.sh",
         "scripts/__tests__/ticket-admission-model.test.mjs",
