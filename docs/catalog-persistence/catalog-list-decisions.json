@@ -29688,36 +29688,64 @@
       "reviewed": true
     },
     {
-      "id": "4a5404a4a008a8f296dd",
+      "id": "b6eec25bcfda02af2ca9",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-      "justification": "Typed Mobile API methods add uploadMomentMedia using the existing authenticated API client and canonical event-scoped image/media routes. This is transport dispatch, never a selectable business catalog.",
+      "justification": "Typed Mobile API methods add getAdminAccess (GET /social-events/events/{id}/admin-access) and checkInTicket (POST /social-events/events/{id}/tickets/check-in) for the door ticket scanner, using the existing authenticated API client; the server decides event administration and ticket admission. This is transport dispatch, never a selectable business catalog.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "event-memories-2026-10-25",
+      "reviewBatch": "mobile-door-ticket-scanner-20261201",
       "evidence": {
         "file": "tdf-mobile/src/api/events.ts",
-        "line": 436,
+        "line": 444,
         "kind": "object-registry",
         "name": "Events",
-        "valueCount": 31
+        "valueCount": 33
       },
       "previousDecision": {
-        "$historyRef": "sha256:39cd9738c36e7db3e6bf2ca1d4123583d5aeaa4eaf3b5f4951fee49398cd49c1"
-      },
-      "supersededReviews": [
-        {
-          "sourceRevision": "78fa351b469c1d2031df3232204dd722ac480e3b",
-          "sourceDecisionId": "a7561a719beb23884345",
-          "sourceDecisionSha256": "cfd754599e30a9eb31ad1565cb0b5416fd711f4e348c1021785274cd3f662ffe",
-          "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
-          "sourceFileSha256": "d06b1a80f63eaebe219b75ac0cf46bcc827faf9ce94b5f7d99904c4446f11a56",
-          "reason": "Exact protected-parent decision retained in immutable Git; active candidate reflects combined memory source and keeps server authority unchanged."
-        }
-      ]
+        "$historyRef": "sha256:5f1738a2c0779a7cd8eddc7c0fae78b683ce2af8e523b2f8582f1c15461d64b1"
+      }
+    },
+    {
+      "id": "3a19b44fc35d60ad1977",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A client value the server never sends would hide or show the door scanner wrongly; the server recomputes access on every request and remains authoritative.",
+      "justification": "Mobile TypeScript mirror of the access level the server computes for the caller on one event (owner, admin, none), read through getAdminAccess to decide whether the door ticket scanner is offered. It mirrors the reviewed web EventAdminAccessLevel response discriminator; it is not a role catalog: nothing selects, stores or administers these values, and they grant nothing on the client (ticket check-in is authorized by the server).",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "mobile-door-ticket-scanner-20261201",
+      "evidence": {
+        "file": "tdf-mobile/src/api/events.ts",
+        "line": 233,
+        "kind": "literal-union",
+        "name": "EventAdminAccess",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "aee7af5c53de933984f3",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing these values only alters the colour and emphasis of the door scanner result banner; admission is decided by the server.",
+      "justification": "Presentation severity (info, success, warning, error) of the door ticket scanner result banner, derived locally from the check-in request state and the server response. It is display mechanics, not selectable, persisted or business data, and it grants nothing.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "mobile-door-ticket-scanner-20261201",
+      "evidence": {
+        "file": "tdf-mobile/src/lib/ticketCheckInScan.ts",
+        "line": 95,
+        "kind": "literal-union",
+        "name": "ScanOutcomeSeverity",
+        "valueCount": 4
+      }
     },
     {
       "id": "027498d98521acdaf125",
