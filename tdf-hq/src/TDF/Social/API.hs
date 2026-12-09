@@ -1,7 +1,7 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TypeOperators #-}
-module TDF.Social.API (SocialV2API, Command(..), Preferences(..)) where
+module TDF.Social.API (SocialV2API, Command(..), Preferences(..), MusicPreferences(..)) where
 
 import Control.Monad (unless)
 import Data.Aeson
@@ -30,6 +30,10 @@ instance ToJSON Preferences where
   toJSON (Preferences discover personalize rev) = object
     ["discoverable" .= discover, "personalized" .= personalize, "expectedRevision" .= rev]
 
+data MusicPreferences = MusicPreferences Text Text Text Bool Bool deriving (Eq, Show)
+instance FromJSON MusicPreferences where
+  parseJSON = withObject "Music preferences" $ \o -> MusicPreferences <$> o .: "style" <*> o .: "offers" <*> o .: "seeks" <*> o .: "shareEdges" <*> o .:? "useListening" .!= False
+
 -- Additive experimental contract; JSON results are documented in OpenAPI.
 type SocialV2API = "v2" :>
   ( "me" :> Get '[JSON] Value
@@ -38,4 +42,6 @@ type SocialV2API = "v2" :>
   :<|> "preferences" :> ReqBody '[JSON] Preferences :> Put '[JSON] Value
   :<|> "following" :> QueryParam "cursor" Int64 :> QueryParam "limit" Int :> Get '[JSON] Value
   :<|> "discover" :> QueryParam "limit" Int :> Get '[JSON] Value
+  :<|> "neighborhood" :> QueryParam "center" Int64 :> QueryParam "mode" Text :> Get '[JSON] Value
+  :<|> "neighborhood" :> ReqBody '[JSON] MusicPreferences :> Put '[JSON] Value
   )

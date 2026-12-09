@@ -2254,6 +2254,9 @@
         }
       },
       "globalMenu": true,
+      "mobileAliases": [
+        "/musicNeighborhood"
+      ],
       "mobilePresentation": {
         "kind": "native",
         "destination": "/(tabs)/social",

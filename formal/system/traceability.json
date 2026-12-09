@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
+  "mobileRevision": "3af5822341f6b870e12e351b629452f6d946ef47",
   "scope": "Explicit reviewed obligations plus mechanically discovered boundaries; semantic gaps stay open.",
   "requirements": [
     {
@@ -31121,6 +31121,90 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+      "title": "Explore visible music connections in two recommendation modes",
+      "domain": "SOCIAL",
+      "authority": "Product owner request for music-first social discovery on web and mobile, December 2026.",
+      "source": "docs/social/music-neighborhood.md",
+      "contract": "tdf-hq/docs/openapi/social-v2.yaml",
+      "statement": "Authenticated users can explore discoverable musicians, inspect why they match, follow them, and separately choose musical interests, roles, listening personalization and connection sharing. GET /social/v2/neighborhood returns the visible neighborhood. PUT /social/v2/neighborhood saves the authenticated viewer’s preferences.",
+      "property": "Musical fit precedes learned and mutual-connection tie breakers. Only visible edges contribute to third-party traversal and mutual counts.",
+      "actors": [
+        "Listeners",
+        "Artists and collaborators"
+      ],
+      "preconditions": [
+        "Live Social V2 account and enabled runtime",
+        "Registered neighborhood migration"
+      ],
+      "inputs": [
+        "Viewer, optional center, mode and viewer-owned preferences"
+      ],
+      "state": {
+        "persistent": "Music profile, optional model coefficients and explicit social follows"
+      },
+      "allowedTransitions": [
+        "Explore or re-center on an eligible profile",
+        "Save personal preferences",
+        "Follow explicitly using the existing revisioned command"
+      ],
+      "forbiddenTransitions": [
+        "Infer a follow or expose a blocked account or hidden third-party edge"
+      ],
+      "effects": [
+        "Returns up to ten outgoing neighbors and ten suggestions",
+        "Records the viewer’s own preferences on save"
+      ],
+      "authorization": "Use the current Social V2 bearer session and account.",
+      "privacy": "Mutual counts and traversal use visible edges. Listening requires both personalization and explicit listening consent.",
+      "concurrency": "Reads use a database statement snapshot. Profile saves upsert on the authenticated party key.",
+      "idempotency": "Reads are side-effect free. Repeating a preference payload writes the same values.",
+      "failure": "Unavailable centers and disabled Social V2 return the existing unavailable status.",
+      "recovery": "The baseline runs with an empty model table. Clients can retry a failed graph load.",
+      "observability": "Responses include visible recommendation reasons and follow revisions.",
+      "implementation": [
+        "scripts/social/train-neighborhood.py",
+        "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/src/TDF/Social/API.hs",
+        "tdf-hq/src/TDF/Social/Server.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/social-v2.yaml",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/api/generated/social-v2.ts",
+        "tdf-hq-ui/src/api/musicNeighborhood.ts",
+        "tdf-hq-ui/src/api/socialV2.ts",
+        "tdf-hq-ui/src/features/social/neighborhoodModel.ts",
+        "tdf-hq-ui/src/features/social/MusicNeighborhood.tsx",
+        "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
+        "tdf-mobile/app/(tabs)/social.tsx",
+        "tdf-mobile/app/musicNeighborhood.tsx",
+        "tdf-mobile/src/features/musicNeighborhood.ts",
+        "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-mobile/src/api/musicNeighborhood.ts"
+      ],
+      "tests": [
+        "scripts/social/music-neighborhood-test.sql",
+        "scripts/social/test-neighborhood-model.py",
+        "tdf-hq-ui/src/features/social/MusicNeighborhood.test.tsx",
+        "tdf-mobile/__tests__/MusicNeighborhood.test.tsx"
+      ],
+      "formalModels": [],
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "PostgreSQL fixtures and client journeys exercise the serving policy.",
+      "ambiguity": [
+        "Production exposure and outcome data is needed to establish recommendation quality."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Synthetic and local integration results cover the two modes and privacy rules. Real-world outcomes and device performance remain unmeasured."
+      },
+      "verification": "Run the SQL, model and UI fixtures identified in tests.",
+      "evidence": "docs/social/music-neighborhood.md"
     }
   ],
   "sourceFingerprints": {
@@ -31144,7 +31228,7 @@
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "816195bb5c1a9811a765058c8abcc8849898f441838395a76787762309f0bd61",
+    "docs/catalog-persistence/catalog-list-decisions.json": "e77a37217806ad5806b7b26cd6dc11ab408a6af7ee88ee0bd1ad27571a4dce25",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
@@ -31594,14 +31678,14 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "8cbadd5f646310cc15c9e930757ed0f19ae16e16778d5f9df555aea8df91fb1b",
+    "formal/system/compiled-api-surface.json": "b0d027eb4f13fc9538b5607f46679d26a87294a88524163abf5239b851af3b02",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
     "formal/system/public-routes.json": "5c767ee02df72bc67f6cb8b15c8a7fb4c837b7794860a2a8bf7987863e61d7cc",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
     "formal/system/recovery-expiry-arithmetic.json": "107e1e5c2784bce8bd27d3f8fd9b8d15131dc0a1ce1421489918e992f95de20d",
-    "formal/system/route-requirements.json": "ecd19134bace20b2b01b6625a1436623efd5a20607f290143f1a9c020114eb0f",
+    "formal/system/route-requirements.json": "838b8678c2ea89cd7b92747502b66ca1a1b303e308beed491c14869d4c419f06",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
@@ -31656,7 +31740,7 @@
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
     "scripts/__tests__/catalog-decision-history.test.mjs": "90eb66416f6dd3a92c936aeced40dd23e0d8592026ecbd128430679a93e003b0",
-    "scripts/__tests__/catalog-list-audit.test.mjs": "b7b9ea2fb7fa9235069fcc0b95e4bf2c5b666c8d5387bef46ff750119197412a",
+    "scripts/__tests__/catalog-list-audit.test.mjs": "a1fd6b364728d743ccef994be9d37d922bfc99d37165d4ea1cbd35a8ac3970d0",
     "scripts/__tests__/checkout-amount-postgres.mjs": "9577cc4448d137da4138e14f6f78db782d88432f5900b633425701e8141fae7d",
     "scripts/__tests__/checkout-money-http.mjs": "7831228f977b010add0f129c5a49d0a957cf40b5b625e6e7eb9c52508023e184",
     "scripts/__tests__/ci-change-scope.test.mjs": "f1b2040e831f2ad6c78c1ad68527051b9a7176ca9e3cd54338ece1da471da219",
@@ -31827,7 +31911,7 @@
     "scripts/lib/music_payment_conformance.py": "2d06c9081c0386dcde94a0f39c381baf2c4e33cc8ae59b34d5a4192163588b49",
     "scripts/lib/operations_conformance.py": "1978873ba86472cc29198bf14fcc428102d69db29e6816a197a1140118ef2654",
     "scripts/lib/postgres-test-database.sh": "cf5ad7192790593e9f3f0a9f15d7ca73b54eccd1fd37875d00746bc83dece3e2",
-    "scripts/lib/production-release.mjs": "2a604e0ca28ebed264337a0f17c9fd50b8f4351be18a8f831e47fdff7d53ab1e",
+    "scripts/lib/production-release.mjs": "810359f19762e4576bb841c40ae73e9d98cae5ba60ada31f4d57803ffa04f7f4",
     "scripts/lib/public_routes_conformance.py": "6a8b5ab35d9d821673605daed962bf3fd91f3ea28e8757c1ce702563b6bd2977",
     "scripts/lib/readiness_conformance.py": "13fbab1532035292f10da69eb1019970aab4299831a096f66ef7ffb98e5c1459",
     "scripts/lib/requirement_declarations.py": "ebaa157a7a67ad2fa1f2ff57ea8d611c33866d1dd455162f72a0fe9c3375e0a6",
@@ -31851,7 +31935,7 @@
     "scripts/process-music-release-audio.sh": "d5b33d6b6d605e2a7aaad3f9b89c7804136d1b9b71e1b418fb4bc4a50e63b505",
     "scripts/process-music-release-preview.sh": "51d1add10638e1c328f604602ceee22251f9b7e4dcd2bc9504cb7ac51da11260",
     "scripts/production-catalog-inventory.mjs": "24a26cec208edddba4c67010fe513bab0bc1f899f7932fb55a3eeedde9a061c7",
-    "scripts/production-migrations.json": "7c67ae6f0ab1506320ccaa215caaee045187baac48b9668ea8111f14cda4ad58",
+    "scripts/production-migrations.json": "f412fc1c3a8404f288cb77ec154030cb9b1d11808003cad78c015446a0557107",
     "scripts/production-release.mjs": "ad0c935d3bcc523b875051f50582742baf566b3b6615e7c23f7fcab043f62a7e",
     "scripts/production_access.py": "46a29b5cffa7d30a35e7a29f638530c19f3e4c1e84d12aff9fdad05f9c162308",
     "scripts/quality-backend.sh": "e497d1ce41e8b1bdc3ae776a164b0cb3c6317b5c799ecce85205ef9c79602729",
@@ -31876,9 +31960,12 @@
     "scripts/social/chat-notifications.sql": "1bb1b293aabacbeede286dba05911f20f8a85b59faf18f12d1b399288a32a734",
     "scripts/social/dm-read-model-cases.sql": "f4d2afe041a287e218fec18cd60122ae092842cf43ffc2eab00d79ea42957ebb",
     "scripts/social/dm-read-refinement.sql": "067a8f255ee74ed589bd4a97b94ab918335c07e6a4dc69ee0a39c23a48d4dcea",
+    "scripts/social/music-neighborhood-test.sql": "25655a22ee222eb3d87c424ab1968a3b2b1875b8df969333bf1c81ec6605a977",
     "scripts/social/preview.mjs": "1851e7acc7da1e189a057ddfcb43352c766fc82a8804e70905116cbf6e710c2f",
     "scripts/social/test-dm-writes.sh": "2f216b4a6d7537959a0ddc6aa4da52afc5a11828d852dc6a3c5d469702e9122a",
     "scripts/social/test-http.sh": "79cb3fc47fc8b191182fbe21dd8294acce64697796bdd12a753f7da7821ba457",
+    "scripts/social/test-neighborhood-model.py": "89569dd15582394eb4f96d8d840041f3cb17453b65c94e33750b58594e2cad90",
+    "scripts/social/train-neighborhood.py": "be8717e78e94aed484cca07385288b40027a4d710af47acec9149837876e0518",
     "scripts/social/verify-preview.mjs": "aa23ed7741df51fb66e1d9df5ae347a2db46b2e144e70cc8bfc56ad63b50074d",
     "scripts/specification-conformance.py": "2c9aa59e5ae08fb6357d1fed83e2591e45d7e6fd1791ebfb6dc52dccab5e0fb0",
     "scripts/specification-inventory.py": "0ce276017ebb1e0ab2a01ed08fb36dae0ad8173c935edef5819d5690eec74b7f",
@@ -31923,7 +32010,7 @@
     "scripts/test-event-memory-recovery-browser.mjs": "1a5c39899720aaaf94277504ba848a10fdce790cf00ce037ef49359e2be54938",
     "scripts/test-event-memory-signup-browser.mjs": "53325a4eec001efb223ce5a3913518b7a8dd658dea6ea8f2d19f46df0fca2a86",
     "scripts/test-event-memory-source-browser.mjs": "436e140c965e7ff327aa501c4777270c43b7218b92e94696ad61e9549990ce4a",
-    "scripts/test-event-memory-source-moderation.sh": "2b95ee5a0974fceb0be5f136bdd8d74695ebb112b8435689d6ba072ff8c8e8b0",
+    "scripts/test-event-memory-source-moderation.sh": "337124362b168993eb0a5b39b98456a4a81b2ba20be60811543171cc5f696f64",
     "scripts/test-event-memory-source-permissions.py": "97d8944b7f043879ca56fa4503027195ed99fbf2482ea874634bbbdcdb67d30c",
     "scripts/test-event-operations-api-migration.sh": "1f922530f655fb6477a7c634cd9d35aa6e5113744e40fc81ef80c41b656540f1",
     "scripts/test-event-operations-foundation-migration.sh": "7dceab6634042f66f1ea0710925195cffa1dc108f040cfad21fa0b987cbf3f14",
@@ -32228,7 +32315,8 @@
     "tdf-hq-ui/src/api/fans.ts": "0e444c2c417b6ff4fe25bdbf169437dfcc37a66e7bdeaa6521d4a5aeca91e5a3",
     "tdf-hq-ui/src/api/feedback.test.ts": "6f631600a85bc3157e41510ab87599bec96e3e9d2b796497abe83ca195a0697f",
     "tdf-hq-ui/src/api/feedback.ts": "b61ff8899d5bf312b70b434ee9de4f01f5ef075a3a020134da881815698811c2",
-    "tdf-hq-ui/src/api/generated/types.ts": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+    "tdf-hq-ui/src/api/generated/social-v2.ts": "2fcc894740f6ae150b55df9d31cfd8708870e8194f01f23585c2feb3b2f99496",
+    "tdf-hq-ui/src/api/generated/types.ts": "838ba8b6b4a87d88882bcc1a5e933e72119a8eaba768f4cad89704969506f5d2",
     "tdf-hq-ui/src/api/internalFeedback.ts": "740d034752fe8fcbf5f14029149bee2d0a5b057ffa015bb09aee18d235f1460d",
     "tdf-hq-ui/src/api/inventory.ts": "579339fc25f2a17e8d34cfd23b25562a6242cca6df291887f904bac5483acc02",
     "tdf-hq-ui/src/api/inventory.upload.test.ts": "da727168f7e65d08d52a371cbe8ccfe0d0b1c91d4de940b827f7c37fdac72f85",
@@ -32241,6 +32329,7 @@
     "tdf-hq-ui/src/api/musicEntitlementSelection.ts": "663852d81b92ef5c468797bcf4ee6bbcc0a1ce7d06af6110ae3518b9df1f616a",
     "tdf-hq-ui/src/api/musicLoudness.test.ts": "bffcf41f8e9963081c9c6c050913543a851142c91ba3e646a142c4ca838d1e3b",
     "tdf-hq-ui/src/api/musicLoudness.ts": "36c66678d847a8aba687332eaf1ae862abf00377b5e0889a9fc068d742e9962c",
+    "tdf-hq-ui/src/api/musicNeighborhood.ts": "26a0c1d51983fd97f7cd12aeb94c05568d9a0d39efc2887e2e0b77a85eeca3ad",
     "tdf-hq-ui/src/api/musicReleases.money.test.ts": "dd10351e9e57dd83732f10c0b53d02c15dcef75f5b90afccda8235d65ccf75fe",
     "tdf-hq-ui/src/api/musicReleases.pagination.test.ts": "e1b83d693a268efebd2121a899cf6fa422d39994895425abddb68054056b652e",
     "tdf-hq-ui/src/api/musicReleases.search.test.ts": "669c73a1f2882d218c8b1054f19512fbc1c9dd1aaed3cd9568b20597db2c9eda",
@@ -32267,6 +32356,7 @@
     "tdf-hq-ui/src/api/socialEvents.test.ts": "94e606bd6901c34bcf460a614294be9f4eb027c39b9ef2110e55df65aef5962b",
     "tdf-hq-ui/src/api/socialEvents.ts": "e42d404435c06419ecee6debf7b935b8de322e1afb26de72ad1290cc54fbc103",
     "tdf-hq-ui/src/api/socialV2.test.ts": "fe2b88bb9bd20e089e454b6aa661685b447d75e8c8a5dab94097091421cd2c14",
+    "tdf-hq-ui/src/api/socialV2.ts": "1d72a6afc687f850b46b268142db68fd9a33f1744c36ad1348605dc0d69a77b1",
     "tdf-hq-ui/src/api/taxonomy.ts": "11edf7bd4d206c3a546d88969c3624078c10b16575e208c7b81d605e3d3f2ae3",
     "tdf-hq-ui/src/api/trials.ts": "a8e09ab5b8d0821817869ce789a98c9c5e4b19c783970dd5a6203f4be7ac51f9",
     "tdf-hq-ui/src/api/types.ts": "cb9e4040eb1054466158552ac2a7bc0ed2a0f7f60db50f7f758dffede67d9c21",
@@ -32509,8 +32599,11 @@
     "tdf-hq-ui/src/features/releases/catalogQueries.test.ts": "0abd74326e5225fed06e81cf01921d6247cb41b23b0c1f33932c43b8a513a2d2",
     "tdf-hq-ui/src/features/releases/catalogQueries.ts": "ab1ac999aeac0c22d337184124e83e5d4f3817d4ba6a242445a877b68ee0113d",
     "tdf-hq-ui/src/features/releases/useReleaseFeed.ts": "d14328c34a608a3748610ffb35448acf5beed529601883f3f5077b70d445ff49",
+    "tdf-hq-ui/src/features/social/MusicNeighborhood.test.tsx": "cb3058e5338769686b0beedc1d0b2bd5d892d08ee7f670f1b57f5dab5980a458",
+    "tdf-hq-ui/src/features/social/MusicNeighborhood.tsx": "4876e741dd556977de331819dbb5b93df9283c0f2bfb524d422232393c6b43b6",
     "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx": "51e0d042ed618f69d7134449924ead8d4ddf0931bdf4caeff04d5085b06e2534",
-    "tdf-hq-ui/src/features/social/SocialWorkspace.tsx": "8ca7d388fbfc584f7799ffbf3925a08a48385512dbd3757029367e3241b33641",
+    "tdf-hq-ui/src/features/social/SocialWorkspace.tsx": "0e3b2669e0bb54b6ca13084a1dc5eecc387ce32b856d9203f1820d758aaf8964",
+    "tdf-hq-ui/src/features/social/neighborhoodModel.ts": "617e6fabccf44bb2704a7bad90afa003ff94d746716d2447acb105daf14efac5",
     "tdf-hq-ui/src/features/social/suggestionReason.test.ts": "49de92d7b4710a2574f0b8f4776984d0586daec223bc1c4bce3e61c35bc76336",
     "tdf-hq-ui/src/features/social/suggestionReason.ts": "f0c6a9b9fc8b8de2250e617a5361c695f57817be069b15fc7bc067337dd1e472",
     "tdf-hq-ui/src/hooks/useGoogleDriveAuth.test.tsx": "32ce9ba81961dd9e313c85e4b1f83624faea1ce96374a6eda593916f11e55f8d",
@@ -32892,15 +32985,16 @@
     "tdf-hq/Dockerfile.runtime": "945d52f3dac740265e86c63ee8456f961e1414838cc1205de644a52adb58273a",
     "tdf-hq/app/Main.hs": "145b31d78e8edfa941efe858c7066bb3b014ea9bc5a9ec67763b625f3a6f4928",
     "tdf-hq/app/MusicDdexRenderMain.hs": "e70bf01308d7918735128deb87f309a35123c1764514f531e18f211355c561c1",
-    "tdf-hq/assets/feature-registry.json": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
+    "tdf-hq/assets/feature-registry.json": "7ac190fa27cb0873c6ca09fc9c41bb0dc7a7e2b5aa3205e5c190f426e15c374f",
     "tdf-hq/config/default.env.example": "72e89317b399a1d63a2fdc2bef8efedfb325201c2df39d5997cf21bfde41a9b6",
-    "tdf-hq/docs/openapi/api.yaml": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+    "tdf-hq/docs/openapi/api.yaml": "a98554582df3bbc3091700751e458a0723f7d333f40ca86d826ff567ca0a33b5",
     "tdf-hq/docs/openapi/artist-playback.yaml": "16c71adea21002fb54ecff645bba84be251a8537828d38342b1fb67a78acabcf",
     "tdf-hq/docs/openapi/directory.yaml": "e75fbc0a2c8675e2bf4566f9e8abc6fe373e5861de9a516320517a3ee02fb2e8",
     "tdf-hq/docs/openapi/interactions.yaml": "8d3ca2368a0ef1ea36a6c8f996b00d9a404c102fca1b44bf47eef8532a1fe598",
     "tdf-hq/docs/openapi/media-health.yaml": "f0ad375529967c8db7b3427b8830058c5fc49f7fa8267fc84e59132d19bf1c33",
     "tdf-hq/docs/openapi/music-search.yaml": "459aa2ce8fa9552df8119510d59aa10e1795d870b6cb258f0cda521af1f95488",
     "tdf-hq/docs/openapi/reviews.yaml": "3c05bc6db0ebdbe04b72feb910a3f51e9c8631873c4de9a22c7beb52bb41e411",
+    "tdf-hq/docs/openapi/social-v2.yaml": "28d10d86bcbb698b4b3c2f7a9ba7d3f8daca06fc1256dd9c276efa801c97c49c",
     "tdf-hq/docs/openapi/taxonomy.yaml": "10db0195d48cae287e0cc8a195feb3556cdd7caabbc4ac05ee2209c70c628ff0",
     "tdf-hq/music-worker/stack.yaml": "cd8794225ff4aa9550560653e371d570074d9f6dc261c1dfd138a4aa4fc37df8",
     "tdf-hq/music-worker/tdf-music-worker.cabal": "41abf425586e0213ce6607a8208bc6b99ba46a65bc92d7adacb8b23b116d87d2",
@@ -33117,6 +33211,7 @@
     "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql": "e5c83576cd40980349642c0e39e662e4b8d4914813d10321946a79a7eae87cab",
     "tdf-hq/sql/2026-12-01_artist_tip_payphone_rollback.sql": "913b1365b1f9a23d99afc57b3b73fc1e11a17190e5632b6f1089ca51e78c3adb",
     "tdf-hq/sql/2026-12-01_course_notification_types.sql": "dd8475cb298bc6363b336b102481390a022cd505d5abf42b767ba3b354e8da64",
+    "tdf-hq/sql/2026-12-02_music_neighborhood.sql": "cf3678efc9a1c324d6b4955586c7f7d2edc7247f148aab6c4cd7a85df4e4872a",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
     "tdf-hq/src/TDF/API.hs": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
@@ -33330,6 +33425,7 @@
     "tdf-hq/src/TDF/Services/LlmChat.hs": "8957a50625f0fd10474ad1fae5651fd6da2a1becd20c2ad0dd3d4801a041b318",
     "tdf-hq/src/TDF/Services/RecordsIngestion.hs": "5452db2713bc4b6333418abe68f96918d59828568fbfce1cbfc22b56155cd403",
     "tdf-hq/src/TDF/Services/Stripe.hs": "16fe9a5d7444fd969422884dbe5f39eea7287cd24680e230a2b2070c2054287e",
+    "tdf-hq/src/TDF/Social/API.hs": "f24aed8d53cba4a5b37d4ca4dff1dd56f60d2f063d3a36fe5f17d7a3f72aa69d",
     "tdf-hq/src/TDF/Social/AccountOwnership.hs": "f1e76d1e92b76da281dab0e0a0fecd2589ae3f10deb097bb64efc2391556f0de",
     "tdf-hq/src/TDF/Social/AccountOwnershipStore.hs": "9cb6b2f5d808ce531655c3aa7fdff67fc64026c2a419067313e7805c6317df2f",
     "tdf-hq/src/TDF/Social/Chat.hs": "d31e269ddaf05f048fbd56eb8ee3995e0c8f299c66cc1d138a48bcc04553b0cd",
@@ -33337,7 +33433,7 @@
     "tdf-hq/src/TDF/Social/FanEffects.hs": "a55587dcef94c2f5efe35da182a3cd934ca705dc5a685b5ab15eccb89f3a7b26",
     "tdf-hq/src/TDF/Social/RelationshipReads.hs": "c483e2673f057b8d969b11714e391821b4c4c5edc2b3865a16c9236a5f72f924",
     "tdf-hq/src/TDF/Social/RelationshipWrites.hs": "fbe2ab38e7a2730ed13ad065859dffe186646a35d04ff99268597a0ac0fcec7c",
-    "tdf-hq/src/TDF/Social/Server.hs": "a318c388b50a207c124f3a3c43cbfcd12ef3a9bae09afb2779fc1b28cb9e4a90",
+    "tdf-hq/src/TDF/Social/Server.hs": "b5085eb2b6ab0c818fed771c098bb7d24d44a500e9161a406154b73303d809d6",
     "tdf-hq/src/TDF/Social/Session.hs": "36711a91d1e41879b8fc3f45521d1745398ddecf638db7ab4b5aab4bc10273b1",
     "tdf-hq/src/TDF/Social/SuggestionRank.hs": "5e9e231e34f9693c0a09a9f580420285037aa9c69512bee291fc220b21b0c860",
     "tdf-hq/src/TDF/Social/SuggestionStore.hs": "622b599910cb41abc3e20233c13b7d6f544eb5334d3933e40bfbe7dc923f017a",
@@ -33538,6 +33634,7 @@
     "tdf-mobile/__tests__/FirstRunProvider.test.tsx": "98e59e33e12c6aa88721c9cac49354a11793484b220689ead819b03629e65f72",
     "tdf-mobile/__tests__/GenreSuggestionModal.test.tsx": "73ade1f48e1aff612a80e69938cc4346c0845ed45ebfc05426d4971aefba8c3e",
     "tdf-mobile/__tests__/LegalDisclosure.test.tsx": "06f672ea2d9396346ad7b16db1028148434f45537fe83ae1873853076822215c",
+    "tdf-mobile/__tests__/MusicNeighborhood.test.tsx": "fcf2ea072c3733b1566c169c96fe68a95fd7bce54a56758b1ebd23e47faafdb1",
     "tdf-mobile/__tests__/NewUserOnboardingGate.test.tsx": "0269cfcb7eb5810b04164c968c0ffe237f797bdb50b9eaa7576016e02fd15e98",
     "tdf-mobile/__tests__/SocialScreen.test.tsx": "75d5a858f1e96b9848c15c8a2defd07d93fd010747331bc3452b1977a343628e",
     "tdf-mobile/__tests__/TesterFeedback.test.tsx": "6fc954f56f719da54adcc2e884cc6709939abfd53d3f10c7a8a3b10fbf31f131",
@@ -33567,7 +33664,7 @@
     "tdf-mobile/app/(tabs)/directory.tsx": "b5e58db4208806f6390bcd7c0e27851ea60e1a91583ff115727f48e4a33d4277",
     "tdf-mobile/app/(tabs)/events.tsx": "617944f6c47a2f095780b461fe167764472b60de9a393bdba26f5486a7bafc50",
     "tdf-mobile/app/(tabs)/more.tsx": "53cc6d33d6d37756759a2251d2d79fcd8750696b3369a3d64783d0853d21ec18",
-    "tdf-mobile/app/(tabs)/social.tsx": "7133744ece6db0db256daa2489c9f94bb6deadf69d76c65a09e0d6dde23a7796",
+    "tdf-mobile/app/(tabs)/social.tsx": "60a43652b67a46d0ef51d9f6d518ea377acd7ca2a44eceee5efac2ece8b8df6d",
     "tdf-mobile/app/access-requests/review.tsx": "2070fa548014b0cca20890c9e54ba557aeb3b64d1bd441b131d3a53931acc406",
     "tdf-mobile/app/auth.tsx": "a62e6581543a3ee7dccb4b42e8570c026eae06aebb5360951118f1bdd620db47",
     "tdf-mobile/app/ddex/document/[id].tsx": "787e7c4f2a28f137e614df6660c727d81890337ef69fc39cd1ea55c953f731a2",
@@ -33576,6 +33673,7 @@
     "tdf-mobile/app/directory/manage.tsx": "86c9219769a3bddefd54fa47c6aca22b60f23c8f1be86ec65414ff84defd0724",
     "tdf-mobile/app/editArtistProfile.tsx": "ea43df05ac7cc1c1c308e146f5cec750e8152a7b2ac19fa47a40c907acecd9a0",
     "tdf-mobile/app/eventDetail.tsx": "25d455699a1a707c9c0408aaa2c2841e6ec829c05ca73f1eb043d0b160f2f07f",
+    "tdf-mobile/app/musicNeighborhood.tsx": "392d995fdcb2e49a7d9da854ae97bac856b590f51a836c5fd033f2f852f66191",
     "tdf-mobile/app/reputation/consents.tsx": "c040edf2f60acb2ffb11aa8398f03e050c7615f1897636af710268b9cc38ca4b",
     "tdf-mobile/app/ticketCheckout.tsx": "009598287928ffbeab933b348f727d5de8c2ebbf9979dc886ff6f250efc1ba8d",
     "tdf-mobile/app/userProfile.tsx": "cf1d6d3f9896e2d6ced654cfc0f530bc5d7d7869c228ca95c3250297cde2bfe4",
@@ -33601,7 +33699,8 @@
     "tdf-mobile/src/api/ddex.ts": "a759f90b1122de941993471585bb72fbb391cfff4a4af94cf0f54cdedd426a32",
     "tdf-mobile/src/api/directory.ts": "4acba88d2cb545e04f956dbff0e1825a34cff773a6c4f606c377f8c057488ba9",
     "tdf-mobile/src/api/events.ts": "2f951f30e78826c67e0b28d421f53db7007a463a175bf72e404964660b81f42d",
-    "tdf-mobile/src/api/generated/types.ts": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+    "tdf-mobile/src/api/generated/types.ts": "838ba8b6b4a87d88882bcc1a5e933e72119a8eaba768f4cad89704969506f5d2",
+    "tdf-mobile/src/api/musicNeighborhood.ts": "d66ee8416c206e955c1a4fa1e2edc6459683ec954c6dd69d9259de001cc6f86b",
     "tdf-mobile/src/api/navigationPreferences.ts": "2f489fb220a1fd3154342be7a3180fc8f0c55ae0223e39a0e0c9301ed34498d8",
     "tdf-mobile/src/api/onboarding.ts": "d11c6e108497168c7d0241ab45f287adb505bf37480cfb45dc256beb418730ac",
     "tdf-mobile/src/api/taxonomy.ts": "9d374c640bc64691a8acbd0198cedcdd9e0b71edde8fbeebfcd90819184dc616",
@@ -33614,7 +33713,8 @@
     "tdf-mobile/src/experiments/NewUserOnboardingGate.tsx": "80c962ddd011c5b8121d9da53af1ddd4b4c691533d24fd233fbc4e39723f6e19",
     "tdf-mobile/src/features/directory/previewImage.ts": "c29605bbb2d8a794106068ab2dc1d3e0d568797403168a3e7fee0d7059c37674",
     "tdf-mobile/src/features/featureRegistry.ts": "1e4c7047aaaaf481b1dbeb0c5f07652eb0672bd382926a6863c82042f51f2864",
-    "tdf-mobile/src/features/generatedFeatureRegistry.ts": "73a7c6b8c60c57d4db58f8e518de9405572aa2df6c23f30b17801e875c586023",
+    "tdf-mobile/src/features/generatedFeatureRegistry.ts": "4f6270476a7ac2e4a95024c21bb8b9edfc28a73cccb22e49ddf3e78805be2c00",
+    "tdf-mobile/src/features/musicNeighborhood.ts": "196beaedd9e063c10d09f3adc76f66bd22cd2d9cc225ac5e9a80999d8e6c0f56",
     "tdf-mobile/src/features/taxonomyFilters/GenreSuggestionModal.tsx": "38629e6808ac6a0bfa65cd8cad5ad8cd875dba76b7700c46cc76eac42a28a5a9",
     "tdf-mobile/src/features/taxonomyFilters/TaxonomyFilterBar.tsx": "8eb201770c1567e6e77b8fe13eb5319d7cb2e6d79b6cfd17b044376b9fb728e3",
     "tdf-mobile/src/features/taxonomyFilters/taxonomyFilterModel.ts": "3c6082aa5f9f40b47fd8a8fd01998d1133bfd390714ba10d51e69007c37162e3",
@@ -35416,6 +35516,10 @@
       {
         "requirement": "TAX-FILTER-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-mobile/src/api/generated/types.ts": [
@@ -35457,6 +35561,10 @@
       },
       {
         "requirement": "AUTH-APPLE-SIGNIN-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
         "relationship": "implementation"
       }
     ],
@@ -36044,6 +36152,10 @@
       {
         "requirement": "TAX-GENRE-SUGGESTION-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-mobile/src/features/generatedFeatureRegistry.ts": [
@@ -36053,6 +36165,10 @@
       },
       {
         "requirement": "CAMP-SERVER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
         "relationship": "implementation"
       }
     ],
@@ -36345,6 +36461,10 @@
       },
       {
         "requirement": "TAX-FILTER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
         "relationship": "implementation"
       }
     ],
@@ -42235,6 +42355,10 @@
       },
       {
         "requirement": "ART-VIDEO-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
         "relationship": "implementation"
       }
     ],
@@ -50874,6 +50998,10 @@
       {
         "requirement": "SOCIAL-DISCOVER-AFFINITY-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/pages/AdminDiagnosticsPage.tsx": [
@@ -52555,6 +52683,10 @@
       },
       {
         "requirement": "SOCIAL-DISCOVER-AFFINITY-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
         "relationship": "implementation"
       }
     ],
@@ -56663,6 +56795,102 @@
         "requirement": "EVT-TOURNAMENT-001",
         "relationship": "tests"
       }
+    ],
+    "scripts/social/train-neighborhood.py": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/sql/2026-12-02_music_neighborhood.sql": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/src/TDF/Social/API.hs": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/docs/openapi/social-v2.yaml": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/generated/social-v2.ts": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/musicNeighborhood.ts": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/socialV2.ts": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/social/neighborhoodModel.ts": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/features/social/MusicNeighborhood.tsx": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-mobile/app/musicNeighborhood.tsx": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-mobile/src/features/musicNeighborhood.ts": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-mobile/src/api/musicNeighborhood.ts": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "implementation"
+      }
+    ],
+    "scripts/social/music-neighborhood-test.sql": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "tests"
+      }
+    ],
+    "scripts/social/test-neighborhood-model.py": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/features/social/MusicNeighborhood.test.tsx": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-mobile/__tests__/MusicNeighborhood.test.tsx": [
+      {
+        "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+        "relationship": "tests"
+      }
     ]
   },
   "surfaces": [
@@ -58740,7 +58968,7 @@
     {
       "id": "SURFACE-d41c5a6a64677381",
       "path": "scripts/__tests__/catalog-list-audit.test.mjs",
-      "sha256": "b7b9ea2fb7fa9235069fcc0b95e4bf2c5b666c8d5387bef46ff750119197412a",
+      "sha256": "a1fd6b364728d743ccef994be9d37d922bfc99d37165d4ea1cbd35a8ac3970d0",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -61658,7 +61886,7 @@
     {
       "id": "SURFACE-a08b79c3f92a0538",
       "path": "scripts/lib/production-release.mjs",
-      "sha256": "2a604e0ca28ebed264337a0f17c9fd50b8f4351be18a8f831e47fdff7d53ab1e",
+      "sha256": "810359f19762e4576bb841c40ae73e9d98cae5ba60ada31f4d57803ffa04f7f4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -62095,7 +62323,7 @@
     {
       "id": "SURFACE-4b1375d7bd4167ca",
       "path": "scripts/production-migrations.json",
-      "sha256": "7c67ae6f0ab1506320ccaa215caaee045187baac48b9668ea8111f14cda4ad58",
+      "sha256": "f412fc1c3a8404f288cb77ec154030cb9b1d11808003cad78c015446a0557107",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -62961,6 +63189,18 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-f4b1008ab0f8a248",
+      "path": "scripts/social/music-neighborhood-test.sql",
+      "sha256": "25655a22ee222eb3d87c424ab1968a3b2b1875b8df969333bf1c81ec6605a977",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-01bb675b4714c01a",
       "path": "scripts/social/mutation-tests.sql",
       "sha256": "5a20adfb00542ab35ec17dbdce74b6eb1052a553b5ba3e729f9c494da140cea7",
@@ -63081,6 +63321,18 @@
       ]
     },
     {
+      "id": "SURFACE-a73f72daea85b613",
+      "path": "scripts/social/test-neighborhood-model.py",
+      "sha256": "89569dd15582394eb4f96d8d840041f3cb17453b65c94e33750b58594e2cad90",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-d043b92d718bcc7b",
       "path": "scripts/social/test-postgres.sh",
       "sha256": "a7e96a457d276a31e539fccec9be301e9f43135180102987710dc825a7ff60d1",
@@ -63093,6 +63345,18 @@
       "sha256": "b22b217447a1cc459da7318f7eb158f831463794c80151298f7bc0c9ee307261",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-c37dd7036f64c80a",
+      "path": "scripts/social/train-neighborhood.py",
+      "sha256": "be8717e78e94aed484cca07385288b40027a4d710af47acec9149837876e0518",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-328feb70fab0c3c6",
@@ -63941,7 +64205,7 @@
     {
       "id": "SURFACE-19da4c176d106585",
       "path": "scripts/test-event-memory-source-moderation.sh",
-      "sha256": "2b95ee5a0974fceb0be5f136bdd8d74695ebb112b8435689d6ba072ff8c8e8b0",
+      "sha256": "337124362b168993eb0a5b39b98456a4a81b2ba20be60811543171cc5f696f64",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68705,14 +68969,19 @@
     {
       "id": "SURFACE-5258acdc9275f4b0",
       "path": "tdf-hq-ui/src/api/generated/social-v2.ts",
-      "sha256": "905ef6f40c2686274fae172e0bae0af0456ce393601fbbb20527606db199aaf3",
+      "sha256": "2fcc894740f6ae150b55df9d31cfd8708870e8194f01f23585c2feb3b2f99496",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "838ba8b6b4a87d88882bcc1a5e933e72119a8eaba768f4cad89704969506f5d2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68773,6 +69042,10 @@
         },
         {
           "requirement": "TAX-FILTER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -69017,6 +69290,18 @@
       "requirements": [
         {
           "requirement": "MEDIA-MUSIC-LOUDNESS-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-684e8a3f8963ae7e",
+      "path": "tdf-hq-ui/src/api/musicNeighborhood.ts",
+      "sha256": "26a0c1d51983fd97f7cd12aeb94c05568d9a0d39efc2887e2e0b77a85eeca3ad",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -69596,9 +69881,14 @@
     {
       "id": "SURFACE-9e922e0be55cb4d9",
       "path": "tdf-hq-ui/src/api/socialV2.ts",
-      "sha256": "c194e8333815ee065c6040fde55644116827a9b863dfba3abe484cef7c4a1562",
+      "sha256": "1d72a6afc687f850b46b268142db68fd9a33f1744c36ad1348605dc0d69a77b1",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-4db04fec7552683c",
@@ -73538,6 +73828,30 @@
       ]
     },
     {
+      "id": "SURFACE-762a8e7534853eb3",
+      "path": "tdf-hq-ui/src/features/social/MusicNeighborhood.test.tsx",
+      "sha256": "cb3058e5338769686b0beedc1d0b2bd5d892d08ee7f670f1b57f5dab5980a458",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-dcaf15fbe8c3b1be",
+      "path": "tdf-hq-ui/src/features/social/MusicNeighborhood.tsx",
+      "sha256": "4876e741dd556977de331819dbb5b93df9283c0f2bfb524d422232393c6b43b6",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-becf808f14372711",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.test.tsx",
       "sha256": "51e0d042ed618f69d7134449924ead8d4ddf0931bdf4caeff04d5085b06e2534",
@@ -73556,7 +73870,7 @@
     {
       "id": "SURFACE-fd02ef36057b6b05",
       "path": "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
-      "sha256": "8ca7d388fbfc584f7799ffbf3925a08a48385512dbd3757029367e3241b33641",
+      "sha256": "0e3b2669e0bb54b6ca13084a1dc5eecc387ce32b856d9203f1820d758aaf8964",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73573,6 +73887,22 @@
         },
         {
           "requirement": "SOCIAL-DISCOVER-AFFINITY-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-d8e5026de6e2332a",
+      "path": "tdf-hq-ui/src/features/social/neighborhoodModel.ts",
+      "sha256": "617e6fabccf44bb2704a7bad90afa003ff94d746716d2447acb105daf14efac5",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -80909,7 +81239,7 @@
     {
       "id": "SURFACE-10242ef7f43c8f11",
       "path": "tdf-hq/assets/feature-registry.json",
-      "sha256": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
+      "sha256": "7ac190fa27cb0873c6ca09fc9c41bb0dc7a7e2b5aa3205e5c190f426e15c374f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -80958,6 +81288,10 @@
         },
         {
           "requirement": "TAX-GENRE-SUGGESTION-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -81028,7 +81362,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "a98554582df3bbc3091700751e458a0723f7d333f40ca86d826ff567ca0a33b5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -81117,6 +81451,10 @@
         },
         {
           "requirement": "TAX-FILTER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -81231,9 +81569,14 @@
     {
       "id": "SURFACE-2b5fa290443bf859",
       "path": "tdf-hq/docs/openapi/social-v2.yaml",
-      "sha256": "454fef25cae0040f03b302436516c3ad76b09472157e44940748aee91dc9e034",
+      "sha256": "28d10d86bcbb698b4b3c2f7a9ba7d3f8daca06fc1256dd9c276efa801c97c49c",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-d4c9eb682a04623d",
@@ -86202,6 +86545,18 @@
         },
         {
           "requirement": "COURSE-SIGNUP-STAFF-ALERT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-98c6cd3c1a918432",
+      "path": "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+      "sha256": "cf3678efc9a1c324d6b4955586c7f7d2edc7247f148aab6c4cd7a85df4e4872a",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -91280,9 +91635,14 @@
     {
       "id": "SURFACE-dcd6c643453694a2",
       "path": "tdf-hq/src/TDF/Social/API.hs",
-      "sha256": "bf01c10cd0abde57a65c66a3ddfe7ba9ef9b6a6863b15913609176c42aa6d727",
+      "sha256": "f24aed8d53cba4a5b37d4ca4dff1dd56f60d2f063d3a36fe5f17d7a3f72aa69d",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-6bc6c4636ebad8cf",
@@ -91386,7 +91746,7 @@
     {
       "id": "SURFACE-f0cebaafb30d082c",
       "path": "tdf-hq/src/TDF/Social/Server.hs",
-      "sha256": "a318c388b50a207c124f3a3c43cbfcd12ef3a9bae09afb2779fc1b28cb9e4a90",
+      "sha256": "b5085eb2b6ab0c818fed771c098bb7d24d44a500e9161a406154b73303d809d6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91395,6 +91755,10 @@
         },
         {
           "requirement": "SOCIAL-DISCOVER-AFFINITY-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -95653,6 +96017,18 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-be80c39d04f94dc4",
+      "path": "tdf-mobile/__tests__/MusicNeighborhood.test.tsx",
+      "sha256": "fcf2ea072c3733b1566c169c96fe68a95fd7bce54a56758b1ebd23e47faafdb1",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-5d346a1514ee4d1a",
       "path": "tdf-mobile/__tests__/NewUserOnboardingGate.test.tsx",
       "sha256": "0269cfcb7eb5810b04164c968c0ffe237f797bdb50b9eaa7576016e02fd15e98",
@@ -96355,7 +96731,7 @@
     {
       "id": "SURFACE-8780b23371215b16",
       "path": "tdf-mobile/app/(tabs)/social.tsx",
-      "sha256": "7133744ece6db0db256daa2489c9f94bb6deadf69d76c65a09e0d6dde23a7796",
+      "sha256": "60a43652b67a46d0ef51d9f6d518ea377acd7ca2a44eceee5efac2ece8b8df6d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -96364,6 +96740,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -96660,6 +97040,18 @@
       "sha256": "b16f2ff78eabedeca9107eb7e381b072ad1fa56ab66efca872e1c6e9930b020f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-f117ce409f883619",
+      "path": "tdf-mobile/app/musicNeighborhood.tsx",
+      "sha256": "392d995fdcb2e49a7d9da854ae97bac856b590f51a836c5fd033f2f852f66191",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-f8ab13d8cf59242e",
@@ -97346,7 +97738,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "838ba8b6b4a87d88882bcc1a5e933e72119a8eaba768f4cad89704969506f5d2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -97387,6 +97779,10 @@
         },
         {
           "requirement": "AUTH-APPLE-SIGNIN-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -97432,6 +97828,18 @@
       "sha256": "9844eab177262b90a0fb43eaad9270448fb913282d720afc26c98d1db3c9b872",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-5420f1bbc5404729",
+      "path": "tdf-mobile/src/api/musicNeighborhood.ts",
+      "sha256": "d66ee8416c206e955c1a4fa1e2edc6459683ec954c6dd69d9259de001cc6f86b",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-c5908c9c6cc83942",
@@ -97867,7 +98275,7 @@
     {
       "id": "SURFACE-3cdceeb8afd26986",
       "path": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
-      "sha256": "73a7c6b8c60c57d4db58f8e518de9405572aa2df6c23f30b17801e875c586023",
+      "sha256": "4f6270476a7ac2e4a95024c21bb8b9edfc28a73cccb22e49ddf3e78805be2c00",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -97876,6 +98284,10 @@
         },
         {
           "requirement": "CAMP-SERVER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
           "relationship": "implementation"
         }
       ]
@@ -97935,6 +98347,18 @@
       "sha256": "f9c7c4a9088e0ead2db98cb16dc04b8c3e5300d1b6e920feaa00f9a8bc562e07",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-f9f838d839b7e811",
+      "path": "tdf-mobile/src/features/musicNeighborhood.ts",
+      "sha256": "196beaedd9e063c10d09f3adc76f66bd22cd2d9cc225ac5e9a80999d8e6c0f56",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-10f7b0b88b708476",
@@ -99163,7 +99587,6 @@
     "SURFACE-258dda11b4e34b82",
     "SURFACE-1466b07a94b92eb2",
     "SURFACE-acc1011eb1c1fb12",
-    "SURFACE-5258acdc9275f4b0",
     "SURFACE-e2a16b183617fa6d",
     "SURFACE-485cf245408b2210",
     "SURFACE-89ce35a1784c5738",
@@ -99200,7 +99623,6 @@
     "SURFACE-0996ea3719ee9457",
     "SURFACE-5658ebb431d6a53d",
     "SURFACE-44b36f2b091d43e1",
-    "SURFACE-9e922e0be55cb4d9",
     "SURFACE-4db04fec7552683c",
     "SURFACE-8843dbd0dcd5f79a",
     "SURFACE-8070ded38d77e27b",
@@ -99481,7 +99903,6 @@
     "SURFACE-21287588522c7094",
     "SURFACE-9fabc23fb22f2b5b",
     "SURFACE-8a3e77e3810443f4",
-    "SURFACE-2b5fa290443bf859",
     "SURFACE-af0ef2d62b14be08",
     "SURFACE-1d0e7cde14b56140",
     "SURFACE-b3b38a6c8f715e98",
@@ -99872,7 +100293,6 @@
     "SURFACE-f70cbdf0bd82961f",
     "SURFACE-b4b451c7f0a9bfab",
     "SURFACE-4053a4f2498e072d",
-    "SURFACE-dcd6c643453694a2",
     "SURFACE-85aae9756eda5339",
     "SURFACE-24f8d92d510c1f2c",
     "SURFACE-981d668b9e163412",
@@ -100334,7 +100754,8 @@
     "MEDIA-ARTIST-FEATURED-001",
     "MEDIA-SOURCE-HEALTH-001",
     "SYS-PAYMENT-ALTERNATIVES-001",
-    "PAY-COMMERCE-OVERVIEW-PRECISION-001"
+    "PAY-COMMERCE-OVERVIEW-PRECISION-001",
+    "SOCIAL-MUSIC-NEIGHBORHOOD-001"
   ],
   "stateMachines": [
     {
@@ -101533,7 +101954,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "c5bc76c9e9068a237e7d760142c6c43b1b7de674f1ed8810e1d75e5ce65d7c91",
+      "sourceSha256": "40563921ea783fe92ee8e70240934c29d59a20b181163b320f7301998f592f21",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101561,7 +101982,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "c5bc76c9e9068a237e7d760142c6c43b1b7de674f1ed8810e1d75e5ce65d7c91",
+      "sourceSha256": "40563921ea783fe92ee8e70240934c29d59a20b181163b320f7301998f592f21",
       "definition": {
         "states": [
           "absent",
@@ -101591,7 +102012,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "c5bc76c9e9068a237e7d760142c6c43b1b7de674f1ed8810e1d75e5ce65d7c91",
+      "sourceSha256": "40563921ea783fe92ee8e70240934c29d59a20b181163b320f7301998f592f21",
       "definition": {
         "export": [
           "queued",
@@ -101648,7 +102069,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "c5bc76c9e9068a237e7d760142c6c43b1b7de674f1ed8810e1d75e5ce65d7c91",
+      "sourceSha256": "40563921ea783fe92ee8e70240934c29d59a20b181163b320f7301998f592f21",
       "definition": {
         "states": [
           "pending",
@@ -102867,6 +103288,36 @@
         "401",
         "403",
         "409"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
+    {
+      "id": "GET /social/v2/neighborhood",
+      "operationId": "getMusicNeighborhood",
+      "source": "tdf-hq/docs/openapi/social-v2.yaml",
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ],
+      "responses": [
+        "200",
+        "404"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
+    {
+      "id": "PUT /social/v2/neighborhood",
+      "operationId": "saveMusicNeighborhoodPreferences",
+      "source": "tdf-hq/docs/openapi/social-v2.yaml",
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ],
+      "responses": [
+        "200",
+        "400"
       ],
       "conformance": "not-established-by-client-generation"
     },
@@ -125376,7 +125827,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 250,
+    "PARTIAL": 251,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },

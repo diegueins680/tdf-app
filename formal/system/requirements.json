@@ -31120,6 +31120,90 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "SOCIAL-MUSIC-NEIGHBORHOOD-001",
+      "title": "Explore visible music connections in two recommendation modes",
+      "domain": "SOCIAL",
+      "authority": "Product owner request for music-first social discovery on web and mobile, December 2026.",
+      "source": "docs/social/music-neighborhood.md",
+      "contract": "tdf-hq/docs/openapi/social-v2.yaml",
+      "statement": "Authenticated users can explore discoverable musicians, inspect why they match, follow them, and separately choose musical interests, roles, listening personalization and connection sharing. GET /social/v2/neighborhood returns the visible neighborhood. PUT /social/v2/neighborhood saves the authenticated viewer’s preferences.",
+      "property": "Musical fit precedes learned and mutual-connection tie breakers. Only visible edges contribute to third-party traversal and mutual counts.",
+      "actors": [
+        "Listeners",
+        "Artists and collaborators"
+      ],
+      "preconditions": [
+        "Live Social V2 account and enabled runtime",
+        "Registered neighborhood migration"
+      ],
+      "inputs": [
+        "Viewer, optional center, mode and viewer-owned preferences"
+      ],
+      "state": {
+        "persistent": "Music profile, optional model coefficients and explicit social follows"
+      },
+      "allowedTransitions": [
+        "Explore or re-center on an eligible profile",
+        "Save personal preferences",
+        "Follow explicitly using the existing revisioned command"
+      ],
+      "forbiddenTransitions": [
+        "Infer a follow or expose a blocked account or hidden third-party edge"
+      ],
+      "effects": [
+        "Returns up to ten outgoing neighbors and ten suggestions",
+        "Records the viewer’s own preferences on save"
+      ],
+      "authorization": "Use the current Social V2 bearer session and account.",
+      "privacy": "Mutual counts and traversal use visible edges. Listening requires both personalization and explicit listening consent.",
+      "concurrency": "Reads use a database statement snapshot. Profile saves upsert on the authenticated party key.",
+      "idempotency": "Reads are side-effect free. Repeating a preference payload writes the same values.",
+      "failure": "Unavailable centers and disabled Social V2 return the existing unavailable status.",
+      "recovery": "The baseline runs with an empty model table. Clients can retry a failed graph load.",
+      "observability": "Responses include visible recommendation reasons and follow revisions.",
+      "implementation": [
+        "scripts/social/train-neighborhood.py",
+        "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/src/TDF/Social/API.hs",
+        "tdf-hq/src/TDF/Social/Server.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/social-v2.yaml",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/api/generated/social-v2.ts",
+        "tdf-hq-ui/src/api/musicNeighborhood.ts",
+        "tdf-hq-ui/src/api/socialV2.ts",
+        "tdf-hq-ui/src/features/social/neighborhoodModel.ts",
+        "tdf-hq-ui/src/features/social/MusicNeighborhood.tsx",
+        "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
+        "tdf-mobile/app/(tabs)/social.tsx",
+        "tdf-mobile/app/musicNeighborhood.tsx",
+        "tdf-mobile/src/features/musicNeighborhood.ts",
+        "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-mobile/src/api/musicNeighborhood.ts"
+      ],
+      "tests": [
+        "scripts/social/music-neighborhood-test.sql",
+        "scripts/social/test-neighborhood-model.py",
+        "tdf-hq-ui/src/features/social/MusicNeighborhood.test.tsx",
+        "tdf-mobile/__tests__/MusicNeighborhood.test.tsx"
+      ],
+      "formalModels": [],
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "PostgreSQL fixtures and client journeys exercise the serving policy.",
+      "ambiguity": [
+        "Production exposure and outcome data is needed to establish recommendation quality."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Synthetic and local integration results cover the two modes and privacy rules. Real-world outcomes and device performance remain unmeasured."
+      },
+      "verification": "Run the SQL, model and UI fixtures identified in tests.",
+      "evidence": "docs/social/music-neighborhood.md"
     }
   ]
 }

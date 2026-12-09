@@ -970,6 +970,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/social/v2/neighborhood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMusicNeighborhood"];
+        put: operations["saveMusicNeighborhoodPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/social/v2/me": {
         parameters: {
             query?: never;
@@ -16752,6 +16768,30 @@ export interface components {
              */
             token: string;
         };
+        MusicNeighborhoodPreferences: {
+            style: string;
+            offers: string;
+            seeks: string;
+            shareEdges: boolean;
+            /** @default false */
+            useListening: boolean;
+        };
+        MusicNeighborhoodNode: {
+            /** Format: int64 */
+            partyId: number;
+            displayName: string;
+            /** @description The center follows this account */
+            edge: boolean;
+            fit: number;
+            mutual: number;
+            genre: boolean;
+            listening: boolean;
+            skill: boolean;
+            /** @description The viewer follows this account */
+            following: boolean;
+            /** Format: int64 */
+            revision: number;
+        };
         SocialV2Me: {
             discoverable: boolean;
             personalized: boolean;
@@ -22349,6 +22389,73 @@ export interface operations {
             };
             /** @description The accepted request has different details. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMusicNeighborhood: {
+        parameters: {
+            query?: {
+                center?: number;
+                mode?: "artist" | "collaborator";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible outgoing edges of the center and viewer-specific musical fit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        center: string;
+                        preferences: components["schemas"]["MusicNeighborhoodPreferences"] | null;
+                        items: components["schemas"]["MusicNeighborhoodNode"][];
+                    };
+                };
+            };
+            /** @description Unavailable center or disabled social service */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveMusicNeighborhoodPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MusicNeighborhoodPreferences"];
+            };
+        };
+        responses: {
+            /** @description Preferences saved for the authenticated account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                    };
+                };
+            };
+            /** @description Invalid preferences */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

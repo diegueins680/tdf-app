@@ -1,3 +1,4 @@
+import { neighborhoodSchema, route, type Mode, type MusicPreferences } from './musicNeighborhood';
 import { z } from 'zod';
 import type { components } from './generated/social-v2';
 import { get, post, put } from './client';
@@ -29,6 +30,8 @@ export type SocialMe = components['schemas']['SocialV2Me'];
 export type SocialOperation = 'request' | 'accept' | 'disconnect' | 'follow' | 'unfollow'
   | 'block' | 'unblock' | 'mute' | 'unmute' | 'dismiss' | 'undismiss';
 export const SocialV2 = {
+  neighborhood: async (mode: Mode, center?: number) => neighborhoodSchema.parse(await get<unknown>(route(mode, center))),
+  saveMusicPreferences: (value: MusicPreferences) => put('/social/v2/neighborhood', value),
   me: async () => me.parse(await get<unknown>('/social/v2/me')),
   relationship: async (partyId: number) => relationship.parse(
     await get<unknown>(`/social/v2/relationships/${id.parse(partyId)}`)),

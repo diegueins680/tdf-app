@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 558,
-    "named": 476,
+    "total": 559,
+    "named": 477,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 558
+    "covered": 559
   },
   "routes": [
     {
@@ -4291,6 +4291,14 @@
       "basis": "named",
       "requirements": [
         "SOCIAL-RELATIONSHIP-WRITES-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/social/v2/neighborhood",
+      "basis": "named",
+      "requirements": [
+        "SOCIAL-MUSIC-NEIGHBORHOOD-001"
       ]
     },
     {
