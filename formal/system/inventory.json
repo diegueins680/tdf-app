@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
+  "mobileRevision": "1815d3e028b4f7a99e1ec7704b0aa28fb71c7acd",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -3113,6 +3113,7 @@
       "tdf-mobile/__tests__/TesterFeedback.test.tsx",
       "tdf-mobile/__tests__/TesterParticipation.test.ts",
       "tdf-mobile/__tests__/ThemeProvider.test.tsx",
+      "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
       "tdf-mobile/__tests__/TicketCheckout.test.tsx",
       "tdf-mobile/__tests__/TicketPurchaseCard.test.tsx",
       "tdf-mobile/__tests__/UserProfileRsvpActivity.test.tsx",
@@ -3161,6 +3162,8 @@
       "tdf-mobile/__tests__/socialVCard.test.ts",
       "tdf-mobile/__tests__/taxonomyFilterModel.test.ts",
       "tdf-mobile/__tests__/taxonomyFilterStore.test.tsx",
+      "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+      "tdf-mobile/__tests__/ticketCheckInScan.test.ts",
       "tdf-mobile/__tests__/ticketCheckoutIdempotency.test.ts",
       "tdf-mobile/__tests__/tickets.test.ts",
       "tdf-mobile/__tests__/usePartyOwnership.test.tsx",
@@ -3338,6 +3341,8 @@
       "tdf-mobile/src/components/skeletons/EventCardSkeleton.tsx",
       "tdf-mobile/src/components/skeletons/EventListSkeleton.tsx",
       "tdf-mobile/src/components/skeletons/ListSkeleton.tsx",
+      "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+      "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
       "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
       "tdf-mobile/src/components/tickets/TicketPurchaseCard.tsx",
       "tdf-mobile/src/experiments/ExperimentProvider.tsx",
@@ -3416,6 +3421,7 @@
       "tdf-mobile/src/lib/savedEvents.ts",
       "tdf-mobile/src/lib/serviceCatalogSnapshot.test.ts",
       "tdf-mobile/src/lib/serviceCatalogSnapshot.ts",
+      "tdf-mobile/src/lib/ticketCheckInScan.ts",
       "tdf-mobile/src/lib/ticketCheckoutIdempotency.ts",
       "tdf-mobile/src/lib/tickets.ts",
       "tdf-mobile/src/lib/time.ts",
@@ -21968,6 +21974,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-e8f601384ac54bbf",
+      "path": "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
+      "sha256": "b2a67e5d32865a233710d8610efa2de6b73bafb3b18295ba45d529d84b42bae2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-24e99beac8cf6857",
       "path": "tdf-mobile/__tests__/TicketCheckout.test.tsx",
       "sha256": "eaf60203acf718ae2b4760cadb773cf96f0d4ac0864c349a842c97b340467ddf",
@@ -22256,6 +22268,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-274eb085416bc257",
+      "path": "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+      "sha256": "0a1ea98fb0e751cad94706e022df83413e28fd75353b8c3240016ad6a1e91818",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a77749e031c4fe61",
+      "path": "tdf-mobile/__tests__/ticketCheckInScan.test.ts",
+      "sha256": "f457d8212220ed1ff5e381d3af9830f4a4f185f3f3588d8e8dfb31d77b25c8bc",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-f93a5b36f29ce79c",
       "path": "tdf-mobile/__tests__/ticketCheckoutIdempotency.test.ts",
       "sha256": "3f6d21613c9932c434090cb0012220edc7539603745dbe01aaa1844137f7e15f",
@@ -22522,7 +22546,7 @@
     {
       "id": "SURFACE-ab43846a5d628103",
       "path": "tdf-mobile/app/eventDetail.tsx",
-      "sha256": "25d455699a1a707c9c0408aaa2c2841e6ec829c05ca73f1eb043d0b160f2f07f",
+      "sha256": "cef955b9fc911282e0e9a03775d410e1f617467bdbae9ba788ed0f72ef05a111",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23008,7 +23032,7 @@
     {
       "id": "SURFACE-5cc50673dc611e52",
       "path": "tdf-mobile/src/api/events.ts",
-      "sha256": "2f951f30e78826c67e0b28d421f53db7007a463a175bf72e404964660b81f42d",
+      "sha256": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23315,6 +23339,18 @@
       "id": "SURFACE-b47377bbf0acf358",
       "path": "tdf-mobile/src/components/skeletons/ListSkeleton.tsx",
       "sha256": "0e2da5b1745f2ab4a296a7968e0b9ca3d2fbb7915356a7b2eeb9b319ba4105d9",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-921dd509952694b1",
+      "path": "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+      "sha256": "7bc06ccfe781a63392dd1a00e483aa8500464f65eaa1f3bd9d64abc3d6e3b33c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-5c8843e4d3820b63",
+      "path": "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
+      "sha256": "1530415b784184177542f654c2c73e91c8a1617d4a7f940f18a5e7553982a898",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23783,6 +23819,12 @@
       "id": "SURFACE-d58967285ab2cbe5",
       "path": "tdf-mobile/src/lib/serviceCatalogSnapshot.ts",
       "sha256": "c42702d3369b9bbf938e436ce9d63ecb67c32834cfe274b8a137ed8b15396f09",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a58fbc48c61b75e2",
+      "path": "tdf-mobile/src/lib/ticketCheckInScan.ts",
+      "sha256": "9ff19775a23c26d5edab5a76e0bc8f74d0c578ed822d83f2ee786155997839a4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34229,7 +34271,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "c5bc76c9e9068a237e7d760142c6c43b1b7de674f1ed8810e1d75e5ce65d7c91",
+      "sha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
