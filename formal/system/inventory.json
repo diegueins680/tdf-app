@@ -6700,7 +6700,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+      "sha256": "ea4c457da7ebe04f0b6ccb8920c86f248e2f2d39ad664b8772e64e4801bbc57a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9208,7 +9208,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "8637b97276991e45f0b0d1b1953c5ba5042c7289016414952c00d031cbac1204",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15082,7 +15082,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "bb6b05694229a7357898c71bac0a77a33edaeb09d242a6bcfbdf73e35a127829",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18616,7 +18616,7 @@
     {
       "id": "SURFACE-200737fdda273f28",
       "path": "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
-      "sha256": "518bbefbe360e85da7e0f0daf6f669d83e62a17a533193afec7d5177acbbb197",
+      "sha256": "9da9d9a693c47317ca14458b1a850e25bc2ada8003564e230728b21ac15042ee",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19858,7 +19858,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
+      "sha256": "b249117730b9ccebfa45dcada42d8e98ac1deb6305f08fbcca78692f77e080df",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34271,7 +34271,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
+      "sha256": "17ea8b3cdfed753a4834b4c861ea9d0ffa099ad4a400936040dceb043cdf6452",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34733,7 +34733,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "bb6b05694229a7357898c71bac0a77a33edaeb09d242a6bcfbdf73e35a127829",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
