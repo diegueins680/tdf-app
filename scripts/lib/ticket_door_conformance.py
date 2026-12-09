@@ -36,9 +36,23 @@ def check_ticket_door(sql, request, check, actors):
                            token='fixture-artist', method='POST')
 
         if transfer_first:
-            status, body = transfer()
-            check('transfer returns issued ticket', status == 200 and json.loads(body)['ticketStatus'] == 'issued')
-            replacement = json.loads(body)['ticketCode']
+            # The transport observer sees success. The recipient discards the response
+            # and can recover only from subsequent authenticated API calls.
+            check('first acceptance commits before its response is discarded', transfer()[0] == 200)
+            def transfer_snapshot():
+                return sql(f"""SELECT jsonb_build_array(to_jsonb(t),to_jsonb(i))
+                    FROM event_ticket t JOIN ticket_transfer i ON i.ticket_id=t.id
+                    WHERE t.id={ticket} AND i.transfer_code='{invitation}'""")
+            committed = transfer_snapshot()
+            check('committed transfer snapshot exists', bool(committed))
+            check('same recipient retry returns conflict', transfer()[0] == 409)
+            check('retry preserves the complete ticket and invitation', transfer_snapshot() == committed)
+            status, body = request(f'/social-events/events/{event}/tickets', token='fixture-artist')
+            check('recipient can list their issued ticket after a lost response', status == 200)
+            tickets = json.loads(body)
+            check('recipient listing identifies the transferred ticket', len(tickets) == 1
+                  and str(tickets[0]['ticketId']) == str(ticket) and tickets[0]['ticketStatus'] == 'issued')
+            replacement = tickets[0]['ticketCode']
             check('accepted transfer rotates QR', replacement != old)
             check('old QR returns 404 after transfer', scan(old)[0] == 404)
             check('replacement QR checks in', scan(replacement)[0] == 200)

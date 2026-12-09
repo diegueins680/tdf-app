@@ -5862,7 +5862,7 @@
     {
       "id": "SURFACE-079451be42ba2aae",
       "path": "scripts/lib/ticket_door_conformance.py",
-      "sha256": "23f3acdec313d723f40de404a5d1d3efd5881887841adec7ab8fa80d37d07fb0",
+      "sha256": "ce47969a885ae4085d12615bf461a2b360e6fdef324baf46e1a70842d7327a06",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7872,7 +7872,7 @@
     {
       "id": "SURFACE-39979c9e45d9f71b",
       "path": "scripts/verify-event-operations-formal.sh",
-      "sha256": "63b1ff8d52242de7f49b9a2d0d543d789e056216e9c892c400c057426150f6b4",
+      "sha256": "72e51a1d6d32b2491d856c33e1f0128bb8c8f30cd1306d23e3b764282c2cc935",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -32086,6 +32086,41 @@
       "kind": "model-configuration"
     },
     {
+      "path": "formal/event-operations/TicketTransferReplyLoss.cfg",
+      "sha256": "7fea5a73c59be8a9087630f80999586e63e9f2aef93dc6e6105988b349271342",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/event-operations/TicketTransferReplyLoss.tla",
+      "sha256": "b1ae1f1105d6a65489a4348fa58c51ab421b50eb30436d1c56ffdded34703f8e",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "formal-model"
+    },
+    {
+      "path": "formal/event-operations/TicketTransferReplyLossRotate.cfg",
+      "sha256": "2f75527aaa730c670584f7f1ea5ea9f3c80e702c0530d09223791ba2df46aa0f",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/event-operations/TicketTransferReplyLossStaleList.cfg",
+      "sha256": "e03e739433e6117677d63f0aa582e2d636630a53a434b4bf947aca80c5e806f9",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/event-operations/TicketTransferReplyLossWitness.cfg",
+      "sha256": "fd90d089c672f488a7a1b2d4c940bf6a1faee4baed7a1ddc09728d1a9670a7e7",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
       "path": "formal/event-operations/VenueSearch.cfg",
       "sha256": "c29c92f428091f128f7de26bd179a7c6f4a7a749c18943400bbaa557611f1817",
       "authority": "inferred",
@@ -32297,7 +32332,7 @@
     },
     {
       "path": "formal/event-operations/booking-ticket-lease-verification.md",
-      "sha256": "42da5edf2c7a56ee6fc858880d82410fe7b7a4a76662690a47cc9a91825c9719",
+      "sha256": "34b221151f74bab41329b05e67a1d69323ab269509174732a1ce5c3ab1c74ded",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34285,7 +34320,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "b84ec12a7633c7b18543a081b03f632f582118366958b6bc88c64182319f883c",
+      "sha256": "f63a4be43bd95ca13001527744db8e777cc2af969c5052646c9ca94a200992fd",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -50044,6 +50079,54 @@
         "  Consistent",
         "  NoSelfApproval",
         "  EveryoneAnswered"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/event-operations/TicketTransferReplyLoss.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CONSTANT ReplayRotates = FALSE",
+        "INVARIANTS SingleRotation CorrectCredential",
+        "PROPERTY EventuallyAdmitted",
+        "CONSTANT ReadCurrent = TRUE",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/event-operations/TicketTransferReplyLossRotate.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CONSTANT ReplayRotates = TRUE",
+        "INVARIANT SingleRotation",
+        "CONSTANT ReadCurrent = TRUE",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/event-operations/TicketTransferReplyLossStaleList.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CONSTANTS ReplayRotates = FALSE ReadCurrent = FALSE",
+        "PROPERTY EventuallyAdmitted",
+        "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/event-operations/TicketTransferReplyLossWitness.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CONSTANT ReplayRotates = FALSE",
+        "INVARIANT NoRecoveryAfterConflict",
+        "CONSTANT ReadCurrent = TRUE",
+        "CHECK_DEADLOCK FALSE"
       ],
       "result": "not-revalidated-by-inventory",
       "correspondence": "See domain traceability; discovery establishes no refinement"
