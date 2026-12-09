@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "1815d3e028b4f7a99e1ec7704b0aa28fb71c7acd",
+  "mobileRevision": "a0d4cdf02a3f75cd080ba2bf14e26fa8dc42b52f",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -2569,6 +2569,7 @@
       "tdf-hq/src/TDF/Auth/AccountName.hs",
       "tdf-hq/src/TDF/Auth/ClientAddress.hs",
       "tdf-hq/src/TDF/Auth/EmailVerification.hs",
+      "tdf-hq/src/TDF/Auth/SessionUser.hs",
       "tdf-hq/src/TDF/Auth/Throttle.hs",
       "tdf-hq/src/TDF/CMS/Models.hs",
       "tdf-hq/src/TDF/Calendar/Models.hs",
@@ -2749,6 +2750,7 @@
       "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
       "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
       "tdf-hq/src/TDF/Server/PaymentCapabilities.hs",
+      "tdf-hq/src/TDF/Server/PrivateReport.hs",
       "tdf-hq/src/TDF/Server/ProviderExecution.hs",
       "tdf-hq/src/TDF/Server/ProviderTransport.hs",
       "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs",
@@ -9208,7 +9210,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "ebd0112a07bb8ffe11a220680011abdf79996f876bf4801ef5d9d3791385067c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11338,13 +11340,13 @@
     {
       "id": "SURFACE-1338ed612c6d3c18",
       "path": "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts",
-      "sha256": "46a1e1faed4e583b2b9d094c3b9a2d672ff010a8eb2bc3a51d100cc174ac950f",
+      "sha256": "447d26c5d18a985d4b6defb01c288d0744971ad4ad105b3238702e9fa0ebf604",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-7ae85ac4928b21f0",
       "path": "tdf-hq-ui/src/features/finance/estebanMunozReport.ts",
-      "sha256": "71f50eebd70da510af76afb71dbf53c16534a69ea658a46bb3c44f300a016822",
+      "sha256": "3a471ed3facd3e154fcb12bf1719c13be8e77513abad499f212587e5a0e34714",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12370,7 +12372,7 @@
     {
       "id": "SURFACE-29fec1655a519178",
       "path": "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx",
-      "sha256": "f5a01c076045e4bdec6717d5c21f579a617f0a8dc6e0bd61165ddfad4116a2eb",
+      "sha256": "8fe83f509765f2311f1ea183a6e29eeef326a1f4a1075cfb9a3a83fe186be8ee",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13756,7 +13758,7 @@
     {
       "id": "SURFACE-e21f5f9f9c9cf3d5",
       "path": "tdf-hq-ui/src/routes/AppShell.tsx",
-      "sha256": "b920993031f7d5a120259f882775c87e132ed4e85ce36386352ac1139fde9a28",
+      "sha256": "b75fecfff7641070023d02f7ef10192f29060275b75fcd187ffba0a26d9602de",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15082,7 +15084,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "c94aaed32d559641596aa60688bade2e1fb517dbdb614c1bf4a65efad5c35f47",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18364,7 +18366,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
+      "sha256": "8d5a06977089c38b54f2524fb9b67287ebe318463475b0eb7909a901118463b4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18719,6 +18721,12 @@
       "id": "SURFACE-1b4be5f3209901fd",
       "path": "tdf-hq/src/TDF/Auth/EmailVerification.hs",
       "sha256": "f1db99d3b61729b461a03c105530e49692fdcd8110bfea9c861f39f5f0109b60",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-2153224ed1abeb56",
+      "path": "tdf-hq/src/TDF/Auth/SessionUser.hs",
+      "sha256": "7dedf34dfe7a216b40189591dc348e3a44acd87ef1f1dd10eff95f8d3052bd30",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19802,6 +19810,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7d17e74f465db4f7",
+      "path": "tdf-hq/src/TDF/Server/PrivateReport.hs",
+      "sha256": "7ebfbbec9bd0b3015eee8e03fea66ad82b62b11fa6460bcff51436a0067ca61d",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-453bfe4cc742d024",
       "path": "tdf-hq/src/TDF/Server/ProviderExecution.hs",
       "sha256": "fb357c2c691e3d6368541315cf73ffd0e4023be7e824c1c44efc45482bfba117",
@@ -19924,7 +19938,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
+      "sha256": "1980140da0e23eb0a1d502b357ef9c754fa0eeebed93ea604f8467331f57e019",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20302,7 +20316,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "sha256": "87475a6e5a679b21c1953bfef1e51e29edd5d80bf5d2e2d13a5676cce392377d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20932,7 +20946,7 @@
     {
       "id": "SURFACE-85fdfa0ceef5e10d",
       "path": "tdf-hq/test/TDF/ServerSpec.hs",
-      "sha256": "fafc9764f2817d7281bbaad1b530ce0d54010fcb34fd1e608fc78f61eb2201b3",
+      "sha256": "aacb3cead54610340edd844ad67c71e9bf1535d01f43b7edee47d49252ecd5f0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21004,7 +21018,7 @@
     {
       "id": "SURFACE-acc5e4157c112418",
       "path": "tdf-hq/test/TDF/StorageSecuritySpec.hs",
-      "sha256": "3358d870189320cab3387e054111df56893fbdb826b5ea09741579207a71d300",
+      "sha256": "4986364535773068f5fd59763dd5dfc0635a91685ca3ce91313968fa57255266",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23050,7 +23064,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "ebd0112a07bb8ffe11a220680011abdf79996f876bf4801ef5d9d3791385067c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34271,7 +34285,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
+      "sha256": "e02296ce7c9055f75e278a858624a0286c7c2a10264e0d5ebba88e5010ae42fd",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34733,7 +34747,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "c94aaed32d559641596aa60688bade2e1fb517dbdb614c1bf4a65efad5c35f47",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"

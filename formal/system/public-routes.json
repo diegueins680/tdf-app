@@ -987,6 +987,11 @@
    "boundary": "handler-session"
   },
   {
+   "method": "GET",
+   "path": "/session/reports/esteban-munoz",
+   "boundary": "handler-session"
+  },
+  {
    "method": "POST",
    "path": "/signup",
    "boundary": "credential-intake"

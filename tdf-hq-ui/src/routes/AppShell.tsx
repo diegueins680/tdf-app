@@ -163,7 +163,9 @@ export function Shell() {
     modules: session.modules,
     featureFlags: session.featureFlags,
   });
-  const forbiddenDecision = accessDecision?.state !== 'allowed' ? accessDecision : null;
+  // The report endpoint authorizes its named readers independently of invoicing roles.
+  const privateReport = location.pathname.replace(/\/+$/, '') === '/finanzas/reporte-esteban-munoz';
+  const forbiddenDecision = !privateReport && accessDecision?.state !== 'allowed' ? accessDecision : null;
 
   const hideFloatingAssistants =
     location.pathname === '/inicio'

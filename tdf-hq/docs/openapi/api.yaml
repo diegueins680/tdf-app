@@ -2803,6 +2803,24 @@ paths:
               description: Expired session cookie.
               schema:
                 type: string
+  /session/reports/esteban-munoz:
+    get:
+      summary: Read the private account statement for its designated readers
+      security:
+      - bearerAuth: []
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Report inputs for the authorized session
+          headers:
+            Cache-Control:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { description: A current session is required }
+        '404': { description: Report unavailable to this account }
+        '503': { description: Private report has not been provisioned }
   /session/preferences:
     get:
       summary: Get locale preferences

@@ -79,6 +79,8 @@ module TDF.ServerAuth
   , isOnboardingEligible
   ) where
 
+import TDF.Auth.SessionUser (requireSessionUser)
+import TDF.Server.PrivateReport (currentPrivateReport)
 import Control.Applicative ((<|>))
 import TDF.Auth.AccountName (initialAccountName)
 import qualified TDF.Auth.Throttle as Throttle
@@ -569,6 +571,7 @@ isUnsafeAuthPhoneChar ch =
 sessionServer :: ServerT Api.SessionAPI AppM
 sessionServer =
        currentSessionMaybe
+  :<|> currentPrivateReport
   :<|> logoutSession
   :<|> currentLocalePreferences
   :<|> updateLocalePreferences
@@ -1412,21 +1415,6 @@ recordCurrencyConversion mAuthorizationHeader mCookieHeader CurrencyConversionAu
     , currencyConversionAuditCreatedAt = now
     }
   pure NoContent
-
-requireSessionUser
-  :: AppConfig
-  -> ConnectionPool
-  -> Maybe Text
-  -> Maybe Text
-  -> AppM AuthedUser
-requireSessionUser cfg pool mAuthorizationHeader mCookieHeader = do
-  token <-
-    either
-      (\message -> throwError err401 { errBody = BL.fromStrict (TE.encodeUtf8 message) })
-      pure
-      (extractTokenFromHeaders cfg mAuthorizationHeader mCookieHeader)
-  mUser <- liftIO $ flip runSqlPool pool (loadAuthedUser token)
-  maybe (throwError err401 { errBody = "Invalid or inactive session token" }) pure mUser
 
 loadLocalePreferences :: AppConfig -> PartyId -> SqlPersistT IO LocalePreferencesDTO
 loadLocalePreferences cfg partyIdValue = do

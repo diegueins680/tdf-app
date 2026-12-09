@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/ServerAuth.hs": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
+    "tdf-hq/src/TDF/ServerAuth.hs": "1980140da0e23eb0a1d502b357ef9c754fa0eeebed93ea604f8467331f57e019",
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+    "tdf-hq/tdf-hq.cabal": "87475a6e5a679b21c1953bfef1e51e29edd5d80bf5d2e2d13a5676cce392377d",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1284,6 +1284,33 @@
       "currentSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "change": "Register TDF.Server.DirectoryStore and TDF.Server.PayPhoneArtistTips as exposed library modules.",
       "semanticReview": "The Cabal diff adds only those two module names. Directory imports both modules and PayPhoneArtistTips imports DirectoryStore. All other reviewed input files match their pinned digests. The extracted handlers and database helpers do not change the imports, bindings or solver translation of the reviewed predicates.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
+      "previousSha256": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
+      "currentSha256": "9b281e2f9720b6be4c494e34edcae831d3cde91bd9e89d22f144b9af18731c77",
+      "change": "Register a read-only session endpoint for a private account statement.",
+      "semanticReview": "The source diff adds the report reader, document parser, imports and one Servant handler. It leaves recovery-window arithmetic, token issuance, token revocation and password reset handlers intact. All other reviewed source files match their recorded hashes.",
+      "qualification": "Change-author review of recovery predicate correspondence. Statement authorization is exercised separately by its HTTP tests."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "9265fd6369b8624d9a273c12abed54e4e278e42f",
+      "previousSha256": "9b281e2f9720b6be4c494e34edcae831d3cde91bd9e89d22f144b9af18731c77",
+      "currentSha256": "1980140da0e23eb0a1d502b357ef9c754fa0eeebed93ea604f8467331f57e019",
+      "change": "Extract private statement handling and the shared session lookup into focused modules.",
+      "semanticReview": "The session handler delegates to the same report reader. The shared session lookup retains its token extraction, database lookup and denial behavior. Recovery-window arithmetic, reset token issue and reset handling are unchanged.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "9265fd6369b8624d9a273c12abed54e4e278e42f",
+      "previousSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "currentSha256": "87475a6e5a679b21c1953bfef1e51e29edd5d80bf5d2e2d13a5676cce392377d",
+      "change": "Register TDF.Auth.SessionUser and TDF.Server.PrivateReport.",
+      "semanticReview": "The package diff adds two module registrations without changing dependencies, compiler options or existing modules. No reviewed predicate or solver translation changes.",
       "qualification": "Change-author review of the conditional solver source context."
     }
   ]

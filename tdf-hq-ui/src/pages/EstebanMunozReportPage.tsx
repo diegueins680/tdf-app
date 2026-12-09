@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Alert,
   Box,
@@ -23,6 +23,9 @@ import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import PrintIcon from '@mui/icons-material/Print';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import SchoolIcon from '@mui/icons-material/School';
+import { get, ApiError } from '../api/client';
+import { useSession } from '../session/SessionContext';
+import { getAuthSessionEpoch } from '../auth/authEvents';
 import PageShell from '../components/PageShell';
 import {
   ESTEBAN_MUNOZ_REPORT_PDF_FILENAME,
@@ -31,6 +34,9 @@ import {
   formatDateLabel,
   formatMonthLabel,
   type AccountDirection,
+  type EstebanMunozReport,
+  type EstebanReportSource,
+  type ReviewedStatement,
 } from '../features/finance/estebanMunozReport';
 
 const money = (cents: number) =>
@@ -141,16 +147,73 @@ function MoneyCell({ cents, strong = false }: { cents: number; strong?: boolean 
 }
 
 export default function EstebanMunozReportPage() {
-  const report = useMemo(() => buildEstebanMunozReport(), []);
-  const [pdfUrl, setPdfUrl] = useState('');
+  const { session, loading } = useSession();
+  if (loading || !session?.partyId) return null;
+  return <PrivateReport key={`${session.partyId}:${getAuthSessionEpoch()}`} />;
+}
+
+function PrivateReport() {
+  const [report, setReport] = useState<EstebanMunozReport | ReviewedStatement | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    const epoch = getAuthSessionEpoch();
+    const current = () => !controller.signal.aborted && getAuthSessionEpoch() === epoch;
+    void get<EstebanReportSource | ReviewedStatement>('/session/reports/esteban-munoz', {
+      signal: controller.signal, cache: 'no-store', redirect: 'error',
+    }).then((source) => {
+      if (current()) setReport('kind' in source ? source : buildEstebanMunozReport(source));
+    }).catch((cause: unknown) => {
+      if (current()) setError(cause instanceof ApiError && [401, 403, 404].includes(cause.status)
+        ? 'Esta cuenta no tiene acceso al reporte.'
+        : 'No se pudo cargar el reporte. Vuelve a intentar.');
+    });
+    return () => controller.abort();
+  }, []);
+  if (!report) return <PageShell title="Reporte Esteban Muñoz">
+    <Alert severity={error ? 'warning' : 'info'}>{error || 'Cargando reporte…'}</Alert>
+  </PageShell>;
+  if ('kind' in report) return <ReviewedDetails report={report} />;
+  return <ReportDetails report={report} />;
+}
+
+function useStatementPdf(report: ReviewedStatement | EstebanMunozReport) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const nextUrl = URL.createObjectURL(buildEstebanMunozReportPdfBlob(report));
+    setUrl(nextUrl);
+    return () => URL.revokeObjectURL(nextUrl);
+  }, [report]);
+  return url;
+}
+
+function ReviewedDetails({ report }: { report: ReviewedStatement }) {
+  const pdfUrl = useStatementPdf(report);
+  return (
+    <PageShell title="Reporte Esteban Muñoz" subtitle={`Revisión documental al ${formatDateLabel(report.cutoffDate)}.`}>
+      <Stack spacing={2}>
+        <Alert severity="info">{report.summary}</Alert>
+        {report.evidence.map((item) => (
+          <Paper key={item.concept} variant="outlined" sx={{ p: 2 }}>
+            <Typography variant="h6">{item.concept}</Typography>
+            <Typography>{item.finding}</Typography>
+            <Typography variant="body2" color="text.secondary">{item.source}</Typography>
+          </Paper>
+        ))}
+        <Typography variant="body2">{report.scope}</Typography>
+        <Button component="a" href={pdfUrl || undefined} disabled={!pdfUrl}
+          download={ESTEBAN_MUNOZ_REPORT_PDF_FILENAME} startIcon={<DownloadIcon />} sx={{ alignSelf: 'start' }}>
+          Descargar PDF
+        </Button>
+      </Stack>
+    </PageShell>
+  );
+}
+
+function ReportDetails({ report }: { report: EstebanMunozReport }) {
+  const pdfUrl = useStatementPdf(report);
   const { source } = report;
   const netDirection = directionCopy[report.netDirection];
-
-  useEffect(() => {
-    const url = URL.createObjectURL(buildEstebanMunozReportPdfBlob(report));
-    setPdfUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [report]);
 
   return (
     <PageShell
@@ -224,8 +287,8 @@ export default function EstebanMunozReportPage() {
               <Grid item xs={12} sm={6} md={4} lg={2.4}>
                 <Metric
                   icon={<LocalOfferIcon />}
-                  label="Mastering"
-                  value={money(report.promotionShareRow.estebanShareCents)}
+                  label="Servicios de estudio"
+                  value={money(report.studioPayableCents)}
                   tone="credit"
                 />
               </Grid>
@@ -322,7 +385,7 @@ export default function EstebanMunozReportPage() {
 
         <Section
           title="Honorarios por clases de producción"
-          subtitle={`Tarifa aplicada: ${money(source.coursePayment.hourlyRateCents)} por hora. Total: ${report.courseRows.length} cursos de 16 horas cada uno.`}
+          subtitle={`Tarifa aplicada: ${money(source.coursePayment.hourlyRateCents)} por hora. Total: ${report.courseRows.length} cursos.`}
         >
           <TableContainer tabIndex={0} role="region" aria-label="Honorarios por clases">
             <Table size="small" sx={tableSx}>

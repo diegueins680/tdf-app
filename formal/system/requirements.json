@@ -31128,6 +31128,74 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "FIN-PRIVATE-STATEMENT",
+      "title": "Access to the named account statement",
+      "domain": "Finance",
+      "statement": "Only the two named readers can view the private statement or export its PDF.",
+      "authority": "Account owner instruction, December 2026.",
+      "source": "tdf-hq/docs/openapi/api.yaml",
+      "contract": "tdf-hq/src/TDF/API.hs",
+      "property": "A current interactive session for either designated party returns the same account statement. Other sessions receive no financial data.",
+      "actors": [
+        "Designated reader",
+        "Other account",
+        "Anonymous visitor"
+      ],
+      "preconditions": [
+        "A private document provisioned outside the static assets directory contains the statement and two distinct positive party IDs."
+      ],
+      "inputs": [
+        "Server-validated session",
+        "Private report document"
+      ],
+      "state": {
+        "authority": "Private uploads volume and current API token row."
+      },
+      "allowedTransitions": [
+        "Read the statement or download its PDF as an authorized reader."
+      ],
+      "forbiddenTransitions": [
+        "Return the report to an unrelated administrator, service token or signed-out visitor."
+      ],
+      "effects": [
+        "Read only. No ledger posting or settlement."
+      ],
+      "authorization": "Revalidate the current token under a shared lock. Compare the authenticated party with both designated readers.",
+      "privacy": "New statement data is provisioned privately. The API returns private, no-store, and the browser creates a temporary PDF URL.",
+      "concurrency": "Reader identities and statement data are loaded from one private document. The token lock lasts through the read.",
+      "idempotency": "Repeated reads leave records unchanged.",
+      "failure": "Missing or invalid documents fail closed.",
+      "recovery": "Provision a complete private document and retry with a live session.",
+      "observability": "HTTP status distinguishes successful reads, missing authentication and unavailability.",
+      "implementation": [
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/src/TDF/Auth/SessionUser.hs",
+        "tdf-hq/src/TDF/Server/PrivateReport.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/routes/AppShell.tsx",
+        "tdf-hq-ui/src/features/finance/estebanMunozReport.ts",
+        "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/StorageSecuritySpec.hs",
+        "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts"
+      ],
+      "formalModels": [],
+      "verification": "Jest statement calculations and PDF assertions; PostgreSQL and HTTP reader-isolation test.",
+      "evidence": "tdf-hq/test/TDF/StorageSecuritySpec.hs",
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "Production rollout requires separate confirmation.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Tests cover the statement math and HTTP access boundary. Production delivery is verified separately."
+      },
+      "historicalStatus": null
     }
   ]
 }

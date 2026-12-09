@@ -42,62 +42,25 @@ export interface EstebanMunozReportOptions {
   asOfDate?: Date | string;
 }
 
-export const ESTEBAN_MUNOZ_REPORT_SOURCE = {
-  personName: 'Esteban Muñoz',
-  rent: {
-    monthlyAmountCents: 20_000,
-    lastPaidMonth: '2025-12' as YearMonth,
-  },
+export interface EstebanReportSource {
+  personName: string;
+  cutoffDate: string;
+  rent: { monthlyAmountCents: number; lastPaidMonth: YearMonth };
   lastReceipt: {
-    source: 'Comprobante Banco del Austro adjunto',
-    date: '2026-01-04',
-    originalDateLabel: '04-01-2026',
-    receiptNumber: '11591',
-    amountCents: 50_000,
-    description: 'ABONO TDF',
-    originAccount: 'AHO - 071XXX6991',
-    destinationAccount: 'AHO - 22XXXXXX00',
-    financialEntity: 'Banco Pichincha',
-    beneficiary: 'Muñoz Muñoz Esteban Hora',
-  },
-  coursePayment: {
-    hourlyRateCents: 2_500,
-    courses: [
-      {
-        slug: 'produccion-musical-feb-2026',
-        title: 'Curso de Producción Musical - Feb 2026 / Mar 2026',
-        sourceLabel: 'Sistema TDF: inscripción producción musical Feb 2026 / Mar 2026',
-        sessionDates: ['2026-02-28', '2026-03-07', '2026-03-14', '2026-03-21'],
-        hours: 16,
-      },
-      {
-        slug: 'produccion-musical-jun-2026',
-        title: 'Curso de Producción Musical - Jun 2026',
-        sourceLabel: 'Sistema TDF: curso producción musical Jun 2026',
-        sessionDates: ['2026-06-06', '2026-06-13', '2026-06-20', '2026-06-27'],
-        hours: 16,
-      },
-    ] satisfies CourseCompensationSource[],
-  },
-  promotionShare: {
-    payerName: 'Paula Roman',
-    concept: 'Realización de mastering',
-    totalPaidCents: 20_000,
-    estebanSharePercent: 40,
-    units: 5,
-    sourceLabel: 'Pago Paula Roman por realización de mastering',
-  } satisfies PromotionShareSource,
-  previousPayables: [
-    {
-      id: 'previous-tdf-payable',
-      account: 'Saldo anterior a favor',
-      concept: 'Pendiente previo reconocido por TDF',
-      amountCents: 50_000,
-      status: 'Por pagar',
-      detail: 'Pendiente previo que TDF debía a Esteban antes del corte actual.',
-    },
-  ] satisfies PreviousPayableSource[],
-} as const;
+    source: string;
+    date: string;
+    originalDateLabel: string;
+    receiptNumber: string;
+    amountCents: number;
+    description: string;
+    financialEntity: string;
+    destinationAccount: string;
+  };
+  coursePayment: { hourlyRateCents: number; courses: CourseCompensationSource[] };
+  promotionShare: PromotionShareSource;
+  recordingFee: { recognizedOn: string; concept: string; amountCents: number };
+  previousPayables: PreviousPayableSource[];
+}
 
 const MONTH_NAMES = [
   'enero',
@@ -179,17 +142,21 @@ export const listMonthsAfterThrough = (lastPaidMonth: YearMonth, throughMonth: Y
 const calculatePercentShareCents = (amountCents: number, percent: number) =>
   Math.round((amountCents * percent) / 100);
 
-export const buildEstebanMunozReport = (options: EstebanMunozReportOptions = {}) => {
-  const cutoffDate = normalizeReportDate(options.asOfDate);
+export const buildEstebanMunozReport = (input: EstebanReportSource, options: EstebanMunozReportOptions = {}) => {
+  const cutoffDate = normalizeReportDate(options.asOfDate ?? input.cutoffDate);
   const source = {
-    ...ESTEBAN_MUNOZ_REPORT_SOURCE,
+    ...input,
     cutoffDate,
     rent: {
-      ...ESTEBAN_MUNOZ_REPORT_SOURCE.rent,
+      ...input.rent,
       throughMonth: yearMonthFromIsoDate(cutoffDate),
     },
   };
   const unpaidRentMonths = listMonthsAfterThrough(source.rent.lastPaidMonth, source.rent.throughMonth);
+  const rentMonths = unpaidRentMonths.map(formatMonthLabel);
+  const rentPeriod = rentMonths.length > 1
+    ? `${rentMonths[0]} a ${rentMonths[rentMonths.length - 1]}`
+    : rentMonths.join('');
   const rentDueCents = unpaidRentMonths.length * source.rent.monthlyAmountCents;
   const courseRows = source.coursePayment.courses.map((course) => ({
     ...course,
@@ -207,7 +174,22 @@ export const buildEstebanMunozReport = (options: EstebanMunozReportOptions = {})
     (total, payable) => total + payable.amountCents,
     0,
   );
-  const payableToEstebanCents = coursePayableCents + promotionShareRow.estebanShareCents + previousPayableCents;
+  const recordingPositions: AccountPosition[] = cutoffDate >= source.recordingFee.recognizedOn
+    ? [{
+        id: 'recording-fee',
+        account: 'Honorarios por grabación',
+        concept: source.recordingFee.concept,
+        direction: 'tdf_owes_esteban',
+        amountCents: source.recordingFee.amountCents,
+        status: 'Por pagar',
+        detail: `Reconocido el ${formatDateLabel(source.recordingFee.recognizedOn)}.`,
+      }]
+    : [];
+  const studioPayableCents = recordingPositions.reduce(
+    (total, position) => total + position.amountCents,
+    promotionShareRow.estebanShareCents,
+  );
+  const payableToEstebanCents = coursePayableCents + studioPayableCents + previousPayableCents;
   const netAfterOffsetCents = rentDueCents - payableToEstebanCents;
   const netDirection: AccountDirection =
     netAfterOffsetCents > 0
@@ -230,7 +212,7 @@ export const buildEstebanMunozReport = (options: EstebanMunozReportOptions = {})
       direction: 'esteban_owes_tdf',
       amountCents: rentDueCents,
       status: 'Por cobrar',
-      detail: `${unpaidRentMonths.length} meses pendientes: ${unpaidRentMonths.map(formatMonthLabel).join(', ')}.`,
+      detail: rentPeriod ? `${rentPeriod} (${unpaidRentMonths.length} meses).` : 'Arriendo al día.',
     },
     {
       id: 'course-payable',
@@ -239,7 +221,7 @@ export const buildEstebanMunozReport = (options: EstebanMunozReportOptions = {})
       direction: 'tdf_owes_esteban',
       amountCents: coursePayableCents,
       status: 'Por pagar',
-      detail: `${courseRows.length} cursos x 16 horas x $${source.coursePayment.hourlyRateCents / 100} por hora.`,
+      detail: `${courseRows.length} cursos, ${courseRows.reduce((hours, course) => hours + course.hours, 0)} horas x $${source.coursePayment.hourlyRateCents / 100} por hora.`,
     },
     {
       id: 'mastering-work',
@@ -250,6 +232,7 @@ export const buildEstebanMunozReport = (options: EstebanMunozReportOptions = {})
       status: 'Por pagar',
       detail: `${source.promotionShare.payerName} pagó $${source.promotionShare.totalPaidCents / 100}; ${source.promotionShare.estebanSharePercent}% corresponde a Esteban.`,
     },
+    ...recordingPositions,
     ...source.previousPayables.map((payable): AccountPosition => ({
       id: payable.id,
       account: payable.account,
@@ -282,9 +265,11 @@ export const buildEstebanMunozReport = (options: EstebanMunozReportOptions = {})
   return {
     source,
     unpaidRentMonths,
+    rentPeriod,
     rentDueCents,
     courseRows,
     coursePayableCents,
+    studioPayableCents,
     promotionShareRow,
     previousPayableCents,
     payableToEstebanCents,
@@ -295,6 +280,17 @@ export const buildEstebanMunozReport = (options: EstebanMunozReportOptions = {})
 };
 
 export type EstebanMunozReport = ReturnType<typeof buildEstebanMunozReport>;
+
+export interface ReviewedStatement {
+  kind: 'reviewed-statement';
+  evidencePdfBase64?: string;
+  cutoffDate: string;
+  summary: string;
+  evidence: { concept: string; finding: string; source: string }[];
+  scope: string;
+}
+
+type PrintableStatement = EstebanMunozReport | ReviewedStatement;
 
 export const ESTEBAN_MUNOZ_REPORT_PDF_FILENAME = 'reporte-esteban-munoz.pdf';
 
@@ -384,7 +380,7 @@ const color = (rgb: readonly number[]) => rgb.join(' ');
 const textWidthEstimate = (value: string, fontSize: number, bold = false) =>
   escapePdfStringForWidth(value).length * fontSize * (bold ? 0.55 : 0.5);
 
-const buildPdfContentStream = (report: EstebanMunozReport) => {
+const buildPdfContentStream = (report: PrintableStatement) => {
   const pages: string[][] = [];
   let commands: string[] = [];
   let y: number = PDF.headerTop;
@@ -560,6 +556,29 @@ const buildPdfContentStream = (report: EstebanMunozReport) => {
   };
 
   newPage();
+  if ('kind' in report) {
+    const paragraph = (value: string, size: number, bold = false) => {
+      const lines = wrapPdfText(value, Math.floor(PDF.contentWidth / (size * 0.56)));
+      ensureSpace(lines.length * (size + 4) + 4);
+      for (const row of lines) {
+        text(row, PDF.marginX, y, { size, bold });
+        y -= size + 4;
+      }
+      y -= 4;
+    };
+    sectionTitle('Esteban Muñoz', `Revisión documental al ${formatDateLabel(report.cutoffDate)}`);
+    paragraph(report.summary, 11, true);
+    for (const item of report.evidence) {
+      y -= 8;
+      paragraph(item.concept, 12, true);
+      paragraph(item.finding, 10);
+      paragraph(item.source, 9);
+    }
+    y -= 8;
+    paragraph(report.scope, 9);
+    pages.push(commands);
+    return pages.map((page) => page.join('\n'));
+  }
 
   text('Reporte Esteban Munoz', PDF.marginX, y, { size: 24, bold: true });
   text(`Estado de cuentas con TDF al ${formatDateLabel(report.source.cutoffDate)}.`, PDF.marginX, y - 20, {
@@ -589,8 +608,8 @@ const buildPdfContentStream = (report: EstebanMunozReport) => {
     'credit',
   );
   summaryBox(
-    'Mastering',
-    formatMoneyPdf(report.promotionShareRow.estebanShareCents),
+    'Servicios de estudio',
+    formatMoneyPdf(report.studioPayableCents),
     PDF.marginX + (boxWidth + gap) * 2,
     boxTop,
     boxWidth,
@@ -625,7 +644,7 @@ const buildPdfContentStream = (report: EstebanMunozReport) => {
     [
       [
         { text: 'Meses pendientes de renta', bold: true },
-        report.unpaidRentMonths.map(formatMonthLabel).join(', '),
+        report.rentPeriod,
         String(report.unpaidRentMonths.length),
         formatMoneyPdf(report.rentDueCents),
       ],
@@ -776,8 +795,10 @@ const buildPdfDocument = (contentStreams: string[]) => {
   return pdf;
 };
 
-export const buildEstebanMunozReportPdfSource = (report: EstebanMunozReport = buildEstebanMunozReport()) =>
+export const buildEstebanMunozReportPdfSource = (report: PrintableStatement) =>
   buildPdfDocument(buildPdfContentStream(report));
 
-export const buildEstebanMunozReportPdfBlob = (report: EstebanMunozReport = buildEstebanMunozReport()) =>
-  new Blob([buildEstebanMunozReportPdfSource(report)], { type: 'application/pdf' });
+export const buildEstebanMunozReportPdfBlob = (report: PrintableStatement) =>
+  'kind' in report && report.evidencePdfBase64
+    ? new Blob([Uint8Array.from(atob(report.evidencePdfBase64), (char) => char.charCodeAt(0))], { type: 'application/pdf' })
+    : new Blob([buildEstebanMunozReportPdfSource(report)], { type: 'application/pdf' });
