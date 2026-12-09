@@ -1,3 +1,4 @@
+import MediaFrame from './MediaFrame';
 import { useMemo } from 'react';
 import { Box, Stack, Typography, Button, Chip } from '@mui/material';
 import type { NormalizedStreamingSource, StreamingSource } from '../utils/media';
@@ -30,8 +31,7 @@ const renderPrimaryStream = (
   if (source.provider === 'youtube') {
     return (
       <Box sx={{ position: 'relative', pt: '56.25%', borderRadius: 1.5, overflow: 'hidden' }}>
-        <Box
-          component="iframe"
+        <MediaFrame
           src={source.url}
           title={source.label}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -45,8 +45,7 @@ const renderPrimaryStream = (
 
   if (source.provider === 'spotify') {
     return (
-      <Box
-        component="iframe"
+      <MediaFrame
         src={source.url}
         title={source.label}
         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"

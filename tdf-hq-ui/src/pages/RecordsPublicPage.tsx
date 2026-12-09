@@ -1,3 +1,4 @@
+import MediaFrame from '../components/MediaFrame';
 import RecordDescription from '../features/records/RecordDescription';
 import SessionVideoPreview from '../components/SessionVideoPreview';
 import { PublicationAnchor, usePublicationSelection, type PublicationSelection } from '../features/interactions/PublicationSelection';
@@ -946,8 +947,7 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
             }}
           >
             <Box sx={{ position: 'relative', pt: '56.25%', backgroundColor: '#0f1117' }}>
-              {video.embedUrl ? <Box
-                component="iframe"
+              {video.embedUrl ? <MediaFrame
                 src={video.embedUrl}
                 title={video.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

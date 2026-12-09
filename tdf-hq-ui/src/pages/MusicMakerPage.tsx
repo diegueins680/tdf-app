@@ -1,3 +1,4 @@
+import { claimMedia, releaseMedia } from '../player/mediaPlayback';
 import { logger } from '../utils/logger';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -47,6 +48,7 @@ export default function MusicMakerPage() {
         clearInterval(intervalRef.current);
       }
       if (audioCtxRef.current) {
+        releaseMedia(audioCtxRef.current);
         audioCtxRef.current.close().catch((err) => logger.warn('No se pudo cerrar el AudioContext', err));
       }
     };
@@ -80,6 +82,7 @@ export default function MusicMakerPage() {
     }
     if (!audioCtxRef.current) return;
     const ctx = audioCtxRef.current;
+    claimMedia(ctx, stopPlayback);
     void ctx.resume();
 
     const seed = hashPrompt(prompt);
@@ -104,6 +107,10 @@ export default function MusicMakerPage() {
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.suspend();
+      releaseMedia(audioCtxRef.current);
     }
     setIsPlaying(false);
   };

@@ -4,11 +4,8 @@ import { Routes } from 'react-router-dom';
 import RouteLoadingFallback from '../routes/RouteLoadingFallback';
 import { renderProtectedRoutes } from '../routes/protectedRoutes';
 import { renderPublicRoutes } from '../routes/publicRoutes';
-import { lazyWithReload } from '../utils/lazyWithReload';
 import { PlayerProvider } from './PlayerProvider';
-
-const GlobalPlayer = lazyWithReload(() => import('./GlobalPlayer'));
-const RoutedRadioWidget = lazyWithReload(() => import('../components/RoutedRadioWidget'));
+import PlatformPlayer from './PlatformPlayer';
 
 export default function PlayerShell() {
   return (
@@ -19,12 +16,7 @@ export default function PlayerShell() {
           {renderProtectedRoutes()}
         </Routes>
       </Suspense>
-      <Suspense fallback={null}>
-        <GlobalPlayer />
-      </Suspense>
-      <Suspense fallback={null}>
-        <RoutedRadioWidget />
-      </Suspense>
+      <PlatformPlayer />
     </PlayerProvider>
   );
 }

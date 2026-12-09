@@ -1,8 +1,10 @@
+import { AudioTransport } from '../player/audioTransport';
+import { claimMedia, ownsMedia, releaseMedia } from '../player/mediaPlayback';
 import MarkdownText from './MarkdownText';
 import { readOptionalBrowserStorage, writeOptionalBrowserPreference } from '../utils/optionalBrowserStorage';
 import { ABOVE_GLOBAL_PLAYER, RADIO_BAR_HEIGHT_VAR, useDockedBarHeight } from '../utils/bottomDock';
 import { logger } from '../utils/logger';
-import { useEffect, useMemo, useRef, useState, useCallback, type ChangeEvent } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, useCallback, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -53,7 +55,6 @@ import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import SkipNextIcon from '@mui/icons-material/SkipNext';
 import SkipPreviousIcon from '@mui/icons-material/SkipPrevious';
-import BoltIcon from '@mui/icons-material/Bolt';
 import ShareIcon from '@mui/icons-material/Share';
 import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
 import PushPinIcon from '@mui/icons-material/PushPin';
@@ -61,6 +62,8 @@ import StopCircleIcon from '@mui/icons-material/StopCircle';
 import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { musicReleases } from '../api/musicReleases';
+import { authorizePlayerAsset } from '../player/assetAccess';
 import { Catalogs, type CatalogItem } from '../api/catalogs';
 import { toLocalDateInputValue } from '../utils/dateOnly';
 import {
@@ -109,6 +112,7 @@ interface Station {
   prompts: Prompt[];
   source?: 'custom' | 'db' | 'shared' | 'torrent';
   torrentFile?: File;
+  catalogAssetId?: string;
 }
 
 const RADIO_STATION_INITIAL_ROWS_PER_PAGE: number = 3 * 8;
@@ -118,13 +122,64 @@ const RADIO_STATION_ROWS_PER_PAGE_OPTIONS = [
   RADIO_STATION_INITIAL_ROWS_PER_PAGE * 4,
 ] as const satisfies readonly number[];
 
-const EMPTY_STATION: Station = {
-  id: 'radio-empty',
-  name: 'Sin emisoras disponibles',
-  mood: 'Radio',
-  streamUrl: '',
+const studioClip: Station = {
+  id: 'tdf-studio-clip',
+  name: 'TDF Estudios',
+  mood: 'Clip de estudio',
+  streamUrl: '/audio/tdf-studio.m4a',
   prompts: [],
 };
+
+async function loadCatalogTracks(signal: AbortSignal): Promise<Station[]> {
+  const pageSize = 4;
+  for (let offset = 0; ; offset += pageSize) {
+    const releases = await musicReleases.listPublic('', undefined, { limit: pageSize, offset, signal });
+    const details = await Promise.allSettled(releases.map((release) => musicReleases.getPublic(release.slug, signal)));
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    const tracks = new Map<string, Station>();
+    for (const detail of details) {
+      if (detail.status !== 'fulfilled') continue;
+      const release = detail.value;
+      for (const track of release.tracks) {
+        const stream = track.sources.find((source) => source.role === 'stream_audio');
+        if (!stream || tracks.has(track.recordingId)) continue;
+        tracks.set(track.recordingId, {
+          id: `catalog-${track.recordingId}`,
+          name: track.title,
+          mood: track.displayArtist || release.displayArtist,
+          streamUrl: `/musica/${encodeURIComponent(release.slug)}#${encodeURIComponent(track.trackId)}`,
+          catalogAssetId: stream.assetId,
+          prompts: [],
+        });
+      }
+    }
+    if (tracks.size > 0 || releases.length < pageSize) return [...tracks.values()];
+  }
+}
+
+function stationFromStream(dto: RadioStreamDTO): Station {
+  return {
+    id: `db-${dto.rsId}`,
+    name: dto.rsName ?? 'Radio',
+    streamUrl: dto.rsStreamUrl,
+    countryId: dto.rsCountryId ?? undefined,
+    country: dto.rsCountry ?? undefined,
+    genreId: dto.rsGenreId ?? undefined,
+    genre: dto.rsGenre ?? undefined,
+    mood: dto.rsGenre ?? 'Live',
+    prompts: [],
+    source: 'db',
+  };
+}
+
+function isTdfMedia(station: Station) {
+  try {
+    const { hostname, origin } = new URL(station.streamUrl, window.location.origin);
+    return origin === window.location.origin || /(^|\.)tdfrecords\.net$/i.test(hostname);
+  } catch {
+    return false;
+  }
+}
 
 function PromptList({ prompts }: { prompts: Prompt[] }) {
   if (prompts.length === 0) {
@@ -188,7 +243,7 @@ function PromptList({ prompts }: { prompts: Prompt[] }) {
 
 /** CSS custom property carrying the docked radio bar's height (px) while it is shown. */
 
-export default function RadioWidget() {
+export default function RadioWidget({ controlsVisible = true }: { controlsVisible?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const LAST_AUDIO_INPUT_KEY = 'radio-last-audio-input';
@@ -233,7 +288,7 @@ export default function RadioWidget() {
   const [editCountryId, setEditCountryId] = useState('');
   const [editGenreId, setEditGenreId] = useState('');
   const [lastUpdatedTs, setLastUpdatedTs] = useState<number | null>(null);
-  const [autoSkipOnError, setAutoSkipOnError] = useState(false);
+  const failedSources = useRef(new Set<string>());
   // Start minimized by default; respect previous user choice if stored.
   const [miniBarVisible, setMiniBarVisible] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -264,11 +319,11 @@ export default function RadioWidget() {
   const [inputLevel, setInputLevel] = useState(0);
   const meterRafRef = useRef<number | null>(null);
   const meterContextRef = useRef<AudioContext | null>(null);
-  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [previewStation, setPreviewStation] = useState<Station | null>(null);
+  const beforePreview = useRef('');
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewStatus, setPreviewStatus] = useState<'idle' | 'connecting' | 'live' | 'error'>('idle');
-  const customPreviewAudioRef = useRef<HTMLAudioElement | null>(null);
   const [customPreviewStatus, setCustomPreviewStatus] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle');
   const [customPreviewError, setCustomPreviewError] = useState<string | null>(null);
   const [liveStartedAt, setLiveStartedAt] = useState<number | null>(null);
@@ -328,15 +383,20 @@ export default function RadioWidget() {
       // ignore
     }
   }, [panelSize]);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const transport = useContext(AudioTransport);
+  const localAudio = useRef<HTMLAudioElement | null>(null);
+  const audioRef = transport?.mode === 'radio' ? transport.element : localAudio;
+  useEffect(() => {
+    if (transport && !transport.hasMusic) transport.select('radio');
+  }, [transport]);
   const torrentSessionRef = useRef<TorrentAudioSession | null>(null);
   const torrentAbortRef = useRef<AbortController | null>(null);
   const torrentLoadRequestRef = useRef(0);
   const [expanded, setExpanded] = useState(false);
   const [activeId, setActiveId] = useState<string>(() => {
-    if (typeof window === 'undefined') return EMPTY_STATION.id;
+    if (typeof window === 'undefined') return '';
     const stored = readOptionalBrowserStorage('local', 'radio-active-id');
-    return stored ?? EMPTY_STATION.id;
+    return stored ?? '';
   });
   const [isPlaying, setIsPlaying] = useState(false);
   const isPlayingRef = useRef(false);
@@ -445,7 +505,7 @@ export default function RadioWidget() {
         // ignore
       }
     }
-  }, [muted, volume]);
+  }, [audioRef, muted, volume]);
 
   const refreshAudioInputs = useCallback(async () => {
     if (!mediaDevicesSupported || !navigator.mediaDevices?.enumerateDevices) return;
@@ -519,6 +579,12 @@ export default function RadioWidget() {
     gcTime: 5 * 60_000,
     retry: false,
   });
+  const fullCatalog = useQuery<RadioStreamDTO[], Error>({
+    queryKey: ['radio-streams', 'unfiltered'],
+    queryFn: () => RadioAPI.search(),
+    staleTime: 60_000,
+    retry: false,
+  });
   const radioFacets = useQuery({
     queryKey: ['radio-streams', 'facets', taxonomyKey],
     queryFn: ({ signal }) => Taxonomy.radioFacets(taxonomySelection, signal),
@@ -581,25 +647,12 @@ export default function RadioWidget() {
   const favoriteSet = useMemo(() => new Set(favoriteKeys), [favoriteKeys]);
   const hiddenSet = useMemo(() => new Set(hiddenKeys), [hiddenKeys]);
 
-  const dbStations = useMemo<Station[]>(() => {
-    if (!radioSearch.data) return [];
-    return radioSearch.data.map((dto) => ({
-      id: `db-${dto.rsId}`,
-      name: dto.rsName ?? 'Radio',
-      streamUrl: dto.rsStreamUrl,
-      countryId: dto.rsCountryId ?? undefined,
-      country: dto.rsCountry ?? undefined,
-      genreId: dto.rsGenreId ?? undefined,
-      genre: dto.rsGenre ?? undefined,
-      mood: dto.rsGenre ?? 'Live',
-      prompts: [],
-      source: 'db',
-    }));
-  }, [radioSearch.data]);
+  const dbStations = useMemo(() => radioSearch.data?.filter((station) => station.rsActive !== false).map(stationFromStream) ?? [], [radioSearch.data]);
   const allStations = useMemo<Station[]>(() => {
     const merged = [...dbStations, ...customStations];
     const map = new Map<string, Station>();
     merged.forEach((station) => {
+      if (!station.streamUrl?.trim()) return;
       const key = station.streamUrl.toLowerCase();
       if (!map.has(key)) {
         map.set(key, station);
@@ -610,13 +663,34 @@ export default function RadioWidget() {
     });
     return Array.from(map.values());
   }, [customStations, dbStations]);
-  const defaultStation = allStations[0] ?? EMPTY_STATION;
-  useEffect(() => {
-    if (allStations.length > 0 && !allStations.some((station) => station.id === activeId)) {
-      setActiveId(allStations[0]!.id);
+  const catalogTracks = useQuery({
+    queryKey: ['radio', 'published-tracks'],
+    queryFn: ({ signal }) => loadCatalogTracks(signal),
+    enabled: isPlaying || activeId.startsWith('catalog-') || activeId === studioClip.id
+      || (fullCatalog.isFetched && !dbStations.length),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const availableStations = useMemo(() => {
+    const catalog = [...allStations, ...customStations, ...(fullCatalog.data ?? []).filter((station) => station.rsActive !== false).map(stationFromStream)];
+    const stations = new Map<string, Station>();
+    for (const station of catalog) {
+      if (station.streamUrl?.trim() && !stations.has(station.id)) stations.set(station.id, station);
     }
-  }, [activeId, allStations]);
-  const availableStations = allStations;
+    return [...stations.values(), ...(catalogTracks.data ?? []), studioClip, ...(previewStation ? [previewStation] : [])];
+  }, [allStations, customStations, fullCatalog.data, catalogTracks.data, previewStation]);
+  const playbackQueue = useMemo(() => availableStations
+    .filter((station) => station !== previewStation && !hiddenSet.has(keyFor(station)))
+    .sort((a, b) => Number(isTdfMedia(b)) - Number(isTdfMedia(a))), [availableStations, hiddenSet, keyFor, previewStation]);
+  const defaultStation = playbackQueue.find((station) => station !== studioClip) ?? studioClip;
+  useEffect(() => {
+    if (activeId.startsWith('catalog-') && !catalogTracks.isFetched) return;
+    if (activeId === studioClip.id && !isPlaying && catalogTracks.data?.length && !failedSources.current.size) {
+      setActiveId(catalogTracks.data[0]!.id);
+    } else if (fullCatalog.isFetched && !availableStations.some((station) => station.id === activeId)) {
+      setActiveId(defaultStation.id);
+    }
+  }, [activeId, availableStations, defaultStation.id, fullCatalog.isFetched, catalogTracks.data, catalogTracks.isFetched, isPlaying]);
   const visibleStations = useMemo(
     () =>
       allStations.filter((s) => {
@@ -642,9 +716,45 @@ export default function RadioWidget() {
     [allStations, hiddenSet, keyFor],
   );
   const activeStation = useMemo<Station>(
-    () => allStations.find((s) => s.id === activeId) ?? defaultStation,
-    [activeId, allStations, defaultStation],
+    () => availableStations.find((s) => s.id === activeId) ?? defaultStation,
+    [activeId, availableStations, defaultStation],
   );
+  const advancePlayback = useCallback((failed: boolean) => {
+    if (activeStation === previewStation) {
+      if (activeStation.id === 'broadcast-preview') {
+        setPreviewStatus(failed ? 'error' : 'idle');
+        setPreviewLoading(false);
+        if (failed) setPreviewError('No pudimos reproducir el stream.');
+      } else {
+        setCustomPreviewStatus(failed ? 'error' : 'idle');
+        if (failed) setCustomPreviewError('No pudimos reproducir la preview.');
+      }
+      setIsPlaying(false);
+      setActiveId(beforePreview.current);
+      setPreviewStation(null);
+      return;
+    }
+    const current = activeStation.streamUrl;
+    if (failed) failedSources.current.add(current);
+    const currentIndex = playbackQueue.findIndex((station) => station.streamUrl === current);
+    const following = [...playbackQueue.slice(currentIndex + 1), ...playbackQueue.slice(0, currentIndex + 1)];
+    const candidates = following.sort((a, b) =>
+      Number(Boolean(b.catalogAssetId)) - Number(Boolean(a.catalogAssetId))
+      || (failed ? Number(isTdfMedia(b)) - Number(isTdfMedia(a)) : 0));
+    const next = candidates.find((station) =>
+      station.streamUrl !== current && !failedSources.current.has(station.streamUrl));
+    if (next) {
+      setPlaybackWarning(null);
+      setActiveId(next.id);
+    } else {
+      setIsPlaying(false);
+      setPlaybackWarning(failed ? 'No hay audio disponible. Pulsa reproducir para reintentar.' : null);
+    }
+  }, [activeStation, previewStation, playbackQueue]);
+  const advanceRef = useRef(advancePlayback);
+  useEffect(() => { advanceRef.current = advancePlayback; }, [advancePlayback]);
+  const catalogAssetId = activeStation.catalogAssetId;
+  const isRadioStream = !catalogAssetId && activeStation !== studioClip && activeStation !== previewStation;
   const activeTorrentSource = activeStation.torrentFile ?? (
     isMagnetLink(activeStation.streamUrl) ? activeStation.streamUrl : null
   );
@@ -677,12 +787,12 @@ export default function RadioWidget() {
   }, [activeStation]);
   useEffect(() => {
     setRecentStations((prev) => {
-      if (!isPlaying || !activeStation.streamUrl) return prev;
+      if (!isPlaying || !activeStation.streamUrl || activeStation === previewStation) return prev;
       const exists = prev.find((s) => s.id === activeStation.id);
       const next = [activeStation, ...(exists ? prev.filter((s) => s.id !== activeStation.id) : prev)];
       return next.slice(0, 3);
     });
-  }, [activeStation, isPlaying]);
+  }, [activeStation, isPlaying, previewStation]);
   const toggleFavorite = useCallback(
     (station: Station) => {
       const key = keyFor(station);
@@ -693,11 +803,11 @@ export default function RadioWidget() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      writeOptionalBrowserPreference('radio-active-id', activeId);
+      writeOptionalBrowserPreference('radio-active-id', activeId === previewStation?.id ? beforePreview.current : activeId);
     } catch {
       // ignore
     }
-  }, [activeId]);
+  }, [activeId, previewStation]);
   const hideStation = useCallback(
     (station: Station) => {
       const key = keyFor(station);
@@ -715,34 +825,35 @@ export default function RadioWidget() {
     },
     [keyFor],
   );
+  const navigationStations = catalogAssetId ? playbackQueue : sortedVisibleStations;
   const jumpToNextStation = useCallback(() => {
-    if (sortedVisibleStations.length === 0) return;
-    const idx = sortedVisibleStations.findIndex((s) => s.id === activeStation.id);
+    if (navigationStations.length === 0) return;
+    const idx = navigationStations.findIndex((s) => s.id === activeStation.id);
     const safeIdx = idx === -1 ? 0 : idx;
-    const next = sortedVisibleStations[(safeIdx + 1) % sortedVisibleStations.length];
+    const next = navigationStations[(safeIdx + 1) % navigationStations.length];
     if (!next) return;
     setActiveId(next.id);
     setPlaybackWarning(null);
     setMuted(false);
     setIsPlaying(true);
-  }, [activeStation.id, sortedVisibleStations]);
+  }, [activeStation.id, navigationStations]);
   const jumpToPreviousStation = useCallback(() => {
-    if (sortedVisibleStations.length === 0) return;
-    const idx = sortedVisibleStations.findIndex((s) => s.id === activeStation.id);
+    if (navigationStations.length === 0) return;
+    const idx = navigationStations.findIndex((s) => s.id === activeStation.id);
     const safeIdx = idx === -1 ? 0 : idx;
     const previous =
-      sortedVisibleStations[(safeIdx - 1 + sortedVisibleStations.length) % sortedVisibleStations.length];
+      navigationStations[(safeIdx - 1 + navigationStations.length) % navigationStations.length];
     if (!previous) return;
     setActiveId(previous.id);
     setPlaybackWarning(null);
     setMuted(false);
     setIsPlaying(true);
-  }, [activeStation.id, sortedVisibleStations]);
+  }, [activeStation.id, navigationStations]);
   const isFavoriteActive = useMemo(() => favoriteSet.has(keyFor(activeStation)), [favoriteSet, activeStation, keyFor]);
   const favoriteToggleLabel = isFavoriteActive
     ? `Quitar ${activeStation.name || 'esta estación'} de favoritos`
     : `Agregar ${activeStation.name || 'esta estación'} a favoritos`;
-  const canSkipStations = sortedVisibleStations.length > 1;
+  const canSkipStations = navigationStations.length > 1;
   const nowPlayingStatus = isActiveTorrent && torrentStatus === 'loading'
     ? 'Preparando'
     : isPlaying
@@ -897,9 +1008,10 @@ export default function RadioWidget() {
         );
       }
       const raw = readOptionalBrowserStorage('local', 'radio-prompts');
-      if (!raw) return;
-      const saved: Record<string, Prompt[]> = JSON.parse(raw);
-      setPromptState((prev) => ({ ...prev, ...saved }));
+      if (raw) {
+        const saved: Record<string, Prompt[]> = JSON.parse(raw);
+        setPromptState((prev) => ({ ...prev, ...saved }));
+      }
     } catch {
       // ignore parse errors
     }
@@ -907,7 +1019,7 @@ export default function RadioWidget() {
       const rawSettings = readOptionalBrowserStorage('local', 'radio-settings');
       if (rawSettings) {
         const parsed = JSON.parse(rawSettings) as { stationId?: string; playOnLoad?: boolean; muted?: boolean };
-        if (parsed.stationId) setActiveId(parsed.stationId);
+        if (parsed.stationId && !readOptionalBrowserStorage('local', 'radio-active-id')) setActiveId(parsed.stationId);
         if (parsed.muted !== undefined) setMuted(parsed.muted);
         if (parsed.playOnLoad) setIsPlaying(true);
       }
@@ -930,7 +1042,7 @@ export default function RadioWidget() {
     if (typeof window === 'undefined') return;
     try {
       const settings = {
-        stationId: activeStation.id,
+        stationId: activeStation === previewStation ? beforePreview.current : activeStation.id,
         playOnLoad: isPlaying,
         muted,
       };
@@ -940,7 +1052,7 @@ export default function RadioWidget() {
     } catch {
       // ignore
     }
-  }, [activeStation.id, isPlaying, muted, customStations]);
+  }, [activeStation, previewStation, isPlaying, muted, customStations]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -957,17 +1069,13 @@ export default function RadioWidget() {
     audio.load();
     setTorrentProgress(null);
 
-    if (!activeStation.streamUrl) {
-      setTorrentStatus('idle');
-      setIsPlaying(false);
-      setPlaybackWarning('La emisora no tiene un stream disponible. Elige otra estación.');
-      return undefined;
-    }
-
     if (!activeTorrentSource) {
       setTorrentStatus('idle');
-      audio.src = activeStation.streamUrl;
-      audio.load();
+      setPlaybackWarning(null);
+      if (!catalogAssetId) {
+        audio.src = activeStation.streamUrl;
+        audio.load();
+      }
       return undefined;
     }
 
@@ -996,19 +1104,11 @@ export default function RadioWidget() {
         torrentSessionRef.current = session;
         setTorrentStatus('ready');
         setPlaybackWarning(null);
-        if (audioRef.current && isPlayingRef.current) {
-          void audioRef.current.play().catch(() => {
-            setIsPlaying(false);
-            setPlaybackWarning('El torrent está listo. Pulsa reproducir para iniciar el audio.');
-          });
-        }
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (torrentLoadRequestRef.current !== requestId) return;
-        const message = error instanceof Error ? error.message : 'No pudimos abrir este torrent.';
         setTorrentStatus('error');
-        setIsPlaying(false);
-        setPlaybackWarning(message);
+        advanceRef.current(true);
       });
 
     return () => {
@@ -1023,9 +1123,11 @@ export default function RadioWidget() {
       torrentSessionRef.current = null;
     };
   }, [
+    audioRef,
     activeStation.id,
     activeStation.streamUrl,
     activeTorrentSource,
+    catalogAssetId,
     torrentLoadAttempt,
   ]);
 
@@ -1037,66 +1139,77 @@ export default function RadioWidget() {
       audio.pause();
       return;
     }
+    claimMedia(audio, () => {
+      audio.pause();
+      setIsPlaying(false);
+    });
     if (isActiveTorrent && torrentStatus !== 'ready') return;
     window.dispatchEvent(new CustomEvent(RADIO_TAKEOVER_EVENT));
-    void audio.play().catch(() => {
-      setIsPlaying(false);
-      setPlaybackWarning(
-        isActiveTorrent
-          ? 'El torrent está listo. Pulsa reproducir otra vez para iniciar el audio.'
-          : 'No se pudo reproducir este stream. Intenta con otra estación o revisa la URL.',
-      );
+    let cancelled = false;
+    const controller = new AbortController();
+    const play = async () => {
+      if (catalogAssetId && !audio.getAttribute('src')) {
+        const access = await authorizePlayerAsset(catalogAssetId, controller.signal);
+        if (cancelled || !ownsMedia(audio)) return;
+        audio.src = access.url;
+        audio.load();
+      }
+      await audio.play();
+      if (cancelled || !ownsMedia(audio)) return;
+      if (activeStation.id === 'broadcast-preview') { setPreviewStatus('live'); setPreviewLoading(false); }
+      if (activeStation.id === 'custom-preview') setCustomPreviewStatus('playing');
+    };
+    void play().catch((error: unknown) => {
+      if (cancelled) return;
+      const name = error instanceof Error ? error.name : '';
+      if (name === 'AbortError') return;
+      if (name === 'NotAllowedError') {
+        setIsPlaying(false);
+        setPlaybackWarning('Pulsa reproducir para iniciar el audio.');
+      } else {
+        advanceRef.current(true);
+      }
     });
-  }, [activeStation.streamUrl, isActiveTorrent, isPlaying, muted, torrentStatus]);
+    return () => { cancelled = true; controller.abort(); };
+  }, [audioRef, catalogAssetId, activeStation.id, activeStation.streamUrl, isActiveTorrent, isPlaying, muted, torrentStatus]);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    let clearTimer: number | undefined;
-    const handleError = () => {
-      setIsPlaying(false);
-      const fallbackToDefault = !isActiveTorrent && activeStation.id !== defaultStation.id;
-      setPlaybackWarning(
-        isActiveTorrent
-          ? `No pudimos reproducir ${torrentProgress?.fileName ?? 'el audio de este torrent'}.`
-          : fallbackToDefault
-          ? `No pudimos reproducir ${activeStation.name || 'esta emisora'}. Cambiamos a ${defaultStation.name}.`
-          : 'No pudimos reproducir esta emisora. Revisa el stream o prueba con otra.',
-      );
-      if (fallbackToDefault) {
-        setActiveId(defaultStation.id);
-        setTimeout(() => setIsPlaying(true), 160);
-      }
-    };
-    const handleCanPlay = () => {
-      if (clearTimer) {
-        window.clearTimeout(clearTimer);
-      }
-      if (!playbackWarning) return;
-      clearTimer = window.setTimeout(() => setPlaybackWarning(null), 2400);
-    };
+    const handleError = () => advanceRef.current(true);
+    const handleEnded = () => { if (ownsMedia(audio)) advanceRef.current(false); };
     audio.addEventListener('error', handleError);
-    audio.addEventListener('canplay', handleCanPlay);
+    audio.addEventListener('ended', handleEnded);
     return () => {
-      if (clearTimer) {
-        window.clearTimeout(clearTimer);
-      }
       audio.removeEventListener('error', handleError);
-      audio.removeEventListener('canplay', handleCanPlay);
+      audio.removeEventListener('ended', handleEnded);
+      audio.pause();
+      releaseMedia(audio);
     };
-  }, [
-    activeStation.id,
-    activeStation.name,
-    defaultStation.id,
-    defaultStation.name,
-    isActiveTorrent,
-    playbackWarning,
-    torrentProgress?.fileName,
-  ]);
+  }, [audioRef]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !isPlaying) return;
+    let timeout: number;
+    const stopTimer = () => window.clearTimeout(timeout);
+    const startTimer = () => {
+      stopTimer();
+      timeout = window.setTimeout(() => advanceRef.current(true), 20_000);
+    };
+    if (audio.paused || audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) startTimer();
+    audio.addEventListener('waiting', startTimer);
+    audio.addEventListener('playing', stopTimer);
+    return () => {
+      stopTimer();
+      audio.removeEventListener('waiting', startTimer);
+      audio.removeEventListener('playing', stopTimer);
+    };
+  }, [audioRef, activeStation.streamUrl, isPlaying]);
 
   // Publish presence so other perfiles can see current stream.
   useEffect(() => {
-    if (!isPlaying || !activeStation.streamUrl || isActiveTorrent) {
+    if (!isPlaying || !isRadioStream || isActiveTorrent) {
       void RadioAPI.clearPresence().catch(() => undefined);
       return undefined;
     }
@@ -1112,10 +1225,10 @@ export default function RadioWidget() {
     return () => {
       clearTimeout(timer);
     };
-  }, [activeStation.id, activeStation.name, activeStation.streamUrl, isActiveTorrent, isPlaying]);
+  }, [activeStation.id, activeStation.name, activeStation.streamUrl, isRadioStream, isActiveTorrent, isPlaying]);
 
   const fetchNowPlaying = useCallback(async () => {
-    if (!activeStation.streamUrl || isActiveTorrent) {
+    if (!isRadioStream || isActiveTorrent) {
       setNowPlayingTitle(null);
       return;
     }
@@ -1129,10 +1242,10 @@ export default function RadioWidget() {
     } catch {
       setNowPlayingTitle(null);
     }
-  }, [activeStation.streamUrl, isActiveTorrent]);
+  }, [activeStation.streamUrl, isRadioStream, isActiveTorrent]);
 
   useEffect(() => {
-    if (!isPlaying || !activeStation.streamUrl || isActiveTorrent) {
+    if (!isPlaying || !isRadioStream || isActiveTorrent) {
       setNowPlayingTitle(null);
       return;
     }
@@ -1142,12 +1255,13 @@ export default function RadioWidget() {
       void fetchNowPlaying();
     }, 30000);
     return () => window.clearInterval(interval);
-  }, [activeStation.streamUrl, fetchNowPlaying, isActiveTorrent, isPlaying]);
+  }, [activeStation.streamUrl, fetchNowPlaying, isRadioStream, isActiveTorrent, isPlaying]);
 
   useEffect(() => {
     const handleLoadStream = (event: Event) => {
       const detail = (event as CustomEvent<LoadStreamDetail>).detail;
       if (!detail?.streamUrl) return;
+      transport?.select('radio');
       setPlaybackWarning(null);
       const existing = availableStations.find((s) => s.streamUrl === detail.streamUrl);
       if (existing) {
@@ -1175,9 +1289,14 @@ export default function RadioWidget() {
     };
     window.addEventListener('tdf-radio-load-stream', handleLoadStream);
     return () => window.removeEventListener('tdf-radio-load-stream', handleLoadStream);
-  }, [availableStations, muteOnLoad]);
+  }, [availableStations, muteOnLoad, transport]);
 
   const togglePlay = () => {
+    if (transport && transport.mode !== 'radio') {
+      transport.select('radio');
+      setIsPlaying(true);
+      return;
+    }
     const audio = audioRef.current;
     if (!audio) return;
     if (isPlaying) {
@@ -1200,20 +1319,13 @@ export default function RadioWidget() {
         setIsPlaying(true);
         return;
       }
-      window.dispatchEvent(new CustomEvent(RADIO_TAKEOVER_EVENT));
-      void audio
-        .play()
-        .then(() => {
-          setPlaybackWarning(null);
-          setIsPlaying(true);
-        })
-        .catch(() => {
-          setIsPlaying(false);
-          setPlaybackWarning('No se pudo reproducir este stream. Intenta con otra estación o revisa la URL.');
-          if (autoSkipOnError) {
-            setTimeout(() => jumpToNextStation(), 200);
-          }
-        });
+      if (failedSources.current.has(activeStation.streamUrl)) {
+        failedSources.current.clear();
+        if (catalogAssetId) audio.removeAttribute('src');
+        audio.load();
+      }
+      setPlaybackWarning(null);
+      setIsPlaying(true);
     }
   };
 
@@ -1374,12 +1486,6 @@ export default function RadioWidget() {
       audio.pause();
       audio.currentTime = 0;
     }
-    if (previewAudioRef.current) {
-      previewAudioRef.current.pause();
-    }
-    if (customPreviewAudioRef.current) {
-      customPreviewAudioRef.current.pause();
-    }
     torrentSessionRef.current?.destroy();
     torrentSessionRef.current = null;
     torrentLoadRequestRef.current += 1;
@@ -1394,12 +1500,20 @@ export default function RadioWidget() {
     setCustomPreviewError(null);
     setIsPlaying(false);
     setPlaybackWarning(null);
-  }, [stopBrowserBroadcast, stopInputTest]);
+  }, [audioRef, stopBrowserBroadcast, stopInputTest]);
 
   useEffect(() => {
-    window.addEventListener(PLAYER_TAKEOVER_EVENT, stopAllAudio);
-    return () => window.removeEventListener(PLAYER_TAKEOVER_EVENT, stopAllAudio);
-  }, [stopAllAudio]);
+    const pausePlayback = () => {
+      audioRef.current?.pause();
+      setIsPlaying(false);
+      setPreviewStatus('idle');
+      setCustomPreviewStatus('idle');
+    };
+    window.addEventListener(PLAYER_TAKEOVER_EVENT, pausePlayback);
+    return () => {
+      window.removeEventListener(PLAYER_TAKEOVER_EVENT, pausePlayback);
+    };
+  }, [audioRef]);
 
   // System media controls (hardware keys, Now Playing, desktop shell menu) act
   // on the radio while it is the most recently started audio. The handlers read
@@ -1613,34 +1727,22 @@ export default function RadioWidget() {
     waitForIceGathering,
   ]);
 
-  const handlePreviewPlay = useCallback(async () => {
+  const startPreview = (id: 'broadcast-preview' | 'custom-preview', streamUrl: string) => {
+    if (activeStation !== previewStation) beforePreview.current = activeStation.id;
+    transport?.select('radio');
+    setPreviewStation({ id, name: 'Vista previa', streamUrl, mood: 'Radio', prompts: [] });
+    setActiveId(id);
+    setMuted(false);
+    setIsPlaying(true);
+    setPlaybackWarning(null);
+  };
+  const handlePreviewPlay = () => {
     if (!broadcastInfo?.rtiStreamUrl) return;
     setPreviewError(null);
     setPreviewLoading(true);
     setPreviewStatus('connecting');
-    try {
-      const audio = previewAudioRef.current ?? new Audio();
-      audio.crossOrigin = 'anonymous';
-      audio.pause();
-      audio.currentTime = 0;
-      audio.src = broadcastInfo.rtiStreamUrl;
-      previewAudioRef.current = audio;
-      audio.onplaying = () => setPreviewStatus('live');
-      audio.onerror = () => {
-        setPreviewStatus('error');
-        setPreviewError('No pudimos reproducir el stream.');
-      };
-      window.dispatchEvent(new CustomEvent(RADIO_TAKEOVER_EVENT));
-      await audio.play();
-      setPreviewStatus('live');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No pudimos reproducir el stream.';
-      setPreviewError(msg);
-      setPreviewStatus('error');
-    } finally {
-      setPreviewLoading(false);
-    }
-  }, [broadcastInfo?.rtiStreamUrl]);
+    startPreview('broadcast-preview', broadcastInfo.rtiStreamUrl);
+  };
 
   const liveElapsedLabel = useMemo(() => {
     const totalSeconds = Math.max(0, Math.floor(liveElapsedMs / 1000));
@@ -1800,11 +1902,11 @@ export default function RadioWidget() {
     }
   };
 
-  const previewCustomStream = async () => {
+  const previewCustomStream = () => {
     if (customPreviewStatus === 'playing') {
-      if (customPreviewAudioRef.current) {
-        customPreviewAudioRef.current.pause();
-      }
+      setIsPlaying(false);
+      setActiveId(beforePreview.current);
+      setPreviewStation(null);
       setCustomPreviewStatus('idle');
       setCustomPreviewError(null);
       return;
@@ -1822,21 +1924,7 @@ export default function RadioWidget() {
     }
     setCustomPreviewError(null);
     setCustomPreviewStatus('loading');
-    try {
-      const audio = customPreviewAudioRef.current ?? new Audio();
-      audio.pause();
-      audio.currentTime = 0;
-      audio.crossOrigin = 'anonymous';
-      audio.src = url;
-      customPreviewAudioRef.current = audio;
-      window.dispatchEvent(new CustomEvent(RADIO_TAKEOVER_EVENT));
-      await audio.play();
-      setCustomPreviewStatus('playing');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No pudimos reproducir el stream.';
-      setCustomPreviewError(msg);
-      setCustomPreviewStatus('error');
-    }
+    startPreview('custom-preview', url);
   };
 
   const handleAddPrompt = () => {
@@ -1893,7 +1981,7 @@ export default function RadioWidget() {
   );
 
   const shouldInlineMiniBar = false; // always docked at bottom, even on login
-  const dockedBarVisible = !miniBarDismissed && miniBarVisible && !shouldInlineMiniBar;
+  const dockedBarVisible = controlsVisible && !miniBarDismissed && miniBarVisible && !shouldInlineMiniBar;
 
   // Publish the docked bar's height (and reserve it on <body>) so the last
   // form fields and submit buttons can scroll above it instead of under it.
@@ -2042,7 +2130,7 @@ export default function RadioWidget() {
 
   return (
     <>
-      {miniBarDismissed && (
+      {controlsVisible && miniBarDismissed && (
         <Box
           sx={{
             position: 'fixed',
@@ -2076,7 +2164,7 @@ export default function RadioWidget() {
           </Button>
         </Box>
       )}
-      {!miniBarDismissed && !miniBarVisible && (
+      {controlsVisible && !miniBarDismissed && !miniBarVisible && (
         <Box
           data-testid="radio-floating-panel"
           sx={{
@@ -2378,18 +2466,6 @@ export default function RadioWidget() {
                 sx={controlFadeSx}
               >
                 {showAdvanced ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={autoSkipOnError ? 'Desactivar auto-skip al fallar' : 'Saltar al siguiente si falla'}>
-              <IconButton
-                onClick={() => setAutoSkipOnError((v) => !v)}
-                color={autoSkipOnError ? 'success' : 'inherit'}
-                data-no-drag
-                aria-label={autoSkipOnError ? 'Desactivar auto-skip al fallar' : 'Saltar al siguiente si falla'}
-                aria-pressed={autoSkipOnError}
-                sx={controlFadeSx}
-              >
-                <BoltIcon />
               </IconButton>
             </Tooltip>
             <IconButton
@@ -3149,7 +3225,7 @@ export default function RadioWidget() {
                       onClick={() => {
                         void persistActiveStream(activeStation.streamUrl, editName, editCountryId, editGenreId);
                       }}
-                      disabled={isActiveTorrent}
+                      disabled={isActiveTorrent || !isRadioStream}
                       data-no-drag
                     >
                       Guardar metadata
@@ -3294,8 +3370,8 @@ export default function RadioWidget() {
       )}
       {/* Audio is programmatically controlled; captions are not available for live streams. */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <audio ref={audioRef} preload="none" aria-hidden="true" />
-      {!miniBarDismissed && miniBarVisible && miniBarContent}
+      {!transport && <audio data-managed-playback="radio" ref={localAudio} preload="metadata" aria-hidden="true" />}
+      {controlsVisible && !miniBarDismissed && miniBarVisible && miniBarContent}
     </>
   );
 }
