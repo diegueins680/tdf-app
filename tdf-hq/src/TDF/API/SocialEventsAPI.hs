@@ -644,6 +644,7 @@ type TicketsRoutes =
         :<|> "events" :> Capture "eventId" Text :> "waitlist" :> Capture "entryId" Text :> DeleteNoContent
         -- QR Codes
         :<|> "events" :> Capture "eventId" Text :> "tickets" :> Capture "ticketId" Text :> "qr" :> Get '[JSON] TicketWithQRDTO
+        :<|> "tickets" :> Get '[JSON] [TicketDTO]
 
 type BudgetRoutes =
     "events" :> Capture "eventId" Text :> "budget-lines" :> Get '[JSON] [EventBudgetLineDTO]
