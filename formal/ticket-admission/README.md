@@ -141,3 +141,23 @@ changing request method types is not an account activation procedure. See
 [dynamic method eligibility](https://docs.stripe.com/payments/payment-methods/dynamic-payment-methods).
 These source/UI checks establish error boundaries, not Stripe acceptance,
 database rollback/concurrency correctness or a successful real capture.
+
+## Credential retirement across repeated transfers
+
+Run `python formal/ticket-admission/credential_history.py` with the dependencies in
+`formal/system/requirements-verification.txt`. The model tracks live and retired
+codes across tickets. It starts with arbitrary live codes and an empty retirement
+history. Issuance adds a live code. A committed transfer retires the previous
+code and installs its replacement. An aborted transfer leaves both sets intact.
+
+The invariant says that no retired code is live. Z3 checks the base case and
+each transition for an arbitrary code. Induction extends the result to any
+finite sequence of modeled operations, including a ticket returning to its
+buyer. The proof assumes each issued or replacement code is absent from both
+sets. Two satisfiable controls show that checking live codes alone can permit
+reuse, either at issuance or during another transfer.
+
+The retirement set is proof state. The application generates random UUIDv4
+codes and stores the current code on each ticket. The transfer handler overwrites
+that field. The guarantee for the running application is conditional on the generator
+never reusing a historical value.
