@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 import copy
 import importlib.util
+import json
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('admission', Path(__file__).with_name('merge-admission.py'))
 admission = importlib.util.module_from_spec(spec)
@@ -15,16 +18,21 @@ def pull(number, draft=False, head=None):
 
 
 class FakeGitHub:
-    def __init__(self, pulls, changed=None, fail_revoke=False):
+    def __init__(self, pulls, changed=None, fail_revoke=False, readiness=None):
         self.before = {'main': BASE, 'pulls': pulls}
         self.changed = changed
         self.fail_revoke = fail_revoke
         self.reads = 0
         self.writes = []
+        self.readiness = readiness or {}
 
     def snapshot(self):
         self.reads += 1
         return copy.deepcopy(self.changed if self.reads > 1 and self.changed else self.before)
+
+    def ready(self, pull):
+        value = self.readiness.get(pull['number'], True)
+        return value(self.reads) if callable(value) else value
 
     def status(self, sha, state, description, target):
         if self.fail_revoke and state == 'pending':
@@ -33,6 +41,48 @@ class FakeGitHub:
 
 
 class AdmissionTests(unittest.TestCase):
+    def test_older_blocked_pr_leaves_slot_to_approved_ready_pr(self):
+        gh = FakeGitHub([pull(893), pull(904), pull(908)], readiness={893: False})
+        report = admission.reconcile(gh, apply=True, target='https://example.test')
+        self.assertEqual(report['admittedPR'], 904)
+        self.assertEqual(gh.writes[-1][:2], (pull(904)['head'], 'success'))
+
+    def test_readiness_change_withholds_and_revokes_selected_admission(self):
+        gh = FakeGitHub([pull(893), pull(908)], readiness={893: lambda reads: reads == 1})
+        with self.assertRaises(RuntimeError):
+            admission.reconcile(gh, apply=True, target='https://example.test')
+        self.assertFalse(any(w[1] == 'success' for w in gh.writes))
+        self.assertEqual(gh.writes[-1][:2], (pull(893)['head'], 'pending'))
+
+    def test_when_no_pr_is_ready_no_slot_is_granted(self):
+        gh = FakeGitHub([pull(893), pull(908)], readiness={893: False, 908: False})
+        self.assertIsNone(admission.reconcile(gh, apply=True, target='test')['admittedPR'])
+        self.assertTrue(all(w[1] == 'pending' for w in gh.writes))
+
+    def test_github_readiness_ignores_own_pending_status_but_not_real_failure(self):
+        own = {'__typename': 'StatusContext', 'context': admission.CONTEXT,
+               'state': 'PENDING', 'isRequired': True}
+        check = {'__typename': 'CheckRun', 'name': 'validate', 'status': 'COMPLETED',
+                 'conclusion': 'SUCCESS', 'isRequired': True}
+        ctx = {'pageInfo': {'hasNextPage': False}, 'nodes': [own, check]}
+        sha = pull(893)['head']
+        pr = {'headRefOid': sha, 'state': 'OPEN', 'isDraft': False, 'baseRefName': 'main',
+              'mergeable': 'MERGEABLE', 'reviewDecision': 'APPROVED',
+              'commits': {'nodes': [{'commit': {'oid': sha,
+                           'statusCheckRollup': {'contexts': ctx}}}]}}
+        payload = {'data': {'repository': {'pullRequest': pr}}}
+        with patch.object(admission.subprocess, 'run', side_effect=lambda *a, **k:
+                          SimpleNamespace(returncode=0, stdout=json.dumps(payload))):
+            github = admission.GitHub('owner/repo')
+            self.assertTrue(github.ready(pull(893)))
+            check['conclusion'] = 'FAILURE'
+            self.assertFalse(github.ready(pull(893)))
+            check['isRequired'] = False
+            self.assertFalse(github.ready(pull(893)))
+            check.update(isRequired=True, conclusion='SUCCESS')
+            pr['reviewDecision'] = 'CHANGES_REQUESTED'
+            self.assertFalse(github.ready(pull(893)))
+
     def test_dry_run_has_no_status_writes(self):
         gh = FakeGitHub([pull(468), pull(478)])
         report = admission.reconcile(gh, target='https://example.test')

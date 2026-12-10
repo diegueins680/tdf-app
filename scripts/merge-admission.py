@@ -11,6 +11,28 @@ import re
 import subprocess
 
 CONTEXT = 'main-integration-admission'
+PASSING = {'SUCCESS', 'NEUTRAL', 'SKIPPED'}
+READINESS = """
+query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $pr) {
+      headRefOid state isDraft baseRefName mergeable reviewDecision
+      commits(last: 1) {
+        nodes { commit { oid statusCheckRollup {
+          contexts(first: 100, after: $cursor) {
+            pageInfo { hasNextPage endCursor }
+            nodes {
+              __typename
+              ... on CheckRun { name status conclusion isRequired(pullRequestNumber: $pr) }
+              ... on StatusContext { context state isRequired(pullRequestNumber: $pr) }
+            }
+          }
+        } } }
+      }
+    }
+  }
+}
+"""
 
 
 class GitHub:
@@ -40,6 +62,56 @@ class GitHub:
             raise RuntimeError('Main changed during observation; retry admission')
         return {'main': main, 'pulls': sorted(pulls, key=lambda p: p['number'])}
 
+    def ready(self, pull):
+        owner, repo = self.repo.split('/')
+        args = ['-f', f'query={READINESS}', '-f', f'owner={owner}',
+                '-f', f'repo={repo}', '-F', f'pr={pull["number"]}']
+        required = False
+        cursors = set()
+        cursor = None
+        while True:
+            extra = ['-f', f'cursor={cursor}'] if cursor else []
+            run = subprocess.run(['gh', 'api', 'graphql', *args, *extra],
+                                 capture_output=True, text=True, timeout=60)
+            if run.returncode:
+                raise RuntimeError('GitHub readiness request failed; admission withheld')
+            payload = json.loads(run.stdout)
+            if payload.get('errors'):
+                raise RuntimeError('Incomplete GitHub readiness; admission withheld')
+            pr = payload['data']['repository']['pullRequest']
+            if (not pr or pr['headRefOid'] != pull['head'] or pr['state'] != 'OPEN'
+                    or pr['isDraft'] or pr['baseRefName'] != 'main'
+                    or pr['mergeable'] != 'MERGEABLE' or pr['reviewDecision'] != 'APPROVED'):
+                return False
+            commits = pr['commits']['nodes']
+            if len(commits) != 1 or commits[0]['commit']['oid'] != pull['head']:
+                return False
+            rollup = commits[0]['commit']['statusCheckRollup']
+            if not rollup:
+                return False
+            contexts = rollup['contexts']
+            for node in contexts['nodes']:
+                if not node['isRequired']:
+                    continue
+                if node['__typename'] == 'StatusContext':
+                    if node['context'] == CONTEXT:
+                        continue
+                    passed = node['state'] == 'SUCCESS'
+                elif node['__typename'] == 'CheckRun':
+                    passed = node['status'] == 'COMPLETED' and node['conclusion'] in PASSING
+                else:
+                    return False
+                required = True
+                if not passed:
+                    return False
+            page = contexts['pageInfo']
+            if not page['hasNextPage']:
+                return required
+            cursor = page['endCursor']
+            if not cursor or cursor in cursors:
+                raise RuntimeError('Incomplete GitHub readiness pagination; admission withheld')
+            cursors.add(cursor)
+
     def status(self, sha, state, description, target):
         current = self.api(f'commits/{sha}/status?per_page=100')
         statuses = current['statuses']
@@ -60,7 +132,11 @@ def reconcile(github, *, apply=False, target):
     # select between those PRs, so do not pretend that it grants one exclusive slot.
     heads = [p['head'] for p in before['pulls']]
     duplicate_heads = {h for h in heads if heads.count(h) > 1}
-    selected = next((p for p in candidates if p['head'] not in duplicate_heads), None)
+    def select():
+        return next((p for p in candidates
+                     if p['head'] not in duplicate_heads and github.ready(p)), None)
+
+    selected = select()
     number = selected['number'] if selected else None
     report = {'context': CONTEXT, 'base': before['main'], 'admittedPR': number,
               'admittedHead': selected['head'] if selected else None,
@@ -77,7 +153,14 @@ def reconcile(github, *, apply=False, target):
             github.status(p['head'], 'pending', f'{reason}; base {before["main"]}', target)
     # A new PR, changed head, draft transition, close, retarget or main movement
     # requires a fresh run. Never attach an admission decision to an old snapshot.
-    if github.snapshot() != before:
+    try:
+        changed = (github.snapshot() != before or select() != selected
+                   or github.snapshot() != before)
+    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        if selected:
+            github.status(selected['head'], 'pending', 'Unable to confirm readiness', target)
+        raise
+    if changed:
         if selected:
             github.status(selected['head'], 'pending', 'Repository changed; awaiting fresh admission', target)
         raise RuntimeError('Repository changed during admission; retry')
