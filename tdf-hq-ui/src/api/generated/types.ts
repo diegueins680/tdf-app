@@ -6945,6 +6945,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/directory/venues/{venueId}/upcoming-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPublicVenueUpcomingEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/directory/age-assurance": {
         parameters: {
             query?: never;
@@ -35484,6 +35500,35 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    listPublicVenueUpcomingEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upcoming and ongoing public events at this venue, ordered by start time and ID. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        title: string;
+                        /** Format: date-time */
+                        startTime: string;
+                        /** @description Event time zone when supplied by the organizer. */
+                        timezone?: string | null;
+                    }[];
+                };
+            };
         };
     };
     setDirectoryAgeAssurance: {

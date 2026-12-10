@@ -8852,6 +8852,7 @@ paths:
   /directory/classifieds/{slug}: { $ref: './directory.yaml#/paths/~1directory~1classifieds~1{slug}' }
   /directory/events/{eventId}: { $ref: './directory.yaml#/paths/~1directory~1events~1{eventId}' }
   /directory/venues/{venueId}: { $ref: './directory.yaml#/paths/~1directory~1venues~1{venueId}' }
+  /directory/venues/{venueId}/upcoming-events: { $ref: './directory.yaml#/paths/~1directory~1venues~1{venueId}~1upcoming-events' }
   /directory/age-assurance: { $ref: './directory.yaml#/paths/~1directory~1age-assurance' }
   /directory/profiles: { $ref: './directory.yaml#/paths/~1directory~1profiles' }
   /directory/profiles/{profileId}: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{profileId}' }
