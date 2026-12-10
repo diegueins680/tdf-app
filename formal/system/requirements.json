@@ -31128,6 +31128,93 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "SOCIAL-BLOCK-FOLLOW-001",
+      "title": "Canonical social block revokes directed follow grants",
+      "statement": "A fresh accepted social-v2 block atomically revokes both canonical and legacy directed follows and consent; unblock and replay do not recreate or re-revoke later authorized follows.",
+      "domain": "SOCIAL",
+      "authority": "Owner request of December 8, 2026 to resolve the PR #861 inconsistency; December 10 integration mandate. Exact implementation and verification boundaries specified in the contract.",
+      "source": "formal/system/social-block-follow-revocation.md",
+      "contract": "formal/system/social-block-follow-revocation.md",
+      "property": "Block commit implies both directional fan_follow and party_follow edges are absent, canonical consent/follow flags are false, and revision advances once; unrelated edges and peer-owned block bit are unchanged.",
+      "actors": [
+        "Authenticated live account holder",
+        "Admitted fan-follow writer"
+      ],
+      "preconditions": [
+        "Existing session and social_v2 runtime authority",
+        "Distinct live accounts",
+        "Fresh request key and matching revision for a new command",
+        "Ordered account and credential locks under the admitted write boundary"
+      ],
+      "inputs": [
+        "actor",
+        "target",
+        "operation",
+        "expected revision",
+        "request key"
+      ],
+      "state": {
+        "pair": "social_v2_pair",
+        "legacy": [
+          "fan_follow",
+          "party_follow"
+        ],
+        "receipt": "social_v2_command"
+      },
+      "allowedTransitions": [
+        "Accepted fresh block revokes pair grants and adds actor-owned block",
+        "Unblock removes only actor-owned block without granting follows",
+        "Identical replay returns current state without side effects",
+        "A later authorized explicit follow after unblock is a new operation"
+      ],
+      "forbiddenTransitions": [
+        "Block leaves a directed legacy follow between the pair",
+        "Stale or rejected block deletes a follow",
+        "Unblock restores revoked follows",
+        "Old block replay deletes a subsequent explicitly granted follow",
+        "A pair operation deletes unrelated edges"
+      ],
+      "effects": [
+        "Canonical block, consent, follow and revision",
+        "Bilateral legacy follow deletion",
+        "Command receipt in same transaction"
+      ],
+      "authorization": "Existing authenticated session, live runtime and actor/target validation are unchanged.",
+      "privacy": "A revoked follow is no longer a live fan_follow-based recommendation seed; historical and stored-generation evidence are separate obligations.",
+      "concurrency": "Ordered party, credential and pair locks serialize the canonical block with admitted read-committed follow writers.",
+      "idempotency": "Existing actor/request key semantics; replay returns current state before deletion.",
+      "failure": "Existing denial and revision/key conflict responses are preserved; SQL transaction rollback prevents partial revocation.",
+      "recovery": "Retry through existing command semantics. Historical stale-edge reconciliation requires separate reviewed treatment.",
+      "observability": "Exact-source SQL assertions, observed lock waits and workflow results; no live user data.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-10_social_block_follow_revocation.sql",
+        "tdf-hq/sql/2026-09-29_interaction_review_repairs.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq/src/TDF/Social/FanEffects.hs",
+        "tdf-hq/src/TDF/Social/Session.hs"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/interactions/social-block-follow-properties.sql",
+        "scripts/interactions/prepare-test-database.sh",
+        "scripts/interactions/test-database.sh",
+        "scripts/interactions/test-concurrency.py"
+      ],
+      "formalModels": [],
+      "verification": "Full-schema PostgreSQL regression for both block directions, stale revision, replay, unrelated edges and profile eligibility; observed two-transaction lock ordering with synthetic SQL follow writer. Fresh execution pending.",
+      "evidence": "Candidate source and mapped test entrypoints only; hosted PostgreSQL and exact candidate verification pending.",
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "Source-level correction only; no execution or production conformance claim.",
+      "ambiguity": [
+        "Existing stale blocked edges, direct owner SQL, all legacy writers, HTTP recommendation behavior and stored similarity refresh are not discharged by this slice."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented candidate with mapped regression suite; exact-candidate PostgreSQL execution, complete read-side verification and integration remain open."
+      },
+      "historicalStatus": null
     }
   ]
 }
