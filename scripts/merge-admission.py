@@ -5,12 +5,95 @@ Run by the single GitHub Actions concurrency group. Dry-run is the default.
 Only GitHub metadata is read: no PR code, names, or bodies are executed.
 """
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 import re
 import subprocess
 
 CONTEXT = 'main-integration-admission'
+PASSING = {'SUCCESS', 'NEUTRAL', 'SKIPPED'}
+POLICY = """
+query($owner: String!, $repo: String!) {
+  repository(owner: $owner, name: $repo) {
+    ref(qualifiedName: "refs/heads/main") {
+      target { oid }
+      refUpdateRule { requiredStatusCheckContexts }
+    }
+  }
+}
+"""
+READINESS = """
+query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $pr) {
+      headRefOid state isDraft baseRefName mergeable reviewDecision
+      commits(last: 1) {
+        nodes { commit { oid statusCheckRollup {
+          contexts(first: 100, after: $cursor) {
+            pageInfo { hasNextPage endCursor }
+            nodes {
+              __typename
+              ... on CheckRun {
+                id name status conclusion startedAt isRequired(pullRequestNumber: $pr)
+                checkSuite { app { databaseId } workflowRun { event workflow { id } } }
+              }
+              ... on StatusContext {
+                id context state createdAt isRequired(pullRequestNumber: $pr)
+                creator { login }
+              }
+            }
+          }
+        } } }
+      }
+    }
+  }
+}
+"""
+
+
+def collect_required(latest, node, expected_names):
+    if not node['isRequired']:
+        return True
+    kind = node['__typename']
+    if kind == 'StatusContext':
+        name, source = node['context'], None
+        creator = node['creator']
+        identity = creator['login'].casefold() if creator else node['id']
+        group = (kind, name, identity)
+        timestamp = node['createdAt']
+        passed = node['state'] == 'SUCCESS'
+    elif kind == 'CheckRun':
+        name = node['name']
+        suite = node['checkSuite']
+        app = suite.get('app')
+        source = app.get('databaseId') if app else None
+        workflow = suite.get('workflowRun')
+        # Keep independent workflows and events separate. Without a known
+        # workflow lineage, never use a different run to discard a failure.
+        if workflow and workflow.get('workflow') and source is not None:
+            group = (kind, name, source, workflow['workflow']['id'], workflow['event'])
+        else:
+            group = (kind, name, source, node['id'])
+        timestamp = node['startedAt']
+        passed = node['status'] == 'COMPLETED' and node['conclusion'] in PASSING
+    else:
+        return False
+    if name == CONTEXT:
+        return True
+    if name not in expected_names:
+        return False
+    # A queued check may not have started. It must not be hidden by an
+    # earlier success. Equal timestamps cannot safely erase a failure.
+    order = datetime.fromisoformat(timestamp) if timestamp else datetime.max.replace(tzinfo=timezone.utc)
+    if not timestamp:
+        passed = False
+    prior = latest.get(group)
+    if prior is None or order > prior[0]:
+        latest[group] = (order, name, source, passed)
+    elif order == prior[0] and not passed:
+        latest[group] = (order, name, source, False)
+    return True
 
 
 class GitHub:
@@ -40,6 +123,83 @@ class GitHub:
             raise RuntimeError('Main changed during observation; retry admission')
         return {'main': main, 'pulls': sorted(pulls, key=lambda p: p['number'])}
 
+    def graphql(self, query, *args):
+        owner, repo = self.repo.split('/')
+        command = ['gh', 'api', 'graphql', '-f', f'query={query}',
+                   '-f', f'owner={owner}', '-f', f'repo={repo}', *args]
+        run = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        if run.returncode:
+            raise RuntimeError('GitHub GraphQL metadata request failed; admission withheld')
+        payload = json.loads(run.stdout)
+        if payload.get('errors'):
+            raise RuntimeError('Incomplete GitHub GraphQL metadata; admission withheld')
+        return payload['data']['repository']
+
+    def required_checks(self, expected_base):
+        ref = self.graphql(POLICY)['ref']
+        if not ref or not ref['target'] or ref['target']['oid'] != expected_base:
+            raise RuntimeError('Main moved while reading protection; admission withheld')
+        classic = ref['refUpdateRule']
+        names = classic.get('requiredStatusCheckContexts') if classic else None
+        if not isinstance(names, list) or not all(isinstance(n, str) and n for n in names):
+            raise RuntimeError('Main protection metadata unavailable; admission withheld')
+        checks = {(name, None) for name in names}
+        pages = self.api('rules/branches/main?per_page=100', '--paginate', '--slurp')
+        if not isinstance(pages, list) or not pages or not all(isinstance(p, list) for p in pages):
+            raise RuntimeError('Effective ruleset metadata unavailable; admission withheld')
+        for rule in (rule for page in pages for rule in page):
+            if rule['type'] != 'required_status_checks':
+                continue
+            for check in rule['parameters']['required_status_checks']:
+                name, source = check['context'], check.get('integration_id')
+                if (not isinstance(name, str) or not name
+                        or (source is not None and (type(source) is not int or source <= 0))):
+                    raise RuntimeError('Unrecognized required check rule; admission withheld')
+                checks.add((name, source))
+        if not any(name == CONTEXT for name, _ in checks):
+            raise RuntimeError('Main admission is not confirmed as required; admission withheld')
+        required = frozenset((name, source) for name, source in checks if name != CONTEXT)
+        if not required:
+            raise RuntimeError('No independent required checks confirmed; admission withheld')
+        return required
+
+    def ready(self, pull, required):
+        latest = {}
+        expected_names = {name for name, _ in required}
+        cursors = set()
+        cursor = None
+        while True:
+            extra = ['-f', f'cursor={cursor}'] if cursor else []
+            pr = self.graphql(READINESS, '-F', f'pr={pull["number"]}', *extra)['pullRequest']
+            if (not pr or pr['headRefOid'] != pull['head'] or pr['state'] != 'OPEN'
+                    or pr['isDraft'] or pr['baseRefName'] != 'main'
+                    or pr['mergeable'] != 'MERGEABLE' or pr['reviewDecision'] != 'APPROVED'):
+                return False
+            commits = pr['commits']['nodes']
+            if len(commits) != 1 or commits[0]['commit']['oid'] != pull['head']:
+                return False
+            rollup = commits[0]['commit']['statusCheckRollup']
+            if not rollup:
+                return False
+            contexts = rollup['contexts']
+            for node in contexts['nodes']:
+                if not collect_required(latest, node, expected_names):
+                    return False
+            page = contexts['pageInfo']
+            if not page['hasNextPage']:
+                seen = set()
+                for _, name, source, passed in latest.values():
+                    if not passed:
+                        return False
+                    seen.add((name, None))
+                    if source is not None:
+                        seen.add((name, source))
+                return required <= seen
+            cursor = page['endCursor']
+            if not cursor or cursor in cursors:
+                raise RuntimeError('Incomplete GitHub readiness pagination; admission withheld')
+            cursors.add(cursor)
+
     def status(self, sha, state, description, target):
         current = self.api(f'commits/{sha}/status?per_page=100')
         statuses = current['statuses']
@@ -60,7 +220,13 @@ def reconcile(github, *, apply=False, target):
     # select between those PRs, so do not pretend that it grants one exclusive slot.
     heads = [p['head'] for p in before['pulls']]
     duplicate_heads = {h for h in heads if heads.count(h) > 1}
-    selected = next((p for p in candidates if p['head'] not in duplicate_heads), None)
+    required = github.required_checks(before['main']) if candidates else frozenset()
+
+    def select():
+        return next((p for p in candidates
+                     if p['head'] not in duplicate_heads and github.ready(p, required)), None)
+
+    selected = select()
     number = selected['number'] if selected else None
     report = {'context': CONTEXT, 'base': before['main'], 'admittedPR': number,
               'admittedHead': selected['head'] if selected else None,
@@ -77,7 +243,15 @@ def reconcile(github, *, apply=False, target):
             github.status(p['head'], 'pending', f'{reason}; base {before["main"]}', target)
     # A new PR, changed head, draft transition, close, retarget or main movement
     # requires a fresh run. Never attach an admission decision to an old snapshot.
-    if github.snapshot() != before:
+    try:
+        changed = (github.snapshot() != before
+                   or (bool(candidates) and github.required_checks(before['main']) != required)
+                   or select() != selected or github.snapshot() != before)
+    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        if selected:
+            github.status(selected['head'], 'pending', 'Unable to confirm readiness', target)
+        raise
+    if changed:
         if selected:
             github.status(selected['head'], 'pending', 'Repository changed; awaiting fresh admission', target)
         raise RuntimeError('Repository changed during admission; retry')
