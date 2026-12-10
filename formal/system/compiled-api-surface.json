@@ -29680,36 +29680,6 @@
       },
       {
         "ordinal": 480,
-        "path": "/social-events/tickets",
-        "parameters": [],
-        "bodies": [],
-        "authCombinators": [
-          "bearer-token"
-        ],
-        "internalInputs": [],
-        "method": "GET",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "JSON"
-          }
-        ],
-        "responseType": {
-          "args": [
-            {
-              "args": [],
-              "module": "TDF.DTO.SocialEventsDTO",
-              "name": "TicketDTO"
-            }
-          ],
-          "module": "GHC.Types",
-          "name": "List"
-        }
-      },
-      {
-        "ordinal": 481,
         "path": "/social-events/ticket-orders",
         "parameters": [
           {
@@ -29761,7 +29731,7 @@
         }
       },
       {
-        "ordinal": 482,
+        "ordinal": 481,
         "path": "/social-events/events/{eventId}/ticket-orders",
         "parameters": [
           {
@@ -29844,7 +29814,7 @@
         }
       },
       {
-        "ordinal": 483,
+        "ordinal": 482,
         "path": "/social-events/events/{eventId}/ticket-orders",
         "parameters": [
           {
@@ -29906,7 +29876,7 @@
         }
       },
       {
-        "ordinal": 484,
+        "ordinal": 483,
         "path": "/social-events/events/{eventId}/ticket-orders/{orderId}/status",
         "parameters": [
           {
@@ -29978,7 +29948,7 @@
         }
       },
       {
-        "ordinal": 485,
+        "ordinal": 484,
         "path": "/social-events/events/{eventId}/tickets",
         "parameters": [
           {
@@ -30061,7 +30031,7 @@
         }
       },
       {
-        "ordinal": 486,
+        "ordinal": 485,
         "path": "/social-events/events/{eventId}/tickets/check-in",
         "parameters": [
           {
@@ -30123,7 +30093,7 @@
         }
       },
       {
-        "ordinal": 487,
+        "ordinal": 486,
         "path": "/social-events/events/{eventId}/promo-codes",
         "parameters": [
           {
@@ -30164,7 +30134,7 @@
         }
       },
       {
-        "ordinal": 488,
+        "ordinal": 487,
         "path": "/social-events/events/{eventId}/promo-codes",
         "parameters": [
           {
@@ -30226,7 +30196,7 @@
         }
       },
       {
-        "ordinal": 489,
+        "ordinal": 488,
         "path": "/social-events/events/{eventId}/promo-codes/{codeId}",
         "parameters": [
           {
@@ -30298,7 +30268,7 @@
         }
       },
       {
-        "ordinal": 490,
+        "ordinal": 489,
         "path": "/social-events/events/{eventId}/promo-codes/{codeId}/validate",
         "parameters": [
           {
@@ -30385,7 +30355,7 @@
         }
       },
       {
-        "ordinal": 491,
+        "ordinal": 490,
         "path": "/social-events/stripe/create-payment-intent",
         "parameters": [],
         "bodies": [
@@ -30436,7 +30406,7 @@
         }
       },
       {
-        "ordinal": 492,
+        "ordinal": 491,
         "path": "/social-events/events/{eventId}/ticket-orders/{orderId}/refund",
         "parameters": [
           {
@@ -30508,7 +30478,7 @@
         }
       },
       {
-        "ordinal": 493,
+        "ordinal": 492,
         "path": "/social-events/events/{eventId}/refunds",
         "parameters": [
           {
@@ -30549,7 +30519,7 @@
         }
       },
       {
-        "ordinal": 494,
+        "ordinal": 493,
         "path": "/social-events/events/{eventId}/refunds/{refundId}/approve",
         "parameters": [
           {
@@ -30594,7 +30564,7 @@
         }
       },
       {
-        "ordinal": 495,
+        "ordinal": 494,
         "path": "/social-events/events/{eventId}/refunds/{refundId}/reject",
         "parameters": [
           {
@@ -30666,7 +30636,7 @@
         }
       },
       {
-        "ordinal": 496,
+        "ordinal": 495,
         "path": "/social-events/events/{eventId}/manual-payments",
         "parameters": [
           {
@@ -30707,7 +30677,7 @@
         }
       },
       {
-        "ordinal": 497,
+        "ordinal": 496,
         "path": "/social-events/events/{eventId}/ticket-orders/{orderId}/manual-payment/review",
         "parameters": [
           {
@@ -30779,7 +30749,7 @@
         }
       },
       {
-        "ordinal": 498,
+        "ordinal": 497,
         "path": "/social-events/events/{eventId}/ticket-orders/{orderId}/manual-payment/receipt",
         "parameters": [
           {
@@ -30884,7 +30854,7 @@
         }
       },
       {
-        "ordinal": 499,
+        "ordinal": 498,
         "path": "/social-events/events/{eventId}/tax-documents",
         "parameters": [
           {
@@ -30925,7 +30895,7 @@
         }
       },
       {
-        "ordinal": 500,
+        "ordinal": 499,
         "path": "/social-events/events/{eventId}/tax-documents/{documentId}/retry",
         "parameters": [
           {
@@ -30976,7 +30946,7 @@
         }
       },
       {
-        "ordinal": 501,
+        "ordinal": 500,
         "path": "/social-events/events/{eventId}/refunds/{refundId}/bank-transfer-complete",
         "parameters": [
           {
@@ -31048,7 +31018,7 @@
         }
       },
       {
-        "ordinal": 502,
+        "ordinal": 501,
         "path": "/social-events/events/{eventId}/tickets/{ticketId}/transfer",
         "parameters": [
           {
@@ -31120,7 +31090,7 @@
         }
       },
       {
-        "ordinal": 503,
+        "ordinal": 502,
         "path": "/social-events/events/{eventId}/tickets/{ticketId}/transfers",
         "parameters": [
           {
@@ -31171,7 +31141,7 @@
         }
       },
       {
-        "ordinal": 504,
+        "ordinal": 503,
         "path": "/social-events/ticket-transfers/{transferCode}/accept",
         "parameters": [
           {
@@ -31206,7 +31176,7 @@
         }
       },
       {
-        "ordinal": 505,
+        "ordinal": 504,
         "path": "/social-events/ticket-transfers/{transferCode}/cancel",
         "parameters": [
           {
@@ -31241,7 +31211,7 @@
         }
       },
       {
-        "ordinal": 506,
+        "ordinal": 505,
         "path": "/social-events/events/{eventId}/waitlist",
         "parameters": [
           {
@@ -31303,7 +31273,7 @@
         }
       },
       {
-        "ordinal": 507,
+        "ordinal": 506,
         "path": "/social-events/events/{eventId}/waitlist",
         "parameters": [
           {
@@ -31365,7 +31335,7 @@
         }
       },
       {
-        "ordinal": 508,
+        "ordinal": 507,
         "path": "/social-events/events/{eventId}/waitlist/{entryId}/notify",
         "parameters": [
           {
@@ -31410,7 +31380,7 @@
         }
       },
       {
-        "ordinal": 509,
+        "ordinal": 508,
         "path": "/social-events/events/{eventId}/waitlist/{entryId}",
         "parameters": [
           {
@@ -31445,7 +31415,7 @@
         "responseType": null
       },
       {
-        "ordinal": 510,
+        "ordinal": 509,
         "path": "/social-events/events/{eventId}/tickets/{ticketId}/qr",
         "parameters": [
           {
@@ -31487,6 +31457,36 @@
           "args": [],
           "module": "TDF.DTO.SocialEventsDTO",
           "name": "TicketWithQRDTO"
+        }
+      },
+      {
+        "ordinal": 510,
+        "path": "/social-events/tickets",
+        "parameters": [],
+        "bodies": [],
+        "authCombinators": [
+          "bearer-token"
+        ],
+        "internalInputs": [],
+        "method": "GET",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "JSON"
+          }
+        ],
+        "responseType": {
+          "args": [
+            {
+              "args": [],
+              "module": "TDF.DTO.SocialEventsDTO",
+              "name": "TicketDTO"
+            }
+          ],
+          "module": "GHC.Types",
+          "name": "List"
         }
       },
       {

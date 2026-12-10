@@ -4465,7 +4465,6 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         listTicketTiers
             :<|> createTicketTier
             :<|> updateTicketTier
-            :<|> listCurrentPartyTickets
             :<|> listCurrentPartyTicketOrders
             :<|> listTicketOrders
             :<|> createTicketOrder
@@ -4504,6 +4503,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> removeFromWaitlist
             -- QR Codes
             :<|> getTicketQR
+            :<|> listCurrentPartyTickets
 
     listTicketTiers :: T.Text -> AppM [TicketTierDTO]
     listTicketTiers eventIdStr = do

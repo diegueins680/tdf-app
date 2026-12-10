@@ -18618,7 +18618,7 @@
     {
       "id": "SURFACE-200737fdda273f28",
       "path": "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
-      "sha256": "9da9d9a693c47317ca14458b1a850e25bc2ada8003564e230728b21ac15042ee",
+      "sha256": "f91d7253a741f4933cf1e4859102a6ce6b47e59bc8370e417d9d5a037e3414c0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19860,7 +19860,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "7c42ebed1b7c3913c7344dcd3959680cb89145033a9747470f305424454978b8",
+      "sha256": "99faa5998055da6bdaa8ed75cc3b8a32c54e8c725002cb39ff456c5cd1f25249",
       "semanticConformance": "not-established-by-discovery"
     },
     {
