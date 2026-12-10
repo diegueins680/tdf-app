@@ -64,9 +64,11 @@ class AdmissionTests(unittest.TestCase):
 
     def test_github_readiness_ignores_own_pending_status_but_not_real_failure(self):
         own = {'__typename': 'StatusContext', 'context': admission.CONTEXT,
-               'state': 'PENDING', 'isRequired': True}
+               'state': 'PENDING', 'isRequired': True, 'id': 'admission',
+               'createdAt': '2026-12-10T10:00:00Z', 'creator': {'login': 'github-actions'}}
         check = {'__typename': 'CheckRun', 'name': 'validate', 'status': 'COMPLETED',
-                 'conclusion': 'SUCCESS', 'isRequired': True}
+                 'conclusion': 'SUCCESS', 'isRequired': True, 'id': 'validate',
+                 'startedAt': '2026-12-10T10:00:00Z', 'checkSuite': {}}
         ctx = {'pageInfo': {'hasNextPage': False}, 'nodes': [own, check]}
         sha = pull(893)['head']
         pr = {'headRefOid': sha, 'state': 'OPEN', 'isDraft': False, 'baseRefName': 'main',
@@ -90,6 +92,35 @@ class AdmissionTests(unittest.TestCase):
             check.update(isRequired=True, conclusion='SUCCESS')
             pr['reviewDecision'] = 'CHANGES_REQUESTED'
             self.assertFalse(github.ready(pull(893), frozenset({('validate', None)})))
+
+    def test_rerun_only_replaces_older_check_for_same_provider_workflow_and_event(self):
+        def run(identifier, timestamp, conclusion, event='pull_request', workflow='workflow-a',
+                source=3, status='COMPLETED'):
+            return {'__typename': 'CheckRun', 'name': 'quality', 'id': identifier,
+                    'isRequired': True, 'startedAt': timestamp, 'status': status,
+                    'conclusion': conclusion, 'checkSuite': {'app': {'databaseId': source},
+                        'workflowRun': {'event': event, 'workflow': {'id': workflow}}}}
+
+        old = run('one', '2026-12-10T10:00:00Z', 'FAILURE')
+        new = run('two', '2026-12-10T10:10:00Z', 'SUCCESS')
+        independent = [
+            run('three', '2026-12-10T10:00:00Z', 'FAILURE', workflow='workflow-b'),
+            run('three', '2026-12-10T10:00:00Z', 'FAILURE', event='push'),
+            run('three', '2026-12-10T10:00:00Z', 'FAILURE', source=4),
+            run('three', None, None, status='QUEUED'),
+            run('three', '2026-12-10T10:10:00Z', 'FAILURE'),
+        ]
+        for nodes in ([old, new], [new, old]):
+            latest = {}
+            for node in nodes:
+                self.assertTrue(admission.collect_required(latest, node, {'quality'}))
+            self.assertEqual(len(latest), 1)
+            self.assertTrue(next(iter(latest.values()))[-1])
+            for node in independent:
+                with self.subTest(node=node):
+                    other = latest.copy()
+                    self.assertTrue(admission.collect_required(other, node, {'quality'}))
+                    self.assertFalse(all(value[-1] for value in other.values()))
 
     def test_live_required_inventory_combines_classic_and_effective_rulesets(self):
         github = admission.GitHub('owner/repo')

@@ -1,9 +1,11 @@
 # Parallel development and serial main integration
 
 Branches, reviews and CI run in parallel. The additional required status
-`main-integration-admission` admits the oldest open, non-draft PR targeting main.
-All other PRs wait for that integration while their work and checks continue.
-Mark an intentionally unfinished candidate draft to let the next ready PR proceed.
+`main-integration-admission` admits the oldest ready PR targeting main. A
+candidate must be open, non-draft, approved, mergeable without conflicts, and
+have passing results for every independent required check on its exact head.
+Missing, pending or failed requirements do not occupy the slot. Other PRs can
+continue their work and checks while one candidate is admitted.
 PRs sharing a commit head require consolidation because a commit status cannot
 distinguish between them. Non-main dependency branches retain their own policies.
 
@@ -11,10 +13,18 @@ The metadata-only controller runs from **main**, including on
 `pull_request_target`, in one non-cancelling Actions concurrency group. It never
 checks out or executes a PR head, approves reviews, merges PRs, changes branch
 protection, or reports a quality test as passed. It revokes other admissions before
-granting one, compares fresh head/base/queue observations, and fails closed on an
+granting one, compares fresh head/base/queue/policy observations, and fails closed on an
 incomplete observation or status write. Repeated observations do not repost an
 unchanged status. Push-to-main and a five-minute reconciliation repair missed or
 coalesced events. GitHub scheduling is not a five-minute availability guarantee.
+
+The expected check names come from live classic protection and applicable
+rulesets, not from whichever checks have reported. The controller ignores its
+own status when assessing readiness. For a repeated check, only the latest
+observable result from the same provider, workflow and event supersedes an
+older result; a pending attempt or ambiguous tie is not a pass. App-bound
+ruleset checks require matching provider evidence. GitHub still enforces the
+effective branch policy at merge time.
 
 Main must continue to enforce strict up-to-date checks, stale-review dismissal,
 independent approval, conversation resolution and every existing required check.
@@ -33,11 +43,11 @@ python3 scripts/merge-admission.py
 python3 scripts/test-merge-admission.py
 ```
 
-Bootstrap the required status only after these sources/tests are validated and
-prepared for independent review: retain
-the existing protection JSON, use this same controller once from the clean tested
-checkout to publish metadata statuses, then add its context to required checks
-without removing or weakening any existing policy. Bootstrap grants only a
+For a fresh installation, validate these sources/tests and arrange independent
+review before adding the controller's context to the existing required checks.
+Keep a copy of the existing protection and plan for a merge pause while the
+install is completed. The controller requires that its context already appear in
+live protection before publishing admission statuses. Bootstrap grants only a
 scheduling slot; independent approval and every existing quality gate must still
 pass before the implementation can merge. While a temporary bootstrap controller
 owns reconciliation, set repository variable `TDF_INTEGRATION_BOOTSTRAP_ACTIVE`

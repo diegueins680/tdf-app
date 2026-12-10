@@ -3563,13 +3563,13 @@
     {
       "id": "SURFACE-0a7a2d94a5847b4c",
       "path": ".github/workflows/merge-admission-readiness.yml",
-      "sha256": "13ef72807d3f425a5eb75fde6686977078065b00d7765eec69c765fb969322b4",
+      "sha256": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "ac10ee2cc741eeeffecaf2f39fec87fd5521733fc6e87d1ecc4933311e60f277",
+      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5915,7 +5915,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "8d31400de3b4462345fcf42b77159851c74cc5b4b935640c8ac01d1bfa7ec762",
+      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7181,7 +7181,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "111078f75f7a0a2da6e30f8dde262f2599a0de1b1daae897bd2c11ae008ece4b",
+      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -26158,7 +26158,7 @@
     },
     {
       "path": "docs/main-integration-admission.md",
-      "sha256": "dfc4322e11271cfb074d5438f1c5915bbd5ed902b4b0ce96f6c2788e32b19558",
+      "sha256": "d24ea5a2ee15417900571cb955fe033dec45b6e4f1016e375ef03460ec87b764",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34278,7 +34278,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "5d02421f6c5e5ef7f44ec2d7ac673f6a8459f5e73bea34b360b1043c5226aea2",
+      "sha256": "a6112cf048b62c225088588ccec48f6cf7baa45840bc4a446626bc7bc4d98db0",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

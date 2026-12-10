@@ -5,6 +5,7 @@ Run by the single GitHub Actions concurrency group. Dry-run is the default.
 Only GitHub metadata is read: no PR code, names, or bodies are executed.
 """
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -34,10 +35,13 @@ query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
             nodes {
               __typename
               ... on CheckRun {
-                name status conclusion isRequired(pullRequestNumber: $pr)
-                checkSuite { app { databaseId } }
+                id name status conclusion startedAt isRequired(pullRequestNumber: $pr)
+                checkSuite { app { databaseId } workflowRun { event workflow { id } } }
               }
-              ... on StatusContext { context state isRequired(pullRequestNumber: $pr) }
+              ... on StatusContext {
+                id context state createdAt isRequired(pullRequestNumber: $pr)
+                creator { login }
+              }
             }
           }
         } } }
@@ -46,6 +50,50 @@ query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
   }
 }
 """
+
+
+def collect_required(latest, node, expected_names):
+    if not node['isRequired']:
+        return True
+    kind = node['__typename']
+    if kind == 'StatusContext':
+        name, source = node['context'], None
+        creator = node['creator']
+        identity = creator['login'].casefold() if creator else node['id']
+        group = (kind, name, identity)
+        timestamp = node['createdAt']
+        passed = node['state'] == 'SUCCESS'
+    elif kind == 'CheckRun':
+        name = node['name']
+        suite = node['checkSuite']
+        app = suite.get('app')
+        source = app.get('databaseId') if app else None
+        workflow = suite.get('workflowRun')
+        # Keep independent workflows and events separate. Without a known
+        # workflow lineage, never use a different run to discard a failure.
+        if workflow and workflow.get('workflow') and source is not None:
+            group = (kind, name, source, workflow['workflow']['id'], workflow['event'])
+        else:
+            group = (kind, name, source, node['id'])
+        timestamp = node['startedAt']
+        passed = node['status'] == 'COMPLETED' and node['conclusion'] in PASSING
+    else:
+        return False
+    if name == CONTEXT:
+        return True
+    if name not in expected_names:
+        return False
+    # A queued check may not have started. It must not be hidden by an
+    # earlier success. Equal timestamps cannot safely erase a failure.
+    order = datetime.fromisoformat(timestamp) if timestamp else datetime.max.replace(tzinfo=timezone.utc)
+    if not timestamp:
+        passed = False
+    prior = latest.get(group)
+    if prior is None or order > prior[0]:
+        latest[group] = (order, name, source, passed)
+    elif order == prior[0] and not passed:
+        latest[group] = (order, name, source, False)
+    return True
 
 
 class GitHub:
@@ -116,7 +164,7 @@ class GitHub:
         return required
 
     def ready(self, pull, required):
-        seen = set()
+        latest = {}
         expected_names = {name for name, _ in required}
         cursors = set()
         cursor = None
@@ -135,27 +183,17 @@ class GitHub:
                 return False
             contexts = rollup['contexts']
             for node in contexts['nodes']:
-                if not node['isRequired']:
-                    continue
-                if node['__typename'] == 'StatusContext':
-                    name, source = node['context'], None
-                    passed = node['state'] == 'SUCCESS'
-                elif node['__typename'] == 'CheckRun':
-                    name = node['name']
-                    app = (node.get('checkSuite') or {}).get('app')
-                    source = app.get('databaseId') if app else None
-                    passed = node['status'] == 'COMPLETED' and node['conclusion'] in PASSING
-                else:
+                if not collect_required(latest, node, expected_names):
                     return False
-                if name == CONTEXT:
-                    continue
-                if name not in expected_names or not passed:
-                    return False
-                seen.add((name, None))
-                if source is not None:
-                    seen.add((name, source))
             page = contexts['pageInfo']
             if not page['hasNextPage']:
+                seen = set()
+                for _, name, source, passed in latest.values():
+                    if not passed:
+                        return False
+                    seen.add((name, None))
+                    if source is not None:
+                        seen.add((name, source))
                 return required <= seen
             cursor = page['endCursor']
             if not cursor or cursor in cursors:
