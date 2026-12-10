@@ -31617,7 +31617,7 @@
     "formal/system/public-routes.json": "5c767ee02df72bc67f6cb8b15c8a7fb4c837b7794860a2a8bf7987863e61d7cc",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "f84892929604974e516aace56a6c49fe3c93d7bce337089494d8befe80f68de6",
+    "formal/system/recovery-expiry-arithmetic.json": "443bc7199cbff1242e9d396dadcbffbc424c9e86c5f66ebb7662736802481915",
     "formal/system/route-requirements.json": "ecd19134bace20b2b01b6625a1436623efd5a20607f290143f1a9c020114eb0f",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "formal/ticket-admission/wallet_projection.py": "a58ea41b9fab805d43c0e6e627bbf6aaf2f35ae50b7870d9f7446475461c7041",
