@@ -30,7 +30,10 @@ class FakeGitHub:
         self.reads += 1
         return copy.deepcopy(self.changed if self.reads > 1 and self.changed else self.before)
 
-    def ready(self, pull):
+    def required_checks(self, expected_base):
+        return frozenset({('validate', None)})
+
+    def ready(self, pull, required):
         value = self.readiness.get(pull['number'], True)
         return value(self.reads) if callable(value) else value
 
@@ -74,14 +77,47 @@ class AdmissionTests(unittest.TestCase):
         with patch.object(admission.subprocess, 'run', side_effect=lambda *a, **k:
                           SimpleNamespace(returncode=0, stdout=json.dumps(payload))):
             github = admission.GitHub('owner/repo')
-            self.assertTrue(github.ready(pull(893)))
+            self.assertTrue(github.ready(pull(893), frozenset({('validate', None)})))
+            self.assertFalse(github.ready(pull(893), frozenset({
+                ('validate', None), ('api-contracts', None)})))
+            check.update(checkSuite={'app': {'databaseId': 3}})
+            self.assertFalse(github.ready(pull(893), frozenset({('validate', 9)})))
+            self.assertTrue(github.ready(pull(893), frozenset({('validate', 3)})))
             check['conclusion'] = 'FAILURE'
-            self.assertFalse(github.ready(pull(893)))
+            self.assertFalse(github.ready(pull(893), frozenset({('validate', None)})))
             check['isRequired'] = False
-            self.assertFalse(github.ready(pull(893)))
+            self.assertFalse(github.ready(pull(893), frozenset({('validate', None)})))
             check.update(isRequired=True, conclusion='SUCCESS')
             pr['reviewDecision'] = 'CHANGES_REQUESTED'
-            self.assertFalse(github.ready(pull(893)))
+            self.assertFalse(github.ready(pull(893), frozenset({('validate', None)})))
+
+    def test_live_required_inventory_combines_classic_and_effective_rulesets(self):
+        github = admission.GitHub('owner/repo')
+        with patch.object(github, 'graphql', return_value={'ref': {
+                'target': {'oid': BASE}, 'refUpdateRule': {
+                    'requiredStatusCheckContexts': [admission.CONTEXT, 'quality']}}}), \
+             patch.object(github, 'api', return_value=[[{'type': 'deletion'}], [{
+                 'type': 'required_status_checks', 'parameters': {
+                     'required_status_checks': [{'context': 'api-contracts', 'integration_id': 3}]}
+             }]]):
+            self.assertEqual(github.required_checks(BASE),
+                             frozenset({('quality', None), ('api-contracts', 3)}))
+
+    def test_unreadable_classic_protection_never_grants_a_slot(self):
+        github = admission.GitHub('owner/repo')
+        with patch.object(github, 'graphql', return_value={'ref': {
+                'target': {'oid': BASE}, 'refUpdateRule': None}}):
+            with self.assertRaisesRegex(RuntimeError, 'protection metadata unavailable'):
+                github.required_checks(BASE)
+
+    def test_policy_change_during_reconciliation_withholds_slot(self):
+        gh = FakeGitHub([pull(893), pull(908)])
+        original = frozenset({('quality', None)})
+        updated = original | {('api-contracts', None)}
+        with patch.object(gh, 'required_checks', side_effect=[original, updated]):
+            with self.assertRaises(RuntimeError):
+                admission.reconcile(gh, apply=True, target='test')
+        self.assertFalse(any(row[1] == 'success' for row in gh.writes))
 
     def test_dry_run_has_no_status_writes(self):
         gh = FakeGitHub([pull(468), pull(478)])

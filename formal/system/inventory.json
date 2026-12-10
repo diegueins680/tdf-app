@@ -18,6 +18,7 @@
       ".github/workflows/event-operations-formal.yml",
       ".github/workflows/event-raci-browser.yml",
       ".github/workflows/interaction-verification.yml",
+      ".github/workflows/merge-admission-readiness.yml",
       ".github/workflows/merge-admission.yml",
       ".github/workflows/refresh-instagram-token.yml",
       ".github/workflows/social-verification.yml",
@@ -3560,9 +3561,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0a7a2d94a5847b4c",
+      "path": ".github/workflows/merge-admission-readiness.yml",
+      "sha256": "13ef72807d3f425a5eb75fde6686977078065b00d7765eec69c765fb969322b4",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
+      "sha256": "ac10ee2cc741eeeffecaf2f39fec87fd5521733fc6e87d1ecc4933311e60f277",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5908,7 +5915,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
+      "sha256": "8d31400de3b4462345fcf42b77159851c74cc5b4b935640c8ac01d1bfa7ec762",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7174,7 +7181,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "8aecd20abcaa40bccf7673271cb55b21f66235384be0ea481819285407a12bab",
+      "sha256": "111078f75f7a0a2da6e30f8dde262f2599a0de1b1daae897bd2c11ae008ece4b",
       "semanticConformance": "not-established-by-discovery"
     },
     {

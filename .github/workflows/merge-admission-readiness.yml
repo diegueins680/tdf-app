@@ -1,0 +1,29 @@
+name: Merge admission read-only verification
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/merge-admission*.yml'
+      - 'scripts/merge-admission.py'
+      - 'scripts/test-merge-admission.py'
+
+permissions:
+  checks: read
+  contents: read
+  pull-requests: read
+  statuses: read
+
+jobs:
+  verify-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test admission decisions
+        run: python3 scripts/test-merge-admission.py
+      - name: Read live required-check policy and dry-run admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/merge-admission.py
