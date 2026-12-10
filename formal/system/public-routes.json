@@ -282,6 +282,11 @@
   },
   {
    "method": "GET",
+   "path": "/directory/venues/{venueId}/upcoming-events",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/docs",
    "boundary": "public-diagnostic"
   },
