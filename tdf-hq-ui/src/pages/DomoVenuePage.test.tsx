@@ -3,6 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
+const venueUpcomingEvents = jest.fn<() => Promise<{ id: string; title: string; startTime: string }[]>>();
+jest.unstable_mockModule('../api/directory', () => ({ Directory: { venueUpcomingEvents } }));
+
 const createPublicMock = jest.fn();
 const createQuoteMock = jest.fn();
 const getStorefrontMock = jest.fn();
@@ -27,8 +30,9 @@ jest.unstable_mockModule('../api/services', () => ({
 
 const { default: DomoVenuePage } = await import('./DomoVenuePage');
 
-describe('DomoVenuePage pricing truthfulness', () => {
+describe('DomoVenuePage', () => {
   beforeEach(() => {
+    venueUpcomingEvents.mockReset().mockResolvedValue([]);
     createPublicMock.mockReset();
     createQuoteMock.mockReset();
     getStorefrontMock.mockReset();
@@ -60,6 +64,25 @@ describe('DomoVenuePage pricing truthfulness', () => {
       </MemoryRouter>,
     );
   };
+
+  it('links to the public event and displays its date in Ecuador time', async () => {
+    venueUpcomingEvents.mockResolvedValue([{
+      id: '42', title: 'Noche de cuerdas', startTime: '2030-06-02T02:00:00Z',
+    }]);
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: /Noche de cuerdas/ });
+    expect(venueUpcomingEvents).toHaveBeenCalledWith('7', expect.anything());
+    expect(link.getAttribute('href')).toBe('/eventos/42');
+    expect(link.querySelector('time')?.textContent).toMatch(/1 de junio.*21:00/);
+  });
+
+  it('distinguishes an unavailable agenda from an empty one and lets the visitor retry', async () => {
+    venueUpcomingEvents.mockRejectedValueOnce(new Error('offline'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Por ahora no hay eventos públicos programados.')).toBeTruthy();
+  });
 
   it('does not calculate client-authoritative prices, taxes, or deposits', async () => {
     renderPage();

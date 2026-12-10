@@ -32751,6 +32751,25 @@
         "name": "CHECK IN",
         "valueCount": 4
       }
+    },
+    {
+      "id": "e0f302bb955e6f7641b1",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Broken venue agenda responses can disrupt the booking page.",
+      "justification": "This synthetic response exercises the three required fields in the public venue agenda contract and tests rejection of malformed payloads. Actual event records come from the directory API.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "venue-agenda-response-validation",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/directory.test.ts",
+        "line": 23,
+        "kind": "object-registry",
+        "name": "event",
+        "valueCount": 3
+      }
     }
   ],
   "sourceContextHistory": [
