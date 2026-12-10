@@ -33193,7 +33193,7 @@
     },
     {
       "path": "formal/system/auth-predicates.md",
-      "sha256": "be47bb08030c18c74552a8eafd95fe006482ec1aa2fd0df5fe2f7438b68a2fc2",
+      "sha256": "5759620cdbbe72e66ad44c05322e9a34a95594a6f066c6aa5d24dcda916c3af6",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34257,7 +34257,7 @@
     },
     {
       "path": "formal/system/recovery-expiry-arithmetic.md",
-      "sha256": "0f79cf60cb855eb1e605be3bd65c02cf77fde1a9eeca311ace5d06e0774bcd7d",
+      "sha256": "0b1a9d0b8fd684e4d5007bfd2297821c7dc2e3d35793b15d1e3e486e65b0f5db",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
