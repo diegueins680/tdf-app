@@ -171,3 +171,26 @@ test('loaded feature menu stays dismissible from the public header @critical', a
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
 });
+
+test('the last feature-menu link can be tapped above the docked radio @mobile-flow', async ({ page, baseURL, isMobile }) => {
+  test.skip(!isMobile, 'Uses a touch viewport');
+  await fixture(page, baseURL, true);
+  await page.goto('/fans#radio');
+  const radio = page.getByTestId('radio-docked-bar');
+  await expect(radio).toBeVisible();
+  await page.getByRole('button', { name: 'Menú de funciones', exact: true }).tap();
+  const menu = page.getByRole('dialog', { name: 'Menú de funciones' });
+  await menu.getByRole('button', { name: 'Mostrar AYUDA' }).tap();
+
+  const lastLink = menu.getByRole('link').last();
+  const radioTop = (await radio.boundingBox()).y;
+  await expect.poll(async () => {
+    await lastLink.scrollIntoViewIfNeeded();
+    const bounds = await lastLink.boundingBox();
+    return bounds.y + bounds.height;
+  }).toBeLessThanOrEqual(radioTop);
+  const destination = await lastLink.getAttribute('href');
+  await lastLink.tap();
+  await expect(menu).toBeHidden();
+  await expect(page).toHaveURL(new URL(destination, baseURL).href);
+});
