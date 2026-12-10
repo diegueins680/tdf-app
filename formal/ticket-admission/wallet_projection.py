@@ -66,6 +66,11 @@ def main():
                         controls[mode].update(errors)
                     elif errors:
                         raise ValueError((buyers, state, viewer, errors))
+    # For each ticket, revision 0 admits its buyer, revision 1 either other
+    # party, and revision 2 any of the three parties. Transfers are independent.
+    expected_states = len(PARTIES) ** 2 * (1 + 2 + 3) ** len(ORDER)
+    if states != expected_states:
+        raise ValueError(f"expected {expected_states} reachable states, visited {states}")
     expected = {
         "purchase-only": {"missing current credential"},
         "include-whole-order": {"purchase privacy or completeness", "credential outside current holding"},

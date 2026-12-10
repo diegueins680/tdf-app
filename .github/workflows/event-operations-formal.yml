@@ -188,6 +188,9 @@ jobs:
       - name: Verify completion client model wiring
         run: node --test scripts/__tests__/event-task-completion-client.test.mjs
 
+      - name: Check bounded ticket wallet projections and negative controls
+        run: python3 formal/ticket-admission/wallet_projection.py
+
       - name: Check bounded player selection and recovery with negative controls
         run: node --test scripts/test-player-session-model.mjs
 
