@@ -173,6 +173,19 @@ run_negative_tlc InvoiceReceiptIgnoreInvoiceLock.cfg invoicereceiptnolock 'Invar
 run_negative_tlc InvoiceReceiptStaleCounter.cfg invoicereceiptstalecounter 'Invariant UniqueNumber is violated' InvoiceReceipt.tla
 run_negative_tlc InvoiceReceiptIgnoreReplayBinding.cfg invoicereceiptunbound 'Invariant BoundReplay is violated' InvoiceReceipt.tla
 run_negative_tlc InvoiceReceiptIgnoreAuthorization.cfg invoicereceiptunauthorized 'Invariant AuthorizedCommit is violated' InvoiceReceipt.tla
+run_tlc BookingCommitRace.tla BookingCommitRace.cfg booking-commit
+run_negative_tlc BookingCommitRaceStale.cfg booking-stale 'Invariant Exclusive is violated' BookingCommitRace.tla
+run_tlc TicketDoorRollback.tla TicketDoorRollback.cfg ticket-door-rollback
+run_negative_tlc TicketDoorRollbackLeak.cfg ticket-door-rollback-leak 'Invariant RollbackAtomic is violated' TicketDoorRollback.tla
+run_negative_tlc TicketDoorRollbackWitness.cfg ticket-door-rollback-witness 'Invariant NoRecoveredWaiter is violated' TicketDoorRollback.tla
+run_tlc TicketTransferReplyLoss.tla TicketTransferReplyLoss.cfg ticket-transfer-reply-loss
+run_negative_tlc TicketTransferReplyLossRotate.cfg ticket-transfer-replay-rotate 'Invariant SingleRotation is violated' TicketTransferReplyLoss.tla
+run_negative_tlc TicketTransferReplyLossStaleList.cfg ticket-transfer-stale-list 'Temporal properties were violated' TicketTransferReplyLoss.tla
+run_negative_tlc TicketTransferReplyLossWitness.cfg ticket-transfer-replay-witness 'Invariant NoRecoveryAfterConflict is violated' TicketTransferReplyLoss.tla
+run_tlc TicketDoorRace.tla TicketDoorRace.cfg ticket-door
+run_negative_tlc TicketDoorRaceStale.cfg ticket-door-stale 'Invariant DoorSafe is violated' TicketDoorRace.tla
+# A counterexample to this intentionally false invariant witnesses a real takeover.
+run_negative_tlc NotificationLeaseHandoff.cfg notification-handoff 'Invariant NoWaitingAcrossHandoff is violated' NotificationLease.tla
 run_tlc NotificationLease.tla NotificationLease.cfg notificationlease
 run_negative_tlc NotificationLeaseStaleClock.cfg notificationleasestale 'Invariant UnexpiredCompletion is violated' NotificationLease.tla
 run_negative_tlc NotificationLeaseForeign.cfg notificationleaseforeign 'Invariant CurrentLease is violated' NotificationLease.tla
