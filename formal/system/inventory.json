@@ -3548,7 +3548,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
+      "sha256": "6e7b8463ff4b854602dcb44e37e48256ecac5fcf676b8a3b0589a8e1edce792f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
