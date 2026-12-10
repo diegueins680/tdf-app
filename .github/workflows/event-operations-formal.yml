@@ -55,6 +55,7 @@ jobs:
         timeout-minutes: 5
         run: |
           python -m pip install -r formal/system/requirements-verification.txt
+          python formal/ticket-admission/credential_history.py
           python scripts/specification-inventory.py --check
           python scripts/test-specification-inventory.py
           python scripts/test-requirement-declarations.py
