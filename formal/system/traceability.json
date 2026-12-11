@@ -32595,8 +32595,8 @@
     "tdf-hq-ui/src/pages/CompaniesPage.tsx": "08964b25803284e26ecb3bafb8968a38b174a0cbd88772529a48cb0cfc951a9c",
     "tdf-hq-ui/src/pages/CourseBuilderPage.test.tsx": "06d84ebd880bafa2d0e4087d15dd7febe8dffa5b7c5d9b0d0516e66ae90dbd90",
     "tdf-hq-ui/src/pages/CourseBuilderPage.tsx": "d136014790ece9fe7e06bf511d7f44e6472f0004cb7fc672c097aa546fd3c5a1",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "502174e0a49ab641376636f202d863b335732f7b1fbb346ec3f620a2083f278c",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "149a015d430e6e3dbcbf630b8d97e1ac153bb6a1a7f375e78159da421c709b1c",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.test.tsx": "d747f4d2c7cf597114f167fcdeb01fdd6f5315ce40ca6e5c426b5bcd1ce17c08",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx": "b10a52c61bd8e5aee2c80629d3726153be387f93ef174766dbcb30621daf87a1",
     "tdf-hq-ui/src/pages/DatafastReturnPage.tsx": "7502f83d2089e7f09827d17c4cd6f37d2e82bec39ed5c827b540de18c32bc3be",
@@ -75038,7 +75038,7 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
+      "sha256": "502174e0a49ab641376636f202d863b335732f7b1fbb346ec3f620a2083f278c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75066,7 +75066,7 @@
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+      "sha256": "149a015d430e6e3dbcbf630b8d97e1ac153bb6a1a7f375e78159da421c709b1c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {

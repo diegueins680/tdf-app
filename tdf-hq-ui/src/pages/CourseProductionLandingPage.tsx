@@ -766,7 +766,7 @@ export default function CourseProductionLandingPage() {
   const dateRangeLabel = buildDateRangeLabel(meta?.sessions);
   const brandLabel = meta?.title ?? 'Cursos TDF';
   const brandTagline = startDateLabel ? `${brandLabel} · ${startDateLabel}` : brandLabel;
-  const heroImageUrl = resolvePublicImageUrl(meta?.instructorAvatarUrl);
+  const isProductionCourse = isProductionCourseSlug(pathSlug) || productionSlugs.includes(pathSlug ?? '');
   const courseTitle = cmsPayload?.hero?.title ?? meta?.title ?? 'el curso';
   const priceLabel = metaQuery.isLoading
     ? null
@@ -1107,7 +1107,7 @@ export default function CourseProductionLandingPage() {
             onPrimaryClick={openEnrollment}
             primaryCtaRef={setHeroCtaRef}
             whatsappHref={whatsappHref}
-            imageUrl={heroImageUrl}
+            studioPhoto={isProductionCourse}
             loading={metaQuery.isLoading}
             heroOverride={cmsPayload?.hero}
             seatsLabel={seatsLabel}
@@ -1157,7 +1157,7 @@ export default function CourseProductionLandingPage() {
                   />
                 </Box>
               )}
-              <InstructorCard meta={meta} />
+              {!isProductionCourse && <InstructorCard meta={meta} />}
               {meta?.locationLabel && meta?.locationMapUrl && (
                 <LocationCard label={meta.locationLabel} mapUrl={meta.locationMapUrl} />
               )}
@@ -1515,7 +1515,7 @@ function Hero({
   onPrimaryClick,
   primaryCtaRef,
   whatsappHref,
-  imageUrl,
+  studioPhoto,
   heroOverride,
   seatsLabel,
   isFull,
@@ -1526,7 +1526,7 @@ function Hero({
   onPrimaryClick: (trigger: HTMLElement) => void;
   primaryCtaRef?: Ref<HTMLButtonElement>;
   whatsappHref: string;
-  imageUrl: string;
+  studioPhoto: boolean;
   heroOverride?: HeroOverrides;
   seatsLabel?: string;
   isFull: boolean;
@@ -1552,13 +1552,38 @@ function Hero({
         p: { xs: 3, sm: 4, md: 5 },
         display: 'flex',
         alignItems: 'flex-end',
-        backgroundImage: `linear-gradient(90deg, rgba(8,12,24,0.96) 0%, rgba(8,12,24,0.86) 48%, rgba(8,12,24,0.42) 100%), url(${imageUrl})`,
-        backgroundSize: 'cover',
-        backgroundPosition: { xs: 'center top', md: 'center right' },
+        position: 'relative',
+        isolation: 'isolate',
+        overflow: 'hidden',
+        backgroundColor: '#080c18',
+        ...(!studioPhoto && {
+          backgroundImage: `linear-gradient(90deg, rgba(8,12,24,0.96) 0%, rgba(8,12,24,0.86) 48%, rgba(8,12,24,0.42) 100%), url(${resolvePublicImageUrl(meta?.instructorAvatarUrl)})`,
+          backgroundSize: 'cover',
+          backgroundPosition: { xs: 'center top', md: 'center right' },
+        }),
         border: '1px solid rgba(255,255,255,0.08)',
         boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
       }}
     >
+      {studioPhoto && (
+        <Box
+          component="picture"
+          sx={{
+            position: 'absolute', inset: 0, zIndex: -1,
+            '& img': { width: '100%', height: '100%', objectFit: 'cover', objectPosition: { xs: '70% center', md: 'center' } },
+            '&::after': {
+              content: '""', position: 'absolute', inset: 0,
+              background: {
+                xs: 'linear-gradient(180deg, rgba(8,12,24,0.12), rgba(8,12,24,0.84) 38%, #080c18 100%)',
+                md: 'linear-gradient(90deg, rgba(8,12,24,0.96), rgba(8,12,24,0.84) 45%, rgba(8,12,24,0.12) 85%)',
+              },
+            },
+          }}
+        >
+          <source media="(max-width: 600px)" srcSet="/assets/tdf-studio/mixing-detail-640.webp" />
+          <img src="/assets/tdf-studio/mixing-detail-1280.webp" alt="Una mano ajusta los faders de la consola de mezcla de TDF Records" />
+        </Box>
+      )}
       <Stack spacing={2} sx={{ maxWidth: 820 }}>
         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
           <Chip icon={<VerifiedIcon />} label={heroOverride?.badge1 ?? 'Plazas limitadas'} color="default" sx={{ bgcolor: 'rgba(255,255,255,0.12)', color: '#e2e8f0' }} />
