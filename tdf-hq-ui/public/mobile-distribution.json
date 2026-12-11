@@ -2,10 +2,8 @@
   "ios": {
     "status": "testflight_external",
     "capacity": "available",
-    "verifiedAt": "2026-12-02T04:45:00Z",
-    "validUntil": "2026-12-09T04:45:00Z",
-    "version": "1.0.1",
-    "build": "34",
+    "verifiedAt": "2026-12-11T14:02:45Z",
+    "validUntil": "2026-12-18T14:02:45Z",
     "url": "https://testflight.apple.com/join/7k3VE2JJ"
   },
   "android": {

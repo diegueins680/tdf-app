@@ -2,6 +2,10 @@
 
 Registro de implementación y distribución. La actualización de analytics siguiente sustituye las observaciones anteriores de PostHog; se conserva el historial con sus horas para trazabilidad.
 
+## Invitación de iOS verificada el 11 de diciembre de 2026
+
+El manifiesto publicado venció el 9 de diciembre. El 11 de diciembre, Apple ofrecía acceso a la beta de TDF Records Mobile desde su invitación pública. La verificación de iOS vale hasta el 18 de diciembre a las 14:02:45 UTC (09:02:45 de Quito). La versión y el número de compilación requieren confirmación en App Store Connect. Android sigue pendiente de verificación en Play Console. [Registro de la comprobación](distribution-2026-12-11.json)
+
 ## Reverificación — 2 de diciembre de 2026, ~04:50 UTC
 
 Renovación rutinaria antes del vencimiento del 4 de diciembre. Evidencia: [2 de diciembre](distribution-2026-12-02.json).

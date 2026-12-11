@@ -8562,7 +8562,7 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
+      "sha256": "bd841ab7c6a0b0cbcd05990067ae40c7d27afd9e2bb84faa691d110157494de0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -26256,7 +26256,7 @@
     },
     {
       "path": "docs/mobile-program/README.md",
-      "sha256": "ca815ae3209897facce4b7910e5969e94502ce4db1f52a8de7099830f9350009",
+      "sha256": "7ad4c4ca5e9d7615fa574e51dba38d267f537066fe2deb65c25720e739244f15",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
