@@ -3546,7 +3546,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
+      "sha256": "66a57896984a9cc68dce56364a24d95a9b6dc3db8c3b26d01a55c945bedc1470",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -33809,7 +33809,7 @@
     },
     {
       "path": "formal/system/legacy-ticket-inventory.md",
-      "sha256": "0eff6e9390028e946b58b2adf53950dea3eacde38e623097f4757bc303b8d244",
+      "sha256": "44eb62d43fe84c32120d8bacbbcfa616171097ebf4837e8f45fef3c648760d3b",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34285,7 +34285,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "59d369e24f5c2d4183ea834d99be031514ff32bfd2d46610ec3eee909d1a1ad3",
+      "sha256": "8ed6ee36fbacbb4bb359ae24b950f8f13bbd6d44b264c3e625df1ecc50d2e980",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

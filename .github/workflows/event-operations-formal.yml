@@ -94,6 +94,8 @@ jobs:
         run: python formal/social/feed_affinity_arithmetic.py
       - name: Prove Discover affinity order lemmas and negative controls
         run: python formal/social/discover_affinity_arithmetic.py
+      - name: Check inductive ticket inventory bounds and negative controls
+        run: python formal/ticket-admission/inventory_bounds.py
       - name: Prove the venue search bounding box and its negative controls
         run: python formal/social/venue_search_bounding_box.py
       - name: Prove provider binding admission and conjunct necessity
