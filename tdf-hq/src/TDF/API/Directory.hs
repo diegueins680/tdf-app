@@ -338,6 +338,7 @@ type DirectoryPublicAPI = "directory" :>
     :<|> "classifieds" :> Capture "slug" Text :> Get '[JSON] Value
     :<|> "events" :> Capture "eventId" Int64 :> Get '[JSON] Value
     :<|> "venues" :> Capture "venueId" Int64 :> Get '[JSON] Value
+    :<|> "venues" :> Capture "venueId" Int64 :> "upcoming-events" :> Get '[JSON] [Value]
        )
 
 type RequiredIdempotency = Header' '[Required, Strict] "Idempotency-Key" Text
