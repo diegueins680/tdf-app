@@ -24558,11 +24558,14 @@
         "tdf-hq-ui/src/components/ChatKitLauncher.tsx",
         "tdf-hq-ui/src/components/VeniceAssistant.tsx",
         "tdf-hq-ui/src/pages/ChatKitPage.tsx",
-        "tdf-hq/src/TDF/Services/LlmChat.hs"
+        "tdf-hq/src/TDF/Services/LlmChat.hs",
+        ".github/workflows/artist-social-sync.yml",
+        "scripts/sync-artist-social.mjs"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx"
+        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
+        "scripts/__tests__/artist-social-sync.test.mjs"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -31147,6 +31150,7 @@
   ],
   "sourceFingerprints": {
     ".github/workflows/artist-enrichment-daily.yml": "9c03d8d4b12e843409fa87606e773f76ff2fdbfdd4b919a44c34c5e32f5e4ade",
+    ".github/workflows/artist-social-sync.yml": "03a672d174f0bf494ef2984a2af61c610a3e7d3a57df0563b29646b50182f013",
     ".github/workflows/build.yml": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
     ".github/workflows/campaign-platform.yml": "285bec8277f776afd71d0659e48497e6ad070c766a3070b2025252832b17826e",
     ".github/workflows/catalog-list-audit.yml": "8f40aa2c4caffde1bc8ab4e39c63d113d47483cd1683c92d489936af3768f17f",
@@ -31674,6 +31678,7 @@
     "scripts/__tests__/artist-enrichment.test.mjs": "045b26e1fbb6697cf16314850fd71df4896aa647f5b90036ddc8f908929c303f",
     "scripts/__tests__/artist-image-download.test.mjs": "fe0af2d7a4754bfaeadeec4000974c2d3ebaa8642d2197ae5471989f679352de",
     "scripts/__tests__/artist-import-idempotency.test.mjs": "88f35f30ba9f3ca09699ce098a3f38c1b6489988e9f564b40aaa3f5f242b59cd",
+    "scripts/__tests__/artist-social-sync.test.mjs": "b95dc4fedc2533447ab3d3e132ad5edbde1bec66e087205474e7b02fcad96db9",
     "scripts/__tests__/browser-vendor.test.mjs": "07f0672117d5d3d54fe175f6a5f70fbc0c02c3a8d3db9125ddc790e80e11397a",
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
@@ -31905,6 +31910,7 @@
     "scripts/specification-conformance.py": "2c9aa59e5ae08fb6357d1fed83e2591e45d7e6fd1791ebfb6dc52dccab5e0fb0",
     "scripts/specification-inventory.py": "0ce276017ebb1e0ab2a01ed08fb36dae0ad8173c935edef5819d5690eec74b7f",
     "scripts/start-continuous-improvement-loop.sh": "f36c33ec0d9767180c2543c3596964794e02c3e943efa72b3fbb2e970ec81850",
+    "scripts/sync-artist-social.mjs": "913484ffeb10ab47275bd79a2aa75a2ad147345fa3c161cff80fb9a468a7dbd1",
     "scripts/test-account-deletion-api.mjs": "917c2ec0721f5b2d22d9d11fa7c68d2e84579350dabb87f329d9845d6da5d244",
     "scripts/test-api-token-session-expiry-migration.sh": "af72a6da6641bdb8ecd8ba35d70c9f2586ae3b5e056b42ad63dbd07bcdac7036",
     "scripts/test-artist-featured-track.mjs": "9869559e38353964bd5a0757b7f341d7d83c009a92c929ab583ed89201282758",
@@ -52744,7 +52750,25 @@
         "relationship": "implementation"
       }
     ],
+    ".github/workflows/artist-social-sync.yml": [
+      {
+        "requirement": "SOCIAL-STAFF-TOOLS-001",
+        "relationship": "implementation"
+      }
+    ],
+    "scripts/sync-artist-social.mjs": [
+      {
+        "requirement": "SOCIAL-STAFF-TOOLS-001",
+        "relationship": "implementation"
+      }
+    ],
     "tdf-hq-ui/src/pages/ChatKitPage.test.tsx": [
+      {
+        "requirement": "SOCIAL-STAFF-TOOLS-001",
+        "relationship": "tests"
+      }
+    ],
+    "scripts/__tests__/artist-social-sync.test.mjs": [
       {
         "requirement": "SOCIAL-STAFF-TOOLS-001",
         "relationship": "tests"
@@ -56813,6 +56837,18 @@
       ]
     },
     {
+      "id": "SURFACE-82b67ad47aa9ac65",
+      "path": ".github/workflows/artist-social-sync.yml",
+      "sha256": "03a672d174f0bf494ef2984a2af61c610a3e7d3a57df0563b29646b50182f013",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-STAFF-TOOLS-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-5c3fa597431eda03",
       "path": ".github/workflows/build.yml",
       "sha256": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
@@ -58812,6 +58848,18 @@
       "requirements": [
         {
           "requirement": "OPS-CLIENT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-f4088611597cfd33",
+      "path": "scripts/__tests__/artist-social-sync.test.mjs",
+      "sha256": "b95dc4fedc2533447ab3d3e132ad5edbde1bec66e087205474e7b02fcad96db9",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-STAFF-TOOLS-001",
           "relationship": "tests"
         }
       ]
@@ -63297,6 +63345,18 @@
       "sha256": "6b94035103eb212b2eb933cd730601b76fc072380b3f841ce26663807c6a51d0",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-626800042b00c4ac",
+      "path": "scripts/sync-artist-social.mjs",
+      "sha256": "913484ffeb10ab47275bd79a2aa75a2ad147345fa3c161cff80fb9a468a7dbd1",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "SOCIAL-STAFF-TOOLS-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-35cee8013045146d",
@@ -101819,7 +101879,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "59d369e24f5c2d4183ea834d99be031514ff32bfd2d46610ec3eee909d1a1ad3",
+      "sourceSha256": "209ea2976d0b59f3e867b95a88936881ab82853533f03f899d36bce91e8aab25",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101847,7 +101907,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "59d369e24f5c2d4183ea834d99be031514ff32bfd2d46610ec3eee909d1a1ad3",
+      "sourceSha256": "209ea2976d0b59f3e867b95a88936881ab82853533f03f899d36bce91e8aab25",
       "definition": {
         "states": [
           "absent",
@@ -101877,7 +101937,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "59d369e24f5c2d4183ea834d99be031514ff32bfd2d46610ec3eee909d1a1ad3",
+      "sourceSha256": "209ea2976d0b59f3e867b95a88936881ab82853533f03f899d36bce91e8aab25",
       "definition": {
         "export": [
           "queued",
@@ -101934,7 +101994,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "59d369e24f5c2d4183ea834d99be031514ff32bfd2d46610ec3eee909d1a1ad3",
+      "sourceSha256": "209ea2976d0b59f3e867b95a88936881ab82853533f03f899d36bce91e8aab25",
       "definition": {
         "states": [
           "pending",
