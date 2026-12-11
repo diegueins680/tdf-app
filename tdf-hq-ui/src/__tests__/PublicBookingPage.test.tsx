@@ -772,7 +772,10 @@ describe('PublicBookingPage', () => {
     });
 
 
-    expect(container.textContent).toContain('Precio autorizado: USD 230.00 total · depósito USD 115.00');
+    expect(container.textContent).toContain('Total: USD 230.00');
+    expect(container.textContent).toContain('Depósito: USD 115.00');
+    expect(container.textContent).toContain('Saldo después del depósito: USD 115.00');
+    expect(container.textContent?.match(/USD 230\.00/g)).toHaveLength(1);
     const termsCheckbox = container.querySelector<HTMLInputElement>(
       'input[aria-label="Aceptar precio y política de reserva"]',
     );
@@ -992,20 +995,36 @@ describe('PublicBookingPage', () => {
     });
     expect(getInputByLabel(container, 'Fecha y hora')).toBeInstanceOf(HTMLInputElement);
     expect(createPublicMock).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Selecciona ingeniero');
 
+    const userZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
+    const start = DateTime.fromISO('2030-01-01T12:00', { zone: 'America/Guayaquil' }).setZone(userZone);
     await act(async () => {
-      const userZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
-      const desiredStudio = DateTime.fromObject(
-        { year: 2030, month: 1, day: 1, hour: 12, minute: 0 },
-        { zone: 'America/Guayaquil' },
-      );
-      const desiredUser = desiredStudio.setZone(userZone);
       const dateInput = getInputByLabel(container, 'Fecha y hora');
-      setInputValue(dateInput, desiredUser.toFormat("yyyy-MM-dd'T'HH:mm"));
+      setInputValue(dateInput, start.toFormat("yyyy-MM-dd'T'HH:mm"));
+      setInputValue(getInputByLabel(container, 'Duración (min)'), '90');
       clickCheckboxNearText(container, 'Asignar ingeniero después');
       await flushPromises();
     });
     expect(container.textContent).toContain('Resumen rápido');
+    expect(container.textContent).toContain('Ingeniero: por asignar');
+    expect(container.textContent).not.toContain('Selecciona ingeniero');
+    const formatRange = (minutes: number) => start.until(start.plus({ minutes })).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY);
+    expect(container.textContent).toContain(`Horario en tu zona: ${formatRange(90)}`);
+    await act(async () => {
+      setInputValue(getInputByLabel(container, 'Duración (min)'), '60');
+      await flushPromises();
+    });
+    expect(container.textContent).toContain(`Horario en tu zona: ${formatRange(60)}`);
+    expect(container.textContent).not.toContain(formatRange(90));
+    const lateStart = start.setZone('America/Guayaquil').set({ hour: 21 }).setZone(userZone);
+    await act(async () => {
+      setInputValue(getInputByLabel(container, 'Fecha y hora'), lateStart.toFormat("yyyy-MM-dd'T'HH:mm"));
+      await flushPromises();
+    });
+    const durations = Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]'));
+    expect(durations.filter((button) => button.disabled).map((button) => button.textContent)).toEqual(['90 min', '120 min']);
+    expect(durations.find((button) => button.textContent === '60 min')?.getAttribute('aria-pressed')).toBe('true');
     expect(createPublicMock).not.toHaveBeenCalled();
 
     await act(async () => {
