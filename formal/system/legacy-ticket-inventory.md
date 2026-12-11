@@ -77,3 +77,13 @@ Existing inventory component tests and full regression suites remain required.
 The later owner decision requires deadline validity at actual inventory reservation;
 existing follow-up #666 covers that timing correction. This change preserves the
 historical supplied timestamp and does not establish that timing requirement.
+
+The Z3 model in `formal/ticket-admission/inventory_bounds.py` checks an empty
+base case and preservation by a successful reservation or tier-size edit over
+mathematical integers. The edited or reserved tier is arbitrary. The other
+tiers contribute their current aggregate sold count. Each reservation sees
+current stock and fixed optional event capacity, and a refusal leaves stock
+unchanged. The checks include exact fills, uncapped events, omitted bounds,
+and two tiers reading the same stale event sum. This arithmetic argument
+assumes serialized participating writers. Database locking, machine integer
+representation and the behavior of other stock writers require separate evidence.
