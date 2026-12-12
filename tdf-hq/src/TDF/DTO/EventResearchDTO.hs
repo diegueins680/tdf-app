@@ -162,6 +162,7 @@ instance FromJSON EventResearchCandidateDTO
 data EventResearchMaterializationRequestDTO = EventResearchMaterializationRequestDTO
     { erMaterializationRunId :: Text
     , erMaterializationPublish :: Bool
+    , erApprovedPublicationHash :: Maybe Text
     }
     deriving (Show, Eq, Generic)
 
