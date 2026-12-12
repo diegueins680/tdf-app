@@ -13,6 +13,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { useMutation } from '@tanstack/react-query';
@@ -24,6 +25,7 @@ import { useSession, type SessionUser } from '../session/SessionContext';
 import { buildLoginRedirectPath, readSafeRedirectPath, resolvePostAuthPath } from '../utils/loginRouting';
 import { authErrorMessage } from '../utils/authErrorMessage';
 import { isValidAuthPassword } from '../utils/passwordPolicy';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const normalizeRoles = (roles: readonly string[] | undefined): string[] =>
   Array.from(new Set((roles ?? []).map((role) => role.toLowerCase())));
@@ -40,6 +42,8 @@ export default function ResetPasswordPage() {
   const redirectPath = useMemo(() => readSafeRedirectPath(location.search), [location.search]);
   const loginPath = redirectPath ? buildLoginRedirectPath(redirectPath) : '/login';
   const recoveryPath = `${loginPath}${loginPath.includes('?') ? '&' : '?'}recover=1&lang=${i18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en'}`;
+
+  useDocumentTitle(t(token ? 'authEntry.choosePassword' : 'authEntry.incompleteLink'));
 
   useEffect(() => {
     if (!token) return;
@@ -63,11 +67,12 @@ export default function ResetPasswordPage() {
     mutationFn: (payload: { token: string; newPassword: string }) => confirmPasswordReset(payload),
   });
 
+  const focusColor = useTheme().palette.primary.main;
   const fieldSx = useMemo(
     () => ({
       '& .MuiInputLabel-root': {
         color: 'rgba(15,23,42,0.72)',
-        '&.Mui-focused': { color: '#2563eb' },
+        '&.Mui-focused': { color: focusColor },
       },
       '& .MuiOutlinedInput-root': {
         bgcolor: '#ffffff',
@@ -75,13 +80,13 @@ export default function ResetPasswordPage() {
         '& fieldset': { borderColor: 'rgba(15,23,42,0.25)' },
         '&:hover fieldset': { borderColor: 'rgba(15,23,42,0.42)' },
         '&.Mui-focused fieldset': {
-          borderColor: '#2563eb',
-          boxShadow: '0 0 0 1px rgba(37,99,235,0.3)',
+          borderColor: focusColor,
+          boxShadow: `0 0 0 1px ${alpha(focusColor, 0.3)}`,
         },
       },
       '& .MuiFormHelperText-root': { color: 'text.secondary' },
     }),
-    [],
+    [focusColor],
   );
 
   const completeLogin = async (response: LoginResponseDTO, authRevision: string) => {
@@ -172,7 +177,7 @@ export default function ResetPasswordPage() {
               <Typography variant="overline" color="text.secondary">
                 {t('authEntry.access')}
               </Typography>
-              <Typography variant="h4" fontWeight={800}>
+              <Typography component="h1" variant="h4" fontWeight={800}>
                 {t('authEntry.incompleteLink')}
               </Typography>
               <Alert severity="error">
@@ -202,7 +207,7 @@ export default function ResetPasswordPage() {
               <Typography variant="overline" color="text.secondary">
                 {t('authEntry.recover')}
               </Typography>
-              <Typography variant="h4" fontWeight={800}>
+              <Typography component="h1" variant="h4" fontWeight={800}>
                 {t('authEntry.choosePassword')}
               </Typography>
               <Typography color="text.secondary">

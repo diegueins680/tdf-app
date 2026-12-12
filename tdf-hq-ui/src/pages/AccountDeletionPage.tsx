@@ -11,6 +11,7 @@ import { loadSessionSnapshot } from '../api/session';
 import { useSession } from '../session/SessionContext';
 import { LegalDisclosure } from '../components/legal/LegalDisclosure';
 import { buildLoginRedirectPath } from '../utils/loginRouting';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 function DeletionForm({ partyId, username, onAuthenticationLost }: { partyId: number; username: string; onAuthenticationLost: () => void }) {
   const { t, i18n } = useTranslation();
@@ -51,6 +52,7 @@ function DeletionForm({ partyId, username, onAuthenticationLost }: { partyId: nu
 
 export default function AccountDeletionPage() {
   const { t, i18n } = useTranslation();
+  useDocumentTitle(t('accountDeletion.title'));
   const { session, loading, logout } = useSession();
   const formEnabled = isAccountDeletionFormEnabled();
   const [reauthenticationRequired, setReauthenticationRequired] = useState(false);

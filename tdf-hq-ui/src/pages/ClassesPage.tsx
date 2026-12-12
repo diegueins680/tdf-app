@@ -1,4 +1,5 @@
 import MarkdownText from '../components/MarkdownText';
+import { useConfirm } from '../hooks/useConfirm';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -309,13 +310,20 @@ export default function ClassesPage() {
     setStudentForm({ fullName: '', email: '', phone: '', notes: '' });
     setStudentDialogOpen(true);
   };
-  const closeStudentDialog = () => {
+  const { confirm, confirmDialog } = useConfirm();
+  const closeStudentDialogAfterConfirm = async () => {
     if (identityRequestPending.current || studentMutation.isPending) return;
-    if (identityRequestKey.current && !window.confirm('Una solicitud anterior podría haberse guardado. Comprueba su estado antes de crear otra. ¿Descartar este formulario e iniciar otra solicitud?')) return;
+    if (identityRequestKey.current && !(await confirm({
+      title: '¿Descartar esta solicitud de alumno?',
+      description: 'Una solicitud anterior podría haberse guardado. Comprueba su estado antes de crear otra. Si continúas, se descartará este formulario y se iniciará otra solicitud.',
+      confirmLabel: 'Descartar e iniciar otra',
+      cancelLabel: 'Volver al formulario',
+    }))) return;
     identityRequestKey.current = null;
     studentMutation.reset();
     setStudentDialogOpen(false);
   };
+  const closeStudentDialog = () => { void closeStudentDialogAfterConfirm(); };
 
   const handleDateChange = (value: string, minutesFallback: number) => {
     const iso = value ? toIsoOrNull(value) : null;
@@ -718,6 +726,7 @@ export default function ClassesPage() {
           </Stack>
         </DialogContent>
         <DialogActions>
+          {confirmDialog}
           <Button onClick={closeStudentDialog} disabled={studentMutation.isPending}>Cancelar</Button>
           <Button
             variant="contained"

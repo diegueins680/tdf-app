@@ -1,4 +1,5 @@
 import { getAuthSessionEpoch } from '../auth/authEvents';
+import { useConfirm } from '../hooks/useConfirm';
 import ArtistProfileLink from '../components/ArtistProfileLink';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useState } from 'react';
@@ -725,13 +726,18 @@ export default function LabelArtistsPage() {
     });
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const handlePromotionDelete = (slot: ArtistPromoSlotDTO) => {
     if (!promotionArtistId) return;
-    const confirmed = window.confirm(
-      `Eliminar el espacio de ${slot.apsStartTime} en ${slot.apsMedium} para ${selectedPromotionArtist?.apDisplayName ?? 'este artista'}?`,
-    );
-    if (!confirmed) return;
-    deletePromotionMutation.mutate({ artistId: promotionArtistId, promotionId: slot.apsPromotionId, day: promotionDay });
+    const artistId = promotionArtistId;
+    void confirm({
+      title: '¿Eliminar este espacio de promoción?',
+      description: `Se eliminará el espacio de ${slot.apsStartTime} en ${slot.apsMedium} para ${selectedPromotionArtist?.apDisplayName ?? 'este artista'}.`,
+      confirmLabel: 'Eliminar espacio',
+      severity: 'danger',
+    }).then((confirmed) => {
+      if (confirmed) deletePromotionMutation.mutate({ artistId, promotionId: slot.apsPromotionId, day: promotionDay });
+    });
   };
 
   const handlePromotionPreviewRefresh = () => {
@@ -1527,6 +1533,7 @@ export default function LabelArtistsPage() {
           </Button>
         </DialogActions>
       </Dialog>
+      {confirmDialog}
     </Stack>
     </PageShell>
   );

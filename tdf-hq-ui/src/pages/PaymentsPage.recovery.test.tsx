@@ -35,6 +35,7 @@ function openForm(onCreated = jest.fn(), payments: PaymentDTO[] = []) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return { ...render(<QueryClientProvider client={client}><PaymentForm payments={payments} onCreated={onCreated} /></QueryClientProvider>), client, onCreated };
 }
+const confirmReview = () => fireEvent.click(screen.getByRole('button', { name: 'Confirmar y guardar' }));
 beforeEach(() => { sessionStorage.clear(); localStorage.clear(); ownerId = 42; create.mockReset().mockResolvedValue({ payId: 1 }); });
 
 it('restores the chosen contact, edited payment fields and attachment after remount', async () => {
@@ -64,6 +65,8 @@ it('does not let a completed earlier request erase edits made while saving', asy
   const submit = screen.getByRole('button', { name: 'Registrar pago' });
   expect(attachmentUrl.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(submit);
+  expect(create).not.toHaveBeenCalled();
+  confirmReview();
   await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
   fireEvent.change(screen.getByLabelText(/Monto/), { target: { value: '20' } });
   await act(async () => { finish?.({ payId: 1 }); });
@@ -93,6 +96,7 @@ it.each([['0,29', 29], ['1.10', 110], ['90071992547409.91', Number.MAX_SAFE_INTE
     fireEvent.click(screen.getByRole('button', { name: 'Elegir contacto' }));
     fireEvent.change(screen.getByLabelText(/Monto/), { target: { value: raw } });
     fireEvent.click(screen.getByRole('button', { name: /Registrar pago/ }));
+    confirmReview();
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ pcPartyId: 11, pcAmountCents: cents, pcCurrency: 'USD' }));
     view.unmount(); view.client.clear();
@@ -110,9 +114,12 @@ it('keeps invalid raw amount in the owned draft and preserves a rejected exact a
   expect((screen.getByRole('button', { name: /Registrar pago/ })).disabled).toBe(true);
   fireEvent.change(screen.getByLabelText(/Monto/), { target: { value: ' 40,99 ' } });
   fireEvent.click(screen.getByRole('button', { name: /Registrar pago/ }));
+  confirmReview();
   await screen.findByText('Rechazo sintético');
-  expect((screen.getByLabelText(/Monto/)).value).toBe(' 40,99 ');
+  expect((screen.getByLabelText(/Monto/, { selector: 'input' })).value).toBe(' 40,99 ');
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Confirmar y guardar' })).toBeNull());
   fireEvent.click(screen.getByRole('button', { name: /Registrar pago/ }));
+  confirmReview();
   await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
   expect(create.mock.calls[0]).toEqual(create.mock.calls[1]);
   expect(create.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ pcAmountCents: 4099 }));
@@ -124,6 +131,26 @@ it('copies the last safe-integer amount without a floating-point round trip', ()
   fireEvent.click(screen.getByRole('button', { name: 'Elegir contacto' }));
   fireEvent.click(screen.getByRole('button', { name: 'Copiar datos' }));
   expect((screen.getByLabelText(/Monto/)).value).toBe('90071992547409.91');
+  expect(create).not.toHaveBeenCalled();
+  view.unmount(); view.client.clear();
+});
+
+it('shows a summary before registering and never copies the reference from the last payment', async () => {
+  const view = openForm(jest.fn(), [{ payId: 1, payPartyId: 11, payAmountCents: 5000,
+    payCurrency: 'USD', payMethod: 'Cash', payReference: 'TRX-ANTERIOR', payConcept: 'Adelanto', payPeriod: null } as PaymentDTO]);
+  fireEvent.click(screen.getByRole('button', { name: 'Elegir contacto' }));
+  await screen.findByText(/Copiamos concepto, método, moneda y periodo/);
+  expect((screen.getByLabelText('Referencia')).value).toBe('N/A');
+  fireEvent.click(screen.getByRole('button', { name: 'Copiar datos' }));
+  expect((screen.getByLabelText('Referencia')).value).toBe('N/A');
+  fireEvent.change(screen.getByLabelText(/Monto/), { target: { value: '25' } });
+  fireEvent.click(screen.getByRole('button', { name: /Registrar pago/ }));
+  const summary = (await screen.findByText(/Contacto: Cliente Once/)).textContent ?? '';
+  expect(summary).toContain('Método: Efectivo');
+  expect(summary).toContain('Concepto: Adelanto');
+  expect(summary).toContain('Referencia: N/A');
+  expect(create).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Volver a editar' }));
   expect(create).not.toHaveBeenCalled();
   view.unmount(); view.client.clear();
 });

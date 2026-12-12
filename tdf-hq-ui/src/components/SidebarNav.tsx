@@ -338,6 +338,7 @@ function SidebarFrame(props: SidebarFrameProps) {
         zIndex: 1200,
         height: '100vh',
         maxHeight: '100vh',
+        '@supports (height: 100dvh)': { height: '100dvh', maxHeight: '100dvh' },
         top: 0,
         left: 0,
         flexShrink: 0,
@@ -361,7 +362,7 @@ function SidebarSearch(props: SidebarSearchProps) {
 
   return (
     <Stack spacing={2} sx={{ px: 2.5, pt: 3, pb: 2, flexShrink: 0 }}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', letterSpacing: 2 }}>
+      <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 2 }}>
         MENÚ
       </Typography>
       <TextField
@@ -423,7 +424,7 @@ function SectionCaption(props: SectionCaptionProps) {
           {icon}
         </Box>
       ) : null}
-      <Typography variant="caption" sx={{ color: 'text.secondary', letterSpacing: 1 }}>
+      <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1 }}>
         {label}
       </Typography>
     </Stack>
