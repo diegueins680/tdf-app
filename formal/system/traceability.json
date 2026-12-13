@@ -31969,10 +31969,10 @@
     "ops/hetzner/tdf-tu-escena.service": "d62b11787f39ef5af752bf2dec708db9e094447cd319ecc19d17303ebf0ae9fd",
     "ops/hetzner/tdf-tu-escena.timer": "de5e6b354bf6a5107f64294bad64b342eba8e9d3ddd7bbba5842a31253cf3b3c",
     "ops/hetzner/test_tu_escena_followup.py": "ad7087324020bb35e6f29a50c0caa8aa6a00901c7aa0c16ec2d5abd349a7afd2",
-    "ops/hetzner/test_tu_escena_offer.py": "d6b18ad50c7ab486067ac4ba74d10ecf678f3a61fff6883f8f5467d30a1d4aaf",
+    "ops/hetzner/test_tu_escena_offer.py": "7e2d79eff70d5f4dfaeb1b4fdc2e5ffa72f318d28d9cdf82873df4c38d43ef15",
     "ops/hetzner/tu_escena_followup.py": "7e32c4ecc3c15632b36ab9fdbd8f0db7a80fe8b7d61474b2314e3200fa7b7fc2",
     "ops/hetzner/tu_escena_offer.py": "3a815e59b39d762da472dfce359b49807590709dfbec90c388d0a83ebb0764dc",
-    "ops/hetzner/tu_escena_outreach.py": "ad50670ad7480f02dfa8dfeada01c212fddbf6eb402295045d7acf8768e53f48",
+    "ops/hetzner/tu_escena_outreach.py": "444e3c2b0656f2426fc4fa04494cc9201bf98e301c56feb84cdfca3dcfbf9756",
     "ops/privacy/request-workflow.json": "57ff7b2bf527cad61796b9b0d2abc608da34920d670fa135fcb720c5ce7e838d",
     "package-lock.json": "1872a8725a4a3a212e7bac94106c03e491d0b42f0c73c0e978edbef27dd588eb",
     "package.json": "5fe81add4eef1c0bfddb256fa9425ec65865e2e9ae8025950879f49c60f814a6",
@@ -59260,7 +59260,7 @@
     {
       "id": "SURFACE-1c0f4b25c66662f3",
       "path": "ops/hetzner/test_tu_escena_offer.py",
-      "sha256": "d6b18ad50c7ab486067ac4ba74d10ecf678f3a61fff6883f8f5467d30a1d4aaf",
+      "sha256": "7e2d79eff70d5f4dfaeb1b4fdc2e5ffa72f318d28d9cdf82873df4c38d43ef15",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59312,7 +59312,7 @@
     {
       "id": "SURFACE-516793f061d7310f",
       "path": "ops/hetzner/tu_escena_outreach.py",
-      "sha256": "ad50670ad7480f02dfa8dfeada01c212fddbf6eb402295045d7acf8768e53f48",
+      "sha256": "444e3c2b0656f2426fc4fa04494cc9201bf98e301c56feb84cdfca3dcfbf9756",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {

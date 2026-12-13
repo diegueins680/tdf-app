@@ -138,6 +138,54 @@ def exclude(db, profile, how, at):
     _move(db, profile, "exclude", ("sent",), how, at)
 
 
+def load(db, rows, operator, at):
+    """Record invitations sent before the ledger existed. Never changes a profile it already holds.
+
+    Each row is (profile, status, day): status is sent, optout or refused; day is the
+    Quito date of the invitation when known, so today's count stays right, or None.
+    """
+    added = kept = 0
+
+    def work():
+        nonlocal added, kept
+        known = entries(db)
+        for profile, status, day in rows:
+            profile = handle(profile)
+            if status not in ("sent", "optout", "refused"):
+                raise Refused("resultado_desconocido")
+            if day:
+                datetime.strptime(day, "%Y-%m-%d")
+            if profile in known:
+                kept += 1
+                continue
+            known[profile] = (status, day, operator)
+            _write(db, profile, "load", status, day or None, operator, "anterior", at)
+            added += 1
+    _transaction(db, work)
+    return {"cargados": added, "ya_registrados": kept}
+
+
+def past_row(line):
+    """profile[,status[,day]] as a row for load."""
+    profile, status, day = ([part.strip() for part in line.split(",")] + ["", ""])[:3]
+    return profile, status or "sent", day or None
+
+
+def crm_rows():
+    """Every campaign contact of the CRM as an invitation already sent; closed ones as opted out."""
+    import tu_escena_followup as followup
+    rows = followup.sql("""SELECT json_build_array(lower(ltrim(trim(instagram),'@')),coalesce(notes,'')) FROM party
+                           WHERE instagram IS NOT NULL AND trim(instagram) <> ''
+                           AND notes ~* 'tu[ _]+escena[, _]+conectada';""")
+    found = {}
+    for line in rows.splitlines():
+        name, notes = json.loads(line)
+        if name and not any(c.isspace() for c in name):
+            closed = followup.blocked(notes) or found.get(name) == "optout"
+            found[name] = "optout" if closed else "sent"
+    return [(name, status, None) for name, status in sorted(found.items())]
+
+
 def summary(db, at):
     day = offer.local_day(at)
     used = sum(1 for _, reached, _ in entries(db).values() if reached == day)
@@ -168,6 +216,8 @@ def main(argv=None):
     out = sub.add_parser("exclude")
     out.add_argument("profile")
     out.add_argument("how", choices=("optout", "refused"))
+    past = sub.add_parser("load", help="cargar invitaciones anteriores: perfil[,estado[,fecha]] por línea")
+    past.add_argument("--crm", action="store_true", help="tomar los contactos de campaña del CRM")
     args = parser.parse_args(argv)
     at = datetime.now(timezone.utc)
     if args.step == "check":
@@ -181,6 +231,9 @@ def main(argv=None):
             pass
         elif not args.operator:
             raise Refused("falta_operador")
+        elif args.step == "load":
+            rows = crm_rows() if args.crm else [past_row(line) for line in sys.stdin if line.strip()]
+            print(json.dumps(load(db, rows, args.operator, at)))
         elif args.step == "reserve":
             reserve(db, args.profile, args.operator, args.segment, at)
         elif args.step == "reconcile":

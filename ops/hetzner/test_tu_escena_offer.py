@@ -139,6 +139,22 @@ class OutreachTest(unittest.TestCase):
             step(self.db, *args)
         self.assertEqual(str(raised.exception), reason)
 
+    def test_past_invitations_are_loaded_once_and_then_refuse_a_new_invitation(self):
+        rows = [("@Vieja", "sent", None), ("baja", "optout", None), ("hoy", "sent", offer.local_day(NOON))]
+        self.assertEqual(outreach.load(self.db, rows, "carga", NOON), {"cargados": 3, "ya_registrados": 0})
+        self.assertEqual(outreach.summary(self.db, NOON)["usados"], 1)
+        for name, reason in (("vieja", "ya_invitado"), ("baja", "excluido"), ("hoy", "ya_invitado")):
+            with self.assertRaises(outreach.Refused) as refused:
+                outreach.reserve(self.db, name, "a", "artista", NOON)
+            self.assertEqual(str(refused.exception), reason)
+        outreach.exclude(self.db, "vieja", "optout", NOON)
+        again = outreach.load(self.db, [("vieja", "sent", None), ("nueva", "sent", None)], "carga", NOON)
+        self.assertEqual(again, {"cargados": 1, "ya_registrados": 1})
+        self.assertEqual(outreach.entries(self.db)["vieja"][0], "optout")
+        self.assertRaises(outreach.Refused, outreach.load, self.db, [("x", "reserved", None)], "carga", NOON)
+        self.assertRaises(ValueError, outreach.load, self.db, [("y", "sent", "ayer")], "carga", NOON)
+        self.assertNotIn("y", outreach.entries(self.db))
+
     def test_twenty_profiles_a_day_across_operators(self):
         for i in range(20):
             outreach.reserve(self.db, "@Banda%d" % i, "a" if i % 2 else "b", "artista", NOON)

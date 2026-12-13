@@ -33,6 +33,8 @@ Each control turns off one guard and must violate the invariant named in the run
 - The scripts play Instagram, Meta, the CRM, the clock and crashes. The real
   providers are not exercised.
 - Operators send invitations by hand. The ledger governs what is reported to it.
+- Loading past invitations (`load`) sets the ledger's starting point and is outside the model,
+  which starts with no profile invited. It never changes a profile the ledger already holds.
 - The follow-up model reads the person's unanswered messages as one burst, as the service
   does. If the provider lists the service's own answer late and the person writes again, the
   service can answer the same question for the new message; the model allows this.
