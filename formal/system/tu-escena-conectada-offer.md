@@ -2,7 +2,7 @@
 
 Status: specified and implemented, 2026-12-13. Bounded model checking and bounded runs of the
 code; not a proof. Requirements: CAMP-TEC-OFFER-001, CAMP-TEC-OUTREACH-001,
-CAMP-TEC-FOLLOWUP-001. Authority: AUTHORITY-102.
+CAMP-TEC-FOLLOWUP-001, CAMP-PLAN-001. Authority: AUTHORITY-102.
 
 Tu Escena Conectada invites musicians, fans and the people who sustain the scene in Ecuador to
 TDF by Instagram message. This document states what an invitation offers, how invitations may
@@ -24,7 +24,7 @@ pages and the operating instructions.
 Rules that hold for every segment:
 
 - The account, the artist profile and the organisation profile are free. The campaign service
-  includes 5 GB free. Section 4 covers what is charged.
+  includes 5 GB free. Paid plans are in section 4.
 - The mobile app is offered for testing. An invitation or an answer may say it will be
   published soon and ask for help testing it; it never offers a download.
 - An address is on `https://www.tdfrecords.net`, path `/login` or `/app`, and carries
@@ -88,14 +88,37 @@ Model: `formal/campaign/FollowUp.tla` with eight controls.
 model's environment actions within its bounds and checks the same rules, then breaks each
 guard and requires the matching rule to fail.
 
-## 4. What is charged
+## 4. What is charged (CAMP-PLAN-001)
 
-The account, the artist profile and the organisation profile are free, and the campaign
-service includes 5 GB free. The owner decided on 2026-12-13 to create and offer paid plans.
-They are specified and built in a separate change; until it lands nothing is sold.
+| Plan | USD per 30 days | Space | Active campaigns | Exported minutes per month |
+| --- | ---: | ---: | ---: | ---: |
+| Free | 0 | 5 GB | 1 | 15 |
+| Artist | 9 | 25 GB | 3 | 60 |
+| Pro | 19 | 100 GB | 10 | 180 |
+| Team | 49 | 500 GB | 25 | 600 |
+
+- A paid plan is bought for 1 to 12 periods of 30 days, paid by bank transfer with the code
+  the request shows. There is no automatic charge and no renewal.
+- The buyer submits the bank's reference. An administrator other than the buyer confirms the
+  payment and approves, or declines with a reason. A decision is final.
+- Approval creates one grant. A further period of the same plan starts when the paid one ends.
+  A higher plan applies at once.
+- When a grant ends the account is on the free plan again. Nothing stored is removed; new
+  uploads wait until the account is within its allowance.
+- Plans are on sale only where payment instructions are configured
+  (`PLAN_PAYMENT_INSTRUCTIONS`). Without them the request is refused.
+
+Model: `formal/campaign/PlanGrant.tla` with five controls. Implementation:
+`services/campaign-platform/plans.py` and the quota in `domain.py`.
+`formal/campaign/plan_conformance.py` runs that code through every sequence of the model's
+actions within its bounds, then removes one guard at a time from the source.
+
+Outside what is verified: whether a transfer arrived is the administrator's judgement. No
+invoice is issued by this flow. The unified checkout of the main backend is not used: it has
+no route for subscriptions on any provider, and bank transfer there is one-time only.
 
 ## Evidence
 
-`bash scripts/verify-event-operations-formal.sh` runs the two models, their 15 controls, the
-two runs of the code and the unit tests of the rules. `formal/campaign/README.md` records
+`bash scripts/verify-event-operations-formal.sh` runs the three models, their 20 controls, the
+three runs of the code and the unit tests of the rules. `formal/campaign/README.md` records
 tool versions, bounds and state counts.

@@ -31429,6 +31429,107 @@
         "classification": "PARTIAL",
         "reason": "Rules hold on the code within bounds against stand-ins; the real provider, the production CRM and the installed copy are outside this evidence."
       }
+    },
+    {
+      "id": "CAMP-PLAN-001",
+      "title": "Paid plans are bought for fixed periods, approved by another administrator after payment, and end on their own",
+      "domain": "CAMP",
+      "statement": "A person asks for the Artist, Pro or Team plan of the campaign service for 1 to 12 periods of 30 days, pays by bank transfer with the code shown and submits the bank reference. An administrator other than the buyer approves or declines; a decision is final. Approval creates one grant: a further period of the same plan starts when the paid one ends, a higher plan applies at once. Limits follow the plan in force. When a grant ends the account is on the free plan (5 GB) again and nothing stored is removed. There is no automatic charge and no renewal. Plans are sold only where payment instructions are configured.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Buyer",
+        "Administrator other than the buyer",
+        "Campaign service"
+      ],
+      "preconditions": [
+        "A canonical TDF session identifies the actor",
+        "PLAN_PAYMENT_INSTRUCTIONS is configured"
+      ],
+      "inputs": [
+        "Plan",
+        "Number of periods",
+        "Bank transfer reference",
+        "Decision and reason"
+      ],
+      "state": {
+        "boundary": "plan_requests and plan_grants (SQLite)",
+        "states": [
+          "requested",
+          "payment_claimed",
+          "approved",
+          "declined",
+          "cancelled"
+        ]
+      },
+      "allowedTransitions": [
+        "requested -> payment_claimed | cancelled",
+        "payment_claimed -> approved (one grant) | declined (with a reason)",
+        "requested -> declined (with a reason)"
+      ],
+      "forbiddenTransitions": [
+        "A decision by a person who is not an administrator",
+        "A decision on one's own request",
+        "Approval without a submitted payment reference",
+        "Any change to a decided or cancelled request",
+        "A second grant for one request",
+        "A second open request for one person",
+        "Space, campaigns or export time beyond the free plan after the grant ended",
+        "Removal of stored material because a plan ended"
+      ],
+      "effects": [
+        "A grant with a start and an end",
+        "A notice to the buyer",
+        "Audit records for each step"
+      ],
+      "authorization": "The buyer acts on their own requests; decisions and the review list require the Admin role of the core session and a different person; other people receive 404.",
+      "privacy": "The review list shows the buyer display name, plan, amount, code and reference to administrators only.",
+      "concurrency": "Each step is one immediate SQLite transaction; a unique index allows one open request per person and a unique column one grant per request.",
+      "idempotency": "A repeated decision is refused with 409.",
+      "failure": "Fail closed: no payment instructions, no sale; an invalid step changes nothing.",
+      "recovery": "A declined buyer may ask again. Refunds and corrections of an approved grant are manual and outside this flow.",
+      "observability": "Audit actions plan.request, plan.claim, plan.cancel, plan.approve, plan.decline; billing in the session response.",
+      "property": "Within the model bounds only an administrator other than the buyer decides, approval follows a payment reference, a decision is final and yields at most one grant, and space beyond the free allowance is taken only while a grant runs.",
+      "implementation": [
+        "services/campaign-platform/plans.py",
+        "services/campaign-platform/domain.py",
+        "services/campaign-platform/media.py",
+        "services/campaign-platform/schema.sql",
+        "services/campaign-platform/server.py",
+        "services/campaign-platform/ui/app.js",
+        "services/campaign-platform/ui/index.html"
+      ],
+      "tests": [
+        "services/campaign-platform/tests/test_plans.py",
+        "formal/campaign/plan_conformance.py",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [
+        "formal/campaign/PlanGrant.tla",
+        "formal/campaign/PlanGrant.cfg",
+        "formal/campaign/PlanGrantAnyoneDecides.cfg",
+        "formal/campaign/PlanGrantSelfApproval.cfg",
+        "formal/campaign/PlanGrantApproveUnpaid.cfg",
+        "formal/campaign/PlanGrantDecideAgain.cfg",
+        "formal/campaign/PlanGrantNeverEnds.cfg"
+      ],
+      "verification": "Bounded TLC model with five single-guard controls; bounded run of the plan and quota code over every sequence of the model actions (1,552 states, the model count) with five removed source guards detected; unit and HTTP tests.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": true,
+      "confidence": "Model, bounded run and 150 service tests executed locally on 2026-12-13. Not deployed; no payment instructions configured; the screen was not opened in a browser.",
+      "ambiguity": [
+        "Whether a transfer arrived is the administrator judgement; the flow issues no invoice.",
+        "No refund, downgrade or early end of a grant.",
+        "Larger plans exceed the current host disk; the server refuses uploads it cannot hold.",
+        "The unified checkout of the main backend is not used: it routes no subscription on any provider."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Request, decision, grant and limits are implemented and checked within bounds; payment confirmation is manual, invoicing is outside, and nothing is deployed."
+      }
     }
   ]
 }

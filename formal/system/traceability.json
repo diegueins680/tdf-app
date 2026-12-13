@@ -31430,6 +31430,107 @@
         "classification": "PARTIAL",
         "reason": "Rules hold on the code within bounds against stand-ins; the real provider, the production CRM and the installed copy are outside this evidence."
       }
+    },
+    {
+      "id": "CAMP-PLAN-001",
+      "title": "Paid plans are bought for fixed periods, approved by another administrator after payment, and end on their own",
+      "domain": "CAMP",
+      "statement": "A person asks for the Artist, Pro or Team plan of the campaign service for 1 to 12 periods of 30 days, pays by bank transfer with the code shown and submits the bank reference. An administrator other than the buyer approves or declines; a decision is final. Approval creates one grant: a further period of the same plan starts when the paid one ends, a higher plan applies at once. Limits follow the plan in force. When a grant ends the account is on the free plan (5 GB) again and nothing stored is removed. There is no automatic charge and no renewal. Plans are sold only where payment instructions are configured.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Buyer",
+        "Administrator other than the buyer",
+        "Campaign service"
+      ],
+      "preconditions": [
+        "A canonical TDF session identifies the actor",
+        "PLAN_PAYMENT_INSTRUCTIONS is configured"
+      ],
+      "inputs": [
+        "Plan",
+        "Number of periods",
+        "Bank transfer reference",
+        "Decision and reason"
+      ],
+      "state": {
+        "boundary": "plan_requests and plan_grants (SQLite)",
+        "states": [
+          "requested",
+          "payment_claimed",
+          "approved",
+          "declined",
+          "cancelled"
+        ]
+      },
+      "allowedTransitions": [
+        "requested -> payment_claimed | cancelled",
+        "payment_claimed -> approved (one grant) | declined (with a reason)",
+        "requested -> declined (with a reason)"
+      ],
+      "forbiddenTransitions": [
+        "A decision by a person who is not an administrator",
+        "A decision on one's own request",
+        "Approval without a submitted payment reference",
+        "Any change to a decided or cancelled request",
+        "A second grant for one request",
+        "A second open request for one person",
+        "Space, campaigns or export time beyond the free plan after the grant ended",
+        "Removal of stored material because a plan ended"
+      ],
+      "effects": [
+        "A grant with a start and an end",
+        "A notice to the buyer",
+        "Audit records for each step"
+      ],
+      "authorization": "The buyer acts on their own requests; decisions and the review list require the Admin role of the core session and a different person; other people receive 404.",
+      "privacy": "The review list shows the buyer display name, plan, amount, code and reference to administrators only.",
+      "concurrency": "Each step is one immediate SQLite transaction; a unique index allows one open request per person and a unique column one grant per request.",
+      "idempotency": "A repeated decision is refused with 409.",
+      "failure": "Fail closed: no payment instructions, no sale; an invalid step changes nothing.",
+      "recovery": "A declined buyer may ask again. Refunds and corrections of an approved grant are manual and outside this flow.",
+      "observability": "Audit actions plan.request, plan.claim, plan.cancel, plan.approve, plan.decline; billing in the session response.",
+      "property": "Within the model bounds only an administrator other than the buyer decides, approval follows a payment reference, a decision is final and yields at most one grant, and space beyond the free allowance is taken only while a grant runs.",
+      "implementation": [
+        "services/campaign-platform/plans.py",
+        "services/campaign-platform/domain.py",
+        "services/campaign-platform/media.py",
+        "services/campaign-platform/schema.sql",
+        "services/campaign-platform/server.py",
+        "services/campaign-platform/ui/app.js",
+        "services/campaign-platform/ui/index.html"
+      ],
+      "tests": [
+        "services/campaign-platform/tests/test_plans.py",
+        "formal/campaign/plan_conformance.py",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [
+        "formal/campaign/PlanGrant.tla",
+        "formal/campaign/PlanGrant.cfg",
+        "formal/campaign/PlanGrantAnyoneDecides.cfg",
+        "formal/campaign/PlanGrantSelfApproval.cfg",
+        "formal/campaign/PlanGrantApproveUnpaid.cfg",
+        "formal/campaign/PlanGrantDecideAgain.cfg",
+        "formal/campaign/PlanGrantNeverEnds.cfg"
+      ],
+      "verification": "Bounded TLC model with five single-guard controls; bounded run of the plan and quota code over every sequence of the model actions (1,552 states, the model count) with five removed source guards detected; unit and HTTP tests.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": true,
+      "confidence": "Model, bounded run and 150 service tests executed locally on 2026-12-13. Not deployed; no payment instructions configured; the screen was not opened in a browser.",
+      "ambiguity": [
+        "Whether a transfer arrived is the administrator judgement; the flow issues no invoice.",
+        "No refund, downgrade or early end of a grant.",
+        "Larger plans exceed the current host disk; the server refuses uploads it cannot hold.",
+        "The unified checkout of the main backend is not used: it routes no subscription on any provider."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Request, decision, grant and limits are implemented and checked within bounds; payment confirmation is manual, invoicing is outside, and nothing is deployed."
+      }
     }
   ],
   "sourceFingerprints": {
@@ -31560,9 +31661,17 @@
     "formal/campaign/OutreachAdmissionPerOperatorCount.cfg": "733963c240b61eac65edbca7ea33440a2a4c0d039e490489de2fa56ce116376c",
     "formal/campaign/OutreachAdmissionRepeatInvitation.cfg": "281588aaf87795fffe223436f4c7db25aa739be53711795b2529a36b32e4219a",
     "formal/campaign/OutreachAdmissionRetryUncertain.cfg": "74b92fd8f532a204bada4ce54d96e3bbc60f3c3fa39c74169548cd82ea25cc7c",
+    "formal/campaign/PlanGrant.cfg": "8b1e800fe3ea1dce667425225c3b1acdc9ce01519fe592d991e6ed2beeff8111",
+    "formal/campaign/PlanGrant.tla": "9c4c5c85994e597bad5011e466ffc1e75bbc5aad17e7cffc66737a584785ae2b",
+    "formal/campaign/PlanGrantAnyoneDecides.cfg": "b02a14bf97f2eef16488b918e642b19c45620f7a1d9f7ed78bd648c51a5aabfe",
+    "formal/campaign/PlanGrantApproveUnpaid.cfg": "da6c7efed2987da6ff2265dd7ac706d119f87b888e40e2ebe69354c6447bfd13",
+    "formal/campaign/PlanGrantDecideAgain.cfg": "f12093c82d9f5af9006c47dda0f48383c11dee041944eaeb8c133d05c326a934",
+    "formal/campaign/PlanGrantNeverEnds.cfg": "e9cd7c0eba1c73bdb3a18e52183c0d2222a21a0bff96baeec0eafdc41fa710f4",
+    "formal/campaign/PlanGrantSelfApproval.cfg": "3d79cbe8090489b1905ad715515e9f9489e957381f581a9b760a7292af014112",
     "formal/campaign/followup_conformance.py": "cbff3b409d6741954f2e53bc021d4e6c4ba0af9ddbe02affe9d883a01e4bb982",
     "formal/campaign/offer-links.json": "29bbab54a29df2cf62a4133dd54fef305fc86d4af0c08ae838bba3218e244c71",
     "formal/campaign/outreach_refinement.py": "49bd3ecc3d83aa653adbe44d8d56fd0f0f686644c4dabe3d18fc765c6ebbb994",
+    "formal/campaign/plan_conformance.py": "121a3aa355125d64b0ae52ca87559a5ba9f0648d503dfe8727bfeded43c05743",
     "formal/directory/DirectoryEmbeddingIndex.cfg": "608705695c43198aa32855832210d8a44299e182a012d0aa654044175dfb1807",
     "formal/directory/DirectoryEmbeddingIndex.tla": "09a9e8c85ed17becf82457bb6c0f7ca8ac4365c8587d500306eb95b595bf4b6b",
     "formal/directory/DirectoryEmbeddingIndexEmbeddingAdmits.cfg": "ba09c145fc0f28f46f7bb1d937878bd82d720ce47d928e6c3fbc43afbcceec59",
@@ -32389,7 +32498,7 @@
     "scripts/verify-datafast-cart.py": "fa2f5ebef1b0954c334bc98740264df5685a831d7abbbd828d7e7c586a94870a",
     "scripts/verify-datafast-client-ip.py": "0fe25bd58b5e21c23b30275ef186e3c00bb63dced439700b5100633256b76c93",
     "scripts/verify-datafast-reference.py": "69824d615c26f961c3930df6746ab34785bebd2419d69cf23b881a5d4a70c92a",
-    "scripts/verify-event-operations-formal.sh": "409059dadf8e7a3fa56e43567f044bc17a32cdd7f9de2584584723a7ede15d47",
+    "scripts/verify-event-operations-formal.sh": "75660b4b64287d28d86ad4c89ef2b400e4bb4e3f1d6ab3b2cc6a9d918b788e6a",
     "scripts/verify-event-operations-pluscal.mjs": "8b7cea941470cf2a3f8b169851a7116b52e6ab9bf51b0026720638afc600de5a",
     "scripts/verify-friend-suggestion-pagerank.py": "5c14674955a43f1874dda45b41f3ab3142187b8527132672ed59fe1cb4aba38a",
     "scripts/verify-google-account-name.py": "48f41e6a3dc7b4478ffbea406f20814d473e1972acf8d4fafffb3fd9bd0b942b",
@@ -32412,21 +32521,22 @@
     "services/campaign-platform/backup_crypto.py": "4078c9daad93c68cb1c8feaafb42c676b34df89703fa1a792ade66f932679357",
     "services/campaign-platform/deploy.py": "61b7066ca402a2c9277ec85335b5920ebebc30a27781b56b4a6f63739e18b366",
     "services/campaign-platform/deploy_sandbox.py": "5df04f820eb7c868703359feec18848063ddb9183f4c4a57fb50f5f091d299f2",
-    "services/campaign-platform/domain.py": "f858fd2422f6bf785cfb888213a6989d04c10c7e6813fdaf0aa881565ad35ffb",
+    "services/campaign-platform/domain.py": "e42ea75e55ada90e7b2caf709f2b24c2cce137391e2285535e1e842667e864be",
     "services/campaign-platform/drive_backup.py": "db50b9ea20536486d65bf4de1ad176e24480ed21db49d22656a0d6cc3f892763",
     "services/campaign-platform/facebook.py": "214e97cd12ed03369aba75d777d35cab47aabb17319d78c7e3a62153825abe91",
     "services/campaign-platform/graphics.py": "ef6fd3afc14080d83614611f1a9089c19bfb6246dd11ad3fc5abc4cfcd82d8fd",
     "services/campaign-platform/import_rojo.py": "ff1575eca3f2553a2ee9a89b37a3e8443fad838f830f67e4dd5d876be56535c4",
-    "services/campaign-platform/media.py": "6f1a170104b165432d897e2c2427453c031fe989d691b752fb0cd07029b1e6a9",
+    "services/campaign-platform/media.py": "31cab202efdc601da81a229487831a05b1d5356da2ce39d6942ad372f33a56ff",
     "services/campaign-platform/model_check.py": "96aba654ff652f9e0279b96d60a632622037f2d9f4ff05f64855ebbc36d9bcc2",
     "services/campaign-platform/monitor.py": "58a594f304a9f037eca507a9b9614b9f9ca3b1e6f627afd76ac57570dd165529",
     "services/campaign-platform/notifications.py": "a8ad191a4c81e5752819ee486c679cd1093af716d3dd250f9a8652c1ef288efb",
     "services/campaign-platform/planning.py": "473d7a9fadf0b13998072eb30d463e6eff0f0dbfc9663b44f61d650229d6ab87",
+    "services/campaign-platform/plans.py": "17c3b4bb1632c85efc9fb012e5a9bd67c52dc0d8044bff38e112bffb4dcf1f08",
     "services/campaign-platform/providers.py": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
     "services/campaign-platform/qualify_media.py": "1c82685fb2e45a3ce10b991876c30a3fdae729c1d8c44df0961d51fd5e3c3d95",
     "services/campaign-platform/requirements.txt": "47f9d65a21898d47bcdb492a2b2abf5e9a767e738eeaa329151706ed6c950f87",
-    "services/campaign-platform/schema.sql": "966f5881fb8807373b3800f0392dff6c283ed787c53b7ab4da7aea9a4d68703d",
-    "services/campaign-platform/server.py": "ddddea97c6a601ef1833585b6b00c9a90cdaaf77724b6e303cc8a9defa0a5df9",
+    "services/campaign-platform/schema.sql": "6875b065c11d8af078c28e8524e460428b84b6f1239cefef43bb21b70bdd0360",
+    "services/campaign-platform/server.py": "9e08c1490266baa4721c074cc085338245a853b2dc518015083645c7e5d9d9fa",
     "services/campaign-platform/stream_backup_object.py": "4c12c6d15fb8a656e350a341c3840ab08fad59525f277b0f55a4b863c4ed611c",
     "services/campaign-platform/tdf-campaign-api.service": "c583a4b1fb5da557cfe3d0160b293718acc407980a2a07183375041571ba9bec",
     "services/campaign-platform/tdf-campaign-backup-request.service": "c7de57347a940bce347d2b09b57af48ce86f9dcd1a77da01fe8baa828b75ea71",
@@ -32442,14 +32552,15 @@
     "services/campaign-platform/tests/test_http.py": "86cf231e96ae998d3367502e0a309e486f7ec9f4543320fef1f83947cd11721c",
     "services/campaign-platform/tests/test_notifications.py": "aa5b5f2e6e9998a3d1b0fe7c09ea26f98a52d6e675d0555afa9b8b8e60a27055",
     "services/campaign-platform/tests/test_planning.py": "7cb8abc3d7d9953070a1c78c301e3b539b752ca6eb731558630978f1ef3d0595",
+    "services/campaign-platform/tests/test_plans.py": "58711cd111f69482d0a4fab6f7ea7b113a977d93af69dc2f729b0afb556cceed",
     "services/campaign-platform/tests/test_tiktok.py": "6db5a180bbf3e7e9ace7b70fefe0fe4a9156f0fadf792936cabe6f0f3f56381c",
     "services/campaign-platform/tests/test_tiktok_sandbox.py": "ade2a1116695b18b0b5baa687977ba2ec8114561498f64a6e9aa8f19f8be9cf6",
     "services/campaign-platform/tests/test_videos.py": "80986e29d86f8be7bb02ff4e70aff6872162926ee441d1c7e15af8a307d00b92",
     "services/campaign-platform/tiktok.py": "b66fa94ec5e2c2fb7d6887cc0a1971bad6b9f51ea399fe6e80e2151c4cd39ead",
     "services/campaign-platform/tiktok_environment.py": "100ddc29190a7d964b5a905958834b89908ce430e9aee7452fd50ab7d1b0e572",
     "services/campaign-platform/tiktok_token.py": "58d634247f9e327db9333ca61b6f2df6ca7bc74eac894b2ff500901dc89b6a35",
-    "services/campaign-platform/ui/app.js": "da2dde1d312be1bc2015b13edde4dbd7499216a22709eaa50c2d9180d83d3905",
-    "services/campaign-platform/ui/index.html": "ae47068e6e3f1b826c3de752be4cd53d7354c89a8dfd8501a7b7c40cfc91cf19",
+    "services/campaign-platform/ui/app.js": "a9f119b3653e1f0686cb5ba6108ab5b7841dd5cd9dce57677011bf4f2aa4d2d2",
+    "services/campaign-platform/ui/index.html": "b149b28eb5f682dc56ab77e0d18aa5faa2c46e5118808dd3696725af8976e81a",
     "services/campaign-platform/ui/style.css": "928cb0ef766273fed6c7010216d955d2a1f6b2d2bfd1fc269e75488819ebea07",
     "services/campaign-platform/ui/tdf-logo.png": "a0a1c050709ac1630450265e6fc0c5c7aa03f16a3733595c64f7f64c1138d0ce",
     "services/campaign-platform/ui/tdf-logo.svg": "304000649b977061530239f82214efd2c37fef1db6a14823bb6e6d6ecb9f6092",
@@ -34180,6 +34291,10 @@
       },
       {
         "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
         "relationship": "tests"
       }
     ],
@@ -54397,6 +54512,10 @@
       {
         "requirement": "ART-VIDEO-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "implementation"
       }
     ],
     "services/campaign-platform/drive_backup.py": [
@@ -54426,6 +54545,10 @@
     "services/campaign-platform/media.py": [
       {
         "requirement": "CAMP-SERVER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
         "relationship": "implementation"
       }
     ],
@@ -54479,6 +54602,10 @@
       {
         "requirement": "CAMP-SERVER-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "implementation"
       }
     ],
     "services/campaign-platform/server.py": [
@@ -54488,6 +54615,10 @@
       },
       {
         "requirement": "ART-VIDEO-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
         "relationship": "implementation"
       }
     ],
@@ -54571,6 +54702,10 @@
       {
         "requirement": "ART-VIDEO-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "implementation"
       }
     ],
     "services/campaign-platform/ui/index.html": [
@@ -54580,6 +54715,10 @@
       },
       {
         "requirement": "ART-VIDEO-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
         "relationship": "implementation"
       }
     ],
@@ -57354,6 +57493,66 @@
     "formal/campaign/FollowUpAnyMessage.cfg": [
       {
         "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "services/campaign-platform/plans.py": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "implementation"
+      }
+    ],
+    "services/campaign-platform/tests/test_plans.py": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/campaign/plan_conformance.py": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/campaign/PlanGrant.tla": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrant.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantAnyoneDecides.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantSelfApproval.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantApproveUnpaid.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantDecideAgain.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantNeverEnds.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
         "relationship": "formalModels"
       }
     ]
@@ -66763,7 +66962,7 @@
     {
       "id": "SURFACE-39979c9e45d9f71b",
       "path": "scripts/verify-event-operations-formal.sh",
-      "sha256": "409059dadf8e7a3fa56e43567f044bc17a32cdd7f9de2584584723a7ede15d47",
+      "sha256": "75660b4b64287d28d86ad4c89ef2b400e4bb4e3f1d6ab3b2cc6a9d918b788e6a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -66880,6 +67079,10 @@
         },
         {
           "requirement": "CAMP-TEC-FOLLOWUP-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "tests"
         }
       ]
@@ -67216,7 +67419,7 @@
     {
       "id": "SURFACE-4d817f76014e9965",
       "path": "services/campaign-platform/domain.py",
-      "sha256": "f858fd2422f6bf785cfb888213a6989d04c10c7e6813fdaf0aa881565ad35ffb",
+      "sha256": "e42ea75e55ada90e7b2caf709f2b24c2cce137391e2285535e1e842667e864be",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67225,6 +67428,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -67280,11 +67487,15 @@
     {
       "id": "SURFACE-00d53256ed14388b",
       "path": "services/campaign-platform/media.py",
-      "sha256": "6f1a170104b165432d897e2c2427453c031fe989d691b752fb0cd07029b1e6a9",
+      "sha256": "31cab202efdc601da81a229487831a05b1d5356da2ce39d6942ad372f33a56ff",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "CAMP-SERVER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -67342,6 +67553,18 @@
       ]
     },
     {
+      "id": "SURFACE-c138546ed5790480",
+      "path": "services/campaign-platform/plans.py",
+      "sha256": "17c3b4bb1632c85efc9fb012e5a9bd67c52dc0d8044bff38e112bffb4dcf1f08",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-PLAN-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-dd915c4b36f5a11e",
       "path": "services/campaign-platform/providers.py",
       "sha256": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
@@ -67380,11 +67603,15 @@
     {
       "id": "SURFACE-a81a32947bfdf9ef",
       "path": "services/campaign-platform/schema.sql",
-      "sha256": "966f5881fb8807373b3800f0392dff6c283ed787c53b7ab4da7aea9a4d68703d",
+      "sha256": "6875b065c11d8af078c28e8524e460428b84b6f1239cefef43bb21b70bdd0360",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "CAMP-SERVER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -67392,7 +67619,7 @@
     {
       "id": "SURFACE-046f5b5bc5783c06",
       "path": "services/campaign-platform/server.py",
-      "sha256": "ddddea97c6a601ef1833585b6b00c9a90cdaaf77724b6e303cc8a9defa0a5df9",
+      "sha256": "9e08c1490266baa4721c074cc085338245a853b2dc518015083645c7e5d9d9fa",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67401,6 +67628,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -67590,6 +67821,18 @@
       ]
     },
     {
+      "id": "SURFACE-10300df9229026f4",
+      "path": "services/campaign-platform/tests/test_plans.py",
+      "sha256": "58711cd111f69482d0a4fab6f7ea7b113a977d93af69dc2f729b0afb556cceed",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-PLAN-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-bfa885cfbaf8b851",
       "path": "services/campaign-platform/tests/test_tiktok.py",
       "sha256": "6db5a180bbf3e7e9ace7b70fefe0fe4a9156f0fadf792936cabe6f0f3f56381c",
@@ -67664,7 +67907,7 @@
     {
       "id": "SURFACE-39b88f2b72e34e12",
       "path": "services/campaign-platform/ui/app.js",
-      "sha256": "da2dde1d312be1bc2015b13edde4dbd7499216a22709eaa50c2d9180d83d3905",
+      "sha256": "a9f119b3653e1f0686cb5ba6108ab5b7841dd5cd9dce57677011bf4f2aa4d2d2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67673,6 +67916,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -67680,7 +67927,7 @@
     {
       "id": "SURFACE-3921e200531965a2",
       "path": "services/campaign-platform/ui/index.html",
-      "sha256": "ae47068e6e3f1b826c3de752be4cd53d7354c89a8dfd8501a7b7c40cfc91cf19",
+      "sha256": "b149b28eb5f682dc56ab77e0d18aa5faa2c46e5118808dd3696725af8976e81a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67689,6 +67936,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -102529,7 +102780,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "6cb6614566d6ca330188420378a6c415dc85b39836db1c7cc6f4daea3564a14e",
+      "sourceSha256": "f1d0a5fb03dc1ba444b3e0f59dcc6c638a27e3ce8dc03b7f473da180a8b39663",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -102557,7 +102808,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "6cb6614566d6ca330188420378a6c415dc85b39836db1c7cc6f4daea3564a14e",
+      "sourceSha256": "f1d0a5fb03dc1ba444b3e0f59dcc6c638a27e3ce8dc03b7f473da180a8b39663",
       "definition": {
         "states": [
           "absent",
@@ -102587,7 +102838,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "6cb6614566d6ca330188420378a6c415dc85b39836db1c7cc6f4daea3564a14e",
+      "sourceSha256": "f1d0a5fb03dc1ba444b3e0f59dcc6c638a27e3ce8dc03b7f473da180a8b39663",
       "definition": {
         "export": [
           "queued",
@@ -102644,7 +102895,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "6cb6614566d6ca330188420378a6c415dc85b39836db1c7cc6f4daea3564a14e",
+      "sourceSha256": "f1d0a5fb03dc1ba444b3e0f59dcc6c638a27e3ce8dc03b7f473da180a8b39663",
       "definition": {
         "states": [
           "pending",
@@ -126382,7 +126633,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 253,
+    "PARTIAL": 254,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },

@@ -12,7 +12,7 @@ This repo uses two complementary levels of formal work:
 - bounded TLA+/PlusCal and Alloy analysis for high-risk event-operations concurrency,
   authorization, lifecycle, RACI, contract, and financial gates.
 
-The Tu Escena Conectada campaign (invitation ledger and automatic follow-up) has its
+The Tu Escena Conectada campaign (invitation ledger, automatic follow-up and paid plans) has its
 own models and code checks in `formal/campaign/README.md`, run by the same event-operations command.
 
 The bounded analyses are not universal proofs. Their exact tool versions, scopes, fairness

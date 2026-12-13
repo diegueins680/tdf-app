@@ -13,6 +13,7 @@ checked. Deadlock checking is off because every model stops at its bounds.
 | --- | --- | ---: | --- | --- |
 | `OutreachAdmission.tla` | 3 profiles, 2 operators, 2 days, limit 2 | 25,908 | InvitedOnce, QuotaRespected, ExcludedNeverContacted, OnlyInHours | IgnoreHours, RepeatInvitation, RetryUncertain, IgnoreExclusion, NoQuota, PerOperatorCount, CheckThenWrite |
 | `FollowUp.tla` | 1 person, 2 messages, 4 clock values, window 2 | 18,056 | OneAnswerPerMessage, NoAnswerAfterStop, AnswerInsideWindow, AnswerNeedsInvitation, AnswerInHours, NoAnswerOverTeam, UncertainStops, OnlyQuestions | LateAnswer, NoInvitation, IgnoreStop, OverTeam, AnswerTwice, AfterUncertain, OffHours, AnyMessage |
+| `PlanGrant.tla` | buyer and administrator, 2 requests, 4 clock values, period 1 | 1,552 | AdminDecides, NoSelfApproval, PaymentBeforeApproval, DecisionIsFinal, GrantNeedsApproval, PaidSpaceNeedsRunningPlan | AnyoneDecides, SelfApproval, ApproveUnpaid, DecideAgain, NeverEnds |
 
 Each control turns off one guard and must violate the invariant named in the runner.
 
@@ -25,12 +26,14 @@ Each control turns off one guard and must violate the invariant named in the run
 - `followup_conformance.py` runs the follow-up service through every sequence of the model's
   environment actions: 138,256 concrete states, no rule broken; eight broken guards detected.
   It checks the model's rules on the code; it does not compare graphs.
+- `plan_conformance.py` runs the plan and quota code through every sequence of the model's
+  actions: 1,552 states, the model's count, no rule broken; five removed guards detected.
 - `offer-links.json` is the list of addresses the offer may send, kept equal to
   `ops/hetzner/tu_escena_offer.py` by its tests and used by the web tests.
 
 ## Limits
 
-- The scripts play Instagram, Meta, the CRM, the clock and crashes. The real
+- The scripts play Instagram, Meta, the CRM, the clock, crashes and the bank. The real
   providers are not exercised.
 - Operators send invitations by hand. The ledger governs what is reported to it.
 - The follow-up model reads the person's unanswered messages as one burst, as the service

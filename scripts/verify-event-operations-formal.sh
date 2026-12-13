@@ -602,7 +602,7 @@ expect_counterexample ArtistFollowConsentClick.cfg NoUnconfirmedMutation artist-
 expect_counterexample ArtistFollowConsentUnknown.cfg NoUnconfirmedMutation artist-follow-unknown ArtistFollowConsent.tla
 expect_counterexample ArtistFollowConsentStale.cfg CurrentTargetReceipt artist-follow-stale ArtistFollowConsent.tla
 
-# Tu Escena Conectada: the invitation ledger and the automatic follow-up.
+# Tu Escena Conectada: the invitation ledger, the automatic follow-up and paid plans.
 # Each model is followed by a bounded run of the code it describes.
 cd "${REPO_DIR}/formal/campaign"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
@@ -628,6 +628,13 @@ run_negative_tlc FollowUpAfterUncertain.cfg follow-up-after-uncertain 'Invariant
 run_negative_tlc FollowUpOffHours.cfg follow-up-off-hours 'Invariant AnswerInHours is violated' FollowUp.tla
 run_negative_tlc FollowUpAnyMessage.cfg follow-up-any-message 'Invariant OnlyQuestions is violated' FollowUp.tla
 "${PYTHON_BIN}" followup_conformance.py
+run_tlc PlanGrant.tla PlanGrant.cfg plan-grant
+run_negative_tlc PlanGrantAnyoneDecides.cfg plan-grant-anyone-decides 'Invariant AdminDecides is violated' PlanGrant.tla
+run_negative_tlc PlanGrantSelfApproval.cfg plan-grant-self-approval 'Invariant NoSelfApproval is violated' PlanGrant.tla
+run_negative_tlc PlanGrantApproveUnpaid.cfg plan-grant-approve-unpaid 'Invariant PaymentBeforeApproval is violated' PlanGrant.tla
+run_negative_tlc PlanGrantDecideAgain.cfg plan-grant-decide-again 'Invariant DecisionIsFinal is violated' PlanGrant.tla
+run_negative_tlc PlanGrantNeverEnds.cfg plan-grant-never-ends 'Invariant PaidSpaceNeedsRunningPlan is violated' PlanGrant.tla
+"${PYTHON_BIN}" plan_conformance.py
 "${PYTHON_BIN}" -m unittest discover -s "${REPO_DIR}/ops/hetzner" -p 'test_tu_escena_*.py'
 cd "${MODEL_DIR}"
 

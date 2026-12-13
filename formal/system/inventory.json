@@ -797,6 +797,7 @@
       "services/campaign-platform/monitor.py",
       "services/campaign-platform/notifications.py",
       "services/campaign-platform/planning.py",
+      "services/campaign-platform/plans.py",
       "services/campaign-platform/providers.py",
       "services/campaign-platform/qualify_media.py",
       "services/campaign-platform/requirements.txt",
@@ -817,6 +818,7 @@
       "services/campaign-platform/tests/test_http.py",
       "services/campaign-platform/tests/test_notifications.py",
       "services/campaign-platform/tests/test_planning.py",
+      "services/campaign-platform/tests/test_plans.py",
       "services/campaign-platform/tests/test_tiktok.py",
       "services/campaign-platform/tests/test_tiktok_sandbox.py",
       "services/campaign-platform/tests/test_videos.py",
@@ -7934,7 +7936,7 @@
     {
       "id": "SURFACE-39979c9e45d9f71b",
       "path": "scripts/verify-event-operations-formal.sh",
-      "sha256": "409059dadf8e7a3fa56e43567f044bc17a32cdd7f9de2584584723a7ede15d47",
+      "sha256": "75660b4b64287d28d86ad4c89ef2b400e4bb4e3f1d6ab3b2cc6a9d918b788e6a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8090,7 +8092,7 @@
     {
       "id": "SURFACE-4d817f76014e9965",
       "path": "services/campaign-platform/domain.py",
-      "sha256": "f858fd2422f6bf785cfb888213a6989d04c10c7e6813fdaf0aa881565ad35ffb",
+      "sha256": "e42ea75e55ada90e7b2caf709f2b24c2cce137391e2285535e1e842667e864be",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8120,7 +8122,7 @@
     {
       "id": "SURFACE-00d53256ed14388b",
       "path": "services/campaign-platform/media.py",
-      "sha256": "6f1a170104b165432d897e2c2427453c031fe989d691b752fb0cd07029b1e6a9",
+      "sha256": "31cab202efdc601da81a229487831a05b1d5356da2ce39d6942ad372f33a56ff",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8148,6 +8150,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-c138546ed5790480",
+      "path": "services/campaign-platform/plans.py",
+      "sha256": "17c3b4bb1632c85efc9fb012e5a9bd67c52dc0d8044bff38e112bffb4dcf1f08",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-dd915c4b36f5a11e",
       "path": "services/campaign-platform/providers.py",
       "sha256": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
@@ -8168,13 +8176,13 @@
     {
       "id": "SURFACE-a81a32947bfdf9ef",
       "path": "services/campaign-platform/schema.sql",
-      "sha256": "966f5881fb8807373b3800f0392dff6c283ed787c53b7ab4da7aea9a4d68703d",
+      "sha256": "6875b065c11d8af078c28e8524e460428b84b6f1239cefef43bb21b70bdd0360",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-046f5b5bc5783c06",
       "path": "services/campaign-platform/server.py",
-      "sha256": "ddddea97c6a601ef1833585b6b00c9a90cdaaf77724b6e303cc8a9defa0a5df9",
+      "sha256": "9e08c1490266baa4721c074cc085338245a853b2dc518015083645c7e5d9d9fa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8268,6 +8276,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-10300df9229026f4",
+      "path": "services/campaign-platform/tests/test_plans.py",
+      "sha256": "58711cd111f69482d0a4fab6f7ea7b113a977d93af69dc2f729b0afb556cceed",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-bfa885cfbaf8b851",
       "path": "services/campaign-platform/tests/test_tiktok.py",
       "sha256": "6db5a180bbf3e7e9ace7b70fefe0fe4a9156f0fadf792936cabe6f0f3f56381c",
@@ -8306,13 +8320,13 @@
     {
       "id": "SURFACE-39b88f2b72e34e12",
       "path": "services/campaign-platform/ui/app.js",
-      "sha256": "da2dde1d312be1bc2015b13edde4dbd7499216a22709eaa50c2d9180d83d3905",
+      "sha256": "a9f119b3653e1f0686cb5ba6108ab5b7841dd5cd9dce57677011bf4f2aa4d2d2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-3921e200531965a2",
       "path": "services/campaign-platform/ui/index.html",
-      "sha256": "ae47068e6e3f1b826c3de752be4cd53d7354c89a8dfd8501a7b7c40cfc91cf19",
+      "sha256": "b149b28eb5f682dc56ab77e0d18aa5faa2c46e5118808dd3696725af8976e81a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24247,7 +24261,7 @@
     },
     {
       "path": "FORMAL_VERIFICATION.md",
-      "sha256": "52db5a7a8d379f77f79dfb512e352a224a8ade4527f22722c15b78390ef3e4a6",
+      "sha256": "aee6349f4ab9893eaa3f45ef3f94461cb4aff92ea6126bccb4b617d37f1e64bb",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -24940,7 +24954,7 @@
     },
     {
       "path": "docs/campaign-platform/operations.md",
-      "sha256": "66b5184c71903dd6d2e2688d826ab83fb2b16afd6784340b07e24b69d22777d9",
+      "sha256": "58ff3aab46663447a0381d9a2c65c338feca7125420e7fdf9e5fbf85b1cb9a6a",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -28187,8 +28201,57 @@
       "kind": "model-configuration"
     },
     {
+      "path": "formal/campaign/PlanGrant.cfg",
+      "sha256": "8b1e800fe3ea1dce667425225c3b1acdc9ce01519fe592d991e6ed2beeff8111",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrant.tla",
+      "sha256": "9c4c5c85994e597bad5011e466ffc1e75bbc5aad17e7cffc66737a584785ae2b",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "formal-model"
+    },
+    {
+      "path": "formal/campaign/PlanGrantAnyoneDecides.cfg",
+      "sha256": "b02a14bf97f2eef16488b918e642b19c45620f7a1d9f7ed78bd648c51a5aabfe",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrantApproveUnpaid.cfg",
+      "sha256": "da6c7efed2987da6ff2265dd7ac706d119f87b888e40e2ebe69354c6447bfd13",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrantDecideAgain.cfg",
+      "sha256": "f12093c82d9f5af9006c47dda0f48383c11dee041944eaeb8c133d05c326a934",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrantNeverEnds.cfg",
+      "sha256": "e9cd7c0eba1c73bdb3a18e52183c0d2222a21a0bff96baeec0eafdc41fa710f4",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrantSelfApproval.cfg",
+      "sha256": "3d79cbe8090489b1905ad715515e9f9489e957381f581a9b760a7292af014112",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
       "path": "formal/campaign/README.md",
-      "sha256": "7d541279132bbf5836e88e7bc2e3a47f7d50979462b46260a322675d178e8852",
+      "sha256": "84117968b2c2f0cdc65a422f1c7a4d7e7b2213ac9e4bb9f97bdecec370d362d1",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -33403,7 +33466,7 @@
     },
     {
       "path": "formal/system/authority-decisions.json",
-      "sha256": "5cc8c7b5eec30cd6a90bfad6bcfd72d25421035567d3ad24f6ce8c40e1b3b344",
+      "sha256": "c2509e54762693627916b6f4320b6d17d1052151049e5566473287b25057aca1",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34481,7 +34544,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "6cb6614566d6ca330188420378a6c415dc85b39836db1c7cc6f4daea3564a14e",
+      "sha256": "f1d0a5fb03dc1ba444b3e0f59dcc6c638a27e3ce8dc03b7f473da180a8b39663",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34614,7 +34677,7 @@
     },
     {
       "path": "formal/system/tu-escena-conectada-offer.md",
-      "sha256": "0adcdeadbf90ece1c20f83ba04080bfa954c95be89eeff02e61d11b23f1b5469",
+      "sha256": "074f44262816057f08f270bf944ec0119ed01c50a64aa8c700c18dfc784c2d0a",
       "authority": "inferred",
       "authorityBasis": "Status: specified and implemented, 2026-12-13. Bounded model checking and bounded runs of the",
       "kind": "requirement-candidate"
@@ -43243,6 +43306,192 @@
         "  QuotaRespected",
         "  ExcludedNeverContacted",
         "  OnlyInHours"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrant.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantAnyoneDecides.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = FALSE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantApproveUnpaid.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = FALSE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantDecideAgain.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = FALSE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantNeverEnds.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = FALSE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantSelfApproval.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = FALSE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
       ],
       "result": "not-revalidated-by-inventory",
       "correspondence": "See domain traceability; discovery establishes no refinement"
