@@ -32077,9 +32077,9 @@
     "ops/hetzner/tdf-postgres-backup.timer": "d4a3a6e16b6ad1660d1e8c44a883d3e81198dada5db517547676ef60d5b4b3bc",
     "ops/hetzner/tdf-tu-escena.service": "d62b11787f39ef5af752bf2dec708db9e094447cd319ecc19d17303ebf0ae9fd",
     "ops/hetzner/tdf-tu-escena.timer": "de5e6b354bf6a5107f64294bad64b342eba8e9d3ddd7bbba5842a31253cf3b3c",
-    "ops/hetzner/test_tu_escena_followup.py": "cb601049ade1cb174352cc9c5ac0a3a4166d1df89834bf1ae4a6b2e0e755705a",
+    "ops/hetzner/test_tu_escena_followup.py": "ad7087324020bb35e6f29a50c0caa8aa6a00901c7aa0c16ec2d5abd349a7afd2",
     "ops/hetzner/test_tu_escena_offer.py": "d6b18ad50c7ab486067ac4ba74d10ecf678f3a61fff6883f8f5467d30a1d4aaf",
-    "ops/hetzner/tu_escena_followup.py": "ed2ec6bec76023a8720f4f849f6fa16b37b334de8b7ffbeb55f96d2bda36d987",
+    "ops/hetzner/tu_escena_followup.py": "7e32c4ecc3c15632b36ab9fdbd8f0db7a80fe8b7d61474b2314e3200fa7b7fc2",
     "ops/hetzner/tu_escena_offer.py": "3a815e59b39d762da472dfce359b49807590709dfbec90c388d0a83ebb0764dc",
     "ops/hetzner/tu_escena_outreach.py": "ad50670ad7480f02dfa8dfeada01c212fddbf6eb402295045d7acf8768e53f48",
     "ops/privacy/request-workflow.json": "57ff7b2bf527cad61796b9b0d2abc608da34920d670fa135fcb720c5ce7e838d",
@@ -59447,7 +59447,7 @@
     {
       "id": "SURFACE-26ec2a452dd953ed",
       "path": "ops/hetzner/test_tu_escena_followup.py",
-      "sha256": "cb601049ade1cb174352cc9c5ac0a3a4166d1df89834bf1ae4a6b2e0e755705a",
+      "sha256": "ad7087324020bb35e6f29a50c0caa8aa6a00901c7aa0c16ec2d5abd349a7afd2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59479,7 +59479,7 @@
     {
       "id": "SURFACE-25c21d9e712c7a5a",
       "path": "ops/hetzner/tu_escena_followup.py",
-      "sha256": "ed2ec6bec76023a8720f4f849f6fa16b37b334de8b7ffbeb55f96d2bda36d987",
+      "sha256": "7e32c4ecc3c15632b36ab9fdbd8f0db7a80fe8b7d61474b2314e3200fa7b7fc2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {

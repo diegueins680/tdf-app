@@ -13,7 +13,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import tu_escena_offer as offer
@@ -28,6 +28,7 @@ HELP = offer.help_reply("artista")
 MOBILE = offer.MOBILE_REPLY
 EXPIRY = offer.REPLY_WINDOW
 WINDOW_MARGIN = timedelta(minutes=1)
+MAX_PAGES = 20  # of 50 messages; a longer thread is left to the team
 
 
 def now():
@@ -63,6 +64,19 @@ def campaign_link(text):
         if segment:
             return segment
     return None
+
+
+def invites(text):
+    """Whether a message carries a sign-up address, as every invitation does.
+
+    The answer about the app carries only the guide's address, so it is not one.
+    """
+    return any(urlsplit(found).path == "/login" and offer.link_segment(found.rstrip(".,);"))
+               for found in re.findall(r'https?://[^\s<>]+', text or ""))
+
+
+class IncompleteHistory(Exception):
+    """The conversation is longer than the service reads, so consent cannot be established."""
 
 
 STOP = re.compile(r"\b(no me interesa|no nos interesa|no gracias|no (?:me |nos )?(?:escriban|escribas|contacten|contactes)(?: mas)?|dejen de escribirme|darse de baja|denme de baja|darme de baja|cancelar suscripcion|unsubscribe|stop|opt out)\b")
@@ -147,9 +161,21 @@ class Meta:
             params["after"] = after
 
     def messages(self, cid):
-        data = self.request(quote(cid, safe="") + "/messages",
-                            {"fields": "id,from,to,message,created_time", "limit": 20})
-        return data["data"]
+        # The whole thread: an older request to stop or the invitation may be past the first page.
+        params = {"fields": "id,from,to,message,created_time", "limit": 50}
+        rows, seen = [], set()
+        for _ in range(MAX_PAGES):
+            page = self.request(quote(cid, safe="") + "/messages", params)
+            rows.extend(page["data"])
+            paging = page.get("paging", {})
+            if not paging.get("next") or not page["data"]:
+                return rows
+            after = paging.get("cursors", {}).get("after")
+            if not after or after in seen:
+                raise IncompleteHistory()
+            seen.add(after)
+            params = dict(params, after=after)
+        raise IncompleteHistory()
 
     def send(self, peer, text):
         result = self.request(self.account + "/messages", body={"recipient": {"id": peer}, "message": {"text": text}})
@@ -176,7 +202,7 @@ def incoming(messages, account, peer, at):
     if times != sorted(times, reverse=True) or not at - EXPIRY < times[0] <= at:
         return None
     incoming_bodies = []
-    anchor = None
+    anchor = guide = None
     prior_stop = False
     collecting = True
     for m in messages:
@@ -184,8 +210,12 @@ def incoming(messages, account, peer, at):
         rcpts = [p.get("id") for p in m.get("to", {}).get("data", [])]
         if sender == account and rcpts == [peer]:
             collecting = False
-            # Newest first: the latest invitation decides which help applies.
-            anchor = anchor or campaign_link(m.get("message", ""))
+            # Newest first, so the last one kept is the oldest: the invitation decides which
+            # help applies, and the service's own later answers never replace it.
+            if invites(m.get("message", "")):
+                anchor = campaign_link(m.get("message", ""))
+            else:
+                guide = campaign_link(m.get("message", "")) or guide
         elif sender == peer and rcpts == [account]:
             if not collecting and STOP.search(folded(m.get("message") or "")):
                 prior_stop = True
@@ -195,7 +225,7 @@ def incoming(messages, account, peer, at):
             return None
     if not messages[0].get("id") or not incoming_bodies:
         return None
-    return messages[0]["id"], times[0], incoming_bodies, anchor, prior_stop
+    return messages[0]["id"], times[0], incoming_bodies, anchor or guide, prior_stop
 
 
 def sql(statement, **variables):
@@ -265,7 +295,10 @@ def flush_notes(db):
 
 def process(meta, db, row, contact, peer, username, dry):
     account = meta.account
-    data = incoming(meta.messages(row["id"]), account, peer, now())
+    try:
+        data = incoming(meta.messages(row["id"]), account, peer, now())
+    except IncompleteHistory:
+        return "historial_incompleto"
     if not data:
         return "sin_respuesta_pendiente"
     mid, when, texts, anchor, prior_stop = data
@@ -288,7 +321,10 @@ def process(meta, db, row, contact, peer, username, dry):
         fresh = contacts().get(username)
         if not fresh or fresh[0] != pid or blocked(fresh[1]) or f":{key}]" in fresh[1]:
             return "contacto_cambio"
-        fresh_data = incoming(meta.messages(row["id"]), account, peer, now())
+        try:
+            fresh_data = incoming(meta.messages(row["id"]), account, peer, now())
+        except IncompleteHistory:
+            return "historial_incompleto"
         if fresh_data != data or not in_hours(now()) or now() - when >= EXPIRY - WINDOW_MARGIN:
             return "conversacion_cambio"
     summary = " / ".join(" ".join(t.split()).replace("[TEC-IG:", "(TEC-IG:") for t in reversed(texts))[:1500]
