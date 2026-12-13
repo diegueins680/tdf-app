@@ -4346,7 +4346,7 @@
     {
       "id": "SURFACE-ccd02cfbb6a01ef8",
       "path": "ops/hetzner/tu_escena_offer.py",
-      "sha256": "3a815e59b39d762da472dfce359b49807590709dfbec90c388d0a83ebb0764dc",
+      "sha256": "38d6d6ee530d0548ff6b2e1a59c43b49e06df2823a17f25338f92e967a015f4d",
       "semanticConformance": "not-established-by-discovery"
     },
     {

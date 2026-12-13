@@ -31971,7 +31971,7 @@
     "ops/hetzner/test_tu_escena_followup.py": "ad7087324020bb35e6f29a50c0caa8aa6a00901c7aa0c16ec2d5abd349a7afd2",
     "ops/hetzner/test_tu_escena_offer.py": "38e5de990bca2fd1e59cbee51068c77b7fe5e48de15b0c135f0550f4f2d51744",
     "ops/hetzner/tu_escena_followup.py": "7e32c4ecc3c15632b36ab9fdbd8f0db7a80fe8b7d61474b2314e3200fa7b7fc2",
-    "ops/hetzner/tu_escena_offer.py": "3a815e59b39d762da472dfce359b49807590709dfbec90c388d0a83ebb0764dc",
+    "ops/hetzner/tu_escena_offer.py": "38d6d6ee530d0548ff6b2e1a59c43b49e06df2823a17f25338f92e967a015f4d",
     "ops/hetzner/tu_escena_outreach.py": "aee6d6e56a7dd1e8b9d997cc86a3c01d777ee52acda8a6d18cb1201f9e6ab8f0",
     "ops/privacy/request-workflow.json": "57ff7b2bf527cad61796b9b0d2abc608da34920d670fa135fcb720c5ce7e838d",
     "package-lock.json": "1872a8725a4a3a212e7bac94106c03e491d0b42f0c73c0e978edbef27dd588eb",
@@ -59292,7 +59292,7 @@
     {
       "id": "SURFACE-ccd02cfbb6a01ef8",
       "path": "ops/hetzner/tu_escena_offer.py",
-      "sha256": "3a815e59b39d762da472dfce359b49807590709dfbec90c388d0a83ebb0764dc",
+      "sha256": "38d6d6ee530d0548ff6b2e1a59c43b49e06df2823a17f25338f92e967a015f4d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
