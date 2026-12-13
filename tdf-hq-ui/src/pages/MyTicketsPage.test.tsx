@@ -155,7 +155,7 @@ describe('MyTicketsPage', () => {
     expect(qrToggle).toBeDefined();
     expect(container.querySelector('canvas')).toBeNull();
     await act(async () => { qrToggle!.click(); });
-    expect(container.querySelector('canvas[aria-label="QR de ingreso de la entrada TDF-ABC123"]')).not.toBeNull();
+    expect(container.querySelector('[role="img"][aria-label="QR de ingreso de la entrada TDF-ABC123"] canvas')).not.toBeNull();
     expect(qrToggle!.getAttribute('aria-expanded')).toBe('true');
   });
 

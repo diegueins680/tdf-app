@@ -31235,7 +31235,8 @@
         "tdf-hq-ui/src/pages/PublicReputationRightsPage.test.tsx",
         "tdf-hq-ui/src/theme/appTheme.test.ts",
         "tdf-hq-ui/src/utils/accessLabels.test.ts",
-        "tdf-hq-ui/src/utils/statusLabels.test.ts"
+        "tdf-hq-ui/src/utils/statusLabels.test.ts",
+        "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx"
       ],
       "formalModels": [],
       "verification": "Client unit tests and Node tests for the Pages functions",

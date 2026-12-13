@@ -10065,7 +10065,7 @@
     {
       "id": "SURFACE-de5d7d4bb9406476",
       "path": "tdf-hq-ui/src/components/MarketplaceCartButton.test.tsx",
-      "sha256": "6fc1c20aeead99c14405bb5cb6352302ab9f3cb18844b249ac147042c7ddee52",
+      "sha256": "2f1d9c10fe36eac0bbc4cc846ad5313e6dcc06b57d5cbbc2937273f9ad68b083",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12309,7 +12309,7 @@
     {
       "id": "SURFACE-cc160e8f39f921e2",
       "path": "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx",
-      "sha256": "e2ed0288ab084669cb18c70a6a4be5de870cf9cf3bf2f13cdf9d3b3082970a14",
+      "sha256": "972fd6ad63b9e268adecf23ce4731700dd5afdf18966f9b7422a40f6753885ac",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13065,7 +13065,7 @@
     {
       "id": "SURFACE-2868173b55cf6317",
       "path": "tdf-hq-ui/src/pages/MyTicketsPage.test.tsx",
-      "sha256": "24a9f654fc9cab9495e589ca6801f913f5144b29cc5e86743e19a63cde8f9e61",
+      "sha256": "0cc6732e44d6c8fbef01e9383dc2746e1faf1da60c759540525284985a1f21c8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34432,7 +34432,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "b55bfc2f8e25051aa8d50daebff2fcc71736c087e3360f7a1a3d6aa0ca6efc55",
+      "sha256": "b004002e60e42212e0ba6eef311bd9ce05dc1b9c9d429c744d0b492d190dbbe8",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
