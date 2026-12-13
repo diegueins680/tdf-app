@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mobileRevision": "a0d4cdf02a3f75cd080ba2bf14e26fa8dc42b52f",
+  "mobileRevision": "3c0576495f4670af11beb5e195076b47cc6299c3",
   "scope": "Explicit reviewed obligations plus mechanically discovered boundaries; semantic gaps stay open.",
   "requirements": [
     {
@@ -10055,8 +10055,8 @@
       "id": "DIR-SEARCH-SYNC-001",
       "title": "Public events and venues are searchable as soon as they are published",
       "domain": "DIR",
-      "statement": "Creating, editing, publishing, unpublishing, suppressing or deleting an event, and editing or deleting a venue, updates the directory search documents in the same transaction (hidden events keep their cached document, filtered from public search at read time; deleted sources lose it), projected only from directory_public_event and directory_public_venue. Upcoming public events are listed; free-text venue cities resolve to the unambiguous city reference; searching for the entity kind word (eventos, venues) matches documents of that kind.",
-      "authority": "User report of 2026-10-09: newly created events (141, 143) did not appear in /buscar for Quito; when an event is created it must appear in search results",
+      "statement": "Creating, editing, publishing, unpublishing, suppressing or deleting an event, and editing or deleting a venue, updates the directory search documents in the same transaction (hidden events keep their cached document, filtered from public search at read time; deleted sources lose it), projected only from directory_public_event and directory_public_venue. Upcoming public events are listed; free-text venue cities resolve to the unambiguous city reference; searching for the entity kind word (eventos, venues) matches documents of that kind. Every public venue profile on web and mobile lists its ongoing and upcoming public events from all organizers, in start-time and ID order under the directory expiry rule. Each item links to the public event. The Domo landing page uses the same venue-scoped agenda.",
+      "authority": "User report of 2026-10-09: newly created events (141, 143) did not appear in /buscar for Quito; when an event is created it must appear in search results; product owner requested automatic Domo venue promotion on 2026-12-02. The product owner extended the agenda to every venue on 2026-12-09.",
       "source": "docs/directory/event-search-sync.md",
       "contract": "docs/directory/event-search-sync.md",
       "actors": [
@@ -10108,7 +10108,14 @@
         "scripts/production-migrations.json",
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
-        "docs/directory/event-search-sync.md"
+        "docs/directory/event-search-sync.md",
+        "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx",
+        "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
+        "tdf-hq-ui/src/api/directory.ts",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-mobile/src/api/directory.ts",
+        "tdf-mobile/src/components/DirectoryPublicDetailScreen.tsx",
+        "tdf-mobile/src/lib/eventSharing.ts"
       ],
       "tests": [
         "tdf-hq/test/integration/directory_event_search_sync.sql",
@@ -10116,7 +10123,14 @@
         "tdf-hq/test/integration/directory_event_search_http_seed.sql",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/test-music-directory-migration.sh",
-        "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx"
+        "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
+        "scripts/test-public-event-card-tickets-http.py",
+        "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx",
+        "tdf-hq-ui/src/api/directory.test.ts",
+        "e2e/web/persona-public.spec.mjs",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
+        "tdf-mobile/__tests__/directoryApi.test.ts",
+        "tdf-mobile/__tests__/DirectoryVenueAgenda.test.tsx"
       ],
       "formalModels": [],
       "verification": "PostgreSQL integration checks for create, edit, unsafe image, same-origin image, lineup genres, bounded expiry, private, republish, suppression, venue rename, delete, city resolution, kind words, reindex metrics and full-refresh agreement; genre alias add, move to another genre, change away and back, profession alias ignored, unrelated events untouched, and the migration repairing a document left stale by an alias added before the trigger existed without alerting saved searches; rollback and reapply; HTTP checks of /directory/search (Eventos + city, Todo, tab counts, people-only filters, lineup genre, card fields) against the real API; web page tests for the deep link, tab counts, event date and history back.",
@@ -17413,10 +17427,10 @@
       "title": "Administrator event discovery sources and research pilot",
       "statement": "Strict administrators manage event discovery sources, research runs and candidates, approve the research pilot and materialize approved high-confidence candidates into events. Routes: POST /social-events/event-sources; PUT /social-events/event-sources/{id}; POST /social-events/event-research/runs; PUT /social-events/event-research/runs/{runId}; PUT /social-events/event-research/candidates; POST /social-events/event-research/candidates/{candidateId}/materialize; POST /social-events/event-research/pilot/approve.",
       "domain": "EVT",
-      "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-events-routes.md.",
+      "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-events-routes.md. The owner requested the individual publication change for review on 2026-12-11.",
       "source": "formal/system/social-events-routes.md",
       "contract": "formal/system/social-events-routes.md",
-      "property": "All require a strict administrator. Materialization needs an approved pilot, a running run, a draft high-confidence pilot candidate with start, venue, city and lineup, and unambiguous entity resolution; it writes the event, venue, artists and external references in one transaction under row locks.",
+      "property": "A strict administrator can materialize an eligible pilot candidate. After pilot approval, an administrator may also publish a candidate by providing its exact reviewed content hash. The first write requires an open run, high confidence, draft state, confirmed start, venue, city, official sale evidence, lineup, and unambiguous entity resolution. Candidate, event, provider reference and materialization receipt commit together.",
       "actors": [
         "Strict administrator"
       ],
@@ -17456,17 +17470,25 @@
       "authorization": "requireDiscoverySourceAdmin / requireAdmin: hasStrictAdminAccess.",
       "privacy": "Unchanged; see the route table.",
       "concurrency": "Materialization locks pilot, event, candidate and run; candidates keyed by (provider, external id). Pilot approval and run updates are read-then-write.",
-      "idempotency": "Run creation, candidate upsert (same content hash) and pilot approval (same reference) are idempotent.",
+      "idempotency": "Run creation, candidate upsert (same content hash) and pilot approval (same reference) are idempotent. Individual publication replays must match the original approved revision and return its audit receipt.",
       "failure": "400 invalid input; 403 not a strict administrator; 404 missing; 409 state or pilot refusals.",
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
-      "observability": "HTTP status and stored rows only.",
+      "observability": "The materialization change stores both candidate snapshots. Individual publication adds the authenticated reviewer to the snapshot that contains the reviewed hash.",
       "implementation": [
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-        "tdf-hq/src/TDF/Server/EventResearch.hs"
+        "tdf-hq/src/TDF/Server/EventResearch.hs",
+        "tdf-hq/src/TDF/DTO/EventResearchDTO.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts"
       ],
-      "tests": [],
+      "tests": [
+        "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
+        "scripts/lib/event_publication_conformance.py",
+        "scripts/test-booking-conformance.py"
+      ],
       "formalModels": [],
-      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
+      "verification": "Hspec exercises eligibility and source validation. The HTTP/PostgreSQL conformance runner checks role denial, stale revisions, concurrent replay, reviewer identity, audit cardinality and anonymous visibility.",
       "evidence": "formal/system/social-events-routes.md",
       "critical": false,
       "status": "implemented but unspecified",
@@ -31129,74 +31151,6 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
-    },
-    {
-      "id": "FIN-PRIVATE-STATEMENT",
-      "title": "Access to the named account statement",
-      "domain": "Finance",
-      "statement": "Only the two named readers can view the private statement or export its PDF.",
-      "authority": "Account owner instruction, December 2026.",
-      "source": "tdf-hq/docs/openapi/api.yaml",
-      "contract": "tdf-hq/src/TDF/API.hs",
-      "property": "A current interactive session for either designated party returns the same account statement. Other sessions receive no financial data.",
-      "actors": [
-        "Designated reader",
-        "Other account",
-        "Anonymous visitor"
-      ],
-      "preconditions": [
-        "A private document provisioned outside the static assets directory contains the statement and two distinct positive party IDs."
-      ],
-      "inputs": [
-        "Server-validated session",
-        "Private report document"
-      ],
-      "state": {
-        "authority": "Private uploads volume and current API token row."
-      },
-      "allowedTransitions": [
-        "Read the statement or download its PDF as an authorized reader."
-      ],
-      "forbiddenTransitions": [
-        "Return the report to an unrelated administrator, service token or signed-out visitor."
-      ],
-      "effects": [
-        "Read only. No ledger posting or settlement."
-      ],
-      "authorization": "Revalidate the current token under a shared lock. Compare the authenticated party with both designated readers.",
-      "privacy": "New statement data is provisioned privately. The API returns private, no-store, and the browser creates a temporary PDF URL.",
-      "concurrency": "Reader identities and statement data are loaded from one private document. The token lock lasts through the read.",
-      "idempotency": "Repeated reads leave records unchanged.",
-      "failure": "Missing or invalid documents fail closed.",
-      "recovery": "Provision a complete private document and retry with a live session.",
-      "observability": "HTTP status distinguishes successful reads, missing authentication and unavailability.",
-      "implementation": [
-        "tdf-hq/src/TDF/API.hs",
-        "tdf-hq/src/TDF/ServerAuth.hs",
-        "tdf-hq/src/TDF/Auth/SessionUser.hs",
-        "tdf-hq/src/TDF/Server/PrivateReport.hs",
-        "tdf-hq/docs/openapi/api.yaml",
-        "tdf-hq-ui/src/api/generated/types.ts",
-        "tdf-hq-ui/src/routes/AppShell.tsx",
-        "tdf-hq-ui/src/features/finance/estebanMunozReport.ts",
-        "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx"
-      ],
-      "tests": [
-        "tdf-hq/test/TDF/StorageSecuritySpec.hs",
-        "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts"
-      ],
-      "formalModels": [],
-      "verification": "Jest statement calculations and PDF assertions; PostgreSQL and HTTP reader-isolation test.",
-      "evidence": "tdf-hq/test/TDF/StorageSecuritySpec.hs",
-      "critical": true,
-      "status": "specified and implemented",
-      "confidence": "Production rollout requires separate confirmation.",
-      "ambiguity": [],
-      "conformance": {
-        "classification": "PARTIAL",
-        "reason": "Tests cover the statement math and HTTP access boundary. Production delivery is verified separately."
-      },
-      "historicalStatus": null
     }
   ],
   "sourceFingerprints": {
@@ -31220,10 +31174,10 @@
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "63964fdda6ffefa1e6c3c59b3f8a2da7e65c5be41be878132f929f7ec7b4958e",
+    "docs/catalog-persistence/catalog-list-decisions.json": "c680c232f302afaa6ead1c70ff471912807fc8fe81ff09df0da69832568ee525",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
-    "docs/directory/event-search-sync.md": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
+    "docs/directory/event-search-sync.md": "d205340bc828f95a5a2189623d2fb74647c021b8f1b0eaab09fc0b4a109b41f1",
     "docs/music-directory/formal-model.yaml": "6fe6eb444ee62cd4912b47cecdd4e1354e0a42017b2d10a234b2d78f27a291ab",
     "docs/release/android-beta-crm-email.md": "382ceec4a4f4feca5ef1be050e1f053a488430b08d5dffc08e70003c2472ade3",
     "docs/release/delivery-evidence-matrix.md": "6044ad469758e8e6459c413acd7d3fe290920af123a3ed29d388e88d133b2015",
@@ -31287,7 +31241,7 @@
     "e2e/web/notification-navigation.spec.mjs": "b2ef0d18e6f08d9610d8a91e24648e4cf1af66b45ab6fca8e9bc2d79b3d02619",
     "e2e/web/payment-choices-contact.spec.mjs": "6ba982189ab6eb888ab98f2abf76918e27c9a62635d7276275a8cf3573bcf234",
     "e2e/web/payment-field-errors.spec.mjs": "0116b1c7bdbef1d0d296a888ea72de15a5feb944d1c45a903dd8156be4055d67",
-    "e2e/web/persona-public.spec.mjs": "ba0d087b84e330d0d3bcf0642bcba17470121672047d8fd57f14b6cade433c50",
+    "e2e/web/persona-public.spec.mjs": "7b61ae987c0960c613978b0570af1d8e051e68baeebfbc75fc61696eef27440b",
     "e2e/web/public-event-ticket-cards.spec.mjs": "89313c86af9093c9e204f3a934003b0e90229e9d6d2dbab8d0fcac68b4566c0a",
     "e2e/web/public-welcome.spec.mjs": "5ea6929ff8fd2ed143d3b4820befbfc46825cb646aea12dafccd8ad9af3504bc",
     "e2e/web/radio-navigation.spec.mjs": "ebb525a994536606532fd81c20f2cd773cf616a556dca6b2aef2739cb747d1ea",
@@ -31670,13 +31624,13 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "dfa31f20fbe65c419d6e00f489b311b27b53ae86172793239a8982745a67e89f",
+    "formal/system/compiled-api-surface.json": "e0c24c8f3c5f6a95c3572a79157d5995cbe40d3b767d755ba0684f975dc08a73",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
-    "formal/system/public-routes.json": "8c4804197799fbf8f16197ed317b3d95a16d9ee348a05ca09ff0bc5d426d0a83",
+    "formal/system/public-routes.json": "e4270e1cd68b947cd1380140394308aaaf805a1273290f9bcc56b7ac12b7bc45",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "12fdc679c9261056b5b83edb75b65868ac7fbb94419f609f125e7bd8b30b514b",
+    "formal/system/recovery-expiry-arithmetic.json": "107e1e5c2784bce8bd27d3f8fd9b8d15131dc0a1ce1421489918e992f95de20d",
     "formal/system/route-requirements.json": "ecd19134bace20b2b01b6625a1436623efd5a20607f290143f1a9c020114eb0f",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
@@ -31884,6 +31838,7 @@
     "scripts/lib/delivery-matrix.mjs": "0052f89b9b64323d3d7fa9fc14d9837087edbbbe602c479dfabc7125147ad8de",
     "scripts/lib/discovery.mjs": "347304302f3a0e0161a6b8fc95d311a1eca12b6cd11bb3ffec378b862878ac4b",
     "scripts/lib/disposable-postgres-url.mjs": "ca76274fbdc034370054719ead67a8d08c53255bd87786ee1cbe964d908be7a8",
+    "scripts/lib/event_publication_conformance.py": "28044c54f44e7f62571847a08d4c953b7be61561835de437dabc037fbc7b59a0",
     "scripts/lib/formal-methods-audit.mjs": "301296514fcc6671134fff772258867d7a6f3ca1fddffb99ed1cd7d2579c3361",
     "scripts/lib/formal-result-summary.mjs": "fa378d768a1c4e8ff6fe67e8d18d61367cd1b272339107e71c497798fb657167",
     "scripts/lib/hetzner-migration-rehearsal.mjs": "9856a792d57295d7e82f44072d09f26c645cffd22a347d2a94751f9f88e1f33a",
@@ -31974,7 +31929,7 @@
     "scripts/test-auth-throttle-http.sh": "0761f381914a6c11968049ab002d2b2b8d75c3e8b2cc0b4b8a0985d4df0dffab",
     "scripts/test-automatic-migrations-production-schema.sh": "f71622458c22557216f874be1a251067e73ff0ae23321b4829694edf2d4357d8",
     "scripts/test-backend-version-rebuild.py": "c95cb13bdd2552413078ce5a568d079251070ca2f150c52c1041f29d8aecbacc",
-    "scripts/test-booking-conformance.py": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+    "scripts/test-booking-conformance.py": "7ea2ed39a416922983cb7d41bc354e27b918f0081873378a69aa003a29655195",
     "scripts/test-catalog-production-cutover.sh": "04656c31ef9f3e5c34dbb70c1a3d82cf851a43e07af5f1ec0b67a9875d178b64",
     "scripts/test-chat-notifications.sh": "1fc07b78ce46f1fe6b8dbda96c3a522e57147cd1e29b65b931643f2c5f04b9f5",
     "scripts/test-checkout-money-verifier.py": "cff1bbe3bfb77b881d3e2c8e9f3f04070615f7e1353ccffc5c7891e30e2c023c",
@@ -32071,7 +32026,7 @@
     "scripts/test-provider-retry-runtime.sh": "1a0c7d6c1df4bed918bfff6c91a81add3275e2bcf003c82fd2748d93a12c7e38",
     "scripts/test-public-booking-http-concurrency.sh": "6bcbfa2634384f4288b10b140c9e1aa0a518c5ffa7beb0347bac988d9b92fb60",
     "scripts/test-public-booking-tentative-idempotency-migration.sh": "38afada9051290eabf477e2558badbcf0a5c6a0207761f82a7a364db4018030b",
-    "scripts/test-public-event-card-tickets-http.py": "584927f18ada55422d284dad0104bd765d82d34d4c20e5511e05e839129ac341",
+    "scripts/test-public-event-card-tickets-http.py": "588ba601d3b46325cff283bed961b25704beb92937d24d7cf1a18895f43395cc",
     "scripts/test-public-route-denial.py": "d5a13f375d8fc5e730174af326b9c6f78bec1dfd1a7dc8c6536e87d17f7a297f",
     "scripts/test-public-routes.py": "fc959608bfb70097b378625bbc914645db7f87237fa7df536b851a967607f4fb",
     "scripts/test-public-ticket-checkout-runtime-migration.sh": "15748f87c2da0c89a785901853ddfaae6d86aee56e129c63b76e867637849f3d",
@@ -32285,8 +32240,8 @@
     "tdf-hq-ui/src/api/contentStorage.security.test.ts": "d6849af6c603322b3180734bdcb551e0d3736cef6c4351346fc4a1f63ad97c36",
     "tdf-hq-ui/src/api/contentStorage.ts": "1342d461b505d17bbfe6ac62ea20f2854f9b64e18b1d4c6c0d936d0645044a21",
     "tdf-hq-ui/src/api/courses.ts": "d64ccdbdcd198dc325fa6363273727fae1306a81354e7b0ac522db1c7d5f4513",
-    "tdf-hq-ui/src/api/directory.test.ts": "ee9c96a31856a1945af7e3f238974a43533d8ebf7f32f0cdadea2dcf834fa9ed",
-    "tdf-hq-ui/src/api/directory.ts": "f40a575f81989b5f45c224bd17ebf3896d02f8f7b4072e271f651708ecafc2b0",
+    "tdf-hq-ui/src/api/directory.test.ts": "6a869deb1a3c1fb57f9ca27eb4feb921fc4377ba4775569d64a99bfa8ed2a4fc",
+    "tdf-hq-ui/src/api/directory.ts": "2d128a449f0202584db92cb29fcdbe463c390be878219b56cee43702aa399c0c",
     "tdf-hq-ui/src/api/domoQuotes.test.ts": "667cea36c2f98a12b4bc7355019a31ba5028cdfc29d8a7b0481da566ff6d40af",
     "tdf-hq-ui/src/api/domoQuotes.ts": "d1353a1cd98093582b6d90df3fd061ea759d003bc1b7d4112809f9789af32373",
     "tdf-hq-ui/src/api/drive.ts": "20fd352104f999fb2fad3a387e6235067c49e0d0eb38cdc3571bba46b61c93d4",
@@ -32304,7 +32259,7 @@
     "tdf-hq-ui/src/api/fans.ts": "0e444c2c417b6ff4fe25bdbf169437dfcc37a66e7bdeaa6521d4a5aeca91e5a3",
     "tdf-hq-ui/src/api/feedback.test.ts": "6f631600a85bc3157e41510ab87599bec96e3e9d2b796497abe83ca195a0697f",
     "tdf-hq-ui/src/api/feedback.ts": "b61ff8899d5bf312b70b434ee9de4f01f5ef075a3a020134da881815698811c2",
-    "tdf-hq-ui/src/api/generated/types.ts": "ebd0112a07bb8ffe11a220680011abdf79996f876bf4801ef5d9d3791385067c",
+    "tdf-hq-ui/src/api/generated/types.ts": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
     "tdf-hq-ui/src/api/internalFeedback.ts": "740d034752fe8fcbf5f14029149bee2d0a5b057ffa015bb09aee18d235f1460d",
     "tdf-hq-ui/src/api/inventory.ts": "579339fc25f2a17e8d34cfd23b25562a6242cca6df291887f904bac5483acc02",
     "tdf-hq-ui/src/api/inventory.upload.test.ts": "da727168f7e65d08d52a371cbe8ccfe0d0b1c91d4de940b827f7c37fdac72f85",
@@ -32474,6 +32429,7 @@
     "tdf-hq-ui/src/components/events/TicketPricePreview.tsx": "168852f9c75ee621dbc6c673d26d1b48443c85c45fd75f0ec86c1375b425b5e1",
     "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx": "b8a4ced50af5e53275f2cafadf144437eec15dbc5e013eecec0cf92ed3cd2efe",
     "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx": "bdcfb14c801239f68d83f361f71277a888fdeccb0d8ea021bb330635744befb2",
+    "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx": "c9823d637c554879bb6bc67ced1c38c53e8c4ee1fc445c20f49f7022cbda64d6",
     "tdf-hq-ui/src/components/events/eventRsvpQueryKeys.ts": "86da5182e76873a793d6c6637948d169c7b21b6ee989cc521e5600001cd11811",
     "tdf-hq-ui/src/components/events/ticketCheckInScan.test.ts": "06a243a1fb5a1e075d2a9ccb09c7deefa341000243befd9ab20fd01ac01e6987",
     "tdf-hq-ui/src/components/events/ticketCheckInScan.ts": "695e7b72dafb4f0bbf91b86b0baf0e12da454c872da495f8d1e5fed47417be7a",
@@ -32547,8 +32503,6 @@
     "tdf-hq-ui/src/features/fans/useOwnedProfileDraft.ts": "945dc8892a1e1cb88fbf8cd725535d402a2032dfa9a31b13c5b8c76ec2a0f004",
     "tdf-hq-ui/src/features/finance/davidCelayaReport.test.ts": "bf25e1dff1ceaa68d386642924890977b0d7e46d519dd08a5d1c96a67a789890",
     "tdf-hq-ui/src/features/finance/davidCelayaReport.ts": "c0ba767b6280580292afa74d2826e567648bb5758f31bb20a5e3d850712b7839",
-    "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts": "447d26c5d18a985d4b6defb01c288d0744971ad4ad105b3238702e9fa0ebf604",
-    "tdf-hq-ui/src/features/finance/estebanMunozReport.ts": "3a471ed3facd3e154fcb12bf1719c13be8e77513abad499f212587e5a0e34714",
     "tdf-hq-ui/src/features/finance/workAccountReport.test.ts": "aff5da85df9de1747bf8342539d4327ec5b7b7f51f90aa4c47bd4ba930466785",
     "tdf-hq-ui/src/features/interactions/AccountControls.tsx": "a0a9d06ab76c3b18b8ebdca452c45d5455611772e27a7bd08601db5fdc19fc1b",
     "tdf-hq-ui/src/features/interactions/DiscussionControls.tsx": "96ac5ff77378b010affd5fd635182087d08a96aff85d3f153932fa16dd6e828a",
@@ -32659,15 +32613,14 @@
     "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx": "351c03a7f95ddf473ef8d86e01c0e5be7b4e2a0fbd2d842209b09feec1731fcd",
     "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts": "26d3ef47c4110c302867750ea134c566ddbbd7b4a3c9aa2fc9f5dc2df1ee50df",
     "tdf-hq-ui/src/pages/DirectoryManagePage.tsx": "225535634df99b732791a318dde418b3c135cec7f7a3060a32c62218366fe023",
-    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx": "d19fe8e7977c475c15b9d2090dd670d0cec04e7d440d0b8215b593d5ff522cae",
-    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx": "4c014b1aeb30184a59a7d5c9f67af23882c30405f4837aaba1f7dd12849c31ef",
+    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx": "adfabc4168cc826231774ad35a1b2b153fbed1f4e0bf8c6289059652b343f1ce",
+    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx": "788f4c725a2005a668cbe7859455ba7848a3b07141aea4bb45080a60eba9ba10",
     "tdf-hq-ui/src/pages/DirectorySearchPage.music.test.tsx": "3d89ff3049614ddca44cf0c7494ff08f3a9c5d7fce2a1eee379e3a50bac49240",
     "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
     "tdf-hq-ui/src/pages/DirectorySearchPage.tsx": "54d62708206a18bedadbc1e367e4e8ab971e8c02b6dd485b817d547f5ac15d6e",
     "tdf-hq-ui/src/pages/DomoQuoteCheckoutPage.tsx": "cf84798fc9aa8afdad0af5272c6d1b4ba84f892325d35be8d7fc509ac174c1ab",
-    "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx": "ff462bdf6febe3b83a73935009e770fbb1b9bafe5497749b7eef73bcf382e4ab",
-    "tdf-hq-ui/src/pages/DomoVenuePage.tsx": "8ca17a3b14e7dc4b0a389cda819d2d7deb22cbee3d23dceb22350453874b9401",
-    "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx": "8fe83f509765f2311f1ea183a6e29eeef326a1f4a1075cfb9a3a83fe186be8ee",
+    "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx": "1cf75cd2156f67980fa47ba0bca2f708db08263b1f120fcd0a9323f88c960ecd",
+    "tdf-hq-ui/src/pages/DomoVenuePage.tsx": "c354fbaaf21f8de78017c14a5f651a5f53e9906a08daee1569e57e70f5ea335f",
     "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx": "c0d2368f5146b8e0ed3552c6e8b98ce50be7ed215a88cc10092f7034843dc913",
     "tdf-hq-ui/src/pages/EventLogisticsPage.tsx": "ef0bc404a0629dd450f959bfc86230b0d3c7bf08f6de74adb3e73a40b49cd4d9",
     "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx": "407cffe41a61efbba05aa2d693135281d5f8896e951b896a1bf58dc1e14993fb",
@@ -32825,7 +32778,7 @@
     "tdf-hq-ui/src/player/types.ts": "469cc2cbcd256ea4f59b510e82e8d54927ca4081f372575822e0f2c375fd558f",
     "tdf-hq-ui/src/routes/AppErrorBoundary.tsx": "35baba4fecaee526716c5a6cf97e24dd48c38528c3616a6ae47d4aa8c894cf87",
     "tdf-hq-ui/src/routes/AppShell.test.tsx": "21be5599f662afcf0fed289177d88edb77e86fa50bd4ad9b39070996563289a3",
-    "tdf-hq-ui/src/routes/AppShell.tsx": "b75fecfff7641070023d02f7ef10192f29060275b75fcd187ffba0a26d9602de",
+    "tdf-hq-ui/src/routes/AppShell.tsx": "b920993031f7d5a120259f882775c87e132ed4e85ce36386352ac1139fde9a28",
     "tdf-hq-ui/src/routes/EventCommunityEntry.test.tsx": "2fc7c33171062bda3a6d8093ca4acee827f99b22b9a5a6bb9548e644a4db8c48",
     "tdf-hq-ui/src/routes/EventCommunityEntry.tsx": "be5a99606b34511d8706f80f4b185c5f287d71c6fa6c92f837982b525a718315",
     "tdf-hq-ui/src/routes/NavigationScrollRestoration.tsx": "b6d064b5d995cbefe03f29c130e2acf93c562508615ddea4d180e93ca3b3025a",
@@ -32973,9 +32926,9 @@
     "tdf-hq/app/MusicDdexRenderMain.hs": "e70bf01308d7918735128deb87f309a35123c1764514f531e18f211355c561c1",
     "tdf-hq/assets/feature-registry.json": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
     "tdf-hq/config/default.env.example": "72e89317b399a1d63a2fdc2bef8efedfb325201c2df39d5997cf21bfde41a9b6",
-    "tdf-hq/docs/openapi/api.yaml": "c94aaed32d559641596aa60688bade2e1fb517dbdb614c1bf4a65efad5c35f47",
+    "tdf-hq/docs/openapi/api.yaml": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
     "tdf-hq/docs/openapi/artist-playback.yaml": "16c71adea21002fb54ecff645bba84be251a8537828d38342b1fb67a78acabcf",
-    "tdf-hq/docs/openapi/directory.yaml": "e75fbc0a2c8675e2bf4566f9e8abc6fe373e5861de9a516320517a3ee02fb2e8",
+    "tdf-hq/docs/openapi/directory.yaml": "87781d6da2771998d77a30c8cb2378f5afc8871a019415a0e647b77a5ba53036",
     "tdf-hq/docs/openapi/interactions.yaml": "8d3ca2368a0ef1ea36a6c8f996b00d9a404c102fca1b44bf47eef8532a1fe598",
     "tdf-hq/docs/openapi/media-health.yaml": "f0ad375529967c8db7b3427b8830058c5fc49f7fa8267fc84e59132d19bf1c33",
     "tdf-hq/docs/openapi/music-search.yaml": "459aa2ce8fa9552df8119510d59aa10e1795d870b6cb258f0cda521af1f95488",
@@ -33198,12 +33151,12 @@
     "tdf-hq/sql/2026-12-01_course_notification_types.sql": "dd8475cb298bc6363b336b102481390a022cd505d5abf42b767ba3b354e8da64",
     "tdf-hq/sql/init_schema.sql": "e7005641dfeff586cffe960d4945a639a712f7c2be32c8e1c5f146d40465fccd",
     "tdf-hq/sql/queries/social-event-city-match.sql": "b0ade949ccc6219c22c531e1d214e64a2fcd822a727fa6a04c2654fbee25b34f",
-    "tdf-hq/src/TDF/API.hs": "8d5a06977089c38b54f2524fb9b67287ebe318463475b0eb7909a901118463b4",
+    "tdf-hq/src/TDF/API.hs": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
     "tdf-hq/src/TDF/API/Admin.hs": "6bdbea3f4b2cccc20247f1e4d9a77dcefe0545b4158ff546312ffe7d59db825e",
     "tdf-hq/src/TDF/API/Catalog.hs": "a062b9681db64a9f68114888a0c296935944903efcbfedd672de2a3991e9d781",
     "tdf-hq/src/TDF/API/ContentStorage.hs": "252b724cba9b5a963757472792a4073f8562e7e1819b6e6840ca270dc5bf9f9b",
     "tdf-hq/src/TDF/API/DDEX.hs": "fabccc8cc1a53dd1eda3d9d743f6b40d85c882c32e5a4d938cc0d55415a9675d",
-    "tdf-hq/src/TDF/API/Directory.hs": "e26c2bfd6f5a08fa76243a9b28e5accb02a79cdc1cac95ff009c8630193385b5",
+    "tdf-hq/src/TDF/API/Directory.hs": "8ef0ea933ff8b25d5091d48d303e5b94fdfc1128be9db08fce01f29f30b6b2b4",
     "tdf-hq/src/TDF/API/Drive.hs": "a64babf23d3712cafab9953d3abde6f25689b3c0609dc000757d7987dbe98a0a",
     "tdf-hq/src/TDF/API/Feedback.hs": "cc2586f885751ab3265217830e11b30c97cf5a77739955b1e24ae565abe7e8cf",
     "tdf-hq/src/TDF/API/Instagram.hs": "d31bf02a6a69cab1c0122699eb890fcc32e4809234b41246f3185bec76c8c1ef",
@@ -33232,7 +33185,6 @@
     "tdf-hq/src/TDF/Auth/AccountName.hs": "ae128e2031545da734f3c0504f541f6efe12ad28b4bb47509ee253f772f5366e",
     "tdf-hq/src/TDF/Auth/ClientAddress.hs": "9520084fa6710848f47c40efbf35133af4d889720d9b7806bf5136adf60e904c",
     "tdf-hq/src/TDF/Auth/EmailVerification.hs": "f1db99d3b61729b461a03c105530e49692fdcd8110bfea9c861f39f5f0109b60",
-    "tdf-hq/src/TDF/Auth/SessionUser.hs": "7dedf34dfe7a216b40189591dc348e3a44acd87ef1f1dd10eff95f8d3052bd30",
     "tdf-hq/src/TDF/Auth/Throttle.hs": "32444975e77373416fec2c1c379e5975713cc0857123d82930752bca5b0ef43f",
     "tdf-hq/src/TDF/CMS/Models.hs": "7cbd5b8e31dd3214114c63b162408af2438d674759e1ec3c528fe8a66bf7484f",
     "tdf-hq/src/TDF/Calendar/Models.hs": "ade52945cff1553e3e6e88edbd3a67457bda196364df216a62a8d1d69e8bcee8",
@@ -33293,6 +33245,7 @@
     "tdf-hq/src/TDF/DDEX/DB.hs": "6112dc50132668fa43db303e48c4214f4fcf156b62118ab0f2fb27fa5f2dbfb8",
     "tdf-hq/src/TDF/DDEX/Models.hs": "a3c5d3b4768aa58a5c413b773f482e09b1712e257220d1c33dae7da85950bbfa",
     "tdf-hq/src/TDF/DTO.hs": "edbc8deaf065d3b975ed365ab552038c43b89197d90100517fcf6afcf02b2dfc",
+    "tdf-hq/src/TDF/DTO/EventResearchDTO.hs": "f0c3739ce15fa6f4e38a1fdb812acd9df8c1443dc868918942b78dcaa618adc0",
     "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs": "2e0495d75a099784e39a7cc793d57b3e90183c7892ff475de6cf22b16da81a92",
     "tdf-hq/src/TDF/DTO/TicketPaymentReceipt.hs": "79047936e9a4fff6cbf15767563a68cba32c1d4eaff754a2e6f18046615d3a43",
     "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
@@ -33354,14 +33307,14 @@
     "tdf-hq/src/TDF/Server/CourseCheckout.hs": "d19f7fc678ed8a0d4661b110e3ae944dd74d5737748d51f2e59af4d38ff1abc6",
     "tdf-hq/src/TDF/Server/DDEX.hs": "745907d1f8c1d965bd3c095a9acc6784d0cda2aaee0589460d31a0e9a3d99ea0",
     "tdf-hq/src/TDF/Server/DatafastCheckoutContext.hs": "9a97fe04a57add6ba76518a1dd9dc5342951a7f0bf060ad8964ed1a417f3855b",
-    "tdf-hq/src/TDF/Server/Directory.hs": "b454c9fbcfe50165dbb3edfc479bf155296798670ca4753fdfcd30f1b2e84099",
+    "tdf-hq/src/TDF/Server/Directory.hs": "0b56219dd527305cf29281df543c663a73ec28f91acedc56a23667982af9d775",
     "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs": "3fffa9b76eae802e1629413435696333a45947f8e946a48f28a8170bbe833c83",
     "tdf-hq/src/TDF/Server/DirectoryStore.hs": "c6caafa81243992e831018f1f8e9823cff35c4829891d2407b03edea6f8f2d31",
     "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs": "d8c8bd5a028e99f05395e9a2d916d22878ac4121864a3961b71e60a95e3b4af5",
     "tdf-hq/src/TDF/Server/DomoRefunds.hs": "6c520cd643346ad24be6ea7b02c1a6e76f4c407f7ab08176fbe48b47c7f9fd4c",
     "tdf-hq/src/TDF/Server/EventAdminDelegation.hs": "46d53f55d6b570e2dbdc7f077549a34d629cef8f157ee0cda991951c36456a2d",
     "tdf-hq/src/TDF/Server/EventAttendees.hs": "4e1b1f195ece4fab6899d969794534d51ec2ca5b7dde9d19e8862ff18151c9b9",
-    "tdf-hq/src/TDF/Server/EventResearch.hs": "4cb4334711d838087bb3929bd5e7211455e67707f2a2f891cb8e82eb6dd92d13",
+    "tdf-hq/src/TDF/Server/EventResearch.hs": "98fdb95c2cf613867cf46c24a213d989a8ee562b00c8f572b6ccfb303f83f286",
     "tdf-hq/src/TDF/Server/EventTicketCheckout.hs": "3a50bb967c821dda011e6ed74eccde21d59e2a6cc8e6fd77758c0a156cc2f0f2",
     "tdf-hq/src/TDF/Server/EventTicketSale.hs": "add3221a1221ad632c6587688312757d525615adbd239e7eb7ed9d1d21cb3323",
     "tdf-hq/src/TDF/Server/EventTournament.hs": "1cc627c2c8f532c35a03abc6b2bb660b640e6cf25bacbc2b688fc7c407f3299a",
@@ -33376,7 +33329,6 @@
     "tdf-hq/src/TDF/Server/NotificationDelivery.hs": "d307fb3570a9cf510205f376f2ef96878b59bff9d9a2333ba69cd563ab308ea0",
     "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs": "666bbc72610c9c181382940656ea6cdd5df3ad05ed2975ffc574c88ae3280782",
     "tdf-hq/src/TDF/Server/PaymentAvailability.hs": "8d5a87ccb4d0e16a516cf6b9e6b8f3ab7a0a90a88730cd7f73c6be4a1b14d334",
-    "tdf-hq/src/TDF/Server/PrivateReport.hs": "7ebfbbec9bd0b3015eee8e03fea66ad82b62b11fa6460bcff51436a0067ca61d",
     "tdf-hq/src/TDF/Server/ProviderExecution.hs": "fb357c2c691e3d6368541315cf73ffd0e4023be7e824c1c44efc45482bfba117",
     "tdf-hq/src/TDF/Server/ProviderTransport.hs": "e0a04ef1b4f99d5709d515f0be96d8071c510ebc5837d962e8ebe5f16d3f7ca6",
     "tdf-hq/src/TDF/Server/PublicBookingNotifications.hs": "9cf767509f1244086f55c6332feacfac0fe265f5cceaeebe5c747e3090cde2d8",
@@ -33397,7 +33349,7 @@
     "tdf-hq/src/TDF/Server/TicketSalesWindow.hs": "fd215386f1396fb5dc12414bae565889b31f196de8efcc431037df4f9517fa9a",
     "tdf-hq/src/TDF/Server/TicketTaxDocuments.hs": "dd6e8fb2c4abd47630fb49b14b662a90c0da10e060600cf9293fd82fa2bd1027",
     "tdf-hq/src/TDF/ServerAdmin.hs": "275d926b7861b10ac4022f8d6f3ddf7d1348fcce214ec9416938cf6e2c43f645",
-    "tdf-hq/src/TDF/ServerAuth.hs": "1980140da0e23eb0a1d502b357ef9c754fa0eeebed93ea604f8467331f57e019",
+    "tdf-hq/src/TDF/ServerAuth.hs": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
     "tdf-hq/src/TDF/ServerExtra.hs": "8d687b85c57102a16614ec245ba96c2d1d53f8a9ac2e63ac61d3a5ad1d5cd892",
     "tdf-hq/src/TDF/ServerFanClub.hs": "33f33ace3dea49738921abd7dc4b09b84bca0d1b0d7556300d8050f5eb3a4300",
     "tdf-hq/src/TDF/ServerFeedback.hs": "b63cb0496c917a5dfa9f058cb13d2cd22a526054c89f8b1554de74c29ec9676c",
@@ -33443,7 +33395,7 @@
     "tdf-hq/src/TDF/WhatsApp/History.hs": "758772747d261873ec0b7409f96c9f2318b9997dee3f851e2f7fcc897510460a",
     "tdf-hq/src/TDF/WhatsApp/Transport.hs": "a7efcd1ce4d11dc32d01f9d090097e9b99d6bdbbb4a2f862b1f8dc5d8528ab38",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
-    "tdf-hq/tdf-hq.cabal": "87475a6e5a679b21c1953bfef1e51e29edd5d80bf5d2e2d13a5676cce392377d",
+    "tdf-hq/tdf-hq.cabal": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
     "tdf-hq/test/ArtistSimilarityProbe.hs": "7cbbd2d3fadfb1890eee7ae27f838ce237dab93f317893926c9418248714a74a",
     "tdf-hq/test/EventOperationsHttpMain.hs": "44b34a362fa4e90172091d4311a22b05e48230e13d7b0bb7896f878b984393c8",
     "tdf-hq/test/MusicCorsProbeMain.hs": "3b3453d5fb07ced4e314a1045c7cf1b8059a9cd1a1b50c07fc0da04edb0a1d2d",
@@ -33528,6 +33480,7 @@
     "tdf-hq/test/TDF/ProviderIdentitySpec.hs": "68221ebd697e3b54efd6809f450ab03081b28f0d7362a266a5e4e5ebc3ff73fa",
     "tdf-hq/test/TDF/RagIndexPrivacySpec.hs": "912e6fd4934db569e39fa0ac17022a5cde2f419f027e764f6d579d5c7af8ba4c",
     "tdf-hq/test/TDF/ReadinessSpec.hs": "0adb461cbd4a97585d68188117c817d279704c5fbab04d34c04ea4ea679b4cb1",
+    "tdf-hq/test/TDF/Server/EventResearchSpec.hs": "d798f5f15687c2e8b449e89fe83b77f83ba072e3767bc39755c58122f3554fc4",
     "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs": "c1e56db036f4c22d0eeb9b54216cd7178071a03a60f27f3609308432f438d53b",
     "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs": "0cec6ae76a413700dc433f3ee8c3ae5086edec46ce10376cda0b75dd2fbbe6af",
     "tdf-hq/test/TDF/ServerAdminSpec.hs": "e7a0734ee48ad1e74fd70aae7b82928001c36512bc1de5f6aebaa2c80bc283b8",
@@ -33535,7 +33488,7 @@
     "tdf-hq/test/TDF/ServerExtraSpec.hs": "4746db879d19f0d2387b5198f6d402b7262b7ed2f50b4ec7772b6585172ae474",
     "tdf-hq/test/TDF/ServerFanClubSpec.hs": "0cff8f4196afbd1c7247802a051a70a720eb53ef135d2bc5f5f789efd37f1162",
     "tdf-hq/test/TDF/ServerProposalsSpec.hs": "8fd3ca3f2e911d4f86730ea680df25a1aebbe87bc8ffb1cf593555d518fc3f06",
-    "tdf-hq/test/TDF/ServerSpec.hs": "aacb3cead54610340edd844ad67c71e9bf1535d01f43b7edee47d49252ecd5f0",
+    "tdf-hq/test/TDF/ServerSpec.hs": "fafc9764f2817d7281bbaad1b530ce0d54010fcb34fd1e608fc78f61eb2201b3",
     "tdf-hq/test/TDF/Services/RecordsIngestionSpec.hs": "688aa6da5068211c4123adb4c5fdbff48a8a175a4bd63fd240a0639154a41e6c",
     "tdf-hq/test/TDF/Social/AccountOwnershipSpec.hs": "f109e4ccbeaa5d7fd065b439d8183c74b23bc615ef8aafba966889b562bb2614",
     "tdf-hq/test/TDF/Social/AccountOwnershipStoreSpec.hs": "6383061eeafa7ea40eaba9dc8659c142c81b4489fc23dfbf9cd11454ee773b98",
@@ -33544,7 +33497,7 @@
     "tdf-hq/test/TDF/Social/FollowSpec.hs": "fb6640d2e4e415809328254799fc89c884e1f08e75a4678ef6996f0805c7867b",
     "tdf-hq/test/TDF/Social/SuggestionRankSpec.hs": "f85567f40ae2e3e2b8bee19e37362fe683594fb7de3a28c4c4f009c9002b5ee4",
     "tdf-hq/test/TDF/Social/SuggestionStoreSpec.hs": "4805590f663514fca48b384f87ee2e5357c88ff09a525244adcf853d9376698d",
-    "tdf-hq/test/TDF/StorageSecuritySpec.hs": "4986364535773068f5fd59763dd5dfc0635a91685ca3ce91313968fa57255266",
+    "tdf-hq/test/TDF/StorageSecuritySpec.hs": "3358d870189320cab3387e054111df56893fbdb826b5ea09741579207a71d300",
     "tdf-hq/test/TDF/Taxonomy/FilterSpec.hs": "7f07c9ad5fb4ac7bd1727f36c408f2c2cde0aa264fd540e4e40dc48476a0405b",
     "tdf-hq/test/TDF/Taxonomy/GenreSuggestionSpec.hs": "89182563f1b1e76db33e3004500b198197fe828aea30f1faccad5738ed7d4471",
     "tdf-hq/test/TDF/Test/DisposablePostgres.hs": "dcca242fa644e9b6a4a3422e7107a1364659affbcbb86b8e9741ec125c6c14cd",
@@ -33612,6 +33565,7 @@
     "tdf-mobile/__tests__/DeepLinks.test.ts": "a3e87e89be7a43a5e0b58bcc23e5a9378e6337b1eb2a96f445b56eb4560e049a",
     "tdf-mobile/__tests__/DirectoryManage.test.tsx": "64c623e02b43a402d4f9cfc961a0660a20468d280550b944b6419f9afd93d82e",
     "tdf-mobile/__tests__/DirectoryTaxonomyFilters.test.tsx": "73a65a0109e7e61cb6738cdd01b4cf52667b65ff13925eb65d505db3339950ac",
+    "tdf-mobile/__tests__/DirectoryVenueAgenda.test.tsx": "d1f306bc3de814ee3cf58a7a4fb3f08a1d5b29017e9b7bb490629761d5a2ca12",
     "tdf-mobile/__tests__/EventCardTickets.test.tsx": "d98649ad19fed8b46dadbe20601e3d299ba334d75c6abea5aeb37e2782b6a519",
     "tdf-mobile/__tests__/EventDetailLiveBroadcastLifecycle.test.tsx": "5fa36d709f29921ac128350ccd07366dde32e309c923a217d6450c5f9018dd32",
     "tdf-mobile/__tests__/EventDetailMoments.test.tsx": "35c61d226b642b0b647cd66f79aca45ef3913e6beb1d35bb24d362d35d601569",
@@ -33629,7 +33583,7 @@
     "tdf-mobile/__tests__/apiClient.test.ts": "8054d64aa2c394f51a77be5398b54218f3fbb53dcb4741371a2a824f3aa40472",
     "tdf-mobile/__tests__/appleSignIn.test.ts": "d4a43f065bbeba5e59429ffdcc5a67d535e809a2bd4e9d3be6eaf12aa5a4f267",
     "tdf-mobile/__tests__/ddexApi.test.ts": "c9e274d52a3bab8063c84a79c398c68657d2a07774722f64caecec0b25d4518b",
-    "tdf-mobile/__tests__/directoryApi.test.ts": "477010a59bdff0576ab9cab6f2d79f5fddb9a8e4ed9b63f0ebc8a329adaf39a4",
+    "tdf-mobile/__tests__/directoryApi.test.ts": "22d6c7e2899e125febdefe290fb993693a1d1eb92b16c087e9004e89b8a11a61",
     "tdf-mobile/__tests__/directoryPreviewImage.test.tsx": "122e3f361d7262710b8db15b677a6c1a458e71cc57ec84f0376768df90c5b1d7",
     "tdf-mobile/__tests__/eventMomentWirePayload.test.ts": "5aa80192f305412e8c79ca0e427605680333b391491108e922e20e9019f85d0c",
     "tdf-mobile/__tests__/eventMoments.test.ts": "8d2e690a4253ac3c39a84e54beaa92db2d3cdb6fefe60ef26e77c9e4c532a824",
@@ -33683,15 +33637,15 @@
     "tdf-mobile/src/api/auth.ts": "aae4ac63fbf5d83207c05ed1caadea095ee86441ef6a74dcbf0d7730e9cc652f",
     "tdf-mobile/src/api/client.ts": "406ab62be2e1a562c231d0a3a296a4bd206bb483e91cd3d8a52aebffd1771312",
     "tdf-mobile/src/api/ddex.ts": "a759f90b1122de941993471585bb72fbb391cfff4a4af94cf0f54cdedd426a32",
-    "tdf-mobile/src/api/directory.ts": "4acba88d2cb545e04f956dbff0e1825a34cff773a6c4f606c377f8c057488ba9",
+    "tdf-mobile/src/api/directory.ts": "d61dc70c8134393e7261bc64395d9442de0d1f78f9504fff6a8dddc86170632a",
     "tdf-mobile/src/api/events.ts": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
-    "tdf-mobile/src/api/generated/types.ts": "ebd0112a07bb8ffe11a220680011abdf79996f876bf4801ef5d9d3791385067c",
+    "tdf-mobile/src/api/generated/types.ts": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
     "tdf-mobile/src/api/navigationPreferences.ts": "2f489fb220a1fd3154342be7a3180fc8f0c55ae0223e39a0e0c9301ed34498d8",
     "tdf-mobile/src/api/onboarding.ts": "d11c6e108497168c7d0241ab45f287adb505bf37480cfb45dc256beb418730ac",
     "tdf-mobile/src/api/taxonomy.ts": "9d374c640bc64691a8acbd0198cedcdd9e0b71edde8fbeebfcd90819184dc616",
     "tdf-mobile/src/api/upload.compatibility.test.ts": "21e4e097cea0449549484f2ba0ba09726585c58a5aa9c4cccbdddba8b00600ba",
     "tdf-mobile/src/components/DirectoryPreviewImage.tsx": "f4e7652af9f2b3c332a9a16900b1888adea70d6785ed26cb205736d9b03edd0e",
-    "tdf-mobile/src/components/DirectoryPublicDetailScreen.tsx": "1b5151b36f9e6a2541484ba768b02ca9cbae7ccca221db95afb83bbd5acec338",
+    "tdf-mobile/src/components/DirectoryPublicDetailScreen.tsx": "be88cb091233f446336e199c51ed9ac7ac82801a8b24bb31ff94bd75cad7b488",
     "tdf-mobile/src/components/EventCard.tsx": "4eaba1e6a6ac76b67bbc7f5a6a8d24e0e14e81ebb0eb29041da70265dacd21a2",
     "tdf-mobile/src/components/EventMomentCard.tsx": "d157367b980c01a8425a396971519124105860e6394b5c27d90cc5c2fc7dd9c8",
     "tdf-mobile/src/components/LegalDisclosure.tsx": "6d9cf58f5bc2df5379ad3ba2b3b7a847291d8e0e779be853a57795f6a1136bea",
@@ -33716,7 +33670,7 @@
     "tdf-mobile/src/lib/eventMoments.ts": "4c737b4a82c92dfd89a362caaba5b7d1bae16f06d93ecdb08c104737f24a598d",
     "tdf-mobile/src/lib/eventMomentsRepository.ts": "3fc6bd9bff601d1b03a311b57a384b385a87a2e3413a5c3452fb3fdb06b17a7e",
     "tdf-mobile/src/lib/eventSharing.test.ts": "24ee454071d2e4cb8191a20270e3ba52bd1f6ef8a4a9f7b981361d77e20236ac",
-    "tdf-mobile/src/lib/eventSharing.ts": "d002b76e84002b3b7c6e61169b7441e82157f7b24afb507aa45993606c4eb577",
+    "tdf-mobile/src/lib/eventSharing.ts": "8d3ea8de596777c84c1c2b3df3230947cdc50c6457bd9fdbe1b5dfb7ee232984",
     "tdf-mobile/src/lib/firstValueCompletion.ts": "d5c2580eddea4ea7907eac147bd5b84870aec6409f9c51e1bdf051c57171c7a7",
     "tdf-mobile/src/lib/liveBroadcastPublishing.ts": "9b00774ddd70fd6f3425e6877cb52d9c6fa933f5c0af13f3af3327a5db042b98",
     "tdf-mobile/src/lib/liveBroadcastsRepository.ts": "b7fed7ab7c9ad18a065f59ecc1cb2dcf7abf841aae555cee3fc8c0121036083c",
@@ -35011,10 +34965,6 @@
       {
         "requirement": "EVT-TOURNAMENT-001",
         "relationship": "implementation"
-      },
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
-        "relationship": "implementation"
       }
     ],
     "scripts/__tests__/legacy-escrow-contract.test.mjs": [
@@ -35289,6 +35239,10 @@
         "relationship": "tests"
       },
       {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "tests"
+      },
+      {
         "requirement": "DISCOVERY-NAV-001",
         "relationship": "tests"
       },
@@ -35497,6 +35451,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "EVT-RESEARCH-001",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "MEDIA-STORAGE-001",
         "relationship": "implementation"
       },
@@ -35506,10 +35464,6 @@
       },
       {
         "requirement": "TAX-FILTER-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
         "relationship": "implementation"
       }
     ],
@@ -35548,6 +35502,10 @@
       },
       {
         "requirement": "MEDIA-MUSIC-TRACK-SEARCH-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "EVT-RESEARCH-001",
         "relationship": "implementation"
       },
       {
@@ -36345,10 +36303,6 @@
       {
         "requirement": "AUTH-APPLE-SIGNIN-001",
         "relationship": "implementation"
-      },
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
-        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/utils/roles.ts": [
@@ -36427,6 +36381,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "EVT-RESEARCH-001",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "MEDIA-STORAGE-001",
         "relationship": "implementation"
       },
@@ -36444,10 +36402,6 @@
       },
       {
         "requirement": "TAX-FILTER-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
         "relationship": "implementation"
       }
     ],
@@ -38850,6 +38804,10 @@
       },
       {
         "requirement": "DEPLOY-VERSION-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "EVT-RESEARCH-001",
         "relationship": "tests"
       },
       {
@@ -41861,6 +41819,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "MKT-ARTIST-LISTING-001",
         "relationship": "implementation"
       },
@@ -42409,6 +42371,10 @@
       {
         "requirement": "MOB-SOCIAL-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "implementation"
       }
     ],
     "tdf-mobile/src/components/EventCard.tsx": [
@@ -42484,6 +42450,10 @@
     "tdf-mobile/__tests__/directoryApi.test.ts": [
       {
         "requirement": "MOB-SOCIAL-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
         "relationship": "tests"
       }
     ],
@@ -43474,6 +43444,10 @@
     "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx": [
       {
         "requirement": "EVT-FUNNEL-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
         "relationship": "tests"
       },
       {
@@ -46797,6 +46771,10 @@
       {
         "requirement": "WEB-CANONICAL-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "implementation"
       }
     ],
     "scripts/mobile-publishing-admin-audit.sh": [
@@ -46944,10 +46922,6 @@
       },
       {
         "requirement": "UX-COGLOAD-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
         "relationship": "implementation"
       }
     ],
@@ -47329,6 +47303,58 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx": [
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/DomoVenuePage.tsx": [
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "BOOK-PUBLIC-INTAKE-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/directory.ts": [
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MKT-DEMAND-OFFER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MKT-AGREEMENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MKT-AGREEMENT-PAYMENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "DISCOVERY-NAV-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "TAX-FILTER-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-mobile/src/components/DirectoryPublicDetailScreen.tsx": [
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MKT-ARTIST-LISTING-001",
+        "relationship": "implementation"
+      }
+    ],
     "tdf-hq/test/integration/directory_event_search_sync.sql": [
       {
         "requirement": "DIR-SEARCH-SYNC-001",
@@ -47348,6 +47374,42 @@
       }
     ],
     "scripts/__tests__/directory-event-search-http.mjs": [
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "tests"
+      }
+    ],
+    "scripts/test-public-event-card-tickets-http.py": [
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "EVT-CARD-TICKETS-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx": [
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "BOOK-PUBLIC-INTAKE-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/api/directory.test.ts": [
+      {
+        "requirement": "DIR-SEARCH-SYNC-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "DISCOVERY-NAV-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-mobile/__tests__/DirectoryVenueAgenda.test.tsx": [
       {
         "requirement": "DIR-SEARCH-SYNC-001",
         "relationship": "tests"
@@ -47509,12 +47571,6 @@
         "relationship": "implementation"
       }
     ],
-    "tdf-mobile/src/components/DirectoryPublicDetailScreen.tsx": [
-      {
-        "requirement": "MKT-ARTIST-LISTING-001",
-        "relationship": "implementation"
-      }
-    ],
     "tdf-mobile/app/(tabs)/directory.tsx": [
       {
         "requirement": "MKT-ARTIST-LISTING-001",
@@ -47597,28 +47653,6 @@
       {
         "requirement": "MEDIA-SOURCE-HEALTH-001",
         "relationship": "tests"
-      }
-    ],
-    "tdf-hq-ui/src/api/directory.ts": [
-      {
-        "requirement": "MKT-DEMAND-OFFER-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "MKT-AGREEMENT-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "MKT-AGREEMENT-PAYMENT-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "DISCOVERY-NAV-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "TAX-FILTER-001",
-        "relationship": "implementation"
       }
     ],
     "tdf-hq-ui/src/features/marketplace/offers.ts": [
@@ -48451,12 +48485,6 @@
       {
         "requirement": "TAX-FILTER-001",
         "relationship": "implementation"
-      }
-    ],
-    "tdf-hq-ui/src/api/directory.test.ts": [
-      {
-        "requirement": "DISCOVERY-NAV-001",
-        "relationship": "tests"
       }
     ],
     "e2e/web/helpers/thumbnail-failure-diagnostics.mjs": [
@@ -51725,6 +51753,24 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-hq/src/TDF/DTO/EventResearchDTO.hs": [
+      {
+        "requirement": "EVT-RESEARCH-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/test/TDF/Server/EventResearchSpec.hs": [
+      {
+        "requirement": "EVT-RESEARCH-001",
+        "relationship": "tests"
+      }
+    ],
+    "scripts/lib/event_publication_conformance.py": [
+      {
+        "requirement": "EVT-RESEARCH-001",
+        "relationship": "tests"
+      }
+    ],
     "tdf-hq/src/TDF/Server/StripeTicketCapture.hs": [
       {
         "requirement": "PAY-STRIPE-WEBHOOK-001",
@@ -52527,12 +52573,6 @@
         "relationship": "implementation"
       }
     ],
-    "tdf-hq-ui/src/pages/DomoVenuePage.tsx": [
-      {
-        "requirement": "BOOK-PUBLIC-INTAKE-001",
-        "relationship": "implementation"
-      }
-    ],
     "tdf-hq/src/TDF/Commerce/ServiceBookings.hs": [
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
@@ -52564,12 +52604,6 @@
       }
     ],
     "scripts/test-public-booking-tentative-idempotency-migration.sh": [
-      {
-        "requirement": "BOOK-PUBLIC-INTAKE-001",
-        "relationship": "tests"
-      }
-    ],
-    "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx": [
       {
         "requirement": "BOOK-PUBLIC-INTAKE-001",
         "relationship": "tests"
@@ -52908,10 +52942,6 @@
       },
       {
         "requirement": "MEDIA-STORAGE-001",
-        "relationship": "tests"
-      },
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
         "relationship": "tests"
       }
     ],
@@ -56031,12 +56061,6 @@
         "relationship": "implementation"
       }
     ],
-    "scripts/test-public-event-card-tickets-http.py": [
-      {
-        "requirement": "EVT-CARD-TICKETS-001",
-        "relationship": "tests"
-      }
-    ],
     "e2e/web/public-event-ticket-cards.spec.mjs": [
       {
         "requirement": "EVT-CARD-TICKETS-001",
@@ -56816,36 +56840,6 @@
     "tdf-hq-ui/src/pages/SocialEventWorkspacePage.test.tsx": [
       {
         "requirement": "EVT-TOURNAMENT-001",
-        "relationship": "tests"
-      }
-    ],
-    "tdf-hq/src/TDF/Auth/SessionUser.hs": [
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-hq/src/TDF/Server/PrivateReport.hs": [
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-hq-ui/src/features/finance/estebanMunozReport.ts": [
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx": [
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts": [
-      {
-        "requirement": "FIN-PRIVATE-STATEMENT",
         "relationship": "tests"
       }
     ]
@@ -58031,7 +58025,7 @@
     {
       "id": "SURFACE-8e97f033e44df926",
       "path": "e2e/web/persona-public.spec.mjs",
-      "sha256": "ba0d087b84e330d0d3bcf0642bcba17470121672047d8fd57f14b6cade433c50",
+      "sha256": "7b61ae987c0960c613978b0570af1d8e051e68baeebfbc75fc61696eef27440b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58048,6 +58042,10 @@
         },
         {
           "requirement": "LEGAL-DISCLOSURE-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
           "relationship": "tests"
         },
         {
@@ -61519,6 +61517,18 @@
       ]
     },
     {
+      "id": "SURFACE-0141f73bf5f42856",
+      "path": "scripts/lib/event_publication_conformance.py",
+      "sha256": "28044c54f44e7f62571847a08d4c953b7be61561835de437dabc037fbc7b59a0",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVT-RESEARCH-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-16c0274ca9b29448",
       "path": "scripts/lib/formal-methods-audit.mjs",
       "sha256": "301296514fcc6671134fff772258867d7a6f3ca1fddffb99ed1cd7d2579c3361",
@@ -63595,7 +63605,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+      "sha256": "7ea2ed39a416922983cb7d41bc354e27b918f0081873378a69aa003a29655195",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -63696,6 +63706,10 @@
         },
         {
           "requirement": "DEPLOY-VERSION-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "EVT-RESEARCH-001",
           "relationship": "tests"
         },
         {
@@ -65329,9 +65343,13 @@
     {
       "id": "SURFACE-3644e59046fed6e3",
       "path": "scripts/test-public-event-card-tickets-http.py",
-      "sha256": "584927f18ada55422d284dad0104bd765d82d34d4c20e5511e05e839129ac341",
+      "sha256": "588ba601d3b46325cff283bed961b25704beb92937d24d7cf1a18895f43395cc",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
+          "relationship": "tests"
+        },
         {
           "requirement": "EVT-CARD-TICKETS-001",
           "relationship": "tests"
@@ -68546,9 +68564,13 @@
     {
       "id": "SURFACE-28e0fc6f8f75d5aa",
       "path": "tdf-hq-ui/src/api/directory.test.ts",
-      "sha256": "ee9c96a31856a1945af7e3f238974a43533d8ebf7f32f0cdadea2dcf834fa9ed",
+      "sha256": "6a869deb1a3c1fb57f9ca27eb4feb921fc4377ba4775569d64a99bfa8ed2a4fc",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
+          "relationship": "tests"
+        },
         {
           "requirement": "DISCOVERY-NAV-001",
           "relationship": "tests"
@@ -68558,9 +68580,13 @@
     {
       "id": "SURFACE-eea9abd0a36ffd69",
       "path": "tdf-hq-ui/src/api/directory.ts",
-      "sha256": "f40a575f81989b5f45c224bd17ebf3896d02f8f7b4072e271f651708ecafc2b0",
+      "sha256": "2d128a449f0202584db92cb29fcdbe463c390be878219b56cee43702aa399c0c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
+          "relationship": "implementation"
+        },
         {
           "requirement": "MKT-DEMAND-OFFER-001",
           "relationship": "implementation"
@@ -68897,7 +68923,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "ebd0112a07bb8ffe11a220680011abdf79996f876bf4801ef5d9d3791385067c",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68949,6 +68975,10 @@
           "relationship": "implementation"
         },
         {
+          "requirement": "EVT-RESEARCH-001",
+          "relationship": "implementation"
+        },
+        {
           "requirement": "MEDIA-STORAGE-001",
           "relationship": "implementation"
         },
@@ -68958,10 +68988,6 @@
         },
         {
           "requirement": "TAX-FILTER-001",
-          "relationship": "implementation"
-        },
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
           "relationship": "implementation"
         }
       ]
@@ -71921,6 +71947,18 @@
       ]
     },
     {
+      "id": "SURFACE-fb1aded508f0cc1b",
+      "path": "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx",
+      "sha256": "c9823d637c554879bb6bc67ced1c38c53e8c4ee1fc445c20f49f7022cbda64d6",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-60f6d13fa85fffa5",
       "path": "tdf-hq-ui/src/components/events/eventRsvpQueryKeys.ts",
       "sha256": "86da5182e76873a793d6c6637948d169c7b21b6ee989cc521e5600001cd11811",
@@ -73137,26 +73175,16 @@
     {
       "id": "SURFACE-1338ed612c6d3c18",
       "path": "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts",
-      "sha256": "447d26c5d18a985d4b6defb01c288d0744971ad4ad105b3238702e9fa0ebf604",
+      "sha256": "46a1e1faed4e583b2b9d094c3b9a2d672ff010a8eb2bc3a51d100cc174ac950f",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
-          "relationship": "tests"
-        }
-      ]
+      "requirements": []
     },
     {
       "id": "SURFACE-7ae85ac4928b21f0",
       "path": "tdf-hq-ui/src/features/finance/estebanMunozReport.ts",
-      "sha256": "3a471ed3facd3e154fcb12bf1719c13be8e77513abad499f212587e5a0e34714",
+      "sha256": "71f50eebd70da510af76afb71dbf53c16534a69ea658a46bb3c44f300a016822",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
-          "relationship": "implementation"
-        }
-      ]
+      "requirements": []
     },
     {
       "id": "SURFACE-0d06a5220131a483",
@@ -75269,11 +75297,15 @@
     {
       "id": "SURFACE-814a4782598cab3d",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
-      "sha256": "d19fe8e7977c475c15b9d2090dd670d0cec04e7d440d0b8215b593d5ff522cae",
+      "sha256": "adfabc4168cc826231774ad35a1b2b153fbed1f4e0bf8c6289059652b343f1ce",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "EVT-FUNNEL-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
           "relationship": "tests"
         },
         {
@@ -75301,7 +75333,7 @@
     {
       "id": "SURFACE-3d4d10b4fbba7c54",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-      "sha256": "4c014b1aeb30184a59a7d5c9f67af23882c30405f4837aaba1f7dd12849c31ef",
+      "sha256": "788f4c725a2005a668cbe7859455ba7848a3b07141aea4bb45080a60eba9ba10",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75310,6 +75342,10 @@
         },
         {
           "requirement": "EVT-FUNNEL-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
           "relationship": "implementation"
         },
         {
@@ -75490,9 +75526,13 @@
     {
       "id": "SURFACE-a7de3e18000e0445",
       "path": "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx",
-      "sha256": "ff462bdf6febe3b83a73935009e770fbb1b9bafe5497749b7eef73bcf382e4ab",
+      "sha256": "1cf75cd2156f67980fa47ba0bca2f708db08263b1f120fcd0a9323f88c960ecd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
+          "relationship": "tests"
+        },
         {
           "requirement": "BOOK-PUBLIC-INTAKE-001",
           "relationship": "tests"
@@ -75502,9 +75542,13 @@
     {
       "id": "SURFACE-b81f0abcff43675c",
       "path": "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
-      "sha256": "8ca17a3b14e7dc4b0a389cda819d2d7deb22cbee3d23dceb22350453874b9401",
+      "sha256": "c354fbaaf21f8de78017c14a5f651a5f53e9906a08daee1569e57e70f5ea335f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
+          "relationship": "implementation"
+        },
         {
           "requirement": "BOOK-PUBLIC-INTAKE-001",
           "relationship": "implementation"
@@ -75521,14 +75565,9 @@
     {
       "id": "SURFACE-29fec1655a519178",
       "path": "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx",
-      "sha256": "8fe83f509765f2311f1ea183a6e29eeef326a1f4a1075cfb9a3a83fe186be8ee",
+      "sha256": "f5a01c076045e4bdec6717d5c21f579a617f0a8dc6e0bd61165ddfad4116a2eb",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
-          "relationship": "implementation"
-        }
-      ]
+      "requirements": []
     },
     {
       "id": "SURFACE-378a6bc30de606b4",
@@ -78680,7 +78719,7 @@
     {
       "id": "SURFACE-e21f5f9f9c9cf3d5",
       "path": "tdf-hq-ui/src/routes/AppShell.tsx",
-      "sha256": "b75fecfff7641070023d02f7ef10192f29060275b75fcd187ffba0a26d9602de",
+      "sha256": "b920993031f7d5a120259f882775c87e132ed4e85ce36386352ac1139fde9a28",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78697,10 +78736,6 @@
         },
         {
           "requirement": "UX-COGLOAD-001",
-          "relationship": "implementation"
-        },
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
           "relationship": "implementation"
         }
       ]
@@ -81236,7 +81271,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "c94aaed32d559641596aa60688bade2e1fb517dbdb614c1bf4a65efad5c35f47",
+      "sha256": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -81308,6 +81343,10 @@
           "relationship": "implementation"
         },
         {
+          "requirement": "EVT-RESEARCH-001",
+          "relationship": "implementation"
+        },
+        {
           "requirement": "MEDIA-STORAGE-001",
           "relationship": "implementation"
         },
@@ -81325,10 +81364,6 @@
         },
         {
           "requirement": "TAX-FILTER-001",
-          "relationship": "implementation"
-        },
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
           "relationship": "implementation"
         }
       ]
@@ -81348,7 +81383,7 @@
     {
       "id": "SURFACE-a71412cb6bda4d46",
       "path": "tdf-hq/docs/openapi/directory.yaml",
-      "sha256": "e75fbc0a2c8675e2bf4566f9e8abc6fe373e5861de9a516320517a3ee02fb2e8",
+      "sha256": "87781d6da2771998d77a30c8cb2378f5afc8871a019415a0e647b77a5ba53036",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -86466,7 +86501,7 @@
     {
       "id": "SURFACE-4685f0d1d0cfd356",
       "path": "tdf-hq/src/TDF/API.hs",
-      "sha256": "8d5a06977089c38b54f2524fb9b67287ebe318463475b0eb7909a901118463b4",
+      "sha256": "9f35b35e369d8d0e0d36614da1adf1961d9a617a0f79570668cf06ce24a184a6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -86527,10 +86562,6 @@
         },
         {
           "requirement": "EVT-TOURNAMENT-001",
-          "relationship": "implementation"
-        },
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
           "relationship": "implementation"
         }
       ]
@@ -86626,7 +86657,7 @@
     {
       "id": "SURFACE-9f19f644ef35d148",
       "path": "tdf-hq/src/TDF/API/Directory.hs",
-      "sha256": "e26c2bfd6f5a08fa76243a9b28e5accb02a79cdc1cac95ff009c8630193385b5",
+      "sha256": "8ef0ea933ff8b25d5091d48d303e5b94fdfc1128be9db08fce01f29f30b6b2b4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -87317,18 +87348,6 @@
       "requirements": [
         {
           "requirement": "COMMUNITY-FRIEND-SUGGESTION-001",
-          "relationship": "implementation"
-        }
-      ]
-    },
-    {
-      "id": "SURFACE-2153224ed1abeb56",
-      "path": "tdf-hq/src/TDF/Auth/SessionUser.hs",
-      "sha256": "7dedf34dfe7a216b40189591dc348e3a44acd87ef1f1dd10eff95f8d3052bd30",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
           "relationship": "implementation"
         }
       ]
@@ -88542,9 +88561,14 @@
     {
       "id": "SURFACE-a8df78704d34c42a",
       "path": "tdf-hq/src/TDF/DTO/EventResearchDTO.hs",
-      "sha256": "b4ae76070b95a2c7307887bd2137eebe46dbf076fbdfaa6240abf979a2102bb4",
+      "sha256": "f0c3739ce15fa6f4e38a1fdb812acd9df8c1443dc868918942b78dcaa618adc0",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "EVT-RESEARCH-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-fdec05e03ccd2156",
@@ -90024,7 +90048,7 @@
     {
       "id": "SURFACE-0383785953b45d34",
       "path": "tdf-hq/src/TDF/Server/Directory.hs",
-      "sha256": "b454c9fbcfe50165dbb3edfc479bf155296798670ca4753fdfcd30f1b2e84099",
+      "sha256": "0b56219dd527305cf29281df543c663a73ec28f91acedc56a23667982af9d775",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90200,7 +90224,7 @@
     {
       "id": "SURFACE-06aae7ecd0fab607",
       "path": "tdf-hq/src/TDF/Server/EventResearch.hs",
-      "sha256": "4cb4334711d838087bb3929bd5e7211455e67707f2a2f891cb8e82eb6dd92d13",
+      "sha256": "98fdb95c2cf613867cf46c24a213d989a8ee562b00c8f572b6ccfb303f83f286",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90551,18 +90575,6 @@
       "sha256": "27f7ca03fafdeb22b9d2c4cf76a2cffe49ff79d09ba138c6da3bae79cb690c6f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
-    },
-    {
-      "id": "SURFACE-7d17e74f465db4f7",
-      "path": "tdf-hq/src/TDF/Server/PrivateReport.hs",
-      "sha256": "7ebfbbec9bd0b3015eee8e03fea66ad82b62b11fa6460bcff51436a0067ca61d",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
-          "relationship": "implementation"
-        }
-      ]
     },
     {
       "id": "SURFACE-453bfe4cc742d024",
@@ -91131,7 +91143,7 @@
     {
       "id": "SURFACE-2c8058f1bd710db0",
       "path": "tdf-hq/src/TDF/ServerAuth.hs",
-      "sha256": "1980140da0e23eb0a1d502b357ef9c754fa0eeebed93ea604f8467331f57e019",
+      "sha256": "ced3f4f2ce6dc5fd6ffb8c81e565ce549663fa0d61a1e5e0244248a55fa81bd8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91188,10 +91200,6 @@
         },
         {
           "requirement": "AUTH-APPLE-SIGNIN-001",
-          "relationship": "implementation"
-        },
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
           "relationship": "implementation"
         }
       ]
@@ -92066,7 +92074,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "87475a6e5a679b21c1953bfef1e51e29edd5d80bf5d2e2d13a5676cce392377d",
+      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -93743,9 +93751,14 @@
     {
       "id": "SURFACE-85348e5ee1e69142",
       "path": "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
-      "sha256": "92697b5e1dee6a5e303aa075eba33ed8ba5984904a7ee2cc55bdb3fadad1ab15",
+      "sha256": "d798f5f15687c2e8b449e89fe83b77f83ba072e3767bc39755c58122f3554fc4",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "EVT-RESEARCH-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-b05fdafc0bcc42d9",
@@ -94001,7 +94014,7 @@
     {
       "id": "SURFACE-85fdfa0ceef5e10d",
       "path": "tdf-hq/test/TDF/ServerSpec.hs",
-      "sha256": "aacb3cead54610340edd844ad67c71e9bf1535d01f43b7edee47d49252ecd5f0",
+      "sha256": "fafc9764f2817d7281bbaad1b530ce0d54010fcb34fd1e608fc78f61eb2201b3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -94386,7 +94399,7 @@
     {
       "id": "SURFACE-acc5e4157c112418",
       "path": "tdf-hq/test/TDF/StorageSecuritySpec.hs",
-      "sha256": "4986364535773068f5fd59763dd5dfc0635a91685ca3ce91313968fa57255266",
+      "sha256": "3358d870189320cab3387e054111df56893fbdb826b5ea09741579207a71d300",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -94395,10 +94408,6 @@
         },
         {
           "requirement": "MEDIA-STORAGE-001",
-          "relationship": "tests"
-        },
-        {
-          "requirement": "FIN-PRIVATE-STATEMENT",
           "relationship": "tests"
         }
       ]
@@ -95778,6 +95787,18 @@
       ]
     },
     {
+      "id": "SURFACE-54105b7c908719e2",
+      "path": "tdf-mobile/__tests__/DirectoryVenueAgenda.test.tsx",
+      "sha256": "d1f306bc3de814ee3cf58a7a4fb3f08a1d5b29017e9b7bb490629761d5a2ca12",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-a4f08b34347d1281",
       "path": "tdf-mobile/__tests__/EventCardTickets.test.tsx",
       "sha256": "d98649ad19fed8b46dadbe20601e3d299ba334d75c6abea5aeb37e2782b6a519",
@@ -96146,11 +96167,15 @@
     {
       "id": "SURFACE-6dbf00e189d654d9",
       "path": "tdf-mobile/__tests__/directoryApi.test.ts",
-      "sha256": "477010a59bdff0576ab9cab6f2d79f5fddb9a8e4ed9b63f0ebc8a329adaf39a4",
+      "sha256": "22d6c7e2899e125febdefe290fb993693a1d1eb92b16c087e9004e89b8a11a61",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MOB-SOCIAL-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
           "relationship": "tests"
         }
       ]
@@ -97581,11 +97606,15 @@
     {
       "id": "SURFACE-4084f20f60cc3c6d",
       "path": "tdf-mobile/src/api/directory.ts",
-      "sha256": "4acba88d2cb545e04f956dbff0e1825a34cff773a6c4f606c377f8c057488ba9",
+      "sha256": "d61dc70c8134393e7261bc64395d9442de0d1f78f9504fff6a8dddc86170632a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "MOB-SOCIAL-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
           "relationship": "implementation"
         }
       ]
@@ -97638,7 +97667,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "ebd0112a07bb8ffe11a220680011abdf79996f876bf4801ef5d9d3791385067c",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -97675,6 +97704,10 @@
         },
         {
           "requirement": "MEDIA-MUSIC-TRACK-SEARCH-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVT-RESEARCH-001",
           "relationship": "implementation"
         },
         {
@@ -97893,9 +97926,13 @@
     {
       "id": "SURFACE-7568a6ba01e6268b",
       "path": "tdf-mobile/src/components/DirectoryPublicDetailScreen.tsx",
-      "sha256": "1b5151b36f9e6a2541484ba768b02ca9cbae7ccca221db95afb83bbd5acec338",
+      "sha256": "be88cb091233f446336e199c51ed9ac7ac82801a8b24bb31ff94bd75cad7b488",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
+          "relationship": "implementation"
+        },
         {
           "requirement": "MKT-ARTIST-LISTING-001",
           "relationship": "implementation"
@@ -98530,11 +98567,15 @@
     {
       "id": "SURFACE-cc97bf1990866365",
       "path": "tdf-mobile/src/lib/eventSharing.ts",
-      "sha256": "d002b76e84002b3b7c6e61169b7441e82157f7b24afb507aa45993606c4eb577",
+      "sha256": "8d3ea8de596777c84c1c2b3df3230947cdc50c6457bd9fdbe1b5dfb7ee232984",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "WEB-CANONICAL-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "DIR-SEARCH-SYNC-001",
           "relationship": "implementation"
         }
       ]
@@ -99604,6 +99645,8 @@
     "SURFACE-eb7bcfe002ea638f",
     "SURFACE-aafae2b28717530f",
     "SURFACE-7c87c5ab9df1f3ac",
+    "SURFACE-1338ed612c6d3c18",
+    "SURFACE-7ae85ac4928b21f0",
     "SURFACE-3e73918731845b22",
     "SURFACE-f52af309e20961f9",
     "SURFACE-98a5c01f28e25f9b",
@@ -99656,6 +99699,7 @@
     "SURFACE-cc7e604a9ece48cd",
     "SURFACE-09fec2498cbd88bf",
     "SURFACE-069f0007a6d5497d",
+    "SURFACE-29fec1655a519178",
     "SURFACE-378a6bc30de606b4",
     "SURFACE-acd0be5e389457cc",
     "SURFACE-63a292b2e11fa9e9",
@@ -100175,7 +100219,6 @@
     "SURFACE-ab5118a7747bf8a1",
     "SURFACE-c1b9630037e6e01f",
     "SURFACE-93f4925a44a1a9b4",
-    "SURFACE-a8df78704d34c42a",
     "SURFACE-fdec05e03ccd2156",
     "SURFACE-1be6b33abdbda822",
     "SURFACE-d8b4f1e2ff66bf87",
@@ -100218,7 +100261,6 @@
     "SURFACE-b7c5b68652826d3d",
     "SURFACE-5c7c5fe961161133",
     "SURFACE-705eb0208602ff31",
-    "SURFACE-85348e5ee1e69142",
     "SURFACE-c823af87bc95031c",
     "SURFACE-916f8955abd0c6a2",
     "SURFACE-eef0c0019f0d35ca",
@@ -100551,7 +100593,6 @@
     "SYS-UI-FIXTURE-001",
     "EVT-WAITLIST-001",
     "EVT-VENUE-001",
-    "EVT-RESEARCH-001",
     "COMMUNITY-FAN-NOTIFICATION-001",
     "UX-BRAND-ICONS-001"
   ],
@@ -100659,8 +100700,7 @@
     "MEDIA-ARTIST-FEATURED-001",
     "MEDIA-SOURCE-HEALTH-001",
     "SYS-PAYMENT-ALTERNATIVES-001",
-    "PAY-COMMERCE-OVERVIEW-PRECISION-001",
-    "FIN-PRIVATE-STATEMENT"
+    "PAY-COMMERCE-OVERVIEW-PRECISION-001"
   ],
   "stateMachines": [
     {
@@ -101859,7 +101899,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "e02296ce7c9055f75e278a858624a0286c7c2a10264e0d5ebba88e5010ae42fd",
+      "sourceSha256": "b8eba741de8f2592d39de4bc2729b5da92a6cc34e32ac3b38b3cea21375c708b",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101887,7 +101927,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "e02296ce7c9055f75e278a858624a0286c7c2a10264e0d5ebba88e5010ae42fd",
+      "sourceSha256": "b8eba741de8f2592d39de4bc2729b5da92a6cc34e32ac3b38b3cea21375c708b",
       "definition": {
         "states": [
           "absent",
@@ -101917,7 +101957,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "e02296ce7c9055f75e278a858624a0286c7c2a10264e0d5ebba88e5010ae42fd",
+      "sourceSha256": "b8eba741de8f2592d39de4bc2729b5da92a6cc34e32ac3b38b3cea21375c708b",
       "definition": {
         "export": [
           "queued",
@@ -101974,7 +102014,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "e02296ce7c9055f75e278a858624a0286c7c2a10264e0d5ebba88e5010ae42fd",
+      "sourceSha256": "b8eba741de8f2592d39de4bc2729b5da92a6cc34e32ac3b38b3cea21375c708b",
       "definition": {
         "states": [
           "pending",
@@ -104226,26 +104266,6 @@
       ],
       "responses": [
         "200"
-      ],
-      "conformance": "not-established-by-client-generation"
-    },
-    {
-      "id": "GET /session/reports/esteban-munoz",
-      "operationId": null,
-      "source": "tdf-hq/docs/openapi/api.yaml",
-      "security": [
-        {
-          "bearerAuth": []
-        },
-        {
-          "sessionCookie": []
-        }
-      ],
-      "responses": [
-        "200",
-        "401",
-        "404",
-        "503"
       ],
       "conformance": "not-established-by-client-generation"
     },
@@ -108478,6 +108498,16 @@
       "responses": [
         "200",
         "404"
+      ],
+      "conformance": "not-established-by-client-generation"
+    },
+    {
+      "id": "GET /directory/venues/{venueId}/upcoming-events",
+      "operationId": "listPublicVenueUpcomingEvents",
+      "source": "tdf-hq/docs/openapi/directory.yaml",
+      "security": [],
+      "responses": [
+        "200"
       ],
       "conformance": "not-established-by-client-generation"
     },
@@ -125722,7 +125752,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 251,
+    "PARTIAL": 250,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },

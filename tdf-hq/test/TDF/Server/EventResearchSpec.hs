@@ -106,6 +106,19 @@ spec = do
                     }
                 `shouldSatisfy` isLeft
 
+        it "permits a non-pilot publication only for the reviewed revision and eligible facts" $ do
+            let candidate = materializationCandidate{erCandidateIsPilot = False}
+                reviewed = publishRequest{erApprovedPublicationHash = Just candidate.erCandidateContentHash}
+                validate = validateEventResearchMaterialization True reviewed
+            validate candidate `shouldSatisfy` isRight
+            validate candidate{erCandidateContentHash = "changed"} `shouldSatisfy` isLeft
+            validate candidate{erCandidateReviewState = "review"} `shouldSatisfy` isLeft
+            validate candidate{erCandidatePurchaseUrl = Nothing} `shouldSatisfy` isLeft
+            validate candidate{erCandidatePayload = materializationPayload ["lineup_unconfirmed"]} `shouldSatisfy` isLeft
+            validateEventResearchMaterialization False reviewed candidate `shouldSatisfy` isLeft
+            validateEventResearchMaterialization True reviewed{erMaterializationPublish = False} candidate
+                `shouldSatisfy` isLeft
+
         it "allows only the explicit unconfirmed-end blocker" $ do
             validateEventResearchMaterialization
                 True
@@ -253,6 +266,7 @@ publishRequest =
     EventResearchMaterializationRequestDTO
         { erMaterializationRunId = "3"
         , erMaterializationPublish = True
+        , erApprovedPublicationHash = Nothing
         }
 
 nonAdminUser :: AuthedUser
