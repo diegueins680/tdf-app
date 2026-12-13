@@ -4328,7 +4328,7 @@
     {
       "id": "SURFACE-26ec2a452dd953ed",
       "path": "ops/hetzner/test_tu_escena_followup.py",
-      "sha256": "cb601049ade1cb174352cc9c5ac0a3a4166d1df89834bf1ae4a6b2e0e755705a",
+      "sha256": "ad7087324020bb35e6f29a50c0caa8aa6a00901c7aa0c16ec2d5abd349a7afd2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4340,7 +4340,7 @@
     {
       "id": "SURFACE-25c21d9e712c7a5a",
       "path": "ops/hetzner/tu_escena_followup.py",
-      "sha256": "ed2ec6bec76023a8720f4f849f6fa16b37b334de8b7ffbeb55f96d2bda36d987",
+      "sha256": "7e32c4ecc3c15632b36ab9fdbd8f0db7a80fe8b7d61474b2314e3200fa7b7fc2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34614,7 +34614,7 @@
     },
     {
       "path": "formal/system/tu-escena-conectada-offer.md",
-      "sha256": "0adcdeadbf90ece1c20f83ba04080bfa954c95be89eeff02e61d11b23f1b5469",
+      "sha256": "1a4d903194280cb0f0bb45464082cb6ec53f69cffba2d0e20bd850e881140bca",
       "authority": "inferred",
       "authorityBasis": "Status: specified and implemented, 2026-12-13. Bounded model checking and bounded runs of the",
       "kind": "requirement-candidate"

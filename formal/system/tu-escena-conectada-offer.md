@@ -80,6 +80,10 @@ The service `ops/hetzner/tu_escena_followup.py` answers only:
 - unless the person asked to stop, a member of the team already answered, or an earlier
   answer to this person has an unknown outcome.
 
+The service reads the whole thread before answering, so an older request to stop is found and
+the original invitation keeps deciding which help applies. A thread too long to read whole
+gets no automatic answer.
+
 Prices, commercial questions, other subjects and unclear messages are noted in the contact for
 the team. A request to stop closes the follow-up for that person.
 

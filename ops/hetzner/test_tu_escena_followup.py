@@ -133,6 +133,53 @@ class FollowupTest(unittest.TestCase):
         self.meta.history[0]["id"] = "next"
         self.assertEqual(self.tick(), {"verify": 1})
 
+    def test_the_invitation_keeps_deciding_the_help_after_the_service_answers(self):
+        invitation = tec.offer.invitation("aliado", "Hola, equipo:")
+        self.meta.history = [message("q2", PEER, ACCOUNT, "¿Cómo me registro?", 2),
+                             message("a1", ACCOUNT, PEER, tec.MOBILE, 20),
+                             message("q1", PEER, ACCOUNT, "¿Dónde descargo la app?", 25),
+                             message("inv", ACCOUNT, PEER, invitation, 90)]
+        self.assertEqual(self.tick(), {"sent": 1})
+        self.assertEqual(self.meta.sent, [(PEER, tec.offer.help_reply("aliado"))])
+        self.assertIn("/mis-clasificados", self.meta.sent[0][1].replace("%2F", "/"))
+
+    def test_a_thread_with_only_the_app_answer_still_counts_as_invited(self):
+        self.meta.history = [message("q", PEER, ACCOUNT, "¿Cómo me registro?", 2),
+                             message("a", ACCOUNT, PEER, tec.MOBILE, 20)]
+        self.assertEqual(self.tick(), {"sent": 1})
+
+    def test_the_whole_thread_is_read_so_an_old_stop_is_found(self):
+        rows = ([message("m%d" % i, PEER, ACCOUNT, "¿Cómo me registro?", 1 + i) for i in range(60)]
+                + [message("ack", ACCOUNT, PEER, "Con gusto.", 70),
+                   message("stop", PEER, ACCOUNT, "No me escriban más", 75),
+                   message("inv", ACCOUNT, PEER, tec.SIGNUP, 90)])
+        pages = [rows[i:i + 50] for i in range(0, len(rows), 50)]
+        calls = []
+
+        def request(path, params=None, body=None):
+            calls.append(dict(params))
+            index = int(params.get("after", 0))
+            paging = {"next": "more", "cursors": {"after": str(index + 1)}} if index + 1 < len(pages) else {}
+            return {"data": pages[index], "paging": paging}
+
+        meta = tec.Meta(ACCOUNT, "token")
+        meta.request = request
+        self.assertEqual(meta.messages("thread"), rows)
+        self.assertEqual(len(calls), 2)
+        self.meta.messages = meta.messages
+        self.assertEqual(self.tick(), {"closed": 1})
+        self.assertEqual(self.meta.sent, [])
+
+    def test_an_unreadably_long_or_broken_thread_gets_no_answer(self):
+        meta = tec.Meta(ACCOUNT, "token")
+        for paging in ({"next": "more", "cursors": {"after": "same"}}, {"next": "more"}):
+            meta.request = lambda path, params=None, body=None, paging=paging: {
+                "data": [message("m", PEER, ACCOUNT, "¿Cómo me registro?", 3)], "paging": paging}
+            self.assertRaises(tec.IncompleteHistory, meta.messages, "thread")
+            self.meta.messages = meta.messages
+            self.assertEqual(self.tick(), {"historial_incompleto": 1})
+        self.assertEqual(self.meta.sent, [])
+
     def test_no_matching_crm_no_campaign_link_and_ambiguous_members(self):
         self.people["banda"] = None
         self.assertEqual(self.tick(), {})
