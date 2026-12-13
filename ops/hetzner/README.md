@@ -382,3 +382,39 @@ redirects. Missing/inactive/noncanonical callbacks, invalid tokens and transport
 or response failures produce a nonzero exit. Configured credentials are redacted
 from reflected metadata; raw provider errors are not printed. A passing diagnostic
 is metadata evidence only, not delivery, provider approval or release readiness.
+
+## Seguimiento de Tu Escena Conectada
+
+Especificación: `formal/system/tu-escena-conectada-offer.md`. Los textos, enlaces y reglas están en `tu_escena_offer.py`; el seguimiento y el registro de invitaciones los toman de ahí.
+
+El temporizador `tdf-tu-escena.timer` ejecuta el seguimiento cada 15 minutos, de 08:00 a 22:45 en `America/Guayaquil`. El servicio consulta las conversaciones de la cuenta `@tdf.records.label` con la API oficial de Meta desde el servidor y busca coincidencias únicas entre los participantes y los contactos de campaña del CRM.
+
+La ayuda automática cubre preguntas explícitas en español sobre registro y sobre la app. La respuesta de registro usa el enlace del segmento al que se invitó a la persona. La respuesta sobre la app invita a probarla y no ofrece una descarga. Antes de enviar, el servicio comprueba la invitación previa, relee la conversación y verifica la antigüedad del último mensaje recibido. Las consultas comerciales, los casos ambiguos y las bajas quedan en las notas del contacto en `/crm/contactos`. Ante un resultado incierto, el equipo debe conciliar la conversación antes de responder.
+
+```sh
+systemctl list-timers --all tdf-tu-escena.timer
+systemctl show tdf-tu-escena.service -p Result -p ExecMainStatus
+journalctl -u tdf-tu-escena.service -n 15 --no-pager
+```
+
+El código se instala en `/opt/tdf/tu-escena/`: `tu_escena_followup.py`, `tu_escena_offer.py` y `tu_escena_outreach.py` van juntos. Ejecutar el seguimiento sin `--deliver` simula la evaluación con datos reales. El registro de intentos está en `/var/lib/tdf-tu-escena/followup.sqlite3`. Para pausar los envíos, detener el temporizador y esperar a que concluya la ejecución en curso.
+
+### Registro de invitaciones
+
+`tu_escena_outreach.py` es el registro que cada operador consulta antes de enviar una invitación. Aplica el cupo de 20 perfiles por día entre todos los operadores, el horario de 08:00 a 23:00 de Quito, una sola invitación por perfil, la exclusión permanente tras un rechazo y la conciliación de los resultados inciertos. No envía mensajes.
+
+```sh
+export TU_ESCENA_OPERATOR=nombre
+python3 tu_escena_outreach.py check artista borrador.txt   # revisa el texto sin reservar
+python3 tu_escena_outreach.py reserve usuario artista      # antes de enviar
+python3 tu_escena_outreach.py confirm usuario              # la invitación se ve en el hilo
+python3 tu_escena_outreach.py refuse usuario               # Instagram no admite el mensaje
+python3 tu_escena_outreach.py lose usuario                 # no se sabe si se envió
+python3 tu_escena_outreach.py reconcile usuario visible    # o failed, o absent
+python3 tu_escena_outreach.py exclude usuario optout       # la persona pidió no recibir más
+python3 tu_escena_outreach.py status
+```
+
+El registro está en `/var/lib/tdf-tu-escena/outreach.sqlite3` o en la ruta de `TU_ESCENA_OUTREACH_LEDGER`. El cupo solo se cumple entre operadores que usan el mismo archivo. Las invitaciones anteriores a su instalación no figuran en él: hay que cargarlas antes de confiar en la regla de una sola invitación.
+
+Pruebas: `python3 -m unittest discover -s ops/hetzner -p 'test_tu_escena_*.py'`. Modelos y comprobaciones contra el código: `formal/campaign/README.md`.

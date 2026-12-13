@@ -602,6 +602,35 @@ expect_counterexample ArtistFollowConsentClick.cfg NoUnconfirmedMutation artist-
 expect_counterexample ArtistFollowConsentUnknown.cfg NoUnconfirmedMutation artist-follow-unknown ArtistFollowConsent.tla
 expect_counterexample ArtistFollowConsentStale.cfg CurrentTargetReceipt artist-follow-stale ArtistFollowConsent.tla
 
+# Tu Escena Conectada: the invitation ledger and the automatic follow-up.
+# Each model is followed by a bounded run of the code it describes.
+cd "${REPO_DIR}/formal/campaign"
+PYTHON_BIN="${PYTHON_BIN:-python3}"
+run_tlc OutreachAdmission.tla OutreachAdmission.cfg outreach-admission
+run_negative_tlc OutreachAdmissionIgnoreHours.cfg outreach-ignore-hours 'Invariant OnlyInHours is violated' OutreachAdmission.tla
+run_negative_tlc OutreachAdmissionRepeatInvitation.cfg outreach-repeat-invitation 'Invariant InvitedOnce is violated' OutreachAdmission.tla
+run_negative_tlc OutreachAdmissionRetryUncertain.cfg outreach-retry-uncertain 'Invariant InvitedOnce is violated' OutreachAdmission.tla
+run_negative_tlc OutreachAdmissionIgnoreExclusion.cfg outreach-ignore-exclusion 'Invariant ExcludedNeverContacted is violated' OutreachAdmission.tla
+run_negative_tlc OutreachAdmissionNoQuota.cfg outreach-no-quota 'Invariant QuotaRespected is violated' OutreachAdmission.tla
+run_negative_tlc OutreachAdmissionPerOperatorCount.cfg outreach-per-operator-count 'Invariant QuotaRespected is violated' OutreachAdmission.tla
+run_negative_tlc OutreachAdmissionCheckThenWrite.cfg outreach-check-then-write 'Invariant OnlyInHours is violated' OutreachAdmission.tla
+"${JAVA_BIN}" "-Djava.io.tmpdir=${run_root}" -XX:+UseParallelGC -jar "${TLA2TOOLS_JAR}" -workers 1 \
+  -metadir "${run_root}/tlc-outreach-graph" -dump dot "${run_root}/outreach-admission.dot" \
+  -config OutreachAdmission.cfg OutreachAdmission.tla > "${run_root}/outreach-graph.log" 2>&1
+"${PYTHON_BIN}" outreach_refinement.py --dot "${run_root}/outreach-admission.dot"
+run_tlc FollowUp.tla FollowUp.cfg follow-up
+run_negative_tlc FollowUpLateAnswer.cfg follow-up-late-answer 'Invariant AnswerInsideWindow is violated' FollowUp.tla
+run_negative_tlc FollowUpNoInvitation.cfg follow-up-no-invitation 'Invariant AnswerNeedsInvitation is violated' FollowUp.tla
+run_negative_tlc FollowUpIgnoreStop.cfg follow-up-ignore-stop 'Invariant NoAnswerAfterStop is violated' FollowUp.tla
+run_negative_tlc FollowUpOverTeam.cfg follow-up-over-team 'Invariant NoAnswerOverTeam is violated' FollowUp.tla
+run_negative_tlc FollowUpAnswerTwice.cfg follow-up-answer-twice 'Invariant OneAnswerPerMessage is violated' FollowUp.tla
+run_negative_tlc FollowUpAfterUncertain.cfg follow-up-after-uncertain 'Invariant UncertainStops is violated' FollowUp.tla
+run_negative_tlc FollowUpOffHours.cfg follow-up-off-hours 'Invariant AnswerInHours is violated' FollowUp.tla
+run_negative_tlc FollowUpAnyMessage.cfg follow-up-any-message 'Invariant OnlyQuestions is violated' FollowUp.tla
+"${PYTHON_BIN}" followup_conformance.py
+"${PYTHON_BIN}" -m unittest discover -s "${REPO_DIR}/ops/hetzner" -p 'test_tu_escena_*.py'
+cd "${MODEL_DIR}"
+
 
 # Preserve original scopes and require a detected mutation for every Alloy assertion.
 node --test "${SCRIPT_DIR}/__tests__/alloy-controls.test.mjs"

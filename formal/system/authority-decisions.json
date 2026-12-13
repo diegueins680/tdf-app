@@ -1194,6 +1194,19 @@
       "conflict": "The startup verifier required checkout.payphone.notifications to exist disabled until approved. PayPhone approved the production notification callback on 2026-12-01 and the flag was enabled, so the verifier rejected the approved state and blocked the next release on 2026-12-02.",
       "authority": "Provider approval of 2026-12-01, the condition the gate was staged for, and the product-owner decision of 2026-11-29 to switch on every payment method (AUTHORITY-100).",
       "resolution": "The verifier still requires the checkout.payphone.notifications production row to exist but accepts it enabled or disabled, and never writes it. checkout.placetopay.webhooks, which has no merchant approval, must still exist disabled. The PostgreSQL sweep and StartupGates.tla move the Payphone gate to the either-state set. Offering PayPhone at checkout stays governed by checkout.payphone and the provider account state, unchanged here."
+    },
+    {
+      "id": "AUTHORITY-102",
+      "sources": [
+        "formal/system/tu-escena-conectada-offer.md",
+        "ops/hetzner/README.md",
+        "services/campaign-platform/domain.py",
+        "tdf-hq-ui/src/utils/loginRouting.ts",
+        "docs/campaign-platform/operations.md"
+      ],
+      "conflict": "The Tu Escena Conectada campaign had no single statement of its offer. Messages sent since October 2026 differed on the closing line, the campaign labels and whether the mobile app could be downloaded; the ally invitation offered only a conversation; the follow-up always answered with the artist address; the 20-a-day rule was enforced by hand; and operations.md called the paid plans proposals with no billing while one recipient had been quoted their prices.",
+      "authority": "Explicit product-owner approval on 2026-12-13 of the claims list derived from the sent messages, sign-up pages and operating instructions, with five decisions: the account and profiles are free with 5 GB and the paid plans are to be created and offered; the mobile app is to be presented as published soon with a request to help test it; an invited profile is written to again only in reply, which keeps the retired opt-out promise; a new account creates its artist profile itself with no staff-granted role; venues, collectives and media outlets can also create profiles.",
+      "resolution": "One contract, formal/system/tu-escena-conectada-offer.md, with three requirements. The offer rules, the invitation ledger and the follow-up share one module of addresses and wording. The ally address leads to self-service organisation profiles. The paid plans are specified and built in a separate change; until it lands operations.md still describes them as proposals. Message bodies are proposed wording for the owner to approve before use. Nothing is deployed by this decision."
     }
   ]
 }
