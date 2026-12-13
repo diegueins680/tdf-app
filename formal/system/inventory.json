@@ -4334,7 +4334,7 @@
     {
       "id": "SURFACE-1c0f4b25c66662f3",
       "path": "ops/hetzner/test_tu_escena_offer.py",
-      "sha256": "7e2d79eff70d5f4dfaeb1b4fdc2e5ffa72f318d28d9cdf82873df4c38d43ef15",
+      "sha256": "38e5de990bca2fd1e59cbee51068c77b7fe5e48de15b0c135f0550f4f2d51744",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4352,7 +4352,7 @@
     {
       "id": "SURFACE-516793f061d7310f",
       "path": "ops/hetzner/tu_escena_outreach.py",
-      "sha256": "444e3c2b0656f2426fc4fa04494cc9201bf98e301c56feb84cdfca3dcfbf9756",
+      "sha256": "aee6d6e56a7dd1e8b9d997cc86a3c01d777ee52acda8a6d18cb1201f9e6ab8f0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34705,7 +34705,7 @@
     },
     {
       "path": "ops/hetzner/README.md",
-      "sha256": "b067ceb7d9fa648824ce277b30451b698070991d11c57691241c5a40445328fa",
+      "sha256": "36c789a269f7255c16d167e0693c56ae6b0883b97963630a626a583040a94823",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
