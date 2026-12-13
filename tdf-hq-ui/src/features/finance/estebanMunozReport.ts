@@ -283,6 +283,7 @@ export type EstebanMunozReport = ReturnType<typeof buildEstebanMunozReport>;
 
 export interface ReviewedStatement {
   kind: 'reviewed-statement';
+  personName?: string;
   evidencePdfBase64?: string;
   cutoffDate: string;
   summary: string;
@@ -566,7 +567,7 @@ const buildPdfContentStream = (report: PrintableStatement) => {
       }
       y -= 4;
     };
-    sectionTitle('Esteban Muñoz', `Revisión documental al ${formatDateLabel(report.cutoffDate)}`);
+    sectionTitle(report.personName ?? 'Esteban Muñoz', `Revisión documental al ${formatDateLabel(report.cutoffDate)}`);
     paragraph(report.summary, 11, true);
     for (const item of report.evidence) {
       y -= 8;

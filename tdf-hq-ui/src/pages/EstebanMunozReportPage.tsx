@@ -146,34 +146,64 @@ function MoneyCell({ cents, strong = false }: { cents: number; strong?: boolean 
   );
 }
 
-export default function EstebanMunozReportPage() {
-  const { session, loading } = useSession();
-  if (loading || !session?.partyId) return null;
-  return <PrivateReport key={`${session.partyId}:${getAuthSessionEpoch()}`} />;
+const statementTitles = {
+  'esteban-munoz': 'Esteban Muñoz',
+  'david-celaya': 'David Celaya',
+  'emanuele-pilo-pais': 'Emanuele Pilo Pais',
+};
+
+interface StatementProps {
+  statement: keyof typeof statementTitles;
+  actions?: ReactNode;
 }
 
-function PrivateReport() {
+export default function EstebanMunozReportPage() {
+  return <AccountStatement statement="esteban-munoz" />;
+}
+
+export function AccountStatement({ statement, actions }: StatementProps) {
+  const { session, loading } = useSession();
+  if (loading || !session?.partyId) return null;
+  return (
+    <PrivateReport
+      key={`${statement}:${session.partyId}:${getAuthSessionEpoch()}`}
+      statement={statement}
+      actions={actions}
+    />
+  );
+}
+
+function PrivateReport({ statement, actions }: StatementProps) {
+  const title = `Reporte de cuenta · ${statementTitles[statement]}`;
   const [report, setReport] = useState<EstebanMunozReport | ReviewedStatement | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     const epoch = getAuthSessionEpoch();
     const current = () => !controller.signal.aborted && getAuthSessionEpoch() === epoch;
-    void get<EstebanReportSource | ReviewedStatement>('/session/reports/esteban-munoz', {
+    void get<EstebanReportSource | ReviewedStatement>(`/session/reports/${statement}`, {
       signal: controller.signal, cache: 'no-store', redirect: 'error',
     }).then((source) => {
-      if (current()) setReport('kind' in source ? source : buildEstebanMunozReport(source));
+      if (!current()) return;
+      if ('kind' in source && source.kind === 'reviewed-statement') {
+        setReport({ ...source, personName: statementTitles[statement] });
+      } else if (!('kind' in source) && statement === 'esteban-munoz') {
+        setReport(buildEstebanMunozReport(source));
+      } else {
+        setError('El reporte solicitado todavía no está disponible.');
+      }
     }).catch((cause: unknown) => {
       if (current()) setError(cause instanceof ApiError && [401, 403, 404].includes(cause.status)
         ? 'Esta cuenta no tiene acceso al reporte.'
         : 'No se pudo cargar el reporte. Vuelve a intentar.');
     });
     return () => controller.abort();
-  }, []);
-  if (!report) return <PageShell title="Reporte Esteban Muñoz">
+  }, [statement]);
+  if (!report) return <PageShell title={title}>
+    {actions}
     <Alert severity={error ? 'warning' : 'info'}>{error || 'Cargando reporte…'}</Alert>
   </PageShell>;
-  if ('kind' in report) return <ReviewedDetails report={report} />;
+  if ('kind' in report) return <ReviewedDetails report={report} statement={statement} actions={actions} />;
   return <ReportDetails report={report} />;
 }
 
@@ -187,11 +217,12 @@ function useStatementPdf(report: ReviewedStatement | EstebanMunozReport) {
   return url;
 }
 
-function ReviewedDetails({ report }: { report: ReviewedStatement }) {
+function ReviewedDetails({ report, statement, actions }: StatementProps & { report: ReviewedStatement }) {
   const pdfUrl = useStatementPdf(report);
   return (
-    <PageShell title="Reporte Esteban Muñoz" subtitle={`Revisión documental al ${formatDateLabel(report.cutoffDate)}.`}>
+    <PageShell title={`Reporte de cuenta · ${statementTitles[statement]}`} subtitle={`Revisión documental al ${formatDateLabel(report.cutoffDate)}.`}>
       <Stack spacing={2}>
+        {actions}
         <Alert severity="info">{report.summary}</Alert>
         {report.evidence.map((item) => (
           <Paper key={item.concept} variant="outlined" sx={{ p: 2 }}>
@@ -202,7 +233,7 @@ function ReviewedDetails({ report }: { report: ReviewedStatement }) {
         ))}
         <Typography variant="body2">{report.scope}</Typography>
         <Button component="a" href={pdfUrl || undefined} disabled={!pdfUrl}
-          download={ESTEBAN_MUNOZ_REPORT_PDF_FILENAME} startIcon={<DownloadIcon />} sx={{ alignSelf: 'start' }}>
+          download={`reporte-${statement}.pdf`} startIcon={<DownloadIcon />} sx={{ alignSelf: 'start' }}>
           Descargar PDF
         </Button>
       </Stack>

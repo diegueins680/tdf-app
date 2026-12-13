@@ -1960,7 +1960,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/session/reports/esteban-munoz": {
+    "/session/reports/{statement}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1972,7 +1972,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    statement: "esteban-munoz" | "david-celaya" | "emanuele-pilo-pais";
+                };
                 cookie?: never;
             };
             requestBody?: never;

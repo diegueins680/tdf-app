@@ -582,7 +582,7 @@ type SeedAPI = Header "X-Seed-Token" Text :> Post '[JSON] NoContent
 
 type SessionAPI =
        Header "Authorization" Text :> Header "Cookie" Text :> "session" :> Get '[JSON] (Maybe SessionResponse)
-  :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "reports" :> "esteban-munoz"
+  :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "reports" :> Capture "statement" Text
        :> Get '[JSON] (Headers '[Header "Cache-Control" Text] Value)
   :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "logout" :> Post '[JSON] (SessionCookieHeaders NoContent)
   :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "preferences" :> Get '[JSON] LocalePreferencesDTO

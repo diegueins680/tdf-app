@@ -199,6 +199,19 @@ spec = do
               statusCode (HTTP.responseStatus response) `shouldBe` 200
               HTTP.responseBody response `shouldBe` encode payload
               lookup "Cache-Control" (HTTP.responseHeaders response) `shouldBe` Just "private, no-store"
+            let singleReader = object ["readers" .= [fromSqlKey (auPartyId owner)], "report" .= payload]
+            forM_ ["david-celaya", "emanuele-pilo-pais"] $ \statement -> do
+              let path = "/session/reports/" <> statement
+              BL.writeFile (reportDir </> T.unpack statement <> ".json") (encode singleReader)
+              response <- httpRead (Just "report-first") path
+              statusCode (HTTP.responseStatus response) `shouldBe` 200
+              HTTP.responseBody response `shouldBe` encode payload
+              expectHttpDenial (Just "report-second") path 404
+              expectHttpDenial Nothing path 401
+            expectHttpDenial (Just "report-first") "/session/reports/unknown" 404
+            BL.writeFile reportFile (encode singleReader)
+            expectHttpDenial (Just "report-first") reportPath 503
+            BL.writeFile reportFile (encode envelope)
             expectHttpDenial Nothing reportPath 401
             expectHttpDenial (Just "report-unrelated") reportPath 404
             expectHttpDenial (Just "storage-owner-a") reportPath 404

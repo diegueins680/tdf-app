@@ -2803,8 +2803,15 @@ paths:
               description: Expired session cookie.
               schema:
                 type: string
-  /session/reports/esteban-munoz:
+  /session/reports/{statement}:
     get:
+      parameters:
+      - name: statement
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [esteban-munoz, david-celaya, emanuele-pilo-pais]
       summary: Read the private account statement for its designated readers
       security:
       - bearerAuth: []

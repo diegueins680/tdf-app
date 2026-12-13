@@ -993,7 +993,7 @@
   },
   {
    "method": "GET",
-   "path": "/session/reports/esteban-munoz",
+   "path": "/session/reports/{statement}",
    "boundary": "handler-session"
   },
   {

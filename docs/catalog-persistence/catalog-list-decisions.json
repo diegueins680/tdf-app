@@ -13748,13 +13748,13 @@
       }
     },
     {
-      "id": "3a83c9975e291400c7d5",
+      "id": "8c21f9bf50ac6a7f5714",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "navigation_item, navigation_item_permission",
       "priority": "P1-cross-platform",
       "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
+      "justification": "The finance navigation group includes a private account statement link. Navigation and its permission rules remain governed by the navigation catalog.",
       "reviewed": true
     },
     {
@@ -32740,6 +32740,26 @@
         "name": "event",
         "valueCount": 3
       }
+    },
+    {
+      "id": "7fe1d9c1d7cc8af5d55d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Mismatched route identifiers prevent a statement from loading.",
+      "justification": "These fixed endpoint identifiers correspond to the server file allowlist. The private documents define the readers and financial content.",
+      "reviewed": true
+    },
+    {
+      "id": "28e5a04c6b7b375d6dd6",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Mismatched route identifiers prevent a statement from loading.",
+      "justification": "These fixed endpoint identifiers correspond to the server file allowlist. The private documents define the readers and financial content.",
+      "reviewed": true
     }
   ],
   "sourceContextHistory": [
@@ -33789,6 +33809,9 @@
       },
       {
         "$historyRef": "sha256:556e0f7dd1673c42fc1a4120777bba7b39f404c2bcfa5257a5575d7b7846f54c"
+      },
+      {
+        "$historyRef": "sha256:6d91738d2ed035bd310c75f4c0d089269476da5882511fb1f9a53538900647eb"
       }
     ]
   }
