@@ -8080,7 +8080,7 @@
     {
       "id": "SURFACE-bf7873f7b8d0b162",
       "path": "services/campaign-platform/deploy.py",
-      "sha256": "61b7066ca402a2c9277ec85335b5920ebebc30a27781b56b4a6f63739e18b366",
+      "sha256": "884396e757f0d2db69f5f7cc3ff2291bc695448a480d0cd8a06a8826bb17413d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24954,7 +24954,7 @@
     },
     {
       "path": "docs/campaign-platform/operations.md",
-      "sha256": "58ff3aab46663447a0381d9a2c65c338feca7125420e7fdf9e5fbf85b1cb9a6a",
+      "sha256": "5dff1637a0e188fd2bcbfa6985b5ee3f0048da1a7adc4e1887911db12288cf65",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"

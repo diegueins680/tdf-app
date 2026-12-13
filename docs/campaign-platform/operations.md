@@ -63,7 +63,7 @@ Diego decidió el 13 de diciembre de 2026 crear y ofrecer los planes de pago. Es
 
 Una persona pide un plan en **Mi espacio** por 1 a 12 periodos de 30 días. El panel muestra el monto, un código y las instrucciones de transferencia. La persona transfiere y envía la referencia del banco. Un administrador distinto de quien compra revisa el pago en la misma sección y lo aprueba, o lo rechaza con un motivo. La aprobación activa el plan por los periodos pagados. No hay cobros automáticos ni renovación. Al terminar el periodo la cuenta vuelve al plan gratuito y conserva sus archivos; las cargas nuevas esperan a que el uso quepa en el espacio disponible.
 
-La venta se activa al definir `PLAN_PAYMENT_INSTRUCTIONS` en la configuración del servicio, con el banco, la cuenta y el titular. Sin ese valor, el panel muestra los planes como no disponibles y el servidor rechaza las solicitudes. Este flujo no emite factura: la facturación de cada pago aprobado se hace aparte.
+La venta se activa al definir `PLAN_PAYMENT_INSTRUCTIONS` en la configuración del servicio, con el banco, la cuenta y el titular. El despliegue lo toma de `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`, la cuenta que los clientes ya ven al pagar por transferencia, salvo que ya tenga un valor propio. Sin ese valor, el panel muestra los planes como no disponibles y el servidor rechaza las solicitudes. Este flujo no emite factura: la facturación de cada pago aprobado se hace aparte.
 
 El piloto conserva su excepción interna de 25 GB. El host actual tiene capacidad limitada: el servidor rechaza una carga si no queda espacio físico, aunque el plan tenga cuota. Antes de aprobar un plan Pro o Team hay que comprobar el espacio libre del servidor.
 
