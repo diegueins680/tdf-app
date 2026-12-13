@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import ConfirmDialog from '../components/ConfirmDialog';
+import ConfirmDialog from './ConfirmDialog';
 
 interface DiscardChangesGuardOptions {
   /** Whether the guarded dialog is open. */

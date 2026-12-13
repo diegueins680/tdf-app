@@ -37,7 +37,7 @@ import PublishIcon from '@mui/icons-material/Publish';
 import VerifiedIcon from '@mui/icons-material/Verified';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
-import { useDiscardChangesGuard } from '../hooks/useDiscardChangesGuard';
+import { useDiscardChangesGuard } from '../components/useDiscardChangesGuard';
 import { friendlyErrorMessage } from '../api/errorMessage';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 

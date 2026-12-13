@@ -48,7 +48,7 @@ export default function MerchDiscoveryPage() {
       <Typography component="h1" variant="h3" fontWeight={900}>{language === 'en' ? 'Artist merch' : 'Merch de artistas'}</Typography>
       <Alert severity="info" sx={{ alignSelf: 'stretch' }}>{language === 'en' ? 'Artist stores are still in a closed pilot.' : 'Las tiendas de artistas siguen en piloto cerrado.'}</Alert>
       <Typography color="text.secondary">
-        {language === 'en' ? 'Meanwhile, you can buy from the TDF shop.' : 'Mientras tanto, puedes comprar en la tienda de TDF.'}
+        {language === 'en' ? 'Meanwhile, the TDF shop is open.' : 'Mientras tanto, la tienda de TDF está abierta.'}
       </Typography>
       <Button component={RouterLink} to="/marketplace" variant="contained">{language === 'en' ? 'Go to the TDF shop' : 'Ir a la tienda de TDF'}</Button>
     </Stack>;

@@ -1292,6 +1292,9 @@
       "tdf-hq-ui/src/components/taxonomyFilters/taxonomyFilterStore.ts",
       "tdf-hq-ui/src/components/taxonomyFilters/useProfileCityDefault.ts",
       "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts",
+      "tdf-hq-ui/src/components/useConfirm.tsx",
+      "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+      "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
       "tdf-hq-ui/src/config/accountDeletionRollout.test.ts",
       "tdf-hq-ui/src/config/accountDeletionRollout.ts",
       "tdf-hq-ui/src/config/apiBase.test.ts",
@@ -1404,11 +1407,8 @@
       "tdf-hq-ui/src/hooks/useBreakpoint.ts",
       "tdf-hq-ui/src/hooks/useChatUnreadCount.ts",
       "tdf-hq-ui/src/hooks/useCmsContent.ts",
-      "tdf-hq-ui/src/hooks/useConfirm.tsx",
       "tdf-hq-ui/src/hooks/useContactCreation.test.ts",
       "tdf-hq-ui/src/hooks/useContactCreation.ts",
-      "tdf-hq-ui/src/hooks/useDiscardChangesGuard.test.tsx",
-      "tdf-hq-ui/src/hooks/useDiscardChangesGuard.tsx",
       "tdf-hq-ui/src/hooks/useDocumentTitle.ts",
       "tdf-hq-ui/src/hooks/useGoogleDriveAuth.test.tsx",
       "tdf-hq-ui/src/hooks/useGoogleDriveAuth.ts",
@@ -9123,7 +9123,7 @@
     {
       "id": "SURFACE-0c959c7387eb57ac",
       "path": "tdf-hq-ui/src/api/errorMessage.ts",
-      "sha256": "33c3c952283ef02c1a5f5ecbe46852c32eade1043f838361e3e11fffe632818d",
+      "sha256": "01d01e4488bb0a90efb6fd37f142b13d84000615ebced8044d7d3c564a0f6def",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10011,7 +10011,7 @@
     {
       "id": "SURFACE-0918e49c017af22f",
       "path": "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx",
-      "sha256": "4ff49ca366673bd390742080b5f4c2b4811c0b7e3f7292affadec5f7ac74da12",
+      "sha256": "8de6f49dce35b690175cd59e1a11f0053bdc57e7d57e4ff1b6204b952fdf5672",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11095,6 +11095,24 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-9fe6a6ae4be93b81",
+      "path": "tdf-hq-ui/src/components/useConfirm.tsx",
+      "sha256": "30a2f6cd52de436cab8db8aae1acf386a351bb12a9f13637c1bb66a597ed1788",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-e2fde89f40f35d37",
+      "path": "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+      "sha256": "8efba95329d92ac8501fbf651f48cb39d59b69e5649bb12a56e742b53485b269",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-45d9bf0c54bcd5cf",
+      "path": "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
+      "sha256": "8c476f51c1f925c90b74f6a039199572d008f7da3f508c701afe6917eef78cc3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-d6c9f7b2d3a5a98d",
       "path": "tdf-hq-ui/src/config/accountDeletionRollout.test.ts",
       "sha256": "a32b108366282c451878b0a95dd4c9efb1cdfba44ea779d0069cd03f3b5c913f",
@@ -11767,12 +11785,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-24015fe90283dc12",
-      "path": "tdf-hq-ui/src/hooks/useConfirm.tsx",
-      "sha256": "eef04f573e189bb829c80127993c3f4d3040c4050c59f3ff9157a57b437fc674",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-0d5ab7a9a3d37f12",
       "path": "tdf-hq-ui/src/hooks/useContactCreation.test.ts",
       "sha256": "e2e1ff7c91de407d7635f45ab2f7bd00e76154858f0f8c0bf048fd2643ce72af",
@@ -11782,18 +11794,6 @@
       "id": "SURFACE-1f682f486e2ce6c2",
       "path": "tdf-hq-ui/src/hooks/useContactCreation.ts",
       "sha256": "45287ed9ee220a579dce4fa1b3288980423a1c3e697d29889d698e015bef0f6f",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-7839703e20882e15",
-      "path": "tdf-hq-ui/src/hooks/useDiscardChangesGuard.test.tsx",
-      "sha256": "8efba95329d92ac8501fbf651f48cb39d59b69e5649bb12a56e742b53485b269",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-f78e38c2d340c8f5",
-      "path": "tdf-hq-ui/src/hooks/useDiscardChangesGuard.tsx",
-      "sha256": "fab522a22c8ff5b4faabeeaca5d843b3eafe230bae62eaf2fc53f7d81e48aca7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12063,7 +12063,7 @@
     {
       "id": "SURFACE-c46fe8f1aff9a4d8",
       "path": "tdf-hq-ui/src/pages/AccountDeletionPage.tsx",
-      "sha256": "7d96d0f21dd439f09163738351754281a6854de9e99b8cca40a118b1ed4f878c",
+      "sha256": "380c89e330431c6f05f8f7712c4b6a69166ba582a3f1599cfc93351a5134d08c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12165,7 +12165,7 @@
     {
       "id": "SURFACE-e7e38d2c86b603f3",
       "path": "tdf-hq-ui/src/pages/BookingsPage.tsx",
-      "sha256": "224d19b11e59aee7ea158b08b2b0aea4124bc4acbaa69426dd33f55653b5da2e",
+      "sha256": "31f97905a69c870d1bea89c3789bccf82a43225729d66f2d200e9b2812d49e3c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12243,7 +12243,7 @@
     {
       "id": "SURFACE-79ffba0a412d33ff",
       "path": "tdf-hq-ui/src/pages/ClassesPage.tsx",
-      "sha256": "8e501320839b4f9ebed99ea0310c9ceadb230ff07825b363cdadfb2ad2c8f4f0",
+      "sha256": "a17b566ad02f4e9b5ed70d170866fc905fed528da7e9064bef697cf538de0eaf",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12387,7 +12387,7 @@
     {
       "id": "SURFACE-b1d115adebe79a56",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-      "sha256": "4a33c5099e729e09db171bf99558570279c7ec8c9a826806d979fb25aba6f582",
+      "sha256": "340a06f06099959a55f1b3d3d70c275350d684f95c82486a500bb79aaf5a2d8d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12651,7 +12651,7 @@
     {
       "id": "SURFACE-64be6d74454c5dda",
       "path": "tdf-hq-ui/src/pages/InternAuditPlanPage.tsx",
-      "sha256": "ed7a3a40aaeb47f6d160b266041dd0f0efcdafb71b94593fba529be30bae2985",
+      "sha256": "ac4ebe75a4cb0fd9e744648dd2a9e54ff4da93e0f2186aa825bca5493a509682",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12729,7 +12729,7 @@
     {
       "id": "SURFACE-c9de0ed930b9721b",
       "path": "tdf-hq-ui/src/pages/LabelArtistsPage.tsx",
-      "sha256": "10f7f326ecec42e3defab942abbec009cfaf769646ab4e31947e4b197b8664a5",
+      "sha256": "a82b53e7b42d244a5d12bc4fd77e90a02254f506b674b70f543d33605dd4b530",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12903,7 +12903,7 @@
     {
       "id": "SURFACE-fd84edf3f19cbb72",
       "path": "tdf-hq-ui/src/pages/MerchDiscoveryPage.tsx",
-      "sha256": "872db2933d92dc1335e2dd7df20b2c7d59b567e11afdb49ac55eccf540b37044",
+      "sha256": "1af71a2e3ea3a01cc1d6cc051772ba54d1cd2f992cd9e0f1819671c27c63fe39",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13011,7 +13011,7 @@
     {
       "id": "SURFACE-d87ce761a8c9799e",
       "path": "tdf-hq-ui/src/pages/MusicLibraryPage.tsx",
-      "sha256": "b3c1ef4e0cf0c0cee6c3bc8a1b39dece5c982ffaa62a1098d6cd635b3e38bb0e",
+      "sha256": "362dc9e94d7081510ce49b31710639c864f1aa9217703cbcbbcfaf157073b2c1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13137,7 +13137,7 @@
     {
       "id": "SURFACE-41171391066d3a7e",
       "path": "tdf-hq-ui/src/pages/PartiesPage.tsx",
-      "sha256": "16ce2ef039234ba81d2c6e159075d67b5738b6b69ee1e495702f2b1624bcc3a1",
+      "sha256": "5b71e13346390e76fd3533a0e06f8f879db7148c743a0daf2085059ec09dae87",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13491,7 +13491,7 @@
     {
       "id": "SURFACE-42ebeaafc13e0e5c",
       "path": "tdf-hq-ui/src/pages/TeacherPortalPage.tsx",
-      "sha256": "08ac36e567298f3401eac6c4a88c438d76e0a2c397a6fb365fa14e584502f802",
+      "sha256": "0cd18165a933689ca96f8b75c5477c990fc01a95fc8b04367bc4155a1d8ab31d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13515,7 +13515,7 @@
     {
       "id": "SURFACE-782201a2ba4f0447",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.tsx",
-      "sha256": "9a85db50f42cdc7ed38d11a1505c08d521325a5ce6fc2debd9685e18f249e358",
+      "sha256": "52682a170edf54bf22560257aa310f5a43c94c65e7c5132a9923bfd01d82b152",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34432,7 +34432,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "b004002e60e42212e0ba6eef311bd9ce05dc1b9c9d429c744d0b492d190dbbe8",
+      "sha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

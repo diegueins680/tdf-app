@@ -85,7 +85,8 @@ const FRIENDLY_MESSAGE_BY_STATUS: Readonly<Record<number, string>> = {
   429: FRIENDLY_ERROR_MESSAGES.tooMany,
 };
 
-const SPANISH_MARKERS = /[áéíóúñ¿¡]|\b(?:no|el|la|los|las|un|una|para|con|que|debe|debes|ya|tu|tus|se|es|está|por|del|al|antes|sin|revisa|puedes|pudimos|pudo|intenta|falta|faltan|correo|contraseña|usuario)\b/i;
+// "no" is left out on purpose: it is also English ("no payment recorded").
+const SPANISH_MARKERS = /[áéíóúñ¿¡]|\b(?:el|la|los|las|un|una|para|con|que|debe|debes|ya|tu|tus|se|es|está|por|del|al|antes|sin|revisa|puedes|pudimos|pudo|intenta|falta|faltan|correo|contraseña|usuario)\b/i;
 const TECHNICAL_MARKERS = /[{}<>]|\bHTTP \d{3}\b|\b[a-z]+_[a-z_]+\b|\bat [\w.$]+ \(|Exception|Traceback|SQL|stack/;
 const NETWORK_FAILURE_MARKERS = /failed to fetch|networkerror|load failed|network request failed/i;
 const HTTP_STATUS_LABEL = /^HTTP (\d{3})$/;

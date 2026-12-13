@@ -31159,17 +31159,14 @@
       "statement": "A link to an unknown or non-public event or course serves the app shell, never a bare text body, and the app names what was not found and offers the list. Dialogs with unsaved input ask before discarding it. Fields a form cannot save are not editable. Confirmations for refunds, cancellations, deletions and payments name the object and state truthfully whether money moves. Errors shown through the shared error notice are plain Spanish, with the server text kept in the console. Access-denied screens and status chips use human names instead of internal codes. A signed-in account can change its password, language and appearance from \"Mi cuenta\". Signed-in ticket holders see an admission QR for each valid code. Published contact addresses use the tdfrecords.net domain. The mobile invitation is shown only where the visitor's platform has open access and never on error, purchase or ticket screens.",
       "authority": "User request 2026-12-12: implement fixes and improvements for all the findings of the December 2026 UX/UI audit; the contact domain is tdfrecords.net.",
       "source": "tdf-hq-ui shared components, public pages and Cloudflare Pages functions",
-      "contract": "tdf-hq-ui/src/hooks/useDiscardChangesGuard.tsx",
+      "contract": "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
       "actors": [
         "Visitor",
         "Signed-in user",
         "Staff"
       ],
       "preconditions": [],
-      "inputs": [
-        "GET /public/courses/{slug}",
-        "POST /v1/password/change"
-      ],
+      "inputs": [],
       "state": {
         "dirty dialog": [
           "clean",
@@ -31206,8 +31203,8 @@
         "tdf-hq-ui/src/components/PageShell.tsx",
         "tdf-hq-ui/src/components/PublicBrandBar.tsx",
         "tdf-hq-ui/src/components/TicketCodeQR.tsx",
-        "tdf-hq-ui/src/hooks/useConfirm.tsx",
-        "tdf-hq-ui/src/hooks/useDiscardChangesGuard.tsx",
+        "tdf-hq-ui/src/components/useConfirm.tsx",
+        "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
         "tdf-hq-ui/src/mobile/SignupMobileInvitation.tsx",
         "tdf-hq-ui/src/mobile/distribution.ts",
         "tdf-hq-ui/src/pages/AboutPage.tsx",
@@ -31229,7 +31226,7 @@
         "tdf-hq-ui/src/components/AccountDialog.test.tsx",
         "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx",
         "tdf-hq-ui/src/components/PageShell.test.tsx",
-        "tdf-hq-ui/src/hooks/useDiscardChangesGuard.test.tsx",
+        "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
         "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts",
         "tdf-hq-ui/src/pages/DonationPage.test.tsx",
         "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx",
@@ -32353,7 +32350,7 @@
     "tdf-hq-ui/src/api/drive.ts": "20fd352104f999fb2fad3a387e6235067c49e0d0eb38cdc3571bba46b61c93d4",
     "tdf-hq-ui/src/api/drive.upload.test.ts": "6b3ab1a7d9c2eeb8d8674b7a5fcd2915c9adbd4d5ef42665b4c6ebb3a2765642",
     "tdf-hq-ui/src/api/errorMessage.test.ts": "945a912f26bec8493ad3395dac9384beb939f3a5fef028e044ee40c650f200f6",
-    "tdf-hq-ui/src/api/errorMessage.ts": "33c3c952283ef02c1a5f5ecbe46852c32eade1043f838361e3e11fffe632818d",
+    "tdf-hq-ui/src/api/errorMessage.ts": "01d01e4488bb0a90efb6fd37f142b13d84000615ebced8044d7d3c564a0f6def",
     "tdf-hq-ui/src/api/eventAttendees.ts": "6f5f885b3df5b37b1b06f31fa7bf02d6b3952c761e623a35875b88712b76340b",
     "tdf-hq-ui/src/api/eventMemoryInvitations.test.ts": "9d38441f08bdac34840484807caaea351a6be48c1d701ae5e346587db99ff86f",
     "tdf-hq-ui/src/api/eventMemoryInvitations.ts": "2ed34e56f52432bff7d53ee495a79c902a9d2fb4c6d79ea630bc92cd61e7e6f9",
@@ -32444,7 +32441,7 @@
     "tdf-hq-ui/src/components/ConfirmDialog.tsx": "9e4995072ec5a31d3b9043ea6c6bfcf5d8246686d6745bb5edec19ac50e5d24d",
     "tdf-hq-ui/src/components/FollowUpCalendarActions.tsx": "35a10159b6ba74b4c3f30b85b0f64ddaa52c6579e284bec71a263ecfb83d5ee7",
     "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx": "c5522322ede1aa82cddcff349883ca4cec5a547239a9248cd2f315d459b0655b",
-    "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx": "4ff49ca366673bd390742080b5f4c2b4811c0b7e3f7292affadec5f7ac74da12",
+    "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx": "8de6f49dce35b690175cd59e1a11f0053bdc57e7d57e4ff1b6204b952fdf5672",
     "tdf-hq-ui/src/components/InAppBrowserNotice.tsx": "ee2e97283f584ae5028f15da77b1b9783b8dcc7c03a4b6678feeede6a887775b",
     "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts": "b22dc1a8b60f055752b0647cee961ce80801b68777d5ecdb07a9471778fa7531",
     "tdf-hq-ui/src/components/InstagramEntryLinks.tsx": "3dd2d90dd27bfa5d99cd27a341673792abe957a1ab66e3b97e206ffef4169c78",
@@ -32581,6 +32578,9 @@
     "tdf-hq-ui/src/components/taxonomyFilters/taxonomyFilterStore.ts": "e4dfaac585e8fd764d5e02fbde4ad39c2e0ca5b2edbb6fa3da57eb6041e27a47",
     "tdf-hq-ui/src/components/taxonomyFilters/useProfileCityDefault.ts": "c0f2b752302bda52f17a5dc332aa98d71be8db0ac648c16efa5670c29808894d",
     "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts": "c988feb09381861797dae662410d1370b6b7cfa2954b1d8a94e404e1e0b327d8",
+    "tdf-hq-ui/src/components/useConfirm.tsx": "30a2f6cd52de436cab8db8aae1acf386a351bb12a9f13637c1bb66a597ed1788",
+    "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx": "8efba95329d92ac8501fbf651f48cb39d59b69e5649bb12a56e742b53485b269",
+    "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx": "8c476f51c1f925c90b74f6a039199572d008f7da3f508c701afe6917eef78cc3",
     "tdf-hq-ui/src/config/accountDeletionRollout.test.ts": "a32b108366282c451878b0a95dd4c9efb1cdfba44ea779d0069cd03f3b5c913f",
     "tdf-hq-ui/src/config/accountDeletionRollout.ts": "c55e82bd8e87288e48b3ac05b86a9fe1335e4400be3e105d2f4fee71534af911",
     "tdf-hq-ui/src/config/appConfig.ts": "c2a005eed5b5757ac5adae4bf490fcf21d7e076f48b8645de1d77f10fa01509c",
@@ -32662,9 +32662,6 @@
     "tdf-hq-ui/src/features/social/SocialWorkspace.tsx": "8ca7d388fbfc584f7799ffbf3925a08a48385512dbd3757029367e3241b33641",
     "tdf-hq-ui/src/features/social/suggestionReason.test.ts": "49de92d7b4710a2574f0b8f4776984d0586daec223bc1c4bce3e61c35bc76336",
     "tdf-hq-ui/src/features/social/suggestionReason.ts": "f0c6a9b9fc8b8de2250e617a5361c695f57817be069b15fc7bc067337dd1e472",
-    "tdf-hq-ui/src/hooks/useConfirm.tsx": "eef04f573e189bb829c80127993c3f4d3040c4050c59f3ff9157a57b437fc674",
-    "tdf-hq-ui/src/hooks/useDiscardChangesGuard.test.tsx": "8efba95329d92ac8501fbf651f48cb39d59b69e5649bb12a56e742b53485b269",
-    "tdf-hq-ui/src/hooks/useDiscardChangesGuard.tsx": "fab522a22c8ff5b4faabeeaca5d843b3eafe230bae62eaf2fc53f7d81e48aca7",
     "tdf-hq-ui/src/hooks/useGoogleDriveAuth.test.tsx": "32ce9ba81961dd9e313c85e4b1f83624faea1ce96374a6eda593916f11e55f8d",
     "tdf-hq-ui/src/hooks/useGoogleDriveAuth.ts": "04bcbfd3e8aef525f943efd6c2aa626cda020d844e517f561f184ad7ee15a498",
     "tdf-hq-ui/src/hooks/useMetaTags.test.tsx": "8cce0eb1170e36a446f878f719010bf45c8b53625b9bc9785ec00bcaccb43b02",
@@ -32698,7 +32695,7 @@
     "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx": "c49d0625d45bed53423b5f045994fdf7aa5987e6a964e3d58ac05fb89879258e",
     "tdf-hq-ui/src/pages/AccessRequestsPage.tsx": "b7e36925d233f27de5c615a1c2b1b670d2ce7fe73a5c3e6f211afd2dc8bb2ef9",
     "tdf-hq-ui/src/pages/AccountDeletionPage.test.tsx": "e8128e5d24e1540cfd8e2accbb17d74941f2867957feb3cc8edb6723dab2b541",
-    "tdf-hq-ui/src/pages/AccountDeletionPage.tsx": "7d96d0f21dd439f09163738351754281a6854de9e99b8cca40a118b1ed4f878c",
+    "tdf-hq-ui/src/pages/AccountDeletionPage.tsx": "380c89e330431c6f05f8f7712c4b6a69166ba582a3f1599cfc93351a5134d08c",
     "tdf-hq-ui/src/pages/AdminDiagnosticsPage.tsx": "c26ad98bbda3e3c8420c6f9556cd8816e8671866da3373425c55b4a6ad9f31af",
     "tdf-hq-ui/src/pages/AdsInboxPage.tsx": "e18d974ea25fa71a845a2cf122f0f04c44cc4ad77eeb4a66e460b3db8cf8d176",
     "tdf-hq-ui/src/pages/ArtistEnrichmentReviewPage.test.tsx": "33b3ffcac89df7788cd7888c6bc63a41e3fd708615f5b46af9f174dc808d8224",
@@ -32709,7 +32706,7 @@
     "tdf-hq-ui/src/pages/ArtistPublicPage.intent.test.ts": "60afc03d528b10685cde5973a8a66d4e1b81d296663c6dc4360ab3280a269786",
     "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "e93a73707f43120593eee41eec401bb5f3b8b20670e27b36351f4ccb789622be",
     "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts": "5c504a01ecae3dcae358d229d9d8c082732388a7348bdabf680a02ce7fb916b8",
-    "tdf-hq-ui/src/pages/BookingsPage.tsx": "224d19b11e59aee7ea158b08b2b0aea4124bc4acbaa69426dd33f55653b5da2e",
+    "tdf-hq-ui/src/pages/BookingsPage.tsx": "31f97905a69c870d1bea89c3789bccf82a43225729d66f2d200e9b2812d49e3c",
     "tdf-hq-ui/src/pages/BrainAdminPage.tsx": "f24310153284767120713e59c948cac1fc37b7e32c994906523ff3fdad515feb",
     "tdf-hq-ui/src/pages/CalendarSyncPage.tsx": "765803252df26ff78cf4125660a44d20f1f751539b5050327f84d83fa3c70418",
     "tdf-hq-ui/src/pages/CampaignAutomationsPage.tsx": "436a6542811cca0cef5c33ef4979487907e967ef8ac74756fc05c0fa7fb42226",
@@ -32717,7 +32714,7 @@
     "tdf-hq-ui/src/pages/ChatKitPage.tsx": "dac800cb8fa291365601418fb6520d1ba01c4ba5d5c172f5d5fc0b3cf5729236",
     "tdf-hq-ui/src/pages/ChatPage.privacy.test.tsx": "9efce482c8144c8cf63a7849eecf8018123eaf745053c43a9e511f5a494b4381",
     "tdf-hq-ui/src/pages/ChatPage.tsx": "04cdc23b34e559036e3ae64087e1a43843b37d4a70e10094f35393839c0f1a3f",
-    "tdf-hq-ui/src/pages/ClassesPage.tsx": "8e501320839b4f9ebed99ea0310c9ceadb230ff07825b363cdadfb2ad2c8f4f0",
+    "tdf-hq-ui/src/pages/ClassesPage.tsx": "a17b566ad02f4e9b5ed70d170866fc905fed528da7e9064bef697cf538de0eaf",
     "tdf-hq-ui/src/pages/CmsAdminPage.test.tsx": "2ad04e5a94b7602f5f13745aaa199acd0a2caef6598811616f84088ef30d88a5",
     "tdf-hq-ui/src/pages/CmsAdminPage.tsx": "624435824c982373ec0eb0d09f0c459c0bda1a1c9aae33f04942728c8cacf2e1",
     "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx": "531397e7846f4c17a1adf2e14ade52e64ba62677d82e0e7f651ae479d3f806c5",
@@ -32737,7 +32734,7 @@
     "tdf-hq-ui/src/pages/DirectoryAdminPage.test.tsx": "6346f5a36530f69a754f6f3d3988b95a5fd5ad3a7422d1797d1a2801a933c095",
     "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx": "351c03a7f95ddf473ef8d86e01c0e5be7b4e2a0fbd2d842209b09feec1731fcd",
     "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts": "26d3ef47c4110c302867750ea134c566ddbbd7b4a3c9aa2fc9f5dc2df1ee50df",
-    "tdf-hq-ui/src/pages/DirectoryManagePage.tsx": "4a33c5099e729e09db171bf99558570279c7ec8c9a826806d979fb25aba6f582",
+    "tdf-hq-ui/src/pages/DirectoryManagePage.tsx": "340a06f06099959a55f1b3d3d70c275350d684f95c82486a500bb79aaf5a2d8d",
     "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx": "733e3f840b1280e2ff06e9e449eb447fca20ba3f6579dbfdf54421e4258bfc0c",
     "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx": "982efb3733955d8f76fe1ea4824bdbff8186b6980a56716af7cb3b28af27f700",
     "tdf-hq-ui/src/pages/DirectorySearchPage.music.test.tsx": "3d89ff3049614ddca44cf0c7494ff08f3a9c5d7fce2a1eee379e3a50bac49240",
@@ -32767,14 +32764,14 @@
     "tdf-hq-ui/src/pages/GenreSuggestionsAdminPage.tsx": "f14aa1cd18ae2bb75e4309c21c76ee6d503f3a33c22f638931da6e38934a4f98",
     "tdf-hq-ui/src/pages/GoogleDriveCallbackPage.tsx": "edceff3b6fe2336ec1b234dbc421fb13a559fbbc56e1156321bb899dcf25ad39",
     "tdf-hq-ui/src/pages/InstagramConnectPage.tsx": "c1e3000474b70b1cfa4a4e41f521762b406d1faaf2ac42966aff9c9df2b87fcf",
-    "tdf-hq-ui/src/pages/InternAuditPlanPage.tsx": "ed7a3a40aaeb47f6d160b266041dd0f0efcdafb71b94593fba529be30bae2985",
+    "tdf-hq-ui/src/pages/InternAuditPlanPage.tsx": "ac4ebe75a4cb0fd9e744648dd2a9e54ff4da93e0f2186aa825bca5493a509682",
     "tdf-hq-ui/src/pages/InternTaskDetailPage.tsx": "8f61610c28c8e2190e7badf8b47877d733845aab868393e3f9c09ec9b0d60542",
     "tdf-hq-ui/src/pages/InternalFeedbackPage.tsx": "d9ecc9467c11b2aef9026e2f3f4156ecca840eaef8f6a657ea1eba4bc332fdf3",
     "tdf-hq-ui/src/pages/InternshipsPage.tsx": "08de9e0b18a98e61103903aea8544a7c4b10ab184ce6f364a0654204af0d4183",
     "tdf-hq-ui/src/pages/InventoryPage.tsx": "ac373c0417c08a887e1386f5efe78431f0af066c85333cfda759f8d4b73e6812",
     "tdf-hq-ui/src/pages/InventoryScanPage.tsx": "4e619d14cc562b77dc4a51a2bdb7bd765cebb699ba2405d8d83d887a683a9523",
     "tdf-hq-ui/src/pages/LabelArtistsPage.test.tsx": "5bf37c8fc363b406b689146f65e932fb3364d62c954be5c23a6b5a44a9e2a26e",
-    "tdf-hq-ui/src/pages/LabelArtistsPage.tsx": "10f7f326ecec42e3defab942abbec009cfaf769646ab4e31947e4b197b8664a5",
+    "tdf-hq-ui/src/pages/LabelArtistsPage.tsx": "a82b53e7b42d244a5d12bc4fd77e90a02254f506b674b70f543d33605dd4b530",
     "tdf-hq-ui/src/pages/LabelAssetsPage.test.tsx": "75cfbd54aa2a556b3d7d09a1fcee2bd479a4b6c2ac1e18f3173e850e17e20ba9",
     "tdf-hq-ui/src/pages/LabelAssetsPage.tsx": "6da4e77e22b30eebd30819aa7151ef6654437b5fafdf6ad86abf8d9cd0475546",
     "tdf-hq-ui/src/pages/LabelProjectsPage.tsx": "742e76d1e66f1aa3abb0c42bdc90982b4c8f91b0e70cec2d727edbc93aa6e6f4",
@@ -32798,7 +32795,7 @@
     "tdf-hq-ui/src/pages/MerchCartPage.test.tsx": "1256d89677c0a62462c50b5c4348195957e0cb309e8fab0551082de71161c9b3",
     "tdf-hq-ui/src/pages/MerchCartPage.tsx": "b3a5bd7a554bc94f150e378a4b7c22760614b36cd7aaf2692c4bc886fca2a8e7",
     "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx": "1c87860dbfaa30611abbbff0899b38c9951fec9614e91a3d79424ee671535fc3",
-    "tdf-hq-ui/src/pages/MerchDiscoveryPage.tsx": "872db2933d92dc1335e2dd7df20b2c7d59b567e11afdb49ac55eccf540b37044",
+    "tdf-hq-ui/src/pages/MerchDiscoveryPage.tsx": "1af71a2e3ea3a01cc1d6cc051772ba54d1cd2f992cd9e0f1819671c27c63fe39",
     "tdf-hq-ui/src/pages/MerchOrderTrackingPage.test.tsx": "8e72b549c684117850b884e4c8926758547784d9784792ff742da8627581ce8f",
     "tdf-hq-ui/src/pages/MerchOrderTrackingPage.tsx": "3f07fbdc3b7f66d60245a975871048a4ee59a0fa76497ce73cea13000b2658cf",
     "tdf-hq-ui/src/pages/MerchProductPage.tsx": "67454737b7d4baefd16e5e1ded5fa5ab017209755376a988e8ece6685f2f1fba",
@@ -32812,7 +32809,7 @@
     "tdf-hq-ui/src/pages/MusicCampaignsPage.tsx": "b914809cea81f9ff7b4c6f02d95cf01813ae506779335e9113c50d04393c76a9",
     "tdf-hq-ui/src/pages/MusicCatalogPage.test.tsx": "9306181da9c9fc0ae526a118ba2716b7bbd85322b426eb002cc5b206d3383a9f",
     "tdf-hq-ui/src/pages/MusicCatalogPage.tsx": "e486a029af46589ed2ae5be88049d192e8ee040144b250d3e17d58f21ecd3509",
-    "tdf-hq-ui/src/pages/MusicLibraryPage.tsx": "b3c1ef4e0cf0c0cee6c3bc8a1b39dece5c982ffaa62a1098d6cd635b3e38bb0e",
+    "tdf-hq-ui/src/pages/MusicLibraryPage.tsx": "362dc9e94d7081510ce49b31710639c864f1aa9217703cbcbbcfaf157073b2c1",
     "tdf-hq-ui/src/pages/MusicMakerPage.tsx": "46e2fa1c5d1849d8d19ae2bc867f782e5991c95883ba8f60ac961e42bfaa88aa",
     "tdf-hq-ui/src/pages/MusicPlaybackSelection.test.tsx": "9a38d743806d57f1ed655cfe93a2db264c21dd0672db93afbc06c422e4b8698d",
     "tdf-hq-ui/src/pages/MusicReleasePublicPage.login.test.tsx": "82bb2a837450ba66c5139d899fe44023c79ed3972657f2343929c82861e31ff7",
@@ -32832,7 +32829,7 @@
     "tdf-hq-ui/src/pages/OperationsControlCenterPage.tsx": "6fc8abb42fea37ea006fae1448ab547da983be8a7ef322585484d2c92a46d2c4",
     "tdf-hq-ui/src/pages/OrdersPage.tsx": "b14f8b2f253b976de5152f73c0d415fd1eb3ebfc9c6b8cf2fc68c1a3de89e6f6",
     "tdf-hq-ui/src/pages/PartiesPage.test.tsx": "384992c3827a585a7076366e15211d00125442caca76ed2f2be8bcf124c36e3c",
-    "tdf-hq-ui/src/pages/PartiesPage.tsx": "16ce2ef039234ba81d2c6e159075d67b5738b6b69ee1e495702f2b1624bcc3a1",
+    "tdf-hq-ui/src/pages/PartiesPage.tsx": "5b71e13346390e76fd3533a0e06f8f879db7148c743a0daf2085059ec09dae87",
     "tdf-hq-ui/src/pages/PartyRelationshipMigration.test.ts": "4941936bcbb954b17033773cc792520831a6219dd23009d834fcab18318de87d",
     "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx": "cb1e58dc6dd109a0491b2320446ad50d51c81bb8bb700935d07eed7eafdfb3c5",
     "tdf-hq-ui/src/pages/PaymentsPage.tsx": "fd76e0a727f87f41f612572575a85ad828827682cb6745ecb649a7b8100b3b6a",
@@ -32873,11 +32870,11 @@
     "tdf-hq-ui/src/pages/SystemPage.tsx": "d76274a3c6fa21e3b9809cab722dd9615217f3e27e77ba36786b8f60c4085acb",
     "tdf-hq-ui/src/pages/TdfPlatformPage.test.tsx": "6ba4f8f777f72fe88da87c5e4f0730a353132d7812eaec2b957e1ebed5c4d38e",
     "tdf-hq-ui/src/pages/TdfPlatformPage.tsx": "8acb4894805da28526f5fbd775d3e80abb141b26bc296032885994ae4693fb1c",
-    "tdf-hq-ui/src/pages/TeacherPortalPage.tsx": "08ac36e567298f3401eac6c4a88c438d76e0a2c397a6fb365fa14e584502f802",
+    "tdf-hq-ui/src/pages/TeacherPortalPage.tsx": "0cd18165a933689ca96f8b75c5477c990fc01a95fc8b04367bc4155a1d8ab31d",
     "tdf-hq-ui/src/pages/TeachersPage.tsx": "3e918fcca8925bad9bea67a9efc0ca945b611fae395a6a2c49e737c8db51fe86",
     "tdf-hq-ui/src/pages/TidalAgentPage.tsx": "2c5455ea174897b544080558f2fb8543cb3b027974dbea39c821c676b8476bd9",
     "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx": "3f928c031bc07c9e567806dcce9f428bb5f11855d15e188810aea363e8f74bfa",
-    "tdf-hq-ui/src/pages/TrialLessonsPage.tsx": "9a85db50f42cdc7ed38d11a1505c08d521325a5ce6fc2debd9685e18f249e358",
+    "tdf-hq-ui/src/pages/TrialLessonsPage.tsx": "52682a170edf54bf22560257aa310f5a43c94c65e7c5132a9923bfd01d82b152",
     "tdf-hq-ui/src/pages/TrialsPage.tsx": "14dd4daec35bbcf7f7da2a95e6b017ef1780d0f121a200440e25f9dfece33366",
     "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.test.tsx": "4bee42296f99eb3ec62c521b1100e697015da025862383e1320f4db68af50b5f",
     "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx": "b5a6935d3ebea15a80b8d2f40e6cc95cb791f6c5d3b1ca632745e17c66cab69a",
@@ -57038,13 +57035,13 @@
         "relationship": "implementation"
       }
     ],
-    "tdf-hq-ui/src/hooks/useConfirm.tsx": [
+    "tdf-hq-ui/src/components/useConfirm.tsx": [
       {
         "requirement": "UX-AUDIT-001",
         "relationship": "implementation"
       }
     ],
-    "tdf-hq-ui/src/hooks/useDiscardChangesGuard.tsx": [
+    "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx": [
       {
         "requirement": "UX-AUDIT-001",
         "relationship": "implementation"
@@ -57164,7 +57161,7 @@
         "relationship": "tests"
       }
     ],
-    "tdf-hq-ui/src/hooks/useDiscardChangesGuard.test.tsx": [
+    "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx": [
       {
         "requirement": "UX-AUDIT-001",
         "relationship": "tests"
@@ -69117,7 +69114,7 @@
     {
       "id": "SURFACE-0c959c7387eb57ac",
       "path": "tdf-hq-ui/src/api/errorMessage.ts",
-      "sha256": "33c3c952283ef02c1a5f5ecbe46852c32eade1043f838361e3e11fffe632818d",
+      "sha256": "01d01e4488bb0a90efb6fd37f142b13d84000615ebced8044d7d3c564a0f6def",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -70808,7 +70805,7 @@
     {
       "id": "SURFACE-0918e49c017af22f",
       "path": "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx",
-      "sha256": "4ff49ca366673bd390742080b5f4c2b4811c0b7e3f7292affadec5f7ac74da12",
+      "sha256": "8de6f49dce35b690175cd59e1a11f0053bdc57e7d57e4ff1b6204b952fdf5672",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73058,6 +73055,42 @@
       ]
     },
     {
+      "id": "SURFACE-9fe6a6ae4be93b81",
+      "path": "tdf-hq-ui/src/components/useConfirm.tsx",
+      "sha256": "30a2f6cd52de436cab8db8aae1acf386a351bb12a9f13637c1bb66a597ed1788",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-e2fde89f40f35d37",
+      "path": "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+      "sha256": "8efba95329d92ac8501fbf651f48cb39d59b69e5649bb12a56e742b53485b269",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-45d9bf0c54bcd5cf",
+      "path": "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
+      "sha256": "8c476f51c1f925c90b74f6a039199572d008f7da3f508c701afe6917eef78cc3",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-d6c9f7b2d3a5a98d",
       "path": "tdf-hq-ui/src/config/accountDeletionRollout.test.ts",
       "sha256": "a32b108366282c451878b0a95dd4c9efb1cdfba44ea779d0069cd03f3b5c913f",
@@ -74363,18 +74396,6 @@
       "requirements": []
     },
     {
-      "id": "SURFACE-24015fe90283dc12",
-      "path": "tdf-hq-ui/src/hooks/useConfirm.tsx",
-      "sha256": "eef04f573e189bb829c80127993c3f4d3040c4050c59f3ff9157a57b437fc674",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "UX-AUDIT-001",
-          "relationship": "implementation"
-        }
-      ]
-    },
-    {
       "id": "SURFACE-0d5ab7a9a3d37f12",
       "path": "tdf-hq-ui/src/hooks/useContactCreation.test.ts",
       "sha256": "e2e1ff7c91de407d7635f45ab2f7bd00e76154858f0f8c0bf048fd2643ce72af",
@@ -74387,30 +74408,6 @@
       "sha256": "45287ed9ee220a579dce4fa1b3288980423a1c3e697d29889d698e015bef0f6f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
-    },
-    {
-      "id": "SURFACE-7839703e20882e15",
-      "path": "tdf-hq-ui/src/hooks/useDiscardChangesGuard.test.tsx",
-      "sha256": "8efba95329d92ac8501fbf651f48cb39d59b69e5649bb12a56e742b53485b269",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "UX-AUDIT-001",
-          "relationship": "tests"
-        }
-      ]
-    },
-    {
-      "id": "SURFACE-f78e38c2d340c8f5",
-      "path": "tdf-hq-ui/src/hooks/useDiscardChangesGuard.tsx",
-      "sha256": "fab522a22c8ff5b4faabeeaca5d843b3eafe230bae62eaf2fc53f7d81e48aca7",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "UX-AUDIT-001",
-          "relationship": "implementation"
-        }
-      ]
     },
     {
       "id": "SURFACE-94c8dc99e7bd6dcd",
@@ -75116,7 +75113,7 @@
     {
       "id": "SURFACE-c46fe8f1aff9a4d8",
       "path": "tdf-hq-ui/src/pages/AccountDeletionPage.tsx",
-      "sha256": "7d96d0f21dd439f09163738351754281a6854de9e99b8cca40a118b1ed4f878c",
+      "sha256": "380c89e330431c6f05f8f7712c4b6a69166ba582a3f1599cfc93351a5134d08c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75342,7 +75339,7 @@
     {
       "id": "SURFACE-e7e38d2c86b603f3",
       "path": "tdf-hq-ui/src/pages/BookingsPage.tsx",
-      "sha256": "224d19b11e59aee7ea158b08b2b0aea4124bc4acbaa69426dd33f55653b5da2e",
+      "sha256": "31f97905a69c870d1bea89c3789bccf82a43225729d66f2d200e9b2812d49e3c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75485,7 +75482,7 @@
     {
       "id": "SURFACE-79ffba0a412d33ff",
       "path": "tdf-hq-ui/src/pages/ClassesPage.tsx",
-      "sha256": "8e501320839b4f9ebed99ea0310c9ceadb230ff07825b363cdadfb2ad2c8f4f0",
+      "sha256": "a17b566ad02f4e9b5ed70d170866fc905fed528da7e9064bef697cf538de0eaf",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75829,7 +75826,7 @@
     {
       "id": "SURFACE-b1d115adebe79a56",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-      "sha256": "4a33c5099e729e09db171bf99558570279c7ec8c9a826806d979fb25aba6f582",
+      "sha256": "340a06f06099959a55f1b3d3d70c275350d684f95c82486a500bb79aaf5a2d8d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76583,7 +76580,7 @@
     {
       "id": "SURFACE-64be6d74454c5dda",
       "path": "tdf-hq-ui/src/pages/InternAuditPlanPage.tsx",
-      "sha256": "ed7a3a40aaeb47f6d160b266041dd0f0efcdafb71b94593fba529be30bae2985",
+      "sha256": "ac4ebe75a4cb0fd9e744648dd2a9e54ff4da93e0f2186aa825bca5493a509682",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76725,7 +76722,7 @@
     {
       "id": "SURFACE-c9de0ed930b9721b",
       "path": "tdf-hq-ui/src/pages/LabelArtistsPage.tsx",
-      "sha256": "10f7f326ecec42e3defab942abbec009cfaf769646ab4e31947e4b197b8664a5",
+      "sha256": "a82b53e7b42d244a5d12bc4fd77e90a02254f506b674b70f543d33605dd4b530",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77172,7 +77169,7 @@
     {
       "id": "SURFACE-fd84edf3f19cbb72",
       "path": "tdf-hq-ui/src/pages/MerchDiscoveryPage.tsx",
-      "sha256": "872db2933d92dc1335e2dd7df20b2c7d59b567e11afdb49ac55eccf540b37044",
+      "sha256": "1af71a2e3ea3a01cc1d6cc051772ba54d1cd2f992cd9e0f1819671c27c63fe39",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77412,7 +77409,7 @@
     {
       "id": "SURFACE-d87ce761a8c9799e",
       "path": "tdf-hq-ui/src/pages/MusicLibraryPage.tsx",
-      "sha256": "b3c1ef4e0cf0c0cee6c3bc8a1b39dece5c982ffaa62a1098d6cd635b3e38bb0e",
+      "sha256": "362dc9e94d7081510ce49b31710639c864f1aa9217703cbcbbcfaf157073b2c1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77719,7 +77716,7 @@
     {
       "id": "SURFACE-41171391066d3a7e",
       "path": "tdf-hq-ui/src/pages/PartiesPage.tsx",
-      "sha256": "16ce2ef039234ba81d2c6e159075d67b5738b6b69ee1e495702f2b1624bcc3a1",
+      "sha256": "5b71e13346390e76fd3533a0e06f8f879db7148c743a0daf2085059ec09dae87",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78605,7 +78602,7 @@
     {
       "id": "SURFACE-42ebeaafc13e0e5c",
       "path": "tdf-hq-ui/src/pages/TeacherPortalPage.tsx",
-      "sha256": "08ac36e567298f3401eac6c4a88c438d76e0a2c397a6fb365fa14e584502f802",
+      "sha256": "0cd18165a933689ca96f8b75c5477c990fc01a95fc8b04367bc4155a1d8ab31d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78657,7 +78654,7 @@
     {
       "id": "SURFACE-782201a2ba4f0447",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.tsx",
-      "sha256": "9a85db50f42cdc7ed38d11a1505c08d521325a5ce6fc2debd9685e18f249e358",
+      "sha256": "52682a170edf54bf22560257aa310f5a43c94c65e7c5132a9923bfd01d82b152",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -102590,7 +102587,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b004002e60e42212e0ba6eef311bd9ce05dc1b9c9d429c744d0b492d190dbbe8",
+      "sourceSha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -102618,7 +102615,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b004002e60e42212e0ba6eef311bd9ce05dc1b9c9d429c744d0b492d190dbbe8",
+      "sourceSha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
       "definition": {
         "states": [
           "absent",
@@ -102648,7 +102645,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b004002e60e42212e0ba6eef311bd9ce05dc1b9c9d429c744d0b492d190dbbe8",
+      "sourceSha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
       "definition": {
         "export": [
           "queued",
@@ -102705,7 +102702,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b004002e60e42212e0ba6eef311bd9ce05dc1b9c9d429c744d0b492d190dbbe8",
+      "sourceSha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
       "definition": {
         "states": [
           "pending",

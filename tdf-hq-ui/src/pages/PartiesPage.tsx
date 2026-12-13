@@ -47,7 +47,7 @@ import PartyRelatedPopover from '../components/PartyRelatedPopover';
 import PageShell, { EmptyState, SkeletonCards } from '../components/PageShell';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { useDiscardChangesGuard } from '../hooks/useDiscardChangesGuard';
+import { useDiscardChangesGuard } from '../components/useDiscardChangesGuard';
 import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface CreatePartyDialogProps {

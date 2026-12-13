@@ -1,5 +1,5 @@
 import MarkdownText from '../components/MarkdownText';
-import { useConfirm } from '../hooks/useConfirm';
+import { useConfirm } from '../components/useConfirm';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

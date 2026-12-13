@@ -54,7 +54,7 @@ import { useCurrency } from '../contexts/CurrencyContext';
 import { bookingStatusLabel } from '../utils/bookingStatusLabel';
 import { manualEvidenceStatusLabel } from '../utils/statusLabels';
 import { friendlyErrorMessage } from '../api/errorMessage';
-import { useDiscardChangesGuard } from '../hooks/useDiscardChangesGuard';
+import { useDiscardChangesGuard } from '../components/useDiscardChangesGuard';
 
 const EDIT_LOCKED_FIELDS_HELP = 'Para cambiar cliente o salas, crea una sesión nueva o duplica esta.';
 

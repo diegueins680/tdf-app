@@ -31158,17 +31158,14 @@
       "statement": "A link to an unknown or non-public event or course serves the app shell, never a bare text body, and the app names what was not found and offers the list. Dialogs with unsaved input ask before discarding it. Fields a form cannot save are not editable. Confirmations for refunds, cancellations, deletions and payments name the object and state truthfully whether money moves. Errors shown through the shared error notice are plain Spanish, with the server text kept in the console. Access-denied screens and status chips use human names instead of internal codes. A signed-in account can change its password, language and appearance from \"Mi cuenta\". Signed-in ticket holders see an admission QR for each valid code. Published contact addresses use the tdfrecords.net domain. The mobile invitation is shown only where the visitor's platform has open access and never on error, purchase or ticket screens.",
       "authority": "User request 2026-12-12: implement fixes and improvements for all the findings of the December 2026 UX/UI audit; the contact domain is tdfrecords.net.",
       "source": "tdf-hq-ui shared components, public pages and Cloudflare Pages functions",
-      "contract": "tdf-hq-ui/src/hooks/useDiscardChangesGuard.tsx",
+      "contract": "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
       "actors": [
         "Visitor",
         "Signed-in user",
         "Staff"
       ],
       "preconditions": [],
-      "inputs": [
-        "GET /public/courses/{slug}",
-        "POST /v1/password/change"
-      ],
+      "inputs": [],
       "state": {
         "dirty dialog": [
           "clean",
@@ -31205,8 +31202,8 @@
         "tdf-hq-ui/src/components/PageShell.tsx",
         "tdf-hq-ui/src/components/PublicBrandBar.tsx",
         "tdf-hq-ui/src/components/TicketCodeQR.tsx",
-        "tdf-hq-ui/src/hooks/useConfirm.tsx",
-        "tdf-hq-ui/src/hooks/useDiscardChangesGuard.tsx",
+        "tdf-hq-ui/src/components/useConfirm.tsx",
+        "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
         "tdf-hq-ui/src/mobile/SignupMobileInvitation.tsx",
         "tdf-hq-ui/src/mobile/distribution.ts",
         "tdf-hq-ui/src/pages/AboutPage.tsx",
@@ -31228,7 +31225,7 @@
         "tdf-hq-ui/src/components/AccountDialog.test.tsx",
         "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx",
         "tdf-hq-ui/src/components/PageShell.test.tsx",
-        "tdf-hq-ui/src/hooks/useDiscardChangesGuard.test.tsx",
+        "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
         "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts",
         "tdf-hq-ui/src/pages/DonationPage.test.tsx",
         "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx",

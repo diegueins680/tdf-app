@@ -1,5 +1,5 @@
 import { getAuthSessionEpoch } from '../auth/authEvents';
-import { useConfirm } from '../hooks/useConfirm';
+import { useConfirm } from '../components/useConfirm';
 import ArtistProfileLink from '../components/ArtistProfileLink';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useState } from 'react';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useConfirm } from '../hooks/useConfirm';
+import { useConfirm } from './useConfirm';
 import { useTranslation } from 'react-i18next';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useOptionalSession } from '../session/SessionContext';

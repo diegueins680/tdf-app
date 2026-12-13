@@ -1,5 +1,5 @@
 import MarkdownText from '../components/MarkdownText';
-import { useConfirm } from '../hooks/useConfirm';
+import { useConfirm } from '../components/useConfirm';
 import { readOptionalBrowserStorage, writeOptionalBrowserPreference } from '../utils/optionalBrowserStorage';
 import { useMemo, useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';

@@ -1,5 +1,5 @@
 import MarkdownText from '../components/MarkdownText';
-import { useConfirm } from '../hooks/useConfirm';
+import { useConfirm } from '../components/useConfirm';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import BugReportOutlinedIcon from '@mui/icons-material/BugReportOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
