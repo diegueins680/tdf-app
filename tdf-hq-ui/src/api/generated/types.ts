@@ -13707,6 +13707,8 @@ export interface components {
             erMaterializationRunId: string;
             /** @description Publish only when the candidate satisfies the approved high-confidence gate. */
             erMaterializationPublish: boolean;
+            /** @description Individually approve the candidate revision identified by erCandidateContentHash. Requires publication, strict admin access and all existing source checks. */
+            erApprovedPublicationHash?: string;
         };
         EventResearchMaterialization: {
             erMaterializationRunId: string;

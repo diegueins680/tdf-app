@@ -14851,6 +14851,10 @@ components:
         erMaterializationPublish:
           type: boolean
           description: Publish only when the candidate satisfies the approved high-confidence gate.
+        erApprovedPublicationHash:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: Individually approve the candidate revision identified by erCandidateContentHash. Requires publication, strict admin access and all existing source checks.
     EventResearchMaterialization:
       type: object
       additionalProperties: false

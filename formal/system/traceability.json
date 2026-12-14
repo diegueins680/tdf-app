@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mobileRevision": "3950ad86cd84af1814a8d728fb16a18482f3e5cb",
+  "mobileRevision": "3c0576495f4670af11beb5e195076b47cc6299c3",
   "scope": "Explicit reviewed obligations plus mechanically discovered boundaries; semantic gaps stay open.",
   "requirements": [
     {
@@ -4843,7 +4843,6 @@
       ],
       "inputs": [
         "Authenticated actor",
-        "GET /social-events/tickets lists credentials across events for the signed-in current holder",
         "Event and ticket identifiers or opaque credential",
         "Inventory quantity",
         "Transfer invitation and current time",
@@ -4885,10 +4884,6 @@
       "property": "At-most-once admission, authorized-only and durable-audit in an eight-state design abstraction; not Haskell refinement; inclusive total equals advertised face less discount plus disclosed buyer fee and conserves integer tax/fee/liability components",
       "contract": "formal/ticket-admission/README.md",
       "implementation": [
-        "tdf-hq/src/TDF/Ticketing/Wallet.hs",
-        "tdf-mobile/app/tickets.tsx",
-        "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
-        "tdf-mobile/src/api/events.ts",
         "tdf-hq/src/TDF/Ticketing/Admission.hs",
         "tdf-hq/src/TDF/Ticketing/Inventory.hs",
         "tdf-hq/src/TDF/Ticketing/Transfer.hs",
@@ -4942,9 +4937,6 @@
         "tdf-mobile/src/lib/ticketCheckInScan.ts"
       ],
       "tests": [
-        "tdf-mobile/__tests__/MyTicketsScreen.test.tsx",
-        "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts",
-        "scripts/test-booking-conformance.py",
         "tdf-hq/test/TicketAdmissionMain.hs",
         "scripts/test-ticket-admission.sh",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -4973,7 +4965,6 @@
         "tdf-mobile/__tests__/ticketCheckInScan.test.ts"
       ],
       "formalModels": [
-        "formal/ticket-admission/wallet_projection.py",
         "scripts/__tests__/ticket-admission-model.test.mjs"
       ],
       "verification": "Finite eight-state abstraction and three mutants; actual PG simultaneous buyers/scans/transfers and rollback tests require current combined execution. Inclusive pricing: actual Haskell quantity/conservation and rejected client-field cases; PostgreSQL exact totals, arithmetic constraints, old-writer rejection, purchased/approved immutability and audit preservation; existing web quote rendering tests. Bound PayPal order-readback parser rejects absent/wrong provider identity and retains exact amount/merchant checks; full provider-to-ticket integration remains pending. PostgreSQL capture-ledger cases cover zero/nonzero fee and tax with exact account amounts, balance and replay preservation. Per-ticket canonical refund projection: Integer partition properties, actual PostgreSQL partial/replay/cancellation/denial/rollback and competing request/admission transactions; bounded two-ticket model with three refund mutants. This internal primitive is not an enabled refund endpoint or provider-to-ticket end-to-end proof. Regression cases exhaust eight inbox attempts before capture binding, test the late capture fence, legacy paid/cancelled/refunded mutations during and after a partial refund, PayPal/Datafast request routing, retained ticket transfers and concurrent transfer/refund allocation. Modal regressions cover legacy raw Stripe errors, HTTP 5xx, buyer detail retention and actionable inventory refusals. Provider request construction remains unchanged. Read-only account readiness is separate from actual provider payment completion; no successful real payment is asserted. Legacy Stripe execution: actual-handler PostgreSQL concurrency, lost-response, exception, invalid-response, rejection, configuration and successful-full-refund regressions; a two-approver bounded design model checks the durable claim and stale-rejection controls. These checks do not establish legacy partial-refund allocations, provider response authenticity, admission during uncertainty or recovery of pre-existing uncertain attempts. Completion-evidence follow-up: actual-handler field/status counterexamples and exact positive completion, held observed-ID preservation and no execution replay, with an independent finite evidence model and omitted-guard controls. Source-bound receipts distinguish tested implementation from bounded design verification; legacy allocation, admission and recovery remain separate obligations. Legacy inventory follow-up: actual handler counterexamples for invalid stock, quantity and event binding; concurrent distinct requests share one tier; finite design controls expose stale prechecks, foreign tiers and nonpositive releases. Existing negative counters and other writers remain outside the guarantee. Legacy request creation: actual-handler table-lock races and committed paid-state, buyer, amount and organizer changes; compatibility for default/full/partial amounts, invalid amounts, prior requests and organizer authority; a bounded two-requester model exposes missing locks, stale snapshots and stale eligibility. The transaction explicitly selects READ COMMITTED; source-bound receipts retain exact scope and isolation evidence. Historical legacy approval: actual-handler duplicate identity/status and lock-wait cases require zero provider callbacks with preserved history; canonical successive partial replay bypasses the legacy guard. A finite twenty-input model detects omitted-history and pending-only guards. Direct writers, historical reconciliation and full SQL refinement remain separate obligations. Legacy tier edit/reservation concurrency: actual-handler direct/free-checkout counterexamples in both mutation orders, current-sold conditional edits and shared locked inventory authority; empty/exact/increased tier and event capacity compatibility. A bounded two-writer design model exposes stale sold, cached totals and omitted tier locking; no SQL refinement or global all-writer inventory proof. Legacy new-hold eligibility: actual normal organizer lifecycle/privacy changes racing both legacy purchase routes, exact refusal with zero effects and reverse-order admitted-sale preservation. Current locked predicate is shared; bounded editor/buyer model exposes cached eligibility, omitted lock and committed refusal-effects controls. Capability-catalog governance and SQL refinement remain separate.; actual-handler final fee-inclusive admission boundary/promo/free/replay regressions and separately scoped arithmetic evidence; Legacy pricing snapshot: normal organizer price/currency edits before new-hold admission, zero-effect409, harmless edits, earlier-sale preservation and free idempotent replay. Bounded buyer/editor pricing model with omitted price/currency/lock/refusal-effect controls; historical snapshots and later provider recovery remain separate. Actual Tier FIFO schedules and controlled removal of only the financial read FOR UPDATE verify that the lock is necessary even while Inventory locking remains.; Legacy promo redemption: real organizer limit reductions against waiting checkout, NULL/nonexhausted/increased/unchanged compatibility, Promo-row FIFO claim recheck and historical replay preservation; atomic current-column predicate. Twenty-input/sixty-history design with cached-cap and refusal-effect controls; no global historical count<=cap or full SQL refinement claim.; Legacy promo quote terms: real organizer financial/window/tier/minimum edits before waiting new-order admission, zero-effect409, harmless description/currency-case compatibility, Promo-row editor-first FIFO and historical financial snapshot/replay. Prior current-cap changes remain admissible under the atomic current cap predicate. Bounded nine-dimension/two-value one-field-at-a-time model and field/lock/refusal-effect controls do not prove all combinations, elapsed-time expiry or SQL/Haskell refinement.",
@@ -7367,7 +7358,7 @@
       "id": "OPS-INTEGRATION-001",
       "title": "Parallel development with serialized protected-main admission",
       "domain": "OPS",
-      "statement": "At most one distinct ready PR head receives main-integration-admission from the serialized metadata controller after other observed heads are revoked and the queue/head/base snapshot is rechecked. Admission never replaces independent review, strict-base checks or quality gates.",
+      "statement": "At most one distinct ready PR head receives main-integration-admission from the serialized metadata controller after other observed heads are revoked and the queue/head/base/policy snapshot is rechecked. Admission never replaces independent review, strict-base checks or quality gates.",
       "property": "Metadata scheduling cannot waive protected-main review/check requirements; an incomplete observation or failed revocation cannot grant a new slot.",
       "authority": "User instruction that parallel repository work must continue; existing protected-main policy remains authoritative for atomic merge eligibility.",
       "source": "docs/main-integration-admission.md",
@@ -7383,9 +7374,9 @@
         "Strict up-to-date base, required checks, independent review, stale-review dismissal and administrator enforcement remain enabled."
       ],
       "inputs": [
-        "Paginated open-main PR metadata",
+        "Paginated open-main PR metadata and live required-check inventory",
         "Current main and head SHAs",
-        "Latest admission statuses"
+        "Latest exact-head review and required-check results, partitioned by source, workflow and event"
       ],
       "state": {
         "queue": [
@@ -7397,7 +7388,7 @@
         ]
       },
       "allowedTransitions": [
-        "Observed complete metadata -> revoke other slots -> identical fresh snapshot -> grant oldest non-draft unambiguous head",
+        "Observed complete metadata -> revoke other slots -> revalidate base, queue, policy and readiness -> grant oldest approved, conflict-free, unambiguous head with all independent required checks passing",
         "Changed metadata or failed write -> withhold new admission",
         "Merged or draft candidate -> next eligible candidate on fresh reconciliation"
       ],
@@ -7405,7 +7396,8 @@
         "Execute PR source in pull_request_target",
         "Emit a quality/approval result from scheduling metadata",
         "Grant another slot after a failed revocation",
-        "Grant both PRs sharing an ambiguous commit status identity"
+        "Grant both PRs sharing an ambiguous commit status identity",
+        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head"
       ],
       "effects": [
         "Only the dedicated commit scheduling status changes; no reviews, source refs, deployment or branch policy are modified by the controller."
@@ -7420,6 +7412,7 @@
       "implementation": [
         "scripts/merge-admission.py",
         ".github/workflows/merge-admission.yml",
+        ".github/workflows/merge-admission-readiness.yml",
         "scripts/quality-repo.sh"
       ],
       "tests": [
@@ -7438,7 +7431,7 @@
         "classification": "PARTIAL",
         "reason": "Local race/failure controls and metadata dry run pass; bootstrap and hosted controller operation require separate recorded verification."
       },
-      "verification": "Actual controller tests inject changed head/base/queue/draft/closure, revocation failure and duplicate heads; protected-main enforcement is re-observed during bootstrap.",
+      "verification": "Actual controller tests inject changed head/base/queue/policy, revocation failure, duplicate heads, missing required checks and repeated check attempts; the read-only workflow exercises access to live metadata; protected-main enforcement is re-observed during bootstrap.",
       "evidence": "Current-head unit and hosted repository gates plus source-bound metadata/protection receipts; no universal concurrency proof."
     },
     {
@@ -17436,10 +17429,10 @@
       "title": "Administrator event discovery sources and research pilot",
       "statement": "Strict administrators manage event discovery sources, research runs and candidates, approve the research pilot and materialize approved high-confidence candidates into events. Routes: POST /social-events/event-sources; PUT /social-events/event-sources/{id}; POST /social-events/event-research/runs; PUT /social-events/event-research/runs/{runId}; PUT /social-events/event-research/candidates; POST /social-events/event-research/candidates/{candidateId}/materialize; POST /social-events/event-research/pilot/approve.",
       "domain": "EVT",
-      "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-events-routes.md.",
+      "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-events-routes.md. The owner requested the individual publication change for review on 2026-12-11.",
       "source": "formal/system/social-events-routes.md",
       "contract": "formal/system/social-events-routes.md",
-      "property": "All require a strict administrator. Materialization needs an approved pilot, a running run, a draft high-confidence pilot candidate with start, venue, city and lineup, and unambiguous entity resolution; it writes the event, venue, artists and external references in one transaction under row locks.",
+      "property": "A strict administrator can materialize an eligible pilot candidate. After pilot approval, an administrator may also publish a candidate by providing its exact reviewed content hash. The first write requires an open run, high confidence, draft state, confirmed start, venue, city, official sale evidence, lineup, and unambiguous entity resolution. Candidate, event, provider reference and materialization receipt commit together.",
       "actors": [
         "Strict administrator"
       ],
@@ -17479,17 +17472,25 @@
       "authorization": "requireDiscoverySourceAdmin / requireAdmin: hasStrictAdminAccess.",
       "privacy": "Unchanged; see the route table.",
       "concurrency": "Materialization locks pilot, event, candidate and run; candidates keyed by (provider, external id). Pilot approval and run updates are read-then-write.",
-      "idempotency": "Run creation, candidate upsert (same content hash) and pilot approval (same reference) are idempotent.",
+      "idempotency": "Run creation, candidate upsert (same content hash) and pilot approval (same reference) are idempotent. Individual publication replays must match the original approved revision and return its audit receipt.",
       "failure": "400 invalid input; 403 not a strict administrator; 404 missing; 409 state or pilot refusals.",
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
-      "observability": "HTTP status and stored rows only.",
+      "observability": "The materialization change stores both candidate snapshots. Individual publication adds the authenticated reviewer to the snapshot that contains the reviewed hash.",
       "implementation": [
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-        "tdf-hq/src/TDF/Server/EventResearch.hs"
+        "tdf-hq/src/TDF/Server/EventResearch.hs",
+        "tdf-hq/src/TDF/DTO/EventResearchDTO.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts"
       ],
-      "tests": [],
+      "tests": [
+        "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
+        "scripts/lib/event_publication_conformance.py",
+        "scripts/test-booking-conformance.py"
+      ],
       "formalModels": [],
-      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
+      "verification": "Hspec exercises eligibility and source validation. The HTTP/PostgreSQL conformance runner checks role denial, stale revisions, concurrent replay, reviewer identity, audit cardinality and anonymous visibility.",
       "evidence": "formal/system/social-events-routes.md",
       "critical": false,
       "status": "implemented but unspecified",
@@ -27248,16 +27249,17 @@
       "recovery": "Systemd restarts local services; uncertain publications require reconciliation. Independent private Drive backup resumes acknowledged encrypted ranges and commits manifest last; recovery qualification is scoped to captured ready objects, configuration and isolated campaign SQLite. Core PostgreSQL, production failover and incomplete uploads are excluded.",
       "observability": "Versioned audit records, server heartbeat, independent monitor, notifications, per-provider status and metric availability.",
       "tests": [
+        "scripts/__tests__/campaign-tiktok-ui.test.mjs",
         "services/campaign-platform/tests/test_backups.py",
         "services/campaign-platform/tests/test_domain.py",
         "services/campaign-platform/tests/test_facebook.py",
         "services/campaign-platform/tests/test_http.py",
-        "tdf-hq-ui/src/utils/featureRegistry.test.ts",
-        "services/campaign-platform/tests/test_tiktok.py",
-        "scripts/__tests__/campaign-tiktok-ui.test.mjs",
-        "services/campaign-platform/tests/test_tiktok_sandbox.py",
+        "services/campaign-platform/tests/test_instagram_collaborators.py",
         "services/campaign-platform/tests/test_notifications.py",
-        "services/campaign-platform/tests/test_planning.py"
+        "services/campaign-platform/tests/test_planning.py",
+        "services/campaign-platform/tests/test_tiktok.py",
+        "services/campaign-platform/tests/test_tiktok_sandbox.py",
+        "tdf-hq-ui/src/utils/featureRegistry.test.ts"
       ],
       "formalModels": [
         "services/campaign-platform/model_check.py"
@@ -31152,6 +31154,386 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "CAMP-TEC-OFFER-001",
+      "title": "What a Tu Escena Conectada invitation offers each segment, and where its address leads",
+      "domain": "CAMP",
+      "statement": "Each segment of the campaign (artist or band, fan, DJ or producer, musician, venue/collective/media outlet, earlier conversation) is offered a fixed thing through a fixed address on www.tdfrecords.net with fixed campaign labels that never name the person. A person who creates an account through an address lands on a page where the offered thing can be done with that new account. The account and the profiles are free; the mobile app is offered for testing and never as a download; a message ends with the signature and never carries the retired opt-out line.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Invited person",
+        "Campaign operator",
+        "Automatic follow-up service"
+      ],
+      "preconditions": [
+        "The self-service artist policy artist.self-service.artist is active (AUTH-ARTIST-INVITE-001 context)",
+        "Directory profile creation is open to any authenticated account"
+      ],
+      "inputs": [
+        "Segment",
+        "Label variant",
+        "Personal first line",
+        "Drafted message text"
+      ],
+      "state": {
+        "boundary": "Stateless rules over a message and an address; the landing page is decided by the web application for the new session."
+      },
+      "allowedTransitions": [
+        "Segment and label -> its one canonical address",
+        "Draft with the segment addresses, a greeting and the signature -> may be sent",
+        "New account through an address -> the landing page published for that address"
+      ],
+      "forbiddenTransitions": [
+        "An address on another host, scheme or path",
+        "A utm_content label outside the segment labels (for example the recipient handle)",
+        "Links of another segment, or any other link, in an invitation",
+        "The retired opt-out closing",
+        "An offer to download or install the app",
+        "A role or permission granted from the roles parameter"
+      ],
+      "effects": [
+        "A list of reasons a draft may not be sent",
+        "The published list of addresses with their landing pages"
+      ],
+      "authorization": "None: the rules are pure. Sending is the operator action governed by CAMP-TEC-OUTREACH-001.",
+      "privacy": "Addresses carry segment labels only; no handle, name or referral code.",
+      "concurrency": "None; pure functions.",
+      "idempotency": "Pure functions.",
+      "failure": "A draft that departs from the offer is reported with its reasons and is not reserved by the command-line check.",
+      "recovery": "Not applicable.",
+      "observability": "The reasons returned by violations; offer-links.json in review.",
+      "property": "Every address the rules can produce is canonical and takes a new account to the page published for it; every single departure tried from the offer is refused.",
+      "implementation": [
+        "ops/hetzner/tu_escena_offer.py",
+        "formal/campaign/offer-links.json"
+      ],
+      "tests": [
+        "ops/hetzner/test_tu_escena_offer.py",
+        "tdf-hq-ui/src/utils/loginRouting.test.ts",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [],
+      "verification": "Exhaustive enumeration of segments and labels in Python unit tests; single-departure refusal tests; web routing tests over the published addresses. No temporal model: the rules are stateless.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": false,
+      "confidence": "Rules and web routing run locally on 2026-12-13. The live pages and a real sign-up were not exercised.",
+      "ambiguity": [
+        "Collectives and media outlets use the organisation profile kind; the directory has no kind of their own.",
+        "The message bodies are proposed wording; operators adapt the first line and plural forms by hand, which the check does not read.",
+        "Whether the self-service artist policy row is active in production was not read."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Addresses, message rules and web landing are tested; no end-to-end sign-up, and hand-written wording beyond the structural rules is not checked."
+      }
+    },
+    {
+      "id": "CAMP-TEC-OUTREACH-001",
+      "title": "One invitation per profile, twenty profiles a day, inside the sending hours, never after a refusal",
+      "domain": "CAMP",
+      "statement": "Before sending an invitation an operator reserves the profile in a shared ledger. The ledger admits a reservation only inside 08:00-23:00 in Quito, only for a profile never invited, refused or opted out, only when no earlier attempt to it has an unknown outcome, and only while fewer than 20 profiles have been reached that local day by all operators together. The decision and the write are one transaction. After the invitation TDF writes to a profile only in reply.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Campaign operator",
+        "Other operators and sessions",
+        "Instagram (environment)"
+      ],
+      "preconditions": [
+        "Every operator uses the same ledger file",
+        "Operators report truthfully what the thread shows"
+      ],
+      "inputs": [
+        "Profile handle",
+        "Operator",
+        "Segment",
+        "Time",
+        "What the thread shows for an uncertain attempt"
+      ],
+      "state": {
+        "boundary": "invitations table of the outreach ledger (SQLite)",
+        "states": [
+          "new",
+          "reserved",
+          "sent",
+          "uncertain",
+          "refused",
+          "optout"
+        ]
+      },
+      "allowedTransitions": [
+        "new -> reserved (admitted)",
+        "reserved -> sent | refused | uncertain",
+        "uncertain -> sent | refused | new (after reading the thread)",
+        "sent -> optout | refused"
+      ],
+      "forbiddenTransitions": [
+        "reserved, sent, uncertain, refused or optout -> reserved",
+        "A twenty-first profile reached on one local day",
+        "A reservation outside the sending hours",
+        "refused or optout -> any other state",
+        "Two operators both taking the last place or the same profile"
+      ],
+      "effects": [
+        "A reservation that authorises one send",
+        "An append-only history of steps"
+      ],
+      "authorization": "Whoever can write the ledger file; the command requires an operator name.",
+      "privacy": "The ledger holds Instagram handles, the segment and timestamps; no message text.",
+      "concurrency": "BEGIN IMMEDIATE serialises the decision and the write across processes.",
+      "idempotency": "A repeated reservation of a reserved or sent profile is refused; confirm, refuse and lose apply once.",
+      "failure": "A refused step leaves the ledger unchanged and reports its reason.",
+      "recovery": "A reservation left from an earlier day reads as uncertain and must be reconciled against the thread.",
+      "observability": "status command: places used today, hours, profiles to reconcile; history table.",
+      "property": "Within the model bounds no profile receives the invitation twice, no day exceeds the limit, no refused or opted-out profile is contacted and no invitation starts outside the hours; the ledger code has exactly the reachable states and transitions of the model.",
+      "implementation": [
+        "ops/hetzner/tu_escena_outreach.py",
+        "ops/hetzner/tu_escena_offer.py"
+      ],
+      "tests": [
+        "ops/hetzner/test_tu_escena_offer.py",
+        "formal/campaign/outreach_refinement.py",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [
+        "formal/campaign/OutreachAdmission.tla",
+        "formal/campaign/OutreachAdmission.cfg",
+        "formal/campaign/OutreachAdmissionIgnoreHours.cfg",
+        "formal/campaign/OutreachAdmissionRepeatInvitation.cfg",
+        "formal/campaign/OutreachAdmissionRetryUncertain.cfg",
+        "formal/campaign/OutreachAdmissionIgnoreExclusion.cfg",
+        "formal/campaign/OutreachAdmissionNoQuota.cfg",
+        "formal/campaign/OutreachAdmissionPerOperatorCount.cfg",
+        "formal/campaign/OutreachAdmissionCheckThenWrite.cfg"
+      ],
+      "verification": "Bounded TLC model with seven single-guard controls; bounded state-graph equality between the model and the ledger code (25,908 states, 89,841 transitions) with five broken decision rules detected; unit tests including a four-thread race for the last place.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": true,
+      "confidence": "Model, graph comparison and tests run locally on 2026-12-13. The ledger is not installed anywhere and holds no past invitations.",
+      "ambiguity": [
+        "Operators send by hand; a message sent without consulting the ledger is invisible to it.",
+        "Invitations sent before the ledger exists must be loaded before the once-only rule can be relied on.",
+        "Where the shared ledger lives when operators work from different machines is undecided."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The ledger corresponds to the model within bounds, but its use by operators is procedural and it is not yet installed or loaded with past invitations."
+      }
+    },
+    {
+      "id": "CAMP-TEC-FOLLOWUP-001",
+      "title": "The automatic follow-up answers only an explicit registration or app question, once, in an invited thread",
+      "domain": "CAMP",
+      "statement": "The follow-up service reads the campaign account conversations and answers a person only when their unanswered messages amount to an explicit question in Spanish about registering or about the app, within 24 hours of the last one and inside the sending hours, in a thread that holds a campaign invitation from TDF, when no team member has answered, the person has not asked to stop, and no earlier answer to them has an unknown outcome. It answers once per message with the help of the invited segment; the app answer asks for help testing and offers no download. Everything else is noted for the team.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Invited person",
+        "Team member",
+        "Follow-up service",
+        "Meta messaging API (environment)"
+      ],
+      "preconditions": [
+        "The Meta account is the campaign account",
+        "No other automatic Instagram responder is enabled",
+        "The contact is a campaign contact in the CRM with a unique handle"
+      ],
+      "inputs": [
+        "Conversation messages",
+        "CRM notes of the contact",
+        "Local attempt ledger",
+        "Clock"
+      ],
+      "state": {
+        "boundary": "events table of the follow-up ledger (SQLite) and the contact notes",
+        "states": [
+          "sending",
+          "sent",
+          "uncertain",
+          "closed",
+          "verify",
+          "review",
+          "ack"
+        ]
+      },
+      "allowedTransitions": [
+        "unanswered explicit question -> sending -> sent",
+        "sending -> uncertain (failure, or a run that ended without a receipt)",
+        "request to stop -> closed",
+        "no invitation in the thread -> verify",
+        "other subject -> review",
+        "thanks -> ack"
+      ],
+      "forbiddenTransitions": [
+        "A second answer to the same message",
+        "An answer after a request to stop",
+        "An answer outside the reply window or the sending hours",
+        "An answer in a thread without the invitation",
+        "An answer after a team member answered",
+        "Any answer to a person with an uncertain earlier answer",
+        "An answer to a commercial or unclear message"
+      ],
+      "effects": [
+        "At most one help message to the person",
+        "A note in the CRM contact for every outcome"
+      ],
+      "authorization": "Runs on the production host with the messaging token of the API container; refuses to run beside another automatic responder.",
+      "privacy": "Logs never carry provider payloads, tokens, SQL arguments or message contents; notes go to the CRM contact only.",
+      "concurrency": "A file lock admits one run; the reservation is an INSERT OR IGNORE on the message key.",
+      "idempotency": "Keyed by account, participant and provider message id.",
+      "failure": "A failed or interrupted send becomes uncertain and stops the service for that person.",
+      "recovery": "The team reconciles the thread by hand; the service never retries an uncertain answer.",
+      "observability": "CRM notes tagged TEC-IG with the outcome; the run prints counts by outcome.",
+      "property": "Within the model bounds the eight rules hold on the model, and on the service code driven through every sequence of the model environment actions.",
+      "implementation": [
+        "ops/hetzner/tu_escena_followup.py",
+        "ops/hetzner/tu_escena_offer.py",
+        "ops/hetzner/tdf-tu-escena.service",
+        "ops/hetzner/tdf-tu-escena.timer"
+      ],
+      "tests": [
+        "ops/hetzner/test_tu_escena_followup.py",
+        "ops/hetzner/test_tu_escena_offer.py",
+        "formal/campaign/followup_conformance.py",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [
+        "formal/campaign/FollowUp.tla",
+        "formal/campaign/FollowUp.cfg",
+        "formal/campaign/FollowUpLateAnswer.cfg",
+        "formal/campaign/FollowUpNoInvitation.cfg",
+        "formal/campaign/FollowUpIgnoreStop.cfg",
+        "formal/campaign/FollowUpOverTeam.cfg",
+        "formal/campaign/FollowUpAnswerTwice.cfg",
+        "formal/campaign/FollowUpAfterUncertain.cfg",
+        "formal/campaign/FollowUpOffHours.cfg",
+        "formal/campaign/FollowUpAnyMessage.cfg"
+      ],
+      "verification": "Bounded TLC model with eight single-guard controls; bounded run of the service code against a stand-in provider and CRM over every sequence of the model environment actions (138,256 states) with eight broken guards detected; unit tests.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": true,
+      "confidence": "Model, bounded run and tests executed locally on 2026-12-13. The copy running on the production host predates this change and was not read or replaced.",
+      "ambiguity": [
+        "If the provider lists the service answer late and the person writes again, the same question can be answered for the new message.",
+        "The service starts runs until 22:45 while invitations may start until 23:00.",
+        "English questions go to the team."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Rules hold on the code within bounds against stand-ins; the real provider, the production CRM and the installed copy are outside this evidence."
+      }
+    },
+    {
+      "id": "CAMP-PLAN-001",
+      "title": "Paid plans are bought for fixed periods, approved by another administrator after payment, and end on their own",
+      "domain": "CAMP",
+      "statement": "A person asks for the Artist, Pro or Team plan of the campaign service for 1 to 12 periods of 30 days, pays by bank transfer with the code shown and submits the bank reference. An administrator other than the buyer approves or declines; a decision is final. Approval creates one grant: a further period of the same plan starts when the paid one ends, a higher plan applies at once. Limits follow the plan in force. When a grant ends the account is on the free plan (5 GB) again and nothing stored is removed. There is no automatic charge and no renewal. Plans are sold only where payment instructions are configured.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Buyer",
+        "Administrator other than the buyer",
+        "Campaign service"
+      ],
+      "preconditions": [
+        "A canonical TDF session identifies the actor",
+        "PLAN_PAYMENT_INSTRUCTIONS is configured"
+      ],
+      "inputs": [
+        "Plan",
+        "Number of periods",
+        "Bank transfer reference",
+        "Decision and reason"
+      ],
+      "state": {
+        "boundary": "plan_requests and plan_grants (SQLite)",
+        "states": [
+          "requested",
+          "payment_claimed",
+          "approved",
+          "declined",
+          "cancelled"
+        ]
+      },
+      "allowedTransitions": [
+        "requested -> payment_claimed | cancelled",
+        "payment_claimed -> approved (one grant) | declined (with a reason)",
+        "requested -> declined (with a reason)"
+      ],
+      "forbiddenTransitions": [
+        "A decision by a person who is not an administrator",
+        "A decision on one's own request",
+        "Approval without a submitted payment reference",
+        "Any change to a decided or cancelled request",
+        "A second grant for one request",
+        "A second open request for one person",
+        "Space, campaigns or export time beyond the free plan after the grant ended",
+        "Removal of stored material because a plan ended"
+      ],
+      "effects": [
+        "A grant with a start and an end",
+        "A notice to the buyer",
+        "Audit records for each step"
+      ],
+      "authorization": "The buyer acts on their own requests; decisions and the review list require the Admin role of the core session and a different person; other people receive 404.",
+      "privacy": "The review list shows the buyer display name, plan, amount, code and reference to administrators only.",
+      "concurrency": "Each step is one immediate SQLite transaction; a unique index allows one open request per person and a unique column one grant per request.",
+      "idempotency": "A repeated decision is refused with 409.",
+      "failure": "Fail closed: no payment instructions, no sale; an invalid step changes nothing.",
+      "recovery": "A declined buyer may ask again. Refunds and corrections of an approved grant are manual and outside this flow.",
+      "observability": "Audit actions plan.request, plan.claim, plan.cancel, plan.approve, plan.decline; billing in the session response.",
+      "property": "Within the model bounds only an administrator other than the buyer decides, approval follows a payment reference, a decision is final and yields at most one grant, and space beyond the free allowance is taken only while a grant runs.",
+      "implementation": [
+        "services/campaign-platform/plans.py",
+        "services/campaign-platform/domain.py",
+        "services/campaign-platform/media.py",
+        "services/campaign-platform/schema.sql",
+        "services/campaign-platform/server.py",
+        "services/campaign-platform/ui/app.js",
+        "services/campaign-platform/ui/index.html"
+      ],
+      "tests": [
+        "services/campaign-platform/tests/test_plans.py",
+        "formal/campaign/plan_conformance.py",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [
+        "formal/campaign/PlanGrant.tla",
+        "formal/campaign/PlanGrant.cfg",
+        "formal/campaign/PlanGrantAnyoneDecides.cfg",
+        "formal/campaign/PlanGrantSelfApproval.cfg",
+        "formal/campaign/PlanGrantApproveUnpaid.cfg",
+        "formal/campaign/PlanGrantDecideAgain.cfg",
+        "formal/campaign/PlanGrantNeverEnds.cfg"
+      ],
+      "verification": "Bounded TLC model with five single-guard controls; bounded run of the plan and quota code over every sequence of the model actions (1,552 states, the model count) with five removed source guards detected; unit and HTTP tests.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": true,
+      "confidence": "Model, bounded run and 150 service tests executed locally on 2026-12-13. Not deployed; no payment instructions configured; the screen was not opened in a browser.",
+      "ambiguity": [
+        "Whether a transfer arrived is the administrator judgement; the flow issues no invoice.",
+        "No refund, downgrade or early end of a grant.",
+        "Larger plans exceed the current host disk; the server refuses uploads it cannot hold.",
+        "The unified checkout of the main backend is not used: it routes no subscription on any provider."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Request, decision, grant and limits are implemented and checked within bounds; payment confirmation is manual, invoicing is outside, and nothing is deployed."
+      }
     }
   ],
   "sourceFingerprints": {
@@ -31166,16 +31548,17 @@
     ".github/workflows/datadog-synthetics.yml": "c51ae1a581d96eb197af0576ddd18ae9a063e5bf8b6f1763e0a89af0dcd6c637",
     ".github/workflows/desktop.yml": "ebe24b5faa892133cb7150fe1d2830c0d0654ae005f03f41d1ff6c00be7ff13a",
     ".github/workflows/domo-refund-validation.yml": "436ee524abb8d61b216bfb4ab716be30e02be6caf72b04aa301ca25f375c3d1c",
-    ".github/workflows/event-operations-formal.yml": "6e7b8463ff4b854602dcb44e37e48256ecac5fcf676b8a3b0589a8e1edce792f",
+    ".github/workflows/event-operations-formal.yml": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
     ".github/workflows/event-raci-browser.yml": "31f61022d65f338c58980aa0bc052a38f81ec70f15fa98ef62d1604ddb8da401",
     ".github/workflows/interaction-verification.yml": "2a62b01d774c7c75653cf265251824a829fa3c4f189a01eca79ac7f1f44e75f0",
-    ".github/workflows/merge-admission.yml": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
+    ".github/workflows/merge-admission-readiness.yml": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
+    ".github/workflows/merge-admission.yml": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
     ".github/workflows/social-verification.yml": "6545620102535bc14e16ffca634b05054d49862d083f84a9ccd534bbb2fe087e",
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "bc766cb95c26e2b1a775f1285eee620652612d7fb5324024018514389eaf1259",
+    "docs/catalog-persistence/catalog-list-decisions.json": "c680c232f302afaa6ead1c70ff471912807fc8fe81ff09df0da69832568ee525",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "d205340bc828f95a5a2189623d2fb74647c021b8f1b0eaab09fc0b4a109b41f1",
@@ -31263,6 +31646,36 @@
     "formal/auth/calendar_token_storage.py": "cb26bc885fd084694c46974db37a300406584e2ff716f85f021b425292fb3595",
     "formal/auth/credential_throttle.py": "0703cb0c80b3b8616f9115e7a5f18cd351df0f12b2e2d7d4f3faaa3f7e581e3c",
     "formal/auth/meta_webhook_admission.py": "a97549ca7408a57529b348bb71cff0e28508d113edfdfcc231be2cd77c38b741",
+    "formal/campaign/FollowUp.cfg": "065cd91ab2a7364f45066298f560abac7b0dad604c1857c4f4ca5754e044a63f",
+    "formal/campaign/FollowUp.tla": "584b89cc50ba13fca8ded9b4f5edf54b4a3c317241b01b33351037ac30991bbc",
+    "formal/campaign/FollowUpAfterUncertain.cfg": "a539a5b61d1d36e23b350f1f1be75bf7b4d468e1c1a11a62904c179bed8e4993",
+    "formal/campaign/FollowUpAnswerTwice.cfg": "74c0e50d95fac43ea8bbe0a468906b3ca99a046c944e61a7ed79e92adf345d18",
+    "formal/campaign/FollowUpAnyMessage.cfg": "fcc2ac4d595cc805cdb7dfd69db33d59a5f24c9c4eaf5391180d3c6156dcdcda",
+    "formal/campaign/FollowUpIgnoreStop.cfg": "0ef0e2e41312a3be06672742c2a36ec64c95d7621e663be4e88ffdc389fc4538",
+    "formal/campaign/FollowUpLateAnswer.cfg": "3ebac66d5bc08f9f4dde2c9ce83feb8bcf62f790e06b8a18cd899b2b692be533",
+    "formal/campaign/FollowUpNoInvitation.cfg": "9be47b6725780bbe33efb91820dac8a1e8d2e4db1fd65fe4eff9af8d6c968708",
+    "formal/campaign/FollowUpOffHours.cfg": "e2df146b674c1e837ecec0add5a6f622a8f1d1623fbd97309310b46b5b00ef9c",
+    "formal/campaign/FollowUpOverTeam.cfg": "a83b9d8c70276236d0d0e782b4d532ca403e9fa876190eb229479addc32926e1",
+    "formal/campaign/OutreachAdmission.cfg": "0a9ec0f42eb2e8d47ab498aeba861f43be8b15c898e76117aa3156f6b73d6b87",
+    "formal/campaign/OutreachAdmission.tla": "c12718ef99a3cd6ef5d6e0f0ecac9d7d41e76594fe0debf53653a2c5e36f288d",
+    "formal/campaign/OutreachAdmissionCheckThenWrite.cfg": "8edfba18649d4f8434143cab8c130ca3cc370086b683421479d30f140c49cbd9",
+    "formal/campaign/OutreachAdmissionIgnoreExclusion.cfg": "74b57dd2587ed4049675a42fd1063635741d84706ddab2534b0c57e1b1ed6ea7",
+    "formal/campaign/OutreachAdmissionIgnoreHours.cfg": "4385b8499cf66d14c4547ea0dbe767c98a441e1b2757dec1d09c7c2f58a8be8e",
+    "formal/campaign/OutreachAdmissionNoQuota.cfg": "001f8a8dde6522f7d58f295fc08824dcbf108a47e2242d6df4fec486e1dc58e5",
+    "formal/campaign/OutreachAdmissionPerOperatorCount.cfg": "733963c240b61eac65edbca7ea33440a2a4c0d039e490489de2fa56ce116376c",
+    "formal/campaign/OutreachAdmissionRepeatInvitation.cfg": "281588aaf87795fffe223436f4c7db25aa739be53711795b2529a36b32e4219a",
+    "formal/campaign/OutreachAdmissionRetryUncertain.cfg": "74b92fd8f532a204bada4ce54d96e3bbc60f3c3fa39c74169548cd82ea25cc7c",
+    "formal/campaign/PlanGrant.cfg": "8b1e800fe3ea1dce667425225c3b1acdc9ce01519fe592d991e6ed2beeff8111",
+    "formal/campaign/PlanGrant.tla": "9c4c5c85994e597bad5011e466ffc1e75bbc5aad17e7cffc66737a584785ae2b",
+    "formal/campaign/PlanGrantAnyoneDecides.cfg": "b02a14bf97f2eef16488b918e642b19c45620f7a1d9f7ed78bd648c51a5aabfe",
+    "formal/campaign/PlanGrantApproveUnpaid.cfg": "da6c7efed2987da6ff2265dd7ac706d119f87b888e40e2ebe69354c6447bfd13",
+    "formal/campaign/PlanGrantDecideAgain.cfg": "f12093c82d9f5af9006c47dda0f48383c11dee041944eaeb8c133d05c326a934",
+    "formal/campaign/PlanGrantNeverEnds.cfg": "e9cd7c0eba1c73bdb3a18e52183c0d2222a21a0bff96baeec0eafdc41fa710f4",
+    "formal/campaign/PlanGrantSelfApproval.cfg": "3d79cbe8090489b1905ad715515e9f9489e957381f581a9b760a7292af014112",
+    "formal/campaign/followup_conformance.py": "cbff3b409d6741954f2e53bc021d4e6c4ba0af9ddbe02affe9d883a01e4bb982",
+    "formal/campaign/offer-links.json": "29bbab54a29df2cf62a4133dd54fef305fc86d4af0c08ae838bba3218e244c71",
+    "formal/campaign/outreach_refinement.py": "49bd3ecc3d83aa653adbe44d8d56fd0f0f686644c4dabe3d18fc765c6ebbb994",
+    "formal/campaign/plan_conformance.py": "121a3aa355125d64b0ae52ca87559a5ba9f0648d503dfe8727bfeded43c05743",
     "formal/directory/DirectoryEmbeddingIndex.cfg": "608705695c43198aa32855832210d8a44299e182a012d0aa654044175dfb1807",
     "formal/directory/DirectoryEmbeddingIndex.tla": "09a9e8c85ed17becf82457bb6c0f7ca8ac4365c8587d500306eb95b595bf4b6b",
     "formal/directory/DirectoryEmbeddingIndexEmbeddingAdmits.cfg": "ba09c145fc0f28f46f7bb1d937878bd82d720ce47d928e6c3fbc43afbcceec59",
@@ -31625,16 +32038,15 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "463d2ebdd8b1e345a3e4182ecb5d9be93291b1c095c646608fe5a12d218821b1",
+    "formal/system/compiled-api-surface.json": "e0c24c8f3c5f6a95c3572a79157d5995cbe40d3b767d755ba0684f975dc08a73",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
     "formal/system/public-routes.json": "e4270e1cd68b947cd1380140394308aaaf805a1273290f9bcc56b7ac12b7bc45",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "443bc7199cbff1242e9d396dadcbffbc424c9e86c5f66ebb7662736802481915",
+    "formal/system/recovery-expiry-arithmetic.json": "107e1e5c2784bce8bd27d3f8fd9b8d15131dc0a1ce1421489918e992f95de20d",
     "formal/system/route-requirements.json": "ecd19134bace20b2b01b6625a1436623efd5a20607f290143f1a9c020114eb0f",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
-    "formal/ticket-admission/wallet_projection.py": "280fc40ab26e6a4fa1a116ffea37e3f532a5d6cd7c889acc4f931a2e8901733f",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
     "functions/_shared/event-preview.mjs": "8c45a8fef1e5740623c33173b5ea0924f5b8f8b6d832f3fef666d1cda595e381",
@@ -31667,6 +32079,13 @@
     "ops/hetzner/tdf-android-beta-email.timer": "2f8579e2d164151db93c09d2473429fbe122efb774f0741f8c261e37aa223c47",
     "ops/hetzner/tdf-postgres-backup.service": "10db2ae947cb611b790cf440fda465a8dc5da94783e763b6a4de3282389155ec",
     "ops/hetzner/tdf-postgres-backup.timer": "d4a3a6e16b6ad1660d1e8c44a883d3e81198dada5db517547676ef60d5b4b3bc",
+    "ops/hetzner/tdf-tu-escena.service": "d62b11787f39ef5af752bf2dec708db9e094447cd319ecc19d17303ebf0ae9fd",
+    "ops/hetzner/tdf-tu-escena.timer": "de5e6b354bf6a5107f64294bad64b342eba8e9d3ddd7bbba5842a31253cf3b3c",
+    "ops/hetzner/test_tu_escena_followup.py": "ad7087324020bb35e6f29a50c0caa8aa6a00901c7aa0c16ec2d5abd349a7afd2",
+    "ops/hetzner/test_tu_escena_offer.py": "38e5de990bca2fd1e59cbee51068c77b7fe5e48de15b0c135f0550f4f2d51744",
+    "ops/hetzner/tu_escena_followup.py": "7e32c4ecc3c15632b36ab9fdbd8f0db7a80fe8b7d61474b2314e3200fa7b7fc2",
+    "ops/hetzner/tu_escena_offer.py": "38d6d6ee530d0548ff6b2e1a59c43b49e06df2823a17f25338f92e967a015f4d",
+    "ops/hetzner/tu_escena_outreach.py": "aee6d6e56a7dd1e8b9d997cc86a3c01d777ee52acda8a6d18cb1201f9e6ab8f0",
     "ops/privacy/request-workflow.json": "57ff7b2bf527cad61796b9b0d2abc608da34920d670fa135fcb720c5ce7e838d",
     "package-lock.json": "1872a8725a4a3a212e7bac94106c03e491d0b42f0c73c0e978edbef27dd588eb",
     "package.json": "5fe81add4eef1c0bfddb256fa9425ec65865e2e9ae8025950879f49c60f814a6",
@@ -31840,6 +32259,7 @@
     "scripts/lib/delivery-matrix.mjs": "0052f89b9b64323d3d7fa9fc14d9837087edbbbe602c479dfabc7125147ad8de",
     "scripts/lib/discovery.mjs": "347304302f3a0e0161a6b8fc95d311a1eca12b6cd11bb3ffec378b862878ac4b",
     "scripts/lib/disposable-postgres-url.mjs": "ca76274fbdc034370054719ead67a8d08c53255bd87786ee1cbe964d908be7a8",
+    "scripts/lib/event_publication_conformance.py": "28044c54f44e7f62571847a08d4c953b7be61561835de437dabc037fbc7b59a0",
     "scripts/lib/formal-methods-audit.mjs": "301296514fcc6671134fff772258867d7a6f3ca1fddffb99ed1cd7d2579c3361",
     "scripts/lib/formal-result-summary.mjs": "fa378d768a1c4e8ff6fe67e8d18d61367cd1b272339107e71c497798fb657167",
     "scripts/lib/hetzner-migration-rehearsal.mjs": "9856a792d57295d7e82f44072d09f26c645cffd22a347d2a94751f9f88e1f33a",
@@ -31871,7 +32291,7 @@
     "scripts/load-payment-test-schema.sh": "8f8e8385a59b6b118c049ab7ac5f48e5525152c45fc8a15d882c37f78b0330d7",
     "scripts/mail-deliverability-monitor.py": "8882eea9a8b415b10225075e66f3eaf874a49c41f13d3795b97d1a16550f4c0a",
     "scripts/measure-music-loudness.pl": "ec2bbe5cf90795329648787d2eddbc5479f12f9dc315cc1ab9f3d31b8b6815ae",
-    "scripts/merge-admission.py": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
+    "scripts/merge-admission.py": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
     "scripts/mobile-publishing-admin-audit.sh": "6443db3bbfc3a044fc95206b5742aa4800137af1dbe1e94656818f275bacd3ad",
     "scripts/music-media-health.py": "2b80bf8d0f812abea2057b364f6384dffcb7d2a4c7275509c02fd7a8d2a0e5c8",
     "scripts/prepare-content-storage-reconciliation.mjs": "8032784954c085896cee00ab69bea66037443e6ff522941aa55ea244706dad57",
@@ -31930,7 +32350,7 @@
     "scripts/test-auth-throttle-http.sh": "0761f381914a6c11968049ab002d2b2b8d75c3e8b2cc0b4b8a0985d4df0dffab",
     "scripts/test-automatic-migrations-production-schema.sh": "f71622458c22557216f874be1a251067e73ff0ae23321b4829694edf2d4357d8",
     "scripts/test-backend-version-rebuild.py": "c95cb13bdd2552413078ce5a568d079251070ca2f150c52c1041f29d8aecbacc",
-    "scripts/test-booking-conformance.py": "2dce0aced86a62768cf9692a578d7eb0275013f7089743e2d450924a70f950d5",
+    "scripts/test-booking-conformance.py": "7ea2ed39a416922983cb7d41bc354e27b918f0081873378a69aa003a29655195",
     "scripts/test-catalog-production-cutover.sh": "04656c31ef9f3e5c34dbb70c1a3d82cf851a43e07af5f1ec0b67a9875d178b64",
     "scripts/test-chat-notifications.sh": "1fc07b78ce46f1fe6b8dbda96c3a522e57147cd1e29b65b931643f2c5f04b9f5",
     "scripts/test-checkout-money-verifier.py": "cff1bbe3bfb77b881d3e2c8e9f3f04070615f7e1353ccffc5c7891e30e2c023c",
@@ -31981,7 +32401,7 @@
     "scripts/test-ledger-posting.sh": "c70fc5c138cde076c328c5f91059a1c4d90732f428f449eccb8162e8706ce860",
     "scripts/test-marketplace-contact-identity.sh": "1a41424b372a8247e55983945ef059df9121d5f58f7cec06ccb028b679ed9cee",
     "scripts/test-marketplace-operations-migration.sh": "320bf8ef28435b8d9401d6bfd3fd3bc3f7c9de7b91dce3f0e2998ee055e8bd55",
-    "scripts/test-merge-admission.py": "8aecd20abcaa40bccf7673271cb55b21f66235384be0ea481819285407a12bab",
+    "scripts/test-merge-admission.py": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
     "scripts/test-meta-redelivery.sh": "ede4ee564fb1ff86e4d4da13342ab56eca7b382e411abc41eea4d7bce247616a",
     "scripts/test-music-catalog-search.mjs": "84b333269e57221ccfe3bcd4357aaee42855078eb188c91a7033f54cbb8dfaf2",
     "scripts/test-music-correction-concurrency.mjs": "4eaa1e0ab054775eda5de94a7ad415d4268c69b0ee31b71fbabcc2efe85d977d",
@@ -32082,7 +32502,7 @@
     "scripts/verify-datafast-cart.py": "fa2f5ebef1b0954c334bc98740264df5685a831d7abbbd828d7e7c586a94870a",
     "scripts/verify-datafast-client-ip.py": "0fe25bd58b5e21c23b30275ef186e3c00bb63dced439700b5100633256b76c93",
     "scripts/verify-datafast-reference.py": "69824d615c26f961c3930df6746ab34785bebd2419d69cf23b881a5d4a70c92a",
-    "scripts/verify-event-operations-formal.sh": "91570f8c9cafbbc39a6fec16d0d6537c2c0141b3bea70e575f1858a5ea889370",
+    "scripts/verify-event-operations-formal.sh": "75660b4b64287d28d86ad4c89ef2b400e4bb4e3f1d6ab3b2cc6a9d918b788e6a",
     "scripts/verify-event-operations-pluscal.mjs": "8b7cea941470cf2a3f8b169851a7116b52e6ab9bf51b0026720638afc600de5a",
     "scripts/verify-friend-suggestion-pagerank.py": "5c14674955a43f1874dda45b41f3ab3142187b8527132672ed59fe1cb4aba38a",
     "scripts/verify-google-account-name.py": "48f41e6a3dc7b4478ffbea406f20814d473e1972acf8d4fafffb3fd9bd0b942b",
@@ -32103,23 +32523,24 @@
     "services/campaign-platform/backup.py": "fbc72e9d0d38e09d7de286d980b3a2983b57ffed2867b00878cb27d3c3db5c83",
     "services/campaign-platform/backup_control.py": "65f1befe17e659b21b98a308583cf4e601d683a7beb03a108633aa154cba543a",
     "services/campaign-platform/backup_crypto.py": "4078c9daad93c68cb1c8feaafb42c676b34df89703fa1a792ade66f932679357",
-    "services/campaign-platform/deploy.py": "61b7066ca402a2c9277ec85335b5920ebebc30a27781b56b4a6f63739e18b366",
+    "services/campaign-platform/deploy.py": "884396e757f0d2db69f5f7cc3ff2291bc695448a480d0cd8a06a8826bb17413d",
     "services/campaign-platform/deploy_sandbox.py": "5df04f820eb7c868703359feec18848063ddb9183f4c4a57fb50f5f091d299f2",
-    "services/campaign-platform/domain.py": "f858fd2422f6bf785cfb888213a6989d04c10c7e6813fdaf0aa881565ad35ffb",
+    "services/campaign-platform/domain.py": "e42ea75e55ada90e7b2caf709f2b24c2cce137391e2285535e1e842667e864be",
     "services/campaign-platform/drive_backup.py": "db50b9ea20536486d65bf4de1ad176e24480ed21db49d22656a0d6cc3f892763",
     "services/campaign-platform/facebook.py": "214e97cd12ed03369aba75d777d35cab47aabb17319d78c7e3a62153825abe91",
     "services/campaign-platform/graphics.py": "ef6fd3afc14080d83614611f1a9089c19bfb6246dd11ad3fc5abc4cfcd82d8fd",
     "services/campaign-platform/import_rojo.py": "ff1575eca3f2553a2ee9a89b37a3e8443fad838f830f67e4dd5d876be56535c4",
-    "services/campaign-platform/media.py": "6f1a170104b165432d897e2c2427453c031fe989d691b752fb0cd07029b1e6a9",
+    "services/campaign-platform/media.py": "31cab202efdc601da81a229487831a05b1d5356da2ce39d6942ad372f33a56ff",
     "services/campaign-platform/model_check.py": "96aba654ff652f9e0279b96d60a632622037f2d9f4ff05f64855ebbc36d9bcc2",
     "services/campaign-platform/monitor.py": "58a594f304a9f037eca507a9b9614b9f9ca3b1e6f627afd76ac57570dd165529",
     "services/campaign-platform/notifications.py": "a8ad191a4c81e5752819ee486c679cd1093af716d3dd250f9a8652c1ef288efb",
     "services/campaign-platform/planning.py": "473d7a9fadf0b13998072eb30d463e6eff0f0dbfc9663b44f61d650229d6ab87",
-    "services/campaign-platform/providers.py": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
+    "services/campaign-platform/plans.py": "6806cd08ceb6762cb3bef24367af13275fe3d2e08767ec456c9a41de4ceb4407",
+    "services/campaign-platform/providers.py": "773f14ad41254ef8a2fc388f2f98d5dffd0d2f81726f5e014a599d85b8e87f21",
     "services/campaign-platform/qualify_media.py": "1c82685fb2e45a3ce10b991876c30a3fdae729c1d8c44df0961d51fd5e3c3d95",
     "services/campaign-platform/requirements.txt": "47f9d65a21898d47bcdb492a2b2abf5e9a767e738eeaa329151706ed6c950f87",
-    "services/campaign-platform/schema.sql": "966f5881fb8807373b3800f0392dff6c283ed787c53b7ab4da7aea9a4d68703d",
-    "services/campaign-platform/server.py": "ddddea97c6a601ef1833585b6b00c9a90cdaaf77724b6e303cc8a9defa0a5df9",
+    "services/campaign-platform/schema.sql": "6875b065c11d8af078c28e8524e460428b84b6f1239cefef43bb21b70bdd0360",
+    "services/campaign-platform/server.py": "9e08c1490266baa4721c074cc085338245a853b2dc518015083645c7e5d9d9fa",
     "services/campaign-platform/stream_backup_object.py": "4c12c6d15fb8a656e350a341c3840ab08fad59525f277b0f55a4b863c4ed611c",
     "services/campaign-platform/tdf-campaign-api.service": "c583a4b1fb5da557cfe3d0160b293718acc407980a2a07183375041571ba9bec",
     "services/campaign-platform/tdf-campaign-backup-request.service": "c7de57347a940bce347d2b09b57af48ce86f9dcd1a77da01fe8baa828b75ea71",
@@ -32133,17 +32554,19 @@
     "services/campaign-platform/tests/test_domain.py": "bbf1c589c5539ba6331cc9990cb0e652f1340b3d0295339b1ead66fa79ac52cb",
     "services/campaign-platform/tests/test_facebook.py": "032f9d24458fa90e9f79e738e35c988f796d59e71cbffcffd0e0276e3cb96f3c",
     "services/campaign-platform/tests/test_http.py": "86cf231e96ae998d3367502e0a309e486f7ec9f4543320fef1f83947cd11721c",
+    "services/campaign-platform/tests/test_instagram_collaborators.py": "9b247b628d4f15a0bf1c978d22be831e4ba1552006a22f92553a2a364b572a7b",
     "services/campaign-platform/tests/test_notifications.py": "aa5b5f2e6e9998a3d1b0fe7c09ea26f98a52d6e675d0555afa9b8b8e60a27055",
     "services/campaign-platform/tests/test_planning.py": "7cb8abc3d7d9953070a1c78c301e3b539b752ca6eb731558630978f1ef3d0595",
+    "services/campaign-platform/tests/test_plans.py": "f1ab4d486b6f6369c58c44584cbdb96c1c1cc30baa69f507fb82ce6543a14c8a",
     "services/campaign-platform/tests/test_tiktok.py": "6db5a180bbf3e7e9ace7b70fefe0fe4a9156f0fadf792936cabe6f0f3f56381c",
     "services/campaign-platform/tests/test_tiktok_sandbox.py": "ade2a1116695b18b0b5baa687977ba2ec8114561498f64a6e9aa8f19f8be9cf6",
     "services/campaign-platform/tests/test_videos.py": "80986e29d86f8be7bb02ff4e70aff6872162926ee441d1c7e15af8a307d00b92",
     "services/campaign-platform/tiktok.py": "b66fa94ec5e2c2fb7d6887cc0a1971bad6b9f51ea399fe6e80e2151c4cd39ead",
     "services/campaign-platform/tiktok_environment.py": "100ddc29190a7d964b5a905958834b89908ce430e9aee7452fd50ab7d1b0e572",
     "services/campaign-platform/tiktok_token.py": "58d634247f9e327db9333ca61b6f2df6ca7bc74eac894b2ff500901dc89b6a35",
-    "services/campaign-platform/ui/app.js": "da2dde1d312be1bc2015b13edde4dbd7499216a22709eaa50c2d9180d83d3905",
-    "services/campaign-platform/ui/index.html": "ae47068e6e3f1b826c3de752be4cd53d7354c89a8dfd8501a7b7c40cfc91cf19",
-    "services/campaign-platform/ui/style.css": "928cb0ef766273fed6c7010216d955d2a1f6b2d2bfd1fc269e75488819ebea07",
+    "services/campaign-platform/ui/app.js": "9decbafd59cbe4833a304ded83275d712bac25183e03515ca4f9dcef519609f9",
+    "services/campaign-platform/ui/index.html": "b149b28eb5f682dc56ab77e0d18aa5faa2c46e5118808dd3696725af8976e81a",
+    "services/campaign-platform/ui/style.css": "3f5f505bc8c81ffe1aa430773b465416627de3328a2fb420e74e8b2fc4024d31",
     "services/campaign-platform/ui/tdf-logo.png": "a0a1c050709ac1630450265e6fc0c5c7aa03f16a3733595c64f7f64c1138d0ce",
     "services/campaign-platform/ui/tdf-logo.svg": "304000649b977061530239f82214efd2c37fef1db6a14823bb6e6d6ecb9f6092",
     "services/campaign-platform/ui/tiktok.js": "2f810ccb4c4d8723a1e81aa0f86da761ce11291c5e58987c4ee779b75814f26d",
@@ -32260,7 +32683,7 @@
     "tdf-hq-ui/src/api/fans.ts": "0e444c2c417b6ff4fe25bdbf169437dfcc37a66e7bdeaa6521d4a5aeca91e5a3",
     "tdf-hq-ui/src/api/feedback.test.ts": "6f631600a85bc3157e41510ab87599bec96e3e9d2b796497abe83ca195a0697f",
     "tdf-hq-ui/src/api/feedback.ts": "b61ff8899d5bf312b70b434ee9de4f01f5ef075a3a020134da881815698811c2",
-    "tdf-hq-ui/src/api/generated/types.ts": "6cfbecd6412858490da90341bee6420ac3522c80b4befee29f15217b037be95a",
+    "tdf-hq-ui/src/api/generated/types.ts": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
     "tdf-hq-ui/src/api/internalFeedback.ts": "740d034752fe8fcbf5f14029149bee2d0a5b057ffa015bb09aee18d235f1460d",
     "tdf-hq-ui/src/api/inventory.ts": "579339fc25f2a17e8d34cfd23b25562a6242cca6df291887f904bac5483acc02",
     "tdf-hq-ui/src/api/inventory.upload.test.ts": "da727168f7e65d08d52a371cbe8ccfe0d0b1c91d4de940b827f7c37fdac72f85",
@@ -32877,7 +33300,7 @@
     "tdf-hq-ui/src/utils/jamCircuit.ts": "9037580926c00df4e86c302d1753ccdaaef9776a21c36ca59bb9aef76d226f30",
     "tdf-hq-ui/src/utils/lazyWithReload.test.ts": "710b76b6d5597703cc8372d533766c1c5742604613411107d829e3af0de0209c",
     "tdf-hq-ui/src/utils/lazyWithReload.ts": "ece64362135f716df791766c2bf113654b91a9e7a4c682e06c1d0d65300be3db",
-    "tdf-hq-ui/src/utils/loginRouting.test.ts": "c294b94ad5ecd0114c3b744dfb3ab63f5f2583e093f9348e2368f049c2a81e0d",
+    "tdf-hq-ui/src/utils/loginRouting.test.ts": "b2db4da88e26a80c23021bf26417db1dc14e17c9d229bfb81017814a34a3ab09",
     "tdf-hq-ui/src/utils/loginRouting.ts": "d66e41d819a407a04dbbe6d4a35824ec444aa4a119ea013bd7263db435ca6593",
     "tdf-hq-ui/src/utils/markdownMentions.ts": "de382e370625d8f4da61c55d8352f87afb69a1aab083adf998ee26941e93e79d",
     "tdf-hq-ui/src/utils/marketplace.test.ts": "e971f6b9783151fb2fedd48160e02497071d0570949432499a2d35a65fc53a57",
@@ -32927,7 +33350,7 @@
     "tdf-hq/app/MusicDdexRenderMain.hs": "e70bf01308d7918735128deb87f309a35123c1764514f531e18f211355c561c1",
     "tdf-hq/assets/feature-registry.json": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
     "tdf-hq/config/default.env.example": "72e89317b399a1d63a2fdc2bef8efedfb325201c2df39d5997cf21bfde41a9b6",
-    "tdf-hq/docs/openapi/api.yaml": "96ab0eaf3e7ffd946232c5caa669f9d11cce6d5113ce7481833ebce782525075",
+    "tdf-hq/docs/openapi/api.yaml": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
     "tdf-hq/docs/openapi/artist-playback.yaml": "16c71adea21002fb54ecff645bba84be251a8537828d38342b1fb67a78acabcf",
     "tdf-hq/docs/openapi/directory.yaml": "87781d6da2771998d77a30c8cb2378f5afc8871a019415a0e647b77a5ba53036",
     "tdf-hq/docs/openapi/interactions.yaml": "8d3ca2368a0ef1ea36a6c8f996b00d9a404c102fca1b44bf47eef8532a1fe598",
@@ -33171,7 +33594,7 @@
     "tdf-hq/src/TDF/API/ProviderExecution.hs": "655e7833a31fe2e21866b0740101464c80db934406547980932e02a3c557a1ab",
     "tdf-hq/src/TDF/API/Radio.hs": "3b01c772d15c8798d929bb0cfab1619bee8d58a363b8399cac3e5cf58b1e4906",
     "tdf-hq/src/TDF/API/ServiceStorefront.hs": "9695a49d51f2b9c62f4c9703f09266daa50698dfab767dc473e6e2e7186d8d25",
-    "tdf-hq/src/TDF/API/SocialEventsAPI.hs": "f91d7253a741f4933cf1e4859102a6ce6b47e59bc8370e417d9d5a037e3414c0",
+    "tdf-hq/src/TDF/API/SocialEventsAPI.hs": "518bbefbe360e85da7e0f0daf6f669d83e62a17a533193afec7d5177acbbb197",
     "tdf-hq/src/TDF/API/SocialRelationships.hs": "81b3b72e6087fe5fd3b708969dc32ee1a7290aec2aae89510c7fb7e7ba9069be",
     "tdf-hq/src/TDF/API/Taxonomy.hs": "b9087285c746dcc9195326e759aebaf6a3bb32ecd94f3751efa62c12404e0b49",
     "tdf-hq/src/TDF/API/Types.hs": "ba7307954095d886ed25ad0f5062a4dad076149906cb824965c325afa0fda4b4",
@@ -33246,6 +33669,7 @@
     "tdf-hq/src/TDF/DDEX/DB.hs": "6112dc50132668fa43db303e48c4214f4fcf156b62118ab0f2fb27fa5f2dbfb8",
     "tdf-hq/src/TDF/DDEX/Models.hs": "a3c5d3b4768aa58a5c413b773f482e09b1712e257220d1c33dae7da85950bbfa",
     "tdf-hq/src/TDF/DTO.hs": "edbc8deaf065d3b975ed365ab552038c43b89197d90100517fcf6afcf02b2dfc",
+    "tdf-hq/src/TDF/DTO/EventResearchDTO.hs": "f0c3739ce15fa6f4e38a1fdb812acd9df8c1443dc868918942b78dcaa618adc0",
     "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs": "2e0495d75a099784e39a7cc793d57b3e90183c7892ff475de6cf22b16da81a92",
     "tdf-hq/src/TDF/DTO/TicketPaymentReceipt.hs": "79047936e9a4fff6cbf15767563a68cba32c1d4eaff754a2e6f18046615d3a43",
     "tdf-hq/src/TDF/Directory/Policy.hs": "a6df5f19662d66aa1875482c5b0d4fac7b099d6f8e50c4a93d8fd03ccb923b94",
@@ -33314,7 +33738,7 @@
     "tdf-hq/src/TDF/Server/DomoRefunds.hs": "6c520cd643346ad24be6ea7b02c1a6e76f4c407f7ab08176fbe48b47c7f9fd4c",
     "tdf-hq/src/TDF/Server/EventAdminDelegation.hs": "46d53f55d6b570e2dbdc7f077549a34d629cef8f157ee0cda991951c36456a2d",
     "tdf-hq/src/TDF/Server/EventAttendees.hs": "4e1b1f195ece4fab6899d969794534d51ec2ca5b7dde9d19e8862ff18151c9b9",
-    "tdf-hq/src/TDF/Server/EventResearch.hs": "4cb4334711d838087bb3929bd5e7211455e67707f2a2f891cb8e82eb6dd92d13",
+    "tdf-hq/src/TDF/Server/EventResearch.hs": "98fdb95c2cf613867cf46c24a213d989a8ee562b00c8f572b6ccfb303f83f286",
     "tdf-hq/src/TDF/Server/EventTicketCheckout.hs": "3a50bb967c821dda011e6ed74eccde21d59e2a6cc8e6fd77758c0a156cc2f0f2",
     "tdf-hq/src/TDF/Server/EventTicketSale.hs": "add3221a1221ad632c6587688312757d525615adbd239e7eb7ed9d1d21cb3323",
     "tdf-hq/src/TDF/Server/EventTournament.hs": "1cc627c2c8f532c35a03abc6b2bb660b640e6cf25bacbc2b688fc7c407f3299a",
@@ -33338,7 +33762,7 @@
     "tdf-hq/src/TDF/Server/ServiceStorefront.hs": "4f0276870c13154efee96ccb7396e81e065e35e1f7be7eb3cafaeb9e40a8c901",
     "tdf-hq/src/TDF/Server/SocialArtistOwnership.hs": "d6900b5226644c608988dc840a8138ee85973add27284f5763092d39ea50835f",
     "tdf-hq/src/TDF/Server/SocialDiscovery.hs": "fde6d33d4c212c327406565c94fb42818ebc0f1e6926d6e5e026124643340a4c",
-    "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs": "99faa5998055da6bdaa8ed75cc3b8a32c54e8c725002cb39ff456c5cd1f25249",
+    "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
     "tdf-hq/src/TDF/Server/SocialEventsTaxonomy.hs": "b0ded6258823c504b7d298b649ab4dfed2e5919cca74c44d5b337009b05c15df",
     "tdf-hq/src/TDF/Server/SocialSync.hs": "59e1fb4047fe3879d65f93037da9d8907855fac764f335530ffae78abbfce8f0",
     "tdf-hq/src/TDF/Server/StripeTicketCapture.hs": "b2a93b8ef71726410abeb79ec0ec07ef8e96d845ada7d7c0a401fda9b5b7c842",
@@ -33385,7 +33809,6 @@
     "tdf-hq/src/TDF/Ticketing/LookupToken.hs": "a3698541dc758077f54fe9027d9888a933be209d976bbcf381f49eda48639958",
     "tdf-hq/src/TDF/Ticketing/Refund.hs": "fffa6d4c96c372218fa827af114cacdcc43d6ac9aa2c84bfc5e1552a9e72dc29",
     "tdf-hq/src/TDF/Ticketing/Transfer.hs": "edfefec16e7943820a62c0f655677db2045a311ee6b324b63b7999b5501e8791",
-    "tdf-hq/src/TDF/Ticketing/Wallet.hs": "f0ff3e441a3fa3ef28f3b05b4451a238923bceb3bd5963c4b02efb0334fa06c4",
     "tdf-hq/src/TDF/Trials/API.hs": "93f67c233d78fcf4108fc76d8351fb91dfd8d8b21a8fc50ecbfa56aa85e25ea5",
     "tdf-hq/src/TDF/Trials/Models.hs": "5e9660ad98a323ced9ec685376c66d9a4e41756b2d9961da6f88800068432157",
     "tdf-hq/src/TDF/Trials/Server.hs": "2ffebf378523b07f1818db851441b5afcbf10242b82e12c1c7536d34d2e65c72",
@@ -33396,7 +33819,7 @@
     "tdf-hq/src/TDF/WhatsApp/History.hs": "758772747d261873ec0b7409f96c9f2318b9997dee3f851e2f7fcc897510460a",
     "tdf-hq/src/TDF/WhatsApp/Transport.hs": "a7efcd1ce4d11dc32d01f9d090097e9b99d6bdbbb4a2f862b1f8dc5d8528ab38",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
-    "tdf-hq/tdf-hq.cabal": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+    "tdf-hq/tdf-hq.cabal": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
     "tdf-hq/test/ArtistSimilarityProbe.hs": "7cbbd2d3fadfb1890eee7ae27f838ce237dab93f317893926c9418248714a74a",
     "tdf-hq/test/EventOperationsHttpMain.hs": "44b34a362fa4e90172091d4311a22b05e48230e13d7b0bb7896f878b984393c8",
     "tdf-hq/test/MusicCorsProbeMain.hs": "3b3453d5fb07ced4e314a1045c7cf1b8059a9cd1a1b50c07fc0da04edb0a1d2d",
@@ -33481,6 +33904,7 @@
     "tdf-hq/test/TDF/ProviderIdentitySpec.hs": "68221ebd697e3b54efd6809f450ab03081b28f0d7362a266a5e4e5ebc3ff73fa",
     "tdf-hq/test/TDF/RagIndexPrivacySpec.hs": "912e6fd4934db569e39fa0ac17022a5cde2f419f027e764f6d579d5c7af8ba4c",
     "tdf-hq/test/TDF/ReadinessSpec.hs": "0adb461cbd4a97585d68188117c817d279704c5fbab04d34c04ea4ea679b4cb1",
+    "tdf-hq/test/TDF/Server/EventResearchSpec.hs": "d798f5f15687c2e8b449e89fe83b77f83ba072e3767bc39755c58122f3554fc4",
     "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs": "c1e56db036f4c22d0eeb9b54216cd7178071a03a60f27f3609308432f438d53b",
     "tdf-hq/test/TDF/Server/PublicBookingNotificationsSpec.hs": "0cec6ae76a413700dc433f3ee8c3ae5086edec46ce10376cda0b75dd2fbbe6af",
     "tdf-hq/test/TDF/ServerAdminSpec.hs": "e7a0734ee48ad1e74fd70aae7b82928001c36512bc1de5f6aebaa2c80bc283b8",
@@ -33573,7 +33997,6 @@
     "tdf-mobile/__tests__/FirstRunProvider.test.tsx": "98e59e33e12c6aa88721c9cac49354a11793484b220689ead819b03629e65f72",
     "tdf-mobile/__tests__/GenreSuggestionModal.test.tsx": "73ade1f48e1aff612a80e69938cc4346c0845ed45ebfc05426d4971aefba8c3e",
     "tdf-mobile/__tests__/LegalDisclosure.test.tsx": "06f672ea2d9396346ad7b16db1028148434f45537fe83ae1873853076822215c",
-    "tdf-mobile/__tests__/MyTicketsScreen.test.tsx": "6751e48def91408e56f5270317bf5e878efc076a0f1ac346846dc366a0e20f06",
     "tdf-mobile/__tests__/NewUserOnboardingGate.test.tsx": "0269cfcb7eb5810b04164c968c0ffe237f797bdb50b9eaa7576016e02fd15e98",
     "tdf-mobile/__tests__/SocialScreen.test.tsx": "75d5a858f1e96b9848c15c8a2defd07d93fd010747331bc3452b1977a343628e",
     "tdf-mobile/__tests__/TesterFeedback.test.tsx": "6fc954f56f719da54adcc2e884cc6709939abfd53d3f10c7a8a3b10fbf31f131",
@@ -33595,7 +34018,7 @@
     "tdf-mobile/__tests__/onboardingApi.test.ts": "4770fd9508a3a13c6ab0fb701d900b32633bac7b377d3f4fed4498f0b0c08300",
     "tdf-mobile/__tests__/onboardingIntent.test.ts": "f3bd1ea4dac3045c16eda4be404807a7bcdbcd5266efa31225baa8aac3e4c1f2",
     "tdf-mobile/__tests__/savedEvents.test.ts": "ac739d4a8ad14f77b40ee8f310276b9e0073eae3084bcc671d3be946fd9cdbc8",
-    "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts": "e4f2167819fa72d368850a5f843817029bde62e04e1e760798054c93649f24b9",
+    "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts": "fc0cfd4f44e229e61e64320041776ef82ad457e14474206179cfd86351234455",
     "tdf-mobile/__tests__/taxonomyFilterModel.test.ts": "355ab31e45d49b7429044b72c74f96151b44475c55b7922b9a02df2be20256d0",
     "tdf-mobile/__tests__/taxonomyFilterStore.test.tsx": "be823e466cfa0f931aa9ff9c4d30c2c299e4249ddcf6f93ee1c642e38e44a1c4",
     "tdf-mobile/__tests__/ticketCheckInApi.test.ts": "0a1ea98fb0e751cad94706e022df83413e28fd75353b8c3240016ad6a1e91818",
@@ -33617,7 +34040,6 @@
     "tdf-mobile/app/eventDetail.tsx": "cef955b9fc911282e0e9a03775d410e1f617467bdbae9ba788ed0f72ef05a111",
     "tdf-mobile/app/reputation/consents.tsx": "c040edf2f60acb2ffb11aa8398f03e050c7615f1897636af710268b9cc38ca4b",
     "tdf-mobile/app/ticketCheckout.tsx": "009598287928ffbeab933b348f727d5de8c2ebbf9979dc886ff6f250efc1ba8d",
-    "tdf-mobile/app/tickets.tsx": "86fa424c92d174320b036796edbaccb993279b4fca783fa8be43675d4a819cc0",
     "tdf-mobile/app/userProfile.tsx": "cf1d6d3f9896e2d6ced654cfc0f530bc5d7d7869c228ca95c3250297cde2bfe4",
     "tdf-mobile/datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "tdf-mobile/ios/Podfile.lock": "396f4289d7affe994421e417c36603d828ef51e8b7f3df66e275647b2b74c158",
@@ -33640,8 +34062,8 @@
     "tdf-mobile/src/api/client.ts": "406ab62be2e1a562c231d0a3a296a4bd206bb483e91cd3d8a52aebffd1771312",
     "tdf-mobile/src/api/ddex.ts": "a759f90b1122de941993471585bb72fbb391cfff4a4af94cf0f54cdedd426a32",
     "tdf-mobile/src/api/directory.ts": "d61dc70c8134393e7261bc64395d9442de0d1f78f9504fff6a8dddc86170632a",
-    "tdf-mobile/src/api/events.ts": "774ba19e112ecf2fd317ebdccfb1d2dddb98fb1017de1f14e74220995c33774c",
-    "tdf-mobile/src/api/generated/types.ts": "6cfbecd6412858490da90341bee6420ac3522c80b4befee29f15217b037be95a",
+    "tdf-mobile/src/api/events.ts": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
+    "tdf-mobile/src/api/generated/types.ts": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
     "tdf-mobile/src/api/navigationPreferences.ts": "2f489fb220a1fd3154342be7a3180fc8f0c55ae0223e39a0e0c9301ed34498d8",
     "tdf-mobile/src/api/onboarding.ts": "d11c6e108497168c7d0241ab45f287adb505bf37480cfb45dc256beb418730ac",
     "tdf-mobile/src/api/taxonomy.ts": "9d374c640bc64691a8acbd0198cedcdd9e0b71edde8fbeebfcd90819184dc616",
@@ -33653,7 +34075,6 @@
     "tdf-mobile/src/components/LegalDisclosure.tsx": "6d9cf58f5bc2df5379ad3ba2b3b7a847291d8e0e779be853a57795f6a1136bea",
     "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx": "7bc06ccfe781a63392dd1a00e483aa8500464f65eaa1f3bd9d64abc3d6e3b33c",
     "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx": "1530415b784184177542f654c2c73e91c8a1617d4a7f940f18a5e7553982a898",
-    "tdf-mobile/src/components/tickets/TicketOrderCard.tsx": "e750874790c66ed95923543d02de91849f2e9bd325b6f7493885689223dcf574",
     "tdf-mobile/src/experiments/NewUserOnboardingGate.tsx": "80c962ddd011c5b8121d9da53af1ddd4b4c691533d24fd233fbc4e39723f6e19",
     "tdf-mobile/src/features/directory/previewImage.ts": "c29605bbb2d8a794106068ab2dc1d3e0d568797403168a3e7fee0d7059c37674",
     "tdf-mobile/src/features/featureRegistry.ts": "1e4c7047aaaaf481b1dbeb0c5f07652eb0672bd382926a6863c82042f51f2864",
@@ -33863,6 +34284,22 @@
       },
       {
         "requirement": "PAY-MUSIC-OUTCOME-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "CAMP-TEC-OFFER-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
         "relationship": "tests"
       }
     ],
@@ -35454,6 +35891,10 @@
         "relationship": "implementation"
       },
       {
+        "requirement": "EVT-RESEARCH-001",
+        "relationship": "implementation"
+      },
+      {
         "requirement": "MEDIA-STORAGE-001",
         "relationship": "implementation"
       },
@@ -35501,6 +35942,10 @@
       },
       {
         "requirement": "MEDIA-MUSIC-TRACK-SEARCH-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "EVT-RESEARCH-001",
         "relationship": "implementation"
       },
       {
@@ -36373,6 +36818,10 @@
       },
       {
         "requirement": "WEB-CONTENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "EVT-RESEARCH-001",
         "relationship": "implementation"
       },
       {
@@ -38742,10 +39191,6 @@
         "relationship": "tests"
       },
       {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "tests"
-      },
-      {
         "requirement": "OPS-COMMAND-001",
         "relationship": "tests"
       },
@@ -38799,6 +39244,10 @@
       },
       {
         "requirement": "DEPLOY-VERSION-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "EVT-RESEARCH-001",
         "relationship": "tests"
       },
       {
@@ -40442,46 +40891,6 @@
         "relationship": "formalModels"
       }
     ],
-    "tdf-hq/src/TDF/Ticketing/Wallet.hs": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-mobile/app/tickets.tsx": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-mobile/src/components/tickets/TicketOrderCard.tsx": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-mobile/src/api/events.ts": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "MOB-SOCIAL-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "LEGAL-CONSENT-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "SOCIAL-EVENT-MEMORY-001",
-        "relationship": "implementation"
-      }
-    ],
     "tdf-hq/src/TDF/Ticketing/Admission.hs": [
       {
         "requirement": "EVT-TICKET-001",
@@ -40946,6 +41355,24 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-mobile/src/api/events.ts": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MOB-SOCIAL-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "LEGAL-CONSENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-EVENT-MEMORY-001",
+        "relationship": "implementation"
+      }
+    ],
     "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx": [
       {
         "requirement": "EVT-TICKET-001",
@@ -40962,22 +41389,6 @@
       {
         "requirement": "EVT-TICKET-001",
         "relationship": "implementation"
-      }
-    ],
-    "tdf-mobile/__tests__/MyTicketsScreen.test.tsx": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "tests"
-      }
-    ],
-    "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "tests"
-      },
-      {
-        "requirement": "MOB-SOCIAL-001",
-        "relationship": "tests"
       }
     ],
     "scripts/__tests__/ticket-admission-model.test.mjs": [
@@ -41146,12 +41557,6 @@
       {
         "requirement": "EVT-TICKET-001",
         "relationship": "tests"
-      }
-    ],
-    "formal/ticket-admission/wallet_projection.py": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "formalModels"
       }
     ],
     "tdf-hq/src/TDF/Operations/Server.hs": [
@@ -42504,6 +42909,12 @@
         "relationship": "tests"
       }
     ],
+    "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts": [
+      {
+        "requirement": "MOB-SOCIAL-001",
+        "relationship": "tests"
+      }
+    ],
     "tdf-mobile/src/lib/eventSharing.test.ts": [
       {
         "requirement": "MOB-SOCIAL-001",
@@ -42929,6 +43340,12 @@
       }
     ],
     ".github/workflows/merge-admission.yml": [
+      {
+        "requirement": "OPS-INTEGRATION-001",
+        "relationship": "implementation"
+      }
+    ],
+    ".github/workflows/merge-admission-readiness.yml": [
       {
         "requirement": "OPS-INTEGRATION-001",
         "relationship": "implementation"
@@ -46157,6 +46574,10 @@
       },
       {
         "requirement": "EVT-ADMIN-DELEGATION-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "CAMP-TEC-OFFER-001",
         "relationship": "tests"
       }
     ],
@@ -51782,6 +52203,24 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-hq/src/TDF/DTO/EventResearchDTO.hs": [
+      {
+        "requirement": "EVT-RESEARCH-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq/test/TDF/Server/EventResearchSpec.hs": [
+      {
+        "requirement": "EVT-RESEARCH-001",
+        "relationship": "tests"
+      }
+    ],
+    "scripts/lib/event_publication_conformance.py": [
+      {
+        "requirement": "EVT-RESEARCH-001",
+        "relationship": "tests"
+      }
+    ],
     "tdf-hq/src/TDF/Server/StripeTicketCapture.hs": [
       {
         "requirement": "PAY-STRIPE-WEBHOOK-001",
@@ -54084,6 +54523,10 @@
       {
         "requirement": "ART-VIDEO-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "implementation"
       }
     ],
     "services/campaign-platform/drive_backup.py": [
@@ -54113,6 +54556,10 @@
     "services/campaign-platform/media.py": [
       {
         "requirement": "CAMP-SERVER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
         "relationship": "implementation"
       }
     ],
@@ -54166,6 +54613,10 @@
       {
         "requirement": "CAMP-SERVER-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "implementation"
       }
     ],
     "services/campaign-platform/server.py": [
@@ -54175,6 +54626,10 @@
       },
       {
         "requirement": "ART-VIDEO-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
         "relationship": "implementation"
       }
     ],
@@ -54258,6 +54713,10 @@
       {
         "requirement": "ART-VIDEO-001",
         "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "implementation"
       }
     ],
     "services/campaign-platform/ui/index.html": [
@@ -54267,6 +54726,10 @@
       },
       {
         "requirement": "ART-VIDEO-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-PLAN-001",
         "relationship": "implementation"
       }
     ],
@@ -54318,6 +54781,12 @@
         "relationship": "implementation"
       }
     ],
+    "scripts/__tests__/campaign-tiktok-ui.test.mjs": [
+      {
+        "requirement": "CAMP-SERVER-001",
+        "relationship": "tests"
+      }
+    ],
     "services/campaign-platform/tests/test_backups.py": [
       {
         "requirement": "CAMP-SERVER-001",
@@ -54346,19 +54815,7 @@
         "relationship": "tests"
       }
     ],
-    "services/campaign-platform/tests/test_tiktok.py": [
-      {
-        "requirement": "CAMP-SERVER-001",
-        "relationship": "tests"
-      }
-    ],
-    "scripts/__tests__/campaign-tiktok-ui.test.mjs": [
-      {
-        "requirement": "CAMP-SERVER-001",
-        "relationship": "tests"
-      }
-    ],
-    "services/campaign-platform/tests/test_tiktok_sandbox.py": [
+    "services/campaign-platform/tests/test_instagram_collaborators.py": [
       {
         "requirement": "CAMP-SERVER-001",
         "relationship": "tests"
@@ -54371,6 +54828,18 @@
       }
     ],
     "services/campaign-platform/tests/test_planning.py": [
+      {
+        "requirement": "CAMP-SERVER-001",
+        "relationship": "tests"
+      }
+    ],
+    "services/campaign-platform/tests/test_tiktok.py": [
+      {
+        "requirement": "CAMP-SERVER-001",
+        "relationship": "tests"
+      }
+    ],
+    "services/campaign-platform/tests/test_tiktok_sandbox.py": [
       {
         "requirement": "CAMP-SERVER-001",
         "relationship": "tests"
@@ -56853,6 +57322,256 @@
         "requirement": "EVT-TOURNAMENT-001",
         "relationship": "tests"
       }
+    ],
+    "ops/hetzner/tu_escena_offer.py": [
+      {
+        "requirement": "CAMP-TEC-OFFER-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "implementation"
+      }
+    ],
+    "formal/campaign/offer-links.json": [
+      {
+        "requirement": "CAMP-TEC-OFFER-001",
+        "relationship": "implementation"
+      }
+    ],
+    "ops/hetzner/test_tu_escena_offer.py": [
+      {
+        "requirement": "CAMP-TEC-OFFER-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "tests"
+      },
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "tests"
+      }
+    ],
+    "ops/hetzner/tu_escena_outreach.py": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "implementation"
+      }
+    ],
+    "formal/campaign/outreach_refinement.py": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/campaign/OutreachAdmission.tla": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/OutreachAdmission.cfg": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/OutreachAdmissionIgnoreHours.cfg": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/OutreachAdmissionRepeatInvitation.cfg": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/OutreachAdmissionRetryUncertain.cfg": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/OutreachAdmissionIgnoreExclusion.cfg": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/OutreachAdmissionNoQuota.cfg": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/OutreachAdmissionPerOperatorCount.cfg": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/OutreachAdmissionCheckThenWrite.cfg": [
+      {
+        "requirement": "CAMP-TEC-OUTREACH-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "ops/hetzner/tu_escena_followup.py": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "implementation"
+      }
+    ],
+    "ops/hetzner/tdf-tu-escena.service": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "implementation"
+      }
+    ],
+    "ops/hetzner/tdf-tu-escena.timer": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "implementation"
+      }
+    ],
+    "ops/hetzner/test_tu_escena_followup.py": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/campaign/followup_conformance.py": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/campaign/FollowUp.tla": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/FollowUp.cfg": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/FollowUpLateAnswer.cfg": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/FollowUpNoInvitation.cfg": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/FollowUpIgnoreStop.cfg": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/FollowUpOverTeam.cfg": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/FollowUpAnswerTwice.cfg": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/FollowUpAfterUncertain.cfg": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/FollowUpOffHours.cfg": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/FollowUpAnyMessage.cfg": [
+      {
+        "requirement": "CAMP-TEC-FOLLOWUP-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "services/campaign-platform/plans.py": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "implementation"
+      }
+    ],
+    "services/campaign-platform/tests/test_plans.py": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/campaign/plan_conformance.py": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "tests"
+      }
+    ],
+    "formal/campaign/PlanGrant.tla": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrant.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantAnyoneDecides.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantSelfApproval.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantApproveUnpaid.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantDecideAgain.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
+    ],
+    "formal/campaign/PlanGrantNeverEnds.cfg": [
+      {
+        "requirement": "CAMP-PLAN-001",
+        "relationship": "formalModels"
+      }
     ]
   },
   "surfaces": [
@@ -57099,7 +57818,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "6e7b8463ff4b854602dcb44e37e48256ecac5fcf676b8a3b0589a8e1edce792f",
+      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -57161,9 +57880,21 @@
       ]
     },
     {
+      "id": "SURFACE-0a7a2d94a5847b4c",
+      "path": ".github/workflows/merge-admission-readiness.yml",
+      "sha256": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "OPS-INTEGRATION-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
+      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58714,6 +59445,106 @@
       "requirements": [
         {
           "requirement": "DEPLOY-BACKUP-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-9597bde7d8bcc9b3",
+      "path": "ops/hetzner/tdf-tu-escena.service",
+      "sha256": "d62b11787f39ef5af752bf2dec708db9e094447cd319ecc19d17303ebf0ae9fd",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-TEC-FOLLOWUP-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-b570365feb2eed4c",
+      "path": "ops/hetzner/tdf-tu-escena.timer",
+      "sha256": "de5e6b354bf6a5107f64294bad64b342eba8e9d3ddd7bbba5842a31253cf3b3c",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-TEC-FOLLOWUP-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-26ec2a452dd953ed",
+      "path": "ops/hetzner/test_tu_escena_followup.py",
+      "sha256": "ad7087324020bb35e6f29a50c0caa8aa6a00901c7aa0c16ec2d5abd349a7afd2",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-TEC-FOLLOWUP-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-1c0f4b25c66662f3",
+      "path": "ops/hetzner/test_tu_escena_offer.py",
+      "sha256": "38e5de990bca2fd1e59cbee51068c77b7fe5e48de15b0c135f0550f4f2d51744",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-TEC-OFFER-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "CAMP-TEC-OUTREACH-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "CAMP-TEC-FOLLOWUP-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-25c21d9e712c7a5a",
+      "path": "ops/hetzner/tu_escena_followup.py",
+      "sha256": "7e32c4ecc3c15632b36ab9fdbd8f0db7a80fe8b7d61474b2314e3200fa7b7fc2",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-TEC-FOLLOWUP-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-ccd02cfbb6a01ef8",
+      "path": "ops/hetzner/tu_escena_offer.py",
+      "sha256": "38d6d6ee530d0548ff6b2e1a59c43b49e06df2823a17f25338f92e967a015f4d",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-TEC-OFFER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-TEC-OUTREACH-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-TEC-FOLLOWUP-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-516793f061d7310f",
+      "path": "ops/hetzner/tu_escena_outreach.py",
+      "sha256": "aee6d6e56a7dd1e8b9d997cc86a3c01d777ee52acda8a6d18cb1201f9e6ab8f0",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-TEC-OUTREACH-001",
           "relationship": "implementation"
         }
       ]
@@ -61528,6 +62359,18 @@
       ]
     },
     {
+      "id": "SURFACE-0141f73bf5f42856",
+      "path": "scripts/lib/event_publication_conformance.py",
+      "sha256": "28044c54f44e7f62571847a08d4c953b7be61561835de437dabc037fbc7b59a0",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "EVT-RESEARCH-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-16c0274ca9b29448",
       "path": "scripts/lib/formal-methods-audit.mjs",
       "sha256": "301296514fcc6671134fff772258867d7a6f3ca1fddffb99ed1cd7d2579c3361",
@@ -62089,7 +62932,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
+      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -63604,7 +64447,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "2dce0aced86a62768cf9692a578d7eb0275013f7089743e2d450924a70f950d5",
+      "sha256": "7ea2ed39a416922983cb7d41bc354e27b918f0081873378a69aa003a29655195",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -63649,10 +64492,6 @@
         },
         {
           "requirement": "MEDIA-STREAM-001",
-          "relationship": "tests"
-        },
-        {
-          "requirement": "EVT-TICKET-001",
           "relationship": "tests"
         },
         {
@@ -63709,6 +64548,10 @@
         },
         {
           "requirement": "DEPLOY-VERSION-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "EVT-RESEARCH-001",
           "relationship": "tests"
         },
         {
@@ -64648,7 +65491,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "8aecd20abcaa40bccf7673271cb55b21f66235384be0ea481819285407a12bab",
+      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -66148,7 +66991,7 @@
     {
       "id": "SURFACE-39979c9e45d9f71b",
       "path": "scripts/verify-event-operations-formal.sh",
-      "sha256": "91570f8c9cafbbc39a6fec16d0d6537c2c0141b3bea70e575f1858a5ea889370",
+      "sha256": "75660b4b64287d28d86ad4c89ef2b400e4bb4e3f1d6ab3b2cc6a9d918b788e6a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -66253,6 +67096,22 @@
         },
         {
           "requirement": "PAY-MUSIC-OUTCOME-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "CAMP-TEC-OFFER-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "CAMP-TEC-OUTREACH-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "CAMP-TEC-FOLLOWUP-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "tests"
         }
       ]
@@ -66565,7 +67424,7 @@
     {
       "id": "SURFACE-bf7873f7b8d0b162",
       "path": "services/campaign-platform/deploy.py",
-      "sha256": "61b7066ca402a2c9277ec85335b5920ebebc30a27781b56b4a6f63739e18b366",
+      "sha256": "884396e757f0d2db69f5f7cc3ff2291bc695448a480d0cd8a06a8826bb17413d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -66589,7 +67448,7 @@
     {
       "id": "SURFACE-4d817f76014e9965",
       "path": "services/campaign-platform/domain.py",
-      "sha256": "f858fd2422f6bf785cfb888213a6989d04c10c7e6813fdaf0aa881565ad35ffb",
+      "sha256": "e42ea75e55ada90e7b2caf709f2b24c2cce137391e2285535e1e842667e864be",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -66598,6 +67457,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -66653,11 +67516,15 @@
     {
       "id": "SURFACE-00d53256ed14388b",
       "path": "services/campaign-platform/media.py",
-      "sha256": "6f1a170104b165432d897e2c2427453c031fe989d691b752fb0cd07029b1e6a9",
+      "sha256": "31cab202efdc601da81a229487831a05b1d5356da2ce39d6942ad372f33a56ff",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "CAMP-SERVER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -66715,9 +67582,21 @@
       ]
     },
     {
+      "id": "SURFACE-c138546ed5790480",
+      "path": "services/campaign-platform/plans.py",
+      "sha256": "6806cd08ceb6762cb3bef24367af13275fe3d2e08767ec456c9a41de4ceb4407",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-PLAN-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-dd915c4b36f5a11e",
       "path": "services/campaign-platform/providers.py",
-      "sha256": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
+      "sha256": "773f14ad41254ef8a2fc388f2f98d5dffd0d2f81726f5e014a599d85b8e87f21",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -66753,11 +67632,15 @@
     {
       "id": "SURFACE-a81a32947bfdf9ef",
       "path": "services/campaign-platform/schema.sql",
-      "sha256": "966f5881fb8807373b3800f0392dff6c283ed787c53b7ab4da7aea9a4d68703d",
+      "sha256": "6875b065c11d8af078c28e8524e460428b84b6f1239cefef43bb21b70bdd0360",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "CAMP-SERVER-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -66765,7 +67648,7 @@
     {
       "id": "SURFACE-046f5b5bc5783c06",
       "path": "services/campaign-platform/server.py",
-      "sha256": "ddddea97c6a601ef1833585b6b00c9a90cdaaf77724b6e303cc8a9defa0a5df9",
+      "sha256": "9e08c1490266baa4721c074cc085338245a853b2dc518015083645c7e5d9d9fa",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -66774,6 +67657,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -66939,6 +67826,18 @@
       ]
     },
     {
+      "id": "SURFACE-c113498a5db075d4",
+      "path": "services/campaign-platform/tests/test_instagram_collaborators.py",
+      "sha256": "9b247b628d4f15a0bf1c978d22be831e4ba1552006a22f92553a2a364b572a7b",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-SERVER-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-94000502e03a4809",
       "path": "services/campaign-platform/tests/test_notifications.py",
       "sha256": "aa5b5f2e6e9998a3d1b0fe7c09ea26f98a52d6e675d0555afa9b8b8e60a27055",
@@ -66958,6 +67857,18 @@
       "requirements": [
         {
           "requirement": "CAMP-SERVER-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-10300df9229026f4",
+      "path": "services/campaign-platform/tests/test_plans.py",
+      "sha256": "f1ab4d486b6f6369c58c44584cbdb96c1c1cc30baa69f507fb82ce6543a14c8a",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "tests"
         }
       ]
@@ -67037,7 +67948,7 @@
     {
       "id": "SURFACE-39b88f2b72e34e12",
       "path": "services/campaign-platform/ui/app.js",
-      "sha256": "da2dde1d312be1bc2015b13edde4dbd7499216a22709eaa50c2d9180d83d3905",
+      "sha256": "9decbafd59cbe4833a304ded83275d712bac25183e03515ca4f9dcef519609f9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67046,6 +67957,10 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
           "relationship": "implementation"
         }
       ]
@@ -67053,7 +67968,7 @@
     {
       "id": "SURFACE-3921e200531965a2",
       "path": "services/campaign-platform/ui/index.html",
-      "sha256": "ae47068e6e3f1b826c3de752be4cd53d7354c89a8dfd8501a7b7c40cfc91cf19",
+      "sha256": "b149b28eb5f682dc56ab77e0d18aa5faa2c46e5118808dd3696725af8976e81a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -67063,13 +67978,17 @@
         {
           "requirement": "ART-VIDEO-001",
           "relationship": "implementation"
+        },
+        {
+          "requirement": "CAMP-PLAN-001",
+          "relationship": "implementation"
         }
       ]
     },
     {
       "id": "SURFACE-28072cb5d8ec61ba",
       "path": "services/campaign-platform/ui/style.css",
-      "sha256": "928cb0ef766273fed6c7010216d955d2a1f6b2d2bfd1fc269e75488819ebea07",
+      "sha256": "3f5f505bc8c81ffe1aa430773b465416627de3328a2fb420e74e8b2fc4024d31",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68922,7 +69841,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "6cfbecd6412858490da90341bee6420ac3522c80b4befee29f15217b037be95a",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68971,6 +69890,10 @@
         },
         {
           "requirement": "MEDIA-MUSIC-TRACK-SEARCH-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVT-RESEARCH-001",
           "relationship": "implementation"
         },
         {
@@ -80304,7 +81227,7 @@
     {
       "id": "SURFACE-f57ff394c49a306f",
       "path": "tdf-hq-ui/src/utils/loginRouting.test.ts",
-      "sha256": "c294b94ad5ecd0114c3b744dfb3ab63f5f2583e093f9348e2368f049c2a81e0d",
+      "sha256": "b2db4da88e26a80c23021bf26417db1dc14e17c9d229bfb81017814a34a3ab09",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -80321,6 +81244,10 @@
         },
         {
           "requirement": "EVT-ADMIN-DELEGATION-001",
+          "relationship": "tests"
+        },
+        {
+          "requirement": "CAMP-TEC-OFFER-001",
           "relationship": "tests"
         }
       ]
@@ -81266,7 +82193,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "96ab0eaf3e7ffd946232c5caa669f9d11cce6d5113ce7481833ebce782525075",
+      "sha256": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -81335,6 +82262,10 @@
         },
         {
           "requirement": "WEB-CONTENT-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVT-RESEARCH-001",
           "relationship": "implementation"
         },
         {
@@ -87025,7 +87956,7 @@
     {
       "id": "SURFACE-200737fdda273f28",
       "path": "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
-      "sha256": "f91d7253a741f4933cf1e4859102a6ce6b47e59bc8370e417d9d5a037e3414c0",
+      "sha256": "518bbefbe360e85da7e0f0daf6f669d83e62a17a533193afec7d5177acbbb197",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88552,9 +89483,14 @@
     {
       "id": "SURFACE-a8df78704d34c42a",
       "path": "tdf-hq/src/TDF/DTO/EventResearchDTO.hs",
-      "sha256": "b4ae76070b95a2c7307887bd2137eebe46dbf076fbdfaa6240abf979a2102bb4",
+      "sha256": "f0c3739ce15fa6f4e38a1fdb812acd9df8c1443dc868918942b78dcaa618adc0",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "EVT-RESEARCH-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-fdec05e03ccd2156",
@@ -90210,7 +91146,7 @@
     {
       "id": "SURFACE-06aae7ecd0fab607",
       "path": "tdf-hq/src/TDF/Server/EventResearch.hs",
-      "sha256": "4cb4334711d838087bb3929bd5e7211455e67707f2a2f891cb8e82eb6dd92d13",
+      "sha256": "98fdb95c2cf613867cf46c24a213d989a8ee562b00c8f572b6ccfb303f83f286",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -90769,7 +91705,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "99faa5998055da6bdaa8ed75cc3b8a32c54e8c725002cb39ff456c5cd1f25249",
+      "sha256": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91841,18 +92777,6 @@
       ]
     },
     {
-      "id": "SURFACE-c62efbe7f061756f",
-      "path": "tdf-hq/src/TDF/Ticketing/Wallet.hs",
-      "sha256": "f0ff3e441a3fa3ef28f3b05b4451a238923bceb3bd5963c4b02efb0334fa06c4",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "implementation"
-        }
-      ]
-    },
-    {
       "id": "SURFACE-4d1393b620b6aed0",
       "path": "tdf-hq/src/TDF/Trials/API.hs",
       "sha256": "93f67c233d78fcf4108fc76d8351fb91dfd8d8b21a8fc50ecbfa56aa85e25ea5",
@@ -92072,7 +92996,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -93749,9 +94673,14 @@
     {
       "id": "SURFACE-85348e5ee1e69142",
       "path": "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
-      "sha256": "92697b5e1dee6a5e303aa075eba33ed8ba5984904a7ee2cc55bdb3fadad1ab15",
+      "sha256": "d798f5f15687c2e8b449e89fe83b77f83ba072e3767bc39755c58122f3554fc4",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "EVT-RESEARCH-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-b05fdafc0bcc42d9",
@@ -95915,18 +96844,6 @@
       "requirements": []
     },
     {
-      "id": "SURFACE-f0416742e33abc61",
-      "path": "tdf-mobile/__tests__/MyTicketsScreen.test.tsx",
-      "sha256": "6751e48def91408e56f5270317bf5e878efc076a0f1ac346846dc366a0e20f06",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "tests"
-        }
-      ]
-    },
-    {
       "id": "SURFACE-5d346a1514ee4d1a",
       "path": "tdf-mobile/__tests__/NewUserOnboardingGate.test.tsx",
       "sha256": "0269cfcb7eb5810b04164c968c0ffe237f797bdb50b9eaa7576016e02fd15e98",
@@ -96445,13 +97362,9 @@
     {
       "id": "SURFACE-550aba7f4c6afb01",
       "path": "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts",
-      "sha256": "e4f2167819fa72d368850a5f843817029bde62e04e1e760798054c93649f24b9",
+      "sha256": "fc0cfd4f44e229e61e64320041776ef82ad457e14474206179cfd86351234455",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "tests"
-        },
         {
           "requirement": "MOB-SOCIAL-001",
           "relationship": "tests"
@@ -97038,14 +97951,9 @@
     {
       "id": "SURFACE-603be2889dcb2b32",
       "path": "tdf-mobile/app/tickets.tsx",
-      "sha256": "86fa424c92d174320b036796edbaccb993279b4fca783fa8be43675d4a819cc0",
+      "sha256": "49cf523cb8724e70a4bd1b14d2a1c12112f17ae2248bf2d6b6a9b21056d3fa5b",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "implementation"
-        }
-      ]
+      "requirements": []
     },
     {
       "id": "SURFACE-16e17f802f72e06c",
@@ -97643,13 +98551,9 @@
     {
       "id": "SURFACE-5cc50673dc611e52",
       "path": "tdf-mobile/src/api/events.ts",
-      "sha256": "774ba19e112ecf2fd317ebdccfb1d2dddb98fb1017de1f14e74220995c33774c",
+      "sha256": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "implementation"
-        },
         {
           "requirement": "EVT-TICKET-001",
           "relationship": "implementation"
@@ -97685,7 +98589,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "6cfbecd6412858490da90341bee6420ac3522c80b4befee29f15217b037be95a",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -97722,6 +98626,10 @@
         },
         {
           "requirement": "MEDIA-MUSIC-TRACK-SEARCH-001",
+          "relationship": "implementation"
+        },
+        {
+          "requirement": "EVT-RESEARCH-001",
           "relationship": "implementation"
         },
         {
@@ -98142,14 +99050,9 @@
     {
       "id": "SURFACE-f6fe8714240b267d",
       "path": "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
-      "sha256": "e750874790c66ed95923543d02de91849f2e9bd325b6f7493885689223dcf574",
+      "sha256": "61b95fba1d61c04c6ef0bfc9a0ea1e63aa231db4add7a219a46fdb4bfa1b254a",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "implementation"
-        }
-      ]
+      "requirements": []
     },
     {
       "id": "SURFACE-c092c30387f56b09",
@@ -100238,7 +101141,6 @@
     "SURFACE-ab5118a7747bf8a1",
     "SURFACE-c1b9630037e6e01f",
     "SURFACE-93f4925a44a1a9b4",
-    "SURFACE-a8df78704d34c42a",
     "SURFACE-fdec05e03ccd2156",
     "SURFACE-1be6b33abdbda822",
     "SURFACE-d8b4f1e2ff66bf87",
@@ -100281,7 +101183,6 @@
     "SURFACE-b7c5b68652826d3d",
     "SURFACE-5c7c5fe961161133",
     "SURFACE-705eb0208602ff31",
-    "SURFACE-85348e5ee1e69142",
     "SURFACE-c823af87bc95031c",
     "SURFACE-916f8955abd0c6a2",
     "SURFACE-eef0c0019f0d35ca",
@@ -100440,6 +101341,7 @@
     "SURFACE-dbce244f2f58632f",
     "SURFACE-7ce895d9ef0ac4a5",
     "SURFACE-cef1fa050e3f9d2c",
+    "SURFACE-603be2889dcb2b32",
     "SURFACE-5172c3aa23df27d8",
     "SURFACE-05536e6195d532e5",
     "SURFACE-01fb1ca7bfdb5058",
@@ -100528,6 +101430,7 @@
     "SURFACE-91594a096be8d167",
     "SURFACE-a45acaa5f9ca56df",
     "SURFACE-b47377bbf0acf358",
+    "SURFACE-f6fe8714240b267d",
     "SURFACE-c092c30387f56b09",
     "SURFACE-488e321ca96d4906",
     "SURFACE-fe02da061556f4fc",
@@ -100612,7 +101515,6 @@
     "SYS-UI-FIXTURE-001",
     "EVT-WAITLIST-001",
     "EVT-VENUE-001",
-    "EVT-RESEARCH-001",
     "COMMUNITY-FAN-NOTIFICATION-001",
     "UX-BRAND-ICONS-001"
   ],
@@ -101919,7 +102821,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "1696f0945da422893899e5cb54be65e2b2fce552cf93a1df010473a6b1450b38",
+      "sourceSha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101947,7 +102849,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "1696f0945da422893899e5cb54be65e2b2fce552cf93a1df010473a6b1450b38",
+      "sourceSha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
       "definition": {
         "states": [
           "absent",
@@ -101977,7 +102879,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "1696f0945da422893899e5cb54be65e2b2fce552cf93a1df010473a6b1450b38",
+      "sourceSha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
       "definition": {
         "export": [
           "queued",
@@ -102034,7 +102936,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "1696f0945da422893899e5cb54be65e2b2fce552cf93a1df010473a6b1450b38",
+      "sourceSha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
       "definition": {
         "states": [
           "pending",
@@ -102066,21 +102968,6 @@
     }
   ],
   "apiOperations": [
-    {
-      "id": "GET /social-events/tickets",
-      "operationId": "listCurrentHolderTickets",
-      "source": "tdf-hq/docs/openapi/api.yaml",
-      "security": [
-        {
-          "bearerAuth": []
-        }
-      ],
-      "responses": [
-        "200",
-        "401"
-      ],
-      "conformance": "not-established-by-client-generation"
-    },
     {
       "id": "POST /assistant/chat",
       "operationId": "assistantChat",
@@ -125787,7 +126674,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 250,
+    "PARTIAL": 254,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },
