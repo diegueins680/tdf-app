@@ -8,7 +8,7 @@ import { parseStudioGallery, STUDIO_GALLERY_SLUG } from '../utils/studioGallery'
 
 const dwellMs = 5000;
 const fadeMs = 800;
-type Photo = { imageUrl: string; alt: string };
+interface Photo { imageUrl: string; alt: string }
 
 function shuffledPhotos(payload: unknown) {
   if (!payload) return [];
