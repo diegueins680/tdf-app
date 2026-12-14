@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import type { ComponentProps } from 'react';
 import { DateTime } from 'luxon';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ServiceCatalogDTO } from '../api/types';
 
 jest.setTimeout(15_000);
@@ -141,37 +141,43 @@ const createPublicCheckoutMock = jest.fn<
       submittedAt?: string | null;
     } | null;
   }>
->(() => Promise.resolve({
-  booking: {
-    bookingId: 456,
-    title: 'Grabacion de banda',
-    startsAt: '2030-01-01T17:00:00Z',
-    endsAt: '2030-01-01T19:00:00Z',
-    status: 'Tentative',
-    serviceOfferingId: BAND_RECORDING_ID,
-    serviceType: 'Grabacion de banda',
-    resources: [],
-  },
-  checkoutId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-  lookupToken: 'lookup-secret',
-  paymentStatus: 'awaiting_payment',
-  fulfillmentStatus: 'on_hold',
-  holdExpiresAt: '2030-01-01T16:15:00Z',
-  quote: {
-    policyVersion: 'studio-v1',
-    currency: 'USD',
-    durationMinutes: 120,
-    subtotalMinor: 20000,
-    taxMinor: 3000,
-    totalMinor: 23000,
-    depositMinor: 11500,
-    balanceMinor: 11500,
-    depositBps: 5000,
-    termsVersion: 'studio-terms-v1',
-  },
-  paymentMethods: [],
-}));
+>(() => Promise.resolve(bookingFixture()));
+function bookingFixture(): Awaited<ReturnType<typeof createPublicCheckoutMock>> {
+  return {
+    booking: {
+      bookingId: 456,
+      title: 'Grabacion de banda',
+      startsAt: '2030-01-01T17:00:00Z',
+      endsAt: '2030-01-01T19:00:00Z',
+      status: 'Tentative',
+      serviceOfferingId: BAND_RECORDING_ID,
+      serviceType: 'Grabacion de banda',
+      resources: [],
+    },
+    checkoutId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    lookupToken: 'lookup-secret',
+    paymentStatus: 'awaiting_payment',
+    fulfillmentStatus: 'on_hold',
+    holdExpiresAt: '2030-01-01T16:15:00Z',
+    quote: {
+      policyVersion: 'studio-v1',
+      currency: 'USD',
+      durationMinutes: 120,
+      subtotalMinor: 20000,
+      taxMinor: 3000,
+      totalMinor: 23000,
+      depositMinor: 11500,
+      balanceMinor: 11500,
+      depositBps: 5000,
+      termsVersion: 'studio-terms-v1',
+    },
+    paymentMethods: [],
+  };
+}
 type CheckoutFixture = Awaited<ReturnType<typeof createPublicCheckoutMock>>;
+const createDatafast = jest.fn();
+const createPaypal = jest.fn();
+const getOrder = jest.fn<() => Promise<CheckoutFixture>>();
 const selectManualMock = jest.fn<() => Promise<CheckoutFixture>>();
 const submitManualMock = jest.fn<(id: number, reference: string, token: string) => Promise<CheckoutFixture>>();
 const storePublicBookingLookupTokenMock = jest.fn();
@@ -200,8 +206,9 @@ jest.unstable_mockModule('../api/bookings', () => ({
   Bookings: {
     createPublic: createPublicMock,
     createPublicCheckout: createPublicCheckoutMock,
-    createPublicDatafastCheckout: jest.fn(),
-    createPublicPaypalOrder: jest.fn(),
+    getPublicCheckout: getOrder,
+    createPublicDatafastCheckout: createDatafast,
+    createPublicPaypalOrder: createPaypal,
     capturePublicPaypalOrder: jest.fn(),
     selectPublicManualPayment: selectManualMock,
     submitPublicManualEvidence: submitManualMock,
@@ -234,6 +241,8 @@ jest.unstable_mockModule('../session/SessionContext', () => ({
 }));
 
 const { default: PublicBookingPage, resolveFirstAvailableShortcut } = await import('../pages/PublicBookingPage');
+
+const { default: TrackingPage } = await import('../pages/PublicBookingOrderTrackingPage');
 
 const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -364,6 +373,48 @@ describe('PublicBookingPage', () => {
         json: () => Promise.resolve({ available: true }),
       }),
     ) as unknown as typeof fetch;
+  });
+
+  it.each([
+    ['datafast', 'Tarjeta · Datafast', createDatafast],
+    ['paypal', 'Pagar con PayPal', createPaypal],
+  ] as const)('recovers %s from tracking and dispatches on the original booking', async (method, label, executor) => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const runtime = window as Window & { __ENV__?: Record<string, string> };
+    const previous = runtime.__ENV__;
+    runtime.__ENV__ = { ...previous, VITE_PAYPAL_CLIENT_ID: 'test-client-id' };
+    const order = bookingFixture();
+    order.paymentMethods = [method];
+    getOrder.mockResolvedValue(order);
+    executor.mockImplementationOnce(() => Promise.reject(new Error('unavailable')));
+    const root = createRoot(container);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    try {
+      await act(async () => {
+        root.render(<MemoryRouter initialEntries={['/reservas/orden/456']}>
+          <QueryClientProvider client={qc}><Routes>
+            <Route path="/reservas/orden/:bookingId" element={<TrackingPage />} />
+          </Routes></QueryClientProvider>
+        </MemoryRouter>);
+        await flushPromises();
+      });
+      const link = container.querySelector<HTMLAnchorElement>('a[href$="?pago=1"]');
+      expect(link).not.toBeNull();
+      await act(async () => { link!.click(); await flushPromises(); });
+      const button = Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === label);
+      expect(button).toBeDefined();
+      await act(async () => button!.click());
+      expect(executor).toHaveBeenCalledWith(order.booking.bookingId, order.lookupToken);
+      expect(getOrder).toHaveBeenCalledWith(order.booking.bookingId, order.lookupToken);
+      expect(createPublicCheckoutMock).not.toHaveBeenCalled();
+      expect(createPublicMock).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+      qc.clear();
+      runtime.__ENV__ = previous;
+      container.remove();
+    }
   });
 
   it('keeps the physical studio in Quito when the general display preference is UTC', async () => {
