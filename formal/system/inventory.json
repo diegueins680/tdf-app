@@ -808,6 +808,7 @@
       "services/campaign-platform/tests/test_domain.py",
       "services/campaign-platform/tests/test_facebook.py",
       "services/campaign-platform/tests/test_http.py",
+      "services/campaign-platform/tests/test_instagram_collaborators.py",
       "services/campaign-platform/tests/test_notifications.py",
       "services/campaign-platform/tests/test_planning.py",
       "services/campaign-platform/tests/test_tiktok.py",
@@ -8101,7 +8102,7 @@
     {
       "id": "SURFACE-dd915c4b36f5a11e",
       "path": "services/campaign-platform/providers.py",
-      "sha256": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
+      "sha256": "773f14ad41254ef8a2fc388f2f98d5dffd0d2f81726f5e014a599d85b8e87f21",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8204,6 +8205,12 @@
       "id": "SURFACE-682ec32ac659d8cb",
       "path": "services/campaign-platform/tests/test_http.py",
       "sha256": "86cf231e96ae998d3367502e0a309e486f7ec9f4543320fef1f83947cd11721c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-c113498a5db075d4",
+      "path": "services/campaign-platform/tests/test_instagram_collaborators.py",
+      "sha256": "9b247b628d4f15a0bf1c978d22be831e4ba1552006a22f92553a2a364b572a7b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34292,7 +34299,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "b8eba741de8f2592d39de4bc2729b5da92a6cc34e32ac3b38b3cea21375c708b",
+      "sha256": "dc9d4c6c397b435568469d0acab0f4b58de1ce3e2bd46c2f6b3fd06ddf817f14",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

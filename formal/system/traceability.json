@@ -27247,16 +27247,17 @@
       "recovery": "Systemd restarts local services; uncertain publications require reconciliation. Independent private Drive backup resumes acknowledged encrypted ranges and commits manifest last; recovery qualification is scoped to captured ready objects, configuration and isolated campaign SQLite. Core PostgreSQL, production failover and incomplete uploads are excluded.",
       "observability": "Versioned audit records, server heartbeat, independent monitor, notifications, per-provider status and metric availability.",
       "tests": [
+        "scripts/__tests__/campaign-tiktok-ui.test.mjs",
         "services/campaign-platform/tests/test_backups.py",
         "services/campaign-platform/tests/test_domain.py",
         "services/campaign-platform/tests/test_facebook.py",
         "services/campaign-platform/tests/test_http.py",
-        "tdf-hq-ui/src/utils/featureRegistry.test.ts",
-        "services/campaign-platform/tests/test_tiktok.py",
-        "scripts/__tests__/campaign-tiktok-ui.test.mjs",
-        "services/campaign-platform/tests/test_tiktok_sandbox.py",
+        "services/campaign-platform/tests/test_instagram_collaborators.py",
         "services/campaign-platform/tests/test_notifications.py",
-        "services/campaign-platform/tests/test_planning.py"
+        "services/campaign-platform/tests/test_planning.py",
+        "services/campaign-platform/tests/test_tiktok.py",
+        "services/campaign-platform/tests/test_tiktok_sandbox.py",
+        "tdf-hq-ui/src/utils/featureRegistry.test.ts"
       ],
       "formalModels": [
         "services/campaign-platform/model_check.py"
@@ -32114,7 +32115,7 @@
     "services/campaign-platform/monitor.py": "58a594f304a9f037eca507a9b9614b9f9ca3b1e6f627afd76ac57570dd165529",
     "services/campaign-platform/notifications.py": "a8ad191a4c81e5752819ee486c679cd1093af716d3dd250f9a8652c1ef288efb",
     "services/campaign-platform/planning.py": "473d7a9fadf0b13998072eb30d463e6eff0f0dbfc9663b44f61d650229d6ab87",
-    "services/campaign-platform/providers.py": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
+    "services/campaign-platform/providers.py": "773f14ad41254ef8a2fc388f2f98d5dffd0d2f81726f5e014a599d85b8e87f21",
     "services/campaign-platform/qualify_media.py": "1c82685fb2e45a3ce10b991876c30a3fdae729c1d8c44df0961d51fd5e3c3d95",
     "services/campaign-platform/requirements.txt": "47f9d65a21898d47bcdb492a2b2abf5e9a767e738eeaa329151706ed6c950f87",
     "services/campaign-platform/schema.sql": "966f5881fb8807373b3800f0392dff6c283ed787c53b7ab4da7aea9a4d68703d",
@@ -32132,6 +32133,7 @@
     "services/campaign-platform/tests/test_domain.py": "bbf1c589c5539ba6331cc9990cb0e652f1340b3d0295339b1ead66fa79ac52cb",
     "services/campaign-platform/tests/test_facebook.py": "032f9d24458fa90e9f79e738e35c988f796d59e71cbffcffd0e0276e3cb96f3c",
     "services/campaign-platform/tests/test_http.py": "86cf231e96ae998d3367502e0a309e486f7ec9f4543320fef1f83947cd11721c",
+    "services/campaign-platform/tests/test_instagram_collaborators.py": "9b247b628d4f15a0bf1c978d22be831e4ba1552006a22f92553a2a364b572a7b",
     "services/campaign-platform/tests/test_notifications.py": "aa5b5f2e6e9998a3d1b0fe7c09ea26f98a52d6e675d0555afa9b8b8e60a27055",
     "services/campaign-platform/tests/test_planning.py": "7cb8abc3d7d9953070a1c78c301e3b539b752ca6eb731558630978f1ef3d0595",
     "services/campaign-platform/tests/test_tiktok.py": "6db5a180bbf3e7e9ace7b70fefe0fe4a9156f0fadf792936cabe6f0f3f56381c",
@@ -54307,6 +54309,12 @@
         "relationship": "implementation"
       }
     ],
+    "scripts/__tests__/campaign-tiktok-ui.test.mjs": [
+      {
+        "requirement": "CAMP-SERVER-001",
+        "relationship": "tests"
+      }
+    ],
     "services/campaign-platform/tests/test_backups.py": [
       {
         "requirement": "CAMP-SERVER-001",
@@ -54335,19 +54343,7 @@
         "relationship": "tests"
       }
     ],
-    "services/campaign-platform/tests/test_tiktok.py": [
-      {
-        "requirement": "CAMP-SERVER-001",
-        "relationship": "tests"
-      }
-    ],
-    "scripts/__tests__/campaign-tiktok-ui.test.mjs": [
-      {
-        "requirement": "CAMP-SERVER-001",
-        "relationship": "tests"
-      }
-    ],
-    "services/campaign-platform/tests/test_tiktok_sandbox.py": [
+    "services/campaign-platform/tests/test_instagram_collaborators.py": [
       {
         "requirement": "CAMP-SERVER-001",
         "relationship": "tests"
@@ -54360,6 +54356,18 @@
       }
     ],
     "services/campaign-platform/tests/test_planning.py": [
+      {
+        "requirement": "CAMP-SERVER-001",
+        "relationship": "tests"
+      }
+    ],
+    "services/campaign-platform/tests/test_tiktok.py": [
+      {
+        "requirement": "CAMP-SERVER-001",
+        "relationship": "tests"
+      }
+    ],
+    "services/campaign-platform/tests/test_tiktok_sandbox.py": [
       {
         "requirement": "CAMP-SERVER-001",
         "relationship": "tests"
@@ -66718,7 +66726,7 @@
     {
       "id": "SURFACE-dd915c4b36f5a11e",
       "path": "services/campaign-platform/providers.py",
-      "sha256": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
+      "sha256": "773f14ad41254ef8a2fc388f2f98d5dffd0d2f81726f5e014a599d85b8e87f21",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -66935,6 +66943,18 @@
         },
         {
           "requirement": "ART-VIDEO-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-c113498a5db075d4",
+      "path": "services/campaign-platform/tests/test_instagram_collaborators.py",
+      "sha256": "9b247b628d4f15a0bf1c978d22be831e4ba1552006a22f92553a2a364b572a7b",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "CAMP-SERVER-001",
           "relationship": "tests"
         }
       ]
@@ -101899,7 +101919,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b8eba741de8f2592d39de4bc2729b5da92a6cc34e32ac3b38b3cea21375c708b",
+      "sourceSha256": "dc9d4c6c397b435568469d0acab0f4b58de1ce3e2bd46c2f6b3fd06ddf817f14",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -101927,7 +101947,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b8eba741de8f2592d39de4bc2729b5da92a6cc34e32ac3b38b3cea21375c708b",
+      "sourceSha256": "dc9d4c6c397b435568469d0acab0f4b58de1ce3e2bd46c2f6b3fd06ddf817f14",
       "definition": {
         "states": [
           "absent",
@@ -101957,7 +101977,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b8eba741de8f2592d39de4bc2729b5da92a6cc34e32ac3b38b3cea21375c708b",
+      "sourceSha256": "dc9d4c6c397b435568469d0acab0f4b58de1ce3e2bd46c2f6b3fd06ddf817f14",
       "definition": {
         "export": [
           "queued",
@@ -102014,7 +102034,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "b8eba741de8f2592d39de4bc2729b5da92a6cc34e32ac3b38b3cea21375c708b",
+      "sourceSha256": "dc9d4c6c397b435568469d0acab0f4b58de1ce3e2bd46c2f6b3fd06ddf817f14",
       "definition": {
         "states": [
           "pending",

@@ -27246,16 +27246,17 @@
       "recovery": "Systemd restarts local services; uncertain publications require reconciliation. Independent private Drive backup resumes acknowledged encrypted ranges and commits manifest last; recovery qualification is scoped to captured ready objects, configuration and isolated campaign SQLite. Core PostgreSQL, production failover and incomplete uploads are excluded.",
       "observability": "Versioned audit records, server heartbeat, independent monitor, notifications, per-provider status and metric availability.",
       "tests": [
+        "scripts/__tests__/campaign-tiktok-ui.test.mjs",
         "services/campaign-platform/tests/test_backups.py",
         "services/campaign-platform/tests/test_domain.py",
         "services/campaign-platform/tests/test_facebook.py",
         "services/campaign-platform/tests/test_http.py",
-        "tdf-hq-ui/src/utils/featureRegistry.test.ts",
-        "services/campaign-platform/tests/test_tiktok.py",
-        "scripts/__tests__/campaign-tiktok-ui.test.mjs",
-        "services/campaign-platform/tests/test_tiktok_sandbox.py",
+        "services/campaign-platform/tests/test_instagram_collaborators.py",
         "services/campaign-platform/tests/test_notifications.py",
-        "services/campaign-platform/tests/test_planning.py"
+        "services/campaign-platform/tests/test_planning.py",
+        "services/campaign-platform/tests/test_tiktok.py",
+        "services/campaign-platform/tests/test_tiktok_sandbox.py",
+        "tdf-hq-ui/src/utils/featureRegistry.test.ts"
       ],
       "formalModels": [
         "services/campaign-platform/model_check.py"
