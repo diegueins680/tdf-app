@@ -8667,7 +8667,7 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
+      "sha256": "1df47010b022a94aac6cc8c68b269cc42549978b2680e75c702e307b43851542",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8751,7 +8751,7 @@
     {
       "id": "SURFACE-822b40e105c55487",
       "path": "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
-      "sha256": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+      "sha256": "f010d7c7dd0f9f62705c7a7a5cd4f65616f7d0ce3ded475f2ff89cfe42869765",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12345,13 +12345,13 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
+      "sha256": "b293f2c9fc0f621d502d67d82f94c589963024b352f08e3dfd74356929cb2af0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+      "sha256": "00aa01019df3fe817949f0b8e3e82abaf9990f89b069ecc466666cd272a4fc3c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13191,7 +13191,7 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+      "sha256": "dfd0c8ffcbb2a991a70a254c7e80dc03485054f9fdcc6742ee1a55d749925cdd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -26361,7 +26361,7 @@
     },
     {
       "path": "docs/mobile-program/README.md",
-      "sha256": "ca815ae3209897facce4b7910e5969e94502ce4db1f52a8de7099830f9350009",
+      "sha256": "b60be86b437fa34894f5af08ee06070ed6ca8700ecbfd0077b3b30877e702493",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"

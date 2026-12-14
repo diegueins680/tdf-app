@@ -32621,7 +32621,7 @@
     "tdf-hq-ui/public/mobile-app/privacy.html": "5aadcfc8e72fe83f6ed58999ee0f1963ca3b1eec031212bc7a3fdf1fc51d4f5b",
     "tdf-hq-ui/public/mobile-app/support.html": "56a65c45903c596b908bf49416a1e8e073453accbb6186bb19cc22e9d85191c5",
     "tdf-hq-ui/public/mobile-app/terms.html": "cd1c821e65f488d4fcc9304714fc358ae13bc72aadf354cbc1a3b7bc89e3374c",
-    "tdf-hq-ui/public/mobile-distribution.json": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
+    "tdf-hq-ui/public/mobile-distribution.json": "1df47010b022a94aac6cc8c68b269cc42549978b2680e75c702e307b43851542",
     "tdf-hq-ui/public/privacy.html": "94be476e1bf8e621f99bb2d01d7a48b3f9b0a3b30a0fd6b503419ebd5589994f",
     "tdf-hq-ui/public/robots.txt": "082606e607e29733ad0e44ad1efd702079008d9bf867b97638b289d9a18cfb76",
     "tdf-hq-ui/public/sitemap.xml": "8505cc2b842001ad079cd642fb689dce40e8710c6bee468661c204c24963780b",
@@ -32632,7 +32632,7 @@
     "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx": "28607796911121e3d2ca19081bbaab16180c0e0517f363ccafb43db6515043b7",
     "tdf-hq-ui/src/__tests__/MarketplacePage.test.tsx": "ae2ad3f7be703b347c428926fce27a779f7da84e99fdac8b45637950667edf57",
     "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx": "205cd4ebacf67f48da978914e77c6ca5c5a0dac6a24b26c557865df5dc587bb1",
-    "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+    "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx": "f010d7c7dd0f9f62705c7a7a5cd4f65616f7d0ce3ded475f2ff89cfe42869765",
     "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx": "b0441cbcba602a812c779515fbdf6b7d7c9238374780d2a8b31a7bbbec695ff1",
     "tdf-hq-ui/src/__tests__/TrialsPage.test.tsx": "b27a208c02d62cc6013968ee4971b7729c46e6300aae35fad89576b6371b906b",
     "tdf-hq-ui/src/__tests__/analytics.test.ts": "747fc315cb53391ce599f6e9fafa5f230114af4e6dab86db1de479c62560b0f9",
@@ -33034,8 +33034,8 @@
     "tdf-hq-ui/src/pages/CompaniesPage.tsx": "08964b25803284e26ecb3bafb8968a38b174a0cbd88772529a48cb0cfc951a9c",
     "tdf-hq-ui/src/pages/CourseBuilderPage.test.tsx": "06d84ebd880bafa2d0e4087d15dd7febe8dffa5b7c5d9b0d0516e66ae90dbd90",
     "tdf-hq-ui/src/pages/CourseBuilderPage.tsx": "d136014790ece9fe7e06bf511d7f44e6472f0004cb7fc672c097aa546fd3c5a1",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "b293f2c9fc0f621d502d67d82f94c589963024b352f08e3dfd74356929cb2af0",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "00aa01019df3fe817949f0b8e3e82abaf9990f89b069ecc466666cd272a4fc3c",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.test.tsx": "d747f4d2c7cf597114f167fcdeb01fdd6f5315ce40ca6e5c426b5bcd1ce17c08",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx": "b10a52c61bd8e5aee2c80629d3726153be387f93ef174766dbcb30621daf87a1",
     "tdf-hq-ui/src/pages/DatafastReturnPage.tsx": "7502f83d2089e7f09827d17c4cd6f37d2e82bec39ed5c827b540de18c32bc3be",
@@ -33138,7 +33138,7 @@
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx": "25315ecc3aab4a0da1992c74ba82862fea6904bafa4b70a95f6c075e75f078a2",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx": "626c607aa3224b8f62d6ff51425fefa35b2e6868332fb934bf5a879ff70bcb7f",
     "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
-    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "dfd0c8ffcbb2a991a70a254c7e80dc03485054f9fdcc6742ee1a55d749925cdd",
     "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
     "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
@@ -68652,7 +68652,7 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
+      "sha256": "1df47010b022a94aac6cc8c68b269cc42549978b2680e75c702e307b43851542",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68818,7 +68818,7 @@
     {
       "id": "SURFACE-822b40e105c55487",
       "path": "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
-      "sha256": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+      "sha256": "f010d7c7dd0f9f62705c7a7a5cd4f65616f7d0ce3ded475f2ff89cfe42869765",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76081,7 +76081,7 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
+      "sha256": "b293f2c9fc0f621d502d67d82f94c589963024b352f08e3dfd74356929cb2af0",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76109,7 +76109,7 @@
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+      "sha256": "00aa01019df3fe817949f0b8e3e82abaf9990f89b069ecc466666cd272a4fc3c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78224,7 +78224,7 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+      "sha256": "dfd0c8ffcbb2a991a70a254c7e80dc03485054f9fdcc6742ee1a55d749925cdd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
