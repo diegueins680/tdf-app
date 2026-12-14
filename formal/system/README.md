@@ -39,7 +39,7 @@ These checks make drift fail CI; run them before changing a mapped surface.
 
 | Gate | Enforces |
 |---|---|
-| `scripts/specification-inventory.py --check`, `scripts/specification-conformance.py --check` | Source discovery, requirement register, traceability and fingerprints are current |
+| `scripts/specification-inventory.py`, `scripts/specification-conformance.py` | Source discovery, requirement register and traceability are valid and regenerate from the candidate source; the two outputs are not committed |
 | `scripts/check-new-specification-surfaces.py --base SHA` | Every changed material file maps to a requirement |
 | `node scripts/inspect-compiled-api.mjs` (CI, after build) | Served Servant routes equal `compiled-api-surface.json` |
 | `scripts/check-public-routes.py` | Every unauthenticated compiled route has a reviewed boundary (AUTH-PUBLIC-001) |
@@ -106,10 +106,10 @@ These checks make drift fail CI; run them before changing a mapped surface.
 - [requirements.json](requirements.json): stable normative obligations, contracts,
   actors, guards, effects, failure/recovery boundaries, implementation, tests,
   models, confidence and unresolved questions. Historical status is separate.
-- [inventory.json](inventory.json): generated source discovery, candidate clauses,
+- `inventory.json` (generated, not committed; `python3 scripts/specification-inventory.py`): source discovery, candidate clauses,
   model configurations, exact Mobile pin and implementation fingerprints.
   Discovery does not make a clause an approved product requirement.
-- [traceability.json](traceability.json): generated bidirectional mappings,
+- `traceability.json` (generated, not committed; `python3 scripts/specification-conformance.py`, after the inventory): bidirectional mappings,
   unmapped implementation, untested requirements, critical formal gaps, domain
   state machines, resolved OpenAPI operations and feature capability predicates.
 - [authority-decisions.json](authority-decisions.json): competing sources and their
@@ -357,8 +357,8 @@ git submodule update --init --checkout --recursive
 python3 -m pip install -r formal/system/requirements-verification.txt
 python3 scripts/specification-inventory.py
 python3 scripts/specification-conformance.py
-python3 scripts/specification-inventory.py --check
-python3 scripts/specification-conformance.py --check
+python3 scripts/specification-inventory.py
+python3 scripts/specification-conformance.py
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-specification-inventory.py
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-specification-conformance.py
 npm run generate:api
