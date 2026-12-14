@@ -7393,11 +7393,12 @@
         "Merged or draft candidate -> next eligible candidate on fresh reconciliation"
       ],
       "forbiddenTransitions": [
-        "Execute PR source in pull_request_target",
+        "Start the controller from an event that takes workflow or script source from a PR head",
         "Emit a quality/approval result from scheduling metadata",
         "Grant another slot after a failed revocation",
         "Grant both PRs sharing an ambiguous commit status identity",
-        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head"
+        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head",
+        "Grant a slot to a head that is behind main or has an unresolved review conversation"
       ],
       "effects": [
         "Only the dedicated commit scheduling status changes; no reviews, source refs, deployment or branch policy are modified by the controller."
@@ -7424,6 +7425,7 @@
       "confidence": "Finite metadata-controller fault tests; final safety depends on the documented GitHub protection and single-controller assumptions.",
       "ambiguity": [
         "GitHub event scheduling has no five-minute availability guarantee.",
+        "No main-context event reports a review; an approval given after checks finish waits for the next check completion, push, schedule or dispatch.",
         "Repository administrators can intentionally alter statuses/settings; this is not an adversarial administrator boundary.",
         "Duplicate PR heads need consolidation because statuses identify commits, not PRs."
       ],
@@ -24568,14 +24570,11 @@
         "tdf-hq-ui/src/components/ChatKitLauncher.tsx",
         "tdf-hq-ui/src/components/VeniceAssistant.tsx",
         "tdf-hq-ui/src/pages/ChatKitPage.tsx",
-        "tdf-hq/src/TDF/Services/LlmChat.hs",
-        ".github/workflows/artist-social-sync.yml",
-        "scripts/sync-artist-social.mjs"
+        "tdf-hq/src/TDF/Services/LlmChat.hs"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
-        "scripts/__tests__/artist-social-sync.test.mjs"
+        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -31541,7 +31540,6 @@
   ],
   "sourceFingerprints": {
     ".github/workflows/artist-enrichment-daily.yml": "9c03d8d4b12e843409fa87606e773f76ff2fdbfdd4b919a44c34c5e32f5e4ade",
-    ".github/workflows/artist-social-sync.yml": "03a672d174f0bf494ef2984a2af61c610a3e7d3a57df0563b29646b50182f013",
     ".github/workflows/build.yml": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
     ".github/workflows/campaign-platform.yml": "285bec8277f776afd71d0659e48497e6ad070c766a3070b2025252832b17826e",
     ".github/workflows/catalog-list-audit.yml": "8f40aa2c4caffde1bc8ab4e39c63d113d47483cd1683c92d489936af3768f17f",
@@ -31556,7 +31554,7 @@
     ".github/workflows/event-raci-browser.yml": "31f61022d65f338c58980aa0bc052a38f81ec70f15fa98ef62d1604ddb8da401",
     ".github/workflows/interaction-verification.yml": "2a62b01d774c7c75653cf265251824a829fa3c4f189a01eca79ac7f1f44e75f0",
     ".github/workflows/merge-admission-readiness.yml": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
-    ".github/workflows/merge-admission.yml": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
+    ".github/workflows/merge-admission.yml": "65455b03f07da864b808eb7820a136d0f5c52d439e515722d4f33aedd805c117",
     ".github/workflows/social-verification.yml": "6545620102535bc14e16ffca634b05054d49862d083f84a9ccd534bbb2fe087e",
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
@@ -32107,7 +32105,6 @@
     "scripts/__tests__/artist-enrichment.test.mjs": "045b26e1fbb6697cf16314850fd71df4896aa647f5b90036ddc8f908929c303f",
     "scripts/__tests__/artist-image-download.test.mjs": "fe0af2d7a4754bfaeadeec4000974c2d3ebaa8642d2197ae5471989f679352de",
     "scripts/__tests__/artist-import-idempotency.test.mjs": "88f35f30ba9f3ca09699ce098a3f38c1b6489988e9f564b40aaa3f5f242b59cd",
-    "scripts/__tests__/artist-social-sync.test.mjs": "a0cb1ebf71e212243f81a3722f8491986d4de5dfd200d7f0d49fa7cb432f3f26",
     "scripts/__tests__/browser-vendor.test.mjs": "07f0672117d5d3d54fe175f6a5f70fbc0c02c3a8d3db9125ddc790e80e11397a",
     "scripts/__tests__/build-trust.test.mjs": "c7dd2f007ce26fbdab82eb22b60b22ba0c6206cf401e92d224dcf66a55899be7",
     "scripts/__tests__/campaign-tiktok-ui.test.mjs": "b6e1ffb3dc75b3a9647ac80f3544d9448ba426751e619452a68e91da2dc710aa",
@@ -32296,7 +32293,7 @@
     "scripts/load-payment-test-schema.sh": "8f8e8385a59b6b118c049ab7ac5f48e5525152c45fc8a15d882c37f78b0330d7",
     "scripts/mail-deliverability-monitor.py": "8882eea9a8b415b10225075e66f3eaf874a49c41f13d3795b97d1a16550f4c0a",
     "scripts/measure-music-loudness.pl": "ec2bbe5cf90795329648787d2eddbc5479f12f9dc315cc1ab9f3d31b8b6815ae",
-    "scripts/merge-admission.py": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
+    "scripts/merge-admission.py": "4aca4106f22c79873d445308e045649c9a9f2f24761a2740feccf5144bc16dc1",
     "scripts/mobile-publishing-admin-audit.sh": "6443db3bbfc3a044fc95206b5742aa4800137af1dbe1e94656818f275bacd3ad",
     "scripts/music-media-health.py": "2b80bf8d0f812abea2057b364f6384dffcb7d2a4c7275509c02fd7a8d2a0e5c8",
     "scripts/prepare-content-storage-reconciliation.mjs": "8032784954c085896cee00ab69bea66037443e6ff522941aa55ea244706dad57",
@@ -32340,7 +32337,6 @@
     "scripts/specification-conformance.py": "2c9aa59e5ae08fb6357d1fed83e2591e45d7e6fd1791ebfb6dc52dccab5e0fb0",
     "scripts/specification-inventory.py": "0ce276017ebb1e0ab2a01ed08fb36dae0ad8173c935edef5819d5690eec74b7f",
     "scripts/start-continuous-improvement-loop.sh": "f36c33ec0d9767180c2543c3596964794e02c3e943efa72b3fbb2e970ec81850",
-    "scripts/sync-artist-social.mjs": "2e8ed81649ab171a79e9607adf743ced0bebb08eb0395f930182da06196c109e",
     "scripts/test-account-deletion-api.mjs": "917c2ec0721f5b2d22d9d11fa7c68d2e84579350dabb87f329d9845d6da5d244",
     "scripts/test-api-token-session-expiry-migration.sh": "af72a6da6641bdb8ecd8ba35d70c9f2586ae3b5e056b42ad63dbd07bcdac7036",
     "scripts/test-artist-featured-track.mjs": "9869559e38353964bd5a0757b7f341d7d83c009a92c929ab583ed89201282758",
@@ -32407,7 +32403,7 @@
     "scripts/test-ledger-posting.sh": "c70fc5c138cde076c328c5f91059a1c4d90732f428f449eccb8162e8706ce860",
     "scripts/test-marketplace-contact-identity.sh": "1a41424b372a8247e55983945ef059df9121d5f58f7cec06ccb028b679ed9cee",
     "scripts/test-marketplace-operations-migration.sh": "320bf8ef28435b8d9401d6bfd3fd3bc3f7c9de7b91dce3f0e2998ee055e8bd55",
-    "scripts/test-merge-admission.py": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
+    "scripts/test-merge-admission.py": "82f6fe4e9df8097859cd6d3274ea154425d5ad21faa17bdf7746cab5e83e483d",
     "scripts/test-meta-redelivery.sh": "ede4ee564fb1ff86e4d4da13342ab56eca7b382e411abc41eea4d7bce247616a",
     "scripts/test-music-catalog-search.mjs": "84b333269e57221ccfe3bcd4357aaee42855078eb188c91a7033f54cbb8dfaf2",
     "scripts/test-music-correction-concurrency.mjs": "4eaa1e0ab054775eda5de94a7ad415d4268c69b0ee31b71fbabcc2efe85d977d",
@@ -53245,25 +53241,7 @@
         "relationship": "implementation"
       }
     ],
-    ".github/workflows/artist-social-sync.yml": [
-      {
-        "requirement": "SOCIAL-STAFF-TOOLS-001",
-        "relationship": "implementation"
-      }
-    ],
-    "scripts/sync-artist-social.mjs": [
-      {
-        "requirement": "SOCIAL-STAFF-TOOLS-001",
-        "relationship": "implementation"
-      }
-    ],
     "tdf-hq-ui/src/pages/ChatKitPage.test.tsx": [
-      {
-        "requirement": "SOCIAL-STAFF-TOOLS-001",
-        "relationship": "tests"
-      }
-    ],
-    "scripts/__tests__/artist-social-sync.test.mjs": [
       {
         "requirement": "SOCIAL-STAFF-TOOLS-001",
         "relationship": "tests"
@@ -57612,18 +57590,6 @@
       ]
     },
     {
-      "id": "SURFACE-82b67ad47aa9ac65",
-      "path": ".github/workflows/artist-social-sync.yml",
-      "sha256": "03a672d174f0bf494ef2984a2af61c610a3e7d3a57df0563b29646b50182f013",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "SOCIAL-STAFF-TOOLS-001",
-          "relationship": "implementation"
-        }
-      ]
-    },
-    {
       "id": "SURFACE-5c3fa597431eda03",
       "path": ".github/workflows/build.yml",
       "sha256": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
@@ -57930,7 +57896,7 @@
     {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
+      "sha256": "65455b03f07da864b808eb7820a136d0f5c52d439e515722d4f33aedd805c117",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59735,18 +59701,6 @@
       "requirements": [
         {
           "requirement": "OPS-CLIENT-001",
-          "relationship": "tests"
-        }
-      ]
-    },
-    {
-      "id": "SURFACE-f4088611597cfd33",
-      "path": "scripts/__tests__/artist-social-sync.test.mjs",
-      "sha256": "a0cb1ebf71e212243f81a3722f8491986d4de5dfd200d7f0d49fa7cb432f3f26",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "SOCIAL-STAFF-TOOLS-001",
           "relationship": "tests"
         }
       ]
@@ -62980,7 +62934,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
+      "sha256": "4aca4106f22c79873d445308e045649c9a9f2f24761a2740feccf5144bc16dc1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -64244,18 +64198,6 @@
       "sha256": "6b94035103eb212b2eb933cd730601b76fc072380b3f841ce26663807c6a51d0",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
-    },
-    {
-      "id": "SURFACE-626800042b00c4ac",
-      "path": "scripts/sync-artist-social.mjs",
-      "sha256": "2e8ed81649ab171a79e9607adf743ced0bebb08eb0395f930182da06196c109e",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "SOCIAL-STAFF-TOOLS-001",
-          "relationship": "implementation"
-        }
-      ]
     },
     {
       "id": "SURFACE-35cee8013045146d",
@@ -65551,7 +65493,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
+      "sha256": "82f6fe4e9df8097859cd6d3274ea154425d5ad21faa17bdf7746cab5e83e483d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -102881,7 +102823,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a1a77bc46fbe8ace1452cfa6694a4b1386568165e6e58d6cb30f65f07ca2aabd",
+      "sourceSha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -102909,7 +102851,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a1a77bc46fbe8ace1452cfa6694a4b1386568165e6e58d6cb30f65f07ca2aabd",
+      "sourceSha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "definition": {
         "states": [
           "absent",
@@ -102939,7 +102881,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a1a77bc46fbe8ace1452cfa6694a4b1386568165e6e58d6cb30f65f07ca2aabd",
+      "sourceSha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "definition": {
         "export": [
           "queued",
@@ -102996,7 +102938,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a1a77bc46fbe8ace1452cfa6694a4b1386568165e6e58d6cb30f65f07ca2aabd",
+      "sourceSha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "definition": {
         "states": [
           "pending",
