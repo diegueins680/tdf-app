@@ -143,6 +143,8 @@ export function PaymentForm({
   const [amountTouched, setAmountTouched] = useState(false);
   const [prefilledFromLastPayment, setPrefilledFromLastPayment] = useState(false);
   const [reviewPayload, setReviewPayload] = useState<PaymentCreate | null>(null);
+  // The draft exactly as it was reviewed: a receipt that finishes uploading during the confirmation is not part of it.
+  const reviewedDraft = useRef<typeof recovery.value | null>(null);
   const amountInput = useRef<HTMLInputElement>(null);
   const amountValue = useMemo(() => {
     try {
@@ -272,11 +274,12 @@ export function PaymentForm({
       pcAttachmentUrl: attachmentUrl.trim() || null,
     };
     // Nothing is sent until the person confirms the summary.
+    reviewedDraft.current = recovery.value;
     setReviewPayload(payload);
   };
   const confirmReviewedPayment = () => {
     if (!reviewPayload) return;
-    mutation.mutate({ body: reviewPayload, submittedDraft: recovery.value, isCurrentOwner: recovery.isCurrentOwner });
+    mutation.mutate({ body: reviewPayload, submittedDraft: reviewedDraft.current ?? recovery.value, isCurrentOwner: recovery.isCurrentOwner });
     setReviewPayload(null);
   };
   const reviewSummary = reviewPayload

@@ -75,6 +75,23 @@ it('does not let a completed earlier request erase edits made while saving', asy
   view.unmount(); view.client.clear();
 });
 
+it('keeps a receipt link that arrives while the confirmation is open', async () => {
+  create.mockResolvedValue({ payId: 1 });
+  const view = openForm();
+  fireEvent.click(screen.getByRole('button', { name: 'Elegir contacto' }));
+  fireEvent.change(screen.getByLabelText(/Monto/), { target: { value: '10' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar pago' }));
+  // The confirmation shows the payment as reviewed; the link below arrives after it opened.
+  fireEvent.change(screen.getByLabelText('URL de respaldo (opcional)', { selector: 'input' }), { target: { value: 'https://drive.example/recibo' } });
+  confirmReview();
+  await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+  expect(create.mock.calls[0]?.[0]).not.toEqual(expect.objectContaining({ pcAttachmentUrl: 'https://drive.example/recibo' }));
+  await screen.findByText('Pago registrado. Conservamos tus cambios posteriores sin guardar.');
+  expect((screen.getByLabelText('URL de respaldo (opcional)', { selector: 'input' }) as HTMLInputElement).value).toBe('https://drive.example/recibo');
+  expect(view.onCreated).not.toHaveBeenCalled();
+  view.unmount(); view.client.clear();
+});
+
 it.each(['12abc', '1e3', 'Infinity', '1.234', '1.2.3', '-1', '0', '', '90071992547409.92'])(
   'blocks the entire invalid manual payment amount %s with a field error and no request', async (raw) => {
     const view = openForm();
