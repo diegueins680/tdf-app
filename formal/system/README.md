@@ -31,6 +31,7 @@ Historical green results are not current-candidate evidence.
 - [follow-response-recovery.md](follow-response-recovery.md): reconcile ambiguous follow/unfollow responses with current account-scoped server truth and no automatic write replay.
 
 - [campaign-server.md](campaign-server.md): scoped multiuser campaign authority, durable execution, real-media drafts and explicit external provider/backup limitations.
+- [tu-escena-conectada-offer.md](tu-escena-conectada-offer.md): what the Tu Escena Conectada campaign offers each segment, how invitations are sent and answered, and what is charged; bounded models and code checks in `formal/campaign/`.
 
 ## Executable gates
 
