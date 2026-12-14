@@ -738,6 +738,8 @@ try:
           request('/radio/presence', {'rpuStreamUrl': public_url}, method='POST')[0] == 200)
 
     sys.path.insert(0, str(ROOT / 'scripts/lib'))
+    from event_publication_conformance import verify_event_publication
+    verify_event_publication(request, check, actors['admin'])
     from invoice_receipt_conformance import verify_invoice_receipts
     verify_invoice_receipts(sql, request, check, ENV, NAME, OUTPUT, actors)
     from operations_conformance import verify_operations
