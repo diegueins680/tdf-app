@@ -31534,6 +31534,105 @@
         "classification": "PARTIAL",
         "reason": "Request, decision, grant and limits are implemented and checked within bounds; payment confirmation is manual, invoicing is outside, and nothing is deployed."
       }
+    },
+    {
+      "id": "UX-AUDIT-001",
+      "title": "Dead ends, silent data loss and unclear confirmations found by the December 2026 UX/UI audit are closed",
+      "domain": "UX",
+      "statement": "A link to an unknown or non-public event or course serves the app shell, never a bare text body, and the app names what was not found and offers the list. Dialogs with unsaved input ask before discarding it. Fields a form cannot save are not editable. Confirmations for refunds, cancellations, deletions and payments name the object and state truthfully whether money moves. Errors shown through the shared error notice are plain Spanish, with the server text kept in the console. Access-denied screens and status chips use human names instead of internal codes. A signed-in account can change its password, language and appearance from \"Mi cuenta\". Signed-in ticket holders see an admission QR for each valid code. Published contact addresses use the tdfrecords.net domain. The mobile invitation is shown only where the visitor's platform has open access and never on error, purchase or ticket screens.",
+      "authority": "User request 2026-12-12: implement fixes and improvements for all the findings of the December 2026 UX/UI audit; the contact domain is tdfrecords.net.",
+      "source": "tdf-hq-ui shared components, public pages and Cloudflare Pages functions",
+      "contract": "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
+      "actors": [
+        "Visitor",
+        "Signed-in user",
+        "Staff"
+      ],
+      "preconditions": [],
+      "inputs": [],
+      "state": {
+        "dirty dialog": [
+          "clean",
+          "dirty",
+          "confirming discard"
+        ]
+      },
+      "allowedTransitions": [
+        "dirty -> confirming discard -> closed",
+        "dirty -> confirming discard -> dirty"
+      ],
+      "forbiddenTransitions": [
+        "dirty -> closed by backdrop click without confirmation",
+        "Refund confirmation implying that money is returned automatically"
+      ],
+      "effects": [
+        "Password changed through the existing endpoint; no other new writes"
+      ],
+      "authorization": "No access rule changes. Friendly labels never grant access; the password change uses the existing authenticated endpoint.",
+      "privacy": "Raw server error text is logged to the browser console only. Admission QR codes render only for the signed-in owner's own orders.",
+      "concurrency": "Not applicable beyond the existing mutations.",
+      "idempotency": "Confirmations do not change the idempotency of the underlying requests.",
+      "failure": "When a share-preview lookup fails the untouched app shell is served. When a QR cannot be drawn the code is shown as text.",
+      "recovery": "Declining a discard confirmation returns to the form with its input intact.",
+      "observability": "Raw API error text in the browser console.",
+      "property": "A dirty dialog never closes without an explicit discard; a missing event or course never yields a response without the app shell.",
+      "implementation": [
+        "functions/_shared/course-preview.mjs",
+        "functions/curso/[slug].js",
+        "tdf-hq-ui/src/api/errorMessage.ts",
+        "tdf-hq-ui/src/components/AccountDialog.tsx",
+        "tdf-hq-ui/src/components/ApiErrorNotice.tsx",
+        "tdf-hq-ui/src/components/ArtistClaimPanel.tsx",
+        "tdf-hq-ui/src/components/PageShell.tsx",
+        "tdf-hq-ui/src/components/PublicBrandBar.tsx",
+        "tdf-hq-ui/src/components/TicketCodeQR.tsx",
+        "tdf-hq-ui/src/components/useConfirm.tsx",
+        "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
+        "tdf-hq-ui/src/mobile/SignupMobileInvitation.tsx",
+        "tdf-hq-ui/src/mobile/distribution.ts",
+        "tdf-hq-ui/src/pages/AboutPage.tsx",
+        "tdf-hq-ui/src/pages/DonationPage.tsx",
+        "tdf-hq-ui/src/pages/FeedbackPage.tsx",
+        "tdf-hq-ui/src/pages/InventoryScanPage.tsx",
+        "tdf-hq-ui/src/pages/OrdersPage.tsx",
+        "tdf-hq-ui/src/pages/ReportsPage.tsx",
+        "tdf-hq-ui/src/pages/SystemPage.tsx",
+        "tdf-hq-ui/src/theme/themeModeContext.ts",
+        "tdf-hq-ui/src/utils/accessLabels.ts",
+        "tdf-hq-ui/src/utils/publicShellQuiet.ts",
+        "tdf-hq-ui/src/utils/statusLabels.ts"
+      ],
+      "tests": [
+        "scripts/__tests__/course-preview.test.mjs",
+        "scripts/__tests__/event-missing-shell.test.mjs",
+        "tdf-hq-ui/src/api/errorMessage.test.ts",
+        "tdf-hq-ui/src/components/AccountDialog.test.tsx",
+        "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx",
+        "tdf-hq-ui/src/components/PageShell.test.tsx",
+        "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+        "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts",
+        "tdf-hq-ui/src/pages/DonationPage.test.tsx",
+        "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx",
+        "tdf-hq-ui/src/pages/PublicReputationRightsPage.test.tsx",
+        "tdf-hq-ui/src/theme/appTheme.test.ts",
+        "tdf-hq-ui/src/utils/accessLabels.test.ts",
+        "tdf-hq-ui/src/utils/statusLabels.test.ts",
+        "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "Client unit tests and Node tests for the Pages functions",
+      "evidence": "Local Jest and node --test execution",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "Medium: unit tests with mocked APIs; layout and touch-target changes not measured on production.",
+      "ambiguity": [
+        "Friendly error mapping covers the shared notice and the main staff pages, not every call site."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented with unit evidence; not deployed."
+      },
+      "historicalStatus": null
     }
   ],
   "sourceFingerprints": {
@@ -31558,7 +31657,7 @@
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "c680c232f302afaa6ead1c70ff471912807fc8fe81ff09df0da69832568ee525",
+    "docs/catalog-persistence/catalog-list-decisions.json": "82443c8aaf0f2ae95ff6daac0bcfbd546abb477cd85c9a9bff72a6bde887422c",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "d205340bc828f95a5a2189623d2fb74647c021b8f1b0eaab09fc0b4a109b41f1",
@@ -31583,7 +31682,7 @@
     "e2e/web/auth-landing.spec.mjs": "2fb4d9f5419632c816eca9262679ace1fcf7c053be5701c740f4df5e01183cd0",
     "e2e/web/booking-catalog-recovery.spec.mjs": "04b68c770c5c7fb56db87697bf9d613c99f92e3d73bf087b24810128c68207be",
     "e2e/web/booking-introduction.spec.mjs": "c46296e4f287004eb23e8e764ea4044c56ba955645b6abacc72650ae078e5aac",
-    "e2e/web/booking-service-picker.spec.mjs": "791e55ce6e9ce1dba931839bea55d732042f2a9af39c21ecf6f8d4f97aacc6d6",
+    "e2e/web/booking-service-picker.spec.mjs": "60653b4facd441bae4f327146810b053d583d2a8cc15927efc41d39d83d0a519",
     "e2e/web/booking-timezone.spec.mjs": "97b2aacfe448cf5d01ad4b8b54521d9b0fe03ba6354a3004ea2d7ac405b4d651",
     "e2e/web/campaign-accessibility.spec.mjs": "4e1b301bd4f7c45af74679e3cb1d9109273af1f77ff83e41bfebf8b49eb7248d",
     "e2e/web/chat-mobile-follow.spec.mjs": "f5ea13a3ebd693cb1fd5e71d58e977429b511f42f2a890bd2affb7efa72ad916",
@@ -31591,13 +31690,13 @@
     "e2e/web/commerce-money-input.spec.mjs": "411cd75a53aec38cab811e230c0d29c962342827ab2871c490232ed7b9a63902",
     "e2e/web/community-discovery.spec.mjs": "3131b3480f9ed9e6ea3fd5b1fc3a2c9fa2d2c559f6f7b8afcc4303a64ac53e2b",
     "e2e/web/course-enrollment.spec.mjs": "5330e8d056e9ef1407f7a3e711bd7b88fde84795896409db2b43164c69efc161",
-    "e2e/web/course-price-booking-transfer.spec.mjs": "3c627f962373bc400a3199042d2baa61e64f2bd1e47693716e4fd38d8fd83dfa",
+    "e2e/web/course-price-booking-transfer.spec.mjs": "22ee78fcea70e80500629d21734b97e6bceb6ddaf23829274340dbdd904d1ff4",
     "e2e/web/directory-entry.spec.mjs": "08cbc831a6260271171aa65121ec655f0b3f916d0c468e670278157032d387a3",
     "e2e/web/directory-favorite-recovery.spec.mjs": "08dd8f020ec9c1f0ab75f00a2af230764e57acf65a224826c54b2201b5670fe3",
     "e2e/web/directory-language.spec.mjs": "bd2ea2a63805ab1b466e7056eeefdaed3fab6d430efa67e6c46f161904717800",
     "e2e/web/event-discovery-filters.spec.mjs": "295c2354d6390f937686451ac1eb03f257b34c7da509c719c16928489e9d529a",
     "e2e/web/event-memories.spec.mjs": "197d325765bbd6268167b65c1da217c9b960568b39d99bc92fd356871812e9d0",
-    "e2e/web/event-rsvp-sharing.spec.mjs": "f6a17cf4dfeca45ae182132ad75bdaa12a4aa65ba4748bef80bf35423ead4e72",
+    "e2e/web/event-rsvp-sharing.spec.mjs": "e264dbc3a5ea8733b9ba109eee10a0f8cd7be222a194b01fb4979c9898ad7210",
     "e2e/web/fixtures/native-music-setup.mjs": "23c9a14d58758ce579f130b5e8a2368c9563af73ceaf8c3a160c751420cc9365",
     "e2e/web/helpers/campaign-accessibility.mjs": "47771f17f6987749a6e2cc36db7d81400bca4c66ecf5f0cd3821422a9f69e0b1",
     "e2e/web/helpers/thumbnail-failure-diagnostics.mjs": "d40191d4771616880144a3c0ebd629b16f25dac26cc82552187c277fdb53d755",
@@ -31614,10 +31713,10 @@
     "e2e/web/merch-stock-category.spec.mjs": "d34d9ecf0d4f92decbd07aa89a9c5680d003659d681ea90f7efdad2ae1bcb933",
     "e2e/web/merch-stock-refresh.spec.mjs": "e81eff84ea4154996816b0cfaa09d01c9812a233e99fd0c661670175143adf12",
     "e2e/web/mobile-layout-regressions.spec.mjs": "0be1916b95d3bff15572a7237bcb427295142aa1d31322df1257b0406e50ec9c",
-    "e2e/web/mobile-program.spec.mjs": "ef3ca33035a7920b909e7acb27dba1602dc0f5da42b5d908b512eade6bc3f9bf",
+    "e2e/web/mobile-program.spec.mjs": "a3a9842917d300aef1f166133cf377bef2d8d80d89c3747168246efa4015d370",
     "e2e/web/music-catalog-discovery.spec.mjs": "680522145d77e6e1fdd57fd53462ee6c39e75e7c2f51cda78988054a5fe0ac84",
     "e2e/web/music-operations-amounts.spec.mjs": "f4f60c819ff1295537f18be106db93cb33c66ddf48a7daf56aad624c0edb6d29",
-    "e2e/web/music-player-integration.spec.mjs": "2ffa2744931cc356a8df4d5e15705e3e23bfc6531ed0c03cc9b8717b37259b6c",
+    "e2e/web/music-player-integration.spec.mjs": "503414613b94f3987a58dbed510264e2bb60050cda2838f1582b044c5de0830a",
     "e2e/web/music-player-native.spec.mjs": "10d3810e269ee72ff63aaeef4af65f668b74eeeedf2b1ae2a99f5f84c545d5af",
     "e2e/web/music-player.spec.mjs": "67bc335508139b6555425e0b7b1fde9863887df9fe33d28457860108a7fe7f49",
     "e2e/web/music-search-native.spec.mjs": "6cebd8f6c76d01e42a3eb6690ba71b16a7d24762361068ec16044729fa2fccfa",
@@ -31625,16 +31724,16 @@
     "e2e/web/notification-navigation.spec.mjs": "b2ef0d18e6f08d9610d8a91e24648e4cf1af66b45ab6fca8e9bc2d79b3d02619",
     "e2e/web/payment-choices-contact.spec.mjs": "6ba982189ab6eb888ab98f2abf76918e27c9a62635d7276275a8cf3573bcf234",
     "e2e/web/payment-field-errors.spec.mjs": "0116b1c7bdbef1d0d296a888ea72de15a5feb944d1c45a903dd8156be4055d67",
-    "e2e/web/persona-public.spec.mjs": "7b61ae987c0960c613978b0570af1d8e051e68baeebfbc75fc61696eef27440b",
+    "e2e/web/persona-public.spec.mjs": "83c7dd0862513fee0b1f060f3f5b937b6d99c8bec254a3b22ae5d02c881ccc54",
     "e2e/web/public-event-ticket-cards.spec.mjs": "89313c86af9093c9e204f3a934003b0e90229e9d6d2dbab8d0fcac68b4566c0a",
     "e2e/web/public-welcome.spec.mjs": "5ea6929ff8fd2ed143d3b4820befbfc46825cb646aea12dafccd8ad9af3504bc",
     "e2e/web/radio-navigation.spec.mjs": "ebb525a994536606532fd81c20f2cd773cf616a556dca6b2aef2739cb747d1ea",
     "e2e/web/records-thumbnails.spec.mjs": "2becc9611b6e709626b7d0a3db3e8d2985948caf8763e3f6e783c34d800ac3f5",
     "e2e/web/rental-terms-money.spec.mjs": "2aa7db7822c418b8021a16e1f733b996128c8ee001f0d488f791669428c6c462",
-    "e2e/web/staff-event-money.spec.mjs": "14245fbcd90c7e0c9fe7a15a3f3ceb5f49e26dcdbebca5d0eec20d6774a0a42e",
-    "e2e/web/staff-payment-report-money.spec.mjs": "6f70e7798ab7855b6b06cb82119b77c369c342a569fd534adfe8618931e569be",
+    "e2e/web/staff-event-money.spec.mjs": "c4b484a9e7f73dc290ff17deec71981b1ee80fac3f6288475ff61745bf5d935d",
+    "e2e/web/staff-payment-report-money.spec.mjs": "993d47f469a83797cc2d575476bdf2113f3c255ff70ed665f4e078799589b7c9",
     "e2e/web/storage-upload-recovery.spec.mjs": "2efc6e5da85b6862d9987c96aee6ac092ec0d92f53c66f15544549a60e7949c4",
-    "e2e/web/studio-internship-audit.spec.mjs": "d8af2f768d192425c5328ab5d4a21482b375911576905342f56f59bbff4bb60b",
+    "e2e/web/studio-internship-audit.spec.mjs": "86500264ef9b8476d2106862ab02be5b559caa83ac97be5509c6b28163065a1c",
     "e2e/web/taxonomy-filters.spec.mjs": "31d3b43435d0c41695501e6331886ef65804460a0dfb8c2bae723b45fd45b83e",
     "e2e/web/ticket-credential.spec.mjs": "528194375d72bebb95b66e27724b42a26968f5e32635877f217c70a05a869d1b",
     "e2e/web/video-campaigns.spec.mjs": "33bf8365ded5ecdc9329bf260e36486d458f7bedf16bb45f25d04149d7de445c",
@@ -32049,14 +32148,16 @@
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
-    "functions/_shared/event-preview.mjs": "8c45a8fef1e5740623c33173b5ea0924f5b8f8b6d832f3fef666d1cda595e381",
+    "functions/_shared/course-preview.mjs": "48e6ee784c035b0df7631c3bb29e2965cbd2805ffe84a6ba80071bfd0ae4a20c",
+    "functions/_shared/event-preview.mjs": "ae86a63bdeadc057bdddf6f88e6601e8bdd8f7d7c7d7ef9983b0760f5f1f06b8",
     "functions/_shared/event-report-crypto.mjs": "8dd9954c2296bb3079c736528458a35bd421bfbf073fe067c4afa4957731638c",
     "functions/_shared/event-report-data.mjs": "ee7e242ebd1b14c26f46041f4e8dd5338c845652b7c5066a4414a890dfd922ca",
     "functions/_shared/event-report.mjs": "c586bdc4d476e4e994b8419b82aa6c8e0ceb2287ab88dabd8006d7fd06db175d",
     "functions/_shared/ticket-page.mjs": "3846816592c291f214d24c51b3caef90d8fdc4c65a940aff83e2e4ec933b5515",
+    "functions/curso/[slug].js": "df432d01e00ba51e59b588165c27b464286f1765e7c40f15329d404c2fd6f4a7",
     "functions/descargar.js": "30b8a78e97f7a164b9804c11e2cc48e2c1c543bfe3a233a6a10bd8316ec7fdb5",
     "functions/download.js": "30b8a78e97f7a164b9804c11e2cc48e2c1c543bfe3a233a6a10bd8316ec7fdb5",
-    "functions/eventos/[eventId].js": "b187d6e72c55ccb34930bac8e64928470ef98def12849c046d4004a14aec2fb8",
+    "functions/eventos/[eventId].js": "302bd8e3d5aae5f4b2cb5889ec6a8bf967c9eea8ebe67fe01919d23d8fdf6881",
     "functions/eventos/[eventId]/entradas.js": "be5191ae682341eaa679c12d900363bf02df50dfe7edcc8aa0fd7ec64877c55c",
     "functions/eventos/[eventId]/orden/[orderId].js": "4590c38182a6223fe6b8c62f6b329a0aaca66b377a13b6085e5e32dee4cc0de4",
     "functions/reportes/eventos/[token].js": "c4145e461e1abd457f3d94c6c993bd3b1516efebe14f4661e94bee41206785c5",
@@ -32117,6 +32218,7 @@
     "scripts/__tests__/content-storage-model.test.mjs": "ec3c939221c9a2470f0706c49ec6d2e52e91ebbc4b756419874beddbd8e501ea",
     "scripts/__tests__/content-storage-reconciliation.test.mjs": "e495bbdecb4c88ad8c178c8d06d17cfebafc71148e2fcebeca1423b4558c27da",
     "scripts/__tests__/continuous-improvement-loop.test.mjs": "e6af0dc3c83c85e331a7d606e3c54626f7071e22e308bc56c004a0af365cb518",
+    "scripts/__tests__/course-preview.test.mjs": "ad9a2c96ed09e3857ae28dc6d4dfb0c8dd5c34e826190dc4416e5226cea18bc1",
     "scripts/__tests__/delivery-matrix.test.mjs": "37dfd759fd9d46dac0b539dc88e9b8d8d64a6c2f777b7034d1f60c541fc2aac9",
     "scripts/__tests__/dependency-security.test.mjs": "17dc6f24f9a2665485ed804f038b7ebb9a4228fda72118815d79a4335cce4b06",
     "scripts/__tests__/diagnose-social.test.mjs": "3392b144a1339b7e9b9946190b4e389937e5081eb6446869a592738511e1ac65",
@@ -32126,6 +32228,7 @@
     "scripts/__tests__/disposable-postgres-url.test.mjs": "c3695447a6453d7e46dcfaec5856ea0b3d33cab0f81fbaeb22dbdd5bd9bb524e",
     "scripts/__tests__/event-draft-plan.test.mjs": "241bb7a8224dc46e0114da2a46ea85943de3130b20369b9343358fb64405ad1d",
     "scripts/__tests__/event-memory-http-password.test.mjs": "55dd32c763209f2395cf81602859dac92de349887f9d8f543f6c9dc8544eb87d",
+    "scripts/__tests__/event-missing-shell.test.mjs": "2f302fe7b8253e509107dbb9b2c38ebd52a6361fe20ff849c0c1da687460bc61",
     "scripts/__tests__/event-operations-pluscal.test.mjs": "d42c8c4bed002de668d53c3b095c7c693671fcc775cf0de21da98e19bacd0be5",
     "scripts/__tests__/event-planning-ux-model.test.mjs": "cabef2dc377be8160232951cdfb2c4eaa1b16f99ed104c409dd2649859ec01af",
     "scripts/__tests__/event-preview.test.mjs": "d94db8fb24010a611de0da7db94e99de5cbb704324acd82534e81a6aaef4b2a7",
@@ -32601,13 +32704,13 @@
     "tdf-hq-ui/browser-test/torrent-audio.html": "71327a943be3e23e4895beaceaa2ccfe1c8aff9cf89cb40da7dcd2b89ba6aca0",
     "tdf-hq-ui/e2e/storage-upload.html": "ae82c9fb53db6a8fbb03f1e883d374efcad8740009eb1fe9ee3b3b440d05c051",
     "tdf-hq-ui/e2e/storage-upload.tsx": "db97a876b5beb240476600ccdeff7e3dfaf0dc81a628379b43e0070d3a7cf082",
-    "tdf-hq-ui/index.html": "8d3e52d6badb31873b691579390fbee85fcba4329a3f2884421344546a24ecc6",
+    "tdf-hq-ui/index.html": "06bbb8cc35cc23c76338b1fd2ad60b40c717e75780bf27e9ae77eb33be8d1bc7",
     "tdf-hq-ui/jest.config.cjs": "1d3db54d537a43ccd90448c5784d9b958dc8989f9d36d765fb3b98275ccacfe1",
     "tdf-hq-ui/package.json": "ab7d68e76ccd02b99676802f5ecf928ed77f34899aa523540e3b6b136ac0fab8",
-    "tdf-hq-ui/public/account/privacy-es.html": "ad28c451a0f7655163191548e1f8a662432fa2ffb8f8c5a1edd83500bd357b72",
-    "tdf-hq-ui/public/account/privacy.html": "67c2f4fcb9fa4125aa656f2fa1b100a613632ad42c85537c12e61bc502623f1a",
-    "tdf-hq-ui/public/account/terms-es.html": "2a60ebfcab4add6b10979323dc124d281776e3b173b4be66d8e0f6ce62f6fca8",
-    "tdf-hq-ui/public/account/terms.html": "dc4ca75896fb5b088626d963c59c6c7ddc4dfddcef293ae36ea7ec61221a7293",
+    "tdf-hq-ui/public/account/privacy-es.html": "16d41c0e30ab49237190ee714299cee3b66d5cd9c28e039d3b5ac23ce6ecc038",
+    "tdf-hq-ui/public/account/privacy.html": "c8fd83018f5a7286e7b8d61459db6bcd45c9ff9af6f49693ec6212ad7de34fd2",
+    "tdf-hq-ui/public/account/terms-es.html": "4cad6163a52a9b45a00e3982209e1c3e275bd4808c9e55a49f87e10721438a79",
+    "tdf-hq-ui/public/account/terms.html": "1e8d848dad5c545a43e8f5d20e5a99e89995a2cbf4938d2909c9981de3516bf7",
     "tdf-hq-ui/public/data-deletion.html": "fe759cb4af0642f024ef31d61f55cb890c8d52e1e05c9e00b409d020f3fc1c13",
     "tdf-hq-ui/public/manifest.json": "d7b67201a7e31dc945d4fc7febf86e2a66aa00cc5b6ad91bf045772cf2e1b7cc",
     "tdf-hq-ui/public/mobile-app/data-deletion.html": "93271be8eb80d03703b19a71d45625c876b758e7b08636b986c3f83b39425666",
@@ -32626,9 +32729,9 @@
     "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx": "28607796911121e3d2ca19081bbaab16180c0e0517f363ccafb43db6515043b7",
     "tdf-hq-ui/src/__tests__/MarketplacePage.test.tsx": "ae2ad3f7be703b347c428926fce27a779f7da84e99fdac8b45637950667edf57",
     "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx": "205cd4ebacf67f48da978914e77c6ca5c5a0dac6a24b26c557865df5dc587bb1",
-    "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
-    "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx": "b0441cbcba602a812c779515fbdf6b7d7c9238374780d2a8b31a7bbbec695ff1",
-    "tdf-hq-ui/src/__tests__/TrialsPage.test.tsx": "b27a208c02d62cc6013968ee4971b7729c46e6300aae35fad89576b6371b906b",
+    "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx": "8595265323b624a998ead3e5ffefac726ce2cfee5428f058d411ab4ea2dc2ca8",
+    "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx": "d22473f52785b7466cb81929e3b64a21be503b254779ad288eb83420243a7473",
+    "tdf-hq-ui/src/__tests__/TrialsPage.test.tsx": "d083922ae63d8b145bf12b15c3451f32e2d3e24b4ac8cad7c333405a5afcb19e",
     "tdf-hq-ui/src/__tests__/analytics.test.ts": "747fc315cb53391ce599f6e9fafa5f230114af4e6dab86db1de479c62560b0f9",
     "tdf-hq-ui/src/__tests__/bootSafety.test.tsx": "4bb56f2d7f3e557fd60d61e74fad694ab93ca3848fe3b5aceebb3e458d54d59e",
     "tdf-hq-ui/src/analytics/errorReporting.test.ts": "c56a20ab2521faed8bfd6e435636898248694c6ba0d75ce2ea66514aca688bc8",
@@ -32652,7 +32755,7 @@
     "tdf-hq-ui/src/api/artistUpcomingEvents.test.ts": "26f48bfd4ea10067fe35c87a72553091e51349ca55d3638e315acfe492f9c36d",
     "tdf-hq-ui/src/api/artistUpcomingEvents.ts": "39f404af0080d8948d28fbe9e5b55ffa15ba2569343e9228639afd8f5968a3cf",
     "tdf-hq-ui/src/api/auth.test.ts": "e49f4b09c0738d72071bf395f2d1c8a43975a2b0e818b4983c58c63e4879db72",
-    "tdf-hq-ui/src/api/auth.ts": "2eadedaafca015389db28cf1d35d75fd5b2388edad6d9f365a64d07d2daafee3",
+    "tdf-hq-ui/src/api/auth.ts": "145ec8a9a537b66a8a923cb302251d6fd5a8e06df66f9acb6d5ccf02f6d93e78",
     "tdf-hq-ui/src/api/bookings.ts": "3e1af33e4f0293ed6b14548cc0cfddbd0c9a1e0830619ac82de91a9d5bd1cccf",
     "tdf-hq-ui/src/api/chat.ts": "9bffa39419166e05055c5f508182ed6d5dcd7fe4f6549268c501c9cc2c6af8c8",
     "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts": "6f2af592e1de31c0e95782c709d18e698c33e797038b182964e5a0a85e6a84ca",
@@ -32670,6 +32773,8 @@
     "tdf-hq-ui/src/api/domoQuotes.ts": "d1353a1cd98093582b6d90df3fd061ea759d003bc1b7d4112809f9789af32373",
     "tdf-hq-ui/src/api/drive.ts": "20fd352104f999fb2fad3a387e6235067c49e0d0eb38cdc3571bba46b61c93d4",
     "tdf-hq-ui/src/api/drive.upload.test.ts": "6b3ab1a7d9c2eeb8d8674b7a5fcd2915c9adbd4d5ef42665b4c6ebb3a2765642",
+    "tdf-hq-ui/src/api/errorMessage.test.ts": "945a912f26bec8493ad3395dac9384beb939f3a5fef028e044ee40c650f200f6",
+    "tdf-hq-ui/src/api/errorMessage.ts": "01d01e4488bb0a90efb6fd37f142b13d84000615ebced8044d7d3c564a0f6def",
     "tdf-hq-ui/src/api/eventAttendees.ts": "6f5f885b3df5b37b1b06f31fa7bf02d6b3952c761e623a35875b88712b76340b",
     "tdf-hq-ui/src/api/eventMemoryInvitations.test.ts": "9d38441f08bdac34840484807caaea351a6be48c1d701ae5e346587db99ff86f",
     "tdf-hq-ui/src/api/eventMemoryInvitations.ts": "2ed34e56f52432bff7d53ee495a79c902a9d2fb4c6d79ea630bc92cd61e7e6f9",
@@ -32737,7 +32842,12 @@
     "tdf-hq-ui/src/bootSafety.tsx": "6c8dbd26e51d2684d18dd4fd2b74860d03ccbc065be4dee40f65b64f1bc2a992",
     "tdf-hq-ui/src/components/AccountDeletionQueue.test.tsx": "73856e76ad3f7c32f16a3e26a2f861bbf692d992c3cd811c0f4e807dea15f788",
     "tdf-hq-ui/src/components/AccountDeletionQueue.tsx": "3ade2bd302889e7c88090df67198aebd1d29bb225e5beebb9d3dc86597cf548e",
+    "tdf-hq-ui/src/components/AccountDialog.test.tsx": "0476a648f89c17f3447fb1b909e045f9bf8ef1231d055b7ce7bb210e3a95c22b",
+    "tdf-hq-ui/src/components/AccountDialog.tsx": "74151874e21b92c96fb20f278fc2ed9540ddfe1344f65ab765c19b836fa52706",
     "tdf-hq-ui/src/components/AdminUserCommunicationDialog.tsx": "8c057855c1c9a5d11d6f0d54425d49d1eb5b3e1787d104710180cb34110e8cdf",
+    "tdf-hq-ui/src/components/ApiErrorNotice.tsx": "2eb82d37ccbb94a66af09056d513ae9236cbab0936dea5eb2f9371eb991b4fbd",
+    "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx": "3acc90b31e9ce03c4c5bb018f25026cafc363da92baa2276b62f7b47367d543c",
+    "tdf-hq-ui/src/components/ArtistClaimPanel.tsx": "ac205c9e6e9086687034b712c1ce6a998647468c433f2d7aa1f774534998f24a",
     "tdf-hq-ui/src/components/ArtistCoverPreview.test.tsx": "06395a1892e95b4d05a90098e954daca051517b77ceb7e17fd5826abc37534ba",
     "tdf-hq-ui/src/components/ArtistCoverPreview.tsx": "7ec230fec58cd0bf78d13c45f79e1293d273ae38307944c58ef6802f7110554d",
     "tdf-hq-ui/src/components/ArtistFansList.test.tsx": "bd3dab4df6469191bc1cdc53c951410c01fd9cf98bd874b1b55c3c88f8d92e8c",
@@ -32748,30 +32858,33 @@
     "tdf-hq-ui/src/components/ArtistProfileImage.tsx": "3c8e49833a85f3220ca06125db816d25bfbd6a465abc82f300be2d0759cb1370",
     "tdf-hq-ui/src/components/ArtistProfileLink.tsx": "b320117e6d8108cad10a55c193ff7c05111a2abbaae149d4628499eef34ad15b",
     "tdf-hq-ui/src/components/ArtistVideoLibrary.test.tsx": "5f4829b6aefa81f191e1c229c7ba17877f89ba8674b1275deb85f0142c8727e1",
-    "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
+    "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx": "094a7f09cf2c748e8726d405f878a6181716f718d97c12a785d33a54e5c54895",
     "tdf-hq-ui/src/components/ChatKitLauncher.tsx": "2bc186583be3d8a932451aaba94ceadae09edfd5e730988f16252deee171faea",
     "tdf-hq-ui/src/components/ChatNotificationChannels.test.tsx": "f08be2fa42471413c6fd504b110e25f23c71ad3e2427fc2446bef9912f28eb26",
     "tdf-hq-ui/src/components/ChatNotificationChannels.tsx": "9491df1e5d6131d53888259c1334c57af6dd62f4ab5eaa13c1794fe974377033",
-    "tdf-hq-ui/src/components/ConfirmDialog.tsx": "8581a25cd9959f56ba12a84066c5c87259dadd5da3d00ec56f4148efdeb554a6",
+    "tdf-hq-ui/src/components/ConfirmDialog.tsx": "9e4995072ec5a31d3b9043ea6c6bfcf5d8246686d6745bb5edec19ac50e5d24d",
     "tdf-hq-ui/src/components/FollowUpCalendarActions.tsx": "35a10159b6ba74b4c3f30b85b0f64ddaa52c6579e284bec71a263ecfb83d5ee7",
-    "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx": "1faa71b1331653c4bf9fb12a32726732d94b63d1929b336f79bd7b11da3c0d94",
-    "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx": "755ccd66be9250f7da44ee8d03aca541dc5583ae156841dcb88dfe21ca25ef3f",
+    "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx": "c5522322ede1aa82cddcff349883ca4cec5a547239a9248cd2f315d459b0655b",
+    "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx": "8de6f49dce35b690175cd59e1a11f0053bdc57e7d57e4ff1b6204b952fdf5672",
     "tdf-hq-ui/src/components/InAppBrowserNotice.tsx": "ee2e97283f584ae5028f15da77b1b9783b8dcc7c03a4b6678feeede6a887775b",
     "tdf-hq-ui/src/components/InstagramEntryLinks.test.ts": "b22dc1a8b60f055752b0647cee961ce80801b68777d5ecdb07a9471778fa7531",
     "tdf-hq-ui/src/components/InstagramEntryLinks.tsx": "3dd2d90dd27bfa5d99cd27a341673792abe957a1ab66e3b97e206ffef4169c78",
     "tdf-hq-ui/src/components/LazyPaginatedList.test.tsx": "7723dd458079bcad7d7c3f39933b2025de76462f8d0fb40a6c6d4e6bd35deb49",
     "tdf-hq-ui/src/components/LazyPaginatedList.tsx": "8c96fc43fa7096d5bf59e0a724c19bd4b73d1f05582a25d99b633ba95f075d91",
-    "tdf-hq-ui/src/components/MarkdownText.test.tsx": "a6e845060a000ab70e99751f3d466b5f2c1b8178f107f676986d5e5b0bd10892",
-    "tdf-hq-ui/src/components/MarkdownText.tsx": "a6e333469fbbf62fc62ae3d58b5d682986a35f78c188f0697ef3d92fe896b253",
-    "tdf-hq-ui/src/components/MarketplaceCartButton.test.tsx": "6fc1c20aeead99c14405bb5cb6352302ab9f3cb18844b249ac147042c7ddee52",
+    "tdf-hq-ui/src/components/MarkdownText.test.tsx": "1978e43856e7691da69074f21a3c4c38ec16bc7604a34a21aea33865355f21fd",
+    "tdf-hq-ui/src/components/MarkdownText.tsx": "3a6e767d98cd93f188a9b5a85ab11ab91f10528a6b4461856dc689f0cbe10519",
+    "tdf-hq-ui/src/components/MarketplaceCartButton.test.tsx": "2f1d9c10fe36eac0bbc4cc846ad5313e6dcc06b57d5cbbc2937273f9ad68b083",
     "tdf-hq-ui/src/components/MarketplaceCartButton.tsx": "4d84d78d27d5ce05f3ac7bbd6455ad8af7120783d56e87cddea33f264a293121",
     "tdf-hq-ui/src/components/MenuFamilyTabs.test.tsx": "eb23c2a76c29d541acf2494d1b7ef9c8c7073e3031536bb0fe2a0fa78368f292",
     "tdf-hq-ui/src/components/MenuFamilyTabs.tsx": "3e1d76f29becd4077016326e4d178782834944ade0a6d68b9e5598eda2a6a520",
     "tdf-hq-ui/src/components/NotificationBell.tsx": "14f8f702675e5922530c6599ab0677ba2e6d084d809ac2d969410a3c054e6715",
     "tdf-hq-ui/src/components/NotificationNavigation.test.tsx": "9596ad73723f9a44acbed461617a5f03f5e0f40f968cc71b36b2534980d294d1",
+    "tdf-hq-ui/src/components/PageShell.test.tsx": "96f7433d9dea6098545940246c4907de28037f22f2bdf4b8be00168979309911",
+    "tdf-hq-ui/src/components/PageShell.tsx": "e3a7f1f723760817c819830de42f1938cb44e574c58805a9bed9f23e597ab6ac",
     "tdf-hq-ui/src/components/PrivateAttachmentLink.tsx": "98b80a1937cfaf68bb86c04d2127f906c149e1c6d2b74fd0d779dfa552b3fc58",
-    "tdf-hq-ui/src/components/PublicBranding.test.tsx": "e5c06174e6ff93db020828f979fdca5bf94f779178978685e1898ebf8cd2d2bd",
-    "tdf-hq-ui/src/components/PublicBranding.tsx": "892f22e2a92c232eb5f31c63227a8e1df504f81ed48d1b62d4232a06521f87d2",
+    "tdf-hq-ui/src/components/PublicBrandBar.tsx": "9381f6b8c8a2d7d7d464a3e1341d7a5851d0ccd8fbf5fb5a17351f240b291f18",
+    "tdf-hq-ui/src/components/PublicBranding.test.tsx": "00cf89568e72749105af4d4391bd07f2f2d7ca64373b36f28c5d7a320e3bbe5b",
+    "tdf-hq-ui/src/components/PublicBranding.tsx": "7dc0085c4993724a6bd99c3a6fae9257e5f9c730eb559590fddb662172c5bb70",
     "tdf-hq-ui/src/components/PublicWelcome.tsx": "2e0fd9187ec07890cdf7ca83b6605ec474b014364bed94519c07c48575a3a435",
     "tdf-hq-ui/src/components/RadioWidget.layout.test.tsx": "72d4103c80721ffeb7bac906016f9a10dbed5fe3b40e8027550f5e7327c061ed",
     "tdf-hq-ui/src/components/RadioWidget.storage.test.tsx": "777ec0f38a960fd8fce241b785f3b92166136aa1df65818b898bd2049eddd777",
@@ -32785,20 +32898,21 @@
     "tdf-hq-ui/src/components/RoutedRadioWidget.test.tsx": "cd309f4d99ff53d00ff14e40f1fd0770ceba7e5e2996bb5979753a1f486ff01a",
     "tdf-hq-ui/src/components/RoutedRadioWidget.tsx": "c63efc0a19273be2c831bc5d020f250c1ee563bcc4f7b397f42a4000b2240a12",
     "tdf-hq-ui/src/components/SessionInvoiceGeneratorCard.tsx": "1aaae8879191fc359cbd7689c402d1bc95febad1673418a27dd30718c7b363f5",
-    "tdf-hq-ui/src/components/SessionMenu.tsx": "14b897f17c668f7edef6feb118a63e1b41eac20b40642cba298aa213e58139fb",
+    "tdf-hq-ui/src/components/SessionMenu.tsx": "5330ae58557129c8e7866167b49d10f10b0ad4673b5a0d2221e5263cbc19b411",
     "tdf-hq-ui/src/components/SessionVideoPreview.campaign.test.tsx": "4945d715b69fe77bdcd52e84df20c812c28793b62abd984b07fb475f313553c0",
     "tdf-hq-ui/src/components/SessionVideoPreview.test.tsx": "2754bee7969922a337c1ccffb3eb1b4340db5e1fb0af7d9279b2a515024b0727",
     "tdf-hq-ui/src/components/SessionVideoPreview.tsx": "7c0a354060de778ed182706bafcf32759da550c845ef97aca1c4711740230ef3",
     "tdf-hq-ui/src/components/SidebarNav.test.tsx": "63665037811c0ed81008e0d0d3b0f94be725423a0f03d40780240821ce525aeb",
-    "tdf-hq-ui/src/components/SidebarNav.tsx": "67807946fee6c7699b12cdc6e2e34b848740737da83e173a9f2be159e362b8ab",
+    "tdf-hq-ui/src/components/SidebarNav.tsx": "2f4d0873781a7d96a8253302d6715e710fa56428d576dbbcefaa4871a7f82abb",
     "tdf-hq-ui/src/components/StreamingPlayer.tsx": "3b4577b82858d1cfd74b7e38107084a35ff6b56952c6b1050e38e0ababaca8cb",
     "tdf-hq-ui/src/components/StripeCheckoutModal.tsx": "fc7d7f9f5d483c1a1f49ec6c870804bd01398dbb8a883864f626a67d6006a0b9",
     "tdf-hq-ui/src/components/StudioGallery.test.tsx": "a4a418f0084338e8fe10b1cee3d57fec1a80d95d523e8a0747d5f76a1344f9e6",
     "tdf-hq-ui/src/components/StudioGallery.tsx": "e32e4567ed798f570bc040ef189aa9dff8d7dd03e064195af7b060de82a8fd26",
     "tdf-hq-ui/src/components/StudioGalleryEditor.tsx": "cee4736a1bc141d0dc7b3aa8ab20703a0590b3e9904ab7057c8fac4eb4fe75d3",
     "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx": "f38da6386e13b8a39ec04e38623cb3447d60d5bd52e8b1455f7dad38ef55bef4",
+    "tdf-hq-ui/src/components/TicketCodeQR.tsx": "aa0f817245eacfd0219c49425bf9c2918c00cbfd2b15eef1ca650b0692a1eb38",
     "tdf-hq-ui/src/components/TicketCredentialQR.tsx": "945e8a1f6c7857f2a961d8a5d241eaa82b4134f46282c94f5a1d8a05cb62c699",
-    "tdf-hq-ui/src/components/TopBar.tsx": "a8004b80c8597e8a74dee21966b17d6438cba756572f3f338d114754f823c479",
+    "tdf-hq-ui/src/components/TopBar.tsx": "528d1cb3fafe0ccdf12b1574f5b56ab61818e17825689c86e21155c3beee18a4",
     "tdf-hq-ui/src/components/TrialRequestQueue.test.tsx": "21ed98ffc8dfc010c54d1032bcc3fc8bd742e5ad9294b314cce46136fb2e1fcc",
     "tdf-hq-ui/src/components/TrialRequestQueue.tsx": "dd16db9189c86cb452b0924f3cb649b412db0353e473bb767b084ba84d6216e1",
     "tdf-hq-ui/src/components/UserProfileLink.test.tsx": "ba04e4f640c835620550e32ae875a32fcf18234f14792ff89551a1a260f633d6",
@@ -32853,7 +32967,7 @@
     "tdf-hq-ui/src/components/events/TicketPricePreview.tsx": "168852f9c75ee621dbc6c673d26d1b48443c85c45fd75f0ec86c1375b425b5e1",
     "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx": "b8a4ced50af5e53275f2cafadf144437eec15dbc5e013eecec0cf92ed3cd2efe",
     "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx": "bdcfb14c801239f68d83f361f71277a888fdeccb0d8ea021bb330635744befb2",
-    "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx": "c9823d637c554879bb6bc67ced1c38c53e8c4ee1fc445c20f49f7022cbda64d6",
+    "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx": "858974ad48ad7464a010ce3edbec1547d5fa2cf110b32c334eeb7e72f6ffe6e8",
     "tdf-hq-ui/src/components/events/eventRsvpQueryKeys.ts": "86da5182e76873a793d6c6637948d169c7b21b6ee989cc521e5600001cd11811",
     "tdf-hq-ui/src/components/events/ticketCheckInScan.test.ts": "06a243a1fb5a1e075d2a9ccb09c7deefa341000243befd9ab20fd01ac01e6987",
     "tdf-hq-ui/src/components/events/ticketCheckInScan.ts": "695e7b72dafb4f0bbf91b86b0baf0e12da454c872da495f8d1e5fed47417be7a",
@@ -32879,8 +32993,8 @@
     "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.test.tsx": "33f9c31935e8ce69c04a66ede76b682fa586afda515548093e00707ac45b270a",
     "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx": "e36144f325d096a7937957b0001f4c50aec66e844ce9d41db500ec28252b7acb",
     "tdf-hq-ui/src/components/reviews/ExperienceReviews.tsx": "35e92aebdf3296f641b4fda585c9eb8302d65a78ade0486a7f967c4d9d468f2d",
-    "tdf-hq-ui/src/components/sidebarMenuRules.test.ts": "d57fe4b0650dc7cb602f71aef123b11e1592966fe5e3338a0f727afdd8922da7",
-    "tdf-hq-ui/src/components/sidebarMenuRules.ts": "0eb4e09d983ce3faebd89f2e328a3659d948aea7c676af968ad453bad975cf6e",
+    "tdf-hq-ui/src/components/sidebarMenuRules.test.ts": "907fdce38f56f2de05cbcc6c653f73dbd61874e6f8d64889e3db1b33ac91d1e3",
+    "tdf-hq-ui/src/components/sidebarMenuRules.ts": "87cea238be35ba6975e74e58c71620a418f02307a7895c1411c37264581ed468",
     "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx": "7d790cab06f1def2de782ce1e131d21b3f1f02a925208cfe41b0394e9470b3ec",
     "tdf-hq-ui/src/components/taxonomyFilters/TaxonomyFilterBar.tsx": "f41175c3f7c827a2f75448c4f031e47d83cbf73168f4c20c293d0587393255aa",
     "tdf-hq-ui/src/components/taxonomyFilters/taxonomyFilterModel.test.ts": "ac694701ae931e9507bdb7e8ae47f39583110564f786b1a60cb45a5dd1f2ea21",
@@ -32888,6 +33002,9 @@
     "tdf-hq-ui/src/components/taxonomyFilters/taxonomyFilterStore.ts": "e4dfaac585e8fd764d5e02fbde4ad39c2e0ca5b2edbb6fa3da57eb6041e27a47",
     "tdf-hq-ui/src/components/taxonomyFilters/useProfileCityDefault.ts": "c0f2b752302bda52f17a5dc332aa98d71be8db0ac648c16efa5670c29808894d",
     "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts": "c988feb09381861797dae662410d1370b6b7cfa2954b1d8a94e404e1e0b327d8",
+    "tdf-hq-ui/src/components/useConfirm.tsx": "30a2f6cd52de436cab8db8aae1acf386a351bb12a9f13637c1bb66a597ed1788",
+    "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx": "8efba95329d92ac8501fbf651f48cb39d59b69e5649bb12a56e742b53485b269",
+    "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx": "8c476f51c1f925c90b74f6a039199572d008f7da3f508c701afe6917eef78cc3",
     "tdf-hq-ui/src/config/accountDeletionRollout.test.ts": "a32b108366282c451878b0a95dd4c9efb1cdfba44ea779d0069cd03f3b5c913f",
     "tdf-hq-ui/src/config/accountDeletionRollout.ts": "c55e82bd8e87288e48b3ac05b86a9fe1335e4400be3e105d2f4fee71534af911",
     "tdf-hq-ui/src/config/appConfig.ts": "c2a005eed5b5757ac5adae4bf490fcf21d7e076f48b8645de1d77f10fa01509c",
@@ -32897,8 +33014,8 @@
     "tdf-hq-ui/src/contexts/LocalePreferencesContext.tsx": "1dc11b1cece10e40c193f15225f92e5b02a5b880c6e7b24239cdb574a64ca06b",
     "tdf-hq-ui/src/desktop/shell.test.ts": "4a3ff436d1a4fc40424786499a45255e8e1b6b5c795408bcacbf17f874d55769",
     "tdf-hq-ui/src/desktop/shell.ts": "72405a96082db143d40b8ccd906d87ad217956a8e095d9b5dd980991255494ae",
-    "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx": "a00ca314f75e38eb3d45483e68bbf1dd026b01cd4f5f152ffb392313627eac8f",
-    "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx": "02c1bb047a06dea5665bdfa19f2663c1865b64e92b4475323cf4a18e8ac55832",
+    "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx": "5242582352ea7cb3d49ab75426780720a77abd8b21590d592fc48c178257e751",
+    "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx": "8bf710762365adaac4d76d6dc07c9acf8b53ef9ee0aec70865aeb2ccb7b5ef28",
     "tdf-hq-ui/src/features/discovery/MusicSearchResults.test.tsx": "5a80e485f7fbb8affa088840f1f8e974499a68485074efbf037c850092f08957",
     "tdf-hq-ui/src/features/discovery/MusicSearchResults.tsx": "e261f6a323837e8a86fba18d37c8e47654e390d0e409d2063e00e3b599dde58d",
     "tdf-hq-ui/src/features/discovery/useDirectorySearch.ts": "0f4409994400c7190c601c87d8306189974bada850687b4b25bb21459313ecd4",
@@ -32930,8 +33047,8 @@
     "tdf-hq-ui/src/features/finance/workAccountReport.test.ts": "aff5da85df9de1747bf8342539d4327ec5b7b7f51f90aa4c47bd4ba930466785",
     "tdf-hq-ui/src/features/interactions/AccountControls.tsx": "a0a9d06ab76c3b18b8ebdca452c45d5455611772e27a7bd08601db5fdc19fc1b",
     "tdf-hq-ui/src/features/interactions/DiscussionControls.tsx": "96ac5ff77378b010affd5fd635182087d08a96aff85d3f153932fa16dd6e828a",
-    "tdf-hq-ui/src/features/interactions/InteractionPanel.test.tsx": "91571421851e7524f6be3d35481824094327cd65cd39388f29620029c15e4635",
-    "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx": "05fcda4385711ddd958c53037446fadd41081fe70e4879ededc9c9638e3e809e",
+    "tdf-hq-ui/src/features/interactions/InteractionPanel.test.tsx": "b96c201e5e5a59aac84ab517a856c648bb1e5f26bb936eb171b6fe1c26925bc2",
+    "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx": "d8c0a402e82c8c27bc835c12b882b517d46536bd0307ab92a083a21896d6b789",
     "tdf-hq-ui/src/features/interactions/PublicationSelection.test.tsx": "a4c38b4329431d311a51ae9d9b0ffb2cc67edbd97a6a6e709aa580c7e15fcef1",
     "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx": "6918ea7589908412ef3ed59d5446f9b9a32c1ed02d8d2043add3f1f779f02f88",
     "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx": "dd97c055a8202c0cfe58b9dbd8f930637da76b4af96e63e5143225251600b42f",
@@ -32972,16 +33089,16 @@
     "tdf-hq-ui/src/hooks/useGoogleDriveAuth.test.tsx": "32ce9ba81961dd9e313c85e4b1f83624faea1ce96374a6eda593916f11e55f8d",
     "tdf-hq-ui/src/hooks/useGoogleDriveAuth.ts": "04bcbfd3e8aef525f943efd6c2aa626cda020d844e517f561f184ad7ee15a498",
     "tdf-hq-ui/src/hooks/useMetaTags.test.tsx": "8cce0eb1170e36a446f878f719010bf45c8b53625b9bc9785ec00bcaccb43b02",
-    "tdf-hq-ui/src/i18n/index.ts": "53c26394ae54a6dd8fbfd91429e0300bf5b2d324d7e66f48179e283f7fc832e5",
+    "tdf-hq-ui/src/i18n/index.ts": "d32d528dfc08f6579f330cd087155d7eded42ce7b3e5a621b1d3e0808fe5bebe",
     "tdf-hq-ui/src/i18n/locales/accountDeletion.en.ts": "3d3f31a7f996c2cae65ef00ac0c87f8dbca1a2f16c76d8434bf878f03ba0754d",
     "tdf-hq-ui/src/i18n/locales/accountDeletion.es.ts": "955adc117a22842a12411607143fa81a156384b5be36339a51383d1abb853e3e",
-    "tdf-hq-ui/src/i18n/locales/authEntry.en.ts": "d0637de864bde975f24357b7ecc83c65cfe2bebe6d5e4a65e12c6eb194ff46ae",
-    "tdf-hq-ui/src/i18n/locales/authEntry.es.ts": "9442a329a3e6bdacab998ffb0f1edc552182884d17eed0ba1b379c3bc054ed12",
+    "tdf-hq-ui/src/i18n/locales/authEntry.en.ts": "037b03062fa9e932eccb27740c2712b20f66c60a1f1f4a4a11bd99ba95ad587f",
+    "tdf-hq-ui/src/i18n/locales/authEntry.es.ts": "ab7659df3d4f1758b9d42b5113d3d9286dec258a2a3baf6a2748da7764563736",
     "tdf-hq-ui/src/i18n/locales/de.ts": "cd27dfb75f876cc6d08a391d5252253ef7fb4ba75206a73e50bf38a510c017ba",
-    "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts": "0b6e276c28371336fab3484e0ba0bedf5caa492f763b0c4dae2e04a884763a44",
-    "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts": "968c6a931d82acbc33a405de2bd5db86f64c205d0a05af4691dbf9f2ce7e05c6",
-    "tdf-hq-ui/src/i18n/locales/en.ts": "b486ccba00df978eab3ec24b99088877d1925916b2dbdda82d1a009146d0407a",
-    "tdf-hq-ui/src/i18n/locales/es.ts": "d9405d4d5ae2842adf982182ccc086145bc2bb70f16ec3612ae5514fc003e10e",
+    "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts": "f26b39457b70772534e8a9538b6c221cfd6319679a5992c93cd0395773751e31",
+    "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts": "c110e83438291f53291f3f41975a9c0f08c071c6ecf96b99b528ffbf43777264",
+    "tdf-hq-ui/src/i18n/locales/en.ts": "6882b6e784377e7b07ea2b7d487f0958a80aa1b65ff87fa0aa210462f8280435",
+    "tdf-hq-ui/src/i18n/locales/es.ts": "a5cd3df364c014f3766988b50dbcb046a76fbd5bea9047d4293d32300e6a19cb",
     "tdf-hq-ui/src/i18n/locales/fr.ts": "288d1e5e4e2e80c960d8c221187d5502265e2f9e41e141fb9c0ae9a8ec76f6d8",
     "tdf-hq-ui/src/i18n/locales/marketplace.en.ts": "174c6bef13379941b6f2fde43eab6686acbb3c916c5f2fadd9b6ebb4a44b3178",
     "tdf-hq-ui/src/i18n/locales/marketplace.es.ts": "73a958d76e024bea3545b2c33d7764fe9b3d69843898f56058d147d8e83c2d93",
@@ -32992,24 +33109,28 @@
     "tdf-hq-ui/src/i18n/locales/taxonomyFilters.es.ts": "9da2ab25c47a5ab73bbc95beb670b8f3e2e18e9558dae9713d783f34f7e94beb",
     "tdf-hq-ui/src/i18n/requestedAuthLocale.test.ts": "4eed0d18de4e5f1299bbda26efe96b5c89a2785c5e587a27da5905ce36637f9b",
     "tdf-hq-ui/src/main.tsx": "6d158f404416b20333c7b4780127978e21c8eeb3ea66ae45b0169c2db3fc14fa",
-    "tdf-hq-ui/src/mobile/MobileApp.test.tsx": "c81a5cffc51ead4b65c1a35f1303908b71a160d3ff6075327d41aa08b35752f2",
+    "tdf-hq-ui/src/mobile/MobileApp.test.tsx": "aa2be20347c48726f3048872f46da78b6e763eab5e08ab56b9f199c399883f1b",
     "tdf-hq-ui/src/mobile/MobilePromo.tsx": "c65380a2866b80141262d1bb3b0b0515be22314107d361ce7d63ca7540ddf4c7",
-    "tdf-hq-ui/src/mobile/MobilePromoContent.tsx": "884b820de09652b863a4d330e6cdc6ff1cd080847cc2810603bf6edbb807f5ab",
+    "tdf-hq-ui/src/mobile/MobilePromoContent.tsx": "69f1ec6033232659ab8cffdc996727baeb6c6a0b2f9ad29496af6db535dcf7f8",
+    "tdf-hq-ui/src/mobile/SignupMobileInvitation.tsx": "8dc115a55971d1990032b5845a6cfa6cea95f2684d592cc5db88a0d6a4f2458d",
+    "tdf-hq-ui/src/mobile/distribution.ts": "e52439d1068da0cc7aabbc5a643111a22098386fc1094845a5ffad5c5b871554",
     "tdf-hq-ui/src/mobile/telemetry.ts": "e30c3c227420f3219e1d6ac58552f2f8e4a7a6b6121bad6094541ac7ecb8af2a",
+    "tdf-hq-ui/src/pages/AboutPage.tsx": "1fdb9e3cd8c838dbd3e22ed8491aadbf37c99a203ff1618584e1f5b317499b95",
     "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx": "c49d0625d45bed53423b5f045994fdf7aa5987e6a964e3d58ac05fb89879258e",
     "tdf-hq-ui/src/pages/AccessRequestsPage.tsx": "b7e36925d233f27de5c615a1c2b1b670d2ce7fe73a5c3e6f211afd2dc8bb2ef9",
     "tdf-hq-ui/src/pages/AccountDeletionPage.test.tsx": "e8128e5d24e1540cfd8e2accbb17d74941f2867957feb3cc8edb6723dab2b541",
-    "tdf-hq-ui/src/pages/AccountDeletionPage.tsx": "bd951b0908f4119090aa09a19715d47abd62803e6fe31c36cf9e2fb171e757d4",
+    "tdf-hq-ui/src/pages/AccountDeletionPage.tsx": "567901fcd4d66bad191254510f8740cd59607b56c54012ed553bddaff7826d26",
     "tdf-hq-ui/src/pages/AdminDiagnosticsPage.tsx": "c26ad98bbda3e3c8420c6f9556cd8816e8671866da3373425c55b4a6ad9f31af",
-    "tdf-hq-ui/src/pages/AdsInboxPage.tsx": "065b74f325fef3b88ba59d7c16550527cccfe6bd428ed33e607e989a0818ee7d",
+    "tdf-hq-ui/src/pages/AdsInboxPage.tsx": "e18d974ea25fa71a845a2cf122f0f04c44cc4ad77eeb4a66e460b3db8cf8d176",
     "tdf-hq-ui/src/pages/ArtistEnrichmentReviewPage.test.tsx": "33b3ffcac89df7788cd7888c6bc63a41e3fd708615f5b46af9f174dc808d8224",
     "tdf-hq-ui/src/pages/ArtistEnrichmentReviewPage.tsx": "88cdd0c3a3ced6c7beca9b87ae90badd0842f82fd08907d0bdd621a0b0738ba0",
     "tdf-hq-ui/src/pages/ArtistOnboardingPage.test.tsx": "70b99414c406650748af71ecad6998afe4821ef5beaab6f6f46e7f11c9d9f821",
-    "tdf-hq-ui/src/pages/ArtistOnboardingPage.tsx": "6e5bde9034b17084449365c05ff0d962bd9e80964414de6f36e3573cd002372f",
-    "tdf-hq-ui/src/pages/ArtistPublicPage.component.test.tsx": "1699b33488035a15f8334b5247518efcca4fe2bbd745454887ce744de37665d9",
+    "tdf-hq-ui/src/pages/ArtistOnboardingPage.tsx": "339efe710a458b3699628748853f781cf928db8a6dcdf86102569f1a0c694fea",
+    "tdf-hq-ui/src/pages/ArtistPublicPage.component.test.tsx": "0ac5451f7eec2d156dbdb0aa7d73891d9f9c1f216c4b2a14c1891231332b7e15",
     "tdf-hq-ui/src/pages/ArtistPublicPage.intent.test.ts": "60afc03d528b10685cde5973a8a66d4e1b81d296663c6dc4360ab3280a269786",
-    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
-    "tdf-hq-ui/src/pages/BookingsPage.tsx": "dc3a4317facda6348143f4737aab325a71044edf6182308dd028a22ced3ba693",
+    "tdf-hq-ui/src/pages/ArtistPublicPage.tsx": "e93a73707f43120593eee41eec401bb5f3b8b20670e27b36351f4ccb789622be",
+    "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts": "5c504a01ecae3dcae358d229d9d8c082732388a7348bdabf680a02ce7fb916b8",
+    "tdf-hq-ui/src/pages/BookingsPage.tsx": "31f97905a69c870d1bea89c3789bccf82a43225729d66f2d200e9b2812d49e3c",
     "tdf-hq-ui/src/pages/BrainAdminPage.tsx": "f24310153284767120713e59c948cac1fc37b7e32c994906523ff3fdad515feb",
     "tdf-hq-ui/src/pages/CalendarSyncPage.tsx": "765803252df26ff78cf4125660a44d20f1f751539b5050327f84d83fa3c70418",
     "tdf-hq-ui/src/pages/CampaignAutomationsPage.tsx": "436a6542811cca0cef5c33ef4979487907e967ef8ac74756fc05c0fa7fb42226",
@@ -33017,7 +33138,7 @@
     "tdf-hq-ui/src/pages/ChatKitPage.tsx": "dac800cb8fa291365601418fb6520d1ba01c4ba5d5c172f5d5fc0b3cf5729236",
     "tdf-hq-ui/src/pages/ChatPage.privacy.test.tsx": "9efce482c8144c8cf63a7849eecf8018123eaf745053c43a9e511f5a494b4381",
     "tdf-hq-ui/src/pages/ChatPage.tsx": "04cdc23b34e559036e3ae64087e1a43843b37d4a70e10094f35393839c0f1a3f",
-    "tdf-hq-ui/src/pages/ClassesPage.tsx": "2c4c084a7e9287144589b96f3ac9a2ff6c3775bc854c0df027f3717bfa85c203",
+    "tdf-hq-ui/src/pages/ClassesPage.tsx": "a17b566ad02f4e9b5ed70d170866fc905fed528da7e9064bef697cf538de0eaf",
     "tdf-hq-ui/src/pages/CmsAdminPage.test.tsx": "2ad04e5a94b7602f5f13745aaa199acd0a2caef6598811616f84088ef30d88a5",
     "tdf-hq-ui/src/pages/CmsAdminPage.tsx": "624435824c982373ec0eb0d09f0c459c0bda1a1c9aae33f04942728c8cacf2e1",
     "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx": "531397e7846f4c17a1adf2e14ade52e64ba62677d82e0e7f651ae479d3f806c5",
@@ -33025,74 +33146,80 @@
     "tdf-hq-ui/src/pages/CommerceHubPage.tsx": "fd36faca6cd90cfea94cb5bd4fdba16feba0d147ab0efd6bb2372bc6d936bd75",
     "tdf-hq-ui/src/pages/CommerceProviderEventsPage.test.tsx": "5c237e12aeb8516505d7b504df4cde75d3aa7565cc26e957c464e59b448f6b5d",
     "tdf-hq-ui/src/pages/CommerceProviderEventsPage.tsx": "72be023b6167d16d705ca7231d9883f4a296f7a2b32d3d246a01306e6abdece3",
-    "tdf-hq-ui/src/pages/CompaniesPage.tsx": "08964b25803284e26ecb3bafb8968a38b174a0cbd88772529a48cb0cfc951a9c",
-    "tdf-hq-ui/src/pages/CourseBuilderPage.test.tsx": "06d84ebd880bafa2d0e4087d15dd7febe8dffa5b7c5d9b0d0516e66ae90dbd90",
-    "tdf-hq-ui/src/pages/CourseBuilderPage.tsx": "d136014790ece9fe7e06bf511d7f44e6472f0004cb7fc672c097aa546fd3c5a1",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+    "tdf-hq-ui/src/pages/CompaniesPage.tsx": "12dcdbc199efb675a0991f4d405da1070512319c9c77f4d31a9af175c83ca539",
+    "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx": "972fd6ad63b9e268adecf23ce4731700dd5afdf18966f9b7422a40f6753885ac",
+    "tdf-hq-ui/src/pages/CourseBuilderPage.test.tsx": "054779f381945e555e05606c695a5095e3d064ba70107f2d5f3d7bb972542a66",
+    "tdf-hq-ui/src/pages/CourseBuilderPage.tsx": "6bf54fc57cfb2d756b477265584a6863ce3440e3f61e62055ce57793f57dd8f8",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "825d0d76b1d9ec6dd2e14992e397c966e1f4ec7771595f3d010afdc29d591dbd",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "db9f86b1a28ca8f79b648e7631332591f9883a0d7d80a070b1b6c0f0aea2aeb9",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.test.tsx": "d747f4d2c7cf597114f167fcdeb01fdd6f5315ce40ca6e5c426b5bcd1ce17c08",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx": "b10a52c61bd8e5aee2c80629d3726153be387f93ef174766dbcb30621daf87a1",
     "tdf-hq-ui/src/pages/DatafastReturnPage.tsx": "7502f83d2089e7f09827d17c4cd6f37d2e82bec39ed5c827b540de18c32bc3be",
     "tdf-hq-ui/src/pages/DirectoryAdminPage.test.tsx": "6346f5a36530f69a754f6f3d3988b95a5fd5ad3a7422d1797d1a2801a933c095",
     "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx": "351c03a7f95ddf473ef8d86e01c0e5be7b4e2a0fbd2d842209b09feec1731fcd",
     "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts": "26d3ef47c4110c302867750ea134c566ddbbd7b4a3c9aa2fc9f5dc2df1ee50df",
-    "tdf-hq-ui/src/pages/DirectoryManagePage.tsx": "225535634df99b732791a318dde418b3c135cec7f7a3060a32c62218366fe023",
-    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx": "adfabc4168cc826231774ad35a1b2b153fbed1f4e0bf8c6289059652b343f1ce",
-    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx": "788f4c725a2005a668cbe7859455ba7848a3b07141aea4bb45080a60eba9ba10",
+    "tdf-hq-ui/src/pages/DirectoryManagePage.tsx": "340a06f06099959a55f1b3d3d70c275350d684f95c82486a500bb79aaf5a2d8d",
+    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx": "733e3f840b1280e2ff06e9e449eb447fca20ba3f6579dbfdf54421e4258bfc0c",
+    "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx": "982efb3733955d8f76fe1ea4824bdbff8186b6980a56716af7cb3b28af27f700",
     "tdf-hq-ui/src/pages/DirectorySearchPage.music.test.tsx": "3d89ff3049614ddca44cf0c7494ff08f3a9c5d7fce2a1eee379e3a50bac49240",
-    "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
-    "tdf-hq-ui/src/pages/DirectorySearchPage.tsx": "54d62708206a18bedadbc1e367e4e8ab971e8c02b6dd485b817d547f5ac15d6e",
+    "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx": "cd7163d18bce869703f7303d63fa45d72419780f24bb18f6810af9dff4ebc4fc",
+    "tdf-hq-ui/src/pages/DirectorySearchPage.tsx": "6c71f6a254cffeb7fbc7b2f7da52f33aba02776c63ef5ea3589048d86c147e24",
     "tdf-hq-ui/src/pages/DomoQuoteCheckoutPage.tsx": "cf84798fc9aa8afdad0af5272c6d1b4ba84f892325d35be8d7fc509ac174c1ab",
     "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx": "1cf75cd2156f67980fa47ba0bca2f708db08263b1f120fcd0a9323f88c960ecd",
     "tdf-hq-ui/src/pages/DomoVenuePage.tsx": "c354fbaaf21f8de78017c14a5f651a5f53e9906a08daee1569e57e70f5ea335f",
+    "tdf-hq-ui/src/pages/DonationPage.test.tsx": "b490665b629de3f9b29155a8bb72b0930b28f1737ed3c098e8afba68708fcb42",
+    "tdf-hq-ui/src/pages/DonationPage.tsx": "304737fe5703732f813b84b858b8e7914392b43cbbb6ee14364f69f31761fcd1",
     "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx": "c0d2368f5146b8e0ed3552c6e8b98ce50be7ed215a88cc10092f7034843dc913",
     "tdf-hq-ui/src/pages/EventLogisticsPage.tsx": "ef0bc404a0629dd450f959bfc86230b0d3c7bf08f6de74adb3e73a40b49cd4d9",
     "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx": "407cffe41a61efbba05aa2d693135281d5f8896e951b896a1bf58dc1e14993fb",
     "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx": "17895773263198a3a4e2a09740844176d5c6a29ce6be5fae4b72b64074c5d9df",
     "tdf-hq-ui/src/pages/FanClubMemberProfilePage.tsx": "3b706df13cadd3dfa75ca932202c6dbc44f87c2146df911918c44e2d4c4adcfd",
     "tdf-hq-ui/src/pages/FanClubPage.publication.test.tsx": "33a335a1602ea6c4ac3ea14cad84261b77454e4be0f31a20ecbca3e2d117ebd3",
-    "tdf-hq-ui/src/pages/FanClubPage.recovery.test.tsx": "bcdc52df4473943366c816b123566a674e88f1e55e5e0c79611273b8f934f77a",
-    "tdf-hq-ui/src/pages/FanClubPage.tsx": "1611c4e2a786f85b97e408bfe6a53df183d10f61bf2883e59ab3b9cf04b5671b",
-    "tdf-hq-ui/src/pages/FanHubPage.audit.test.tsx": "e6f17cfb45174190c1d302396f26d467e13293d78da76f6c2ae45775babc4d8c",
+    "tdf-hq-ui/src/pages/FanClubPage.recovery.test.tsx": "0303ca3fe8046fdcce9099fb0a7a53b0fa6a06e1477c0c8e7c17091a587876be",
+    "tdf-hq-ui/src/pages/FanClubPage.tsx": "c9c84d22273387b2b8cdae839e241d4d96c77cd4f56c5d81955e3b46f10b9fb8",
+    "tdf-hq-ui/src/pages/FanHubPage.audit.test.tsx": "ef50198a122cd3f193bccb8566465dc7297270233d5878c4028c4661e42c8439",
     "tdf-hq-ui/src/pages/FanHubPage.onboarding.test.tsx": "906f13871850fdcaecadf182e265df1006c1782cb095d0ac807077f0edf32155",
     "tdf-hq-ui/src/pages/FanHubPage.playback.test.tsx": "7126bd51b9588447787a899294f755d35e9efa2da8722943c472a3eaf98c8895",
     "tdf-hq-ui/src/pages/FanHubPage.profileSafety.test.tsx": "289b46d5b875816cc0356f3fe9715389238a8f7ed57eb3d734784751f07b4f03",
-    "tdf-hq-ui/src/pages/FanHubPage.tsx": "50c31aa82c55eb2e3b9de8ba7e4e77532833a74a2ef1e50c0abe1a55b9a00598",
+    "tdf-hq-ui/src/pages/FanHubPage.tsx": "01fab8649648e3971ccfe6426fe40d78d67b3bbc6fb89de49277689180eedb75",
+    "tdf-hq-ui/src/pages/FeedbackPage.tsx": "a91eba6a2b7c52a7237263704adb788c1e2dd323d77d7fb3301713b13eea3327",
     "tdf-hq-ui/src/pages/ForbiddenPage.test.tsx": "2ba38f5c1c525ecf177bedb9a90bdf80cb05d34532561e036c0567cb643fca7c",
-    "tdf-hq-ui/src/pages/ForbiddenPage.tsx": "85aefe25db80e0d38615004356ca9c354425cba95757edb76f62b26b8534be7b",
+    "tdf-hq-ui/src/pages/ForbiddenPage.tsx": "1a387deff56b50c4050b6c04e89754acd721e7847bd997e9372ca7f956c69542",
     "tdf-hq-ui/src/pages/GenreSuggestionsAdminPage.tsx": "f14aa1cd18ae2bb75e4309c21c76ee6d503f3a33c22f638931da6e38934a4f98",
     "tdf-hq-ui/src/pages/GoogleDriveCallbackPage.tsx": "edceff3b6fe2336ec1b234dbc421fb13a559fbbc56e1156321bb899dcf25ad39",
     "tdf-hq-ui/src/pages/InstagramConnectPage.tsx": "c1e3000474b70b1cfa4a4e41f521762b406d1faaf2ac42966aff9c9df2b87fcf",
-    "tdf-hq-ui/src/pages/InternAuditPlanPage.tsx": "3fe5deb295874a99afc50f97d06742fad56c75a7c9a810f3fef5da66d5f4ccc1",
+    "tdf-hq-ui/src/pages/InternAuditPlanPage.tsx": "ac4ebe75a4cb0fd9e744648dd2a9e54ff4da93e0f2186aa825bca5493a509682",
     "tdf-hq-ui/src/pages/InternTaskDetailPage.tsx": "8f61610c28c8e2190e7badf8b47877d733845aab868393e3f9c09ec9b0d60542",
     "tdf-hq-ui/src/pages/InternalFeedbackPage.tsx": "d9ecc9467c11b2aef9026e2f3f4156ecca840eaef8f6a657ea1eba4bc332fdf3",
-    "tdf-hq-ui/src/pages/InternshipsPage.tsx": "2004b6936dabf44274f00c1f6025bfacf55fa7adaaf6d2d2c5b34a825e875ff1",
-    "tdf-hq-ui/src/pages/InventoryPage.tsx": "eeb799e5ef1e9139bddc8b0f90dee10e3b77c63f8c0abbe26076be95891bd4bd",
+    "tdf-hq-ui/src/pages/InternshipsPage.tsx": "08de9e0b18a98e61103903aea8544a7c4b10ab184ce6f364a0654204af0d4183",
+    "tdf-hq-ui/src/pages/InventoryPage.tsx": "ac373c0417c08a887e1386f5efe78431f0af066c85333cfda759f8d4b73e6812",
+    "tdf-hq-ui/src/pages/InventoryScanPage.tsx": "4e619d14cc562b77dc4a51a2bdb7bd765cebb699ba2405d8d83d887a683a9523",
     "tdf-hq-ui/src/pages/LabelArtistsPage.test.tsx": "5bf37c8fc363b406b689146f65e932fb3364d62c954be5c23a6b5a44a9e2a26e",
-    "tdf-hq-ui/src/pages/LabelArtistsPage.tsx": "69153915cc6fe006a7e3ed9ee31fa849a57943bb5f5d1d8fa2eb54b13bce155d",
+    "tdf-hq-ui/src/pages/LabelArtistsPage.tsx": "a82b53e7b42d244a5d12bc4fd77e90a02254f506b674b70f543d33605dd4b530",
     "tdf-hq-ui/src/pages/LabelAssetsPage.test.tsx": "75cfbd54aa2a556b3d7d09a1fcee2bd479a4b6c2ac1e18f3173e850e17e20ba9",
-    "tdf-hq-ui/src/pages/LabelAssetsPage.tsx": "e99b58d699ef63f0a51d91450dea034229fde9f79b2cc262d619de1ddc7f7876",
+    "tdf-hq-ui/src/pages/LabelAssetsPage.tsx": "6da4e77e22b30eebd30819aa7151ef6654437b5fafdf6ad86abf8d9cd0475546",
     "tdf-hq-ui/src/pages/LabelProjectsPage.tsx": "742e76d1e66f1aa3abb0c42bdc90982b4c8f91b0e70cec2d727edbc93aa6e6f4",
     "tdf-hq-ui/src/pages/LabelReleasesPage.test.tsx": "f726d9868c9ea92d3f2ddb20b8617e7d715583f4be0f1d7348c38d0dacf05609",
     "tdf-hq-ui/src/pages/LabelReleasesPage.tsx": "cfc9a5768094f99ed0e36b50c851e838bbdcefb0941921c9e34d232e9b0adc77",
     "tdf-hq-ui/src/pages/LabelTracksPage.tsx": "54950b68a0e54cbea9f384ed89056e20a99de823ab9e23bb47e1a7e46054a31e",
-    "tdf-hq-ui/src/pages/LeadsPage.tsx": "aecc18f64a3c6c82985217cef6f4bfc66912a9c35cf87a1af23e521407832b8f",
+    "tdf-hq-ui/src/pages/LeadsPage.tsx": "f9a85fc86677a9fdbc400deb2b3d224dd0e916144dbef4f67d34d67f025e84ac",
     "tdf-hq-ui/src/pages/LiveSessionIntakePage.test.tsx": "57b278c8fe57cc83897e1b3eec8c3c7484271f8e971d4a8de4d5a18c7fb8202f",
     "tdf-hq-ui/src/pages/LiveSessionIntakePage.tsx": "5189701c17624ff9ee775f7817b32e1a04ececd9627b4e67b1ac693be137bccb",
     "tdf-hq-ui/src/pages/LiveSessionPublicPage.test.tsx": "a9e3c68b966d0449aa88bf45ddf8699f5fb439a4f75cf057bbf1ea17bbb54e74",
-    "tdf-hq-ui/src/pages/LiveSessionPublicPage.tsx": "92a29403cea86f9248089d86285156bf517edb0acbab7d478bc751ce7940ae64",
-    "tdf-hq-ui/src/pages/LoginPage.test.tsx": "bb6078e97918f5169b7d0764d449cff7e3f5042e95309beb4d504409412830a7",
-    "tdf-hq-ui/src/pages/LoginPage.tsx": "907e370ca6cf8ee903b188ab8806d8b7043d6666fc60c99fd793eb4bdcdcc253",
+    "tdf-hq-ui/src/pages/LiveSessionPublicPage.tsx": "46ec3c1c5d94d585c4eb714e8401cc5811bc0e80e476d858e76176f915a943ae",
+    "tdf-hq-ui/src/pages/LoginPage.test.tsx": "61872b396339785d399828419b107a9a020405251e510d00343d7e96488a2a8a",
+    "tdf-hq-ui/src/pages/LoginPage.tsx": "e89d3e5a5d13f78a843b7743cb07757fa03ac1e6bdaf0cd0d30cf27ebf37f51b",
     "tdf-hq-ui/src/pages/MarketplaceOrderTrackingPage.tsx": "6059f4004bfc7f095c5ae497377f07817bc39e9db08d6d98c1feeda7fac7ffe1",
     "tdf-hq-ui/src/pages/MarketplaceOrdersPage.test.tsx": "fb162fbafb8695f9954c90c50cd03f72177278679e29dfd912713fb4d0423284",
     "tdf-hq-ui/src/pages/MarketplaceOrdersPage.tsx": "e07cd7bcbb66d6c13cc79d9b2e15440d955cf8ec65b6a9c583475147113a034d",
-    "tdf-hq-ui/src/pages/MarketplacePage.tsx": "9317c1b446fc72b07aee0c7dd5d7f189f5fe7bd9b9a7ba8d09a2eb1819b0f948",
+    "tdf-hq-ui/src/pages/MarketplacePage.tsx": "c97daddf7b13d5596334d8d6082934f562182a5507a7d0f5babf2d58da1eb15d",
     "tdf-hq-ui/src/pages/MerchAdminPage.money.test.tsx": "9306f6cbe5ba3a54badf15943df50f35badbcb11a062227ab0e78822216decf8",
     "tdf-hq-ui/src/pages/MerchAdminPage.test.tsx": "2ebb0cc8490fb5df6e2ea0ea8781e9776afbec0e999ddfa5cd9b9d594dd2f725",
     "tdf-hq-ui/src/pages/MerchAdminPage.tsx": "662034f7cddb0aef72e3ee1e7ede4988f4f796026fd32c531abc1d88e4c7e5e5",
     "tdf-hq-ui/src/pages/MerchCartPage.test.tsx": "1256d89677c0a62462c50b5c4348195957e0cb309e8fab0551082de71161c9b3",
     "tdf-hq-ui/src/pages/MerchCartPage.tsx": "b3a5bd7a554bc94f150e378a4b7c22760614b36cd7aaf2692c4bc886fca2a8e7",
-    "tdf-hq-ui/src/pages/MerchDiscoveryPage.tsx": "8802decc6b0dc674157c812bbdb7cf3c6794d8d28a90990bff69a97480992d8f",
+    "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx": "1c87860dbfaa30611abbbff0899b38c9951fec9614e91a3d79424ee671535fc3",
+    "tdf-hq-ui/src/pages/MerchDiscoveryPage.tsx": "1af71a2e3ea3a01cc1d6cc051772ba54d1cd2f992cd9e0f1819671c27c63fe39",
     "tdf-hq-ui/src/pages/MerchOrderTrackingPage.test.tsx": "8e72b549c684117850b884e4c8926758547784d9784792ff742da8627581ce8f",
     "tdf-hq-ui/src/pages/MerchOrderTrackingPage.tsx": "3f07fbdc3b7f66d60245a975871048a4ee59a0fa76497ce73cea13000b2658cf",
     "tdf-hq-ui/src/pages/MerchProductPage.tsx": "67454737b7d4baefd16e5e1ded5fa5ab017209755376a988e8ece6685f2f1fba",
@@ -33102,12 +33229,12 @@
     "tdf-hq-ui/src/pages/MerchStorefrontPage.tsx": "7ca4ea0e0c5251120b9b75cce931ced2398540ed2019244a0a5aaf5f220cc4cd",
     "tdf-hq-ui/src/pages/MixingMasteringPage.test.tsx": "f8f9ebafeae92cba1e64f21c5d1c93f1ff2fc19bb354bfd9b431f3557d0f8cb0",
     "tdf-hq-ui/src/pages/MixingMasteringPage.tsx": "ec1e3f12362095f99138ba207e5363bc40191ecd2c156ba2a5f0a7d3df7ec7ab",
-    "tdf-hq-ui/src/pages/MobileAppPage.tsx": "42b5eed169c5054a34ddb074bdf076c60b3bcb47314f90c98b40e0b50a0aff9e",
+    "tdf-hq-ui/src/pages/MobileAppPage.tsx": "26afed42c7a2c6cb8c091200764ead81e416428b696b0f20ae80a4d11527f514",
     "tdf-hq-ui/src/pages/MusicCampaignsPage.tsx": "b914809cea81f9ff7b4c6f02d95cf01813ae506779335e9113c50d04393c76a9",
-    "tdf-hq-ui/src/pages/MusicCatalogPage.test.tsx": "d34d0f97e2928b467bffa3031398caef895d82eb7f1d046e578375f1a7389d2c",
-    "tdf-hq-ui/src/pages/MusicCatalogPage.tsx": "4d3d0dcf94ceca280c8e667ac511b46486a46769ab261312b256930b830be433",
-    "tdf-hq-ui/src/pages/MusicLibraryPage.tsx": "128ba43306d3634403c1ffde27924ad7b15a28367788432c7731cebb60a927b0",
-    "tdf-hq-ui/src/pages/MusicMakerPage.tsx": "d495e6d8db40d2bb0865169b3f6fe5260db2c58eb217282267196498fda3ea97",
+    "tdf-hq-ui/src/pages/MusicCatalogPage.test.tsx": "9306181da9c9fc0ae526a118ba2716b7bbd85322b426eb002cc5b206d3383a9f",
+    "tdf-hq-ui/src/pages/MusicCatalogPage.tsx": "e486a029af46589ed2ae5be88049d192e8ee040144b250d3e17d58f21ecd3509",
+    "tdf-hq-ui/src/pages/MusicLibraryPage.tsx": "362dc9e94d7081510ce49b31710639c864f1aa9217703cbcbbcfaf157073b2c1",
+    "tdf-hq-ui/src/pages/MusicMakerPage.tsx": "46e2fa1c5d1849d8d19ae2bc867f782e5991c95883ba8f60ac961e42bfaa88aa",
     "tdf-hq-ui/src/pages/MusicPlaybackSelection.test.tsx": "9a38d743806d57f1ed655cfe93a2db264c21dd0672db93afbc06c422e4b8698d",
     "tdf-hq-ui/src/pages/MusicReleasePublicPage.login.test.tsx": "82bb2a837450ba66c5139d899fe44023c79ed3972657f2343929c82861e31ff7",
     "tdf-hq-ui/src/pages/MusicReleasePublicPage.tsx": "724b1108908872f281ce51e0cdbdef1d06485a194c6af1e345b76f984cf72a3e",
@@ -33115,62 +33242,66 @@
     "tdf-hq-ui/src/pages/MusicReleaseStudioPage.test.ts": "26ae645bd78e98a19c1659bfad09c7a953aa8ae16bcc95632258380882285dde",
     "tdf-hq-ui/src/pages/MusicReleaseStudioPage.tsx": "5942ea5ba020480adb3022dcb4609fee6989fe10a2dcf77f324773ca30a76536",
     "tdf-hq-ui/src/pages/MusicReleaseStudioPage.upload.test.tsx": "d5b2555b6b1e5a0bf27f0a124f3fb57019397d06a9695dbf9e8a417ceb72309c",
-    "tdf-hq-ui/src/pages/MyTicketsPage.test.tsx": "90b633d62953bbdaf64d3a662c365b7777d3e66cc7c5317a13c174a642388fb8",
-    "tdf-hq-ui/src/pages/MyTicketsPage.tsx": "10a77b9b7e6559c909bac78a28b7325f0c08cd6153378e1f69b2220e296c4270",
-    "tdf-hq-ui/src/pages/NotFoundPage.test.tsx": "0bb182ef3da26e32894ee7ca9093cf1691afb78b7e6a3ec9129d4dc3f0fa97bc",
-    "tdf-hq-ui/src/pages/NotFoundPage.tsx": "1bfa74b3ea1565ef9e00e494bd10ce3154c88ccbfe9508a2e9f77e016e34b7c7",
+    "tdf-hq-ui/src/pages/MyTicketsPage.test.tsx": "0cc6732e44d6c8fbef01e9383dc2746e1faf1da60c759540525284985a1f21c8",
+    "tdf-hq-ui/src/pages/MyTicketsPage.tsx": "af27b3333f7db6a15514eae5c3c268330ed00179a466380efee13b75c1e052e4",
+    "tdf-hq-ui/src/pages/NotFoundPage.test.tsx": "6e5639dbdbea15d662b43aafb0fd966d093cc4a4c2789da5b8f24ce9d3f4c5de",
+    "tdf-hq-ui/src/pages/NotFoundPage.tsx": "014b60043ac08a229f403f52590fdb3a9ce2bcc43ce161f97f4bcfc31c866ae7",
     "tdf-hq-ui/src/pages/NotificationPage.tsx": "238197064a2439a50fc9cd7d075e511147d7852f46bc116e9ca82922b230d520",
     "tdf-hq-ui/src/pages/OperationsControlCenterPage.money.test.tsx": "ad99888c633e68fbb56541bc28fae0d27a6dcbe93f9b55b8e5a80301fafb2faa",
     "tdf-hq-ui/src/pages/OperationsControlCenterPage.partySelector.test.ts": "1d547b5381911f93bc01052de98ec4159368a0bfa985da2ecedf5a77bca9a35a",
     "tdf-hq-ui/src/pages/OperationsControlCenterPage.test.tsx": "f32a3a1db00b6436b580efcc1d83fbb8a6409922a1b41cc30644e569a3881b6d",
     "tdf-hq-ui/src/pages/OperationsControlCenterPage.tsx": "6fc8abb42fea37ea006fae1448ab547da983be8a7ef322585484d2c92a46d2c4",
-    "tdf-hq-ui/src/pages/PartiesPage.test.tsx": "5bba8b4c6a78c2e8b0aec62770715249a87ffd05e86c649ef83f11c78abdbac8",
-    "tdf-hq-ui/src/pages/PartiesPage.tsx": "7d384990d5d954c9f9fe1d4f6909359a763442597df0c6853e1d9165eb947d60",
+    "tdf-hq-ui/src/pages/OrdersPage.tsx": "b14f8b2f253b976de5152f73c0d415fd1eb3ebfc9c6b8cf2fc68c1a3de89e6f6",
+    "tdf-hq-ui/src/pages/PartiesPage.test.tsx": "384992c3827a585a7076366e15211d00125442caca76ed2f2be8bcf124c36e3c",
+    "tdf-hq-ui/src/pages/PartiesPage.tsx": "5b71e13346390e76fd3533a0e06f8f879db7148c743a0daf2085059ec09dae87",
     "tdf-hq-ui/src/pages/PartyRelationshipMigration.test.ts": "4941936bcbb954b17033773cc792520831a6219dd23009d834fcab18318de87d",
-    "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx": "c3171aef58671769ae696fd2e76eeae0c6e1cfc4d5b8499398f52986e9b25715",
-    "tdf-hq-ui/src/pages/PaymentsPage.tsx": "bd0c0f004588ffa15b6bebe83a66238ae54cb636f5053bb9c648cd4eac854c61",
+    "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx": "cb1e58dc6dd109a0491b2320446ad50d51c81bb8bb700935d07eed7eafdfb3c5",
+    "tdf-hq-ui/src/pages/PaymentsPage.tsx": "fd76e0a727f87f41f612572575a85ad828827682cb6745ecb649a7b8100b3b6a",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx": "25315ecc3aab4a0da1992c74ba82862fea6904bafa4b70a95f6c075e75f078a2",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx": "626c607aa3224b8f62d6ff51425fefa35b2e6868332fb934bf5a879ff70bcb7f",
     "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
-    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
-    "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
+    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "f4b0c21fa8bf554c93f37b1c9352abc1783f02e313be80a4bef63f7a7c85f1f6",
+    "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "0c76374987222cabdb2794dbdeea1b450d541a978de09acea1e16071af807bfe",
     "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
-    "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
+    "tdf-hq-ui/src/pages/PublicReputationRightsPage.test.tsx": "a13325b93706e3a4551152742d64e42d8fba3f9e0c2fc10c87b98140fbfab5e2",
+    "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "ca40241414453e2fc8f4934f04d4a5cbd7788101ec0f6007e5cd18f1dfcdd63e",
     "tdf-hq-ui/src/pages/PublicWhatsAppConsentPage.tsx": "542102063d3a9fedbb3f5b8bb9f6ac5d8d3846c9657ea03d5ef9a7ef2d381aca",
     "tdf-hq-ui/src/pages/PublicWhatsAppConsentSuccessPage.tsx": "26ac03557d2504fbb10a1d5f0f5a76f1a85a57fd18eebe271b5d05459ed9681a",
     "tdf-hq-ui/src/pages/RecentlyDiscoveredEventsPage.tsx": "6475325a20efd77e1fcd5687f1db29dd0a3d2b54a6ca94d17828fdf5fd6539b3",
-    "tdf-hq-ui/src/pages/RecordsPublicPage.tsx": "5856f66931a8496d04dac6f647c8cd0eebfffab4d20f48e7fc0ca5af5881473e",
-    "tdf-hq-ui/src/pages/ResetPasswordPage.test.tsx": "23fac48ff6208ec8ca79f31118dfc63eb54d8184aedb0f8ad7f8fbe98a4b663a",
-    "tdf-hq-ui/src/pages/ResetPasswordPage.tsx": "d85973816c4dc3ebac8f628e2e33ee26d28dc8bed14854451a5a639f16513030",
+    "tdf-hq-ui/src/pages/RecordsPublicPage.tsx": "e418767f00d304d9fa445e665774898f57535048d60a6aa0025320008e201f5f",
+    "tdf-hq-ui/src/pages/ReportsPage.tsx": "aea292a6b35c2e74211989e87fb281a474655fe234850fe0bf26b84eafbdb66b",
+    "tdf-hq-ui/src/pages/ResetPasswordPage.test.tsx": "d989c232b7fc936e380ceb7b74b744eb3fa891e597deec495cb9a55f99f6794f",
+    "tdf-hq-ui/src/pages/ResetPasswordPage.tsx": "11bc598e9e240fb0d57b7d137d4d95eb0bdbe952cc1810f8aa07fb274d4d31e4",
     "tdf-hq-ui/src/pages/SecurityPage.test.tsx": "6d8f0f2af34f9312217af92971c67e977ec63403ffdef45ed9c908fcf1720c49",
-    "tdf-hq-ui/src/pages/SecurityPage.tsx": "ffb3da2eefb582087a1338086edc143d046b8c3e1489004d315314f83151ed58",
+    "tdf-hq-ui/src/pages/SecurityPage.tsx": "714261799449337658471af1465c9e8c9a305b284af538591212b71a9bff5055",
     "tdf-hq-ui/src/pages/ServiceDatafastReturnPage.tsx": "f28e0af04c8548c34193d0be952af2b2105ffc27e1cc464376a6c141f309ebf9",
     "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.test.tsx": "e12697e1e24c433a4d4b24d959028c8fe0c84e9096cd4fc4babb011a7da80410",
     "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.tsx": "a41c223c8cf200fa5aca85b295b54826ff73cd0c29f3cff4513283eeb2a8f2c3",
     "tdf-hq-ui/src/pages/ServiceTypesPage.form.test.tsx": "3763a9bf398693e0e99395b012354b51e57f8b470c918802764d260cf9161f9b",
     "tdf-hq-ui/src/pages/ServiceTypesPage.test.ts": "caae7a8be0f4a6debf6c7dc8a58856420b831f996a766522ac00077336e8f2bb",
-    "tdf-hq-ui/src/pages/ServiceTypesPage.tsx": "0fd8410a01cd265baab9451f83c4cff0b466e408cdbe4a048616c621aaafc2a6",
+    "tdf-hq-ui/src/pages/ServiceTypesPage.tsx": "ed3c92a8e8effb835fdb8a10d9a7702f5c5005f0e1303b98b7228134404e8b7d",
     "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx": "2083cfbe19bc7288d2540b7a85d7b0f792c636b2873eaf28cbb40144a7ee7e87",
     "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx": "8b19168f47c0ea6d4ed781d03f755a1a881ccba9eab9bd74d5fee9b543d7561c",
     "tdf-hq-ui/src/pages/SocialEventWorkspacePage.test.tsx": "b1fb4f6cf80efa333a779273e7c19e47aa42bb2352daf3d17155810e5202d387",
     "tdf-hq-ui/src/pages/SocialEventWorkspacePage.tsx": "0ac7ecc6dc2687dbf2a9b6ce87aeed7c9383abfc9ed37af3c3ac84d4016decbe",
     "tdf-hq-ui/src/pages/SocialEventsPage.discovery.test.tsx": "3b1d354f528573cf26410dfab9fe532c51597e870c03fbc30c9480af457a8818",
     "tdf-hq-ui/src/pages/SocialEventsPage.finance.test.tsx": "13ec4b6a28c24f5ba26105dd09c2b865b99540404e959c1319d1b54782fe77ae",
-    "tdf-hq-ui/src/pages/SocialEventsPage.money-input.test.tsx": "308861d9cb4ad9908aa6c1f8e0f0498f7ab1eaa2319869ad40bd8390689b7e1b",
-    "tdf-hq-ui/src/pages/SocialEventsPage.tsx": "0f15bbc06f0f977d8ce69ad2dc07bdd4824c143d40e949a3475a6b5f71b9b9e5",
+    "tdf-hq-ui/src/pages/SocialEventsPage.money-input.test.tsx": "f250da8ce75480ded72427de9b9882b10c8d5c6b1efca683947c54b0782301fe",
+    "tdf-hq-ui/src/pages/SocialEventsPage.tsx": "b9a1acaab4062647704f4fae6f12594da7044d4839a087248dfb242a55b01861",
     "tdf-hq-ui/src/pages/SocialInboxPage.tsx": "df7168e2986e8eab0e85a8ce46a3bfa29fcbc033c95ae43fefef228d47e1bb18",
-    "tdf-hq-ui/src/pages/SocialPage.tsx": "ff5f02cc3712386460da4957865800857f880e10b828e55c2b36de0a858432f7",
-    "tdf-hq-ui/src/pages/StudentCreationDialogs.test.tsx": "b1cf40548bd1041ecf90a5c7dd1355722d7e72030be48c5661b8f8a75b74652f",
+    "tdf-hq-ui/src/pages/SocialPage.tsx": "9bcef1819b0950541ce1e4d25253728681f7d6ea638c6a8fe4c880281cd1efd2",
+    "tdf-hq-ui/src/pages/StudentCreationDialogs.test.tsx": "b97cad56c67aae13dd90bc52cc7adc7233d11187c0a166ceb393acd44bfa58f5",
+    "tdf-hq-ui/src/pages/SystemPage.tsx": "d76274a3c6fa21e3b9809cab722dd9615217f3e27e77ba36786b8f60c4085acb",
     "tdf-hq-ui/src/pages/TdfPlatformPage.test.tsx": "6ba4f8f777f72fe88da87c5e4f0730a353132d7812eaec2b957e1ebed5c4d38e",
-    "tdf-hq-ui/src/pages/TdfPlatformPage.tsx": "9a8e4993313f12a39537882a555efffc12d698d5d13abb487c8eda1b64dc2210",
-    "tdf-hq-ui/src/pages/TeacherPortalPage.tsx": "bd6b1b8c0510f54d06b90a5575933a5bb1cb8c0eca5f11884d2252a5c6cacd60",
+    "tdf-hq-ui/src/pages/TdfPlatformPage.tsx": "8acb4894805da28526f5fbd775d3e80abb141b26bc296032885994ae4693fb1c",
+    "tdf-hq-ui/src/pages/TeacherPortalPage.tsx": "0cd18165a933689ca96f8b75c5477c990fc01a95fc8b04367bc4155a1d8ab31d",
     "tdf-hq-ui/src/pages/TeachersPage.tsx": "3e918fcca8925bad9bea67a9efc0ca945b611fae395a6a2c49e737c8db51fe86",
     "tdf-hq-ui/src/pages/TidalAgentPage.tsx": "2c5455ea174897b544080558f2fb8543cb3b027974dbea39c821c676b8476bd9",
     "tdf-hq-ui/src/pages/TrialLessonsPage.test.tsx": "3f928c031bc07c9e567806dcce9f428bb5f11855d15e188810aea363e8f74bfa",
-    "tdf-hq-ui/src/pages/TrialLessonsPage.tsx": "3a466340d6bacfa0f88acf56bc706f3959527768f872973c911cfad2f45b8ba3",
-    "tdf-hq-ui/src/pages/TrialsPage.tsx": "7fed11537de4c53134cfc85c273f14e030dd7bb2e17ad5ae7abb44f520ba4f16",
+    "tdf-hq-ui/src/pages/TrialLessonsPage.tsx": "52682a170edf54bf22560257aa310f5a43c94c65e7c5132a9923bfd01d82b152",
+    "tdf-hq-ui/src/pages/TrialsPage.tsx": "14dd4daec35bbcf7f7da2a95e6b017ef1780d0f121a200440e25f9dfece33366",
     "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.test.tsx": "4bee42296f99eb3ec62c521b1100e697015da025862383e1320f4db68af50b5f",
-    "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx": "0804ec845122bebf1c656def01be46e236cc7b755c2d3146094375c9021a4cbd",
+    "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx": "b5a6935d3ebea15a80b8d2f40e6cc95cb791f6c5d3b1ca632745e17c66cab69a",
     "tdf-hq-ui/src/pages/VideoCampaignsPage.test.tsx": "83ab447bb2495618e93d48cfd3574881733b46cdd78e163be4dbe9a59b8b6a65",
     "tdf-hq-ui/src/pages/VideoCampaignsPage.tsx": "6d0278536a97bd73dfa4277f123aa44422ac34120d35ac069e2cfa6b2cb64c1f",
     "tdf-hq-ui/src/pages/WorkAccountReportBuilderPage.money.test.tsx": "a03bb6511561eb9fb2e2972440e9ae655b11e598e05347c1d1aed999d08f60ce",
@@ -33201,16 +33332,16 @@
     "tdf-hq-ui/src/player/sourceMetadata.ts": "2d2f6271f7718eb899b75b8afd5c1e1b73d77bf5db665438e42c5d3eea3dd55a",
     "tdf-hq-ui/src/player/types.ts": "469cc2cbcd256ea4f59b510e82e8d54927ca4081f372575822e0f2c375fd558f",
     "tdf-hq-ui/src/routes/AppErrorBoundary.tsx": "35baba4fecaee526716c5a6cf97e24dd48c38528c3616a6ae47d4aa8c894cf87",
-    "tdf-hq-ui/src/routes/AppShell.test.tsx": "21be5599f662afcf0fed289177d88edb77e86fa50bd4ad9b39070996563289a3",
-    "tdf-hq-ui/src/routes/AppShell.tsx": "b920993031f7d5a120259f882775c87e132ed4e85ce36386352ac1139fde9a28",
+    "tdf-hq-ui/src/routes/AppShell.test.tsx": "935a495f766a4efeee52e8658adcf0e5e11d5e3c37ff98c2794718d69a56e504",
+    "tdf-hq-ui/src/routes/AppShell.tsx": "2676f78868c27e58f6401fcaff8dca65de4c7a8e38e6e091e6bf119268e6de7c",
     "tdf-hq-ui/src/routes/EventCommunityEntry.test.tsx": "2fc7c33171062bda3a6d8093ca4acee827f99b22b9a5a6bb9548e644a4db8c48",
     "tdf-hq-ui/src/routes/EventCommunityEntry.tsx": "be5a99606b34511d8706f80f4b185c5f287d71c6fa6c92f837982b525a718315",
     "tdf-hq-ui/src/routes/NavigationScrollRestoration.tsx": "b6d064b5d995cbefe03f29c130e2acf93c562508615ddea4d180e93ca3b3025a",
-    "tdf-hq-ui/src/routes/RootLandingRedirect.test.tsx": "8175b54ef1214499422d141a254f74eefaeda8ec121c3a5bec380400f9e0f87a",
+    "tdf-hq-ui/src/routes/RootLandingRedirect.test.tsx": "a3eb3ae73d1c44d8fb32feb76a253564ad6d1a6954bd66562a417e76f962477d",
     "tdf-hq-ui/src/routes/RouteLoadingFallback.tsx": "d6d3fe537c86d2159ded28cdc4f56543137a55fe1002acc8eb8381bf73b5b4ef",
     "tdf-hq-ui/src/routes/protectedRoutes.tsx": "9d0a17c6d20ed60b0ce6d3c3526855ed7aaa184e37966bc44f072080396e5f7f",
     "tdf-hq-ui/src/routes/publicRoutes.test.tsx": "b1d51f44ec9320845ae9fe0027eec9f45e088ae3b3d15b991f986e31448bbb5c",
-    "tdf-hq-ui/src/routes/publicRoutes.tsx": "a88a66d8753db1d483d1d3d59cf8a197250ee371c90b3e7064cd08ef07abcd48",
+    "tdf-hq-ui/src/routes/publicRoutes.tsx": "3ae5be53c25feb37d7ebea7bffbb9112106e6097f4096690284414ed1d287e27",
     "tdf-hq-ui/src/services/cartSummary.test.ts": "06f52743acd43e8b31dd67ada1861052d581528caacdc902c1063f6506f4e6f0",
     "tdf-hq-ui/src/services/cartSummary.ts": "5a5aa5124166fcd225a1119be605a698f5790037a5c7158cd0fbf66092eee069",
     "tdf-hq-ui/src/services/directoryPreviewImage.ts": "fbc84ab48e53593022775a4dd0958710db6f56ac2c159d5ed62eb6d6bbea75f2",
@@ -33225,7 +33356,7 @@
     "tdf-hq-ui/src/services/videoAttribution.test.ts": "87c0551a8b177308f227459fc3e1a8e1163416653c52a95fff6b4ef3003b6cf6",
     "tdf-hq-ui/src/services/videoAttribution.ts": "19a4cdbc0817374c43221b896dbd3495c9be0c1f0268e7314f3c16dad1bdf26d",
     "tdf-hq-ui/src/session/EventMemoryOwnership.integration.test.tsx": "55ee04e76498ddf61a93df24ca0d4b6ecd47003da670706288c9b326e7790c9e",
-    "tdf-hq-ui/src/session/SessionContext.tsx": "6cdb8cd0b2b0b8daa15f31f7bb2c4619e7348f5bea1fbbc363e20bbb865e0689",
+    "tdf-hq-ui/src/session/SessionContext.tsx": "f662ed65a34944a97116bfeabbd6bbda0cc1c28952059eebb4b4bb7280e0ccfd",
     "tdf-hq-ui/src/session/SessionProvider.bootstrapTimeout.test.tsx": "d73f62bb5fd41d238f3b9b894dc9e935a525e51885dfd75b6c0efe1b7fd2a2f4",
     "tdf-hq-ui/src/session/SessionProvider.logoutIntent.test.tsx": "302c32e51916783f5dcc8365267116c5d451de003fc9aa1b2b85b47a3218ae67",
     "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx": "6f39bb7ac5350389a0e3674e2f0b6032d057e5b848dae981ef748eb936eac799",
@@ -33243,11 +33374,15 @@
     "tdf-hq-ui/src/session/useSessionOwner.ts": "c9dc02100e6fd2c02d5a44c4bfa5e3225034eb055fab541e559de16816994d5f",
     "tdf-hq-ui/src/styles/navigation.css": "772cc716f647a8ae280e4c2f8f0bb0756cd2dd436e744a30b15c952ac0fa18cd",
     "tdf-hq-ui/src/testFixtures/studioGallery.ts": "2d018881bd274f2e183b0f8c7049b8b342b729fc6bb227e5f032e405f3499c47",
-    "tdf-hq-ui/src/theme/AppThemeProvider.tsx": "840ccaf4c10eab5b8f5bbd570f65687c82332fbcdbc4d7e6e7804732e78d0a1a",
-    "tdf-hq-ui/src/theme/appTheme.ts": "2188f8047fca3dd21d14486fc2572afcacb2054d180993bdf32870573f548a52",
+    "tdf-hq-ui/src/theme/AppThemeProvider.tsx": "744f85c898896bad84f4fde8d04ceeaf052cd86a7cc89cf7f85f43c62e011e56",
+    "tdf-hq-ui/src/theme/appTheme.test.ts": "caa353e805beb3f937aca1464f28093833bff902d55e00eb5bca0d5a259cd3da",
+    "tdf-hq-ui/src/theme/appTheme.ts": "4434271fcd2f587382697f92b657f73371a5b0255bb35264234bbca2c31e9a23",
+    "tdf-hq-ui/src/theme/themeModeContext.ts": "ce47f5cb8c2b9d19f9a054baeba3ddac542924b742b4320f242c842100815fd5",
     "tdf-hq-ui/src/utils/__tests__/roles.test.ts": "f5aa3c92f8f8f71fc7690ef46a1be60b768c4d0ea40a714da39b04c817d272fd",
     "tdf-hq-ui/src/utils/accessControl.test.ts": "be57cad0e4e85b33a1204d7ec6c49200bdac8bbac3f6cd6ebcc305254dbf92e2",
     "tdf-hq-ui/src/utils/accessControl.ts": "3965505167d4d7ed385fea91a0ad30e2a6c3b2a5023fdc87d261f15570e8186a",
+    "tdf-hq-ui/src/utils/accessLabels.test.ts": "91a91daa4f1f04b745b25e3334b1774c0b0f412f9f9c46d586da55c28b92d604",
+    "tdf-hq-ui/src/utils/accessLabels.ts": "c2720f16d6b132b12c900fc989f2e5d550bdfc401810c73f7ec4f3aba8dc43ab",
     "tdf-hq-ui/src/utils/artistEnrichmentReview.test.ts": "b7a7422e67a3b5b9c8e6576adb0cd6b85499d2f5411b74cec1b0b658394d2777",
     "tdf-hq-ui/src/utils/artistEnrichmentReview.ts": "f4b507724bc41be6f64d46f10b2f775316f7bc9ea139e7f0c8261a79fe926aae",
     "tdf-hq-ui/src/utils/artistFallbacks.test.ts": "790d21daa491d64c77e09a77a6a3e194c6695aa3c422e60cb37abbfe9dfa9360",
@@ -33300,8 +33435,8 @@
     "tdf-hq-ui/src/utils/jamCircuit.ts": "9037580926c00df4e86c302d1753ccdaaef9776a21c36ca59bb9aef76d226f30",
     "tdf-hq-ui/src/utils/lazyWithReload.test.ts": "710b76b6d5597703cc8372d533766c1c5742604613411107d829e3af0de0209c",
     "tdf-hq-ui/src/utils/lazyWithReload.ts": "ece64362135f716df791766c2bf113654b91a9e7a4c682e06c1d0d65300be3db",
-    "tdf-hq-ui/src/utils/loginRouting.test.ts": "b2db4da88e26a80c23021bf26417db1dc14e17c9d229bfb81017814a34a3ab09",
-    "tdf-hq-ui/src/utils/loginRouting.ts": "d66e41d819a407a04dbbe6d4a35824ec444aa4a119ea013bd7263db435ca6593",
+    "tdf-hq-ui/src/utils/loginRouting.test.ts": "dcc1437eb83f25cde19df438ebe304bf09ba74c8f08900b131add9c0f40cdba1",
+    "tdf-hq-ui/src/utils/loginRouting.ts": "8bffb44e6db941607f4e31e1321b176cc4748b20f053da39121363ee043aa917",
     "tdf-hq-ui/src/utils/markdownMentions.ts": "de382e370625d8f4da61c55d8352f87afb69a1aab083adf998ee26941e93e79d",
     "tdf-hq-ui/src/utils/marketplace.test.ts": "e971f6b9783151fb2fedd48160e02497071d0570949432499a2d35a65fc53a57",
     "tdf-hq-ui/src/utils/marketplace.ts": "b5c57fb4fc3c88accdf49a253e85bffb79ac5480c75ea590122110dfb472b26a",
@@ -33319,6 +33454,7 @@
     "tdf-hq-ui/src/utils/priceInput.ts": "8f44827348cc3e9404b5f56362e6c23031aef5842044efdd1dc72f5348cfc566",
     "tdf-hq-ui/src/utils/providerPaymentResume.test.ts": "7021794baee4e86ad068acd0f5c69f1c4c00fc6d4b50a68eff0c8a0484eff49c",
     "tdf-hq-ui/src/utils/providerPaymentResume.ts": "ad8fbd9b88aa8b65b4928e8f6d756e1a6a8fbb78b3294f7563c7dcdd734ceca5",
+    "tdf-hq-ui/src/utils/publicShellQuiet.ts": "230a4faaf4db77973af38bc4908d6e58768987e36e39ffd433ddb5e6fac7ca54",
     "tdf-hq-ui/src/utils/radioRouteVisibility.test.ts": "e588d8dc3d90d1c59f88b833ccce51a34c129c42153f3bb560017432000109df",
     "tdf-hq-ui/src/utils/radioRouteVisibility.ts": "e106acc20d3913b5612806e9ebbfd83fcf1944dea00e1d696357184e84fef647",
     "tdf-hq-ui/src/utils/rentalPriceInput.ts": "5fb0755b4fa08690616edaa7fab6b7d1a4248457157c84f7155e628e8bff2c0b",
@@ -33326,6 +33462,8 @@
     "tdf-hq-ui/src/utils/roles.ts": "a6e35fb167641efb11ffadea2d23865d3165e495cd59e0644a49e0a20f87b0da",
     "tdf-hq-ui/src/utils/signupFields.test.ts": "5fa74df8f8faf643a00cdfcc30ac02e5097f07d8e6496c4bc644821ef46b7a24",
     "tdf-hq-ui/src/utils/signupFields.ts": "af56138c4a10328afa7b1290aa5353a04fd8ed1864fb683bea7afaca31560089",
+    "tdf-hq-ui/src/utils/statusLabels.test.ts": "21360a98ab267337a4a3917eebc5c8d0bb32c50f0c03bfcc1048e9d4439b57e6",
+    "tdf-hq-ui/src/utils/statusLabels.ts": "395bdb507cd5699f5cb56e5840ee48f6e25ca6a32a46128f97df390aad877692",
     "tdf-hq-ui/src/utils/studioGallery.test.ts": "2dfa1260a3a0052aaf0d58f850275fd75a1e66cdfc923665cd763f75ab4af02a",
     "tdf-hq-ui/src/utils/studioGallery.ts": "bb811f20ee26490604c6db8c11e88a220d07e4b5d334e1d2e31e901acdee13b1",
     "tdf-hq-ui/src/utils/ticketPass.ts": "f193d5a5aee863d4c9c9c72ee06c28f7b4113d3817b0156a74e8496063c55fc6",
@@ -33341,7 +33479,7 @@
     "tdf-hq-ui/src/utils/videoWatch.ts": "cdd77bc2ebca7c28f41954b8b43233d60f9bfe563355ed2d2365b328d607632c",
     "tdf-hq-ui/src/vendor/webtorrent/webtorrent.min.js": "98f65d27e64f5872427544e53566bba011ace28af867ac44fc8fc08c2f92bcae",
     "tdf-hq-ui/src/vite-env.d.ts": "3b9627cd4112fe1afe32c0677dc67c322794c789b369bc2739373be63b37e76f",
-    "tdf-hq-ui/vite.config.ts": "27b908480fae21f2477f9a97aea272c3f91e18a3b547237a1145ed9ca0de9932",
+    "tdf-hq-ui/vite.config.ts": "b553775e07da3590c954a66ef61135ceec6434f60f4fdd4be3c616f37b18e2e9",
     "tdf-hq/.env.example": "52c6e873ba21c44a10f7fd7fb1bdb44c0234a806dde3b019cf383a850b06b77a",
     "tdf-hq/Dockerfile": "505fa666dbdcc1247d871369bc84557d79dc0fca947897d6ab7f3d4aa807af5e",
     "tdf-hq/Dockerfile.music-worker": "b83f69866518d84af03d96948996c821ec4ffdf5f00d60009ac7454ed79b28a2",
@@ -57572,6 +57710,240 @@
         "requirement": "CAMP-PLAN-001",
         "relationship": "formalModels"
       }
+    ],
+    "functions/_shared/course-preview.mjs": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "functions/curso/[slug].js": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/api/errorMessage.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/AccountDialog.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/ApiErrorNotice.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/ArtistClaimPanel.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/PageShell.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/PublicBrandBar.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/TicketCodeQR.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/useConfirm.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/mobile/SignupMobileInvitation.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/mobile/distribution.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/AboutPage.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/DonationPage.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/FeedbackPage.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/InventoryScanPage.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/OrdersPage.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/ReportsPage.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/pages/SystemPage.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/theme/themeModeContext.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/utils/accessLabels.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/utils/publicShellQuiet.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "tdf-hq-ui/src/utils/statusLabels.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "implementation"
+      }
+    ],
+    "scripts/__tests__/course-preview.test.mjs": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "scripts/__tests__/event-missing-shell.test.mjs": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/api/errorMessage.test.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/components/AccountDialog.test.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/components/PageShell.test.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/pages/DonationPage.test.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/pages/PublicReputationRightsPage.test.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/theme/appTheme.test.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/utils/accessLabels.test.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/utils/statusLabels.test.ts": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx": [
+      {
+        "requirement": "UX-AUDIT-001",
+        "relationship": "tests"
+      }
     ]
   },
   "surfaces": [
@@ -58189,7 +58561,7 @@
     {
       "id": "SURFACE-94fd964e3b8aca2d",
       "path": "e2e/web/booking-service-picker.spec.mjs",
-      "sha256": "791e55ce6e9ce1dba931839bea55d732042f2a9af39c21ecf6f8d4f97aacc6d6",
+      "sha256": "60653b4facd441bae4f327146810b053d583d2a8cc15927efc41d39d83d0a519",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58304,7 +58676,7 @@
     {
       "id": "SURFACE-5536617b95247007",
       "path": "e2e/web/course-price-booking-transfer.spec.mjs",
-      "sha256": "3c627f962373bc400a3199042d2baa61e64f2bd1e47693716e4fd38d8fd83dfa",
+      "sha256": "22ee78fcea70e80500629d21734b97e6bceb6ddaf23829274340dbdd904d1ff4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58391,7 +58763,7 @@
     {
       "id": "SURFACE-78670b2c15a18002",
       "path": "e2e/web/event-rsvp-sharing.spec.mjs",
-      "sha256": "f6a17cf4dfeca45ae182132ad75bdaa12a4aa65ba4748bef80bf35423ead4e72",
+      "sha256": "e264dbc3a5ea8733b9ba109eee10a0f8cd7be222a194b01fb4979c9898ad7210",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58627,7 +58999,7 @@
     {
       "id": "SURFACE-8b406122e72d741c",
       "path": "e2e/web/mobile-program.spec.mjs",
-      "sha256": "ef3ca33035a7920b909e7acb27dba1602dc0f5da42b5d908b512eade6bc3f9bf",
+      "sha256": "a3a9842917d300aef1f166133cf377bef2d8d80d89c3747168246efa4015d370",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58663,7 +59035,7 @@
     {
       "id": "SURFACE-f83f10f144df17c0",
       "path": "e2e/web/music-player-integration.spec.mjs",
-      "sha256": "2ffa2744931cc356a8df4d5e15705e3e23bfc6531ed0c03cc9b8717b37259b6c",
+      "sha256": "503414613b94f3987a58dbed510264e2bb60050cda2838f1582b044c5de0830a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58767,7 +59139,7 @@
     {
       "id": "SURFACE-8e97f033e44df926",
       "path": "e2e/web/persona-public.spec.mjs",
-      "sha256": "7b61ae987c0960c613978b0570af1d8e051e68baeebfbc75fc61696eef27440b",
+      "sha256": "83c7dd0862513fee0b1f060f3f5b937b6d99c8bec254a3b22ae5d02c881ccc54",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58889,7 +59261,7 @@
     {
       "id": "SURFACE-8f380cb36d8ef6a6",
       "path": "e2e/web/staff-event-money.spec.mjs",
-      "sha256": "14245fbcd90c7e0c9fe7a15a3f3ceb5f49e26dcdbebca5d0eec20d6774a0a42e",
+      "sha256": "c4b484a9e7f73dc290ff17deec71981b1ee80fac3f6288475ff61745bf5d935d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58901,7 +59273,7 @@
     {
       "id": "SURFACE-b97679a3b2099acb",
       "path": "e2e/web/staff-payment-report-money.spec.mjs",
-      "sha256": "6f70e7798ab7855b6b06cb82119b77c369c342a569fd534adfe8618931e569be",
+      "sha256": "993d47f469a83797cc2d575476bdf2113f3c255ff70ed665f4e078799589b7c9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -58925,7 +59297,7 @@
     {
       "id": "SURFACE-03b376e5c1e5769e",
       "path": "e2e/web/studio-internship-audit.spec.mjs",
-      "sha256": "d8af2f768d192425c5328ab5d4a21482b375911576905342f56f59bbff4bb60b",
+      "sha256": "86500264ef9b8476d2106862ab02be5b559caa83ac97be5509c6b28163065a1c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59041,9 +59413,21 @@
       ]
     },
     {
+      "id": "SURFACE-6a13b60a8b65a9a8",
+      "path": "functions/_shared/course-preview.mjs",
+      "sha256": "48e6ee784c035b0df7631c3bb29e2965cbd2805ffe84a6ba80071bfd0ae4a20c",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-48f151ff03188032",
       "path": "functions/_shared/event-preview.mjs",
-      "sha256": "8c45a8fef1e5740623c33173b5ea0924f5b8f8b6d832f3fef666d1cda595e381",
+      "sha256": "ae86a63bdeadc057bdddf6f88e6601e8bdd8f7d7c7d7ef9983b0760f5f1f06b8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -59105,6 +59489,18 @@
       ]
     },
     {
+      "id": "SURFACE-646d85d5cbc298e2",
+      "path": "functions/curso/[slug].js",
+      "sha256": "df432d01e00ba51e59b588165c27b464286f1765e7c40f15329d404c2fd6f4a7",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-56440f78e6a65791",
       "path": "functions/descargar.js",
       "sha256": "30b8a78e97f7a164b9804c11e2cc48e2c1c543bfe3a233a6a10bd8316ec7fdb5",
@@ -59131,7 +59527,7 @@
     {
       "id": "SURFACE-8780cd8d489d13bd",
       "path": "functions/eventos/[eventId].js",
-      "sha256": "b187d6e72c55ccb34930bac8e64928470ef98def12849c046d4004a14aec2fb8",
+      "sha256": "302bd8e3d5aae5f4b2cb5889ec6a8bf967c9eea8ebe67fe01919d23d8fdf6881",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -60011,6 +60407,18 @@
       ]
     },
     {
+      "id": "SURFACE-dd4df888406b5038",
+      "path": "scripts/__tests__/course-preview.test.mjs",
+      "sha256": "ad9a2c96ed09e3857ae28dc6d4dfb0c8dd5c34e826190dc4416e5226cea18bc1",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-16a9cdb8e79980cc",
       "path": "scripts/__tests__/delivery-matrix.test.mjs",
       "sha256": "37dfd759fd9d46dac0b539dc88e9b8d8d64a6c2f777b7034d1f60c541fc2aac9",
@@ -60126,6 +60534,18 @@
       "requirements": [
         {
           "requirement": "SOCIAL-EVENT-MEMORY-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-e43e13ea0a190863",
+      "path": "scripts/__tests__/event-missing-shell.test.mjs",
+      "sha256": "2f302fe7b8253e509107dbb9b2c38ebd52a6361fe20ff849c0c1da687460bc61",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
           "relationship": "tests"
         }
       ]
@@ -68453,7 +68873,7 @@
     {
       "id": "SURFACE-03e3d269984814cc",
       "path": "tdf-hq-ui/public/account/privacy-es.html",
-      "sha256": "ad28c451a0f7655163191548e1f8a662432fa2ffb8f8c5a1edd83500bd357b72",
+      "sha256": "16d41c0e30ab49237190ee714299cee3b66d5cd9c28e039d3b5ac23ce6ecc038",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68465,7 +68885,7 @@
     {
       "id": "SURFACE-bf83998210f0bb9e",
       "path": "tdf-hq-ui/public/account/privacy.html",
-      "sha256": "67c2f4fcb9fa4125aa656f2fa1b100a613632ad42c85537c12e61bc502623f1a",
+      "sha256": "c8fd83018f5a7286e7b8d61459db6bcd45c9ff9af6f49693ec6212ad7de34fd2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68477,7 +68897,7 @@
     {
       "id": "SURFACE-eaa9b5372d91a318",
       "path": "tdf-hq-ui/public/account/terms-es.html",
-      "sha256": "2a60ebfcab4add6b10979323dc124d281776e3b173b4be66d8e0f6ce62f6fca8",
+      "sha256": "4cad6163a52a9b45a00e3982209e1c3e275bd4808c9e55a49f87e10721438a79",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68489,7 +68909,7 @@
     {
       "id": "SURFACE-ee14fa660066a784",
       "path": "tdf-hq-ui/public/account/terms.html",
-      "sha256": "dc4ca75896fb5b088626d963c59c6c7ddc4dfddcef293ae36ea7ec61221a7293",
+      "sha256": "1e8d848dad5c545a43e8f5d20e5a99e89995a2cbf4938d2909c9981de3516bf7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68758,7 +69178,7 @@
     {
       "id": "SURFACE-822b40e105c55487",
       "path": "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
-      "sha256": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+      "sha256": "8595265323b624a998ead3e5ffefac726ce2cfee5428f058d411ab4ea2dc2ca8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68782,7 +69202,7 @@
     {
       "id": "SURFACE-c3848d4be5fc9eba",
       "path": "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx",
-      "sha256": "b0441cbcba602a812c779515fbdf6b7d7c9238374780d2a8b31a7bbbec695ff1",
+      "sha256": "d22473f52785b7466cb81929e3b64a21be503b254779ad288eb83420243a7473",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68826,7 +69246,7 @@
     {
       "id": "SURFACE-df437d6ae3884110",
       "path": "tdf-hq-ui/src/__tests__/TrialsPage.test.tsx",
-      "sha256": "b27a208c02d62cc6013968ee4971b7729c46e6300aae35fad89576b6371b906b",
+      "sha256": "d083922ae63d8b145bf12b15c3451f32e2d3e24b4ac8cad7c333405a5afcb19e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -69223,7 +69643,7 @@
     {
       "id": "SURFACE-2a14b72d994c2399",
       "path": "tdf-hq-ui/src/api/auth.ts",
-      "sha256": "2eadedaafca015389db28cf1d35d75fd5b2388edad6d9f365a64d07d2daafee3",
+      "sha256": "145ec8a9a537b66a8a923cb302251d6fd5a8e06df66f9acb6d5ccf02f6d93e78",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -69600,16 +70020,26 @@
     {
       "id": "SURFACE-7b04c2b9c9106a38",
       "path": "tdf-hq-ui/src/api/errorMessage.test.ts",
-      "sha256": "8479c6997f34a50617e1470f4f867f79140f874e0295608add57dbcf152e8a81",
+      "sha256": "945a912f26bec8493ad3395dac9384beb939f3a5fef028e044ee40c650f200f6",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-0c959c7387eb57ac",
       "path": "tdf-hq-ui/src/api/errorMessage.ts",
-      "sha256": "ab41a636c58faaabd30f8f7e0040ea8f28e8bdadd6498970b620f380cbd4059d",
+      "sha256": "01d01e4488bb0a90efb6fd37f142b13d84000615ebced8044d7d3c564a0f6def",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-508b1f32dfcc85d0",
@@ -70940,6 +71370,30 @@
       ]
     },
     {
+      "id": "SURFACE-a674f12653451218",
+      "path": "tdf-hq-ui/src/components/AccountDialog.test.tsx",
+      "sha256": "0476a648f89c17f3447fb1b909e045f9bf8ef1231d055b7ce7bb210e3a95c22b",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-a42194607d110c80",
+      "path": "tdf-hq-ui/src/components/AccountDialog.tsx",
+      "sha256": "74151874e21b92c96fb20f278fc2ed9540ddfe1344f65ab765c19b836fa52706",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-8070ded38d77e27b",
       "path": "tdf-hq-ui/src/components/AdminUserCommunicationDialog.test.tsx",
       "sha256": "5f5d94119fc59ea6dccdc0b3cbf17e5030594d9fbca92632e25468e2c8af0a4b",
@@ -70982,9 +71436,14 @@
     {
       "id": "SURFACE-2c40d6a078e43323",
       "path": "tdf-hq-ui/src/components/ApiErrorNotice.tsx",
-      "sha256": "182857aecc8c091788abe290c27bba7f9e2036fadec0629f989b0abc7b5addcf",
+      "sha256": "2eb82d37ccbb94a66af09056d513ae9236cbab0936dea5eb2f9371eb991b4fbd",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-f8411dbabff8c07a",
@@ -71003,16 +71462,26 @@
     {
       "id": "SURFACE-96f776df257d1b86",
       "path": "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx",
-      "sha256": "9d158938a79e138ee50c5f88eda9db6661395191e87bd5525c6f5f6e3aa41419",
+      "sha256": "3acc90b31e9ce03c4c5bb018f25026cafc363da92baa2276b62f7b47367d543c",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-6747970068ce24aa",
       "path": "tdf-hq-ui/src/components/ArtistClaimPanel.tsx",
-      "sha256": "7feb0b63d407cd665cb92418ade779feadcdaaf0c51dfdcb7e4c76aa76831ad3",
+      "sha256": "ac205c9e6e9086687034b712c1ce6a998647468c433f2d7aa1f774534998f24a",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-8e1723edf220f689",
@@ -71149,7 +71618,7 @@
     {
       "id": "SURFACE-57b1a4ec1eee9541",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
-      "sha256": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
+      "sha256": "094a7f09cf2c748e8726d405f878a6181716f718d97c12a785d33a54e5c54895",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71211,7 +71680,7 @@
     {
       "id": "SURFACE-d4d209018de8c574",
       "path": "tdf-hq-ui/src/components/ConfirmDialog.tsx",
-      "sha256": "8581a25cd9959f56ba12a84066c5c87259dadd5da3d00ec56f4148efdeb554a6",
+      "sha256": "9e4995072ec5a31d3b9043ea6c6bfcf5d8246686d6745bb5edec19ac50e5d24d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71242,7 +71711,7 @@
     {
       "id": "SURFACE-e0b55665797583ff",
       "path": "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx",
-      "sha256": "1faa71b1331653c4bf9fb12a32726732d94b63d1929b336f79bd7b11da3c0d94",
+      "sha256": "c5522322ede1aa82cddcff349883ca4cec5a547239a9248cd2f315d459b0655b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71254,7 +71723,7 @@
     {
       "id": "SURFACE-0918e49c017af22f",
       "path": "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx",
-      "sha256": "755ccd66be9250f7da44ee8d03aca541dc5583ae156841dcb88dfe21ca25ef3f",
+      "sha256": "8de6f49dce35b690175cd59e1a11f0053bdc57e7d57e4ff1b6204b952fdf5672",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71333,7 +71802,7 @@
     {
       "id": "SURFACE-6b73f6ff34a9a41e",
       "path": "tdf-hq-ui/src/components/MarkdownText.test.tsx",
-      "sha256": "a6e845060a000ab70e99751f3d466b5f2c1b8178f107f676986d5e5b0bd10892",
+      "sha256": "1978e43856e7691da69074f21a3c4c38ec16bc7604a34a21aea33865355f21fd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71345,7 +71814,7 @@
     {
       "id": "SURFACE-1e5e203495c86d2c",
       "path": "tdf-hq-ui/src/components/MarkdownText.tsx",
-      "sha256": "a6e333469fbbf62fc62ae3d58b5d682986a35f78c188f0697ef3d92fe896b253",
+      "sha256": "3a6e767d98cd93f188a9b5a85ab11ab91f10528a6b4461856dc689f0cbe10519",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71357,7 +71826,7 @@
     {
       "id": "SURFACE-de5d7d4bb9406476",
       "path": "tdf-hq-ui/src/components/MarketplaceCartButton.test.tsx",
-      "sha256": "6fc1c20aeead99c14405bb5cb6352302ab9f3cb18844b249ac147042c7ddee52",
+      "sha256": "2f1d9c10fe36eac0bbc4cc846ad5313e6dcc06b57d5cbbc2937273f9ad68b083",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71458,16 +71927,26 @@
     {
       "id": "SURFACE-dcfb53e588a48944",
       "path": "tdf-hq-ui/src/components/PageShell.test.tsx",
-      "sha256": "802ca649a0da7a11b3a5b8cc8e3e7089ce8a9676e763aaf5f61f0f3625cb8383",
+      "sha256": "96f7433d9dea6098545940246c4907de28037f22f2bdf4b8be00168979309911",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-7eea28cead7a268a",
       "path": "tdf-hq-ui/src/components/PageShell.tsx",
-      "sha256": "753683d5770ebc47d748dbc4dd6b5dbda8ce5b0bf58755480c0e663b2ec4084d",
+      "sha256": "e3a7f1f723760817c819830de42f1938cb44e574c58805a9bed9f23e597ab6ac",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-efa80e61bd5fc736",
@@ -71519,14 +71998,19 @@
     {
       "id": "SURFACE-1ca0b4712a14943f",
       "path": "tdf-hq-ui/src/components/PublicBrandBar.tsx",
-      "sha256": "1a46171895778a7eedbffa2b79c27e9b7762da03c1c39a398b3eb37a740d73b0",
+      "sha256": "9381f6b8c8a2d7d7d464a3e1341d7a5851d0ccd8fbf5fb5a17351f240b291f18",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-6838929c1edd8346",
       "path": "tdf-hq-ui/src/components/PublicBranding.test.tsx",
-      "sha256": "e5c06174e6ff93db020828f979fdca5bf94f779178978685e1898ebf8cd2d2bd",
+      "sha256": "00cf89568e72749105af4d4391bd07f2f2d7ca64373b36f28c5d7a320e3bbe5b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71558,7 +72042,7 @@
     {
       "id": "SURFACE-24748a68641bb0f8",
       "path": "tdf-hq-ui/src/components/PublicBranding.tsx",
-      "sha256": "892f22e2a92c232eb5f31c63227a8e1df504f81ed48d1b62d4232a06521f87d2",
+      "sha256": "7dc0085c4993724a6bd99c3a6fae9257e5f9c730eb559590fddb662172c5bb70",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71822,7 +72306,7 @@
     {
       "id": "SURFACE-5db1e9afd0ec5152",
       "path": "tdf-hq-ui/src/components/SessionMenu.tsx",
-      "sha256": "14b897f17c668f7edef6feb118a63e1b41eac20b40642cba298aa213e58139fb",
+      "sha256": "5330ae58557129c8e7866167b49d10f10b0ad4673b5a0d2221e5263cbc19b411",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71898,7 +72382,7 @@
     {
       "id": "SURFACE-eacab29ef41a9481",
       "path": "tdf-hq-ui/src/components/SidebarNav.tsx",
-      "sha256": "67807946fee6c7699b12cdc6e2e34b848740737da83e173a9f2be159e362b8ab",
+      "sha256": "2f4d0873781a7d96a8253302d6715e710fa56428d576dbbcefaa4871a7f82abb",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -72018,6 +72502,18 @@
       ]
     },
     {
+      "id": "SURFACE-679f71b2f02e452d",
+      "path": "tdf-hq-ui/src/components/TicketCodeQR.tsx",
+      "sha256": "aa0f817245eacfd0219c49425bf9c2918c00cbfd2b15eef1ca650b0692a1eb38",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-dae5f53b13f8eab2",
       "path": "tdf-hq-ui/src/components/TicketCredentialQR.tsx",
       "sha256": "945e8a1f6c7857f2a961d8a5d241eaa82b4134f46282c94f5a1d8a05cb62c699",
@@ -72053,7 +72549,7 @@
     {
       "id": "SURFACE-22daf3b92079c9ee",
       "path": "tdf-hq-ui/src/components/TopBar.tsx",
-      "sha256": "a8004b80c8597e8a74dee21966b17d6438cba756572f3f338d114754f823c479",
+      "sha256": "528d1cb3fafe0ccdf12b1574f5b56ab61818e17825689c86e21155c3beee18a4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -72867,7 +73363,7 @@
     {
       "id": "SURFACE-fb1aded508f0cc1b",
       "path": "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx",
-      "sha256": "c9823d637c554879bb6bc67ced1c38c53e8c4ee1fc445c20f49f7022cbda64d6",
+      "sha256": "858974ad48ad7464a010ce3edbec1547d5fa2cf110b32c334eeb7e72f6ffe6e8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73371,7 +73867,7 @@
     {
       "id": "SURFACE-116a7888d6dea326",
       "path": "tdf-hq-ui/src/components/sidebarMenuRules.test.ts",
-      "sha256": "d57fe4b0650dc7cb602f71aef123b11e1592966fe5e3338a0f727afdd8922da7",
+      "sha256": "907fdce38f56f2de05cbcc6c653f73dbd61874e6f8d64889e3db1b33ac91d1e3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73383,7 +73879,7 @@
     {
       "id": "SURFACE-c5bdfaf00a089214",
       "path": "tdf-hq-ui/src/components/sidebarMenuRules.ts",
-      "sha256": "0eb4e09d983ce3faebd89f2e328a3659d948aea7c676af968ad453bad975cf6e",
+      "sha256": "87cea238be35ba6975e74e58c71620a418f02307a7895c1411c37264581ed468",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73472,6 +73968,42 @@
       "requirements": [
         {
           "requirement": "TAX-FILTER-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-9fe6a6ae4be93b81",
+      "path": "tdf-hq-ui/src/components/useConfirm.tsx",
+      "sha256": "30a2f6cd52de436cab8db8aae1acf386a351bb12a9f13637c1bb66a597ed1788",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-e2fde89f40f35d37",
+      "path": "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+      "sha256": "8efba95329d92ac8501fbf651f48cb39d59b69e5649bb12a56e742b53485b269",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-45d9bf0c54bcd5cf",
+      "path": "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
+      "sha256": "8c476f51c1f925c90b74f6a039199572d008f7da3f508c701afe6917eef78cc3",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
           "relationship": "implementation"
         }
       ]
@@ -73668,7 +74200,7 @@
     {
       "id": "SURFACE-2e6553cdf058fc4c",
       "path": "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
-      "sha256": "a00ca314f75e38eb3d45483e68bbf1dd026b01cd4f5f152ffb392313627eac8f",
+      "sha256": "5242582352ea7cb3d49ab75426780720a77abd8b21590d592fc48c178257e751",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -73684,7 +74216,7 @@
     {
       "id": "SURFACE-7c62d34c2753965f",
       "path": "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
-      "sha256": "02c1bb047a06dea5665bdfa19f2663c1865b64e92b4475323cf4a18e8ac55832",
+      "sha256": "8bf710762365adaac4d76d6dc07c9acf8b53ef9ee0aec70865aeb2ccb7b5ef28",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74150,7 +74682,7 @@
     {
       "id": "SURFACE-2de584dd8e7ea4f1",
       "path": "tdf-hq-ui/src/features/interactions/InteractionPanel.test.tsx",
-      "sha256": "91571421851e7524f6be3d35481824094327cd65cd39388f29620029c15e4635",
+      "sha256": "b96c201e5e5a59aac84ab517a856c648bb1e5f26bb936eb171b6fe1c26925bc2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74162,7 +74694,7 @@
     {
       "id": "SURFACE-32abfb433a95e5e7",
       "path": "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
-      "sha256": "05fcda4385711ddd958c53037446fadd41081fe70e4879ededc9c9638e3e809e",
+      "sha256": "d8c0a402e82c8c27bc835c12b882b517d46536bd0307ab92a083a21896d6b789",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74883,7 +75415,7 @@
     {
       "id": "SURFACE-4349420430226168",
       "path": "tdf-hq-ui/src/i18n/index.ts",
-      "sha256": "53c26394ae54a6dd8fbfd91429e0300bf5b2d324d7e66f48179e283f7fc832e5",
+      "sha256": "d32d528dfc08f6579f330cd087155d7eded42ce7b3e5a621b1d3e0808fe5bebe",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74927,7 +75459,7 @@
     {
       "id": "SURFACE-f53988d1fb48e7e5",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
-      "sha256": "d0637de864bde975f24357b7ecc83c65cfe2bebe6d5e4a65e12c6eb194ff46ae",
+      "sha256": "037b03062fa9e932eccb27740c2712b20f66c60a1f1f4a4a11bd99ba95ad587f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74967,7 +75499,7 @@
     {
       "id": "SURFACE-5f4d9e37c1aca5da",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
-      "sha256": "9442a329a3e6bdacab998ffb0f1edc552182884d17eed0ba1b379c3bc054ed12",
+      "sha256": "ab7659df3d4f1758b9d42b5113d3d9286dec258a2a3baf6a2748da7764563736",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75023,7 +75555,7 @@
     {
       "id": "SURFACE-7e096967d3a00d3b",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
-      "sha256": "0b6e276c28371336fab3484e0ba0bedf5caa492f763b0c4dae2e04a884763a44",
+      "sha256": "f26b39457b70772534e8a9538b6c221cfd6319679a5992c93cd0395773751e31",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75055,7 +75587,7 @@
     {
       "id": "SURFACE-31dfb712c6445325",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
-      "sha256": "968c6a931d82acbc33a405de2bd5db86f64c205d0a05af4691dbf9f2ce7e05c6",
+      "sha256": "c110e83438291f53291f3f41975a9c0f08c071c6ecf96b99b528ffbf43777264",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75087,7 +75619,7 @@
     {
       "id": "SURFACE-844ef4d7558a76f8",
       "path": "tdf-hq-ui/src/i18n/locales/en.ts",
-      "sha256": "b486ccba00df978eab3ec24b99088877d1925916b2dbdda82d1a009146d0407a",
+      "sha256": "6882b6e784377e7b07ea2b7d487f0958a80aa1b65ff87fa0aa210462f8280435",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75131,7 +75663,7 @@
     {
       "id": "SURFACE-40770a4aba9f94ce",
       "path": "tdf-hq-ui/src/i18n/locales/es.ts",
-      "sha256": "d9405d4d5ae2842adf982182ccc086145bc2bb70f16ec3612ae5514fc003e10e",
+      "sha256": "a5cd3df364c014f3766988b50dbcb046a76fbd5bea9047d4293d32300e6a19cb",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75341,7 +75873,7 @@
     {
       "id": "SURFACE-faf0ef2a53a46622",
       "path": "tdf-hq-ui/src/mobile/MobileApp.test.tsx",
-      "sha256": "c81a5cffc51ead4b65c1a35f1303908b71a160d3ff6075327d41aa08b35752f2",
+      "sha256": "aa2be20347c48726f3048872f46da78b6e763eab5e08ab56b9f199c399883f1b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75372,7 +75904,7 @@
     {
       "id": "SURFACE-2df2e567dfc3a0a8",
       "path": "tdf-hq-ui/src/mobile/MobilePromoContent.tsx",
-      "sha256": "884b820de09652b863a4d330e6cdc6ff1cd080847cc2810603bf6edbb807f5ab",
+      "sha256": "69f1ec6033232659ab8cffdc996727baeb6c6a0b2f9ad29496af6db535dcf7f8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75388,9 +75920,14 @@
     {
       "id": "SURFACE-819b0e4031c018fe",
       "path": "tdf-hq-ui/src/mobile/SignupMobileInvitation.tsx",
-      "sha256": "7edef2615653cd8c935a1127a8359aa238a646de55271656737468616913fba0",
+      "sha256": "8dc115a55971d1990032b5845a6cfa6cea95f2684d592cc5db88a0d6a4f2458d",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-b23f9529e000034e",
@@ -75402,9 +75939,14 @@
     {
       "id": "SURFACE-eacf10bd53df9292",
       "path": "tdf-hq-ui/src/mobile/distribution.ts",
-      "sha256": "d21480479320baca9e86f494881b464b09d63380d06099ab34d5e9597e33184c",
+      "sha256": "e52439d1068da0cc7aabbc5a643111a22098386fc1094845a5ffad5c5b871554",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-171c838f0fbd4380",
@@ -75421,9 +75963,14 @@
     {
       "id": "SURFACE-5345e2df51ab5d67",
       "path": "tdf-hq-ui/src/pages/AboutPage.tsx",
-      "sha256": "261937440b00736ce0db6305b788ba349c5013ba7e7401bd3d5127d1112f6489",
+      "sha256": "1fdb9e3cd8c838dbd3e22ed8491aadbf37c99a203ff1618584e1f5b317499b95",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-f3ed014e95930721",
@@ -75484,7 +76031,7 @@
     {
       "id": "SURFACE-c46fe8f1aff9a4d8",
       "path": "tdf-hq-ui/src/pages/AccountDeletionPage.tsx",
-      "sha256": "bd951b0908f4119090aa09a19715d47abd62803e6fe31c36cf9e2fb171e757d4",
+      "sha256": "567901fcd4d66bad191254510f8740cd59607b56c54012ed553bddaff7826d26",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75540,7 +76087,7 @@
     {
       "id": "SURFACE-a43637de6a57ae59",
       "path": "tdf-hq-ui/src/pages/AdsInboxPage.tsx",
-      "sha256": "065b74f325fef3b88ba59d7c16550527cccfe6bd428ed33e607e989a0818ee7d",
+      "sha256": "e18d974ea25fa71a845a2cf122f0f04c44cc4ad77eeb4a66e460b3db8cf8d176",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75606,7 +76153,7 @@
     {
       "id": "SURFACE-a22dcf6e94d1d682",
       "path": "tdf-hq-ui/src/pages/ArtistOnboardingPage.tsx",
-      "sha256": "6e5bde9034b17084449365c05ff0d962bd9e80964414de6f36e3573cd002372f",
+      "sha256": "339efe710a458b3699628748853f781cf928db8a6dcdf86102569f1a0c694fea",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75618,7 +76165,7 @@
     {
       "id": "SURFACE-feace0cde60c7f70",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.component.test.tsx",
-      "sha256": "1699b33488035a15f8334b5247518efcca4fe2bbd745454887ce744de37665d9",
+      "sha256": "0ac5451f7eec2d156dbdb0aa7d73891d9f9c1f216c4b2a14c1891231332b7e15",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75658,7 +76205,7 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
+      "sha256": "e93a73707f43120593eee41eec401bb5f3b8b20670e27b36351f4ccb789622be",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75698,14 +76245,19 @@
     {
       "id": "SURFACE-fffcbad1b08fd3bd",
       "path": "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts",
-      "sha256": "6e8b81d5d5cc72d58990759dfc9374ecfbac64eff0ef05410ed7e38e86092c8e",
+      "sha256": "5c504a01ecae3dcae358d229d9d8c082732388a7348bdabf680a02ce7fb916b8",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-e7e38d2c86b603f3",
       "path": "tdf-hq-ui/src/pages/BookingsPage.tsx",
-      "sha256": "dc3a4317facda6348143f4737aab325a71044edf6182308dd028a22ced3ba693",
+      "sha256": "31f97905a69c870d1bea89c3789bccf82a43225729d66f2d200e9b2812d49e3c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75848,7 +76400,7 @@
     {
       "id": "SURFACE-79ffba0a412d33ff",
       "path": "tdf-hq-ui/src/pages/ClassesPage.tsx",
-      "sha256": "2c4c084a7e9287144589b96f3ac9a2ff6c3775bc854c0df027f3717bfa85c203",
+      "sha256": "a17b566ad02f4e9b5ed70d170866fc905fed528da7e9064bef697cf538de0eaf",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75978,7 +76530,7 @@
     {
       "id": "SURFACE-9ab4a403fe8e9130",
       "path": "tdf-hq-ui/src/pages/CompaniesPage.tsx",
-      "sha256": "08964b25803284e26ecb3bafb8968a38b174a0cbd88772529a48cb0cfc951a9c",
+      "sha256": "12dcdbc199efb675a0991f4d405da1070512319c9c77f4d31a9af175c83ca539",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75990,14 +76542,19 @@
     {
       "id": "SURFACE-cc160e8f39f921e2",
       "path": "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx",
-      "sha256": "e2ed0288ab084669cb18c70a6a4be5de870cf9cf3bf2f13cdf9d3b3082970a14",
+      "sha256": "972fd6ad63b9e268adecf23ce4731700dd5afdf18966f9b7422a40f6753885ac",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
     },
     {
       "id": "SURFACE-d380d4ada9543610",
       "path": "tdf-hq-ui/src/pages/CourseBuilderPage.test.tsx",
-      "sha256": "06d84ebd880bafa2d0e4087d15dd7febe8dffa5b7c5d9b0d0516e66ae90dbd90",
+      "sha256": "054779f381945e555e05606c695a5095e3d064ba70107f2d5f3d7bb972542a66",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76009,7 +76566,7 @@
     {
       "id": "SURFACE-86468d4e75140c87",
       "path": "tdf-hq-ui/src/pages/CourseBuilderPage.tsx",
-      "sha256": "d136014790ece9fe7e06bf511d7f44e6472f0004cb7fc672c097aa546fd3c5a1",
+      "sha256": "6bf54fc57cfb2d756b477265584a6863ce3440e3f61e62055ce57793f57dd8f8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76021,7 +76578,7 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
+      "sha256": "825d0d76b1d9ec6dd2e14992e397c966e1f4ec7771595f3d010afdc29d591dbd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76049,7 +76606,7 @@
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+      "sha256": "db9f86b1a28ca8f79b648e7631332591f9883a0d7d80a070b1b6c0f0aea2aeb9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76187,7 +76744,7 @@
     {
       "id": "SURFACE-b1d115adebe79a56",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-      "sha256": "225535634df99b732791a318dde418b3c135cec7f7a3060a32c62218366fe023",
+      "sha256": "340a06f06099959a55f1b3d3d70c275350d684f95c82486a500bb79aaf5a2d8d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76215,7 +76772,7 @@
     {
       "id": "SURFACE-814a4782598cab3d",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
-      "sha256": "adfabc4168cc826231774ad35a1b2b153fbed1f4e0bf8c6289059652b343f1ce",
+      "sha256": "733e3f840b1280e2ff06e9e449eb447fca20ba3f6579dbfdf54421e4258bfc0c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76251,7 +76808,7 @@
     {
       "id": "SURFACE-3d4d10b4fbba7c54",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-      "sha256": "788f4c725a2005a668cbe7859455ba7848a3b07141aea4bb45080a60eba9ba10",
+      "sha256": "982efb3733955d8f76fe1ea4824bdbff8186b6980a56716af7cb3b28af27f700",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76315,7 +76872,7 @@
     {
       "id": "SURFACE-5fd31c626962ad2f",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
-      "sha256": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
+      "sha256": "cd7163d18bce869703f7303d63fa45d72419780f24bb18f6810af9dff4ebc4fc",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76355,7 +76912,7 @@
     {
       "id": "SURFACE-932153a167d40c81",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
-      "sha256": "54d62708206a18bedadbc1e367e4e8ab971e8c02b6dd485b817d547f5ac15d6e",
+      "sha256": "6c71f6a254cffeb7fbc7b2f7da52f33aba02776c63ef5ea3589048d86c147e24",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76474,11 +77031,28 @@
       ]
     },
     {
+      "id": "SURFACE-f4c13b2393a6a904",
+      "path": "tdf-hq-ui/src/pages/DonationPage.test.tsx",
+      "sha256": "b490665b629de3f9b29155a8bb72b0930b28f1737ed3c098e8afba68708fcb42",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-069f0007a6d5497d",
       "path": "tdf-hq-ui/src/pages/DonationPage.tsx",
-      "sha256": "1c22244b488c44c4a07a649e8c9c07f957a4d040d4961680afe98d0a400de9a0",
+      "sha256": "304737fe5703732f813b84b858b8e7914392b43cbbb6ee14364f69f31761fcd1",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-29fec1655a519178",
@@ -76599,7 +77173,7 @@
     {
       "id": "SURFACE-adbe6d097447b912",
       "path": "tdf-hq-ui/src/pages/FanClubPage.recovery.test.tsx",
-      "sha256": "bcdc52df4473943366c816b123566a674e88f1e55e5e0c79611273b8f934f77a",
+      "sha256": "0303ca3fe8046fdcce9099fb0a7a53b0fa6a06e1477c0c8e7c17091a587876be",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76615,7 +77189,7 @@
     {
       "id": "SURFACE-60cd6659a77e2df2",
       "path": "tdf-hq-ui/src/pages/FanClubPage.tsx",
-      "sha256": "1611c4e2a786f85b97e408bfe6a53df183d10f61bf2883e59ab3b9cf04b5671b",
+      "sha256": "c9c84d22273387b2b8cdae839e241d4d96c77cd4f56c5d81955e3b46f10b9fb8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76643,7 +77217,7 @@
     {
       "id": "SURFACE-843ecd90497b82eb",
       "path": "tdf-hq-ui/src/pages/FanHubPage.audit.test.tsx",
-      "sha256": "e6f17cfb45174190c1d302396f26d467e13293d78da76f6c2ae45775babc4d8c",
+      "sha256": "ef50198a122cd3f193bccb8566465dc7297270233d5878c4028c4661e42c8439",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76731,7 +77305,7 @@
     {
       "id": "SURFACE-a6c4ec4bd3a29d80",
       "path": "tdf-hq-ui/src/pages/FanHubPage.tsx",
-      "sha256": "50c31aa82c55eb2e3b9de8ba7e4e77532833a74a2ef1e50c0abe1a55b9a00598",
+      "sha256": "01fab8649648e3971ccfe6426fe40d78d67b3bbc6fb89de49277689180eedb75",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76824,9 +77398,14 @@
     {
       "id": "SURFACE-09addf97a5351655",
       "path": "tdf-hq-ui/src/pages/FeedbackPage.tsx",
-      "sha256": "e1551351fcb6b09e84002480baee526229c902fab0e25352f037128e83fefd85",
+      "sha256": "a91eba6a2b7c52a7237263704adb788c1e2dd323d77d7fb3301713b13eea3327",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-4c18f2b9f5e1595b",
@@ -76843,7 +77422,7 @@
     {
       "id": "SURFACE-1949c186c87f144a",
       "path": "tdf-hq-ui/src/pages/ForbiddenPage.tsx",
-      "sha256": "85aefe25db80e0d38615004356ca9c354425cba95757edb76f62b26b8534be7b",
+      "sha256": "1a387deff56b50c4050b6c04e89754acd721e7847bd997e9372ca7f956c69542",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76919,7 +77498,7 @@
     {
       "id": "SURFACE-64be6d74454c5dda",
       "path": "tdf-hq-ui/src/pages/InternAuditPlanPage.tsx",
-      "sha256": "3fe5deb295874a99afc50f97d06742fad56c75a7c9a810f3fef5da66d5f4ccc1",
+      "sha256": "ac4ebe75a4cb0fd9e744648dd2a9e54ff4da93e0f2186aa825bca5493a509682",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76973,7 +77552,7 @@
     {
       "id": "SURFACE-3b1ca178b6f6ea73",
       "path": "tdf-hq-ui/src/pages/InternshipsPage.tsx",
-      "sha256": "2004b6936dabf44274f00c1f6025bfacf55fa7adaaf6d2d2c5b34a825e875ff1",
+      "sha256": "08de9e0b18a98e61103903aea8544a7c4b10ab184ce6f364a0654204af0d4183",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76999,7 +77578,7 @@
     {
       "id": "SURFACE-4ad37d87d7a1bb3e",
       "path": "tdf-hq-ui/src/pages/InventoryPage.tsx",
-      "sha256": "eeb799e5ef1e9139bddc8b0f90dee10e3b77c63f8c0abbe26076be95891bd4bd",
+      "sha256": "ac373c0417c08a887e1386f5efe78431f0af066c85333cfda759f8d4b73e6812",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77022,9 +77601,14 @@
     {
       "id": "SURFACE-640476dec88bc7f2",
       "path": "tdf-hq-ui/src/pages/InventoryScanPage.tsx",
-      "sha256": "5c2033bb7856e8db218b75c9c3bd70a29da4f0ec5a7a480e38fbd8a033b221de",
+      "sha256": "4e619d14cc562b77dc4a51a2bdb7bd765cebb699ba2405d8d83d887a683a9523",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-4fd1798287b449fb",
@@ -77056,7 +77640,7 @@
     {
       "id": "SURFACE-c9de0ed930b9721b",
       "path": "tdf-hq-ui/src/pages/LabelArtistsPage.tsx",
-      "sha256": "69153915cc6fe006a7e3ed9ee31fa849a57943bb5f5d1d8fa2eb54b13bce155d",
+      "sha256": "a82b53e7b42d244a5d12bc4fd77e90a02254f506b674b70f543d33605dd4b530",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77092,7 +77676,7 @@
     {
       "id": "SURFACE-44ac4b25200a0ba1",
       "path": "tdf-hq-ui/src/pages/LabelAssetsPage.tsx",
-      "sha256": "e99b58d699ef63f0a51d91450dea034229fde9f79b2cc262d619de1ddc7f7876",
+      "sha256": "6da4e77e22b30eebd30819aa7151ef6654437b5fafdf6ad86abf8d9cd0475546",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77182,7 +77766,7 @@
     {
       "id": "SURFACE-8c828ce60f323fd7",
       "path": "tdf-hq-ui/src/pages/LeadsPage.tsx",
-      "sha256": "aecc18f64a3c6c82985217cef6f4bfc66912a9c35cf87a1af23e521407832b8f",
+      "sha256": "f9a85fc86677a9fdbc400deb2b3d224dd0e916144dbef4f67d34d67f025e84ac",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77242,7 +77826,7 @@
     {
       "id": "SURFACE-aabfa794448b924b",
       "path": "tdf-hq-ui/src/pages/LiveSessionPublicPage.tsx",
-      "sha256": "92a29403cea86f9248089d86285156bf517edb0acbab7d478bc751ce7940ae64",
+      "sha256": "46ec3c1c5d94d585c4eb714e8401cc5811bc0e80e476d858e76176f915a943ae",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77258,7 +77842,7 @@
     {
       "id": "SURFACE-2b469a2b395c027a",
       "path": "tdf-hq-ui/src/pages/LoginPage.test.tsx",
-      "sha256": "bb6078e97918f5169b7d0764d449cff7e3f5042e95309beb4d504409412830a7",
+      "sha256": "61872b396339785d399828419b107a9a020405251e510d00343d7e96488a2a8a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77294,7 +77878,7 @@
     {
       "id": "SURFACE-f46d0ae001744f15",
       "path": "tdf-hq-ui/src/pages/LoginPage.tsx",
-      "sha256": "907e370ca6cf8ee903b188ab8806d8b7043d6666fc60c99fd793eb4bdcdcc253",
+      "sha256": "e89d3e5a5d13f78a843b7743cb07757fa03ac1e6bdaf0cd0d30cf27ebf37f51b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77399,7 +77983,7 @@
     {
       "id": "SURFACE-ae8970a24d4f1f59",
       "path": "tdf-hq-ui/src/pages/MarketplacePage.tsx",
-      "sha256": "9317c1b446fc72b07aee0c7dd5d7f189f5fe7bd9b9a7ba8d09a2eb1819b0f948",
+      "sha256": "c97daddf7b13d5596334d8d6082934f562182a5507a7d0f5babf2d58da1eb15d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77489,9 +78073,21 @@
       ]
     },
     {
+      "id": "SURFACE-7c6366ccc19a2cf1",
+      "path": "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx",
+      "sha256": "1c87860dbfaa30611abbbff0899b38c9951fec9614e91a3d79424ee671535fc3",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-fd84edf3f19cbb72",
       "path": "tdf-hq-ui/src/pages/MerchDiscoveryPage.tsx",
-      "sha256": "8802decc6b0dc674157c812bbdb7cf3c6794d8d28a90990bff69a97480992d8f",
+      "sha256": "1af71a2e3ea3a01cc1d6cc051772ba54d1cd2f992cd9e0f1819671c27c63fe39",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77667,7 +78263,7 @@
     {
       "id": "SURFACE-c6ff06a2e2277d3e",
       "path": "tdf-hq-ui/src/pages/MobileAppPage.tsx",
-      "sha256": "42b5eed169c5054a34ddb074bdf076c60b3bcb47314f90c98b40e0b50a0aff9e",
+      "sha256": "26afed42c7a2c6cb8c091200764ead81e416428b696b0f20ae80a4d11527f514",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77691,7 +78287,7 @@
     {
       "id": "SURFACE-eb82e4705c1d2848",
       "path": "tdf-hq-ui/src/pages/MusicCatalogPage.test.tsx",
-      "sha256": "d34d0f97e2928b467bffa3031398caef895d82eb7f1d046e578375f1a7389d2c",
+      "sha256": "9306181da9c9fc0ae526a118ba2716b7bbd85322b426eb002cc5b206d3383a9f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77707,7 +78303,7 @@
     {
       "id": "SURFACE-5f2964f5ab118818",
       "path": "tdf-hq-ui/src/pages/MusicCatalogPage.tsx",
-      "sha256": "4d3d0dcf94ceca280c8e667ac511b46486a46769ab261312b256930b830be433",
+      "sha256": "e486a029af46589ed2ae5be88049d192e8ee040144b250d3e17d58f21ecd3509",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77731,7 +78327,7 @@
     {
       "id": "SURFACE-d87ce761a8c9799e",
       "path": "tdf-hq-ui/src/pages/MusicLibraryPage.tsx",
-      "sha256": "128ba43306d3634403c1ffde27924ad7b15a28367788432c7731cebb60a927b0",
+      "sha256": "362dc9e94d7081510ce49b31710639c864f1aa9217703cbcbbcfaf157073b2c1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77743,7 +78339,7 @@
     {
       "id": "SURFACE-a4131610c954eb01",
       "path": "tdf-hq-ui/src/pages/MusicMakerPage.tsx",
-      "sha256": "d495e6d8db40d2bb0865169b3f6fe5260db2c58eb217282267196498fda3ea97",
+      "sha256": "46e2fa1c5d1849d8d19ae2bc867f782e5991c95883ba8f60ac961e42bfaa88aa",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77895,7 +78491,7 @@
     {
       "id": "SURFACE-2868173b55cf6317",
       "path": "tdf-hq-ui/src/pages/MyTicketsPage.test.tsx",
-      "sha256": "90b633d62953bbdaf64d3a662c365b7777d3e66cc7c5317a13c174a642388fb8",
+      "sha256": "0cc6732e44d6c8fbef01e9383dc2746e1faf1da60c759540525284985a1f21c8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77907,7 +78503,7 @@
     {
       "id": "SURFACE-f2b81d101086b2ae",
       "path": "tdf-hq-ui/src/pages/MyTicketsPage.tsx",
-      "sha256": "10a77b9b7e6559c909bac78a28b7325f0c08cd6153378e1f69b2220e296c4270",
+      "sha256": "af27b3333f7db6a15514eae5c3c268330ed00179a466380efee13b75c1e052e4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77919,7 +78515,7 @@
     {
       "id": "SURFACE-35214bb78cbc255a",
       "path": "tdf-hq-ui/src/pages/NotFoundPage.test.tsx",
-      "sha256": "0bb182ef3da26e32894ee7ca9093cf1691afb78b7e6a3ec9129d4dc3f0fa97bc",
+      "sha256": "6e5639dbdbea15d662b43aafb0fd966d093cc4a4c2789da5b8f24ce9d3f4c5de",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -77931,7 +78527,7 @@
     {
       "id": "SURFACE-ce5da75bdb773e8c",
       "path": "tdf-hq-ui/src/pages/NotFoundPage.tsx",
-      "sha256": "1bfa74b3ea1565ef9e00e494bd10ce3154c88ccbfe9508a2e9f77e016e34b7c7",
+      "sha256": "014b60043ac08a229f403f52590fdb3a9ce2bcc43ce161f97f4bcfc31c866ae7",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78014,14 +78610,19 @@
     {
       "id": "SURFACE-554106b9be846d52",
       "path": "tdf-hq-ui/src/pages/OrdersPage.tsx",
-      "sha256": "07628d2cb0effc1d3b712599ee3d1536737fedabfe168e3b6f970d5cb8d364de",
+      "sha256": "b14f8b2f253b976de5152f73c0d415fd1eb3ebfc9c6b8cf2fc68c1a3de89e6f6",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-ca6a42a035d60724",
       "path": "tdf-hq-ui/src/pages/PartiesPage.test.tsx",
-      "sha256": "5bba8b4c6a78c2e8b0aec62770715249a87ffd05e86c649ef83f11c78abdbac8",
+      "sha256": "384992c3827a585a7076366e15211d00125442caca76ed2f2be8bcf124c36e3c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78033,7 +78634,7 @@
     {
       "id": "SURFACE-41171391066d3a7e",
       "path": "tdf-hq-ui/src/pages/PartiesPage.tsx",
-      "sha256": "7d384990d5d954c9f9fe1d4f6909359a763442597df0c6853e1d9165eb947d60",
+      "sha256": "5b71e13346390e76fd3533a0e06f8f879db7148c743a0daf2085059ec09dae87",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78064,7 +78665,7 @@
     {
       "id": "SURFACE-6e21d53461f37190",
       "path": "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx",
-      "sha256": "c3171aef58671769ae696fd2e76eeae0c6e1cfc4d5b8499398f52986e9b25715",
+      "sha256": "cb1e58dc6dd109a0491b2320446ad50d51c81bb8bb700935d07eed7eafdfb3c5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78084,7 +78685,7 @@
     {
       "id": "SURFACE-4a78e6b0e0157ec4",
       "path": "tdf-hq-ui/src/pages/PaymentsPage.tsx",
-      "sha256": "bd0c0f004588ffa15b6bebe83a66238ae54cb636f5053bb9c648cd4eac854c61",
+      "sha256": "fd76e0a727f87f41f612572575a85ad828827682cb6745ecb649a7b8100b3b6a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78164,7 +78765,7 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+      "sha256": "f4b0c21fa8bf554c93f37b1c9352abc1783f02e313be80a4bef63f7a7c85f1f6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78192,7 +78793,7 @@
     {
       "id": "SURFACE-33a2d35447d09cae",
       "path": "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
-      "sha256": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
+      "sha256": "0c76374987222cabdb2794dbdeea1b450d541a978de09acea1e16071af807bfe",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78261,9 +78862,21 @@
       ]
     },
     {
+      "id": "SURFACE-4967249abb232e1e",
+      "path": "tdf-hq-ui/src/pages/PublicReputationRightsPage.test.tsx",
+      "sha256": "a13325b93706e3a4551152742d64e42d8fba3f9e0c2fc10c87b98140fbfab5e2",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-55c10f12f3d3f4ab",
       "path": "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx",
-      "sha256": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
+      "sha256": "ca40241414453e2fc8f4934f04d4a5cbd7788101ec0f6007e5cd18f1dfcdd63e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78353,7 +78966,7 @@
     {
       "id": "SURFACE-56568ee47192d217",
       "path": "tdf-hq-ui/src/pages/RecordsPublicPage.tsx",
-      "sha256": "5856f66931a8496d04dac6f647c8cd0eebfffab4d20f48e7fc0ca5af5881473e",
+      "sha256": "e418767f00d304d9fa445e665774898f57535048d60a6aa0025320008e201f5f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78369,9 +78982,14 @@
     {
       "id": "SURFACE-04b5b66ea591a474",
       "path": "tdf-hq-ui/src/pages/ReportsPage.tsx",
-      "sha256": "1e8206c00a80fa69bb9928cedc5b66e42725249d9066d140e892c3e3e92bd171",
+      "sha256": "aea292a6b35c2e74211989e87fb281a474655fe234850fe0bf26b84eafbdb66b",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-fbef278298a491a8",
@@ -78411,7 +79029,7 @@
     {
       "id": "SURFACE-9238e8af58167428",
       "path": "tdf-hq-ui/src/pages/ResetPasswordPage.test.tsx",
-      "sha256": "23fac48ff6208ec8ca79f31118dfc63eb54d8184aedb0f8ad7f8fbe98a4b663a",
+      "sha256": "d989c232b7fc936e380ceb7b74b744eb3fa891e597deec495cb9a55f99f6794f",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78423,7 +79041,7 @@
     {
       "id": "SURFACE-e9006bbb523fee68",
       "path": "tdf-hq-ui/src/pages/ResetPasswordPage.tsx",
-      "sha256": "d85973816c4dc3ebac8f628e2e33ee26d28dc8bed14854451a5a639f16513030",
+      "sha256": "11bc598e9e240fb0d57b7d137d4d95eb0bdbe952cc1810f8aa07fb274d4d31e4",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78462,7 +79080,7 @@
     {
       "id": "SURFACE-1e8f6a752f2cf8a5",
       "path": "tdf-hq-ui/src/pages/SecurityPage.tsx",
-      "sha256": "ffb3da2eefb582087a1338086edc143d046b8c3e1489004d315314f83151ed58",
+      "sha256": "714261799449337658471af1465c9e8c9a305b284af538591212b71a9bff5055",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78549,7 +79167,7 @@
     {
       "id": "SURFACE-3fd518a6b12b548c",
       "path": "tdf-hq-ui/src/pages/ServiceTypesPage.tsx",
-      "sha256": "0fd8410a01cd265baab9451f83c4cff0b466e408cdbe4a048616c621aaafc2a6",
+      "sha256": "ed3c92a8e8effb835fdb8a10d9a7702f5c5005f0e1303b98b7228134404e8b7d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78717,7 +79335,7 @@
     {
       "id": "SURFACE-45b9e7a1ccacd4bb",
       "path": "tdf-hq-ui/src/pages/SocialEventsPage.money-input.test.tsx",
-      "sha256": "308861d9cb4ad9908aa6c1f8e0f0498f7ab1eaa2319869ad40bd8390689b7e1b",
+      "sha256": "f250da8ce75480ded72427de9b9882b10c8d5c6b1efca683947c54b0782301fe",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78729,7 +79347,7 @@
     {
       "id": "SURFACE-42617e2d26348bd0",
       "path": "tdf-hq-ui/src/pages/SocialEventsPage.tsx",
-      "sha256": "0f15bbc06f0f977d8ce69ad2dc07bdd4824c143d40e949a3475a6b5f71b9b9e5",
+      "sha256": "b9a1acaab4062647704f4fae6f12594da7044d4839a087248dfb242a55b01861",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78808,7 +79426,7 @@
     {
       "id": "SURFACE-ab3dd253ad980d5f",
       "path": "tdf-hq-ui/src/pages/SocialPage.tsx",
-      "sha256": "ff5f02cc3712386460da4957865800857f880e10b828e55c2b36de0a858432f7",
+      "sha256": "9bcef1819b0950541ce1e4d25253728681f7d6ea638c6a8fe4c880281cd1efd2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78824,7 +79442,7 @@
     {
       "id": "SURFACE-fd4ee51751a45569",
       "path": "tdf-hq-ui/src/pages/StudentCreationDialogs.test.tsx",
-      "sha256": "b1cf40548bd1041ecf90a5c7dd1355722d7e72030be48c5661b8f8a75b74652f",
+      "sha256": "b97cad56c67aae13dd90bc52cc7adc7233d11187c0a166ceb393acd44bfa58f5",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78836,9 +79454,14 @@
     {
       "id": "SURFACE-0b8cce65eccd05df",
       "path": "tdf-hq-ui/src/pages/SystemPage.tsx",
-      "sha256": "926df45c3bea19eee4643d50d98286182da8a72547c534bbfdcbc1dbf03cccd9",
+      "sha256": "d76274a3c6fa21e3b9809cab722dd9615217f3e27e77ba36786b8f60c4085acb",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-294273454f1df4be",
@@ -78873,7 +79496,7 @@
     {
       "id": "SURFACE-a8a994f85758ab3a",
       "path": "tdf-hq-ui/src/pages/TdfPlatformPage.tsx",
-      "sha256": "9a8e4993313f12a39537882a555efffc12d698d5d13abb487c8eda1b64dc2210",
+      "sha256": "8acb4894805da28526f5fbd775d3e80abb141b26bc296032885994ae4693fb1c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78897,7 +79520,7 @@
     {
       "id": "SURFACE-42ebeaafc13e0e5c",
       "path": "tdf-hq-ui/src/pages/TeacherPortalPage.tsx",
-      "sha256": "bd6b1b8c0510f54d06b90a5575933a5bb1cb8c0eca5f11884d2252a5c6cacd60",
+      "sha256": "0cd18165a933689ca96f8b75c5477c990fc01a95fc8b04367bc4155a1d8ab31d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78949,7 +79572,7 @@
     {
       "id": "SURFACE-782201a2ba4f0447",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.tsx",
-      "sha256": "3a466340d6bacfa0f88acf56bc706f3959527768f872973c911cfad2f45b8ba3",
+      "sha256": "52682a170edf54bf22560257aa310f5a43c94c65e7c5132a9923bfd01d82b152",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78965,7 +79588,7 @@
     {
       "id": "SURFACE-5b84303a4309482a",
       "path": "tdf-hq-ui/src/pages/TrialsPage.tsx",
-      "sha256": "7fed11537de4c53134cfc85c273f14e030dd7bb2e17ad5ae7abb44f520ba4f16",
+      "sha256": "14dd4daec35bbcf7f7da2a95e6b017ef1780d0f121a200440e25f9dfece33366",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78997,7 +79620,7 @@
     {
       "id": "SURFACE-d8426c3557e41bc4",
       "path": "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx",
-      "sha256": "0804ec845122bebf1c656def01be46e236cc7b755c2d3146094375c9021a4cbd",
+      "sha256": "b5a6935d3ebea15a80b8d2f40e6cc95cb791f6c5d3b1ca632745e17c66cab69a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79617,7 +80240,7 @@
     {
       "id": "SURFACE-65b783cd59e6037b",
       "path": "tdf-hq-ui/src/routes/AppShell.test.tsx",
-      "sha256": "21be5599f662afcf0fed289177d88edb77e86fa50bd4ad9b39070996563289a3",
+      "sha256": "935a495f766a4efeee52e8658adcf0e5e11d5e3c37ff98c2794718d69a56e504",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79637,7 +80260,7 @@
     {
       "id": "SURFACE-e21f5f9f9c9cf3d5",
       "path": "tdf-hq-ui/src/routes/AppShell.tsx",
-      "sha256": "b920993031f7d5a120259f882775c87e132ed4e85ce36386352ac1139fde9a28",
+      "sha256": "2676f78868c27e58f6401fcaff8dca65de4c7a8e38e6e091e6bf119268e6de7c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79697,7 +80320,7 @@
     {
       "id": "SURFACE-a23a18e5ad13967c",
       "path": "tdf-hq-ui/src/routes/RootLandingRedirect.test.tsx",
-      "sha256": "8175b54ef1214499422d141a254f74eefaeda8ec121c3a5bec380400f9e0f87a",
+      "sha256": "a3eb3ae73d1c44d8fb32feb76a253564ad6d1a6954bd66562a417e76f962477d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79765,7 +80388,7 @@
     {
       "id": "SURFACE-f6a0ac8526319c29",
       "path": "tdf-hq-ui/src/routes/publicRoutes.tsx",
-      "sha256": "a88a66d8753db1d483d1d3d59cf8a197250ee371c90b3e7064cd08ef07abcd48",
+      "sha256": "3ae5be53c25feb37d7ebea7bffbb9112106e6097f4096690284414ed1d287e27",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -80004,7 +80627,7 @@
     {
       "id": "SURFACE-9cd6316bcfd08c89",
       "path": "tdf-hq-ui/src/session/SessionContext.tsx",
-      "sha256": "6cdb8cd0b2b0b8daa15f31f7bb2c4619e7348f5bea1fbbc363e20bbb865e0689",
+      "sha256": "f662ed65a34944a97116bfeabbd6bbda0cc1c28952059eebb4b4bb7280e0ccfd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -80276,7 +80899,7 @@
     {
       "id": "SURFACE-5737a182b3afe136",
       "path": "tdf-hq-ui/src/theme/AppThemeProvider.tsx",
-      "sha256": "840ccaf4c10eab5b8f5bbd570f65687c82332fbcdbc4d7e6e7804732e78d0a1a",
+      "sha256": "744f85c898896bad84f4fde8d04ceeaf052cd86a7cc89cf7f85f43c62e011e56",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -80286,13 +80909,37 @@
       ]
     },
     {
+      "id": "SURFACE-4f2f90f7bdcc5ed5",
+      "path": "tdf-hq-ui/src/theme/appTheme.test.ts",
+      "sha256": "caa353e805beb3f937aca1464f28093833bff902d55e00eb5bca0d5a259cd3da",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-43521ec903ecc0c7",
       "path": "tdf-hq-ui/src/theme/appTheme.ts",
-      "sha256": "2188f8047fca3dd21d14486fc2572afcacb2054d180993bdf32870573f548a52",
+      "sha256": "4434271fcd2f587382697f92b657f73371a5b0255bb35264234bbca2c31e9a23",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
           "requirement": "SYS-WEB-LAYOUT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-a33f669ecb3e5f31",
+      "path": "tdf-hq-ui/src/theme/themeModeContext.ts",
+      "sha256": "ce47f5cb8c2b9d19f9a054baeba3ddac542924b742b4320f242c842100815fd5",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
           "relationship": "implementation"
         }
       ]
@@ -80340,6 +80987,30 @@
       "requirements": [
         {
           "requirement": "NAV-MENU-COVERAGE-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-01b51a194fe6ae58",
+      "path": "tdf-hq-ui/src/utils/accessLabels.test.ts",
+      "sha256": "91a91daa4f1f04b745b25e3334b1774c0b0f412f9f9c46d586da55c28b92d604",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-7c2e3546e5556b31",
+      "path": "tdf-hq-ui/src/utils/accessLabels.ts",
+      "sha256": "c2720f16d6b132b12c900fc989f2e5d550bdfc401810c73f7ec4f3aba8dc43ab",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
           "relationship": "implementation"
         }
       ]
@@ -81227,7 +81898,7 @@
     {
       "id": "SURFACE-f57ff394c49a306f",
       "path": "tdf-hq-ui/src/utils/loginRouting.test.ts",
-      "sha256": "b2db4da88e26a80c23021bf26417db1dc14e17c9d229bfb81017814a34a3ab09",
+      "sha256": "dcc1437eb83f25cde19df438ebe304bf09ba74c8f08900b131add9c0f40cdba1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -81255,7 +81926,7 @@
     {
       "id": "SURFACE-2c5199a5b87938cc",
       "path": "tdf-hq-ui/src/utils/loginRouting.ts",
-      "sha256": "d66e41d819a407a04dbbe6d4a35824ec444aa4a119ea013bd7263db435ca6593",
+      "sha256": "8bffb44e6db941607f4e31e1321b176cc4748b20f053da39121363ee043aa917",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -81531,6 +82202,18 @@
       "requirements": []
     },
     {
+      "id": "SURFACE-cc510dd4189199eb",
+      "path": "tdf-hq-ui/src/utils/publicShellQuiet.ts",
+      "sha256": "230a4faaf4db77973af38bc4908d6e58768987e36e39ffd433ddb5e6fac7ca54",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-a415ee89925f5e2f",
       "path": "tdf-hq-ui/src/utils/radioRouteVisibility.test.ts",
       "sha256": "e588d8dc3d90d1c59f88b833ccce51a34c129c42153f3bb560017432000109df",
@@ -81674,6 +82357,30 @@
       "sha256": "ba50d60e966ef8aeddd071f6d66096960ab233c90fd2ced0527b67bd659ded50",
       "semanticConformance": "not-established-by-discovery",
       "requirements": []
+    },
+    {
+      "id": "SURFACE-9746aeb12dd8f89f",
+      "path": "tdf-hq-ui/src/utils/statusLabels.test.ts",
+      "sha256": "21360a98ab267337a4a3917eebc5c8d0bb32c50f0c03bfcc1048e9d4439b57e6",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "tests"
+        }
+      ]
+    },
+    {
+      "id": "SURFACE-4a381051dd2f7f0b",
+      "path": "tdf-hq-ui/src/utils/statusLabels.ts",
+      "sha256": "395bdb507cd5699f5cb56e5840ee48f6e25ca6a32a46128f97df390aad877692",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "UX-AUDIT-001",
+          "relationship": "implementation"
+        }
+      ]
     },
     {
       "id": "SURFACE-793a248ee4e00d1e",
@@ -81926,7 +82633,7 @@
     {
       "id": "SURFACE-084ed605284f4be6",
       "path": "tdf-hq-ui/vite.config.ts",
-      "sha256": "27b908480fae21f2477f9a97aea272c3f91e18a3b547237a1145ed9ca0de9932",
+      "sha256": "b553775e07da3590c954a66ef61135ceec6434f60f4fdd4be3c616f37b18e2e9",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -100444,8 +101151,6 @@
     "SURFACE-bfa0dfbbd8ff9bfc",
     "SURFACE-c752a0b8e0697571",
     "SURFACE-813e2cb331206edf",
-    "SURFACE-7b04c2b9c9106a38",
-    "SURFACE-0c959c7387eb57ac",
     "SURFACE-8a2776e43bfcbb99",
     "SURFACE-c4fda8b73ff04ca3",
     "SURFACE-3cd89bf125cae3f7",
@@ -100498,11 +101203,8 @@
     "SURFACE-7ea641b5f7015bf3",
     "SURFACE-48823dce261eaef9",
     "SURFACE-6c887eb8e44b8aa5",
-    "SURFACE-2c40d6a078e43323",
     "SURFACE-f8411dbabff8c07a",
     "SURFACE-ffcbf987e3b5d62d",
-    "SURFACE-96f776df257d1b86",
-    "SURFACE-6747970068ce24aa",
     "SURFACE-a37d1951f47fee63",
     "SURFACE-1531c9c36f482a7e",
     "SURFACE-08e710fa5e7786c7",
@@ -100510,14 +101212,11 @@
     "SURFACE-df42e6ad7db6be04",
     "SURFACE-0c704471f2e1ce6c",
     "SURFACE-832f3518bea99b2c",
-    "SURFACE-dcfb53e588a48944",
-    "SURFACE-7eea28cead7a268a",
     "SURFACE-efa80e61bd5fc736",
     "SURFACE-f637c425082864eb",
     "SURFACE-2da7b2bb463ec4ef",
     "SURFACE-2fd56cddd4894a6a",
     "SURFACE-e3d94a49085bdc41",
-    "SURFACE-1ca0b4712a14943f",
     "SURFACE-e89e4f0a2bd61051",
     "SURFACE-6c3af6d67bd751d6",
     "SURFACE-517c2af5fa3973c0",
@@ -100596,17 +101295,13 @@
     "SURFACE-b354b9104200a96e",
     "SURFACE-f2804d98461b2053",
     "SURFACE-7bc3d01f19102b0f",
-    "SURFACE-819b0e4031c018fe",
     "SURFACE-b23f9529e000034e",
-    "SURFACE-eacf10bd53df9292",
-    "SURFACE-5345e2df51ab5d67",
     "SURFACE-4af2046447a4d6be",
     "SURFACE-73bc3253864050c3",
     "SURFACE-ebdfd35ea3082133",
     "SURFACE-efdd75f3c18ac40c",
     "SURFACE-34d2f5e2182b0188",
     "SURFACE-441e024eb370fe5d",
-    "SURFACE-fffcbad1b08fd3bd",
     "SURFACE-72f13dfa9baf1026",
     "SURFACE-282f067531c309ad",
     "SURFACE-3a46d8b297337778",
@@ -100614,13 +101309,11 @@
     "SURFACE-57945788e4512e48",
     "SURFACE-d5fb23b5eb7efa5e",
     "SURFACE-d340c53f92e0fc7d",
-    "SURFACE-cc160e8f39f921e2",
     "SURFACE-ba081a4837547871",
     "SURFACE-8bf82e65fbe7190d",
     "SURFACE-857a51643aefc9ce",
     "SURFACE-cc7e604a9ece48cd",
     "SURFACE-09fec2498cbd88bf",
-    "SURFACE-069f0007a6d5497d",
     "SURFACE-29fec1655a519178",
     "SURFACE-378a6bc30de606b4",
     "SURFACE-acd0be5e389457cc",
@@ -100628,7 +101321,6 @@
     "SURFACE-a446627998229bcd",
     "SURFACE-797f45d5f8f51c65",
     "SURFACE-624992c0d8b8e1a2",
-    "SURFACE-09addf97a5351655",
     "SURFACE-4760a5053e8c5414",
     "SURFACE-717902c757822a42",
     "SURFACE-f55dea37adba7f4f",
@@ -100638,7 +101330,6 @@
     "SURFACE-d0e36c97b6f11244",
     "SURFACE-801f1bf8c99af8cd",
     "SURFACE-367ca1e43bc9470d",
-    "SURFACE-640476dec88bc7f2",
     "SURFACE-4fd1798287b449fb",
     "SURFACE-547227e70118d509",
     "SURFACE-1ed3bac9b35b6a6b",
@@ -100650,7 +101341,6 @@
     "SURFACE-af6b03b0182f5f0b",
     "SURFACE-689d1c649ef08997",
     "SURFACE-fc080c7e7b9e5e76",
-    "SURFACE-554106b9be846d52",
     "SURFACE-0e999cb8927f4583",
     "SURFACE-254fb45706913119",
     "SURFACE-69678f180f18c65b",
@@ -100659,7 +101349,6 @@
     "SURFACE-495c65a8b7bb158e",
     "SURFACE-03d2a06fa087ca45",
     "SURFACE-14cce0716382ec00",
-    "SURFACE-04b5b66ea591a474",
     "SURFACE-fbef278298a491a8",
     "SURFACE-b933272e895c51d3",
     "SURFACE-fe10107a77c493a3",
@@ -100668,7 +101357,6 @@
     "SURFACE-24d2133b7f15822c",
     "SURFACE-ca2671adb5443ee0",
     "SURFACE-01c042934329ed43",
-    "SURFACE-0b8cce65eccd05df",
     "SURFACE-294273454f1df4be",
     "SURFACE-791bf979002005a3",
     "SURFACE-5ecc9358ac20703b",
@@ -102821,7 +103509,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
+      "sourceSha256": "ee4f1af18669e262503fa10e507274f3d892ac6792195f8ab8e02a18afbee0ee",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -102849,7 +103537,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
+      "sourceSha256": "ee4f1af18669e262503fa10e507274f3d892ac6792195f8ab8e02a18afbee0ee",
       "definition": {
         "states": [
           "absent",
@@ -102879,7 +103567,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
+      "sourceSha256": "ee4f1af18669e262503fa10e507274f3d892ac6792195f8ab8e02a18afbee0ee",
       "definition": {
         "export": [
           "queued",
@@ -102936,7 +103624,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
+      "sourceSha256": "ee4f1af18669e262503fa10e507274f3d892ac6792195f8ab8e02a18afbee0ee",
       "definition": {
         "states": [
           "pending",
@@ -126674,7 +127362,7 @@
     "IMPLEMENTED BUT UNSPECIFIED": 126,
     "NOT APPLICABLE": 0,
     "NOT IMPLEMENTED": 0,
-    "PARTIAL": 254,
+    "PARTIAL": 255,
     "PASS": 0,
     "SPECIFICATION AMBIGUITY": 0
   },

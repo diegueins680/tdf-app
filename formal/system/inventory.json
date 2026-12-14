@@ -117,11 +117,13 @@
       "functions/.well-known/assetlinks.json.js",
       "functions/_middleware.js",
       "functions/_shared/app-smart-link.mjs",
+      "functions/_shared/course-preview.mjs",
       "functions/_shared/event-preview.mjs",
       "functions/_shared/event-report-crypto.mjs",
       "functions/_shared/event-report-data.mjs",
       "functions/_shared/event-report.mjs",
       "functions/_shared/ticket-page.mjs",
+      "functions/curso/[slug].js",
       "functions/descargar.js",
       "functions/download.js",
       "functions/eventos/[eventId].js",
@@ -190,6 +192,7 @@
       "scripts/__tests__/content-storage-model.test.mjs",
       "scripts/__tests__/content-storage-reconciliation.test.mjs",
       "scripts/__tests__/continuous-improvement-loop.test.mjs",
+      "scripts/__tests__/course-preview.test.mjs",
       "scripts/__tests__/delivery-matrix.test.mjs",
       "scripts/__tests__/dependency-security.test.mjs",
       "scripts/__tests__/diagnose-social.test.mjs",
@@ -199,6 +202,7 @@
       "scripts/__tests__/disposable-postgres-url.test.mjs",
       "scripts/__tests__/event-draft-plan.test.mjs",
       "scripts/__tests__/event-memory-http-password.test.mjs",
+      "scripts/__tests__/event-missing-shell.test.mjs",
       "scripts/__tests__/event-operations-http-runner.test.mjs",
       "scripts/__tests__/event-operations-pluscal.test.mjs",
       "scripts/__tests__/event-operations-schema-rehearsal.test.mjs",
@@ -1086,6 +1090,8 @@
       "tdf-hq-ui/src/bootSafety.tsx",
       "tdf-hq-ui/src/components/AccountDeletionQueue.test.tsx",
       "tdf-hq-ui/src/components/AccountDeletionQueue.tsx",
+      "tdf-hq-ui/src/components/AccountDialog.test.tsx",
+      "tdf-hq-ui/src/components/AccountDialog.tsx",
       "tdf-hq-ui/src/components/AdminUserCommunicationDialog.test.tsx",
       "tdf-hq-ui/src/components/AdminUserCommunicationDialog.tsx",
       "tdf-hq-ui/src/components/ApiActivityIndicator.test.tsx",
@@ -1176,6 +1182,7 @@
       "tdf-hq-ui/src/components/StudioGallery.tsx",
       "tdf-hq-ui/src/components/StudioGalleryEditor.tsx",
       "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
+      "tdf-hq-ui/src/components/TicketCodeQR.tsx",
       "tdf-hq-ui/src/components/TicketCredentialQR.tsx",
       "tdf-hq-ui/src/components/TicketQRDisplay.tsx",
       "tdf-hq-ui/src/components/TicketTransferDialog.tsx",
@@ -1296,6 +1303,9 @@
       "tdf-hq-ui/src/components/taxonomyFilters/taxonomyFilterStore.ts",
       "tdf-hq-ui/src/components/taxonomyFilters/useProfileCityDefault.ts",
       "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts",
+      "tdf-hq-ui/src/components/useConfirm.tsx",
+      "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+      "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
       "tdf-hq-ui/src/config/accountDeletionRollout.test.ts",
       "tdf-hq-ui/src/config/accountDeletionRollout.ts",
       "tdf-hq-ui/src/config/apiBase.test.ts",
@@ -1520,6 +1530,7 @@
       "tdf-hq-ui/src/pages/DomoQuoteCheckoutPage.tsx",
       "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx",
       "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
+      "tdf-hq-ui/src/pages/DonationPage.test.tsx",
       "tdf-hq-ui/src/pages/DonationPage.tsx",
       "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx",
       "tdf-hq-ui/src/pages/EventDiscoverySourcesPage.tsx",
@@ -1592,6 +1603,7 @@
       "tdf-hq-ui/src/pages/MerchAdminPage.tsx",
       "tdf-hq-ui/src/pages/MerchCartPage.test.tsx",
       "tdf-hq-ui/src/pages/MerchCartPage.tsx",
+      "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx",
       "tdf-hq-ui/src/pages/MerchDiscoveryPage.tsx",
       "tdf-hq-ui/src/pages/MerchOrderReviewPage.tsx",
       "tdf-hq-ui/src/pages/MerchOrderTrackingPage.test.tsx",
@@ -1643,6 +1655,7 @@
       "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
       "tdf-hq-ui/src/pages/PublicProfilePage.test.tsx",
       "tdf-hq-ui/src/pages/PublicProfilePage.tsx",
+      "tdf-hq-ui/src/pages/PublicReputationRightsPage.test.tsx",
       "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx",
       "tdf-hq-ui/src/pages/PublicWhatsAppConsentPage.tsx",
       "tdf-hq-ui/src/pages/PublicWhatsAppConsentSuccessPage.tsx",
@@ -1802,11 +1815,15 @@
       "tdf-hq-ui/src/testFixtures/studioGallery.ts",
       "tdf-hq-ui/src/theme/AppThemeProvider.test.tsx",
       "tdf-hq-ui/src/theme/AppThemeProvider.tsx",
+      "tdf-hq-ui/src/theme/appTheme.test.ts",
       "tdf-hq-ui/src/theme/appTheme.ts",
+      "tdf-hq-ui/src/theme/themeModeContext.ts",
       "tdf-hq-ui/src/utils/__tests__/roles.test.ts",
       "tdf-hq-ui/src/utils/__tests__/serviceTypesStore.test.ts",
       "tdf-hq-ui/src/utils/accessControl.test.ts",
       "tdf-hq-ui/src/utils/accessControl.ts",
+      "tdf-hq-ui/src/utils/accessLabels.test.ts",
+      "tdf-hq-ui/src/utils/accessLabels.ts",
       "tdf-hq-ui/src/utils/artistEnrichmentReview.test.ts",
       "tdf-hq-ui/src/utils/artistEnrichmentReview.ts",
       "tdf-hq-ui/src/utils/artistFallbacks.test.ts",
@@ -1912,6 +1929,7 @@
       "tdf-hq-ui/src/utils/providerPaymentResume.test.ts",
       "tdf-hq-ui/src/utils/providerPaymentResume.ts",
       "tdf-hq-ui/src/utils/publicBookingRooms.ts",
+      "tdf-hq-ui/src/utils/publicShellQuiet.ts",
       "tdf-hq-ui/src/utils/radioRouteVisibility.test.ts",
       "tdf-hq-ui/src/utils/radioRouteVisibility.ts",
       "tdf-hq-ui/src/utils/releaseDate.test.ts",
@@ -1926,6 +1944,8 @@
       "tdf-hq-ui/src/utils/signupFields.ts",
       "tdf-hq-ui/src/utils/slug.ts",
       "tdf-hq-ui/src/utils/socialEventRoutes.ts",
+      "tdf-hq-ui/src/utils/statusLabels.test.ts",
+      "tdf-hq-ui/src/utils/statusLabels.ts",
       "tdf-hq-ui/src/utils/stringValues.test.ts",
       "tdf-hq-ui/src/utils/stringValues.ts",
       "tdf-hq-ui/src/utils/studioGallery.test.ts",
@@ -3726,7 +3746,7 @@
     {
       "id": "SURFACE-94fd964e3b8aca2d",
       "path": "e2e/web/booking-service-picker.spec.mjs",
-      "sha256": "791e55ce6e9ce1dba931839bea55d732042f2a9af39c21ecf6f8d4f97aacc6d6",
+      "sha256": "60653b4facd441bae4f327146810b053d583d2a8cc15927efc41d39d83d0a519",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3780,7 +3800,7 @@
     {
       "id": "SURFACE-5536617b95247007",
       "path": "e2e/web/course-price-booking-transfer.spec.mjs",
-      "sha256": "3c627f962373bc400a3199042d2baa61e64f2bd1e47693716e4fd38d8fd83dfa",
+      "sha256": "22ee78fcea70e80500629d21734b97e6bceb6ddaf23829274340dbdd904d1ff4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3822,7 +3842,7 @@
     {
       "id": "SURFACE-78670b2c15a18002",
       "path": "e2e/web/event-rsvp-sharing.spec.mjs",
-      "sha256": "f6a17cf4dfeca45ae182132ad75bdaa12a4aa65ba4748bef80bf35423ead4e72",
+      "sha256": "e264dbc3a5ea8733b9ba109eee10a0f8cd7be222a194b01fb4979c9898ad7210",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3948,7 +3968,7 @@
     {
       "id": "SURFACE-8b406122e72d741c",
       "path": "e2e/web/mobile-program.spec.mjs",
-      "sha256": "ef3ca33035a7920b909e7acb27dba1602dc0f5da42b5d908b512eade6bc3f9bf",
+      "sha256": "a3a9842917d300aef1f166133cf377bef2d8d80d89c3747168246efa4015d370",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3966,7 +3986,7 @@
     {
       "id": "SURFACE-f83f10f144df17c0",
       "path": "e2e/web/music-player-integration.spec.mjs",
-      "sha256": "2ffa2744931cc356a8df4d5e15705e3e23bfc6531ed0c03cc9b8717b37259b6c",
+      "sha256": "503414613b94f3987a58dbed510264e2bb60050cda2838f1582b044c5de0830a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4014,7 +4034,7 @@
     {
       "id": "SURFACE-8e97f033e44df926",
       "path": "e2e/web/persona-public.spec.mjs",
-      "sha256": "7b61ae987c0960c613978b0570af1d8e051e68baeebfbc75fc61696eef27440b",
+      "sha256": "83c7dd0862513fee0b1f060f3f5b937b6d99c8bec254a3b22ae5d02c881ccc54",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4062,13 +4082,13 @@
     {
       "id": "SURFACE-8f380cb36d8ef6a6",
       "path": "e2e/web/staff-event-money.spec.mjs",
-      "sha256": "14245fbcd90c7e0c9fe7a15a3f3ceb5f49e26dcdbebca5d0eec20d6774a0a42e",
+      "sha256": "c4b484a9e7f73dc290ff17deec71981b1ee80fac3f6288475ff61745bf5d935d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-b97679a3b2099acb",
       "path": "e2e/web/staff-payment-report-money.spec.mjs",
-      "sha256": "6f70e7798ab7855b6b06cb82119b77c369c342a569fd534adfe8618931e569be",
+      "sha256": "993d47f469a83797cc2d575476bdf2113f3c255ff70ed665f4e078799589b7c9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4080,7 +4100,7 @@
     {
       "id": "SURFACE-03b376e5c1e5769e",
       "path": "e2e/web/studio-internship-audit.spec.mjs",
-      "sha256": "d8af2f768d192425c5328ab5d4a21482b375911576905342f56f59bbff4bb60b",
+      "sha256": "86500264ef9b8476d2106862ab02be5b559caa83ac97be5509c6b28163065a1c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4132,9 +4152,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-6a13b60a8b65a9a8",
+      "path": "functions/_shared/course-preview.mjs",
+      "sha256": "48e6ee784c035b0df7631c3bb29e2965cbd2805ffe84a6ba80071bfd0ae4a20c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-48f151ff03188032",
       "path": "functions/_shared/event-preview.mjs",
-      "sha256": "8c45a8fef1e5740623c33173b5ea0924f5b8f8b6d832f3fef666d1cda595e381",
+      "sha256": "ae86a63bdeadc057bdddf6f88e6601e8bdd8f7d7c7d7ef9983b0760f5f1f06b8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4162,6 +4188,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-646d85d5cbc298e2",
+      "path": "functions/curso/[slug].js",
+      "sha256": "df432d01e00ba51e59b588165c27b464286f1765e7c40f15329d404c2fd6f4a7",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-56440f78e6a65791",
       "path": "functions/descargar.js",
       "sha256": "30b8a78e97f7a164b9804c11e2cc48e2c1c543bfe3a233a6a10bd8316ec7fdb5",
@@ -4176,7 +4208,7 @@
     {
       "id": "SURFACE-8780cd8d489d13bd",
       "path": "functions/eventos/[eventId].js",
-      "sha256": "b187d6e72c55ccb34930bac8e64928470ef98def12849c046d4004a14aec2fb8",
+      "sha256": "302bd8e3d5aae5f4b2cb5889ec6a8bf967c9eea8ebe67fe01919d23d8fdf6881",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4522,6 +4554,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-dd4df888406b5038",
+      "path": "scripts/__tests__/course-preview.test.mjs",
+      "sha256": "ad9a2c96ed09e3857ae28dc6d4dfb0c8dd5c34e826190dc4416e5226cea18bc1",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-16a9cdb8e79980cc",
       "path": "scripts/__tests__/delivery-matrix.test.mjs",
       "sha256": "37dfd759fd9d46dac0b539dc88e9b8d8d64a6c2f777b7034d1f60c541fc2aac9",
@@ -4573,6 +4611,12 @@
       "id": "SURFACE-1b7bb866d486da44",
       "path": "scripts/__tests__/event-memory-http-password.test.mjs",
       "sha256": "55dd32c763209f2395cf81602859dac92de349887f9d8f543f6c9dc8544eb87d",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-e43e13ea0a190863",
+      "path": "scripts/__tests__/event-missing-shell.test.mjs",
+      "sha256": "2f302fe7b8253e509107dbb9b2c38ebd52a6361fe20ff849c0c1da687460bc61",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8574,25 +8618,25 @@
     {
       "id": "SURFACE-03e3d269984814cc",
       "path": "tdf-hq-ui/public/account/privacy-es.html",
-      "sha256": "ad28c451a0f7655163191548e1f8a662432fa2ffb8f8c5a1edd83500bd357b72",
+      "sha256": "16d41c0e30ab49237190ee714299cee3b66d5cd9c28e039d3b5ac23ce6ecc038",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-bf83998210f0bb9e",
       "path": "tdf-hq-ui/public/account/privacy.html",
-      "sha256": "67c2f4fcb9fa4125aa656f2fa1b100a613632ad42c85537c12e61bc502623f1a",
+      "sha256": "c8fd83018f5a7286e7b8d61459db6bcd45c9ff9af6f49693ec6212ad7de34fd2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-eaa9b5372d91a318",
       "path": "tdf-hq-ui/public/account/terms-es.html",
-      "sha256": "2a60ebfcab4add6b10979323dc124d281776e3b173b4be66d8e0f6ce62f6fca8",
+      "sha256": "4cad6163a52a9b45a00e3982209e1c3e275bd4808c9e55a49f87e10721438a79",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-ee14fa660066a784",
       "path": "tdf-hq-ui/public/account/terms.html",
-      "sha256": "dc4ca75896fb5b088626d963c59c6c7ddc4dfddcef293ae36ea7ec61221a7293",
+      "sha256": "1e8d848dad5c545a43e8f5d20e5a99e89995a2cbf4938d2909c9981de3516bf7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8730,19 +8774,19 @@
     {
       "id": "SURFACE-822b40e105c55487",
       "path": "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
-      "sha256": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+      "sha256": "8595265323b624a998ead3e5ffefac726ce2cfee5428f058d411ab4ea2dc2ca8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-c3848d4be5fc9eba",
       "path": "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx",
-      "sha256": "b0441cbcba602a812c779515fbdf6b7d7c9238374780d2a8b31a7bbbec695ff1",
+      "sha256": "d22473f52785b7466cb81929e3b64a21be503b254779ad288eb83420243a7473",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-df437d6ae3884110",
       "path": "tdf-hq-ui/src/__tests__/TrialsPage.test.tsx",
-      "sha256": "b27a208c02d62cc6013968ee4971b7729c46e6300aae35fad89576b6371b906b",
+      "sha256": "d083922ae63d8b145bf12b15c3451f32e2d3e24b4ac8cad7c333405a5afcb19e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8952,7 +8996,7 @@
     {
       "id": "SURFACE-2a14b72d994c2399",
       "path": "tdf-hq-ui/src/api/auth.ts",
-      "sha256": "2eadedaafca015389db28cf1d35d75fd5b2388edad6d9f365a64d07d2daafee3",
+      "sha256": "145ec8a9a537b66a8a923cb302251d6fd5a8e06df66f9acb6d5ccf02f6d93e78",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9150,13 +9194,13 @@
     {
       "id": "SURFACE-7b04c2b9c9106a38",
       "path": "tdf-hq-ui/src/api/errorMessage.test.ts",
-      "sha256": "8479c6997f34a50617e1470f4f867f79140f874e0295608add57dbcf152e8a81",
+      "sha256": "945a912f26bec8493ad3395dac9384beb939f3a5fef028e044ee40c650f200f6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-0c959c7387eb57ac",
       "path": "tdf-hq-ui/src/api/errorMessage.ts",
-      "sha256": "ab41a636c58faaabd30f8f7e0040ea8f28e8bdadd6498970b620f380cbd4059d",
+      "sha256": "01d01e4488bb0a90efb6fd37f142b13d84000615ebced8044d7d3c564a0f6def",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9850,6 +9894,18 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-a674f12653451218",
+      "path": "tdf-hq-ui/src/components/AccountDialog.test.tsx",
+      "sha256": "0476a648f89c17f3447fb1b909e045f9bf8ef1231d055b7ce7bb210e3a95c22b",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a42194607d110c80",
+      "path": "tdf-hq-ui/src/components/AccountDialog.tsx",
+      "sha256": "74151874e21b92c96fb20f278fc2ed9540ddfe1344f65ab765c19b836fa52706",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-8070ded38d77e27b",
       "path": "tdf-hq-ui/src/components/AdminUserCommunicationDialog.test.tsx",
       "sha256": "5f5d94119fc59ea6dccdc0b3cbf17e5030594d9fbca92632e25468e2c8af0a4b",
@@ -9882,7 +9938,7 @@
     {
       "id": "SURFACE-2c40d6a078e43323",
       "path": "tdf-hq-ui/src/components/ApiErrorNotice.tsx",
-      "sha256": "182857aecc8c091788abe290c27bba7f9e2036fadec0629f989b0abc7b5addcf",
+      "sha256": "2eb82d37ccbb94a66af09056d513ae9236cbab0936dea5eb2f9371eb991b4fbd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9900,13 +9956,13 @@
     {
       "id": "SURFACE-96f776df257d1b86",
       "path": "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx",
-      "sha256": "9d158938a79e138ee50c5f88eda9db6661395191e87bd5525c6f5f6e3aa41419",
+      "sha256": "3acc90b31e9ce03c4c5bb018f25026cafc363da92baa2276b62f7b47367d543c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-6747970068ce24aa",
       "path": "tdf-hq-ui/src/components/ArtistClaimPanel.tsx",
-      "sha256": "7feb0b63d407cd665cb92418ade779feadcdaaf0c51dfdcb7e4c76aa76831ad3",
+      "sha256": "ac205c9e6e9086687034b712c1ce6a998647468c433f2d7aa1f774534998f24a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9972,7 +10028,7 @@
     {
       "id": "SURFACE-57b1a4ec1eee9541",
       "path": "tdf-hq-ui/src/components/ArtistVideoLibrary.tsx",
-      "sha256": "d9d46f2252ffe008004284787e1315730453b215c29eceff7a95fbc87ea28430",
+      "sha256": "094a7f09cf2c748e8726d405f878a6181716f718d97c12a785d33a54e5c54895",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10008,7 +10064,7 @@
     {
       "id": "SURFACE-d4d209018de8c574",
       "path": "tdf-hq-ui/src/components/ConfirmDialog.tsx",
-      "sha256": "8581a25cd9959f56ba12a84066c5c87259dadd5da3d00ec56f4148efdeb554a6",
+      "sha256": "9e4995072ec5a31d3b9043ea6c6bfcf5d8246686d6745bb5edec19ac50e5d24d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10026,13 +10082,13 @@
     {
       "id": "SURFACE-e0b55665797583ff",
       "path": "tdf-hq-ui/src/components/GoogleDriveUploadWidget.recovery.test.tsx",
-      "sha256": "1faa71b1331653c4bf9fb12a32726732d94b63d1929b336f79bd7b11da3c0d94",
+      "sha256": "c5522322ede1aa82cddcff349883ca4cec5a547239a9248cd2f315d459b0655b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-0918e49c017af22f",
       "path": "tdf-hq-ui/src/components/GoogleDriveUploadWidget.tsx",
-      "sha256": "755ccd66be9250f7da44ee8d03aca541dc5583ae156841dcb88dfe21ca25ef3f",
+      "sha256": "8de6f49dce35b690175cd59e1a11f0053bdc57e7d57e4ff1b6204b952fdf5672",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10074,19 +10130,19 @@
     {
       "id": "SURFACE-6b73f6ff34a9a41e",
       "path": "tdf-hq-ui/src/components/MarkdownText.test.tsx",
-      "sha256": "a6e845060a000ab70e99751f3d466b5f2c1b8178f107f676986d5e5b0bd10892",
+      "sha256": "1978e43856e7691da69074f21a3c4c38ec16bc7604a34a21aea33865355f21fd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-1e5e203495c86d2c",
       "path": "tdf-hq-ui/src/components/MarkdownText.tsx",
-      "sha256": "a6e333469fbbf62fc62ae3d58b5d682986a35f78c188f0697ef3d92fe896b253",
+      "sha256": "3a6e767d98cd93f188a9b5a85ab11ab91f10528a6b4461856dc689f0cbe10519",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-de5d7d4bb9406476",
       "path": "tdf-hq-ui/src/components/MarketplaceCartButton.test.tsx",
-      "sha256": "6fc1c20aeead99c14405bb5cb6352302ab9f3cb18844b249ac147042c7ddee52",
+      "sha256": "2f1d9c10fe36eac0bbc4cc846ad5313e6dcc06b57d5cbbc2937273f9ad68b083",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10140,13 +10196,13 @@
     {
       "id": "SURFACE-dcfb53e588a48944",
       "path": "tdf-hq-ui/src/components/PageShell.test.tsx",
-      "sha256": "802ca649a0da7a11b3a5b8cc8e3e7089ce8a9676e763aaf5f61f0f3625cb8383",
+      "sha256": "96f7433d9dea6098545940246c4907de28037f22f2bdf4b8be00168979309911",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-7eea28cead7a268a",
       "path": "tdf-hq-ui/src/components/PageShell.tsx",
-      "sha256": "753683d5770ebc47d748dbc4dd6b5dbda8ce5b0bf58755480c0e663b2ec4084d",
+      "sha256": "e3a7f1f723760817c819830de42f1938cb44e574c58805a9bed9f23e597ab6ac",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10188,19 +10244,19 @@
     {
       "id": "SURFACE-1ca0b4712a14943f",
       "path": "tdf-hq-ui/src/components/PublicBrandBar.tsx",
-      "sha256": "1a46171895778a7eedbffa2b79c27e9b7762da03c1c39a398b3eb37a740d73b0",
+      "sha256": "9381f6b8c8a2d7d7d464a3e1341d7a5851d0ccd8fbf5fb5a17351f240b291f18",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-6838929c1edd8346",
       "path": "tdf-hq-ui/src/components/PublicBranding.test.tsx",
-      "sha256": "e5c06174e6ff93db020828f979fdca5bf94f779178978685e1898ebf8cd2d2bd",
+      "sha256": "00cf89568e72749105af4d4391bd07f2f2d7ca64373b36f28c5d7a320e3bbe5b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-24748a68641bb0f8",
       "path": "tdf-hq-ui/src/components/PublicBranding.tsx",
-      "sha256": "892f22e2a92c232eb5f31c63227a8e1df504f81ed48d1b62d4232a06521f87d2",
+      "sha256": "7dc0085c4993724a6bd99c3a6fae9257e5f9c730eb559590fddb662172c5bb70",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10308,7 +10364,7 @@
     {
       "id": "SURFACE-5db1e9afd0ec5152",
       "path": "tdf-hq-ui/src/components/SessionMenu.tsx",
-      "sha256": "14b897f17c668f7edef6feb118a63e1b41eac20b40642cba298aa213e58139fb",
+      "sha256": "5330ae58557129c8e7866167b49d10f10b0ad4673b5a0d2221e5263cbc19b411",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10338,7 +10394,7 @@
     {
       "id": "SURFACE-eacab29ef41a9481",
       "path": "tdf-hq-ui/src/components/SidebarNav.tsx",
-      "sha256": "67807946fee6c7699b12cdc6e2e34b848740737da83e173a9f2be159e362b8ab",
+      "sha256": "2f4d0873781a7d96a8253302d6715e710fa56428d576dbbcefaa4871a7f82abb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10390,6 +10446,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-679f71b2f02e452d",
+      "path": "tdf-hq-ui/src/components/TicketCodeQR.tsx",
+      "sha256": "aa0f817245eacfd0219c49425bf9c2918c00cbfd2b15eef1ca650b0692a1eb38",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-dae5f53b13f8eab2",
       "path": "tdf-hq-ui/src/components/TicketCredentialQR.tsx",
       "sha256": "945e8a1f6c7857f2a961d8a5d241eaa82b4134f46282c94f5a1d8a05cb62c699",
@@ -10416,7 +10478,7 @@
     {
       "id": "SURFACE-22daf3b92079c9ee",
       "path": "tdf-hq-ui/src/components/TopBar.tsx",
-      "sha256": "a8004b80c8597e8a74dee21966b17d6438cba756572f3f338d114754f823c479",
+      "sha256": "528d1cb3fafe0ccdf12b1574f5b56ab61818e17825689c86e21155c3beee18a4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10806,7 +10868,7 @@
     {
       "id": "SURFACE-fb1aded508f0cc1b",
       "path": "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx",
-      "sha256": "c9823d637c554879bb6bc67ced1c38c53e8c4ee1fc445c20f49f7022cbda64d6",
+      "sha256": "858974ad48ad7464a010ce3edbec1547d5fa2cf110b32c334eeb7e72f6ffe6e8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11058,13 +11120,13 @@
     {
       "id": "SURFACE-116a7888d6dea326",
       "path": "tdf-hq-ui/src/components/sidebarMenuRules.test.ts",
-      "sha256": "d57fe4b0650dc7cb602f71aef123b11e1592966fe5e3338a0f727afdd8922da7",
+      "sha256": "907fdce38f56f2de05cbcc6c653f73dbd61874e6f8d64889e3db1b33ac91d1e3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-c5bdfaf00a089214",
       "path": "tdf-hq-ui/src/components/sidebarMenuRules.ts",
-      "sha256": "0eb4e09d983ce3faebd89f2e328a3659d948aea7c676af968ad453bad975cf6e",
+      "sha256": "87cea238be35ba6975e74e58c71620a418f02307a7895c1411c37264581ed468",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11107,6 +11169,24 @@
       "id": "SURFACE-4bc9d6c53c4d376b",
       "path": "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts",
       "sha256": "c988feb09381861797dae662410d1370b6b7cfa2954b1d8a94e404e1e0b327d8",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-9fe6a6ae4be93b81",
+      "path": "tdf-hq-ui/src/components/useConfirm.tsx",
+      "sha256": "30a2f6cd52de436cab8db8aae1acf386a351bb12a9f13637c1bb66a597ed1788",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-e2fde89f40f35d37",
+      "path": "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+      "sha256": "8efba95329d92ac8501fbf651f48cb39d59b69e5649bb12a56e742b53485b269",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-45d9bf0c54bcd5cf",
+      "path": "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
+      "sha256": "8c476f51c1f925c90b74f6a039199572d008f7da3f508c701afe6917eef78cc3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11232,13 +11312,13 @@
     {
       "id": "SURFACE-2e6553cdf058fc4c",
       "path": "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
-      "sha256": "a00ca314f75e38eb3d45483e68bbf1dd026b01cd4f5f152ffb392313627eac8f",
+      "sha256": "5242582352ea7cb3d49ab75426780720a77abd8b21590d592fc48c178257e751",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-7c62d34c2753965f",
       "path": "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
-      "sha256": "02c1bb047a06dea5665bdfa19f2663c1865b64e92b4475323cf4a18e8ac55832",
+      "sha256": "8bf710762365adaac4d76d6dc07c9acf8b53ef9ee0aec70865aeb2ccb7b5ef28",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11466,13 +11546,13 @@
     {
       "id": "SURFACE-2de584dd8e7ea4f1",
       "path": "tdf-hq-ui/src/features/interactions/InteractionPanel.test.tsx",
-      "sha256": "91571421851e7524f6be3d35481824094327cd65cd39388f29620029c15e4635",
+      "sha256": "b96c201e5e5a59aac84ab517a856c648bb1e5f26bb936eb171b6fe1c26925bc2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-32abfb433a95e5e7",
       "path": "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
-      "sha256": "05fcda4385711ddd958c53037446fadd41081fe70e4879ededc9c9638e3e809e",
+      "sha256": "d8c0a402e82c8c27bc835c12b882b517d46536bd0307ab92a083a21896d6b789",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11856,7 +11936,7 @@
     {
       "id": "SURFACE-4349420430226168",
       "path": "tdf-hq-ui/src/i18n/index.ts",
-      "sha256": "53c26394ae54a6dd8fbfd91429e0300bf5b2d324d7e66f48179e283f7fc832e5",
+      "sha256": "d32d528dfc08f6579f330cd087155d7eded42ce7b3e5a621b1d3e0808fe5bebe",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11874,13 +11954,13 @@
     {
       "id": "SURFACE-f53988d1fb48e7e5",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
-      "sha256": "d0637de864bde975f24357b7ecc83c65cfe2bebe6d5e4a65e12c6eb194ff46ae",
+      "sha256": "037b03062fa9e932eccb27740c2712b20f66c60a1f1f4a4a11bd99ba95ad587f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-5f4d9e37c1aca5da",
       "path": "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
-      "sha256": "9442a329a3e6bdacab998ffb0f1edc552182884d17eed0ba1b379c3bc054ed12",
+      "sha256": "ab7659df3d4f1758b9d42b5113d3d9286dec258a2a3baf6a2748da7764563736",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11892,25 +11972,25 @@
     {
       "id": "SURFACE-7e096967d3a00d3b",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
-      "sha256": "0b6e276c28371336fab3484e0ba0bedf5caa492f763b0c4dae2e04a884763a44",
+      "sha256": "f26b39457b70772534e8a9538b6c221cfd6319679a5992c93cd0395773751e31",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-31dfb712c6445325",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
-      "sha256": "968c6a931d82acbc33a405de2bd5db86f64c205d0a05af4691dbf9f2ce7e05c6",
+      "sha256": "c110e83438291f53291f3f41975a9c0f08c071c6ecf96b99b528ffbf43777264",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-844ef4d7558a76f8",
       "path": "tdf-hq-ui/src/i18n/locales/en.ts",
-      "sha256": "b486ccba00df978eab3ec24b99088877d1925916b2dbdda82d1a009146d0407a",
+      "sha256": "6882b6e784377e7b07ea2b7d487f0958a80aa1b65ff87fa0aa210462f8280435",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-40770a4aba9f94ce",
       "path": "tdf-hq-ui/src/i18n/locales/es.ts",
-      "sha256": "d9405d4d5ae2842adf982182ccc086145bc2bb70f16ec3612ae5514fc003e10e",
+      "sha256": "a5cd3df364c014f3766988b50dbcb046a76fbd5bea9047d4293d32300e6a19cb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11988,7 +12068,7 @@
     {
       "id": "SURFACE-faf0ef2a53a46622",
       "path": "tdf-hq-ui/src/mobile/MobileApp.test.tsx",
-      "sha256": "c81a5cffc51ead4b65c1a35f1303908b71a160d3ff6075327d41aa08b35752f2",
+      "sha256": "aa2be20347c48726f3048872f46da78b6e763eab5e08ab56b9f199c399883f1b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12006,13 +12086,13 @@
     {
       "id": "SURFACE-2df2e567dfc3a0a8",
       "path": "tdf-hq-ui/src/mobile/MobilePromoContent.tsx",
-      "sha256": "884b820de09652b863a4d330e6cdc6ff1cd080847cc2810603bf6edbb807f5ab",
+      "sha256": "69f1ec6033232659ab8cffdc996727baeb6c6a0b2f9ad29496af6db535dcf7f8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-819b0e4031c018fe",
       "path": "tdf-hq-ui/src/mobile/SignupMobileInvitation.tsx",
-      "sha256": "7edef2615653cd8c935a1127a8359aa238a646de55271656737468616913fba0",
+      "sha256": "8dc115a55971d1990032b5845a6cfa6cea95f2684d592cc5db88a0d6a4f2458d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12024,7 +12104,7 @@
     {
       "id": "SURFACE-eacf10bd53df9292",
       "path": "tdf-hq-ui/src/mobile/distribution.ts",
-      "sha256": "d21480479320baca9e86f494881b464b09d63380d06099ab34d5e9597e33184c",
+      "sha256": "e52439d1068da0cc7aabbc5a643111a22098386fc1094845a5ffad5c5b871554",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12036,7 +12116,7 @@
     {
       "id": "SURFACE-5345e2df51ab5d67",
       "path": "tdf-hq-ui/src/pages/AboutPage.tsx",
-      "sha256": "261937440b00736ce0db6305b788ba349c5013ba7e7401bd3d5127d1112f6489",
+      "sha256": "1fdb9e3cd8c838dbd3e22ed8491aadbf37c99a203ff1618584e1f5b317499b95",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12060,7 +12140,7 @@
     {
       "id": "SURFACE-c46fe8f1aff9a4d8",
       "path": "tdf-hq-ui/src/pages/AccountDeletionPage.tsx",
-      "sha256": "bd951b0908f4119090aa09a19715d47abd62803e6fe31c36cf9e2fb171e757d4",
+      "sha256": "567901fcd4d66bad191254510f8740cd59607b56c54012ed553bddaff7826d26",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12096,7 +12176,7 @@
     {
       "id": "SURFACE-a43637de6a57ae59",
       "path": "tdf-hq-ui/src/pages/AdsInboxPage.tsx",
-      "sha256": "065b74f325fef3b88ba59d7c16550527cccfe6bd428ed33e607e989a0818ee7d",
+      "sha256": "e18d974ea25fa71a845a2cf122f0f04c44cc4ad77eeb4a66e460b3db8cf8d176",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12132,13 +12212,13 @@
     {
       "id": "SURFACE-a22dcf6e94d1d682",
       "path": "tdf-hq-ui/src/pages/ArtistOnboardingPage.tsx",
-      "sha256": "6e5bde9034b17084449365c05ff0d962bd9e80964414de6f36e3573cd002372f",
+      "sha256": "339efe710a458b3699628748853f781cf928db8a6dcdf86102569f1a0c694fea",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-feace0cde60c7f70",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.component.test.tsx",
-      "sha256": "1699b33488035a15f8334b5247518efcca4fe2bbd745454887ce744de37665d9",
+      "sha256": "0ac5451f7eec2d156dbdb0aa7d73891d9f9c1f216c4b2a14c1891231332b7e15",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12150,19 +12230,19 @@
     {
       "id": "SURFACE-f23ba2e5ecf07fe3",
       "path": "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
-      "sha256": "a68ea73716e2a92dfbefc9b0a608558534fbea4368dcabee7b384edc0fe88797",
+      "sha256": "e93a73707f43120593eee41eec401bb5f3b8b20670e27b36351f4ccb789622be",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-fffcbad1b08fd3bd",
       "path": "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts",
-      "sha256": "6e8b81d5d5cc72d58990759dfc9374ecfbac64eff0ef05410ed7e38e86092c8e",
+      "sha256": "5c504a01ecae3dcae358d229d9d8c082732388a7348bdabf680a02ce7fb916b8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-e7e38d2c86b603f3",
       "path": "tdf-hq-ui/src/pages/BookingsPage.tsx",
-      "sha256": "dc3a4317facda6348143f4737aab325a71044edf6182308dd028a22ced3ba693",
+      "sha256": "31f97905a69c870d1bea89c3789bccf82a43225729d66f2d200e9b2812d49e3c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12240,7 +12320,7 @@
     {
       "id": "SURFACE-79ffba0a412d33ff",
       "path": "tdf-hq-ui/src/pages/ClassesPage.tsx",
-      "sha256": "2c4c084a7e9287144589b96f3ac9a2ff6c3775bc854c0df027f3717bfa85c203",
+      "sha256": "a17b566ad02f4e9b5ed70d170866fc905fed528da7e9064bef697cf538de0eaf",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12300,37 +12380,37 @@
     {
       "id": "SURFACE-9ab4a403fe8e9130",
       "path": "tdf-hq-ui/src/pages/CompaniesPage.tsx",
-      "sha256": "08964b25803284e26ecb3bafb8968a38b174a0cbd88772529a48cb0cfc951a9c",
+      "sha256": "12dcdbc199efb675a0991f4d405da1070512319c9c77f4d31a9af175c83ca539",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-cc160e8f39f921e2",
       "path": "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx",
-      "sha256": "e2ed0288ab084669cb18c70a6a4be5de870cf9cf3bf2f13cdf9d3b3082970a14",
+      "sha256": "972fd6ad63b9e268adecf23ce4731700dd5afdf18966f9b7422a40f6753885ac",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-d380d4ada9543610",
       "path": "tdf-hq-ui/src/pages/CourseBuilderPage.test.tsx",
-      "sha256": "06d84ebd880bafa2d0e4087d15dd7febe8dffa5b7c5d9b0d0516e66ae90dbd90",
+      "sha256": "054779f381945e555e05606c695a5095e3d064ba70107f2d5f3d7bb972542a66",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-86468d4e75140c87",
       "path": "tdf-hq-ui/src/pages/CourseBuilderPage.tsx",
-      "sha256": "d136014790ece9fe7e06bf511d7f44e6472f0004cb7fc672c097aa546fd3c5a1",
+      "sha256": "6bf54fc57cfb2d756b477265584a6863ce3440e3f61e62055ce57793f57dd8f8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
+      "sha256": "825d0d76b1d9ec6dd2e14992e397c966e1f4ec7771595f3d010afdc29d591dbd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+      "sha256": "db9f86b1a28ca8f79b648e7631332591f9883a0d7d80a070b1b6c0f0aea2aeb9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12384,19 +12464,19 @@
     {
       "id": "SURFACE-b1d115adebe79a56",
       "path": "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-      "sha256": "225535634df99b732791a318dde418b3c135cec7f7a3060a32c62218366fe023",
+      "sha256": "340a06f06099959a55f1b3d3d70c275350d684f95c82486a500bb79aaf5a2d8d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-814a4782598cab3d",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
-      "sha256": "adfabc4168cc826231774ad35a1b2b153fbed1f4e0bf8c6289059652b343f1ce",
+      "sha256": "733e3f840b1280e2ff06e9e449eb447fca20ba3f6579dbfdf54421e4258bfc0c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-3d4d10b4fbba7c54",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-      "sha256": "788f4c725a2005a668cbe7859455ba7848a3b07141aea4bb45080a60eba9ba10",
+      "sha256": "982efb3733955d8f76fe1ea4824bdbff8186b6980a56716af7cb3b28af27f700",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12408,13 +12488,13 @@
     {
       "id": "SURFACE-5fd31c626962ad2f",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
-      "sha256": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
+      "sha256": "cd7163d18bce869703f7303d63fa45d72419780f24bb18f6810af9dff4ebc4fc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-932153a167d40c81",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
-      "sha256": "54d62708206a18bedadbc1e367e4e8ab971e8c02b6dd485b817d547f5ac15d6e",
+      "sha256": "6c71f6a254cffeb7fbc7b2f7da52f33aba02776c63ef5ea3589048d86c147e24",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12454,9 +12534,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-f4c13b2393a6a904",
+      "path": "tdf-hq-ui/src/pages/DonationPage.test.tsx",
+      "sha256": "b490665b629de3f9b29155a8bb72b0930b28f1737ed3c098e8afba68708fcb42",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-069f0007a6d5497d",
       "path": "tdf-hq-ui/src/pages/DonationPage.tsx",
-      "sha256": "1c22244b488c44c4a07a649e8c9c07f957a4d040d4961680afe98d0a400de9a0",
+      "sha256": "304737fe5703732f813b84b858b8e7914392b43cbbb6ee14364f69f31761fcd1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12522,19 +12608,19 @@
     {
       "id": "SURFACE-adbe6d097447b912",
       "path": "tdf-hq-ui/src/pages/FanClubPage.recovery.test.tsx",
-      "sha256": "bcdc52df4473943366c816b123566a674e88f1e55e5e0c79611273b8f934f77a",
+      "sha256": "0303ca3fe8046fdcce9099fb0a7a53b0fa6a06e1477c0c8e7c17091a587876be",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-60cd6659a77e2df2",
       "path": "tdf-hq-ui/src/pages/FanClubPage.tsx",
-      "sha256": "1611c4e2a786f85b97e408bfe6a53df183d10f61bf2883e59ab3b9cf04b5671b",
+      "sha256": "c9c84d22273387b2b8cdae839e241d4d96c77cd4f56c5d81955e3b46f10b9fb8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-843ecd90497b82eb",
       "path": "tdf-hq-ui/src/pages/FanHubPage.audit.test.tsx",
-      "sha256": "e6f17cfb45174190c1d302396f26d467e13293d78da76f6c2ae45775babc4d8c",
+      "sha256": "ef50198a122cd3f193bccb8566465dc7297270233d5878c4028c4661e42c8439",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12558,7 +12644,7 @@
     {
       "id": "SURFACE-a6c4ec4bd3a29d80",
       "path": "tdf-hq-ui/src/pages/FanHubPage.tsx",
-      "sha256": "50c31aa82c55eb2e3b9de8ba7e4e77532833a74a2ef1e50c0abe1a55b9a00598",
+      "sha256": "01fab8649648e3971ccfe6426fe40d78d67b3bbc6fb89de49277689180eedb75",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12582,7 +12668,7 @@
     {
       "id": "SURFACE-09addf97a5351655",
       "path": "tdf-hq-ui/src/pages/FeedbackPage.tsx",
-      "sha256": "e1551351fcb6b09e84002480baee526229c902fab0e25352f037128e83fefd85",
+      "sha256": "a91eba6a2b7c52a7237263704adb788c1e2dd323d77d7fb3301713b13eea3327",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12594,7 +12680,7 @@
     {
       "id": "SURFACE-1949c186c87f144a",
       "path": "tdf-hq-ui/src/pages/ForbiddenPage.tsx",
-      "sha256": "85aefe25db80e0d38615004356ca9c354425cba95757edb76f62b26b8534be7b",
+      "sha256": "1a387deff56b50c4050b6c04e89754acd721e7847bd997e9372ca7f956c69542",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12642,7 +12728,7 @@
     {
       "id": "SURFACE-64be6d74454c5dda",
       "path": "tdf-hq-ui/src/pages/InternAuditPlanPage.tsx",
-      "sha256": "3fe5deb295874a99afc50f97d06742fad56c75a7c9a810f3fef5da66d5f4ccc1",
+      "sha256": "ac4ebe75a4cb0fd9e744648dd2a9e54ff4da93e0f2186aa825bca5493a509682",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12672,7 +12758,7 @@
     {
       "id": "SURFACE-3b1ca178b6f6ea73",
       "path": "tdf-hq-ui/src/pages/InternshipsPage.tsx",
-      "sha256": "2004b6936dabf44274f00c1f6025bfacf55fa7adaaf6d2d2c5b34a825e875ff1",
+      "sha256": "08de9e0b18a98e61103903aea8544a7c4b10ab184ce6f364a0654204af0d4183",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12690,7 +12776,7 @@
     {
       "id": "SURFACE-4ad37d87d7a1bb3e",
       "path": "tdf-hq-ui/src/pages/InventoryPage.tsx",
-      "sha256": "eeb799e5ef1e9139bddc8b0f90dee10e3b77c63f8c0abbe26076be95891bd4bd",
+      "sha256": "ac373c0417c08a887e1386f5efe78431f0af066c85333cfda759f8d4b73e6812",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12702,7 +12788,7 @@
     {
       "id": "SURFACE-640476dec88bc7f2",
       "path": "tdf-hq-ui/src/pages/InventoryScanPage.tsx",
-      "sha256": "5c2033bb7856e8db218b75c9c3bd70a29da4f0ec5a7a480e38fbd8a033b221de",
+      "sha256": "4e619d14cc562b77dc4a51a2bdb7bd765cebb699ba2405d8d83d887a683a9523",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12720,7 +12806,7 @@
     {
       "id": "SURFACE-c9de0ed930b9721b",
       "path": "tdf-hq-ui/src/pages/LabelArtistsPage.tsx",
-      "sha256": "69153915cc6fe006a7e3ed9ee31fa849a57943bb5f5d1d8fa2eb54b13bce155d",
+      "sha256": "a82b53e7b42d244a5d12bc4fd77e90a02254f506b674b70f543d33605dd4b530",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12732,7 +12818,7 @@
     {
       "id": "SURFACE-44ac4b25200a0ba1",
       "path": "tdf-hq-ui/src/pages/LabelAssetsPage.tsx",
-      "sha256": "e99b58d699ef63f0a51d91450dea034229fde9f79b2cc262d619de1ddc7f7876",
+      "sha256": "6da4e77e22b30eebd30819aa7151ef6654437b5fafdf6ad86abf8d9cd0475546",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12774,7 +12860,7 @@
     {
       "id": "SURFACE-8c828ce60f323fd7",
       "path": "tdf-hq-ui/src/pages/LeadsPage.tsx",
-      "sha256": "aecc18f64a3c6c82985217cef6f4bfc66912a9c35cf87a1af23e521407832b8f",
+      "sha256": "f9a85fc86677a9fdbc400deb2b3d224dd0e916144dbef4f67d34d67f025e84ac",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12798,19 +12884,19 @@
     {
       "id": "SURFACE-aabfa794448b924b",
       "path": "tdf-hq-ui/src/pages/LiveSessionPublicPage.tsx",
-      "sha256": "92a29403cea86f9248089d86285156bf517edb0acbab7d478bc751ce7940ae64",
+      "sha256": "46ec3c1c5d94d585c4eb714e8401cc5811bc0e80e476d858e76176f915a943ae",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-2b469a2b395c027a",
       "path": "tdf-hq-ui/src/pages/LoginPage.test.tsx",
-      "sha256": "bb6078e97918f5169b7d0764d449cff7e3f5042e95309beb4d504409412830a7",
+      "sha256": "61872b396339785d399828419b107a9a020405251e510d00343d7e96488a2a8a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f46d0ae001744f15",
       "path": "tdf-hq-ui/src/pages/LoginPage.tsx",
-      "sha256": "907e370ca6cf8ee903b188ab8806d8b7043d6666fc60c99fd793eb4bdcdcc253",
+      "sha256": "e89d3e5a5d13f78a843b7743cb07757fa03ac1e6bdaf0cd0d30cf27ebf37f51b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12852,7 +12938,7 @@
     {
       "id": "SURFACE-ae8970a24d4f1f59",
       "path": "tdf-hq-ui/src/pages/MarketplacePage.tsx",
-      "sha256": "9317c1b446fc72b07aee0c7dd5d7f189f5fe7bd9b9a7ba8d09a2eb1819b0f948",
+      "sha256": "c97daddf7b13d5596334d8d6082934f562182a5507a7d0f5babf2d58da1eb15d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12886,9 +12972,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-7c6366ccc19a2cf1",
+      "path": "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx",
+      "sha256": "1c87860dbfaa30611abbbff0899b38c9951fec9614e91a3d79424ee671535fc3",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-fd84edf3f19cbb72",
       "path": "tdf-hq-ui/src/pages/MerchDiscoveryPage.tsx",
-      "sha256": "8802decc6b0dc674157c812bbdb7cf3c6794d8d28a90990bff69a97480992d8f",
+      "sha256": "1af71a2e3ea3a01cc1d6cc051772ba54d1cd2f992cd9e0f1819671c27c63fe39",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12972,7 +13064,7 @@
     {
       "id": "SURFACE-c6ff06a2e2277d3e",
       "path": "tdf-hq-ui/src/pages/MobileAppPage.tsx",
-      "sha256": "42b5eed169c5054a34ddb074bdf076c60b3bcb47314f90c98b40e0b50a0aff9e",
+      "sha256": "26afed42c7a2c6cb8c091200764ead81e416428b696b0f20ae80a4d11527f514",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12984,25 +13076,25 @@
     {
       "id": "SURFACE-eb82e4705c1d2848",
       "path": "tdf-hq-ui/src/pages/MusicCatalogPage.test.tsx",
-      "sha256": "d34d0f97e2928b467bffa3031398caef895d82eb7f1d046e578375f1a7389d2c",
+      "sha256": "9306181da9c9fc0ae526a118ba2716b7bbd85322b426eb002cc5b206d3383a9f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-5f2964f5ab118818",
       "path": "tdf-hq-ui/src/pages/MusicCatalogPage.tsx",
-      "sha256": "4d3d0dcf94ceca280c8e667ac511b46486a46769ab261312b256930b830be433",
+      "sha256": "e486a029af46589ed2ae5be88049d192e8ee040144b250d3e17d58f21ecd3509",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-d87ce761a8c9799e",
       "path": "tdf-hq-ui/src/pages/MusicLibraryPage.tsx",
-      "sha256": "128ba43306d3634403c1ffde27924ad7b15a28367788432c7731cebb60a927b0",
+      "sha256": "362dc9e94d7081510ce49b31710639c864f1aa9217703cbcbbcfaf157073b2c1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-a4131610c954eb01",
       "path": "tdf-hq-ui/src/pages/MusicMakerPage.tsx",
-      "sha256": "d495e6d8db40d2bb0865169b3f6fe5260db2c58eb217282267196498fda3ea97",
+      "sha256": "46e2fa1c5d1849d8d19ae2bc867f782e5991c95883ba8f60ac961e42bfaa88aa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13050,25 +13142,25 @@
     {
       "id": "SURFACE-2868173b55cf6317",
       "path": "tdf-hq-ui/src/pages/MyTicketsPage.test.tsx",
-      "sha256": "90b633d62953bbdaf64d3a662c365b7777d3e66cc7c5317a13c174a642388fb8",
+      "sha256": "0cc6732e44d6c8fbef01e9383dc2746e1faf1da60c759540525284985a1f21c8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f2b81d101086b2ae",
       "path": "tdf-hq-ui/src/pages/MyTicketsPage.tsx",
-      "sha256": "10a77b9b7e6559c909bac78a28b7325f0c08cd6153378e1f69b2220e296c4270",
+      "sha256": "af27b3333f7db6a15514eae5c3c268330ed00179a466380efee13b75c1e052e4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-35214bb78cbc255a",
       "path": "tdf-hq-ui/src/pages/NotFoundPage.test.tsx",
-      "sha256": "0bb182ef3da26e32894ee7ca9093cf1691afb78b7e6a3ec9129d4dc3f0fa97bc",
+      "sha256": "6e5639dbdbea15d662b43aafb0fd966d093cc4a4c2789da5b8f24ce9d3f4c5de",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-ce5da75bdb773e8c",
       "path": "tdf-hq-ui/src/pages/NotFoundPage.tsx",
-      "sha256": "1bfa74b3ea1565ef9e00e494bd10ce3154c88ccbfe9508a2e9f77e016e34b7c7",
+      "sha256": "014b60043ac08a229f403f52590fdb3a9ce2bcc43ce161f97f4bcfc31c866ae7",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13110,19 +13202,19 @@
     {
       "id": "SURFACE-554106b9be846d52",
       "path": "tdf-hq-ui/src/pages/OrdersPage.tsx",
-      "sha256": "07628d2cb0effc1d3b712599ee3d1536737fedabfe168e3b6f970d5cb8d364de",
+      "sha256": "b14f8b2f253b976de5152f73c0d415fd1eb3ebfc9c6b8cf2fc68c1a3de89e6f6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-ca6a42a035d60724",
       "path": "tdf-hq-ui/src/pages/PartiesPage.test.tsx",
-      "sha256": "5bba8b4c6a78c2e8b0aec62770715249a87ffd05e86c649ef83f11c78abdbac8",
+      "sha256": "384992c3827a585a7076366e15211d00125442caca76ed2f2be8bcf124c36e3c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-41171391066d3a7e",
       "path": "tdf-hq-ui/src/pages/PartiesPage.tsx",
-      "sha256": "7d384990d5d954c9f9fe1d4f6909359a763442597df0c6853e1d9165eb947d60",
+      "sha256": "5b71e13346390e76fd3533a0e06f8f879db7148c743a0daf2085059ec09dae87",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13140,13 +13232,13 @@
     {
       "id": "SURFACE-6e21d53461f37190",
       "path": "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx",
-      "sha256": "c3171aef58671769ae696fd2e76eeae0c6e1cfc4d5b8499398f52986e9b25715",
+      "sha256": "cb1e58dc6dd109a0491b2320446ad50d51c81bb8bb700935d07eed7eafdfb3c5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-4a78e6b0e0157ec4",
       "path": "tdf-hq-ui/src/pages/PaymentsPage.tsx",
-      "sha256": "bd0c0f004588ffa15b6bebe83a66238ae54cb636f5053bb9c648cd4eac854c61",
+      "sha256": "fd76e0a727f87f41f612572575a85ad828827682cb6745ecb649a7b8100b3b6a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13170,13 +13262,13 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+      "sha256": "f4b0c21fa8bf554c93f37b1c9352abc1783f02e313be80a4bef63f7a7c85f1f6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-33a2d35447d09cae",
       "path": "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
-      "sha256": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
+      "sha256": "0c76374987222cabdb2794dbdeea1b450d541a978de09acea1e16071af807bfe",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13192,9 +13284,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-4967249abb232e1e",
+      "path": "tdf-hq-ui/src/pages/PublicReputationRightsPage.test.tsx",
+      "sha256": "a13325b93706e3a4551152742d64e42d8fba3f9e0c2fc10c87b98140fbfab5e2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-55c10f12f3d3f4ab",
       "path": "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx",
-      "sha256": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
+      "sha256": "ca40241414453e2fc8f4934f04d4a5cbd7788101ec0f6007e5cd18f1dfcdd63e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13254,13 +13352,13 @@
     {
       "id": "SURFACE-56568ee47192d217",
       "path": "tdf-hq-ui/src/pages/RecordsPublicPage.tsx",
-      "sha256": "5856f66931a8496d04dac6f647c8cd0eebfffab4d20f48e7fc0ca5af5881473e",
+      "sha256": "e418767f00d304d9fa445e665774898f57535048d60a6aa0025320008e201f5f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-04b5b66ea591a474",
       "path": "tdf-hq-ui/src/pages/ReportsPage.tsx",
-      "sha256": "1e8206c00a80fa69bb9928cedc5b66e42725249d9066d140e892c3e3e92bd171",
+      "sha256": "aea292a6b35c2e74211989e87fb281a474655fe234850fe0bf26b84eafbdb66b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13296,13 +13394,13 @@
     {
       "id": "SURFACE-9238e8af58167428",
       "path": "tdf-hq-ui/src/pages/ResetPasswordPage.test.tsx",
-      "sha256": "23fac48ff6208ec8ca79f31118dfc63eb54d8184aedb0f8ad7f8fbe98a4b663a",
+      "sha256": "d989c232b7fc936e380ceb7b74b744eb3fa891e597deec495cb9a55f99f6794f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-e9006bbb523fee68",
       "path": "tdf-hq-ui/src/pages/ResetPasswordPage.tsx",
-      "sha256": "d85973816c4dc3ebac8f628e2e33ee26d28dc8bed14854451a5a639f16513030",
+      "sha256": "11bc598e9e240fb0d57b7d137d4d95eb0bdbe952cc1810f8aa07fb274d4d31e4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13320,7 +13418,7 @@
     {
       "id": "SURFACE-1e8f6a752f2cf8a5",
       "path": "tdf-hq-ui/src/pages/SecurityPage.tsx",
-      "sha256": "ffb3da2eefb582087a1338086edc143d046b8c3e1489004d315314f83151ed58",
+      "sha256": "714261799449337658471af1465c9e8c9a305b284af538591212b71a9bff5055",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13362,7 +13460,7 @@
     {
       "id": "SURFACE-3fd518a6b12b548c",
       "path": "tdf-hq-ui/src/pages/ServiceTypesPage.tsx",
-      "sha256": "0fd8410a01cd265baab9451f83c4cff0b466e408cdbe4a048616c621aaafc2a6",
+      "sha256": "ed3c92a8e8effb835fdb8a10d9a7702f5c5005f0e1303b98b7228134404e8b7d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13404,13 +13502,13 @@
     {
       "id": "SURFACE-45b9e7a1ccacd4bb",
       "path": "tdf-hq-ui/src/pages/SocialEventsPage.money-input.test.tsx",
-      "sha256": "308861d9cb4ad9908aa6c1f8e0f0498f7ab1eaa2319869ad40bd8390689b7e1b",
+      "sha256": "f250da8ce75480ded72427de9b9882b10c8d5c6b1efca683947c54b0782301fe",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-42617e2d26348bd0",
       "path": "tdf-hq-ui/src/pages/SocialEventsPage.tsx",
-      "sha256": "0f15bbc06f0f977d8ce69ad2dc07bdd4824c143d40e949a3475a6b5f71b9b9e5",
+      "sha256": "b9a1acaab4062647704f4fae6f12594da7044d4839a087248dfb242a55b01861",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13428,19 +13526,19 @@
     {
       "id": "SURFACE-ab3dd253ad980d5f",
       "path": "tdf-hq-ui/src/pages/SocialPage.tsx",
-      "sha256": "ff5f02cc3712386460da4957865800857f880e10b828e55c2b36de0a858432f7",
+      "sha256": "9bcef1819b0950541ce1e4d25253728681f7d6ea638c6a8fe4c880281cd1efd2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-fd4ee51751a45569",
       "path": "tdf-hq-ui/src/pages/StudentCreationDialogs.test.tsx",
-      "sha256": "b1cf40548bd1041ecf90a5c7dd1355722d7e72030be48c5661b8f8a75b74652f",
+      "sha256": "b97cad56c67aae13dd90bc52cc7adc7233d11187c0a166ceb393acd44bfa58f5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-0b8cce65eccd05df",
       "path": "tdf-hq-ui/src/pages/SystemPage.tsx",
-      "sha256": "926df45c3bea19eee4643d50d98286182da8a72547c534bbfdcbc1dbf03cccd9",
+      "sha256": "d76274a3c6fa21e3b9809cab722dd9615217f3e27e77ba36786b8f60c4085acb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13464,13 +13562,13 @@
     {
       "id": "SURFACE-a8a994f85758ab3a",
       "path": "tdf-hq-ui/src/pages/TdfPlatformPage.tsx",
-      "sha256": "9a8e4993313f12a39537882a555efffc12d698d5d13abb487c8eda1b64dc2210",
+      "sha256": "8acb4894805da28526f5fbd775d3e80abb141b26bc296032885994ae4693fb1c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-42ebeaafc13e0e5c",
       "path": "tdf-hq-ui/src/pages/TeacherPortalPage.tsx",
-      "sha256": "bd6b1b8c0510f54d06b90a5575933a5bb1cb8c0eca5f11884d2252a5c6cacd60",
+      "sha256": "0cd18165a933689ca96f8b75c5477c990fc01a95fc8b04367bc4155a1d8ab31d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13494,13 +13592,13 @@
     {
       "id": "SURFACE-782201a2ba4f0447",
       "path": "tdf-hq-ui/src/pages/TrialLessonsPage.tsx",
-      "sha256": "3a466340d6bacfa0f88acf56bc706f3959527768f872973c911cfad2f45b8ba3",
+      "sha256": "52682a170edf54bf22560257aa310f5a43c94c65e7c5132a9923bfd01d82b152",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-5b84303a4309482a",
       "path": "tdf-hq-ui/src/pages/TrialsPage.tsx",
-      "sha256": "7fed11537de4c53134cfc85c273f14e030dd7bb2e17ad5ae7abb44f520ba4f16",
+      "sha256": "14dd4daec35bbcf7f7da2a95e6b017ef1780d0f121a200440e25f9dfece33366",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13512,7 +13610,7 @@
     {
       "id": "SURFACE-d8426c3557e41bc4",
       "path": "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx",
-      "sha256": "0804ec845122bebf1c656def01be46e236cc7b755c2d3146094375c9021a4cbd",
+      "sha256": "b5a6935d3ebea15a80b8d2f40e6cc95cb791f6c5d3b1ca632745e17c66cab69a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13842,13 +13940,13 @@
     {
       "id": "SURFACE-65b783cd59e6037b",
       "path": "tdf-hq-ui/src/routes/AppShell.test.tsx",
-      "sha256": "21be5599f662afcf0fed289177d88edb77e86fa50bd4ad9b39070996563289a3",
+      "sha256": "935a495f766a4efeee52e8658adcf0e5e11d5e3c37ff98c2794718d69a56e504",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-e21f5f9f9c9cf3d5",
       "path": "tdf-hq-ui/src/routes/AppShell.tsx",
-      "sha256": "b920993031f7d5a120259f882775c87e132ed4e85ce36386352ac1139fde9a28",
+      "sha256": "2676f78868c27e58f6401fcaff8dca65de4c7a8e38e6e091e6bf119268e6de7c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13872,7 +13970,7 @@
     {
       "id": "SURFACE-a23a18e5ad13967c",
       "path": "tdf-hq-ui/src/routes/RootLandingRedirect.test.tsx",
-      "sha256": "8175b54ef1214499422d141a254f74eefaeda8ec121c3a5bec380400f9e0f87a",
+      "sha256": "a3eb3ae73d1c44d8fb32feb76a253564ad6d1a6954bd66562a417e76f962477d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13896,7 +13994,7 @@
     {
       "id": "SURFACE-f6a0ac8526319c29",
       "path": "tdf-hq-ui/src/routes/publicRoutes.tsx",
-      "sha256": "a88a66d8753db1d483d1d3d59cf8a197250ee371c90b3e7064cd08ef07abcd48",
+      "sha256": "3ae5be53c25feb37d7ebea7bffbb9112106e6097f4096690284414ed1d287e27",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14016,7 +14114,7 @@
     {
       "id": "SURFACE-9cd6316bcfd08c89",
       "path": "tdf-hq-ui/src/session/SessionContext.tsx",
-      "sha256": "6cdb8cd0b2b0b8daa15f31f7bb2c4619e7348f5bea1fbbc363e20bbb865e0689",
+      "sha256": "f662ed65a34944a97116bfeabbd6bbda0cc1c28952059eebb4b4bb7280e0ccfd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14142,13 +14240,25 @@
     {
       "id": "SURFACE-5737a182b3afe136",
       "path": "tdf-hq-ui/src/theme/AppThemeProvider.tsx",
-      "sha256": "840ccaf4c10eab5b8f5bbd570f65687c82332fbcdbc4d7e6e7804732e78d0a1a",
+      "sha256": "744f85c898896bad84f4fde8d04ceeaf052cd86a7cc89cf7f85f43c62e011e56",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-4f2f90f7bdcc5ed5",
+      "path": "tdf-hq-ui/src/theme/appTheme.test.ts",
+      "sha256": "caa353e805beb3f937aca1464f28093833bff902d55e00eb5bca0d5a259cd3da",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-43521ec903ecc0c7",
       "path": "tdf-hq-ui/src/theme/appTheme.ts",
-      "sha256": "2188f8047fca3dd21d14486fc2572afcacb2054d180993bdf32870573f548a52",
+      "sha256": "4434271fcd2f587382697f92b657f73371a5b0255bb35264234bbca2c31e9a23",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a33f669ecb3e5f31",
+      "path": "tdf-hq-ui/src/theme/themeModeContext.ts",
+      "sha256": "ce47f5cb8c2b9d19f9a054baeba3ddac542924b742b4320f242c842100815fd5",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14173,6 +14283,18 @@
       "id": "SURFACE-74c667377a8a66f7",
       "path": "tdf-hq-ui/src/utils/accessControl.ts",
       "sha256": "3965505167d4d7ed385fea91a0ad30e2a6c3b2a5023fdc87d261f15570e8186a",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-01b51a194fe6ae58",
+      "path": "tdf-hq-ui/src/utils/accessLabels.test.ts",
+      "sha256": "91a91daa4f1f04b745b25e3334b1774c0b0f412f9f9c46d586da55c28b92d604",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-7c2e3546e5556b31",
+      "path": "tdf-hq-ui/src/utils/accessLabels.ts",
+      "sha256": "c2720f16d6b132b12c900fc989f2e5d550bdfc401810c73f7ec4f3aba8dc43ab",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14658,13 +14780,13 @@
     {
       "id": "SURFACE-f57ff394c49a306f",
       "path": "tdf-hq-ui/src/utils/loginRouting.test.ts",
-      "sha256": "b2db4da88e26a80c23021bf26417db1dc14e17c9d229bfb81017814a34a3ab09",
+      "sha256": "dcc1437eb83f25cde19df438ebe304bf09ba74c8f08900b131add9c0f40cdba1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-2c5199a5b87938cc",
       "path": "tdf-hq-ui/src/utils/loginRouting.ts",
-      "sha256": "d66e41d819a407a04dbbe6d4a35824ec444aa4a119ea013bd7263db435ca6593",
+      "sha256": "8bffb44e6db941607f4e31e1321b176cc4748b20f053da39121363ee043aa917",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14806,6 +14928,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-cc510dd4189199eb",
+      "path": "tdf-hq-ui/src/utils/publicShellQuiet.ts",
+      "sha256": "230a4faaf4db77973af38bc4908d6e58768987e36e39ffd433ddb5e6fac7ca54",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-a415ee89925f5e2f",
       "path": "tdf-hq-ui/src/utils/radioRouteVisibility.test.ts",
       "sha256": "e588d8dc3d90d1c59f88b833ccce51a34c129c42153f3bb560017432000109df",
@@ -14887,6 +15015,18 @@
       "id": "SURFACE-71456fb0162576f7",
       "path": "tdf-hq-ui/src/utils/socialEventRoutes.ts",
       "sha256": "ba50d60e966ef8aeddd071f6d66096960ab233c90fd2ced0527b67bd659ded50",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-9746aeb12dd8f89f",
+      "path": "tdf-hq-ui/src/utils/statusLabels.test.ts",
+      "sha256": "21360a98ab267337a4a3917eebc5c8d0bb32c50f0c03bfcc1048e9d4439b57e6",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-4a381051dd2f7f0b",
+      "path": "tdf-hq-ui/src/utils/statusLabels.ts",
+      "sha256": "395bdb507cd5699f5cb56e5840ee48f6e25ca6a32a46128f97df390aad877692",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15030,7 +15170,7 @@
     {
       "id": "SURFACE-084ed605284f4be6",
       "path": "tdf-hq-ui/vite.config.ts",
-      "sha256": "27b908480fae21f2477f9a97aea272c3f91e18a3b547237a1145ed9ca0de9932",
+      "sha256": "b553775e07da3590c954a66ef61135ceec6434f60f4fdd4be3c616f37b18e2e9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34558,7 +34698,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
+      "sha256": "ee4f1af18669e262503fa10e507274f3d892ac6792195f8ab8e02a18afbee0ee",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34880,28 +35020,28 @@
     },
     {
       "path": "tdf-hq-ui/public/account/privacy-es.html",
-      "sha256": "ad28c451a0f7655163191548e1f8a662432fa2ffb8f8c5a1edd83500bd357b72",
+      "sha256": "16d41c0e30ab49237190ee714299cee3b66d5cd9c28e039d3b5ac23ce6ecc038",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "published-product-page"
     },
     {
       "path": "tdf-hq-ui/public/account/privacy.html",
-      "sha256": "67c2f4fcb9fa4125aa656f2fa1b100a613632ad42c85537c12e61bc502623f1a",
+      "sha256": "c8fd83018f5a7286e7b8d61459db6bcd45c9ff9af6f49693ec6212ad7de34fd2",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "published-product-page"
     },
     {
       "path": "tdf-hq-ui/public/account/terms-es.html",
-      "sha256": "2a60ebfcab4add6b10979323dc124d281776e3b173b4be66d8e0f6ce62f6fca8",
+      "sha256": "4cad6163a52a9b45a00e3982209e1c3e275bd4808c9e55a49f87e10721438a79",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "published-product-page"
     },
     {
       "path": "tdf-hq-ui/public/account/terms.html",
-      "sha256": "dc4ca75896fb5b088626d963c59c6c7ddc4dfddcef293ae36ea7ec61221a7293",
+      "sha256": "1e8d848dad5c545a43e8f5d20e5a99e89995a2cbf4938d2909c9981de3516bf7",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "published-product-page"
