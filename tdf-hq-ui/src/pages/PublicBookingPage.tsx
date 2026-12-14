@@ -302,7 +302,7 @@ const toFriendlyBookingError = (error: unknown): string => {
   return message;
 };
 
-export default function PublicBookingPage() {
+export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?: PublicBookingCheckoutDTO } = {}) {
   useMetaTags({
     title: 'Reservar',
     description: 'Reserva una sesión de estudio, clase o servicio en TDF Records.',
@@ -371,8 +371,8 @@ export default function PublicBookingPage() {
   const userZoneLabel = useMemo(() => zoneLabel(userTimeZone, form.startsAt), [userTimeZone, form.startsAt]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<BookingDTO | null>(null);
-  const [checkoutSuccess, setCheckoutSuccess] = useState<PublicBookingCheckoutDTO | null>(null);
+  const [success, setSuccess] = useState<BookingDTO | null>(recoveredOrder?.booking ?? null);
+  const [checkoutSuccess, setCheckoutSuccess] = useState<PublicBookingCheckoutDTO | null>(recoveredOrder ?? null);
   const [authoritativeQuote, setAuthoritativeQuote] = useState<PublicBookingQuoteDTO | null>(null);
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [hostedPaymentLocked, setHostedPaymentLocked] = useState(false);
@@ -1582,7 +1582,13 @@ export default function PublicBookingPage() {
                       </Button>
                     )}
                     {/* While the deposit is unpaid, paying it is the one primary action. */}
-                    <Button variant={checkoutSuccess && !depositPaid ? 'text' : 'contained'} size="medium" onClick={resetForm}>
+                    <Button
+                      variant={checkoutSuccess && !depositPaid ? 'text' : 'contained'}
+                      size="medium"
+                      component={recoveredOrder ? RouterLink : 'button'}
+                      to={recoveredOrder ? '/reservar' : undefined}
+                      onClick={recoveredOrder ? undefined : resetForm}
+                    >
                       Crear otra reserva
                     </Button>
                     <Button
