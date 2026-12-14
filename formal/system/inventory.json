@@ -18,6 +18,7 @@
       ".github/workflows/event-operations-formal.yml",
       ".github/workflows/event-raci-browser.yml",
       ".github/workflows/interaction-verification.yml",
+      ".github/workflows/merge-admission-readiness.yml",
       ".github/workflows/merge-admission.yml",
       ".github/workflows/refresh-instagram-token.yml",
       ".github/workflows/social-verification.yml",
@@ -150,13 +151,6 @@
       "ops/hetzner/tdf-android-beta-email.timer",
       "ops/hetzner/tdf-postgres-backup.service",
       "ops/hetzner/tdf-postgres-backup.timer",
-      "ops/hetzner/tdf-tu-escena.service",
-      "ops/hetzner/tdf-tu-escena.timer",
-      "ops/hetzner/test_tu_escena_followup.py",
-      "ops/hetzner/test_tu_escena_offer.py",
-      "ops/hetzner/tu_escena_followup.py",
-      "ops/hetzner/tu_escena_offer.py",
-      "ops/hetzner/tu_escena_outreach.py",
       "ops/privacy/request-workflow.json"
     ],
     "package-lock.json": [
@@ -797,7 +791,6 @@
       "services/campaign-platform/monitor.py",
       "services/campaign-platform/notifications.py",
       "services/campaign-platform/planning.py",
-      "services/campaign-platform/plans.py",
       "services/campaign-platform/providers.py",
       "services/campaign-platform/qualify_media.py",
       "services/campaign-platform/requirements.txt",
@@ -818,7 +811,6 @@
       "services/campaign-platform/tests/test_http.py",
       "services/campaign-platform/tests/test_notifications.py",
       "services/campaign-platform/tests/test_planning.py",
-      "services/campaign-platform/tests/test_plans.py",
       "services/campaign-platform/tests/test_tiktok.py",
       "services/campaign-platform/tests/test_tiktok_sandbox.py",
       "services/campaign-platform/tests/test_videos.py",
@@ -3572,9 +3564,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0a7a2d94a5847b4c",
+      "path": ".github/workflows/merge-admission-readiness.yml",
+      "sha256": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
+      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4313,48 +4311,6 @@
       "id": "SURFACE-98b8d3b883a561d9",
       "path": "ops/hetzner/tdf-postgres-backup.timer",
       "sha256": "d4a3a6e16b6ad1660d1e8c44a883d3e81198dada5db517547676ef60d5b4b3bc",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-9597bde7d8bcc9b3",
-      "path": "ops/hetzner/tdf-tu-escena.service",
-      "sha256": "d62b11787f39ef5af752bf2dec708db9e094447cd319ecc19d17303ebf0ae9fd",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-b570365feb2eed4c",
-      "path": "ops/hetzner/tdf-tu-escena.timer",
-      "sha256": "de5e6b354bf6a5107f64294bad64b342eba8e9d3ddd7bbba5842a31253cf3b3c",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-26ec2a452dd953ed",
-      "path": "ops/hetzner/test_tu_escena_followup.py",
-      "sha256": "ad7087324020bb35e6f29a50c0caa8aa6a00901c7aa0c16ec2d5abd349a7afd2",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-1c0f4b25c66662f3",
-      "path": "ops/hetzner/test_tu_escena_offer.py",
-      "sha256": "d6b18ad50c7ab486067ac4ba74d10ecf678f3a61fff6883f8f5467d30a1d4aaf",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-25c21d9e712c7a5a",
-      "path": "ops/hetzner/tu_escena_followup.py",
-      "sha256": "7e32c4ecc3c15632b36ab9fdbd8f0db7a80fe8b7d61474b2314e3200fa7b7fc2",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-ccd02cfbb6a01ef8",
-      "path": "ops/hetzner/tu_escena_offer.py",
-      "sha256": "3a815e59b39d762da472dfce359b49807590709dfbec90c388d0a83ebb0764dc",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-516793f061d7310f",
-      "path": "ops/hetzner/tu_escena_outreach.py",
-      "sha256": "ad50670ad7480f02dfa8dfeada01c212fddbf6eb402295045d7acf8768e53f48",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5968,7 +5924,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
+      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7234,7 +7190,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "8aecd20abcaa40bccf7673271cb55b21f66235384be0ea481819285407a12bab",
+      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7936,7 +7892,7 @@
     {
       "id": "SURFACE-39979c9e45d9f71b",
       "path": "scripts/verify-event-operations-formal.sh",
-      "sha256": "75660b4b64287d28d86ad4c89ef2b400e4bb4e3f1d6ab3b2cc6a9d918b788e6a",
+      "sha256": "91570f8c9cafbbc39a6fec16d0d6537c2c0141b3bea70e575f1858a5ea889370",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8080,7 +8036,7 @@
     {
       "id": "SURFACE-bf7873f7b8d0b162",
       "path": "services/campaign-platform/deploy.py",
-      "sha256": "884396e757f0d2db69f5f7cc3ff2291bc695448a480d0cd8a06a8826bb17413d",
+      "sha256": "61b7066ca402a2c9277ec85335b5920ebebc30a27781b56b4a6f63739e18b366",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8092,7 +8048,7 @@
     {
       "id": "SURFACE-4d817f76014e9965",
       "path": "services/campaign-platform/domain.py",
-      "sha256": "e42ea75e55ada90e7b2caf709f2b24c2cce137391e2285535e1e842667e864be",
+      "sha256": "f858fd2422f6bf785cfb888213a6989d04c10c7e6813fdaf0aa881565ad35ffb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8122,7 +8078,7 @@
     {
       "id": "SURFACE-00d53256ed14388b",
       "path": "services/campaign-platform/media.py",
-      "sha256": "31cab202efdc601da81a229487831a05b1d5356da2ce39d6942ad372f33a56ff",
+      "sha256": "6f1a170104b165432d897e2c2427453c031fe989d691b752fb0cd07029b1e6a9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8150,12 +8106,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-c138546ed5790480",
-      "path": "services/campaign-platform/plans.py",
-      "sha256": "6806cd08ceb6762cb3bef24367af13275fe3d2e08767ec456c9a41de4ceb4407",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-dd915c4b36f5a11e",
       "path": "services/campaign-platform/providers.py",
       "sha256": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
@@ -8176,13 +8126,13 @@
     {
       "id": "SURFACE-a81a32947bfdf9ef",
       "path": "services/campaign-platform/schema.sql",
-      "sha256": "6875b065c11d8af078c28e8524e460428b84b6f1239cefef43bb21b70bdd0360",
+      "sha256": "966f5881fb8807373b3800f0392dff6c283ed787c53b7ab4da7aea9a4d68703d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-046f5b5bc5783c06",
       "path": "services/campaign-platform/server.py",
-      "sha256": "9e08c1490266baa4721c074cc085338245a853b2dc518015083645c7e5d9d9fa",
+      "sha256": "ddddea97c6a601ef1833585b6b00c9a90cdaaf77724b6e303cc8a9defa0a5df9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8276,12 +8226,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-10300df9229026f4",
-      "path": "services/campaign-platform/tests/test_plans.py",
-      "sha256": "f1ab4d486b6f6369c58c44584cbdb96c1c1cc30baa69f507fb82ce6543a14c8a",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-bfa885cfbaf8b851",
       "path": "services/campaign-platform/tests/test_tiktok.py",
       "sha256": "6db5a180bbf3e7e9ace7b70fefe0fe4a9156f0fadf792936cabe6f0f3f56381c",
@@ -8320,19 +8264,19 @@
     {
       "id": "SURFACE-39b88f2b72e34e12",
       "path": "services/campaign-platform/ui/app.js",
-      "sha256": "9decbafd59cbe4833a304ded83275d712bac25183e03515ca4f9dcef519609f9",
+      "sha256": "da2dde1d312be1bc2015b13edde4dbd7499216a22709eaa50c2d9180d83d3905",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-3921e200531965a2",
       "path": "services/campaign-platform/ui/index.html",
-      "sha256": "b149b28eb5f682dc56ab77e0d18aa5faa2c46e5118808dd3696725af8976e81a",
+      "sha256": "ae47068e6e3f1b826c3de752be4cd53d7354c89a8dfd8501a7b7c40cfc91cf19",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-28072cb5d8ec61ba",
       "path": "services/campaign-platform/ui/style.css",
-      "sha256": "3f5f505bc8c81ffe1aa430773b465416627de3328a2fb420e74e8b2fc4024d31",
+      "sha256": "928cb0ef766273fed6c7010216d955d2a1f6b2d2bfd1fc269e75488819ebea07",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14644,7 +14588,7 @@
     {
       "id": "SURFACE-f57ff394c49a306f",
       "path": "tdf-hq-ui/src/utils/loginRouting.test.ts",
-      "sha256": "b2db4da88e26a80c23021bf26417db1dc14e17c9d229bfb81017814a34a3ab09",
+      "sha256": "c294b94ad5ecd0114c3b744dfb3ab63f5f2583e093f9348e2368f049c2a81e0d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24261,7 +24205,7 @@
     },
     {
       "path": "FORMAL_VERIFICATION.md",
-      "sha256": "aee6349f4ab9893eaa3f45ef3f94461cb4aff92ea6126bccb4b617d37f1e64bb",
+      "sha256": "9c37150ce78c4cbd6c63699a37af51d67cf0203ddb9d8349cc87a98117911115",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -24954,7 +24898,7 @@
     },
     {
       "path": "docs/campaign-platform/operations.md",
-      "sha256": "5dff1637a0e188fd2bcbfa6985b5ee3f0048da1a7adc4e1887911db12288cf65",
+      "sha256": "66b5184c71903dd6d2e2688d826ab83fb2b16afd6784340b07e24b69d22777d9",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26235,7 +26179,7 @@
     },
     {
       "path": "docs/main-integration-admission.md",
-      "sha256": "dfc4322e11271cfb074d5438f1c5915bbd5ed902b4b0ce96f6c2788e32b19558",
+      "sha256": "d24ea5a2ee15417900571cb955fe033dec45b6e4f1016e375ef03460ec87b764",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -28066,195 +28010,6 @@
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/FollowUp.cfg",
-      "sha256": "065cd91ab2a7364f45066298f560abac7b0dad604c1857c4f4ca5754e044a63f",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/FollowUp.tla",
-      "sha256": "584b89cc50ba13fca8ded9b4f5edf54b4a3c317241b01b33351037ac30991bbc",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "formal-model"
-    },
-    {
-      "path": "formal/campaign/FollowUpAfterUncertain.cfg",
-      "sha256": "a539a5b61d1d36e23b350f1f1be75bf7b4d468e1c1a11a62904c179bed8e4993",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/FollowUpAnswerTwice.cfg",
-      "sha256": "74c0e50d95fac43ea8bbe0a468906b3ca99a046c944e61a7ed79e92adf345d18",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/FollowUpAnyMessage.cfg",
-      "sha256": "fcc2ac4d595cc805cdb7dfd69db33d59a5f24c9c4eaf5391180d3c6156dcdcda",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/FollowUpIgnoreStop.cfg",
-      "sha256": "0ef0e2e41312a3be06672742c2a36ec64c95d7621e663be4e88ffdc389fc4538",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/FollowUpLateAnswer.cfg",
-      "sha256": "3ebac66d5bc08f9f4dde2c9ce83feb8bcf62f790e06b8a18cd899b2b692be533",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/FollowUpNoInvitation.cfg",
-      "sha256": "9be47b6725780bbe33efb91820dac8a1e8d2e4db1fd65fe4eff9af8d6c968708",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/FollowUpOffHours.cfg",
-      "sha256": "e2df146b674c1e837ecec0add5a6f622a8f1d1623fbd97309310b46b5b00ef9c",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/FollowUpOverTeam.cfg",
-      "sha256": "a83b9d8c70276236d0d0e782b4d532ca403e9fa876190eb229479addc32926e1",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/OutreachAdmission.cfg",
-      "sha256": "0a9ec0f42eb2e8d47ab498aeba861f43be8b15c898e76117aa3156f6b73d6b87",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/OutreachAdmission.tla",
-      "sha256": "c12718ef99a3cd6ef5d6e0f0ecac9d7d41e76594fe0debf53653a2c5e36f288d",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "formal-model"
-    },
-    {
-      "path": "formal/campaign/OutreachAdmissionCheckThenWrite.cfg",
-      "sha256": "8edfba18649d4f8434143cab8c130ca3cc370086b683421479d30f140c49cbd9",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/OutreachAdmissionIgnoreExclusion.cfg",
-      "sha256": "74b57dd2587ed4049675a42fd1063635741d84706ddab2534b0c57e1b1ed6ea7",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/OutreachAdmissionIgnoreHours.cfg",
-      "sha256": "4385b8499cf66d14c4547ea0dbe767c98a441e1b2757dec1d09c7c2f58a8be8e",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/OutreachAdmissionNoQuota.cfg",
-      "sha256": "001f8a8dde6522f7d58f295fc08824dcbf108a47e2242d6df4fec486e1dc58e5",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/OutreachAdmissionPerOperatorCount.cfg",
-      "sha256": "733963c240b61eac65edbca7ea33440a2a4c0d039e490489de2fa56ce116376c",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/OutreachAdmissionRepeatInvitation.cfg",
-      "sha256": "281588aaf87795fffe223436f4c7db25aa739be53711795b2529a36b32e4219a",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/OutreachAdmissionRetryUncertain.cfg",
-      "sha256": "74b92fd8f532a204bada4ce54d96e3bbc60f3c3fa39c74169548cd82ea25cc7c",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/PlanGrant.cfg",
-      "sha256": "8b1e800fe3ea1dce667425225c3b1acdc9ce01519fe592d991e6ed2beeff8111",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/PlanGrant.tla",
-      "sha256": "9c4c5c85994e597bad5011e466ffc1e75bbc5aad17e7cffc66737a584785ae2b",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "formal-model"
-    },
-    {
-      "path": "formal/campaign/PlanGrantAnyoneDecides.cfg",
-      "sha256": "b02a14bf97f2eef16488b918e642b19c45620f7a1d9f7ed78bd648c51a5aabfe",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/PlanGrantApproveUnpaid.cfg",
-      "sha256": "da6c7efed2987da6ff2265dd7ac706d119f87b888e40e2ebe69354c6447bfd13",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/PlanGrantDecideAgain.cfg",
-      "sha256": "f12093c82d9f5af9006c47dda0f48383c11dee041944eaeb8c133d05c326a934",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/PlanGrantNeverEnds.cfg",
-      "sha256": "e9cd7c0eba1c73bdb3a18e52183c0d2222a21a0bff96baeec0eafdc41fa710f4",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/PlanGrantSelfApproval.cfg",
-      "sha256": "3d79cbe8090489b1905ad715515e9f9489e957381f581a9b760a7292af014112",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "model-configuration"
-    },
-    {
-      "path": "formal/campaign/README.md",
-      "sha256": "84117968b2c2f0cdc65a422f1c7a4d7e7b2213ac9e4bb9f97bdecec370d362d1",
-      "authority": "inferred",
-      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
-      "kind": "requirement-candidate"
     },
     {
       "path": "formal/directory/DirectoryEmbeddingIndex.cfg",
@@ -33382,7 +33137,7 @@
     },
     {
       "path": "formal/system/README.md",
-      "sha256": "262c6fbab864d2587c3cac644291bdb32dfb7ff4655b190fd27cc97f9c664d13",
+      "sha256": "bf096327da910c1dda6501d6489e53dc71a6ec4c8ecb925eab613479dc1d276c",
       "authority": "inferred",
       "authorityBasis": "Status: active reconciliation on consolidated main, 2026-10-13. **System-wide",
       "kind": "requirement-candidate"
@@ -33466,7 +33221,7 @@
     },
     {
       "path": "formal/system/authority-decisions.json",
-      "sha256": "c2509e54762693627916b6f4320b6d17d1052151049e5566473287b25057aca1",
+      "sha256": "973a49e8da61edc528261c3c28693a39fcfa3d59235c67b9b2596d5b5ac6a869",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34544,7 +34299,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "f1d0a5fb03dc1ba444b3e0f59dcc6c638a27e3ce8dc03b7f473da180a8b39663",
+      "sha256": "741a4cc053c243070e2009bae0ac68122630fb7e62a37c545865c92be7cde603",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34676,13 +34431,6 @@
       "kind": "requirement-candidate"
     },
     {
-      "path": "formal/system/tu-escena-conectada-offer.md",
-      "sha256": "bb690753156fde116a622e4635e19ec41ea44847be554eebd3cc2461108e9fe8",
-      "authority": "inferred",
-      "authorityBasis": "Status: specified and implemented, 2026-12-13. Bounded model checking and bounded runs of the",
-      "kind": "requirement-candidate"
-    },
-    {
       "path": "formal/system/ui-fixture-boundaries.md",
       "sha256": "9c01ca66e0f5be626b294bd426a91f0d349f53833af30f96a4c6ada5be1cb11d",
       "authority": "inferred",
@@ -34768,7 +34516,7 @@
     },
     {
       "path": "ops/hetzner/README.md",
-      "sha256": "9151af7304ba44a3e614793accdb6837151142f5fc2308c309e60a3048dd2d74",
+      "sha256": "d38ba84deb384f436025ac0b1e80d9d32715a337738cc20e9c83981d49186f19",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -42785,713 +42533,6 @@
         "NEXT Next",
         "INVARIANTS TypeOK Safe",
         "CHECK_DEADLOCK FALSE"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/FollowUp.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  MaxMessages = 2",
-        "  MaxClock = 3",
-        "  Window = 2",
-        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
-        "  Questions = {\"question\"}",
-        "  CheckWindow = TRUE",
-        "  CheckInvitation = TRUE",
-        "  CheckStop = TRUE",
-        "  CheckTeam = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckHours = TRUE",
-        "  CheckKind = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  OneAnswerPerMessage",
-        "  NoAnswerAfterStop",
-        "  AnswerInsideWindow",
-        "  AnswerNeedsInvitation",
-        "  AnswerInHours",
-        "  NoAnswerOverTeam",
-        "  UncertainStops",
-        "  OnlyQuestions"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/FollowUpAfterUncertain.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  MaxMessages = 2",
-        "  MaxClock = 3",
-        "  Window = 2",
-        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
-        "  Questions = {\"question\"}",
-        "  CheckWindow = TRUE",
-        "  CheckInvitation = TRUE",
-        "  CheckStop = TRUE",
-        "  CheckTeam = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = FALSE",
-        "  CheckHours = TRUE",
-        "  CheckKind = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  OneAnswerPerMessage",
-        "  NoAnswerAfterStop",
-        "  AnswerInsideWindow",
-        "  AnswerNeedsInvitation",
-        "  AnswerInHours",
-        "  NoAnswerOverTeam",
-        "  UncertainStops",
-        "  OnlyQuestions"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/FollowUpAnswerTwice.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  MaxMessages = 2",
-        "  MaxClock = 3",
-        "  Window = 2",
-        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
-        "  Questions = {\"question\"}",
-        "  CheckWindow = TRUE",
-        "  CheckInvitation = TRUE",
-        "  CheckStop = TRUE",
-        "  CheckTeam = TRUE",
-        "  CheckOnce = FALSE",
-        "  CheckUncertain = TRUE",
-        "  CheckHours = TRUE",
-        "  CheckKind = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  OneAnswerPerMessage",
-        "  NoAnswerAfterStop",
-        "  AnswerInsideWindow",
-        "  AnswerNeedsInvitation",
-        "  AnswerInHours",
-        "  NoAnswerOverTeam",
-        "  UncertainStops",
-        "  OnlyQuestions"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/FollowUpAnyMessage.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  MaxMessages = 2",
-        "  MaxClock = 3",
-        "  Window = 2",
-        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
-        "  Questions = {\"question\"}",
-        "  CheckWindow = TRUE",
-        "  CheckInvitation = TRUE",
-        "  CheckStop = TRUE",
-        "  CheckTeam = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckHours = TRUE",
-        "  CheckKind = FALSE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  OneAnswerPerMessage",
-        "  NoAnswerAfterStop",
-        "  AnswerInsideWindow",
-        "  AnswerNeedsInvitation",
-        "  AnswerInHours",
-        "  NoAnswerOverTeam",
-        "  UncertainStops",
-        "  OnlyQuestions"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/FollowUpIgnoreStop.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  MaxMessages = 2",
-        "  MaxClock = 3",
-        "  Window = 2",
-        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
-        "  Questions = {\"question\"}",
-        "  CheckWindow = TRUE",
-        "  CheckInvitation = TRUE",
-        "  CheckStop = FALSE",
-        "  CheckTeam = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckHours = TRUE",
-        "  CheckKind = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  OneAnswerPerMessage",
-        "  NoAnswerAfterStop",
-        "  AnswerInsideWindow",
-        "  AnswerNeedsInvitation",
-        "  AnswerInHours",
-        "  NoAnswerOverTeam",
-        "  UncertainStops",
-        "  OnlyQuestions"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/FollowUpLateAnswer.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  MaxMessages = 2",
-        "  MaxClock = 3",
-        "  Window = 2",
-        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
-        "  Questions = {\"question\"}",
-        "  CheckWindow = FALSE",
-        "  CheckInvitation = TRUE",
-        "  CheckStop = TRUE",
-        "  CheckTeam = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckHours = TRUE",
-        "  CheckKind = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  OneAnswerPerMessage",
-        "  NoAnswerAfterStop",
-        "  AnswerInsideWindow",
-        "  AnswerNeedsInvitation",
-        "  AnswerInHours",
-        "  NoAnswerOverTeam",
-        "  UncertainStops",
-        "  OnlyQuestions"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/FollowUpNoInvitation.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  MaxMessages = 2",
-        "  MaxClock = 3",
-        "  Window = 2",
-        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
-        "  Questions = {\"question\"}",
-        "  CheckWindow = TRUE",
-        "  CheckInvitation = FALSE",
-        "  CheckStop = TRUE",
-        "  CheckTeam = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckHours = TRUE",
-        "  CheckKind = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  OneAnswerPerMessage",
-        "  NoAnswerAfterStop",
-        "  AnswerInsideWindow",
-        "  AnswerNeedsInvitation",
-        "  AnswerInHours",
-        "  NoAnswerOverTeam",
-        "  UncertainStops",
-        "  OnlyQuestions"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/FollowUpOffHours.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  MaxMessages = 2",
-        "  MaxClock = 3",
-        "  Window = 2",
-        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
-        "  Questions = {\"question\"}",
-        "  CheckWindow = TRUE",
-        "  CheckInvitation = TRUE",
-        "  CheckStop = TRUE",
-        "  CheckTeam = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckHours = FALSE",
-        "  CheckKind = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  OneAnswerPerMessage",
-        "  NoAnswerAfterStop",
-        "  AnswerInsideWindow",
-        "  AnswerNeedsInvitation",
-        "  AnswerInHours",
-        "  NoAnswerOverTeam",
-        "  UncertainStops",
-        "  OnlyQuestions"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/FollowUpOverTeam.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  MaxMessages = 2",
-        "  MaxClock = 3",
-        "  Window = 2",
-        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
-        "  Questions = {\"question\"}",
-        "  CheckWindow = TRUE",
-        "  CheckInvitation = TRUE",
-        "  CheckStop = TRUE",
-        "  CheckTeam = FALSE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckHours = TRUE",
-        "  CheckKind = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  OneAnswerPerMessage",
-        "  NoAnswerAfterStop",
-        "  AnswerInsideWindow",
-        "  AnswerNeedsInvitation",
-        "  AnswerInHours",
-        "  NoAnswerOverTeam",
-        "  UncertainStops",
-        "  OnlyQuestions"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/OutreachAdmission.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Profiles = {p1, p2, p3}",
-        "  Operators = {o1, o2}",
-        "  NoOne = none",
-        "  MaxDay = 1",
-        "  Limit = 2",
-        "  CheckHours = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckExcluded = TRUE",
-        "  CheckQuota = TRUE",
-        "  SharedLedger = TRUE",
-        "  Atomic = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  InvitedOnce",
-        "  QuotaRespected",
-        "  ExcludedNeverContacted",
-        "  OnlyInHours"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/OutreachAdmissionCheckThenWrite.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Profiles = {p1, p2, p3}",
-        "  Operators = {o1, o2}",
-        "  NoOne = none",
-        "  MaxDay = 1",
-        "  Limit = 2",
-        "  CheckHours = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckExcluded = TRUE",
-        "  CheckQuota = TRUE",
-        "  SharedLedger = TRUE",
-        "  Atomic = FALSE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  InvitedOnce",
-        "  QuotaRespected",
-        "  ExcludedNeverContacted",
-        "  OnlyInHours"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/OutreachAdmissionIgnoreExclusion.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Profiles = {p1, p2, p3}",
-        "  Operators = {o1, o2}",
-        "  NoOne = none",
-        "  MaxDay = 1",
-        "  Limit = 2",
-        "  CheckHours = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckExcluded = FALSE",
-        "  CheckQuota = TRUE",
-        "  SharedLedger = TRUE",
-        "  Atomic = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  InvitedOnce",
-        "  QuotaRespected",
-        "  ExcludedNeverContacted",
-        "  OnlyInHours"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/OutreachAdmissionIgnoreHours.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Profiles = {p1, p2, p3}",
-        "  Operators = {o1, o2}",
-        "  NoOne = none",
-        "  MaxDay = 1",
-        "  Limit = 2",
-        "  CheckHours = FALSE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckExcluded = TRUE",
-        "  CheckQuota = TRUE",
-        "  SharedLedger = TRUE",
-        "  Atomic = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  InvitedOnce",
-        "  QuotaRespected",
-        "  ExcludedNeverContacted",
-        "  OnlyInHours"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/OutreachAdmissionNoQuota.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Profiles = {p1, p2, p3}",
-        "  Operators = {o1, o2}",
-        "  NoOne = none",
-        "  MaxDay = 1",
-        "  Limit = 2",
-        "  CheckHours = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckExcluded = TRUE",
-        "  CheckQuota = FALSE",
-        "  SharedLedger = TRUE",
-        "  Atomic = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  InvitedOnce",
-        "  QuotaRespected",
-        "  ExcludedNeverContacted",
-        "  OnlyInHours"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/OutreachAdmissionPerOperatorCount.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Profiles = {p1, p2, p3}",
-        "  Operators = {o1, o2}",
-        "  NoOne = none",
-        "  MaxDay = 1",
-        "  Limit = 2",
-        "  CheckHours = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = TRUE",
-        "  CheckExcluded = TRUE",
-        "  CheckQuota = TRUE",
-        "  SharedLedger = FALSE",
-        "  Atomic = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  InvitedOnce",
-        "  QuotaRespected",
-        "  ExcludedNeverContacted",
-        "  OnlyInHours"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/OutreachAdmissionRepeatInvitation.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Profiles = {p1, p2, p3}",
-        "  Operators = {o1, o2}",
-        "  NoOne = none",
-        "  MaxDay = 1",
-        "  Limit = 2",
-        "  CheckHours = TRUE",
-        "  CheckOnce = FALSE",
-        "  CheckUncertain = TRUE",
-        "  CheckExcluded = TRUE",
-        "  CheckQuota = TRUE",
-        "  SharedLedger = TRUE",
-        "  Atomic = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  InvitedOnce",
-        "  QuotaRespected",
-        "  ExcludedNeverContacted",
-        "  OnlyInHours"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/OutreachAdmissionRetryUncertain.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Profiles = {p1, p2, p3}",
-        "  Operators = {o1, o2}",
-        "  NoOne = none",
-        "  MaxDay = 1",
-        "  Limit = 2",
-        "  CheckHours = TRUE",
-        "  CheckOnce = TRUE",
-        "  CheckUncertain = FALSE",
-        "  CheckExcluded = TRUE",
-        "  CheckQuota = TRUE",
-        "  SharedLedger = TRUE",
-        "  Atomic = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  InvitedOnce",
-        "  QuotaRespected",
-        "  ExcludedNeverContacted",
-        "  OnlyInHours"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/PlanGrant.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Users = {buyer, admin}",
-        "  Admins = {admin}",
-        "  NoUser = nobody",
-        "  MaxRequests = 2",
-        "  MaxClock = 3",
-        "  Period = 1",
-        "  FreeSpace = 1",
-        "  PaidSpace = 2",
-        "  CheckAdmin = TRUE",
-        "  CheckOther = TRUE",
-        "  CheckPaid = TRUE",
-        "  CheckOpen = TRUE",
-        "  CheckExpiry = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  AdminDecides",
-        "  NoSelfApproval",
-        "  PaymentBeforeApproval",
-        "  DecisionIsFinal",
-        "  GrantNeedsApproval",
-        "  PaidSpaceNeedsRunningPlan"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/PlanGrantAnyoneDecides.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Users = {buyer, admin}",
-        "  Admins = {admin}",
-        "  NoUser = nobody",
-        "  MaxRequests = 2",
-        "  MaxClock = 3",
-        "  Period = 1",
-        "  FreeSpace = 1",
-        "  PaidSpace = 2",
-        "  CheckAdmin = FALSE",
-        "  CheckOther = TRUE",
-        "  CheckPaid = TRUE",
-        "  CheckOpen = TRUE",
-        "  CheckExpiry = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  AdminDecides",
-        "  NoSelfApproval",
-        "  PaymentBeforeApproval",
-        "  DecisionIsFinal",
-        "  GrantNeedsApproval",
-        "  PaidSpaceNeedsRunningPlan"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/PlanGrantApproveUnpaid.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Users = {buyer, admin}",
-        "  Admins = {admin}",
-        "  NoUser = nobody",
-        "  MaxRequests = 2",
-        "  MaxClock = 3",
-        "  Period = 1",
-        "  FreeSpace = 1",
-        "  PaidSpace = 2",
-        "  CheckAdmin = TRUE",
-        "  CheckOther = TRUE",
-        "  CheckPaid = FALSE",
-        "  CheckOpen = TRUE",
-        "  CheckExpiry = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  AdminDecides",
-        "  NoSelfApproval",
-        "  PaymentBeforeApproval",
-        "  DecisionIsFinal",
-        "  GrantNeedsApproval",
-        "  PaidSpaceNeedsRunningPlan"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/PlanGrantDecideAgain.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Users = {buyer, admin}",
-        "  Admins = {admin}",
-        "  NoUser = nobody",
-        "  MaxRequests = 2",
-        "  MaxClock = 3",
-        "  Period = 1",
-        "  FreeSpace = 1",
-        "  PaidSpace = 2",
-        "  CheckAdmin = TRUE",
-        "  CheckOther = TRUE",
-        "  CheckPaid = TRUE",
-        "  CheckOpen = FALSE",
-        "  CheckExpiry = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  AdminDecides",
-        "  NoSelfApproval",
-        "  PaymentBeforeApproval",
-        "  DecisionIsFinal",
-        "  GrantNeedsApproval",
-        "  PaidSpaceNeedsRunningPlan"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/PlanGrantNeverEnds.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Users = {buyer, admin}",
-        "  Admins = {admin}",
-        "  NoUser = nobody",
-        "  MaxRequests = 2",
-        "  MaxClock = 3",
-        "  Period = 1",
-        "  FreeSpace = 1",
-        "  PaidSpace = 2",
-        "  CheckAdmin = TRUE",
-        "  CheckOther = TRUE",
-        "  CheckPaid = TRUE",
-        "  CheckOpen = TRUE",
-        "  CheckExpiry = FALSE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  AdminDecides",
-        "  NoSelfApproval",
-        "  PaymentBeforeApproval",
-        "  DecisionIsFinal",
-        "  GrantNeedsApproval",
-        "  PaidSpaceNeedsRunningPlan"
-      ],
-      "result": "not-revalidated-by-inventory",
-      "correspondence": "See domain traceability; discovery establishes no refinement"
-    },
-    {
-      "configuration": "formal/campaign/PlanGrantSelfApproval.cfg",
-      "declarations": [
-        "SPECIFICATION Spec",
-        "CHECK_DEADLOCK FALSE",
-        "CONSTANTS",
-        "  Users = {buyer, admin}",
-        "  Admins = {admin}",
-        "  NoUser = nobody",
-        "  MaxRequests = 2",
-        "  MaxClock = 3",
-        "  Period = 1",
-        "  FreeSpace = 1",
-        "  PaidSpace = 2",
-        "  CheckAdmin = TRUE",
-        "  CheckOther = FALSE",
-        "  CheckPaid = TRUE",
-        "  CheckOpen = TRUE",
-        "  CheckExpiry = TRUE",
-        "INVARIANTS",
-        "  TypeOK",
-        "  AdminDecides",
-        "  NoSelfApproval",
-        "  PaymentBeforeApproval",
-        "  DecisionIsFinal",
-        "  GrantNeedsApproval",
-        "  PaidSpaceNeedsRunningPlan"
       ],
       "result": "not-revalidated-by-inventory",
       "correspondence": "See domain traceability; discovery establishes no refinement"
