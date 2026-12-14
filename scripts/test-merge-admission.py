@@ -74,6 +74,7 @@ class AdmissionTests(unittest.TestCase):
         sha = pull(893)['head']
         pr = {'headRefOid': sha, 'state': 'OPEN', 'isDraft': False, 'baseRefName': 'main',
               'mergeable': 'MERGEABLE', 'reviewDecision': 'APPROVED',
+              'reviewThreads': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'isResolved': True}]},
               'commits': {'nodes': [{'commit': {'oid': sha,
                            'statusCheckRollup': {'contexts': ctx}}}]}}
         payload = {'data': {'repository': {'pullRequest': pr}}}
@@ -93,6 +94,47 @@ class AdmissionTests(unittest.TestCase):
             check.update(isRequired=True, conclusion='SUCCESS')
             pr['reviewDecision'] = 'CHANGES_REQUESTED'
             self.assertFalse(github.ready(pull(893), frozenset({('validate', None)})))
+
+    def test_unresolved_conversation_keeps_a_passing_pr_out_of_the_slot(self):
+        sha = pull(906)['head']
+        pages = {None: {'pageInfo': {'hasNextPage': True, 'endCursor': 'next'}, 'nodes': [{'isResolved': True}]},
+                 'next': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'isResolved': False}]}}
+        asked = []
+
+        def graphql(query, *args):
+            cursor = next((a.split('=', 1)[1] for a in args if a.startswith('cursor=')), None)
+            asked.append(cursor)
+            return {'pullRequest': {'headRefOid': sha, 'reviewThreads': pages[cursor]}}
+
+        github = admission.GitHub('owner/repo')
+        github.graphql = graphql
+        self.assertFalse(github.conversations_resolved(pull(906)))
+        self.assertEqual(asked, [None, 'next'])
+        pages['next']['nodes'][0]['isResolved'] = True
+        self.assertTrue(github.conversations_resolved(pull(906)))
+        # A head that moved while threads were read is not the observed candidate.
+        self.assertFalse(github.conversations_resolved(pull(906, head='c' * 40)))
+        pages['next']['pageInfo'] = {'hasNextPage': True, 'endCursor': 'next'}
+        with self.assertRaises(RuntimeError):
+            github.conversations_resolved(pull(906))
+
+    def test_readiness_requires_resolved_conversations_after_passing_checks(self):
+        check = {'__typename': 'CheckRun', 'name': 'validate', 'status': 'COMPLETED',
+                 'conclusion': 'SUCCESS', 'isRequired': True, 'id': 'validate',
+                 'startedAt': '2026-12-10T10:00:00Z', 'checkSuite': {}}
+        sha = pull(906)['head']
+        threads = {'pageInfo': {'hasNextPage': False}, 'nodes': [{'isResolved': False}]}
+        pr = {'headRefOid': sha, 'state': 'OPEN', 'isDraft': False, 'baseRefName': 'main',
+              'mergeable': 'MERGEABLE', 'reviewDecision': 'APPROVED', 'reviewThreads': threads,
+              'commits': {'nodes': [{'commit': {'oid': sha, 'statusCheckRollup': {
+                  'contexts': {'pageInfo': {'hasNextPage': False}, 'nodes': [check]}}}}]}}
+        payload = {'data': {'repository': {'pullRequest': pr}}}
+        with patch.object(admission.subprocess, 'run', side_effect=lambda *a, **k:
+                          SimpleNamespace(returncode=0, stdout=json.dumps(payload))):
+            github = admission.GitHub('owner/repo')
+            self.assertFalse(github.ready(pull(906), frozenset({('validate', None)})))
+            threads['nodes'][0]['isResolved'] = True
+            self.assertTrue(github.ready(pull(906), frozenset({('validate', None)})))
 
     def test_rerun_only_replaces_older_check_for_same_provider_workflow_and_event(self):
         def run(identifier, timestamp, conclusion, event='pull_request', workflow='workflow-a',

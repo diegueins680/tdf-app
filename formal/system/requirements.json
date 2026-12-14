@@ -7396,7 +7396,8 @@
         "Emit a quality/approval result from scheduling metadata",
         "Grant another slot after a failed revocation",
         "Grant both PRs sharing an ambiguous commit status identity",
-        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head"
+        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head",
+        "Grant a slot to a head with an unresolved review conversation"
       ],
       "effects": [
         "Only the dedicated commit scheduling status changes; no reviews, source refs, deployment or branch policy are modified by the controller."

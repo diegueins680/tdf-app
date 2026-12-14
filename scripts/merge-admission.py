@@ -52,6 +52,19 @@ query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
   }
 }
 """
+THREADS = """
+query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $pr) {
+      headRefOid
+      reviewThreads(first: 100, after: $cursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes { isResolved }
+      }
+    }
+  }
+}
+"""
 
 
 class ObservationChanged(RuntimeError):
@@ -200,10 +213,33 @@ class GitHub:
                     seen.add((name, None))
                     if source is not None:
                         seen.add((name, source))
-                return required <= seen
+                return required <= seen and self.conversations_resolved(pull)
             cursor = page['endCursor']
             if not cursor or cursor in cursors:
                 raise RuntimeError('Incomplete GitHub readiness pagination; admission withheld')
+            cursors.add(cursor)
+
+    def conversations_resolved(self, pull):
+        """Protected main requires resolved conversations; an open one blocks the merge.
+
+        A candidate GitHub would refuse must not hold the slot ahead of others.
+        """
+        cursors = set()
+        cursor = None
+        while True:
+            extra = ['-f', f'cursor={cursor}'] if cursor else []
+            pr = self.graphql(THREADS, '-F', f'pr={pull["number"]}', *extra)['pullRequest']
+            if not pr or pr['headRefOid'] != pull['head']:
+                return False
+            threads = pr['reviewThreads']
+            if any(not thread['isResolved'] for thread in threads['nodes']):
+                return False
+            page = threads['pageInfo']
+            if not page['hasNextPage']:
+                return True
+            cursor = page['endCursor']
+            if not cursor or cursor in cursors:
+                raise RuntimeError('Incomplete GitHub review thread pagination; admission withheld')
             cursors.add(cursor)
 
     def status(self, sha, state, description, target):
