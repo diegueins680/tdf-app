@@ -7357,7 +7357,7 @@
       "id": "OPS-INTEGRATION-001",
       "title": "Parallel development with serialized protected-main admission",
       "domain": "OPS",
-      "statement": "At most one distinct ready PR head receives main-integration-admission from the serialized metadata controller after other observed heads are revoked and the queue/head/base snapshot is rechecked. Admission never replaces independent review, strict-base checks or quality gates.",
+      "statement": "At most one distinct ready PR head receives main-integration-admission from the serialized metadata controller after other observed heads are revoked and the queue/head/base/policy snapshot is rechecked. Admission never replaces independent review, strict-base checks or quality gates.",
       "property": "Metadata scheduling cannot waive protected-main review/check requirements; an incomplete observation or failed revocation cannot grant a new slot.",
       "authority": "User instruction that parallel repository work must continue; existing protected-main policy remains authoritative for atomic merge eligibility.",
       "source": "docs/main-integration-admission.md",
@@ -7373,9 +7373,9 @@
         "Strict up-to-date base, required checks, independent review, stale-review dismissal and administrator enforcement remain enabled."
       ],
       "inputs": [
-        "Paginated open-main PR metadata",
+        "Paginated open-main PR metadata and live required-check inventory",
         "Current main and head SHAs",
-        "Latest admission statuses"
+        "Latest exact-head review and required-check results, partitioned by source, workflow and event"
       ],
       "state": {
         "queue": [
@@ -7387,7 +7387,7 @@
         ]
       },
       "allowedTransitions": [
-        "Observed complete metadata -> revoke other slots -> identical fresh snapshot -> grant oldest non-draft unambiguous head",
+        "Observed complete metadata -> revoke other slots -> revalidate base, queue, policy and readiness -> grant oldest approved, conflict-free, unambiguous head with all independent required checks passing",
         "Changed metadata or failed write -> withhold new admission",
         "Merged or draft candidate -> next eligible candidate on fresh reconciliation"
       ],
@@ -7395,7 +7395,8 @@
         "Execute PR source in pull_request_target",
         "Emit a quality/approval result from scheduling metadata",
         "Grant another slot after a failed revocation",
-        "Grant both PRs sharing an ambiguous commit status identity"
+        "Grant both PRs sharing an ambiguous commit status identity",
+        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head"
       ],
       "effects": [
         "Only the dedicated commit scheduling status changes; no reviews, source refs, deployment or branch policy are modified by the controller."
@@ -7410,6 +7411,7 @@
       "implementation": [
         "scripts/merge-admission.py",
         ".github/workflows/merge-admission.yml",
+        ".github/workflows/merge-admission-readiness.yml",
         "scripts/quality-repo.sh"
       ],
       "tests": [
@@ -7428,7 +7430,7 @@
         "classification": "PARTIAL",
         "reason": "Local race/failure controls and metadata dry run pass; bootstrap and hosted controller operation require separate recorded verification."
       },
-      "verification": "Actual controller tests inject changed head/base/queue/draft/closure, revocation failure and duplicate heads; protected-main enforcement is re-observed during bootstrap.",
+      "verification": "Actual controller tests inject changed head/base/queue/policy, revocation failure, duplicate heads, missing required checks and repeated check attempts; the read-only workflow exercises access to live metadata; protected-main enforcement is re-observed during bootstrap.",
       "evidence": "Current-head unit and hosted repository gates plus source-bound metadata/protection receipts; no universal concurrency proof."
     },
     {
