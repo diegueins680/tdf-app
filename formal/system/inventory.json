@@ -1191,8 +1191,6 @@
       "tdf-hq-ui/src/components/WaitlistJoinDialog.logic.test.ts",
       "tdf-hq-ui/src/components/WaitlistJoinDialog.logic.ts",
       "tdf-hq-ui/src/components/WaitlistJoinDialog.tsx",
-      "tdf-hq-ui/src/components/WelcomeGallery.test.tsx",
-      "tdf-hq-ui/src/components/WelcomeGallery.tsx",
       "tdf-hq-ui/src/components/__tests__/PromoCodeField.test.tsx",
       "tdf-hq-ui/src/components/__tests__/RefundManagementPanel.test.tsx",
       "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
@@ -3584,7 +3582,7 @@
     {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
+      "sha256": "65455b03f07da864b808eb7820a136d0f5c52d439e515722d4f33aedd805c117",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5978,7 +5976,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
+      "sha256": "4aca4106f22c79873d445308e045649c9a9f2f24761a2740feccf5144bc16dc1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7244,7 +7242,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
+      "sha256": "82f6fe4e9df8097859cd6d3274ea154425d5ad21faa17bdf7746cab5e83e483d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8648,7 +8646,7 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
+      "sha256": "1df47010b022a94aac6cc8c68b269cc42549978b2680e75c702e307b43851542",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10208,7 +10206,7 @@
     {
       "id": "SURFACE-100603869e0d8848",
       "path": "tdf-hq-ui/src/components/PublicWelcome.tsx",
-      "sha256": "07465ec63023f354d51ad9f23ff90a1ad963d58bb45a730267afbf855b88cc34",
+      "sha256": "2e0fd9187ec07890cdf7ca83b6605ec474b014364bed94519c07c48575a3a435",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10479,18 +10477,6 @@
       "id": "SURFACE-0d9e88b38295744d",
       "path": "tdf-hq-ui/src/components/WaitlistJoinDialog.tsx",
       "sha256": "10f9ab39993903497a7228ee00fea4c83df3415284b6d7e4f50c75b94aac17e2",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-f48c6a13141e4738",
-      "path": "tdf-hq-ui/src/components/WelcomeGallery.test.tsx",
-      "sha256": "ee273ffefdbfa3c511c6ab8ed2e7516fd0731dd02e1c11b51b333108734dc7f1",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-0a54d8e84c939148",
-      "path": "tdf-hq-ui/src/components/WelcomeGallery.tsx",
-      "sha256": "27ece976f86925efa9accb8de0761f138ceb7c28a723601e6c3d9ae00bab00bf",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11906,13 +11892,13 @@
     {
       "id": "SURFACE-7e096967d3a00d3b",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
-      "sha256": "51b1984aeea7701aaa09da6338e8a97e9b705c832afe4238eae036e8aca8a933",
+      "sha256": "0b6e276c28371336fab3484e0ba0bedf5caa492f763b0c4dae2e04a884763a44",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-31dfb712c6445325",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
-      "sha256": "88b4477da1fb1475875fd819782815016d16ac5c782e80434505c9498d977fa8",
+      "sha256": "968c6a931d82acbc33a405de2bd5db86f64c205d0a05af4691dbf9f2ce7e05c6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12338,13 +12324,13 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
+      "sha256": "b293f2c9fc0f621d502d67d82f94c589963024b352f08e3dfd74356929cb2af0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+      "sha256": "00aa01019df3fe817949f0b8e3e82abaf9990f89b069ecc466666cd272a4fc3c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12422,7 +12408,7 @@
     {
       "id": "SURFACE-5fd31c626962ad2f",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
-      "sha256": "3662418a53d939b5fcd0e7343f1ff2a9ccff3626222c2300d1877b3e8afe4c4f",
+      "sha256": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -26263,7 +26249,7 @@
     },
     {
       "path": "docs/main-integration-admission.md",
-      "sha256": "d24ea5a2ee15417900571cb955fe033dec45b6e4f1016e375ef03460ec87b764",
+      "sha256": "6bbf6d4a628274b22471e160e77e35790ef8fedd82853b120914894e04b428c0",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26354,7 +26340,7 @@
     },
     {
       "path": "docs/mobile-program/README.md",
-      "sha256": "ca815ae3209897facce4b7910e5969e94502ce4db1f52a8de7099830f9350009",
+      "sha256": "b60be86b437fa34894f5af08ee06070ed6ca8700ecbfd0077b3b30877e702493",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34572,7 +34558,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "2d653452aa45405ccce7e40e76f1ef812996ae89d13dc5944aba0fa959cbed1f",
+      "sha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
