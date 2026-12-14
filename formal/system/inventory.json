@@ -18,6 +18,7 @@
       ".github/workflows/event-operations-formal.yml",
       ".github/workflows/event-raci-browser.yml",
       ".github/workflows/interaction-verification.yml",
+      ".github/workflows/merge-admission-readiness.yml",
       ".github/workflows/merge-admission.yml",
       ".github/workflows/refresh-instagram-token.yml",
       ".github/workflows/social-verification.yml",
@@ -3583,9 +3584,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0a7a2d94a5847b4c",
+      "path": ".github/workflows/merge-admission-readiness.yml",
+      "sha256": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
+      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5961,7 +5968,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
+      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7227,7 +7234,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "8aecd20abcaa40bccf7673271cb55b21f66235384be0ea481819285407a12bab",
+      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9819,13 +9826,13 @@
     {
       "id": "SURFACE-a674f12653451218",
       "path": "tdf-hq-ui/src/components/AccountDialog.test.tsx",
-      "sha256": "e60a84d3e915b67e9a021f0489ce0078dfed6b8394438ec5bb1f154852cd929f",
+      "sha256": "0476a648f89c17f3447fb1b909e045f9bf8ef1231d055b7ce7bb210e3a95c22b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-a42194607d110c80",
       "path": "tdf-hq-ui/src/components/AccountDialog.tsx",
-      "sha256": "7ec2ef8302a3fca5409d2a8fa207647e374974d4351544a8a9bffe1e10fd30a9",
+      "sha256": "74151874e21b92c96fb20f278fc2ed9540ddfe1344f65ab765c19b836fa52706",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11895,13 +11902,13 @@
     {
       "id": "SURFACE-7e096967d3a00d3b",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
-      "sha256": "00423b84dd572386656264b4b47734711b132503d8fb07790cc1902b8f4ee183",
+      "sha256": "f26b39457b70772534e8a9538b6c221cfd6319679a5992c93cd0395773751e31",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-31dfb712c6445325",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
-      "sha256": "73fb9da8e16ae5858647eae9bda7ec4120b3cabb116804e4986a27978217fbfc",
+      "sha256": "c110e83438291f53291f3f41975a9c0f08c071c6ecf96b99b528ffbf43777264",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12411,13 +12418,13 @@
     {
       "id": "SURFACE-5fd31c626962ad2f",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
-      "sha256": "67f2ffcb58a7c280b895f1e47497cdbb12d80d3a0b9cec878c6a828a4d769fcc",
+      "sha256": "cd7163d18bce869703f7303d63fa45d72419780f24bb18f6810af9dff4ebc4fc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-932153a167d40c81",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
-      "sha256": "afb509bcda46ef02b158021250dc99bc76d2503ffc8c417be05dd7d40b320d9d",
+      "sha256": "6c71f6a254cffeb7fbc7b2f7da52f33aba02776c63ef5ea3589048d86c147e24",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14037,7 +14044,7 @@
     {
       "id": "SURFACE-9cd6316bcfd08c89",
       "path": "tdf-hq-ui/src/session/SessionContext.tsx",
-      "sha256": "6cdb8cd0b2b0b8daa15f31f7bb2c4619e7348f5bea1fbbc363e20bbb865e0689",
+      "sha256": "f662ed65a34944a97116bfeabbd6bbda0cc1c28952059eebb4b4bb7280e0ccfd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -26312,7 +26319,7 @@
     },
     {
       "path": "docs/main-integration-admission.md",
-      "sha256": "dfc4322e11271cfb074d5438f1c5915bbd5ed902b4b0ce96f6c2788e32b19558",
+      "sha256": "d24ea5a2ee15417900571cb955fe033dec45b6e4f1016e375ef03460ec87b764",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34432,7 +34439,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
+      "sha256": "4e2de387aa4b8996c09c17897b4f6d6e9103950671034edae14f453a83bce21c",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

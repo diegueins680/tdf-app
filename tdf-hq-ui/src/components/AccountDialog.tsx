@@ -23,7 +23,8 @@ import { Catalogs } from '../api/catalogs';
 import { friendlyErrorMessage, looksUserFacingSpanish, rawErrorMessage } from '../api/errorMessage';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { hasCompleteTranslations } from '../i18n';
-import { useSession } from '../session/SessionContext';
+import { getActiveSession, isSessionRemembered, useSession } from '../session/SessionContext';
+import { getLogoutRevision, ownsLogoutRevision } from '../auth/logoutIntent';
 import { useThemeMode } from '../theme/AppThemeProvider';
 import { AuthRequestError } from '../utils/authErrorMessage';
 
@@ -100,10 +101,16 @@ export default function AccountDialog({ open, onClose }: AccountDialogProps) {
     setPasswordBusy(true);
     setPasswordError(null);
     setPasswordSaved(false);
+    // The answer may arrive after a sign-out or another sign-in (here or in another tab).
+    const authRevision = getLogoutRevision();
+    const remember = isSessionRemembered();
     try {
       const response = await changePasswordRequest({ username: session.username, currentPassword, newPassword });
-      // The server replaced this account's sessions; keep working with the one it just issued.
-      login({ ...session, ...(response.token ? { apiToken: response.token } : {}) });
+      // Never bring an account back after that: adopt the new session only if this one is still current.
+      if (!ownsLogoutRevision(authRevision) || getActiveSession()?.apiToken !== session.apiToken) return;
+      // The server replaced this account's sessions; keep working with the one it just issued,
+      // kept on the device or not exactly as the person chose when signing in.
+      login({ ...session, ...(response.token ? { apiToken: response.token } : {}) }, { remember });
       setCurrentPassword('');
       setNewPassword('');
       setPasswordSaved(true);

@@ -83,7 +83,7 @@ const resultPath = directoryResultPath;
 // A weekly event arrives as one result per date. Seven identical cards in a
 // row bury everything after them, so consecutive results that are the same
 // event at the same place become one card: its next date, plus how many more.
-interface ResultGroup { item: DirectorySearchItem; moreDates: number }
+interface ResultGroup { item: DirectorySearchItem; moreDates: number; laterDates: DirectorySearchItem[] }
 const sameText = (left?: string | null, right?: string | null) =>
   (left ?? '').trim().toLocaleLowerCase() === (right ?? '').trim().toLocaleLowerCase();
 const sameRecurringEvent = (left: DirectorySearchItem, right: DirectorySearchItem) =>
@@ -100,9 +100,15 @@ export const groupRecurringEvents = (items: readonly DirectorySearchItem[]): Res
     const last = groups[groups.length - 1];
     if (last && sameRecurringEvent(last.item, item)) {
       last.moreDates += 1;
-      if (startsBefore(item, last.item)) last.item = item;
+      // Every date stays reachable: the card shows the earliest and links to the rest.
+      if (startsBefore(item, last.item)) {
+        last.laterDates.unshift(last.item);
+        last.item = item;
+      } else {
+        last.laterDates.push(item);
+      }
     } else {
-      groups.push({ item, moreDates: 0 });
+      groups.push({ item, moreDates: 0, laterDates: [] });
     }
     return groups;
   }, new Array<ResultGroup>());
@@ -541,7 +547,7 @@ export default function DirectorySearchPage() {
           {view === 'map' && items.length > 0 ? <OpenStreetMapResults items={items} /> : null}
           {view !== 'map' && items.length > 0 ? (
             <Box sx={{ display: 'grid', gridTemplateColumns: view === 'grid' ? { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' } : '1fr', gap: 2 }}>
-              {groupRecurringEvents(items).map(({ item, moreDates }) => <ResultCard key={`${generation}-${item.type}-${item.id}`} item={item} moreDates={moreDates} partyId={session?.partyId} layout={view === 'grid' ? 'grid' : 'list'} isFavorite={favoriteKeys.has(`${item.type}:${item.id}`)} favoriteAvailability={favoriteAvailability} onFavoriteChanged={updateFavoriteCache} onRefreshFavorites={refreshFavorites} isActiveParty={isActiveParty} />)}
+              {groupRecurringEvents(items).map(({ item, moreDates, laterDates }) => <ResultCard key={`${generation}-${item.type}-${item.id}`} item={item} moreDates={moreDates} laterDates={laterDates} partyId={session?.partyId} layout={view === 'grid' ? 'grid' : 'list'} isFavorite={favoriteKeys.has(`${item.type}:${item.id}`)} favoriteAvailability={favoriteAvailability} onFavoriteChanged={updateFavoriteCache} onRefreshFavorites={refreshFavorites} isActiveParty={isActiveParty} />)}
             </Box>
           ) : null}
           {results.hasNextPage && <Button variant="outlined" size="large" onClick={() => { void results.fetchNextPage(); }} disabled={results.isFetchingNextPage} sx={{ alignSelf: 'center' }}>{results.isFetchingNextPage ? t('directorySearch.loadingMore') : t('directorySearch.loadMore')}</Button>}
@@ -551,9 +557,12 @@ export default function DirectorySearchPage() {
   );
 }
 
+const NO_LATER_DATES: readonly DirectorySearchItem[] = [];
+
 function ResultCard({
   item,
   moreDates = 0,
+  laterDates = NO_LATER_DATES,
   partyId,
   layout,
   isFavorite,
@@ -565,6 +574,8 @@ function ResultCard({
   item: DirectorySearchItem;
   /** Later dates of the same recurring event folded into this card. */
   moreDates?: number;
+  /** Those later dates, each still openable from this card. */
+  laterDates?: readonly DirectorySearchItem[];
   partyId?: number;
   layout: 'list' | 'grid';
   isFavorite: boolean;
@@ -574,6 +585,8 @@ function ResultCard({
   isActiveParty: (partyId: number) => boolean;
 }) {
   const { t, i18n } = useTranslation();
+  const [datesOpen, setDatesOpen] = useState(false);
+  const laterDatesId = useId();
   const path = resultPath(item);
   const sourceProfile = item.sourceProfile ?? null;
   const profilePath = sourceProfile
@@ -690,10 +703,23 @@ function ResultCard({
           <MarkdownText inline mt={2} sx={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.summary ?? t('directorySearch.summaryFallback')}</MarkdownText>
           <Stack direction="row" gap={1} flexWrap="wrap" mt={2}>
             {eventDate && <Chip size="small" color="primary" variant="outlined" icon={<EventIcon />} label={eventDate} aria-label={t('directorySearch.eventDate', { date: eventDate })} />}
-            {moreDates > 0 && <Chip size="small" variant="outlined" label={t('directorySearch.moreDates', { count: moreDates })} />}
+            {moreDates > 0 && (laterDates.length > 0
+              ? <Chip size="small" variant="outlined" label={t('directorySearch.moreDates', { count: moreDates })} onClick={() => setDatesOpen((open) => !open)} aria-expanded={datesOpen} aria-controls={laterDatesId} />
+              : <Chip size="small" variant="outlined" label={t('directorySearch.moreDates', { count: moreDates })} />)}
             {item.location.city && <Chip size="small" label={`${item.location.city}${item.location.countryCode ? `, ${item.location.countryCode}` : ''}`} />}
             {item.location.precision && <Chip size="small" variant="outlined" label={item.location.precision === 'city' ? t('directorySearch.approximateLocation') : t('directorySearch.locationPrecision', { precision: item.location.precision })} />}
           </Stack>
+          {datesOpen && laterDates.length > 0 && (
+            <Stack component="ul" id={laterDatesId} aria-label={t('directorySearch.laterDates')} direction="row" gap={1} flexWrap="wrap" sx={{ listStyle: 'none', p: 0, m: 0, mt: 1.5 }}>
+              {laterDates.map((occurrence) => (
+                <Box component="li" key={occurrence.id}>
+                  <Button component={RouterLink} to={resultPath(occurrence)} size="small" variant="outlined" startIcon={<EventIcon />}>
+                    {formatEventDate(occurrence.effectiveAt, i18n.resolvedLanguage ?? 'es') ?? occurrence.title}
+                  </Button>
+                </Box>
+              ))}
+            </Stack>
+          )}
         </CardContent>
         <CardActions sx={{ px: 2, pb: 2, flexWrap: 'wrap' }}>
           {sourceProfile && profilePath ? (

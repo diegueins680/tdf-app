@@ -24,7 +24,13 @@ jest.unstable_mockModule('../api/catalogs', () => ({
     }),
   },
 }));
-jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session, login }) }));
+let activeSession: typeof session | null = session;
+let remembered = true;
+jest.unstable_mockModule('../session/SessionContext', () => ({
+  useSession: () => ({ session, login }),
+  getActiveSession: () => activeSession,
+  isSessionRemembered: () => remembered,
+}));
 jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({
   useLocalePreferences: () => ({
     locale: 'es', localeId: 'loc-es', currencyId: 'cur-usd', timezone: 'America/Guayaquil', countryId: null,
@@ -55,6 +61,8 @@ const submit = () => screen.getByRole('button', { name: 'Cambiar contraseña' })
 beforeEach(() => {
   changePasswordRequest.mockReset();
   login.mockReset();
+  activeSession = session;
+  remembered = true;
   savePreferences.mockReset().mockResolvedValue(undefined);
   setModeById.mockReset();
 });
@@ -81,8 +89,32 @@ describe('AccountDialog', () => {
     expect(changePasswordRequest).toHaveBeenCalledWith({
       username: 'ana@example.test', currentPassword: 'actual-123', newPassword: 'nueva-clave-456',
     });
-    expect(login).toHaveBeenCalledWith({ ...session, apiToken: 'new-token' });
+    expect(login).toHaveBeenCalledWith({ ...session, apiToken: 'new-token' }, { remember: true });
     expect(screen.getByLabelText<HTMLInputElement>(/^Contraseña actual/).value).toBe('');
+  });
+
+  it('keeps a sign-in that was not remembered out of device storage', async () => {
+    remembered = false;
+    changePasswordRequest.mockResolvedValue({ token: 'new-token', partyId: 7, roles: ['Fan'], modules: [] });
+    open();
+    typePasswords('actual-123', 'nueva-clave-456');
+    fireEvent.click(submit());
+    await screen.findByText('Contraseña actualizada.');
+    expect(login).toHaveBeenCalledWith({ ...session, apiToken: 'new-token' }, { remember: false });
+  });
+
+  it('does not bring the account back when the person signed out while the change was pending', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    changePasswordRequest.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    open();
+    typePasswords('actual-123', 'nueva-clave-456');
+    fireEvent.click(submit());
+    await waitFor(() => expect(changePasswordRequest).toHaveBeenCalled());
+    activeSession = null;
+    answer({ token: 'new-token', partyId: 7, roles: ['Fan'], modules: [] });
+    await waitFor(() => expect((submit() as HTMLButtonElement).disabled).toBe(false));
+    expect(login).not.toHaveBeenCalled();
+    expect(screen.queryByText('Contraseña actualizada.')).toBeNull();
   });
 
   it('explains a wrong current password in Spanish and hides technical server text', async () => {

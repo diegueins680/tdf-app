@@ -792,6 +792,7 @@ describe('recurring events in the result list', () => {
       jam('4', '2027-01-07T01:00:00Z'),
     ] as never);
     expect(groups.map((group) => `${group.item.id}+${group.moreDates}`)).toEqual(['1+2', '9+0', `${searchResponse.items[0]!.id}+0`, '4+0']);
+    expect(groups[0]!.laterDates.map((item) => item.id)).toEqual(['2', '3']);
   });
 
   it('shows one card with the remaining dates instead of the same event seven times', async () => {
@@ -813,6 +814,14 @@ describe('recurring events in the result list', () => {
       await waitFor(() => expect(container.textContent).toContain('Jueves de Jam en TDF Estudios'));
       expect(Array.from(container.querySelectorAll('h2')).filter((heading) => heading.textContent === 'Jueves de Jam en TDF Estudios')).toHaveLength(1);
       expect(container.textContent).toContain('+6 fechas');
+      // Every later date stays one tap away, each with its own link.
+      const toggle = Array.from(container.querySelectorAll('[role="button"]')).find((node) => node.textContent === '+6 fechas') as HTMLElement;
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      await act(async () => { toggle.click(); });
+      const links = Array.from(container.querySelectorAll('ul[aria-label="Otras fechas"] a')).map((link) => link.getAttribute('href'));
+      expect(links).toHaveLength(6);
+      expect(new Set(links).size).toBe(6);
+      expect(links.every((href) => href && !href.includes('100'))).toBe(true);
       expect(container.textContent).toContain('7 resultados');
     } finally {
       await act(async () => root.unmount());

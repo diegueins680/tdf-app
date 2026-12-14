@@ -96,6 +96,7 @@ const directorySearch = {
   "searchTitle": "{{query}} in the music directory",
   "organicResults_one": "{{count}} result",
   "organicResults_other": "{{count}} results",
+  "laterDates": "Other dates",
   "moreDates_one": "+{{count}} date",
   "moreDates_other": "+{{count}} dates",
   "photo": "Photo of {{title}}",

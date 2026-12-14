@@ -7358,7 +7358,7 @@
       "id": "OPS-INTEGRATION-001",
       "title": "Parallel development with serialized protected-main admission",
       "domain": "OPS",
-      "statement": "At most one distinct ready PR head receives main-integration-admission from the serialized metadata controller after other observed heads are revoked and the queue/head/base snapshot is rechecked. Admission never replaces independent review, strict-base checks or quality gates.",
+      "statement": "At most one distinct ready PR head receives main-integration-admission from the serialized metadata controller after other observed heads are revoked and the queue/head/base/policy snapshot is rechecked. Admission never replaces independent review, strict-base checks or quality gates.",
       "property": "Metadata scheduling cannot waive protected-main review/check requirements; an incomplete observation or failed revocation cannot grant a new slot.",
       "authority": "User instruction that parallel repository work must continue; existing protected-main policy remains authoritative for atomic merge eligibility.",
       "source": "docs/main-integration-admission.md",
@@ -7374,9 +7374,9 @@
         "Strict up-to-date base, required checks, independent review, stale-review dismissal and administrator enforcement remain enabled."
       ],
       "inputs": [
-        "Paginated open-main PR metadata",
+        "Paginated open-main PR metadata and live required-check inventory",
         "Current main and head SHAs",
-        "Latest admission statuses"
+        "Latest exact-head review and required-check results, partitioned by source, workflow and event"
       ],
       "state": {
         "queue": [
@@ -7388,7 +7388,7 @@
         ]
       },
       "allowedTransitions": [
-        "Observed complete metadata -> revoke other slots -> identical fresh snapshot -> grant oldest non-draft unambiguous head",
+        "Observed complete metadata -> revoke other slots -> revalidate base, queue, policy and readiness -> grant oldest approved, conflict-free, unambiguous head with all independent required checks passing",
         "Changed metadata or failed write -> withhold new admission",
         "Merged or draft candidate -> next eligible candidate on fresh reconciliation"
       ],
@@ -7396,7 +7396,8 @@
         "Execute PR source in pull_request_target",
         "Emit a quality/approval result from scheduling metadata",
         "Grant another slot after a failed revocation",
-        "Grant both PRs sharing an ambiguous commit status identity"
+        "Grant both PRs sharing an ambiguous commit status identity",
+        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head"
       ],
       "effects": [
         "Only the dedicated commit scheduling status changes; no reviews, source refs, deployment or branch policy are modified by the controller."
@@ -7411,6 +7412,7 @@
       "implementation": [
         "scripts/merge-admission.py",
         ".github/workflows/merge-admission.yml",
+        ".github/workflows/merge-admission-readiness.yml",
         "scripts/quality-repo.sh"
       ],
       "tests": [
@@ -7429,7 +7431,7 @@
         "classification": "PARTIAL",
         "reason": "Local race/failure controls and metadata dry run pass; bootstrap and hosted controller operation require separate recorded verification."
       },
-      "verification": "Actual controller tests inject changed head/base/queue/draft/closure, revocation failure and duplicate heads; protected-main enforcement is re-observed during bootstrap.",
+      "verification": "Actual controller tests inject changed head/base/queue/policy, revocation failure, duplicate heads, missing required checks and repeated check attempts; the read-only workflow exercises access to live metadata; protected-main enforcement is re-observed during bootstrap.",
       "evidence": "Current-head unit and hosted repository gates plus source-bound metadata/protection receipts; no universal concurrency proof."
     },
     {
@@ -31267,7 +31269,8 @@
     ".github/workflows/event-operations-formal.yml": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
     ".github/workflows/event-raci-browser.yml": "31f61022d65f338c58980aa0bc052a38f81ec70f15fa98ef62d1604ddb8da401",
     ".github/workflows/interaction-verification.yml": "2a62b01d774c7c75653cf265251824a829fa3c4f189a01eca79ac7f1f44e75f0",
-    ".github/workflows/merge-admission.yml": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
+    ".github/workflows/merge-admission-readiness.yml": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
+    ".github/workflows/merge-admission.yml": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
     ".github/workflows/social-verification.yml": "6545620102535bc14e16ffca634b05054d49862d083f84a9ccd534bbb2fe087e",
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
@@ -31973,7 +31976,7 @@
     "scripts/load-payment-test-schema.sh": "8f8e8385a59b6b118c049ab7ac5f48e5525152c45fc8a15d882c37f78b0330d7",
     "scripts/mail-deliverability-monitor.py": "8882eea9a8b415b10225075e66f3eaf874a49c41f13d3795b97d1a16550f4c0a",
     "scripts/measure-music-loudness.pl": "ec2bbe5cf90795329648787d2eddbc5479f12f9dc315cc1ab9f3d31b8b6815ae",
-    "scripts/merge-admission.py": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
+    "scripts/merge-admission.py": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
     "scripts/mobile-publishing-admin-audit.sh": "6443db3bbfc3a044fc95206b5742aa4800137af1dbe1e94656818f275bacd3ad",
     "scripts/music-media-health.py": "2b80bf8d0f812abea2057b364f6384dffcb7d2a4c7275509c02fd7a8d2a0e5c8",
     "scripts/prepare-content-storage-reconciliation.mjs": "8032784954c085896cee00ab69bea66037443e6ff522941aa55ea244706dad57",
@@ -32083,7 +32086,7 @@
     "scripts/test-ledger-posting.sh": "c70fc5c138cde076c328c5f91059a1c4d90732f428f449eccb8162e8706ce860",
     "scripts/test-marketplace-contact-identity.sh": "1a41424b372a8247e55983945ef059df9121d5f58f7cec06ccb028b679ed9cee",
     "scripts/test-marketplace-operations-migration.sh": "320bf8ef28435b8d9401d6bfd3fd3bc3f7c9de7b91dce3f0e2998ee055e8bd55",
-    "scripts/test-merge-admission.py": "8aecd20abcaa40bccf7673271cb55b21f66235384be0ea481819285407a12bab",
+    "scripts/test-merge-admission.py": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
     "scripts/test-meta-redelivery.sh": "ede4ee564fb1ff86e4d4da13342ab56eca7b382e411abc41eea4d7bce247616a",
     "scripts/test-music-catalog-search.mjs": "84b333269e57221ccfe3bcd4357aaee42855078eb188c91a7033f54cbb8dfaf2",
     "scripts/test-music-correction-concurrency.mjs": "4eaa1e0ab054775eda5de94a7ad415d4268c69b0ee31b71fbabcc2efe85d977d",
@@ -32418,8 +32421,8 @@
     "tdf-hq-ui/src/bootSafety.tsx": "6c8dbd26e51d2684d18dd4fd2b74860d03ccbc065be4dee40f65b64f1bc2a992",
     "tdf-hq-ui/src/components/AccountDeletionQueue.test.tsx": "73856e76ad3f7c32f16a3e26a2f861bbf692d992c3cd811c0f4e807dea15f788",
     "tdf-hq-ui/src/components/AccountDeletionQueue.tsx": "3ade2bd302889e7c88090df67198aebd1d29bb225e5beebb9d3dc86597cf548e",
-    "tdf-hq-ui/src/components/AccountDialog.test.tsx": "e60a84d3e915b67e9a021f0489ce0078dfed6b8394438ec5bb1f154852cd929f",
-    "tdf-hq-ui/src/components/AccountDialog.tsx": "7ec2ef8302a3fca5409d2a8fa207647e374974d4351544a8a9bffe1e10fd30a9",
+    "tdf-hq-ui/src/components/AccountDialog.test.tsx": "0476a648f89c17f3447fb1b909e045f9bf8ef1231d055b7ce7bb210e3a95c22b",
+    "tdf-hq-ui/src/components/AccountDialog.tsx": "74151874e21b92c96fb20f278fc2ed9540ddfe1344f65ab765c19b836fa52706",
     "tdf-hq-ui/src/components/AdminUserCommunicationDialog.tsx": "8c057855c1c9a5d11d6f0d54425d49d1eb5b3e1787d104710180cb34110e8cdf",
     "tdf-hq-ui/src/components/ApiErrorNotice.tsx": "2eb82d37ccbb94a66af09056d513ae9236cbab0936dea5eb2f9371eb991b4fbd",
     "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx": "3acc90b31e9ce03c4c5bb018f25026cafc363da92baa2276b62f7b47367d543c",
@@ -32671,8 +32674,8 @@
     "tdf-hq-ui/src/i18n/locales/authEntry.en.ts": "037b03062fa9e932eccb27740c2712b20f66c60a1f1f4a4a11bd99ba95ad587f",
     "tdf-hq-ui/src/i18n/locales/authEntry.es.ts": "ab7659df3d4f1758b9d42b5113d3d9286dec258a2a3baf6a2748da7764563736",
     "tdf-hq-ui/src/i18n/locales/de.ts": "cd27dfb75f876cc6d08a391d5252253ef7fb4ba75206a73e50bf38a510c017ba",
-    "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts": "00423b84dd572386656264b4b47734711b132503d8fb07790cc1902b8f4ee183",
-    "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts": "73fb9da8e16ae5858647eae9bda7ec4120b3cabb116804e4986a27978217fbfc",
+    "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts": "f26b39457b70772534e8a9538b6c221cfd6319679a5992c93cd0395773751e31",
+    "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts": "c110e83438291f53291f3f41975a9c0f08c071c6ecf96b99b528ffbf43777264",
     "tdf-hq-ui/src/i18n/locales/en.ts": "6882b6e784377e7b07ea2b7d487f0958a80aa1b65ff87fa0aa210462f8280435",
     "tdf-hq-ui/src/i18n/locales/es.ts": "a5cd3df364c014f3766988b50dbcb046a76fbd5bea9047d4293d32300e6a19cb",
     "tdf-hq-ui/src/i18n/locales/fr.ts": "288d1e5e4e2e80c960d8c221187d5502265e2f9e41e141fb9c0ae9a8ec76f6d8",
@@ -32738,8 +32741,8 @@
     "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx": "733e3f840b1280e2ff06e9e449eb447fca20ba3f6579dbfdf54421e4258bfc0c",
     "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx": "982efb3733955d8f76fe1ea4824bdbff8186b6980a56716af7cb3b28af27f700",
     "tdf-hq-ui/src/pages/DirectorySearchPage.music.test.tsx": "3d89ff3049614ddca44cf0c7494ff08f3a9c5d7fce2a1eee379e3a50bac49240",
-    "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx": "67f2ffcb58a7c280b895f1e47497cdbb12d80d3a0b9cec878c6a828a4d769fcc",
-    "tdf-hq-ui/src/pages/DirectorySearchPage.tsx": "afb509bcda46ef02b158021250dc99bc76d2503ffc8c417be05dd7d40b320d9d",
+    "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx": "cd7163d18bce869703f7303d63fa45d72419780f24bb18f6810af9dff4ebc4fc",
+    "tdf-hq-ui/src/pages/DirectorySearchPage.tsx": "6c71f6a254cffeb7fbc7b2f7da52f33aba02776c63ef5ea3589048d86c147e24",
     "tdf-hq-ui/src/pages/DomoQuoteCheckoutPage.tsx": "cf84798fc9aa8afdad0af5272c6d1b4ba84f892325d35be8d7fc509ac174c1ab",
     "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx": "1cf75cd2156f67980fa47ba0bca2f708db08263b1f120fcd0a9323f88c960ecd",
     "tdf-hq-ui/src/pages/DomoVenuePage.tsx": "c354fbaaf21f8de78017c14a5f651a5f53e9906a08daee1569e57e70f5ea335f",
@@ -32932,7 +32935,7 @@
     "tdf-hq-ui/src/services/videoAttribution.test.ts": "87c0551a8b177308f227459fc3e1a8e1163416653c52a95fff6b4ef3003b6cf6",
     "tdf-hq-ui/src/services/videoAttribution.ts": "19a4cdbc0817374c43221b896dbd3495c9be0c1f0268e7314f3c16dad1bdf26d",
     "tdf-hq-ui/src/session/EventMemoryOwnership.integration.test.tsx": "55ee04e76498ddf61a93df24ca0d4b6ecd47003da670706288c9b326e7790c9e",
-    "tdf-hq-ui/src/session/SessionContext.tsx": "6cdb8cd0b2b0b8daa15f31f7bb2c4619e7348f5bea1fbbc363e20bbb865e0689",
+    "tdf-hq-ui/src/session/SessionContext.tsx": "f662ed65a34944a97116bfeabbd6bbda0cc1c28952059eebb4b4bb7280e0ccfd",
     "tdf-hq-ui/src/session/SessionProvider.bootstrapTimeout.test.tsx": "d73f62bb5fd41d238f3b9b894dc9e935a525e51885dfd75b6c0efe1b7fd2a2f4",
     "tdf-hq-ui/src/session/SessionProvider.logoutIntent.test.tsx": "302c32e51916783f5dcc8365267116c5d451de003fc9aa1b2b85b47a3218ae67",
     "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx": "6f39bb7ac5350389a0e3674e2f0b6032d057e5b848dae981ef748eb936eac799",
@@ -43038,6 +43041,12 @@
       }
     ],
     ".github/workflows/merge-admission.yml": [
+      {
+        "requirement": "OPS-INTEGRATION-001",
+        "relationship": "implementation"
+      }
+    ],
+    ".github/workflows/merge-admission-readiness.yml": [
       {
         "requirement": "OPS-INTEGRATION-001",
         "relationship": "implementation"
@@ -57522,9 +57531,21 @@
       ]
     },
     {
+      "id": "SURFACE-0a7a2d94a5847b4c",
+      "path": ".github/workflows/merge-admission-readiness.yml",
+      "sha256": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
+      "semanticConformance": "not-established-by-discovery",
+      "requirements": [
+        {
+          "requirement": "OPS-INTEGRATION-001",
+          "relationship": "implementation"
+        }
+      ]
+    },
+    {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
+      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -62510,7 +62531,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
+      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -65069,7 +65090,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "8aecd20abcaa40bccf7673271cb55b21f66235384be0ea481819285407a12bab",
+      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -70454,7 +70475,7 @@
     {
       "id": "SURFACE-a674f12653451218",
       "path": "tdf-hq-ui/src/components/AccountDialog.test.tsx",
-      "sha256": "e60a84d3e915b67e9a021f0489ce0078dfed6b8394438ec5bb1f154852cd929f",
+      "sha256": "0476a648f89c17f3447fb1b909e045f9bf8ef1231d055b7ce7bb210e3a95c22b",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -70466,7 +70487,7 @@
     {
       "id": "SURFACE-a42194607d110c80",
       "path": "tdf-hq-ui/src/components/AccountDialog.tsx",
-      "sha256": "7ec2ef8302a3fca5409d2a8fa207647e374974d4351544a8a9bffe1e10fd30a9",
+      "sha256": "74151874e21b92c96fb20f278fc2ed9540ddfe1344f65ab765c19b836fa52706",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74637,7 +74658,7 @@
     {
       "id": "SURFACE-7e096967d3a00d3b",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
-      "sha256": "00423b84dd572386656264b4b47734711b132503d8fb07790cc1902b8f4ee183",
+      "sha256": "f26b39457b70772534e8a9538b6c221cfd6319679a5992c93cd0395773751e31",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -74669,7 +74690,7 @@
     {
       "id": "SURFACE-31dfb712c6445325",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
-      "sha256": "73fb9da8e16ae5858647eae9bda7ec4120b3cabb116804e4986a27978217fbfc",
+      "sha256": "c110e83438291f53291f3f41975a9c0f08c071c6ecf96b99b528ffbf43777264",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75954,7 +75975,7 @@
     {
       "id": "SURFACE-5fd31c626962ad2f",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
-      "sha256": "67f2ffcb58a7c280b895f1e47497cdbb12d80d3a0b9cec878c6a828a4d769fcc",
+      "sha256": "cd7163d18bce869703f7303d63fa45d72419780f24bb18f6810af9dff4ebc4fc",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -75994,7 +76015,7 @@
     {
       "id": "SURFACE-932153a167d40c81",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
-      "sha256": "afb509bcda46ef02b158021250dc99bc76d2503ffc8c417be05dd7d40b320d9d",
+      "sha256": "6c71f6a254cffeb7fbc7b2f7da52f33aba02776c63ef5ea3589048d86c147e24",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -79709,7 +79730,7 @@
     {
       "id": "SURFACE-9cd6316bcfd08c89",
       "path": "tdf-hq-ui/src/session/SessionContext.tsx",
-      "sha256": "6cdb8cd0b2b0b8daa15f31f7bb2c4619e7348f5bea1fbbc363e20bbb865e0689",
+      "sha256": "f662ed65a34944a97116bfeabbd6bbda0cc1c28952059eebb4b4bb7280e0ccfd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -102587,7 +102608,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
+      "sourceSha256": "4e2de387aa4b8996c09c17897b4f6d6e9103950671034edae14f453a83bce21c",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -102615,7 +102636,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
+      "sourceSha256": "4e2de387aa4b8996c09c17897b4f6d6e9103950671034edae14f453a83bce21c",
       "definition": {
         "states": [
           "absent",
@@ -102645,7 +102666,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
+      "sourceSha256": "4e2de387aa4b8996c09c17897b4f6d6e9103950671034edae14f453a83bce21c",
       "definition": {
         "export": [
           "queued",
@@ -102702,7 +102723,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "ed80985811740303fb6d9249a69b649bb0dfcb1c04d79c5f1a42ce4b10bbeacb",
+      "sourceSha256": "4e2de387aa4b8996c09c17897b4f6d6e9103950671034edae14f453a83bce21c",
       "definition": {
         "states": [
           "pending",
