@@ -1,7 +1,7 @@
 """Bounded, server-owned FFmpeg jobs; original media is never overwritten."""
 import datetime, hashlib, json, os, subprocess, time
 from pathlib import Path
-from domain import Denied, PLANS, uid
+from domain import Denied, PLANS, plan_of, uid
 
 def queue_render(store,actor,cid,data):
  source=data.get('source');segments=data.get('segments');month=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m')
@@ -15,8 +15,8 @@ def queue_render(store,actor,cid,data):
  with store.db(True) as d:
   c=store.access(d,actor,cid,'edit');a=d.execute('SELECT * FROM assets WHERE id=? AND campaign=? AND status="ready"',(source,cid)).fetchone()
   if not a:raise Denied('Selecciona un máster de esta campaña.')
-  u=d.execute('SELECT * FROM users WHERE id=?',(c['owner'],)).fetchone();used=d.execute('SELECT render_seconds FROM usage WHERE owner=? AND month=?',(c['owner'],month)).fetchone()
-  if seconds+(used[0] if used else 0)>PLANS[u['plan']]['render']:raise Denied('Se superó el procesamiento disponible para este mes.',409)
+  used=d.execute('SELECT render_seconds FROM usage WHERE owner=? AND month=?',(c['owner'],month)).fetchone()
+  if seconds+(used[0] if used else 0)>PLANS[plan_of(d,c['owner'])]['render']:raise Denied('Se superó el procesamiento disponible para este mes.',409)
   d.execute('INSERT INTO usage VALUES(?,?,?) ON CONFLICT(owner,month) DO UPDATE SET render_seconds=render_seconds+excluded.render_seconds',(c['owner'],month,seconds));ident=uid();payload={'source':source,'segments':normalized,'charged_seconds':seconds,'owner':c['owner'],'month':month};d.execute('INSERT INTO jobs(id,campaign,kind,payload,due_at) VALUES(?,?,?,?,?)',(ident,cid,'render',json.dumps(payload),time.time()));store.audit(d,actor['id'],'render.queue',cid,ident,{'seconds':seconds})
  return {'job':ident,'reserved_render_seconds':seconds}
 
