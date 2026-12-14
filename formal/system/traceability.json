@@ -31589,7 +31589,7 @@
     "e2e/web/chat-mobile-follow.spec.mjs": "f5ea13a3ebd693cb1fd5e71d58e977429b511f42f2a890bd2affb7efa72ad916",
     "e2e/web/chat-notification-navigation.spec.mjs": "19b46431ff1817bae1ac37b70e6b5a90e118cbb0d842b4240fb716c85a6b1f7b",
     "e2e/web/commerce-money-input.spec.mjs": "411cd75a53aec38cab811e230c0d29c962342827ab2871c490232ed7b9a63902",
-    "e2e/web/community-discovery.spec.mjs": "3131b3480f9ed9e6ea3fd5b1fc3a2c9fa2d2c559f6f7b8afcc4303a64ac53e2b",
+    "e2e/web/community-discovery.spec.mjs": "4c94baa95633d628b13b42670ad3a21416d51a4852cb9d6d545cc7720419a376",
     "e2e/web/course-enrollment.spec.mjs": "5330e8d056e9ef1407f7a3e711bd7b88fde84795896409db2b43164c69efc161",
     "e2e/web/course-price-booking-transfer.spec.mjs": "3c627f962373bc400a3199042d2baa61e64f2bd1e47693716e4fd38d8fd83dfa",
     "e2e/web/directory-entry.spec.mjs": "08cbc831a6260271171aa65121ec655f0b3f916d0c468e670278157032d387a3",
@@ -32790,7 +32790,7 @@
     "tdf-hq-ui/src/components/SessionVideoPreview.test.tsx": "2754bee7969922a337c1ccffb3eb1b4340db5e1fb0af7d9279b2a515024b0727",
     "tdf-hq-ui/src/components/SessionVideoPreview.tsx": "7c0a354060de778ed182706bafcf32759da550c845ef97aca1c4711740230ef3",
     "tdf-hq-ui/src/components/SidebarNav.test.tsx": "63665037811c0ed81008e0d0d3b0f94be725423a0f03d40780240821ce525aeb",
-    "tdf-hq-ui/src/components/SidebarNav.tsx": "67807946fee6c7699b12cdc6e2e34b848740737da83e173a9f2be159e362b8ab",
+    "tdf-hq-ui/src/components/SidebarNav.tsx": "1405f8aed0cd31360b86309fec10e85639e3c827f1785a732a23b08798132547",
     "tdf-hq-ui/src/components/StreamingPlayer.tsx": "3b4577b82858d1cfd74b7e38107084a35ff6b56952c6b1050e38e0ababaca8cb",
     "tdf-hq-ui/src/components/StripeCheckoutModal.tsx": "fc7d7f9f5d483c1a1f49ec6c870804bd01398dbb8a883864f626a67d6006a0b9",
     "tdf-hq-ui/src/components/StudioGallery.test.tsx": "a4a418f0084338e8fe10b1cee3d57fec1a80d95d523e8a0747d5f76a1344f9e6",
@@ -58272,7 +58272,7 @@
     {
       "id": "SURFACE-e304a20b61d5c193",
       "path": "e2e/web/community-discovery.spec.mjs",
-      "sha256": "3131b3480f9ed9e6ea3fd5b1fc3a2c9fa2d2c559f6f7b8afcc4303a64ac53e2b",
+      "sha256": "4c94baa95633d628b13b42670ad3a21416d51a4852cb9d6d545cc7720419a376",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -71898,7 +71898,7 @@
     {
       "id": "SURFACE-eacab29ef41a9481",
       "path": "tdf-hq-ui/src/components/SidebarNav.tsx",
-      "sha256": "67807946fee6c7699b12cdc6e2e34b848740737da83e173a9f2be159e362b8ab",
+      "sha256": "1405f8aed0cd31360b86309fec10e85639e3c827f1785a732a23b08798132547",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
