@@ -10490,7 +10490,7 @@
     {
       "id": "SURFACE-0a54d8e84c939148",
       "path": "tdf-hq-ui/src/components/WelcomeGallery.tsx",
-      "sha256": "0db40b6e32da6591ca27e6f95be758b4721daee54408e2ae41702a4529665705",
+      "sha256": "27ece976f86925efa9accb8de0761f138ceb7c28a723601e6c3d9ae00bab00bf",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12422,7 +12422,7 @@
     {
       "id": "SURFACE-5fd31c626962ad2f",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
-      "sha256": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
+      "sha256": "3662418a53d939b5fcd0e7343f1ff2a9ccff3626222c2300d1877b3e8afe4c4f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
