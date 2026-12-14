@@ -3,6 +3,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import re
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -72,7 +73,8 @@ class AdmissionTests(unittest.TestCase):
         ctx = {'pageInfo': {'hasNextPage': False}, 'nodes': [own, check]}
         sha = pull(893)['head']
         pr = {'headRefOid': sha, 'state': 'OPEN', 'isDraft': False, 'baseRefName': 'main',
-              'mergeable': 'MERGEABLE', 'reviewDecision': 'APPROVED',
+              'mergeable': 'MERGEABLE', 'mergeStateStatus': 'BLOCKED', 'reviewDecision': 'APPROVED',
+              'reviewThreads': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'isResolved': True}]},
               'commits': {'nodes': [{'commit': {'oid': sha,
                            'statusCheckRollup': {'contexts': ctx}}}]}}
         payload = {'data': {'repository': {'pullRequest': pr}}}
@@ -92,6 +94,55 @@ class AdmissionTests(unittest.TestCase):
             check.update(isRequired=True, conclusion='SUCCESS')
             pr['reviewDecision'] = 'CHANGES_REQUESTED'
             self.assertFalse(github.ready(pull(893), frozenset({('validate', None)})))
+
+    def test_unresolved_conversation_keeps_a_passing_pr_out_of_the_slot(self):
+        sha = pull(906)['head']
+        pages = {None: {'pageInfo': {'hasNextPage': True, 'endCursor': 'next'}, 'nodes': [{'isResolved': True}]},
+                 'next': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'isResolved': False}]}}
+        asked = []
+
+        def graphql(query, *args):
+            cursor = next((a.split('=', 1)[1] for a in args if a.startswith('cursor=')), None)
+            asked.append(cursor)
+            return {'pullRequest': {'headRefOid': sha, 'reviewThreads': pages[cursor]}}
+
+        github = admission.GitHub('owner/repo')
+        github.graphql = graphql
+        self.assertFalse(github.conversations_resolved(pull(906)))
+        self.assertEqual(asked, [None, 'next'])
+        pages['next']['nodes'][0]['isResolved'] = True
+        self.assertTrue(github.conversations_resolved(pull(906)))
+        # A head that moved while threads were read is not the observed candidate.
+        self.assertFalse(github.conversations_resolved(pull(906, head='c' * 40)))
+        pages['next']['pageInfo'] = {'hasNextPage': True, 'endCursor': 'next'}
+        with self.assertRaises(RuntimeError):
+            github.conversations_resolved(pull(906))
+
+    def test_readiness_requires_resolved_conversations_after_passing_checks(self):
+        check = {'__typename': 'CheckRun', 'name': 'validate', 'status': 'COMPLETED',
+                 'conclusion': 'SUCCESS', 'isRequired': True, 'id': 'validate',
+                 'startedAt': '2026-12-10T10:00:00Z', 'checkSuite': {}}
+        sha = pull(906)['head']
+        threads = {'pageInfo': {'hasNextPage': False}, 'nodes': [{'isResolved': False}]}
+        pr = {'headRefOid': sha, 'state': 'OPEN', 'isDraft': False, 'baseRefName': 'main',
+              'mergeable': 'MERGEABLE', 'mergeStateStatus': 'BLOCKED', 'reviewDecision': 'APPROVED',
+              'reviewThreads': threads,
+              'commits': {'nodes': [{'commit': {'oid': sha, 'statusCheckRollup': {
+                  'contexts': {'pageInfo': {'hasNextPage': False}, 'nodes': [check]}}}}]}}
+        payload = {'data': {'repository': {'pullRequest': pr}}}
+        with patch.object(admission.subprocess, 'run', side_effect=lambda *a, **k:
+                          SimpleNamespace(returncode=0, stdout=json.dumps(payload))):
+            github = admission.GitHub('owner/repo')
+            self.assertFalse(github.ready(pull(906), frozenset({('validate', None)})))
+            threads['nodes'][0]['isResolved'] = True
+            self.assertTrue(github.ready(pull(906), frozenset({('validate', None)})))
+            # A head behind main, or in conflict with it, cannot merge under strict protection.
+            for state in ('BEHIND', 'DIRTY'):
+                pr['mergeStateStatus'] = state
+                self.assertFalse(github.ready(pull(906), frozenset({('validate', None)})))
+            for state in ('BLOCKED', 'CLEAN', 'UNSTABLE', 'HAS_HOOKS', 'UNKNOWN'):
+                pr['mergeStateStatus'] = state
+                self.assertTrue(github.ready(pull(906), frozenset({('validate', None)})))
 
     def test_rerun_only_replaces_older_check_for_same_provider_workflow_and_event(self):
         def run(identifier, timestamp, conclusion, event='pull_request', workflow='workflow-a',
@@ -222,8 +273,64 @@ class AdmissionTests(unittest.TestCase):
         self.assertIn('cancel-in-progress: false', workflow)
         self.assertIn("if: vars.TDF_INTEGRATION_BOOTSTRAP_ACTIVE != 'true'", workflow)
         self.assertNotIn('pull_request.head', workflow)
+        # Only events that run this file from main may start the controller.
+        triggers = workflow.split('concurrency:')[0]
+        self.assertIsNone(re.search(r'^  pull_request', triggers, re.M))
+        self.assertIsNotNone(re.search(r'^  workflow_run:$', triggers, re.M))
         self.assertNotIn('pull-requests: write', workflow)
         self.assertNotIn('contents: write', workflow)
+
+    def test_workflow_listens_to_every_workflow_that_publishes_a_required_check(self):
+        workflows = Path(__file__).parent.parent / '.github/workflows'
+        triggers = (workflows / 'merge-admission.yml').read_text().split('concurrency:')[0]
+        listened = set(re.findall(r"^      - (.+)$", triggers, re.M))
+        names = {re.search(r'^name: (.+)$', f.read_text(), re.M).group(1)
+                 for f in workflows.glob('*.yml') if re.search(r'^  pull_request:', f.read_text(), re.M)}
+        self.assertTrue(listened)
+        self.assertLessEqual(listened, names)
+        for publisher in ('ci.yml', 'event-operations-formal.yml', 'social-verification.yml',
+                          'interaction-verification.yml', 'catalog-list-audit.yml'):
+            name = re.search(r'^name: (.+)$', (workflows / publisher).read_text(), re.M).group(1)
+            self.assertIn(name, listened)
+
+    def test_changed_repository_is_reconciled_again_from_a_fresh_observation(self):
+        pulls = [pull(468), pull(478)]
+        moved = FakeGitHub(pulls, changed={'main': 'b' * 40, 'pulls': pulls})
+        settled = FakeGitHub(pulls)
+        attempts = iter([moved, settled])
+        pauses = []
+
+        def reconcile(github, *, apply, target):
+            return admission_reconcile(next(attempts), apply=apply, target=target)
+
+        admission_reconcile = admission.reconcile
+        with patch.object(admission, 'reconcile', reconcile):
+            report = admission.reconcile_with_retry(None, apply=True, target='https://example.test',
+                                                    pause=pauses.append)
+        self.assertEqual(report['admittedPR'], 468)
+        self.assertEqual(pauses, [5])
+        self.assertFalse(any(w[1] == 'success' for w in moved.writes))
+        self.assertEqual(settled.writes[-1][:2], (pull(468)['head'], 'success'))
+
+    def test_retry_is_bounded_and_other_failures_are_not_retried(self):
+        pulls = [pull(468)]
+        calls = []
+
+        def always_moving(github, *, apply, target):
+            calls.append('moved')
+            raise admission.ObservationChanged('moved')
+
+        with patch.object(admission, 'reconcile', always_moving):
+            with self.assertRaises(admission.ObservationChanged):
+                admission.reconcile_with_retry(None, apply=True, target='t', pause=lambda _: None)
+        self.assertEqual(len(calls), admission.ATTEMPTS)
+        gh = FakeGitHub(pulls, fail_revoke=True)
+        gh.before['pulls'] = [pull(468), pull(478)]
+        pauses = []
+        with self.assertRaises(RuntimeError) as raised:
+            admission.reconcile_with_retry(gh, apply=True, target='t', pause=pauses.append)
+        self.assertNotIsInstance(raised.exception, admission.ObservationChanged)
+        self.assertEqual(pauses, [])
 
 
 if __name__ == '__main__':
