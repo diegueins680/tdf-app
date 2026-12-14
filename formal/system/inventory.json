@@ -1191,6 +1191,8 @@
       "tdf-hq-ui/src/components/WaitlistJoinDialog.logic.test.ts",
       "tdf-hq-ui/src/components/WaitlistJoinDialog.logic.ts",
       "tdf-hq-ui/src/components/WaitlistJoinDialog.tsx",
+      "tdf-hq-ui/src/components/WelcomeGallery.test.tsx",
+      "tdf-hq-ui/src/components/WelcomeGallery.tsx",
       "tdf-hq-ui/src/components/__tests__/PromoCodeField.test.tsx",
       "tdf-hq-ui/src/components/__tests__/RefundManagementPanel.test.tsx",
       "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
@@ -10206,7 +10208,7 @@
     {
       "id": "SURFACE-100603869e0d8848",
       "path": "tdf-hq-ui/src/components/PublicWelcome.tsx",
-      "sha256": "2e0fd9187ec07890cdf7ca83b6605ec474b014364bed94519c07c48575a3a435",
+      "sha256": "07465ec63023f354d51ad9f23ff90a1ad963d58bb45a730267afbf855b88cc34",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10477,6 +10479,18 @@
       "id": "SURFACE-0d9e88b38295744d",
       "path": "tdf-hq-ui/src/components/WaitlistJoinDialog.tsx",
       "sha256": "10f9ab39993903497a7228ee00fea4c83df3415284b6d7e4f50c75b94aac17e2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-f48c6a13141e4738",
+      "path": "tdf-hq-ui/src/components/WelcomeGallery.test.tsx",
+      "sha256": "ee273ffefdbfa3c511c6ab8ed2e7516fd0731dd02e1c11b51b333108734dc7f1",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-0a54d8e84c939148",
+      "path": "tdf-hq-ui/src/components/WelcomeGallery.tsx",
+      "sha256": "0db40b6e32da6591ca27e6f95be758b4721daee54408e2ae41702a4529665705",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11892,13 +11906,13 @@
     {
       "id": "SURFACE-7e096967d3a00d3b",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
-      "sha256": "0b6e276c28371336fab3484e0ba0bedf5caa492f763b0c4dae2e04a884763a44",
+      "sha256": "51b1984aeea7701aaa09da6338e8a97e9b705c832afe4238eae036e8aca8a933",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-31dfb712c6445325",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
-      "sha256": "968c6a931d82acbc33a405de2bd5db86f64c205d0a05af4691dbf9f2ce7e05c6",
+      "sha256": "88b4477da1fb1475875fd819782815016d16ac5c782e80434505c9498d977fa8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34558,7 +34572,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
+      "sha256": "2d653452aa45405ccce7e40e76f1ef812996ae89d13dc5944aba0fa959cbed1f",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
