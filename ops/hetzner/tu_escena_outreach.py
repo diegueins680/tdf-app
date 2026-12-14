@@ -15,6 +15,7 @@ from pathlib import Path
 import tu_escena_offer as offer
 
 OUTCOMES = {"visible": "sent", "failed": "refused", "absent": "new"}
+PAST = "anterior"  # the segment recorded for an invitation loaded from before the ledger
 
 
 class Refused(Exception):
@@ -138,6 +139,66 @@ def exclude(db, profile, how, at):
     _move(db, profile, "exclude", ("sent",), how, at)
 
 
+def load(db, rows, operator, at):
+    """Record invitations sent before the ledger existed.
+
+    Each row is (profile, status, day): status is sent, optout or refused; day is the
+    Quito date of the invitation when known, so that day's count stays right, or None.
+    A profile the ledger already holds is never changed, except that a loaded profile
+    without a date receives the date once it is known.
+    """
+    added = kept = dated = 0
+
+    def work():
+        nonlocal added, kept, dated
+        known = {r["profile"]: r for r in db.execute("SELECT * FROM invitations")}
+        seen = set()
+        for profile, status, day in rows:
+            profile = handle(profile)
+            if status not in ("sent", "optout", "refused"):
+                raise Refused("resultado_desconocido")
+            # The canonical form is what the daily count compares.
+            day = datetime.strptime(day, "%Y-%m-%d").date().isoformat() if day else None
+            row = known.get(profile)
+            if row and day and not row["day"] and row["segment"] == PAST and profile not in seen:
+                _write(db, profile, "load:day", row["status"], day, row["operator"], PAST, at)
+                dated += 1
+            elif row or profile in seen:
+                kept += 1
+            else:
+                _write(db, profile, "load", status, day, operator, PAST, at)
+                added += 1
+            seen.add(profile)
+    _transaction(db, work)
+    return {"cargados": added, "ya_registrados": kept, "fechados": dated}
+
+
+def past_row(line):
+    """profile[,status[,day]] as a row for load."""
+    profile, status, day = ([part.strip() for part in line.split(",")] + ["", ""])[:3]
+    return profile, status or "sent", day or None
+
+
+def crm_rows(at):
+    """Every campaign contact of the CRM as an invitation already sent; closed ones as opted out.
+
+    A contact created today counts toward today's limit. The CRM does not record the day of
+    the invitation of an older contact: supply today's other invitations with their date.
+    """
+    import tu_escena_followup as followup
+    rows = followup.sql("""SELECT json_build_array(lower(ltrim(trim(instagram),'@')),coalesce(notes,''),
+                             to_char((created_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Guayaquil','YYYY-MM-DD'))
+                           FROM party WHERE instagram IS NOT NULL AND trim(instagram) <> ''
+                           AND notes ~* 'tu[ _]+escena[, _]+conectada';""")
+    today, found = offer.local_day(at), {}
+    for line in rows.splitlines():
+        name, notes, created = json.loads(line)
+        if name and not any(c.isspace() for c in name):
+            closed = followup.blocked(notes) or found.get(name, ("",))[0] == "optout"
+            found[name] = ("optout" if closed else "sent", today if created == today else None)
+    return [(name, status, day) for name, (status, day) in sorted(found.items())]
+
+
 def summary(db, at):
     day = offer.local_day(at)
     used = sum(1 for _, reached, _ in entries(db).values() if reached == day)
@@ -168,6 +229,8 @@ def main(argv=None):
     out = sub.add_parser("exclude")
     out.add_argument("profile")
     out.add_argument("how", choices=("optout", "refused"))
+    past = sub.add_parser("load", help="cargar invitaciones anteriores: perfil[,estado[,fecha]] por línea")
+    past.add_argument("--crm", action="store_true", help="tomar los contactos de campaña del CRM")
     args = parser.parse_args(argv)
     at = datetime.now(timezone.utc)
     if args.step == "check":
@@ -181,6 +244,9 @@ def main(argv=None):
             pass
         elif not args.operator:
             raise Refused("falta_operador")
+        elif args.step == "load":
+            rows = crm_rows(at) if args.crm else [past_row(line) for line in sys.stdin if line.strip()]
+            print(json.dumps(load(db, rows, args.operator, at)))
         elif args.step == "reserve":
             reserve(db, args.profile, args.operator, args.segment, at)
         elif args.step == "reconcile":

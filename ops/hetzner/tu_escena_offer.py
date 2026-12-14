@@ -56,8 +56,7 @@ BODIES = {
     "dj_productor": ("Tu escena necesita un espacio propio: queremos que las conexiones de la "
                      "pista también tengan continuidad fuera de ella.\n"
                      "En TDF puedes explorar perfiles y seguir artistas para volver a su música; "
-                     "la cuenta es gratis y este enlace abre el registro con intención "
-                     "profesional:\n"
+                     "la cuenta es gratis. Puedes empezar aquí:\n"
                      "{dj_productor} " + CLOSING),
     "musico": ("Tu escena necesita un espacio propio para que la música siga encontrando gente.\n"
                "Te invitamos a explorar perfiles y lanzamientos en TDF y seguir un primer "

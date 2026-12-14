@@ -415,6 +415,15 @@ python3 tu_escena_outreach.py exclude usuario optout       # la persona pidió n
 python3 tu_escena_outreach.py status
 ```
 
-El registro está en `/var/lib/tdf-tu-escena/outreach.sqlite3` o en la ruta de `TU_ESCENA_OUTREACH_LEDGER`. El cupo solo se cumple entre operadores que usan el mismo archivo. Las invitaciones anteriores a su instalación no figuran en él: hay que cargarlas antes de confiar en la regla de una sola invitación.
+El registro vive en el servidor de producción y los operadores lo consultan por SSH, para que todos usen el mismo archivo. Las invitaciones anteriores a su instalación se cargan una vez; la carga nunca cambia un perfil que el registro ya tiene:
+
+```sh
+python3 tu_escena_outreach.py load --crm                       # contactos de campaña del CRM; las bajas quedan excluidas
+printf 'usuario,sent,2026-12-13\n' | python3 tu_escena_outreach.py load   # perfil[,sent|optout|refused[,fecha de Quito]]
+```
+
+La fecha solo hace falta para las invitaciones del día en curso, que cuentan para el cupo. La carga desde el CRM fecha hoy los contactos creados hoy; para el resto de invitaciones de hoy, cargar después la lista con su fecha: un perfil cargado sin fecha la recibe entonces. Conviene hacer la primera carga antes de las 08:00, cuando aún no hay invitaciones del día.
+
+El registro está en `/var/lib/tdf-tu-escena/outreach.sqlite3` o en la ruta de `TU_ESCENA_OUTREACH_LEDGER`. El cupo solo se cumple entre operadores que usan el mismo archivo.
 
 Pruebas: `python3 -m unittest discover -s ops/hetzner -p 'test_tu_escena_*.py'`. Modelos y comprobaciones contra el código: `formal/campaign/README.md`.

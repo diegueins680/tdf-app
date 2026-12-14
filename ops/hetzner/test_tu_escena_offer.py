@@ -4,6 +4,7 @@ import os
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -138,6 +139,49 @@ class OutreachTest(unittest.TestCase):
         with self.assertRaises(outreach.Refused) as raised:
             step(self.db, *args)
         self.assertEqual(str(raised.exception), reason)
+
+    def test_past_invitations_are_loaded_once_and_then_refuse_a_new_invitation(self):
+        today = offer.local_day(NOON)
+        loose = "%d-%d-%d" % tuple(int(part) for part in today.split("-"))
+        rows = [("@Vieja", "sent", None), ("baja", "optout", None), ("hoy", "sent", loose)]
+        self.assertEqual(outreach.load(self.db, rows, "carga", NOON),
+                         {"cargados": 3, "ya_registrados": 0, "fechados": 0})
+        self.assertEqual(outreach.entries(self.db)["hoy"][1], today)
+        self.assertEqual(outreach.summary(self.db, NOON)["usados"], 1)
+        for name, reason in (("vieja", "ya_invitado"), ("baja", "excluido"), ("hoy", "ya_invitado")):
+            self.refused(reason, outreach.reserve, name, "a", "artista", NOON)
+        again = outreach.load(self.db, [("vieja", "optout", today), ("vieja", "sent", today),
+                                        ("hoy", "optout", "2026-01-01"), ("nueva", "sent", None)], "carga", NOON)
+        self.assertEqual(again, {"cargados": 1, "ya_registrados": 2, "fechados": 1})
+        self.assertEqual(outreach.entries(self.db)["vieja"][:2], ("sent", today))
+        self.assertEqual(outreach.entries(self.db)["hoy"][:2], ("sent", today))
+        self.assertEqual(outreach.summary(self.db, NOON)["usados"], 2)
+        self.refused("resultado_desconocido", outreach.load, [("x", "reserved", None)], "carga", NOON)
+        self.assertRaises(ValueError, outreach.load, self.db, [("y", "sent", "ayer")], "carga", NOON)
+        self.assertNotIn("y", outreach.entries(self.db))
+
+    def test_a_date_supplied_later_never_touches_a_profile_the_operators_recorded(self):
+        outreach.reserve(self.db, "propia", "a", "artista", NOON)
+        outreach.refuse(self.db, "propia", NOON)
+        result = outreach.load(self.db, [("propia", "sent", offer.local_day(NOON))], "carga", NOON)
+        self.assertEqual(result, {"cargados": 0, "ya_registrados": 1, "fechados": 0})
+        self.assertEqual(outreach.entries(self.db)["propia"][:2], ("refused", None))
+
+    def test_loading_twenty_of_today_closes_the_day(self):
+        today = offer.local_day(NOON)
+        outreach.load(self.db, [("p%d" % i, "sent", None) for i in range(offer.DAILY_LIMIT)], "carga", NOON)
+        outreach.load(self.db, [("p%d" % i, "sent", today) for i in range(offer.DAILY_LIMIT)], "carga", NOON)
+        self.refused("cupo_completo", outreach.reserve, "otra", "a", "artista", NOON)
+
+    def test_crm_contacts_created_today_count_today(self):
+        import tu_escena_followup as followup
+        today = offer.local_day(NOON)
+        lines = [json.dumps(row) for row in (["nueva", "Tu Escena Conectada", today],
+                                             ["antigua", "Tu Escena Conectada", "2026-10-02"],
+                                             ["cerrada", "Tu Escena Conectada. No contactar", "2026-10-02"])]
+        with unittest.mock.patch.object(followup, "sql", return_value="\n".join(lines)):
+            rows = outreach.crm_rows(NOON)
+        self.assertEqual(rows, [("antigua", "sent", None), ("cerrada", "optout", None), ("nueva", "sent", today)])
 
     def test_twenty_profiles_a_day_across_operators(self):
         for i in range(20):
