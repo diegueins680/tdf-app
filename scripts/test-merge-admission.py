@@ -3,6 +3,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import re
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -222,8 +223,64 @@ class AdmissionTests(unittest.TestCase):
         self.assertIn('cancel-in-progress: false', workflow)
         self.assertIn("if: vars.TDF_INTEGRATION_BOOTSTRAP_ACTIVE != 'true'", workflow)
         self.assertNotIn('pull_request.head', workflow)
+        # Only events that run this file from main may start the controller.
+        triggers = workflow.split('concurrency:')[0]
+        self.assertIsNone(re.search(r'^  pull_request', triggers, re.M))
+        self.assertIsNotNone(re.search(r'^  workflow_run:$', triggers, re.M))
         self.assertNotIn('pull-requests: write', workflow)
         self.assertNotIn('contents: write', workflow)
+
+    def test_workflow_listens_to_every_workflow_that_publishes_a_required_check(self):
+        workflows = Path(__file__).parent.parent / '.github/workflows'
+        triggers = (workflows / 'merge-admission.yml').read_text().split('concurrency:')[0]
+        listened = set(re.findall(r"^      - (.+)$", triggers, re.M))
+        names = {re.search(r'^name: (.+)$', f.read_text(), re.M).group(1)
+                 for f in workflows.glob('*.yml') if re.search(r'^  pull_request:', f.read_text(), re.M)}
+        self.assertTrue(listened)
+        self.assertLessEqual(listened, names)
+        for publisher in ('ci.yml', 'event-operations-formal.yml', 'social-verification.yml',
+                          'interaction-verification.yml', 'catalog-list-audit.yml'):
+            name = re.search(r'^name: (.+)$', (workflows / publisher).read_text(), re.M).group(1)
+            self.assertIn(name, listened)
+
+    def test_changed_repository_is_reconciled_again_from_a_fresh_observation(self):
+        pulls = [pull(468), pull(478)]
+        moved = FakeGitHub(pulls, changed={'main': 'b' * 40, 'pulls': pulls})
+        settled = FakeGitHub(pulls)
+        attempts = iter([moved, settled])
+        pauses = []
+
+        def reconcile(github, *, apply, target):
+            return admission_reconcile(next(attempts), apply=apply, target=target)
+
+        admission_reconcile = admission.reconcile
+        with patch.object(admission, 'reconcile', reconcile):
+            report = admission.reconcile_with_retry(None, apply=True, target='https://example.test',
+                                                    pause=pauses.append)
+        self.assertEqual(report['admittedPR'], 468)
+        self.assertEqual(pauses, [5])
+        self.assertFalse(any(w[1] == 'success' for w in moved.writes))
+        self.assertEqual(settled.writes[-1][:2], (pull(468)['head'], 'success'))
+
+    def test_retry_is_bounded_and_other_failures_are_not_retried(self):
+        pulls = [pull(468)]
+        calls = []
+
+        def always_moving(github, *, apply, target):
+            calls.append('moved')
+            raise admission.ObservationChanged('moved')
+
+        with patch.object(admission, 'reconcile', always_moving):
+            with self.assertRaises(admission.ObservationChanged):
+                admission.reconcile_with_retry(None, apply=True, target='t', pause=lambda _: None)
+        self.assertEqual(len(calls), admission.ATTEMPTS)
+        gh = FakeGitHub(pulls, fail_revoke=True)
+        gh.before['pulls'] = [pull(468), pull(478)]
+        pauses = []
+        with self.assertRaises(RuntimeError) as raised:
+            admission.reconcile_with_retry(gh, apply=True, target='t', pause=pauses.append)
+        self.assertNotIsInstance(raised.exception, admission.ObservationChanged)
+        self.assertEqual(pauses, [])
 
 
 if __name__ == '__main__':

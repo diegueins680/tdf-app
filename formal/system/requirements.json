@@ -7392,7 +7392,7 @@
         "Merged or draft candidate -> next eligible candidate on fresh reconciliation"
       ],
       "forbiddenTransitions": [
-        "Execute PR source in pull_request_target",
+        "Start the controller from an event that takes workflow or script source from a PR head",
         "Emit a quality/approval result from scheduling metadata",
         "Grant another slot after a failed revocation",
         "Grant both PRs sharing an ambiguous commit status identity",
@@ -7423,6 +7423,7 @@
       "confidence": "Finite metadata-controller fault tests; final safety depends on the documented GitHub protection and single-controller assumptions.",
       "ambiguity": [
         "GitHub event scheduling has no five-minute availability guarantee.",
+        "No main-context event reports a review; an approval given after checks finish waits for the next check completion, push, schedule or dispatch.",
         "Repository administrators can intentionally alter statuses/settings; this is not an adversarial administrator boundary.",
         "Duplicate PR heads need consolidation because statuses identify commits, not PRs."
       ],

@@ -3572,7 +3572,7 @@
     {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
+      "sha256": "65455b03f07da864b808eb7820a136d0f5c52d439e515722d4f33aedd805c117",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5924,7 +5924,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
+      "sha256": "0073f9d9d3e6cdde8a605391588c11655d16045c14434986696f24f56d112bba",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7190,7 +7190,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
+      "sha256": "069e8c8c65b54d282cc61bcf811a3f4186b7e9180d9f993b54f2c035dac81524",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -26179,7 +26179,7 @@
     },
     {
       "path": "docs/main-integration-admission.md",
-      "sha256": "d24ea5a2ee15417900571cb955fe033dec45b6e4f1016e375ef03460ec87b764",
+      "sha256": "4cd918027945d5b90c37163e4f868fbf106cbfd9f03810d290fe83e269a6de94",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34299,7 +34299,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "741a4cc053c243070e2009bae0ac68122630fb7e62a37c545865c92be7cde603",
+      "sha256": "686388099aafc1a531ec7b9ddadbcebaca41e748c7f1b2d14d1778f9b5fb255a",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"

@@ -10,9 +10,11 @@ import json
 import os
 import re
 import subprocess
+import time
 
 CONTEXT = 'main-integration-admission'
 PASSING = {'SUCCESS', 'NEUTRAL', 'SKIPPED'}
+ATTEMPTS = 3
 POLICY = """
 query($owner: String!, $repo: String!) {
   repository(owner: $owner, name: $repo) {
@@ -50,6 +52,10 @@ query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
   }
 }
 """
+
+
+class ObservationChanged(RuntimeError):
+    """The repository moved while it was observed; a fresh run may succeed."""
 
 
 def collect_required(latest, node, expected_names):
@@ -120,7 +126,7 @@ class GitHub:
             raise ValueError('Incomplete source identity')
         # A merge during pagination invalidates the snapshot, not the checks.
         if self.api('branches/main')['commit']['sha'] != main:
-            raise RuntimeError('Main changed during observation; retry admission')
+            raise ObservationChanged('Main changed during observation; retry admission')
         return {'main': main, 'pulls': sorted(pulls, key=lambda p: p['number'])}
 
     def graphql(self, query, *args):
@@ -254,12 +260,27 @@ def reconcile(github, *, apply=False, target):
     if changed:
         if selected:
             github.status(selected['head'], 'pending', 'Repository changed; awaiting fresh admission', target)
-        raise RuntimeError('Repository changed during admission; retry')
+        raise ObservationChanged('Repository changed during admission; retry')
     if selected:
         github.status(selected['head'], 'success',
                       f'Admitted PR #{number}; base {before["main"]}', target)
     report['applied'] = True
     return report
+
+
+def reconcile_with_retry(github, *, apply=False, target, attempts=ATTEMPTS, pause=time.sleep):
+    """Repeat a whole reconciliation when the repository moved underneath it.
+
+    Each attempt starts from a fresh observation, and a failed attempt has
+    already withheld its candidate. Other errors are never retried.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            return reconcile(github, apply=apply, target=target)
+        except ObservationChanged:
+            if attempt == attempts:
+                raise
+            pause(5 * attempt)
 
 
 if __name__ == '__main__':
@@ -268,4 +289,4 @@ if __name__ == '__main__':
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
     target = f'https://github.com/{args.repo}/actions/workflows/merge-admission.yml'
-    print(json.dumps(reconcile(GitHub(args.repo), apply=args.apply, target=target), indent=2))
+    print(json.dumps(reconcile_with_retry(GitHub(args.repo), apply=args.apply, target=target), indent=2))
