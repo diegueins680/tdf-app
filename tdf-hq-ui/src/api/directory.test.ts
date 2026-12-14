@@ -19,6 +19,20 @@ const { Directory } = await import('./directory');
 describe('web music directory canonical API', () => {
   beforeEach(() => jest.clearAllMocks());
 
+  it('rejects a malformed venue agenda and accepts a valid response on retry', async () => {
+    const event = { id: '71', title: 'Encuentro del Domo', startTime: '2030-01-16T10:00:00-05:00' };
+    mockGet.mockResolvedValueOnce('<!doctype html>')
+      .mockResolvedValueOnce([null])
+      .mockResolvedValueOnce([{ ...event, startTime: 'invalid' }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([event]);
+    await expect(Directory.venueUpcomingEvents('7')).rejects.toThrow();
+    await expect(Directory.venueUpcomingEvents('7')).rejects.toThrow();
+    await expect(Directory.venueUpcomingEvents('7')).rejects.toThrow();
+    await expect(Directory.venueUpcomingEvents('7')).resolves.toEqual([]);
+    await expect(Directory.venueUpcomingEvents('7')).resolves.toEqual([event]);
+  });
+
   it('encodes anonymous universal-search and public-detail requests', async () => {
     mockGet.mockResolvedValue({});
     await Directory.search({ q: 'bajista & productor', cityId: '11111111-1111-4111-8111-111111111111', remote: true });
