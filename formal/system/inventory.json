@@ -5,6 +5,7 @@
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
+      ".github/workflows/artist-social-sync.yml",
       ".github/workflows/build.yml",
       ".github/workflows/campaign-platform.yml",
       ".github/workflows/catalog-list-audit.yml",
@@ -175,6 +176,7 @@
       "scripts/__tests__/artist-enrichment.test.mjs",
       "scripts/__tests__/artist-image-download.test.mjs",
       "scripts/__tests__/artist-import-idempotency.test.mjs",
+      "scripts/__tests__/artist-social-sync.test.mjs",
       "scripts/__tests__/browser-vendor.test.mjs",
       "scripts/__tests__/build-trust.test.mjs",
       "scripts/__tests__/calendar-http-runtime.mjs",
@@ -544,6 +546,7 @@
       "scripts/start-continuous-improvement-loop.sh",
       "scripts/sync-artist-drive.js",
       "scripts/sync-artist-shows-to-social-events.py",
+      "scripts/sync-artist-social.mjs",
       "scripts/sync-concerts-with-apis.py",
       "scripts/sync-country-reference.mjs",
       "scripts/test-access-request-notification-migration.sh",
@@ -1191,8 +1194,6 @@
       "tdf-hq-ui/src/components/WaitlistJoinDialog.logic.test.ts",
       "tdf-hq-ui/src/components/WaitlistJoinDialog.logic.ts",
       "tdf-hq-ui/src/components/WaitlistJoinDialog.tsx",
-      "tdf-hq-ui/src/components/WelcomeGallery.test.tsx",
-      "tdf-hq-ui/src/components/WelcomeGallery.tsx",
       "tdf-hq-ui/src/components/__tests__/PromoCodeField.test.tsx",
       "tdf-hq-ui/src/components/__tests__/RefundManagementPanel.test.tsx",
       "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
@@ -3498,6 +3499,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-82b67ad47aa9ac65",
+      "path": ".github/workflows/artist-social-sync.yml",
+      "sha256": "03a672d174f0bf494ef2984a2af61c610a3e7d3a57df0563b29646b50182f013",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-5c3fa597431eda03",
       "path": ".github/workflows/build.yml",
       "sha256": "0bed63bf20648638e780e1656410bb89a300b0b010b41c26b30b317634ce27b9",
@@ -4431,6 +4438,12 @@
       "id": "SURFACE-35a1af26327814c1",
       "path": "scripts/__tests__/artist-import-idempotency.test.mjs",
       "sha256": "88f35f30ba9f3ca09699ce098a3f38c1b6489988e9f564b40aaa3f5f242b59cd",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-f4088611597cfd33",
+      "path": "scripts/__tests__/artist-social-sync.test.mjs",
+      "sha256": "a0cb1ebf71e212243f81a3722f8491986d4de5dfd200d7f0d49fa7cb432f3f26",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6645,6 +6658,12 @@
       "id": "SURFACE-a7f318be5cea52e5",
       "path": "scripts/sync-artist-shows-to-social-events.py",
       "sha256": "6b94035103eb212b2eb933cd730601b76fc072380b3f841ce26663807c6a51d0",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-626800042b00c4ac",
+      "path": "scripts/sync-artist-social.mjs",
+      "sha256": "2e8ed81649ab171a79e9607adf743ced0bebb08eb0395f930182da06196c109e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10208,7 +10227,7 @@
     {
       "id": "SURFACE-100603869e0d8848",
       "path": "tdf-hq-ui/src/components/PublicWelcome.tsx",
-      "sha256": "07465ec63023f354d51ad9f23ff90a1ad963d58bb45a730267afbf855b88cc34",
+      "sha256": "2e0fd9187ec07890cdf7ca83b6605ec474b014364bed94519c07c48575a3a435",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10479,18 +10498,6 @@
       "id": "SURFACE-0d9e88b38295744d",
       "path": "tdf-hq-ui/src/components/WaitlistJoinDialog.tsx",
       "sha256": "10f9ab39993903497a7228ee00fea4c83df3415284b6d7e4f50c75b94aac17e2",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-f48c6a13141e4738",
-      "path": "tdf-hq-ui/src/components/WelcomeGallery.test.tsx",
-      "sha256": "ee273ffefdbfa3c511c6ab8ed2e7516fd0731dd02e1c11b51b333108734dc7f1",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
-      "id": "SURFACE-0a54d8e84c939148",
-      "path": "tdf-hq-ui/src/components/WelcomeGallery.tsx",
-      "sha256": "27ece976f86925efa9accb8de0761f138ceb7c28a723601e6c3d9ae00bab00bf",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -11906,13 +11913,13 @@
     {
       "id": "SURFACE-7e096967d3a00d3b",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
-      "sha256": "51b1984aeea7701aaa09da6338e8a97e9b705c832afe4238eae036e8aca8a933",
+      "sha256": "0b6e276c28371336fab3484e0ba0bedf5caa492f763b0c4dae2e04a884763a44",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-31dfb712c6445325",
       "path": "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
-      "sha256": "88b4477da1fb1475875fd819782815016d16ac5c782e80434505c9498d977fa8",
+      "sha256": "968c6a931d82acbc33a405de2bd5db86f64c205d0a05af4691dbf9f2ce7e05c6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12422,7 +12429,7 @@
     {
       "id": "SURFACE-5fd31c626962ad2f",
       "path": "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
-      "sha256": "3662418a53d939b5fcd0e7343f1ff2a9ccff3626222c2300d1877b3e8afe4c4f",
+      "sha256": "9190b9f254b4ed469b3085f5285f7a8d4de5ec91ba6f24330a011da5790d2bd0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -34572,7 +34579,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "d2d96e3012210ca16012bd42d894237abdd8c43f0d097608f883e83b720c37af",
+      "sha256": "eee163a4b705e56a087ade14ae80529ef2ca43fdfc6667634f32a69f25349c4c",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34621,7 +34628,7 @@
     },
     {
       "path": "formal/system/social-messaging-routes.md",
-      "sha256": "e0a118125f6824d6bd16e239bdabfc69157ee3701ae5a3ea4085d88622d0c1df",
+      "sha256": "b06ede6ba364960394c22c29c6029400d35e786ab145d559f922de9e81ebb05e",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
