@@ -3770,7 +3770,7 @@
     {
       "id": "SURFACE-e304a20b61d5c193",
       "path": "e2e/web/community-discovery.spec.mjs",
-      "sha256": "3131b3480f9ed9e6ea3fd5b1fc3a2c9fa2d2c559f6f7b8afcc4303a64ac53e2b",
+      "sha256": "4c94baa95633d628b13b42670ad3a21416d51a4852cb9d6d545cc7720419a376",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10340,7 +10340,7 @@
     {
       "id": "SURFACE-eacab29ef41a9481",
       "path": "tdf-hq-ui/src/components/SidebarNav.tsx",
-      "sha256": "67807946fee6c7699b12cdc6e2e34b848740737da83e173a9f2be159e362b8ab",
+      "sha256": "1405f8aed0cd31360b86309fec10e85639e3c827f1785a732a23b08798132547",
       "semanticConformance": "not-established-by-discovery"
     },
     {
