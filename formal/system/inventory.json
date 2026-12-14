@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "3fdcf00947892c420d88d868d4c9a6ac93f3b8ff",
+  "mobileRevision": "3c0576495f4670af11beb5e195076b47cc6299c3",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -19,6 +19,7 @@
       ".github/workflows/event-operations-formal.yml",
       ".github/workflows/event-raci-browser.yml",
       ".github/workflows/interaction-verification.yml",
+      ".github/workflows/merge-admission-readiness.yml",
       ".github/workflows/merge-admission.yml",
       ".github/workflows/refresh-instagram-token.yml",
       ".github/workflows/social-verification.yml",
@@ -386,6 +387,7 @@
       "scripts/lib/delivery-matrix.mjs",
       "scripts/lib/discovery.mjs",
       "scripts/lib/disposable-postgres-url.mjs",
+      "scripts/lib/event_publication_conformance.py",
       "scripts/lib/formal-methods-audit.mjs",
       "scripts/lib/formal-result-summary.mjs",
       "scripts/lib/hetzner-migration-rehearsal.mjs",
@@ -3571,9 +3573,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0a7a2d94a5847b4c",
+      "path": ".github/workflows/merge-admission-readiness.yml",
+      "sha256": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
+      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5689,6 +5697,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0141f73bf5f42856",
+      "path": "scripts/lib/event_publication_conformance.py",
+      "sha256": "28044c54f44e7f62571847a08d4c953b7be61561835de437dabc037fbc7b59a0",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-16c0274ca9b29448",
       "path": "scripts/lib/formal-methods-audit.mjs",
       "sha256": "301296514fcc6671134fff772258867d7a6f3ca1fddffb99ed1cd7d2579c3361",
@@ -5925,7 +5939,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
+      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6723,7 +6737,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+      "sha256": "7ea2ed39a416922983cb7d41bc354e27b918f0081873378a69aa003a29655195",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7197,7 +7211,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "8aecd20abcaa40bccf7673271cb55b21f66235384be0ea481819285407a12bab",
+      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9231,7 +9245,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "c4e4d2e96d0241b41b0ac83f9301c16946bdd7bfd737365f26a25fce9e0b21c7",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15111,7 +15125,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "0360973fcaf0fc39707316e76b3622bf5712b9505f70228fe8f098fc4a36ed76",
+      "sha256": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19245,7 +19259,7 @@
     {
       "id": "SURFACE-a8df78704d34c42a",
       "path": "tdf-hq/src/TDF/DTO/EventResearchDTO.hs",
-      "sha256": "b4ae76070b95a2c7307887bd2137eebe46dbf076fbdfaa6240abf979a2102bb4",
+      "sha256": "f0c3739ce15fa6f4e38a1fdb812acd9df8c1443dc868918942b78dcaa618adc0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19737,7 +19751,7 @@
     {
       "id": "SURFACE-06aae7ecd0fab607",
       "path": "tdf-hq/src/TDF/Server/EventResearch.hs",
-      "sha256": "4cb4334711d838087bb3929bd5e7211455e67707f2a2f891cb8e82eb6dd92d13",
+      "sha256": "98fdb95c2cf613867cf46c24a213d989a8ee562b00c8f572b6ccfb303f83f286",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20907,7 +20921,7 @@
     {
       "id": "SURFACE-85348e5ee1e69142",
       "path": "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
-      "sha256": "92697b5e1dee6a5e303aa075eba33ed8ba5984904a7ee2cc55bdb3fadad1ab15",
+      "sha256": "d798f5f15687c2e8b449e89fe83b77f83ba072e3767bc39755c58122f3554fc4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23085,7 +23099,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "c4e4d2e96d0241b41b0ac83f9301c16946bdd7bfd737365f26a25fce9e0b21c7",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -26186,7 +26200,7 @@
     },
     {
       "path": "docs/main-integration-admission.md",
-      "sha256": "dfc4322e11271cfb074d5438f1c5915bbd5ed902b4b0ce96f6c2788e32b19558",
+      "sha256": "d24ea5a2ee15417900571cb955fe033dec45b6e4f1016e375ef03460ec87b764",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34306,7 +34320,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "209ea2976d0b59f3e867b95a88936881ab82853533f03f899d36bce91e8aab25",
+      "sha256": "8885fc69d3bb1c4d54fc8cc8d8bdcf412b625937c5c8577794a9cbfc69d73a5c",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34348,7 +34362,7 @@
     },
     {
       "path": "formal/system/social-events-routes.md",
-      "sha256": "2bb01afbe1e6e1010bc80923dcc5e57bd36174958020aace78ffef1594054ab3",
+      "sha256": "1aa27e14a702b9a662c108c8c82e5e7f5eae0b1aadfe47eff469226c0a2a8efc",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34740,7 +34754,7 @@
     },
     {
       "path": "tdf-hq/docs/Event_Research_Ingestion.md",
-      "sha256": "647dde3d322bdacd1925aa7f8df06a013b8957c3a8adf927faa69b3272a122e4",
+      "sha256": "1fe1edfc26b8f470a8565f1ae38857c11a36cf3f0aad933c41060595974c10e4",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34768,7 +34782,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "0360973fcaf0fc39707316e76b3622bf5712b9505f70228fe8f098fc4a36ed76",
+      "sha256": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
