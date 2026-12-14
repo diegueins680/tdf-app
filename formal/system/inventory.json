@@ -4391,7 +4391,7 @@
     {
       "id": "SURFACE-f4088611597cfd33",
       "path": "scripts/__tests__/artist-social-sync.test.mjs",
-      "sha256": "b95dc4fedc2533447ab3d3e132ad5edbde1bec66e087205474e7b02fcad96db9",
+      "sha256": "a0cb1ebf71e212243f81a3722f8491986d4de5dfd200d7f0d49fa7cb432f3f26",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6611,7 +6611,7 @@
     {
       "id": "SURFACE-626800042b00c4ac",
       "path": "scripts/sync-artist-social.mjs",
-      "sha256": "913484ffeb10ab47275bd79a2aa75a2ad147345fa3c161cff80fb9a468a7dbd1",
+      "sha256": "2e8ed81649ab171a79e9607adf743ced0bebb08eb0395f930182da06196c109e",
       "semanticConformance": "not-established-by-discovery"
     },
     {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { syncArtist } from '../sync-artist-social.mjs';
+import { ingestCaption, syncArtist } from '../sync-artist-social.mjs';
 
 const env = {
   TDF_API_BASE: 'http://127.0.0.1:8080', TDF_SOCIAL_ADMIN_TOKEN: 'tdf-test',
@@ -114,4 +114,49 @@ test('production Instagram import uses the deployed v1 contract only for a missi
       assert.deepEqual(calls, ['/social-sync/ingest']);
     }
   }
+});
+
+test('captions are reduced to what the ingest contract accepts so one post cannot fail the batch', async () => {
+  const joiner = '\u200D';
+  assert.equal(ingestCaption(`Familia \u{1F468}${joiner}\u{1F469}${joiner}\u{1F467} en vivo`), 'Familia \u{1F468}\u{1F469}\u{1F467} en vivo');
+  assert.equal(ingestCaption('l\u00EDnea uno\nl\u00EDnea dos\ttab\r\n'), 'l\u00EDnea uno\nl\u00EDnea dos\ttab');
+  assert.equal(ingestCaption('a\u2028b\u2029c\u0000d\u200Be\uFEFFf\u202Eg'), 'abcdefg');
+  assert.equal(ingestCaption('coraz\u00F3n \u2764\uFE0F'), 'coraz\u00F3n \u2764\uFE0F');
+  assert.equal(ingestCaption(` ${joiner} `), undefined);
+  assert.equal(ingestCaption(undefined), undefined);
+  assert.equal(Array.from(ingestCaption('\u{1F3B6}'.repeat(9000))).length, 8192);
+
+  let submitted;
+  const read = async (url, token, options) => {
+    if (url.hostname === 'graph.facebook.com') {
+      return { business_discovery: { username: 'artist', media: { data: [
+        { id: 'ig1', permalink: 'https://www.instagram.com/p/one/', caption: `Cantante \u{1F9D1}${joiner}\u{1F3A4}` },
+        { id: 'ig2', permalink: 'https://www.instagram.com/p/two/', caption: joiner },
+      ] } } };
+    }
+    submitted = options.body.posts;
+    return { total: 2, inserted: 2, updated: 0 };
+  };
+  await syncArtist({ account: 'artist', platform: 'instagram', artistId, apply: true, read, env });
+  assert.equal(submitted[0].caption, 'Cantante \u{1F9D1}\u{1F3A4}');
+  assert.equal('caption' in submitted[1], false);
+  assert.equal(submitted.some(post => /[\p{Cf}\u2028\u2029]/u.test(post.caption ?? '')), false);
+});
+
+test('a backend without the provider import contract is named instead of reporting a bare 404', async () => {
+  const missing = async url => {
+    if (url.hostname === 'open.tiktokapis.com' && url.pathname.endsWith('/user/info/')) return { data: { user: { open_id: 'artist' } }, error: { code: 'ok' } };
+    if (url.hostname === 'open.tiktokapis.com') {
+      return { data: { videos: [{ id: 'v1', share_url: 'https://www.tiktok.com/@artist/video/1', create_time: 1765000000 }], has_more: false }, error: { code: 'ok' } };
+    }
+    if (url.hostname === 'graph.facebook.com') {
+      return { business_discovery: { username: 'artist', media: { data: [{ id: 'ig1', permalink: 'https://www.instagram.com/p/one/' }] } } };
+    }
+    throw Object.assign(new Error(`${url.hostname} returned HTTP 404`), { status: 404 });
+  };
+  const expected = /does not serve the provider import contract at social-sync\/ingest; nothing was imported/;
+  // Instagram outside production, and another provider against production, have no older route to use.
+  await assert.rejects(syncArtist({ account: 'artist', platform: 'instagram', artistId, apply: true, read: missing, env }), expected);
+  await assert.rejects(syncArtist({ account: 'artist', platform: 'tiktok', artistId, apply: true, read: missing,
+    env: { ...env, TDF_API_BASE: 'https://api.tdfrecords.net' } }), expected);
 });

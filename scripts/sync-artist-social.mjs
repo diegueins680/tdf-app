@@ -37,7 +37,21 @@ function urlWithQuery(base, query) {
   return url;
 }
 
-function publicPost(platform, id, permalink, caption, postedAt) {
+// The ingest contract rejects hidden formatting characters (the joiner inside
+// some emoji, for one), line and paragraph separators, and control characters
+// other than line breaks and tabs. It validates the whole batch before writing,
+// so one such caption would fail every post of the import.
+const UNSUPPORTED_CAPTION_CHARACTERS = /[\p{Cf}\u2028\u2029]|(?![\n\r\t])\p{Cc}/gu;
+const MAX_CAPTION_CHARACTERS = 8192;
+
+export function ingestCaption(caption) {
+  if (typeof caption !== 'string') return undefined;
+  const supported = Array.from(caption.replace(UNSUPPORTED_CAPTION_CHARACTERS, ''));
+  return supported.slice(0, MAX_CAPTION_CHARACTERS).join('').trim() || undefined;
+}
+
+function publicPost(platform, id, permalink, rawCaption, postedAt) {
+  const caption = ingestCaption(rawCaption);
   const link = new URL(permalink);
   const host = platform === 'tiktok' ? 'tiktok.com' : platform + '.com';
   if (link.protocol !== 'https:' || link.username || link.password || link.port ||
@@ -140,10 +154,13 @@ export async function syncArtist({ platform, artistId, account, apply = false, e
   try {
     result = await read(destination, adminToken, { body: { posts } });
   } catch (error) {
+    if (error.status !== 404) throw error;
     // The deployed v1 API predates sourcePublic and mounts social-sync twice.
-    if (error.status !== 404 || platform !== 'instagram' ||
-        destination.href !== 'https://api.tdfrecords.net/social-sync/ingest' ||
-        !posts.every(post => post.sourcePublic === true)) throw error;
+    // Only a fully public production Instagram batch fits that older contract.
+    if (platform !== 'instagram' || destination.href !== 'https://api.tdfrecords.net/social-sync/ingest' ||
+        !posts.every(post => post.sourcePublic === true)) {
+      throw new Error('This TDF backend does not serve the provider import contract at social-sync/ingest; nothing was imported');
+    }
     const legacy = new URL('/social-sync/social-sync/ingest', destination);
     const legacyPosts = posts.map(({ sourcePublic, ...post }) => post);
     result = await read(legacy, adminToken, { body: { posts: legacyPosts } });
