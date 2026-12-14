@@ -146,7 +146,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
      if r['scope']=='tdf' and not actor.get('admin'):raise Denied('Esta publicación requiere un administrador de TDF.',403)
      d.execute('UPDATE artist_videos SET published_version=NULL WHERE id=?',(r['id'],));s.audit(d,actor['id'],'video.unpublish',r['campaign'],r['id'])
     self.respond(204);return
-  if path=='/session' and method=='GET':self.respond(200,{'user':actor,'usage':s.stats(actor),'accounts':s.account_list(actor),'capabilities':self.server.providers.capabilities()});return
+  if path=='/session' and method=='GET':
+   import plans
+   self.respond(200,{'user':actor,'usage':s.stats(actor),'billing':plans.summary(s,actor,cfg),'accounts':s.account_list(actor),'capabilities':self.server.providers.capabilities()});return
+  if path.startswith('/plans'):
+   import plans
+   if path=='/plans/review' and method=='GET':self.respond(200,plans.pending(s,actor));return
+   plan_action=re.fullmatch('/plans/requests/([0-9a-f]{32})/(payment|cancel|decision)',path)
+   if method=='POST' and path=='/plans/requests':self.respond(201,plans.request(s,actor,self.read_json(),cfg));return
+   if method=='POST' and plan_action:
+    data=self.read_json()
+    if plan_action[2]=='payment':plans.claim(s,actor,plan_action[1],data)
+    elif plan_action[2]=='cancel':plans.cancel(s,actor,plan_action[1])
+    else:plans.decide(s,actor,plan_action[1],data)
+    self.respond(200,plans.summary(s,actor,cfg));return
   if path.startswith('/backups'):
    import backup_control as backup
    if path=='/backups' and method=='GET':self.respond(200,backup.status(s,actor));return
