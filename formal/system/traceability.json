@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mobileRevision": "586871a08150faa85ab06782b9e230d66771cc72",
+  "mobileRevision": "3c0576495f4670af11beb5e195076b47cc6299c3",
   "scope": "Explicit reviewed obligations plus mechanically discovered boundaries; semantic gaps stay open.",
   "requirements": [
     {
@@ -4843,7 +4843,6 @@
       ],
       "inputs": [
         "Authenticated actor",
-        "GET /social-events/tickets lists credentials across events for the signed-in current holder",
         "Event and ticket identifiers or opaque credential",
         "Inventory quantity",
         "Transfer invitation and current time",
@@ -4885,10 +4884,6 @@
       "property": "At-most-once admission, authorized-only and durable-audit in an eight-state design abstraction; not Haskell refinement; inclusive total equals advertised face less discount plus disclosed buyer fee and conserves integer tax/fee/liability components",
       "contract": "formal/ticket-admission/README.md",
       "implementation": [
-        "tdf-hq/src/TDF/Ticketing/Wallet.hs",
-        "tdf-mobile/app/tickets.tsx",
-        "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
-        "tdf-mobile/src/api/events.ts",
         "tdf-hq/src/TDF/Ticketing/Admission.hs",
         "tdf-hq/src/TDF/Ticketing/Inventory.hs",
         "tdf-hq/src/TDF/Ticketing/Transfer.hs",
@@ -4942,9 +4937,6 @@
         "tdf-mobile/src/lib/ticketCheckInScan.ts"
       ],
       "tests": [
-        "tdf-mobile/__tests__/MyTicketsScreen.test.tsx",
-        "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts",
-        "scripts/test-booking-conformance.py",
         "tdf-hq/test/TicketAdmissionMain.hs",
         "scripts/test-ticket-admission.sh",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -4973,7 +4965,6 @@
         "tdf-mobile/__tests__/ticketCheckInScan.test.ts"
       ],
       "formalModels": [
-        "formal/ticket-admission/wallet_projection.py",
         "scripts/__tests__/ticket-admission-model.test.mjs"
       ],
       "verification": "Finite eight-state abstraction and three mutants; actual PG simultaneous buyers/scans/transfers and rollback tests require current combined execution. Inclusive pricing: actual Haskell quantity/conservation and rejected client-field cases; PostgreSQL exact totals, arithmetic constraints, old-writer rejection, purchased/approved immutability and audit preservation; existing web quote rendering tests. Bound PayPal order-readback parser rejects absent/wrong provider identity and retains exact amount/merchant checks; full provider-to-ticket integration remains pending. PostgreSQL capture-ledger cases cover zero/nonzero fee and tax with exact account amounts, balance and replay preservation. Per-ticket canonical refund projection: Integer partition properties, actual PostgreSQL partial/replay/cancellation/denial/rollback and competing request/admission transactions; bounded two-ticket model with three refund mutants. This internal primitive is not an enabled refund endpoint or provider-to-ticket end-to-end proof. Regression cases exhaust eight inbox attempts before capture binding, test the late capture fence, legacy paid/cancelled/refunded mutations during and after a partial refund, PayPal/Datafast request routing, retained ticket transfers and concurrent transfer/refund allocation. Modal regressions cover legacy raw Stripe errors, HTTP 5xx, buyer detail retention and actionable inventory refusals. Provider request construction remains unchanged. Read-only account readiness is separate from actual provider payment completion; no successful real payment is asserted. Legacy Stripe execution: actual-handler PostgreSQL concurrency, lost-response, exception, invalid-response, rejection, configuration and successful-full-refund regressions; a two-approver bounded design model checks the durable claim and stale-rejection controls. These checks do not establish legacy partial-refund allocations, provider response authenticity, admission during uncertainty or recovery of pre-existing uncertain attempts. Completion-evidence follow-up: actual-handler field/status counterexamples and exact positive completion, held observed-ID preservation and no execution replay, with an independent finite evidence model and omitted-guard controls. Source-bound receipts distinguish tested implementation from bounded design verification; legacy allocation, admission and recovery remain separate obligations. Legacy inventory follow-up: actual handler counterexamples for invalid stock, quantity and event binding; concurrent distinct requests share one tier; finite design controls expose stale prechecks, foreign tiers and nonpositive releases. Existing negative counters and other writers remain outside the guarantee. Legacy request creation: actual-handler table-lock races and committed paid-state, buyer, amount and organizer changes; compatibility for default/full/partial amounts, invalid amounts, prior requests and organizer authority; a bounded two-requester model exposes missing locks, stale snapshots and stale eligibility. The transaction explicitly selects READ COMMITTED; source-bound receipts retain exact scope and isolation evidence. Historical legacy approval: actual-handler duplicate identity/status and lock-wait cases require zero provider callbacks with preserved history; canonical successive partial replay bypasses the legacy guard. A finite twenty-input model detects omitted-history and pending-only guards. Direct writers, historical reconciliation and full SQL refinement remain separate obligations. Legacy tier edit/reservation concurrency: actual-handler direct/free-checkout counterexamples in both mutation orders, current-sold conditional edits and shared locked inventory authority; empty/exact/increased tier and event capacity compatibility. A bounded two-writer design model exposes stale sold, cached totals and omitted tier locking; no SQL refinement or global all-writer inventory proof. Legacy new-hold eligibility: actual normal organizer lifecycle/privacy changes racing both legacy purchase routes, exact refusal with zero effects and reverse-order admitted-sale preservation. Current locked predicate is shared; bounded editor/buyer model exposes cached eligibility, omitted lock and committed refusal-effects controls. Capability-catalog governance and SQL refinement remain separate.; actual-handler final fee-inclusive admission boundary/promo/free/replay regressions and separately scoped arithmetic evidence; Legacy pricing snapshot: normal organizer price/currency edits before new-hold admission, zero-effect409, harmless edits, earlier-sale preservation and free idempotent replay. Bounded buyer/editor pricing model with omitted price/currency/lock/refusal-effect controls; historical snapshots and later provider recovery remain separate. Actual Tier FIFO schedules and controlled removal of only the financial read FOR UPDATE verify that the lock is necessary even while Inventory locking remains.; Legacy promo redemption: real organizer limit reductions against waiting checkout, NULL/nonexhausted/increased/unchanged compatibility, Promo-row FIFO claim recheck and historical replay preservation; atomic current-column predicate. Twenty-input/sixty-history design with cached-cap and refusal-effect controls; no global historical count<=cap or full SQL refinement claim.; Legacy promo quote terms: real organizer financial/window/tier/minimum edits before waiting new-order admission, zero-effect409, harmless description/currency-case compatibility, Promo-row editor-first FIFO and historical financial snapshot/replay. Prior current-cap changes remain admissible under the atomic current cap predicate. Bounded nine-dimension/two-value one-field-at-a-time model and field/lock/refusal-effect controls do not prove all combinations, elapsed-time expiry or SQL/Haskell refinement.",
@@ -7402,11 +7393,12 @@
         "Merged or draft candidate -> next eligible candidate on fresh reconciliation"
       ],
       "forbiddenTransitions": [
-        "Execute PR source in pull_request_target",
+        "Start the controller from an event that takes workflow or script source from a PR head",
         "Emit a quality/approval result from scheduling metadata",
         "Grant another slot after a failed revocation",
         "Grant both PRs sharing an ambiguous commit status identity",
-        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head"
+        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head",
+        "Grant a slot to a head that is behind main or has an unresolved review conversation"
       ],
       "effects": [
         "Only the dedicated commit scheduling status changes; no reviews, source refs, deployment or branch policy are modified by the controller."
@@ -7433,6 +7425,7 @@
       "confidence": "Finite metadata-controller fault tests; final safety depends on the documented GitHub protection and single-controller assumptions.",
       "ambiguity": [
         "GitHub event scheduling has no five-minute availability guarantee.",
+        "No main-context event reports a review; an approval given after checks finish waits for the next check completion, push, schedule or dispatch.",
         "Repository administrators can intentionally alter statuses/settings; this is not an adversarial administrator boundary.",
         "Duplicate PR heads need consolidation because statuses identify commits, not PRs."
       ],
@@ -31557,17 +31550,17 @@
     ".github/workflows/datadog-synthetics.yml": "c51ae1a581d96eb197af0576ddd18ae9a063e5bf8b6f1763e0a89af0dcd6c637",
     ".github/workflows/desktop.yml": "ebe24b5faa892133cb7150fe1d2830c0d0654ae005f03f41d1ff6c00be7ff13a",
     ".github/workflows/domo-refund-validation.yml": "436ee524abb8d61b216bfb4ab716be30e02be6caf72b04aa301ca25f375c3d1c",
-    ".github/workflows/event-operations-formal.yml": "6e7b8463ff4b854602dcb44e37e48256ecac5fcf676b8a3b0589a8e1edce792f",
+    ".github/workflows/event-operations-formal.yml": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
     ".github/workflows/event-raci-browser.yml": "31f61022d65f338c58980aa0bc052a38f81ec70f15fa98ef62d1604ddb8da401",
     ".github/workflows/interaction-verification.yml": "2a62b01d774c7c75653cf265251824a829fa3c4f189a01eca79ac7f1f44e75f0",
     ".github/workflows/merge-admission-readiness.yml": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
-    ".github/workflows/merge-admission.yml": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
+    ".github/workflows/merge-admission.yml": "65455b03f07da864b808eb7820a136d0f5c52d439e515722d4f33aedd805c117",
     ".github/workflows/social-verification.yml": "6545620102535bc14e16ffca634b05054d49862d083f84a9ccd534bbb2fe087e",
     "audit-ci.jsonc": "bca53950e6f78813af1983c7628e5d12fd18981956d2a970ed17102073ef0cb2",
     "datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "docs/adr/0137-artist-tips-payphone-split.md": "900f54590135c8e9dde13892a5bb25e6b81ed791aa2000b10f81530591db53d2",
     "docs/artist-management-claims.md": "6eae7004025f248312d567415ea91846adcfd1a522c27cb3a74404695471ef44",
-    "docs/catalog-persistence/catalog-list-decisions.json": "bc766cb95c26e2b1a775f1285eee620652612d7fb5324024018514389eaf1259",
+    "docs/catalog-persistence/catalog-list-decisions.json": "c680c232f302afaa6ead1c70ff471912807fc8fe81ff09df0da69832568ee525",
     "docs/catalog-persistence/storage-security-successor-20261106.json": "b194badc3170719988b4f1e4939b87050cc8425247842fb1a20a26a7d9c4b461",
     "docs/content-storage/mobile-companion.patch": "93d2f99dc9a52468c112de851624412016591432c7e9a2393506a237e15edb31",
     "docs/directory/event-search-sync.md": "d205340bc828f95a5a2189623d2fb74647c021b8f1b0eaab09fc0b4a109b41f1",
@@ -32047,16 +32040,15 @@
     "formal/system/api-response-status.json": "ddec38e752e646d9aea03154cac74a1b2c35e2b0d4a8f557fde6588ac39cd41b",
     "formal/system/booking-policy.json": "c07df0f96d7c7053b3dffb62e6d379914dffa875df73219a2b04f1ede3d2a920",
     "formal/system/certificate-tools.json": "869eb6b26b862e5c386ac944307bf247a59cbaba67fd8d95d754109771915b84",
-    "formal/system/compiled-api-surface.json": "463d2ebdd8b1e345a3e4182ecb5d9be93291b1c095c646608fe5a12d218821b1",
+    "formal/system/compiled-api-surface.json": "e0c24c8f3c5f6a95c3572a79157d5995cbe40d3b767d755ba0684f975dc08a73",
     "formal/system/music-track-search-model.mjs": "1faf6ac196b29fe548cba54bf222b8cb8875c2fed949b73244cca9909c451f4a",
     "formal/system/proof-certificates.md": "34e9aeacd6629f97b53889503bd89aa5a4a1f211c8badfe6647efce77a97f91e",
     "formal/system/public-routes.json": "e4270e1cd68b947cd1380140394308aaaf805a1273290f9bcc56b7ac12b7bc45",
     "formal/system/receipt-admission-counterexample.json": "fba5d983fab0dfe4f435e99705582ff2d369265d6b386ba9c834a5f33198dec6",
     "formal/system/receipt-admission.md": "d552a28ff051307e470ee5a137f8498f101277d6fb8973aec200284ba0294719",
-    "formal/system/recovery-expiry-arithmetic.json": "443bc7199cbff1242e9d396dadcbffbc424c9e86c5f66ebb7662736802481915",
+    "formal/system/recovery-expiry-arithmetic.json": "107e1e5c2784bce8bd27d3f8fd9b8d15131dc0a1ce1421489918e992f95de20d",
     "formal/system/route-requirements.json": "ecd19134bace20b2b01b6625a1436623efd5a20607f290143f1a9c020114eb0f",
     "formal/system/state-machine-bindings.json": "6af96259b546588349a4cbc421d22a749ec4bb5faa5997f2ca7926d4fadc602c",
-    "formal/ticket-admission/wallet_projection.py": "280fc40ab26e6a4fa1a116ffea37e3f532a5d6cd7c889acc4f931a2e8901733f",
     "functions/_middleware.js": "ad3053eedee74014d114908e7c2025402332d7ff44f502336e90fa19fb3ab17e",
     "functions/_shared/app-smart-link.mjs": "ee51768e45a66f777643fea820eb9735f5cdf8e7dacac28c611e5abff9ef13fa",
     "functions/_shared/event-preview.mjs": "8c45a8fef1e5740623c33173b5ea0924f5b8f8b6d832f3fef666d1cda595e381",
@@ -32301,7 +32293,7 @@
     "scripts/load-payment-test-schema.sh": "8f8e8385a59b6b118c049ab7ac5f48e5525152c45fc8a15d882c37f78b0330d7",
     "scripts/mail-deliverability-monitor.py": "8882eea9a8b415b10225075e66f3eaf874a49c41f13d3795b97d1a16550f4c0a",
     "scripts/measure-music-loudness.pl": "ec2bbe5cf90795329648787d2eddbc5479f12f9dc315cc1ab9f3d31b8b6815ae",
-    "scripts/merge-admission.py": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
+    "scripts/merge-admission.py": "4aca4106f22c79873d445308e045649c9a9f2f24761a2740feccf5144bc16dc1",
     "scripts/mobile-publishing-admin-audit.sh": "6443db3bbfc3a044fc95206b5742aa4800137af1dbe1e94656818f275bacd3ad",
     "scripts/music-media-health.py": "2b80bf8d0f812abea2057b364f6384dffcb7d2a4c7275509c02fd7a8d2a0e5c8",
     "scripts/prepare-content-storage-reconciliation.mjs": "8032784954c085896cee00ab69bea66037443e6ff522941aa55ea244706dad57",
@@ -32360,7 +32352,7 @@
     "scripts/test-auth-throttle-http.sh": "0761f381914a6c11968049ab002d2b2b8d75c3e8b2cc0b4b8a0985d4df0dffab",
     "scripts/test-automatic-migrations-production-schema.sh": "f71622458c22557216f874be1a251067e73ff0ae23321b4829694edf2d4357d8",
     "scripts/test-backend-version-rebuild.py": "c95cb13bdd2552413078ce5a568d079251070ca2f150c52c1041f29d8aecbacc",
-    "scripts/test-booking-conformance.py": "379f3fa73fcf89747e80c15a6a47e6e0359046663c9bbac362b8ad50c74e6559",
+    "scripts/test-booking-conformance.py": "7ea2ed39a416922983cb7d41bc354e27b918f0081873378a69aa003a29655195",
     "scripts/test-catalog-production-cutover.sh": "04656c31ef9f3e5c34dbb70c1a3d82cf851a43e07af5f1ec0b67a9875d178b64",
     "scripts/test-chat-notifications.sh": "1fc07b78ce46f1fe6b8dbda96c3a522e57147cd1e29b65b931643f2c5f04b9f5",
     "scripts/test-checkout-money-verifier.py": "cff1bbe3bfb77b881d3e2c8e9f3f04070615f7e1353ccffc5c7891e30e2c023c",
@@ -32411,7 +32403,7 @@
     "scripts/test-ledger-posting.sh": "c70fc5c138cde076c328c5f91059a1c4d90732f428f449eccb8162e8706ce860",
     "scripts/test-marketplace-contact-identity.sh": "1a41424b372a8247e55983945ef059df9121d5f58f7cec06ccb028b679ed9cee",
     "scripts/test-marketplace-operations-migration.sh": "320bf8ef28435b8d9401d6bfd3fd3bc3f7c9de7b91dce3f0e2998ee055e8bd55",
-    "scripts/test-merge-admission.py": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
+    "scripts/test-merge-admission.py": "82f6fe4e9df8097859cd6d3274ea154425d5ad21faa17bdf7746cab5e83e483d",
     "scripts/test-meta-redelivery.sh": "ede4ee564fb1ff86e4d4da13342ab56eca7b382e411abc41eea4d7bce247616a",
     "scripts/test-music-catalog-search.mjs": "84b333269e57221ccfe3bcd4357aaee42855078eb188c91a7033f54cbb8dfaf2",
     "scripts/test-music-correction-concurrency.mjs": "4eaa1e0ab054775eda5de94a7ad415d4268c69b0ee31b71fbabcc2efe85d977d",
@@ -32625,7 +32617,7 @@
     "tdf-hq-ui/public/mobile-app/privacy.html": "5aadcfc8e72fe83f6ed58999ee0f1963ca3b1eec031212bc7a3fdf1fc51d4f5b",
     "tdf-hq-ui/public/mobile-app/support.html": "56a65c45903c596b908bf49416a1e8e073453accbb6186bb19cc22e9d85191c5",
     "tdf-hq-ui/public/mobile-app/terms.html": "cd1c821e65f488d4fcc9304714fc358ae13bc72aadf354cbc1a3b7bc89e3374c",
-    "tdf-hq-ui/public/mobile-distribution.json": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
+    "tdf-hq-ui/public/mobile-distribution.json": "1df47010b022a94aac6cc8c68b269cc42549978b2680e75c702e307b43851542",
     "tdf-hq-ui/public/privacy.html": "94be476e1bf8e621f99bb2d01d7a48b3f9b0a3b30a0fd6b503419ebd5589994f",
     "tdf-hq-ui/public/robots.txt": "082606e607e29733ad0e44ad1efd702079008d9bf867b97638b289d9a18cfb76",
     "tdf-hq-ui/public/sitemap.xml": "8505cc2b842001ad079cd642fb689dce40e8710c6bee468661c204c24963780b",
@@ -32636,7 +32628,7 @@
     "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx": "28607796911121e3d2ca19081bbaab16180c0e0517f363ccafb43db6515043b7",
     "tdf-hq-ui/src/__tests__/MarketplacePage.test.tsx": "ae2ad3f7be703b347c428926fce27a779f7da84e99fdac8b45637950667edf57",
     "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx": "205cd4ebacf67f48da978914e77c6ca5c5a0dac6a24b26c557865df5dc587bb1",
-    "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+    "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx": "f010d7c7dd0f9f62705c7a7a5cd4f65616f7d0ce3ded475f2ff89cfe42869765",
     "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx": "b0441cbcba602a812c779515fbdf6b7d7c9238374780d2a8b31a7bbbec695ff1",
     "tdf-hq-ui/src/__tests__/TrialsPage.test.tsx": "b27a208c02d62cc6013968ee4971b7729c46e6300aae35fad89576b6371b906b",
     "tdf-hq-ui/src/__tests__/analytics.test.ts": "747fc315cb53391ce599f6e9fafa5f230114af4e6dab86db1de479c62560b0f9",
@@ -32693,7 +32685,7 @@
     "tdf-hq-ui/src/api/fans.ts": "0e444c2c417b6ff4fe25bdbf169437dfcc37a66e7bdeaa6521d4a5aeca91e5a3",
     "tdf-hq-ui/src/api/feedback.test.ts": "6f631600a85bc3157e41510ab87599bec96e3e9d2b796497abe83ca195a0697f",
     "tdf-hq-ui/src/api/feedback.ts": "b61ff8899d5bf312b70b434ee9de4f01f5ef075a3a020134da881815698811c2",
-    "tdf-hq-ui/src/api/generated/types.ts": "7cdab9ffd91e3623f6a4beb3ff45c58d1a9274679d45ac64ec1c4c6aeec58111",
+    "tdf-hq-ui/src/api/generated/types.ts": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
     "tdf-hq-ui/src/api/internalFeedback.ts": "740d034752fe8fcbf5f14029149bee2d0a5b057ffa015bb09aee18d235f1460d",
     "tdf-hq-ui/src/api/inventory.ts": "579339fc25f2a17e8d34cfd23b25562a6242cca6df291887f904bac5483acc02",
     "tdf-hq-ui/src/api/inventory.upload.test.ts": "da727168f7e65d08d52a371cbe8ccfe0d0b1c91d4de940b827f7c37fdac72f85",
@@ -33038,8 +33030,8 @@
     "tdf-hq-ui/src/pages/CompaniesPage.tsx": "08964b25803284e26ecb3bafb8968a38b174a0cbd88772529a48cb0cfc951a9c",
     "tdf-hq-ui/src/pages/CourseBuilderPage.test.tsx": "06d84ebd880bafa2d0e4087d15dd7febe8dffa5b7c5d9b0d0516e66ae90dbd90",
     "tdf-hq-ui/src/pages/CourseBuilderPage.tsx": "d136014790ece9fe7e06bf511d7f44e6472f0004cb7fc672c097aa546fd3c5a1",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
-    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx": "b293f2c9fc0f621d502d67d82f94c589963024b352f08e3dfd74356929cb2af0",
+    "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx": "00aa01019df3fe817949f0b8e3e82abaf9990f89b069ecc466666cd272a4fc3c",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.test.tsx": "d747f4d2c7cf597114f167fcdeb01fdd6f5315ce40ca6e5c426b5bcd1ce17c08",
     "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx": "b10a52c61bd8e5aee2c80629d3726153be387f93ef174766dbcb30621daf87a1",
     "tdf-hq-ui/src/pages/DatafastReturnPage.tsx": "7502f83d2089e7f09827d17c4cd6f37d2e82bec39ed5c827b540de18c32bc3be",
@@ -33142,7 +33134,7 @@
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx": "25315ecc3aab4a0da1992c74ba82862fea6904bafa4b70a95f6c075e75f078a2",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx": "626c607aa3224b8f62d6ff51425fefa35b2e6868332fb934bf5a879ff70bcb7f",
     "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
-    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+    "tdf-hq-ui/src/pages/PublicBookingPage.tsx": "dfd0c8ffcbb2a991a70a254c7e80dc03485054f9fdcc6742ee1a55d749925cdd",
     "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx": "e2fe2cee821960b05b87d215ee4911ecc6b5b6223b3686349f0fa14756f182e1",
     "tdf-hq-ui/src/pages/PublicProfilePage.tsx": "231a90d2da08b7eb5049818d418372a6c05d9069b9b874e8cf37c28824e17164",
     "tdf-hq-ui/src/pages/PublicReputationRightsPage.tsx": "f6de05dae2322ea92e05066bf94073a68dcaa1c437c10b1e9524dfb98867268f",
@@ -33360,7 +33352,7 @@
     "tdf-hq/app/MusicDdexRenderMain.hs": "e70bf01308d7918735128deb87f309a35123c1764514f531e18f211355c561c1",
     "tdf-hq/assets/feature-registry.json": "cbb7862b7dcbfa17009ad4848cc7565e73a4c722e2fba43e74e2e08b730e52bc",
     "tdf-hq/config/default.env.example": "72e89317b399a1d63a2fdc2bef8efedfb325201c2df39d5997cf21bfde41a9b6",
-    "tdf-hq/docs/openapi/api.yaml": "0baa80120d89f217133cca9442b06bda402badda55a01ec9139724ccff9f8358",
+    "tdf-hq/docs/openapi/api.yaml": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
     "tdf-hq/docs/openapi/artist-playback.yaml": "16c71adea21002fb54ecff645bba84be251a8537828d38342b1fb67a78acabcf",
     "tdf-hq/docs/openapi/directory.yaml": "87781d6da2771998d77a30c8cb2378f5afc8871a019415a0e647b77a5ba53036",
     "tdf-hq/docs/openapi/interactions.yaml": "8d3ca2368a0ef1ea36a6c8f996b00d9a404c102fca1b44bf47eef8532a1fe598",
@@ -33604,7 +33596,7 @@
     "tdf-hq/src/TDF/API/ProviderExecution.hs": "655e7833a31fe2e21866b0740101464c80db934406547980932e02a3c557a1ab",
     "tdf-hq/src/TDF/API/Radio.hs": "3b01c772d15c8798d929bb0cfab1619bee8d58a363b8399cac3e5cf58b1e4906",
     "tdf-hq/src/TDF/API/ServiceStorefront.hs": "9695a49d51f2b9c62f4c9703f09266daa50698dfab767dc473e6e2e7186d8d25",
-    "tdf-hq/src/TDF/API/SocialEventsAPI.hs": "f91d7253a741f4933cf1e4859102a6ce6b47e59bc8370e417d9d5a037e3414c0",
+    "tdf-hq/src/TDF/API/SocialEventsAPI.hs": "518bbefbe360e85da7e0f0daf6f669d83e62a17a533193afec7d5177acbbb197",
     "tdf-hq/src/TDF/API/SocialRelationships.hs": "81b3b72e6087fe5fd3b708969dc32ee1a7290aec2aae89510c7fb7e7ba9069be",
     "tdf-hq/src/TDF/API/Taxonomy.hs": "b9087285c746dcc9195326e759aebaf6a3bb32ecd94f3751efa62c12404e0b49",
     "tdf-hq/src/TDF/API/Types.hs": "ba7307954095d886ed25ad0f5062a4dad076149906cb824965c325afa0fda4b4",
@@ -33772,7 +33764,7 @@
     "tdf-hq/src/TDF/Server/ServiceStorefront.hs": "4f0276870c13154efee96ccb7396e81e065e35e1f7be7eb3cafaeb9e40a8c901",
     "tdf-hq/src/TDF/Server/SocialArtistOwnership.hs": "d6900b5226644c608988dc840a8138ee85973add27284f5763092d39ea50835f",
     "tdf-hq/src/TDF/Server/SocialDiscovery.hs": "fde6d33d4c212c327406565c94fb42818ebc0f1e6926d6e5e026124643340a4c",
-    "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs": "99faa5998055da6bdaa8ed75cc3b8a32c54e8c725002cb39ff456c5cd1f25249",
+    "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
     "tdf-hq/src/TDF/Server/SocialEventsTaxonomy.hs": "b0ded6258823c504b7d298b649ab4dfed2e5919cca74c44d5b337009b05c15df",
     "tdf-hq/src/TDF/Server/SocialSync.hs": "59e1fb4047fe3879d65f93037da9d8907855fac764f335530ffae78abbfce8f0",
     "tdf-hq/src/TDF/Server/StripeTicketCapture.hs": "b2a93b8ef71726410abeb79ec0ec07ef8e96d845ada7d7c0a401fda9b5b7c842",
@@ -33819,7 +33811,6 @@
     "tdf-hq/src/TDF/Ticketing/LookupToken.hs": "a3698541dc758077f54fe9027d9888a933be209d976bbcf381f49eda48639958",
     "tdf-hq/src/TDF/Ticketing/Refund.hs": "fffa6d4c96c372218fa827af114cacdcc43d6ac9aa2c84bfc5e1552a9e72dc29",
     "tdf-hq/src/TDF/Ticketing/Transfer.hs": "edfefec16e7943820a62c0f655677db2045a311ee6b324b63b7999b5501e8791",
-    "tdf-hq/src/TDF/Ticketing/Wallet.hs": "f0ff3e441a3fa3ef28f3b05b4451a238923bceb3bd5963c4b02efb0334fa06c4",
     "tdf-hq/src/TDF/Trials/API.hs": "93f67c233d78fcf4108fc76d8351fb91dfd8d8b21a8fc50ecbfa56aa85e25ea5",
     "tdf-hq/src/TDF/Trials/Models.hs": "5e9660ad98a323ced9ec685376c66d9a4e41756b2d9961da6f88800068432157",
     "tdf-hq/src/TDF/Trials/Server.hs": "2ffebf378523b07f1818db851441b5afcbf10242b82e12c1c7536d34d2e65c72",
@@ -33830,7 +33821,7 @@
     "tdf-hq/src/TDF/WhatsApp/History.hs": "758772747d261873ec0b7409f96c9f2318b9997dee3f851e2f7fcc897510460a",
     "tdf-hq/src/TDF/WhatsApp/Transport.hs": "a7efcd1ce4d11dc32d01f9d090097e9b99d6bdbbb4a2f862b1f8dc5d8528ab38",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
-    "tdf-hq/tdf-hq.cabal": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+    "tdf-hq/tdf-hq.cabal": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
     "tdf-hq/test/ArtistSimilarityProbe.hs": "7cbbd2d3fadfb1890eee7ae27f838ce237dab93f317893926c9418248714a74a",
     "tdf-hq/test/EventOperationsHttpMain.hs": "44b34a362fa4e90172091d4311a22b05e48230e13d7b0bb7896f878b984393c8",
     "tdf-hq/test/MusicCorsProbeMain.hs": "3b3453d5fb07ced4e314a1045c7cf1b8059a9cd1a1b50c07fc0da04edb0a1d2d",
@@ -34008,7 +33999,6 @@
     "tdf-mobile/__tests__/FirstRunProvider.test.tsx": "98e59e33e12c6aa88721c9cac49354a11793484b220689ead819b03629e65f72",
     "tdf-mobile/__tests__/GenreSuggestionModal.test.tsx": "73ade1f48e1aff612a80e69938cc4346c0845ed45ebfc05426d4971aefba8c3e",
     "tdf-mobile/__tests__/LegalDisclosure.test.tsx": "06f672ea2d9396346ad7b16db1028148434f45537fe83ae1873853076822215c",
-    "tdf-mobile/__tests__/MyTicketsScreen.test.tsx": "6751e48def91408e56f5270317bf5e878efc076a0f1ac346846dc366a0e20f06",
     "tdf-mobile/__tests__/NewUserOnboardingGate.test.tsx": "0269cfcb7eb5810b04164c968c0ffe237f797bdb50b9eaa7576016e02fd15e98",
     "tdf-mobile/__tests__/SocialScreen.test.tsx": "75d5a858f1e96b9848c15c8a2defd07d93fd010747331bc3452b1977a343628e",
     "tdf-mobile/__tests__/TesterFeedback.test.tsx": "6fc954f56f719da54adcc2e884cc6709939abfd53d3f10c7a8a3b10fbf31f131",
@@ -34030,7 +34020,7 @@
     "tdf-mobile/__tests__/onboardingApi.test.ts": "4770fd9508a3a13c6ab0fb701d900b32633bac7b377d3f4fed4498f0b0c08300",
     "tdf-mobile/__tests__/onboardingIntent.test.ts": "f3bd1ea4dac3045c16eda4be404807a7bcdbcd5266efa31225baa8aac3e4c1f2",
     "tdf-mobile/__tests__/savedEvents.test.ts": "ac739d4a8ad14f77b40ee8f310276b9e0073eae3084bcc671d3be946fd9cdbc8",
-    "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts": "e4f2167819fa72d368850a5f843817029bde62e04e1e760798054c93649f24b9",
+    "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts": "fc0cfd4f44e229e61e64320041776ef82ad457e14474206179cfd86351234455",
     "tdf-mobile/__tests__/taxonomyFilterModel.test.ts": "355ab31e45d49b7429044b72c74f96151b44475c55b7922b9a02df2be20256d0",
     "tdf-mobile/__tests__/taxonomyFilterStore.test.tsx": "be823e466cfa0f931aa9ff9c4d30c2c299e4249ddcf6f93ee1c642e38e44a1c4",
     "tdf-mobile/__tests__/ticketCheckInApi.test.ts": "0a1ea98fb0e751cad94706e022df83413e28fd75353b8c3240016ad6a1e91818",
@@ -34052,7 +34042,6 @@
     "tdf-mobile/app/eventDetail.tsx": "cef955b9fc911282e0e9a03775d410e1f617467bdbae9ba788ed0f72ef05a111",
     "tdf-mobile/app/reputation/consents.tsx": "c040edf2f60acb2ffb11aa8398f03e050c7615f1897636af710268b9cc38ca4b",
     "tdf-mobile/app/ticketCheckout.tsx": "009598287928ffbeab933b348f727d5de8c2ebbf9979dc886ff6f250efc1ba8d",
-    "tdf-mobile/app/tickets.tsx": "86fa424c92d174320b036796edbaccb993279b4fca783fa8be43675d4a819cc0",
     "tdf-mobile/app/userProfile.tsx": "cf1d6d3f9896e2d6ced654cfc0f530bc5d7d7869c228ca95c3250297cde2bfe4",
     "tdf-mobile/datadog-ci.json": "1d8ae66e0b5b579b17d62f1b7daaef93e3f99033f73bfd990b0f4dd6a49bd82e",
     "tdf-mobile/ios/Podfile.lock": "396f4289d7affe994421e417c36603d828ef51e8b7f3df66e275647b2b74c158",
@@ -34075,8 +34064,8 @@
     "tdf-mobile/src/api/client.ts": "406ab62be2e1a562c231d0a3a296a4bd206bb483e91cd3d8a52aebffd1771312",
     "tdf-mobile/src/api/ddex.ts": "a759f90b1122de941993471585bb72fbb391cfff4a4af94cf0f54cdedd426a32",
     "tdf-mobile/src/api/directory.ts": "d61dc70c8134393e7261bc64395d9442de0d1f78f9504fff6a8dddc86170632a",
-    "tdf-mobile/src/api/events.ts": "774ba19e112ecf2fd317ebdccfb1d2dddb98fb1017de1f14e74220995c33774c",
-    "tdf-mobile/src/api/generated/types.ts": "7cdab9ffd91e3623f6a4beb3ff45c58d1a9274679d45ac64ec1c4c6aeec58111",
+    "tdf-mobile/src/api/events.ts": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
+    "tdf-mobile/src/api/generated/types.ts": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
     "tdf-mobile/src/api/navigationPreferences.ts": "2f489fb220a1fd3154342be7a3180fc8f0c55ae0223e39a0e0c9301ed34498d8",
     "tdf-mobile/src/api/onboarding.ts": "d11c6e108497168c7d0241ab45f287adb505bf37480cfb45dc256beb418730ac",
     "tdf-mobile/src/api/taxonomy.ts": "9d374c640bc64691a8acbd0198cedcdd9e0b71edde8fbeebfcd90819184dc616",
@@ -34088,7 +34077,6 @@
     "tdf-mobile/src/components/LegalDisclosure.tsx": "6d9cf58f5bc2df5379ad3ba2b3b7a847291d8e0e779be853a57795f6a1136bea",
     "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx": "7bc06ccfe781a63392dd1a00e483aa8500464f65eaa1f3bd9d64abc3d6e3b33c",
     "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx": "1530415b784184177542f654c2c73e91c8a1617d4a7f940f18a5e7553982a898",
-    "tdf-mobile/src/components/tickets/TicketOrderCard.tsx": "e750874790c66ed95923543d02de91849f2e9bd325b6f7493885689223dcf574",
     "tdf-mobile/src/experiments/NewUserOnboardingGate.tsx": "80c962ddd011c5b8121d9da53af1ddd4b4c691533d24fd233fbc4e39723f6e19",
     "tdf-mobile/src/features/directory/previewImage.ts": "c29605bbb2d8a794106068ab2dc1d3e0d568797403168a3e7fee0d7059c37674",
     "tdf-mobile/src/features/featureRegistry.ts": "1e4c7047aaaaf481b1dbeb0c5f07652eb0672bd382926a6863c82042f51f2864",
@@ -39205,10 +39193,6 @@
         "relationship": "tests"
       },
       {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "tests"
-      },
-      {
         "requirement": "OPS-COMMAND-001",
         "relationship": "tests"
       },
@@ -40909,46 +40893,6 @@
         "relationship": "formalModels"
       }
     ],
-    "tdf-hq/src/TDF/Ticketing/Wallet.hs": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-mobile/app/tickets.tsx": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-mobile/src/components/tickets/TicketOrderCard.tsx": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      }
-    ],
-    "tdf-mobile/src/api/events.ts": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "MOB-SOCIAL-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "LEGAL-CONSENT-001",
-        "relationship": "implementation"
-      },
-      {
-        "requirement": "SOCIAL-EVENT-MEMORY-001",
-        "relationship": "implementation"
-      }
-    ],
     "tdf-hq/src/TDF/Ticketing/Admission.hs": [
       {
         "requirement": "EVT-TICKET-001",
@@ -41413,6 +41357,24 @@
         "relationship": "implementation"
       }
     ],
+    "tdf-mobile/src/api/events.ts": [
+      {
+        "requirement": "EVT-TICKET-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "MOB-SOCIAL-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "LEGAL-CONSENT-001",
+        "relationship": "implementation"
+      },
+      {
+        "requirement": "SOCIAL-EVENT-MEMORY-001",
+        "relationship": "implementation"
+      }
+    ],
     "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx": [
       {
         "requirement": "EVT-TICKET-001",
@@ -41429,22 +41391,6 @@
       {
         "requirement": "EVT-TICKET-001",
         "relationship": "implementation"
-      }
-    ],
-    "tdf-mobile/__tests__/MyTicketsScreen.test.tsx": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "tests"
-      }
-    ],
-    "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "tests"
-      },
-      {
-        "requirement": "MOB-SOCIAL-001",
-        "relationship": "tests"
       }
     ],
     "scripts/__tests__/ticket-admission-model.test.mjs": [
@@ -41613,12 +41559,6 @@
       {
         "requirement": "EVT-TICKET-001",
         "relationship": "tests"
-      }
-    ],
-    "formal/ticket-admission/wallet_projection.py": [
-      {
-        "requirement": "EVT-TICKET-001",
-        "relationship": "formalModels"
       }
     ],
     "tdf-hq/src/TDF/Operations/Server.hs": [
@@ -42966,6 +42906,12 @@
       }
     ],
     "tdf-mobile/__tests__/savedEvents.test.ts": [
+      {
+        "requirement": "MOB-SOCIAL-001",
+        "relationship": "tests"
+      }
+    ],
+    "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts": [
       {
         "requirement": "MOB-SOCIAL-001",
         "relationship": "tests"
@@ -57874,7 +57820,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "6e7b8463ff4b854602dcb44e37e48256ecac5fcf676b8a3b0589a8e1edce792f",
+      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -57950,7 +57896,7 @@
     {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
+      "sha256": "65455b03f07da864b808eb7820a136d0f5c52d439e515722d4f33aedd805c117",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -62988,7 +62934,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
+      "sha256": "4aca4106f22c79873d445308e045649c9a9f2f24761a2740feccf5144bc16dc1",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -64503,7 +64449,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "379f3fa73fcf89747e80c15a6a47e6e0359046663c9bbac362b8ad50c74e6559",
+      "sha256": "7ea2ed39a416922983cb7d41bc354e27b918f0081873378a69aa003a29655195",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -64548,10 +64494,6 @@
         },
         {
           "requirement": "MEDIA-STREAM-001",
-          "relationship": "tests"
-        },
-        {
-          "requirement": "EVT-TICKET-001",
           "relationship": "tests"
         },
         {
@@ -65551,7 +65493,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
+      "sha256": "82f6fe4e9df8097859cd6d3274ea154425d5ad21faa17bdf7746cab5e83e483d",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68652,7 +68594,7 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
+      "sha256": "1df47010b022a94aac6cc8c68b269cc42549978b2680e75c702e307b43851542",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -68818,7 +68760,7 @@
     {
       "id": "SURFACE-822b40e105c55487",
       "path": "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
-      "sha256": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+      "sha256": "f010d7c7dd0f9f62705c7a7a5cd4f65616f7d0ce3ded475f2ff89cfe42869765",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -69901,7 +69843,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "7cdab9ffd91e3623f6a4beb3ff45c58d1a9274679d45ac64ec1c4c6aeec58111",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76081,7 +76023,7 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
+      "sha256": "b293f2c9fc0f621d502d67d82f94c589963024b352f08e3dfd74356929cb2af0",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -76109,7 +76051,7 @@
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+      "sha256": "00aa01019df3fe817949f0b8e3e82abaf9990f89b069ecc466666cd272a4fc3c",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78224,7 +78166,7 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+      "sha256": "dfd0c8ffcbb2a991a70a254c7e80dc03485054f9fdcc6742ee1a55d749925cdd",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -82253,7 +82195,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "0baa80120d89f217133cca9442b06bda402badda55a01ec9139724ccff9f8358",
+      "sha256": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -88016,7 +87958,7 @@
     {
       "id": "SURFACE-200737fdda273f28",
       "path": "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
-      "sha256": "f91d7253a741f4933cf1e4859102a6ce6b47e59bc8370e417d9d5a037e3414c0",
+      "sha256": "518bbefbe360e85da7e0f0daf6f669d83e62a17a533193afec7d5177acbbb197",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -91765,7 +91707,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "99faa5998055da6bdaa8ed75cc3b8a32c54e8c725002cb39ff456c5cd1f25249",
+      "sha256": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -92837,18 +92779,6 @@
       ]
     },
     {
-      "id": "SURFACE-c62efbe7f061756f",
-      "path": "tdf-hq/src/TDF/Ticketing/Wallet.hs",
-      "sha256": "f0ff3e441a3fa3ef28f3b05b4451a238923bceb3bd5963c4b02efb0334fa06c4",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "implementation"
-        }
-      ]
-    },
-    {
       "id": "SURFACE-4d1393b620b6aed0",
       "path": "tdf-hq/src/TDF/Trials/API.hs",
       "sha256": "93f67c233d78fcf4108fc76d8351fb91dfd8d8b21a8fc50ecbfa56aa85e25ea5",
@@ -93068,7 +92998,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -96916,18 +96846,6 @@
       "requirements": []
     },
     {
-      "id": "SURFACE-f0416742e33abc61",
-      "path": "tdf-mobile/__tests__/MyTicketsScreen.test.tsx",
-      "sha256": "6751e48def91408e56f5270317bf5e878efc076a0f1ac346846dc366a0e20f06",
-      "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "tests"
-        }
-      ]
-    },
-    {
       "id": "SURFACE-5d346a1514ee4d1a",
       "path": "tdf-mobile/__tests__/NewUserOnboardingGate.test.tsx",
       "sha256": "0269cfcb7eb5810b04164c968c0ffe237f797bdb50b9eaa7576016e02fd15e98",
@@ -97446,13 +97364,9 @@
     {
       "id": "SURFACE-550aba7f4c6afb01",
       "path": "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts",
-      "sha256": "e4f2167819fa72d368850a5f843817029bde62e04e1e760798054c93649f24b9",
+      "sha256": "fc0cfd4f44e229e61e64320041776ef82ad457e14474206179cfd86351234455",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "tests"
-        },
         {
           "requirement": "MOB-SOCIAL-001",
           "relationship": "tests"
@@ -98039,14 +97953,9 @@
     {
       "id": "SURFACE-603be2889dcb2b32",
       "path": "tdf-mobile/app/tickets.tsx",
-      "sha256": "86fa424c92d174320b036796edbaccb993279b4fca783fa8be43675d4a819cc0",
+      "sha256": "49cf523cb8724e70a4bd1b14d2a1c12112f17ae2248bf2d6b6a9b21056d3fa5b",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "implementation"
-        }
-      ]
+      "requirements": []
     },
     {
       "id": "SURFACE-16e17f802f72e06c",
@@ -98644,13 +98553,9 @@
     {
       "id": "SURFACE-5cc50673dc611e52",
       "path": "tdf-mobile/src/api/events.ts",
-      "sha256": "774ba19e112ecf2fd317ebdccfb1d2dddb98fb1017de1f14e74220995c33774c",
+      "sha256": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "implementation"
-        },
         {
           "requirement": "EVT-TICKET-001",
           "relationship": "implementation"
@@ -98686,7 +98591,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "7cdab9ffd91e3623f6a4beb3ff45c58d1a9274679d45ac64ec1c4c6aeec58111",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -99147,14 +99052,9 @@
     {
       "id": "SURFACE-f6fe8714240b267d",
       "path": "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
-      "sha256": "e750874790c66ed95923543d02de91849f2e9bd325b6f7493885689223dcf574",
+      "sha256": "61b95fba1d61c04c6ef0bfc9a0ea1e63aa231db4add7a219a46fdb4bfa1b254a",
       "semanticConformance": "not-established-by-discovery",
-      "requirements": [
-        {
-          "requirement": "EVT-TICKET-001",
-          "relationship": "implementation"
-        }
-      ]
+      "requirements": []
     },
     {
       "id": "SURFACE-c092c30387f56b09",
@@ -101443,6 +101343,7 @@
     "SURFACE-dbce244f2f58632f",
     "SURFACE-7ce895d9ef0ac4a5",
     "SURFACE-cef1fa050e3f9d2c",
+    "SURFACE-603be2889dcb2b32",
     "SURFACE-5172c3aa23df27d8",
     "SURFACE-05536e6195d532e5",
     "SURFACE-01fb1ca7bfdb5058",
@@ -101531,6 +101432,7 @@
     "SURFACE-91594a096be8d167",
     "SURFACE-a45acaa5f9ca56df",
     "SURFACE-b47377bbf0acf358",
+    "SURFACE-f6fe8714240b267d",
     "SURFACE-c092c30387f56b09",
     "SURFACE-488e321ca96d4906",
     "SURFACE-fe02da061556f4fc",
@@ -102921,7 +102823,7 @@
     {
       "id": "SYS-MONEY-003",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "abce29da427fe5b001fa30ca26a69f9971412794c87aedf48e48d107a1419ae8",
+      "sourceSha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "definition": {
         "boundary": "formal/system/payment-arithmetic.md; formal/system/ledger-posting.md",
         "property": "per-currency accumulated sum uses arbitrary precision (Integer in Haskell, numeric in SQL)",
@@ -102949,7 +102851,7 @@
     {
       "id": "PAY-INVOICE-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "abce29da427fe5b001fa30ca26a69f9971412794c87aedf48e48d107a1419ae8",
+      "sourceSha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "definition": {
         "states": [
           "absent",
@@ -102979,7 +102881,7 @@
     {
       "id": "MEDIA-MUSIC-DDEX-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "abce29da427fe5b001fa30ca26a69f9971412794c87aedf48e48d107a1419ae8",
+      "sourceSha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "definition": {
         "export": [
           "queued",
@@ -103036,7 +102938,7 @@
     {
       "id": "MEDIA-MUSIC-LOUDNESS-001",
       "source": "formal/system/requirements.json",
-      "sourceSha256": "abce29da427fe5b001fa30ca26a69f9971412794c87aedf48e48d107a1419ae8",
+      "sourceSha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "definition": {
         "states": [
           "pending",
@@ -103068,21 +102970,6 @@
     }
   ],
   "apiOperations": [
-    {
-      "id": "GET /social-events/tickets",
-      "operationId": "listCurrentHolderTickets",
-      "source": "tdf-hq/docs/openapi/api.yaml",
-      "security": [
-        {
-          "bearerAuth": []
-        }
-      ],
-      "responses": [
-        "200",
-        "401"
-      ],
-      "conformance": "not-established-by-client-generation"
-    },
     {
       "id": "POST /assistant/chat",
       "operationId": "assistantChat",

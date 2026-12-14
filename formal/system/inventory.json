@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "586871a08150faa85ab06782b9e230d66771cc72",
+  "mobileRevision": "3c0576495f4670af11beb5e195076b47cc6299c3",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -2828,7 +2828,6 @@
       "tdf-hq/src/TDF/Ticketing/LookupToken.hs",
       "tdf-hq/src/TDF/Ticketing/Refund.hs",
       "tdf-hq/src/TDF/Ticketing/Transfer.hs",
-      "tdf-hq/src/TDF/Ticketing/Wallet.hs",
       "tdf-hq/src/TDF/Trials/API.hs",
       "tdf-hq/src/TDF/Trials/DTO.hs",
       "tdf-hq/src/TDF/Trials/Models.hs",
@@ -3115,7 +3114,6 @@
       "tdf-mobile/__tests__/MerchOrderReviewScreen.test.tsx",
       "tdf-mobile/__tests__/MerchStoreReputation.test.tsx",
       "tdf-mobile/__tests__/MobileTabAccessibility.test.tsx",
-      "tdf-mobile/__tests__/MyTicketsScreen.test.tsx",
       "tdf-mobile/__tests__/NewUserOnboardingGate.test.tsx",
       "tdf-mobile/__tests__/NotificationColdStartLayout.test.tsx",
       "tdf-mobile/__tests__/NotificationNativeIntent.test.tsx",
@@ -3560,7 +3558,7 @@
     {
       "id": "SURFACE-cdbc3458d7b8029f",
       "path": ".github/workflows/event-operations-formal.yml",
-      "sha256": "6e7b8463ff4b854602dcb44e37e48256ecac5fcf676b8a3b0589a8e1edce792f",
+      "sha256": "f3ee9c0457c1e28ff59460a361a7906c6fd66f1f38d497c4e890210ac0f10800",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3584,7 +3582,7 @@
     {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
+      "sha256": "65455b03f07da864b808eb7820a136d0f5c52d439e515722d4f33aedd805c117",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5978,7 +5976,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
+      "sha256": "4aca4106f22c79873d445308e045649c9a9f2f24761a2740feccf5144bc16dc1",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6770,7 +6768,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "379f3fa73fcf89747e80c15a6a47e6e0359046663c9bbac362b8ad50c74e6559",
+      "sha256": "7ea2ed39a416922983cb7d41bc354e27b918f0081873378a69aa003a29655195",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7244,7 +7242,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
+      "sha256": "82f6fe4e9df8097859cd6d3274ea154425d5ad21faa17bdf7746cab5e83e483d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8648,7 +8646,7 @@
     {
       "id": "SURFACE-58b1b762b88c9b8e",
       "path": "tdf-hq-ui/public/mobile-distribution.json",
-      "sha256": "ab9cb10464cabf3ba4a86ec3bfb6a708927900eac694090ad3219715712f187a",
+      "sha256": "1df47010b022a94aac6cc8c68b269cc42549978b2680e75c702e307b43851542",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8732,7 +8730,7 @@
     {
       "id": "SURFACE-822b40e105c55487",
       "path": "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
-      "sha256": "ebe885636c5118082f1b3d87416290e5fab11e1ebe933ef93a8bf8d9a63ead01",
+      "sha256": "f010d7c7dd0f9f62705c7a7a5cd4f65616f7d0ce3ded475f2ff89cfe42869765",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9296,7 +9294,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "7cdab9ffd91e3623f6a4beb3ff45c58d1a9274679d45ac64ec1c4c6aeec58111",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12326,13 +12324,13 @@
     {
       "id": "SURFACE-fd4d2654b87334c2",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
-      "sha256": "b938f67b221f1181641b64557e72ee36702d1a3f350b51d000f9bfaed9aec51a",
+      "sha256": "b293f2c9fc0f621d502d67d82f94c589963024b352f08e3dfd74356929cb2af0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-f12bf83921a15e4d",
       "path": "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-      "sha256": "85e0aa7aa4e8b4c6dd532ec4fc5826538ce8b06a28a8a835d8d3bbc4eebd64d2",
+      "sha256": "00aa01019df3fe817949f0b8e3e82abaf9990f89b069ecc466666cd272a4fc3c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13172,7 +13170,7 @@
     {
       "id": "SURFACE-7efdc216a8d713ee",
       "path": "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
-      "sha256": "d09b16d162a3ff525890d254da20b878e79b92d971011b8ca49cacce9293faaf",
+      "sha256": "dfd0c8ffcbb2a991a70a254c7e80dc03485054f9fdcc6742ee1a55d749925cdd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15176,7 +15174,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "0baa80120d89f217133cca9442b06bda402badda55a01ec9139724ccff9f8358",
+      "sha256": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18710,7 +18708,7 @@
     {
       "id": "SURFACE-200737fdda273f28",
       "path": "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
-      "sha256": "f91d7253a741f4933cf1e4859102a6ce6b47e59bc8370e417d9d5a037e3414c0",
+      "sha256": "518bbefbe360e85da7e0f0daf6f669d83e62a17a533193afec7d5177acbbb197",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19952,7 +19950,7 @@
     {
       "id": "SURFACE-b256b583899a43d4",
       "path": "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-      "sha256": "99faa5998055da6bdaa8ed75cc3b8a32c54e8c725002cb39ff456c5cd1f25249",
+      "sha256": "61600306501b0bb961d4ef0008569119915af36d062bdaf698d2771b91865c92",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20292,12 +20290,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-c62efbe7f061756f",
-      "path": "tdf-hq/src/TDF/Ticketing/Wallet.hs",
-      "sha256": "f0ff3e441a3fa3ef28f3b05b4451a238923bceb3bd5963c4b02efb0334fa06c4",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-4d1393b620b6aed0",
       "path": "tdf-hq/src/TDF/Trials/API.hs",
       "sha256": "93f67c233d78fcf4108fc76d8351fb91dfd8d8b21a8fc50ecbfa56aa85e25ea5",
@@ -20402,7 +20394,7 @@
     {
       "id": "SURFACE-f0d2532f872b8258",
       "path": "tdf-hq/tdf-hq.cabal",
-      "sha256": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+      "sha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -22002,12 +21994,6 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
-      "id": "SURFACE-f0416742e33abc61",
-      "path": "tdf-mobile/__tests__/MyTicketsScreen.test.tsx",
-      "sha256": "6751e48def91408e56f5270317bf5e878efc076a0f1ac346846dc366a0e20f06",
-      "semanticConformance": "not-established-by-discovery"
-    },
-    {
       "id": "SURFACE-5d346a1514ee4d1a",
       "path": "tdf-mobile/__tests__/NewUserOnboardingGate.test.tsx",
       "sha256": "0269cfcb7eb5810b04164c968c0ffe237f797bdb50b9eaa7576016e02fd15e98",
@@ -22352,7 +22338,7 @@
     {
       "id": "SURFACE-550aba7f4c6afb01",
       "path": "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts",
-      "sha256": "e4f2167819fa72d368850a5f843817029bde62e04e1e760798054c93649f24b9",
+      "sha256": "fc0cfd4f44e229e61e64320041776ef82ad457e14474206179cfd86351234455",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -22742,7 +22728,7 @@
     {
       "id": "SURFACE-603be2889dcb2b32",
       "path": "tdf-mobile/app/tickets.tsx",
-      "sha256": "86fa424c92d174320b036796edbaccb993279b4fca783fa8be43675d4a819cc0",
+      "sha256": "49cf523cb8724e70a4bd1b14d2a1c12112f17ae2248bf2d6b6a9b21056d3fa5b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23144,7 +23130,7 @@
     {
       "id": "SURFACE-5cc50673dc611e52",
       "path": "tdf-mobile/src/api/events.ts",
-      "sha256": "774ba19e112ecf2fd317ebdccfb1d2dddb98fb1017de1f14e74220995c33774c",
+      "sha256": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23162,7 +23148,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "7cdab9ffd91e3623f6a4beb3ff45c58d1a9274679d45ac64ec1c4c6aeec58111",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23468,7 +23454,7 @@
     {
       "id": "SURFACE-f6fe8714240b267d",
       "path": "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
-      "sha256": "e750874790c66ed95923543d02de91849f2e9bd325b6f7493885689223dcf574",
+      "sha256": "61b95fba1d61c04c6ef0bfc9a0ea1e63aa231db4add7a219a46fdb4bfa1b254a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -26263,7 +26249,7 @@
     },
     {
       "path": "docs/main-integration-admission.md",
-      "sha256": "d24ea5a2ee15417900571cb955fe033dec45b6e4f1016e375ef03460ec87b764",
+      "sha256": "6bbf6d4a628274b22471e160e77e35790ef8fedd82853b120914894e04b428c0",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26354,7 +26340,7 @@
     },
     {
       "path": "docs/mobile-program/README.md",
-      "sha256": "ca815ae3209897facce4b7910e5969e94502ce4db1f52a8de7099830f9350009",
+      "sha256": "b60be86b437fa34894f5af08ee06070ed6ca8700ecbfd0077b3b30877e702493",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -33480,7 +33466,7 @@
     },
     {
       "path": "formal/system/auth-predicates.md",
-      "sha256": "5759620cdbbe72e66ad44c05322e9a34a95594a6f066c6aa5d24dcda916c3af6",
+      "sha256": "be47bb08030c18c74552a8eafd95fe006482ec1aa2fd0df5fe2f7438b68a2fc2",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34544,7 +34530,7 @@
     },
     {
       "path": "formal/system/recovery-expiry-arithmetic.md",
-      "sha256": "0b1a9d0b8fd684e4d5007bfd2297821c7dc2e3d35793b15d1e3e486e65b0f5db",
+      "sha256": "0f79cf60cb855eb1e605be3bd65c02cf77fde1a9eeca311ace5d06e0774bcd7d",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34572,7 +34558,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "abce29da427fe5b001fa30ca26a69f9971412794c87aedf48e48d107a1419ae8",
+      "sha256": "bbab0dcc66f8dd6fa0a1889142a6eacf19b21a2c1e7852aedaf1d8c5f3c2d928",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -35041,7 +35027,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "0baa80120d89f217133cca9442b06bda402badda55a01ec9139724ccff9f8358",
+      "sha256": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
