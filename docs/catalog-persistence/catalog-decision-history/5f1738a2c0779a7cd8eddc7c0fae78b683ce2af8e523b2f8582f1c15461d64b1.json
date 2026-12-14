@@ -1,0 +1,32 @@
+{
+  "id": "4a5404a4a008a8f296dd",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
+  "justification": "Typed Mobile API methods add uploadMomentMedia using the existing authenticated API client and canonical event-scoped image/media routes. This is transport dispatch, never a selectable business catalog.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "event-memories-2026-10-25",
+  "evidence": {
+    "file": "tdf-mobile/src/api/events.ts",
+    "line": 436,
+    "kind": "object-registry",
+    "name": "Events",
+    "valueCount": 31
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:39cd9738c36e7db3e6bf2ca1d4123583d5aeaa4eaf3b5f4951fee49398cd49c1"
+  },
+  "supersededReviews": [
+    {
+      "sourceRevision": "78fa351b469c1d2031df3232204dd722ac480e3b",
+      "sourceDecisionId": "a7561a719beb23884345",
+      "sourceDecisionSha256": "cfd754599e30a9eb31ad1565cb0b5416fd711f4e348c1021785274cd3f662ffe",
+      "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
+      "sourceFileSha256": "d06b1a80f63eaebe219b75ac0cf46bcc827faf9ce94b5f7d99904c4446f11a56",
+      "reason": "Exact protected-parent decision retained in immutable Git; active candidate reflects combined memory source and keeps server authority unchanged."
+    }
+  ]
+}

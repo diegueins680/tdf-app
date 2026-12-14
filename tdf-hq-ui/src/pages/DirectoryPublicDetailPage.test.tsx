@@ -1,13 +1,15 @@
 import { jest } from '@jest/globals';
 jest.unstable_mockModule('../features/interactions/InteractionPanel', () => ({ InteractionPanel: () => null }));
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
+import type { Directory } from '../api/directory';
 import { expectNoSeriousAccessibilityViolations } from '../test/accessibility';
 
 const profileMock = jest.fn<(slug: string) => Promise<Record<string, unknown>>>();
+const venueUpcomingEventsMock = jest.fn<typeof Directory.venueUpcomingEvents>();
 const profileReviewsMock = jest.fn(async () => ({ items: [], nextCursor: null }));
 const reviewEligibilityMock = jest.fn(async () => []);
 const directoryRsvpFeedMock = jest.fn(async () => ({ feedItems: [], feedNextCursor: null }));
@@ -30,6 +32,7 @@ jest.unstable_mockModule('../api/directory', () => ({
     profile: profileMock,
     event: profileMock,
     venue: profileMock,
+    venueUpcomingEvents: venueUpcomingEventsMock,
     profileReviews: profileReviewsMock,
     reviewEligibility: reviewEligibilityMock,
     createReview: jest.fn(),
@@ -128,6 +131,7 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     sessionMock = null;
     adminAccessMock.mockReset().mockResolvedValue({ eaaAccess: 'none' });
     profileMock.mockReset().mockResolvedValue(profile);
+    venueUpcomingEventsMock.mockReset().mockResolvedValue([]);
     profileReviewsMock.mockReset().mockResolvedValue({ items: [], nextCursor: null });
     reviewEligibilityMock.mockReset().mockResolvedValue([]);
     directoryRsvpFeedMock.mockReset().mockResolvedValue({ feedItems: [], feedNextCursor: null });
@@ -386,6 +390,30 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     expect(screen.queryByText('Verificado por TDF')).toBeNull();
     view.unmount();
     view.queryClient.clear();
+  });
+
+  it.each(['22', '83'])('lists the public schedule for venue %s and links to each event', async (venueId) => {
+    profileMock.mockResolvedValue({ name: 'Sala de conciertos', id: Number(venueId) });
+    venueUpcomingEventsMock.mockResolvedValue([
+      { id: '301', title: 'Concierto de cuerdas', startTime: '2030-06-02T02:00:00Z', timezone: 'Europe/Madrid' },
+      { id: '302', title: 'Jam de verano', startTime: '2030-06-03T19:00:00Z' },
+    ]);
+    renderPage(`/venues/${venueId}`);
+    const agenda = within(await screen.findByRole('region', { name: 'Próximos eventos' }));
+    const first = await agenda.findByRole('link', { name: /Concierto de cuerdas/ });
+    expect(venueUpcomingEventsMock).toHaveBeenCalledWith(venueId, expect.anything());
+    expect(first.querySelector('time')?.textContent).toMatch(/2 de junio.*04:00/);
+    expect(agenda.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/eventos/301', '/eventos/302']);
+  });
+
+  it('keeps venue details available when the agenda fails and retries the same venue', async () => {
+    profileMock.mockResolvedValue({ name: 'Casa de la música' });
+    venueUpcomingEventsMock.mockRejectedValueOnce(new Error('offline'));
+    renderPage('/venues/41');
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Por ahora no hay eventos públicos programados.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Casa de la música' })).toBeTruthy();
+    expect(venueUpcomingEventsMock.mock.calls.map(([id]) => id)).toEqual(['41', '41']);
   });
 
   it('shows the venue image from the public venue projection', async () => {

@@ -45,6 +45,7 @@ import {
   shouldResumeDirectoryContact,
 } from '../utils/directoryContactRouting';
 import EventRsvpControls from '../components/events/EventRsvpControls';
+import VenueEventAgenda from '../components/events/VenueEventAgenda';
 import EventRsvpFeed from '../components/events/EventRsvpFeed';
 import EventTournamentSection from '../components/events/EventTournamentSection';
 import { jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
@@ -452,6 +453,9 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
               )}
               <Divider />
               <MarkdownText sx={{ fontSize: '1.08rem', lineHeight: 1.75 }}>{detailDescription}</MarkdownText>
+              {kind === 'venue' && (
+                <VenueEventAgenda venueId={identifier} locale={displayLocale} heading={english ? 'Upcoming events' : 'Próximos eventos'} />
+              )}
               {kind === 'event' && mentionsJamCircuit(detailDescription) && (
                 <Button component={RouterLink} variant="outlined" sx={{ alignSelf: 'flex-start' }}
                   to={session ? jamRegistrationPath : buildLoginRedirectPath(jamRegistrationPath)}>

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "purpose": "Discovery of indexed artifact classes with exact pinned Mobile; not a claim of complete semantic requirements extraction",
-  "mobileRevision": "f901838ace10df3067608f036c1db4dca1c1d759",
+  "mobileRevision": "3c0576495f4670af11beb5e195076b47cc6299c3",
   "components": {
     ".github": [
       ".github/workflows/artist-enrichment-daily.yml",
@@ -18,6 +18,7 @@
       ".github/workflows/event-operations-formal.yml",
       ".github/workflows/event-raci-browser.yml",
       ".github/workflows/interaction-verification.yml",
+      ".github/workflows/merge-admission-readiness.yml",
       ".github/workflows/merge-admission.yml",
       ".github/workflows/refresh-instagram-token.yml",
       ".github/workflows/social-verification.yml",
@@ -150,6 +151,13 @@
       "ops/hetzner/tdf-android-beta-email.timer",
       "ops/hetzner/tdf-postgres-backup.service",
       "ops/hetzner/tdf-postgres-backup.timer",
+      "ops/hetzner/tdf-tu-escena.service",
+      "ops/hetzner/tdf-tu-escena.timer",
+      "ops/hetzner/test_tu_escena_followup.py",
+      "ops/hetzner/test_tu_escena_offer.py",
+      "ops/hetzner/tu_escena_followup.py",
+      "ops/hetzner/tu_escena_offer.py",
+      "ops/hetzner/tu_escena_outreach.py",
       "ops/privacy/request-workflow.json"
     ],
     "package-lock.json": [
@@ -384,6 +392,7 @@
       "scripts/lib/delivery-matrix.mjs",
       "scripts/lib/discovery.mjs",
       "scripts/lib/disposable-postgres-url.mjs",
+      "scripts/lib/event_publication_conformance.py",
       "scripts/lib/formal-methods-audit.mjs",
       "scripts/lib/formal-result-summary.mjs",
       "scripts/lib/hetzner-migration-rehearsal.mjs",
@@ -789,6 +798,7 @@
       "services/campaign-platform/monitor.py",
       "services/campaign-platform/notifications.py",
       "services/campaign-platform/planning.py",
+      "services/campaign-platform/plans.py",
       "services/campaign-platform/providers.py",
       "services/campaign-platform/qualify_media.py",
       "services/campaign-platform/requirements.txt",
@@ -807,8 +817,10 @@
       "services/campaign-platform/tests/test_domain.py",
       "services/campaign-platform/tests/test_facebook.py",
       "services/campaign-platform/tests/test_http.py",
+      "services/campaign-platform/tests/test_instagram_collaborators.py",
       "services/campaign-platform/tests/test_notifications.py",
       "services/campaign-platform/tests/test_planning.py",
+      "services/campaign-platform/tests/test_plans.py",
       "services/campaign-platform/tests/test_tiktok.py",
       "services/campaign-platform/tests/test_tiktok_sandbox.py",
       "services/campaign-platform/tests/test_videos.py",
@@ -1233,6 +1245,7 @@
       "tdf-hq-ui/src/components/events/TicketPricePreview.tsx",
       "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
       "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+      "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx",
       "tdf-hq-ui/src/components/events/eventRsvpQueryKeys.ts",
       "tdf-hq-ui/src/components/events/ticketCheckInScan.test.ts",
       "tdf-hq-ui/src/components/events/ticketCheckInScan.ts",
@@ -3088,6 +3101,7 @@
       "tdf-mobile/__tests__/DeepLinks.test.ts",
       "tdf-mobile/__tests__/DirectoryManage.test.tsx",
       "tdf-mobile/__tests__/DirectoryTaxonomyFilters.test.tsx",
+      "tdf-mobile/__tests__/DirectoryVenueAgenda.test.tsx",
       "tdf-mobile/__tests__/EventCardTickets.test.tsx",
       "tdf-mobile/__tests__/EventDetailLiveBroadcastLifecycle.test.tsx",
       "tdf-mobile/__tests__/EventDetailMoments.test.tsx",
@@ -3113,6 +3127,7 @@
       "tdf-mobile/__tests__/TesterFeedback.test.tsx",
       "tdf-mobile/__tests__/TesterParticipation.test.ts",
       "tdf-mobile/__tests__/ThemeProvider.test.tsx",
+      "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
       "tdf-mobile/__tests__/TicketCheckout.test.tsx",
       "tdf-mobile/__tests__/TicketPurchaseCard.test.tsx",
       "tdf-mobile/__tests__/UserProfileRsvpActivity.test.tsx",
@@ -3161,6 +3176,8 @@
       "tdf-mobile/__tests__/socialVCard.test.ts",
       "tdf-mobile/__tests__/taxonomyFilterModel.test.ts",
       "tdf-mobile/__tests__/taxonomyFilterStore.test.tsx",
+      "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+      "tdf-mobile/__tests__/ticketCheckInScan.test.ts",
       "tdf-mobile/__tests__/ticketCheckoutIdempotency.test.ts",
       "tdf-mobile/__tests__/tickets.test.ts",
       "tdf-mobile/__tests__/usePartyOwnership.test.tsx",
@@ -3338,6 +3355,8 @@
       "tdf-mobile/src/components/skeletons/EventCardSkeleton.tsx",
       "tdf-mobile/src/components/skeletons/EventListSkeleton.tsx",
       "tdf-mobile/src/components/skeletons/ListSkeleton.tsx",
+      "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+      "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
       "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
       "tdf-mobile/src/components/tickets/TicketPurchaseCard.tsx",
       "tdf-mobile/src/experiments/ExperimentProvider.tsx",
@@ -3416,6 +3435,7 @@
       "tdf-mobile/src/lib/savedEvents.ts",
       "tdf-mobile/src/lib/serviceCatalogSnapshot.test.ts",
       "tdf-mobile/src/lib/serviceCatalogSnapshot.ts",
+      "tdf-mobile/src/lib/ticketCheckInScan.ts",
       "tdf-mobile/src/lib/ticketCheckoutIdempotency.ts",
       "tdf-mobile/src/lib/tickets.ts",
       "tdf-mobile/src/lib/time.ts",
@@ -3554,9 +3574,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0a7a2d94a5847b4c",
+      "path": ".github/workflows/merge-admission-readiness.yml",
+      "sha256": "6ef9d02a851b94c98073ca6ba66b98eb312cc313e4dac2498d2a8e8831d21c5e",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-305964459d20ce97",
       "path": ".github/workflows/merge-admission.yml",
-      "sha256": "78bcdd5dc870c8f63e8679d456985316cdc97f93391fd8176766fa60690c9452",
+      "sha256": "a377ad0f9df5fb21eb83791ca1a1d6127900694914c89a8d22be68563f3213cb",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -3988,7 +4014,7 @@
     {
       "id": "SURFACE-8e97f033e44df926",
       "path": "e2e/web/persona-public.spec.mjs",
-      "sha256": "ba0d087b84e330d0d3bcf0642bcba17470121672047d8fd57f14b6cade433c50",
+      "sha256": "7b61ae987c0960c613978b0570af1d8e051e68baeebfbc75fc61696eef27440b",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -4295,6 +4321,48 @@
       "id": "SURFACE-98b8d3b883a561d9",
       "path": "ops/hetzner/tdf-postgres-backup.timer",
       "sha256": "d4a3a6e16b6ad1660d1e8c44a883d3e81198dada5db517547676ef60d5b4b3bc",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-9597bde7d8bcc9b3",
+      "path": "ops/hetzner/tdf-tu-escena.service",
+      "sha256": "d62b11787f39ef5af752bf2dec708db9e094447cd319ecc19d17303ebf0ae9fd",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-b570365feb2eed4c",
+      "path": "ops/hetzner/tdf-tu-escena.timer",
+      "sha256": "de5e6b354bf6a5107f64294bad64b342eba8e9d3ddd7bbba5842a31253cf3b3c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-26ec2a452dd953ed",
+      "path": "ops/hetzner/test_tu_escena_followup.py",
+      "sha256": "ad7087324020bb35e6f29a50c0caa8aa6a00901c7aa0c16ec2d5abd349a7afd2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-1c0f4b25c66662f3",
+      "path": "ops/hetzner/test_tu_escena_offer.py",
+      "sha256": "38e5de990bca2fd1e59cbee51068c77b7fe5e48de15b0c135f0550f4f2d51744",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-25c21d9e712c7a5a",
+      "path": "ops/hetzner/tu_escena_followup.py",
+      "sha256": "7e32c4ecc3c15632b36ab9fdbd8f0db7a80fe8b7d61474b2314e3200fa7b7fc2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-ccd02cfbb6a01ef8",
+      "path": "ops/hetzner/tu_escena_offer.py",
+      "sha256": "38d6d6ee530d0548ff6b2e1a59c43b49e06df2823a17f25338f92e967a015f4d",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-516793f061d7310f",
+      "path": "ops/hetzner/tu_escena_outreach.py",
+      "sha256": "aee6d6e56a7dd1e8b9d997cc86a3c01d777ee52acda8a6d18cb1201f9e6ab8f0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -5666,6 +5734,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-0141f73bf5f42856",
+      "path": "scripts/lib/event_publication_conformance.py",
+      "sha256": "28044c54f44e7f62571847a08d4c953b7be61561835de437dabc037fbc7b59a0",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-16c0274ca9b29448",
       "path": "scripts/lib/formal-methods-audit.mjs",
       "sha256": "301296514fcc6671134fff772258867d7a6f3ca1fddffb99ed1cd7d2579c3361",
@@ -5902,7 +5976,7 @@
     {
       "id": "SURFACE-40555a0730cda366",
       "path": "scripts/merge-admission.py",
-      "sha256": "24bd87a5b6c078ec8cf099e9c6fe46567dca33acd08574953efef75644b0b2b2",
+      "sha256": "78d0edb1a2c7affc581843cfff9f679e7aeba37c77dfcd6fa5c466a95b2e3bb6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -6694,7 +6768,7 @@
     {
       "id": "SURFACE-c86f69c773ab4140",
       "path": "scripts/test-booking-conformance.py",
-      "sha256": "4ca154bc41f628cd57a5dfc81aee41d0582064fe3fbb2717ff9a046018c96eb1",
+      "sha256": "7ea2ed39a416922983cb7d41bc354e27b918f0081873378a69aa003a29655195",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7168,7 +7242,7 @@
     {
       "id": "SURFACE-56631cee05d8221c",
       "path": "scripts/test-merge-admission.py",
-      "sha256": "8aecd20abcaa40bccf7673271cb55b21f66235384be0ea481819285407a12bab",
+      "sha256": "fa4fed1b707b63f0b442921cafa841bb3fcb16aac5dfd5c395c399977b9776e3",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7480,7 +7554,7 @@
     {
       "id": "SURFACE-3644e59046fed6e3",
       "path": "scripts/test-public-event-card-tickets-http.py",
-      "sha256": "584927f18ada55422d284dad0104bd765d82d34d4c20e5511e05e839129ac341",
+      "sha256": "588ba601d3b46325cff283bed961b25704beb92937d24d7cf1a18895f43395cc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -7870,7 +7944,7 @@
     {
       "id": "SURFACE-39979c9e45d9f71b",
       "path": "scripts/verify-event-operations-formal.sh",
-      "sha256": "91570f8c9cafbbc39a6fec16d0d6537c2c0141b3bea70e575f1858a5ea889370",
+      "sha256": "75660b4b64287d28d86ad4c89ef2b400e4bb4e3f1d6ab3b2cc6a9d918b788e6a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8014,7 +8088,7 @@
     {
       "id": "SURFACE-bf7873f7b8d0b162",
       "path": "services/campaign-platform/deploy.py",
-      "sha256": "61b7066ca402a2c9277ec85335b5920ebebc30a27781b56b4a6f63739e18b366",
+      "sha256": "884396e757f0d2db69f5f7cc3ff2291bc695448a480d0cd8a06a8826bb17413d",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8026,7 +8100,7 @@
     {
       "id": "SURFACE-4d817f76014e9965",
       "path": "services/campaign-platform/domain.py",
-      "sha256": "f858fd2422f6bf785cfb888213a6989d04c10c7e6813fdaf0aa881565ad35ffb",
+      "sha256": "e42ea75e55ada90e7b2caf709f2b24c2cce137391e2285535e1e842667e864be",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8056,7 +8130,7 @@
     {
       "id": "SURFACE-00d53256ed14388b",
       "path": "services/campaign-platform/media.py",
-      "sha256": "6f1a170104b165432d897e2c2427453c031fe989d691b752fb0cd07029b1e6a9",
+      "sha256": "31cab202efdc601da81a229487831a05b1d5356da2ce39d6942ad372f33a56ff",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8084,9 +8158,15 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-c138546ed5790480",
+      "path": "services/campaign-platform/plans.py",
+      "sha256": "6806cd08ceb6762cb3bef24367af13275fe3d2e08767ec456c9a41de4ceb4407",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-dd915c4b36f5a11e",
       "path": "services/campaign-platform/providers.py",
-      "sha256": "d1ad2e1e217950dd696fcfb644b405e95b31dbd03837c72ba9fbb09d41b29fc9",
+      "sha256": "773f14ad41254ef8a2fc388f2f98d5dffd0d2f81726f5e014a599d85b8e87f21",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8104,13 +8184,13 @@
     {
       "id": "SURFACE-a81a32947bfdf9ef",
       "path": "services/campaign-platform/schema.sql",
-      "sha256": "966f5881fb8807373b3800f0392dff6c283ed787c53b7ab4da7aea9a4d68703d",
+      "sha256": "6875b065c11d8af078c28e8524e460428b84b6f1239cefef43bb21b70bdd0360",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-046f5b5bc5783c06",
       "path": "services/campaign-platform/server.py",
-      "sha256": "ddddea97c6a601ef1833585b6b00c9a90cdaaf77724b6e303cc8a9defa0a5df9",
+      "sha256": "9e08c1490266baa4721c074cc085338245a853b2dc518015083645c7e5d9d9fa",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8192,6 +8272,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-c113498a5db075d4",
+      "path": "services/campaign-platform/tests/test_instagram_collaborators.py",
+      "sha256": "9b247b628d4f15a0bf1c978d22be831e4ba1552006a22f92553a2a364b572a7b",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-94000502e03a4809",
       "path": "services/campaign-platform/tests/test_notifications.py",
       "sha256": "aa5b5f2e6e9998a3d1b0fe7c09ea26f98a52d6e675d0555afa9b8b8e60a27055",
@@ -8201,6 +8287,12 @@
       "id": "SURFACE-00c5232ba68bd496",
       "path": "services/campaign-platform/tests/test_planning.py",
       "sha256": "7cb8abc3d7d9953070a1c78c301e3b539b752ca6eb731558630978f1ef3d0595",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-10300df9229026f4",
+      "path": "services/campaign-platform/tests/test_plans.py",
+      "sha256": "f1ab4d486b6f6369c58c44584cbdb96c1c1cc30baa69f507fb82ce6543a14c8a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8242,19 +8334,19 @@
     {
       "id": "SURFACE-39b88f2b72e34e12",
       "path": "services/campaign-platform/ui/app.js",
-      "sha256": "da2dde1d312be1bc2015b13edde4dbd7499216a22709eaa50c2d9180d83d3905",
+      "sha256": "9decbafd59cbe4833a304ded83275d712bac25183e03515ca4f9dcef519609f9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-3921e200531965a2",
       "path": "services/campaign-platform/ui/index.html",
-      "sha256": "ae47068e6e3f1b826c3de752be4cd53d7354c89a8dfd8501a7b7c40cfc91cf19",
+      "sha256": "b149b28eb5f682dc56ab77e0d18aa5faa2c46e5118808dd3696725af8976e81a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-28072cb5d8ec61ba",
       "path": "services/campaign-platform/ui/style.css",
-      "sha256": "928cb0ef766273fed6c7010216d955d2a1f6b2d2bfd1fc269e75488819ebea07",
+      "sha256": "3f5f505bc8c81ffe1aa430773b465416627de3328a2fb420e74e8b2fc4024d31",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9010,13 +9102,13 @@
     {
       "id": "SURFACE-28e0fc6f8f75d5aa",
       "path": "tdf-hq-ui/src/api/directory.test.ts",
-      "sha256": "ee9c96a31856a1945af7e3f238974a43533d8ebf7f32f0cdadea2dcf834fa9ed",
+      "sha256": "6a869deb1a3c1fb57f9ca27eb4feb921fc4377ba4775569d64a99bfa8ed2a4fc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-eea9abd0a36ffd69",
       "path": "tdf-hq-ui/src/api/directory.ts",
-      "sha256": "f40a575f81989b5f45c224bd17ebf3896d02f8f7b4072e271f651708ecafc2b0",
+      "sha256": "2d128a449f0202584db92cb29fcdbe463c390be878219b56cee43702aa399c0c",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -9202,7 +9294,7 @@
     {
       "id": "SURFACE-326ca24d8c3dfea6",
       "path": "tdf-hq-ui/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10709,6 +10801,12 @@
       "id": "SURFACE-2393bd3c8b025098",
       "path": "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
       "sha256": "bdcfb14c801239f68d83f361f71277a888fdeccb0d8ea021bb330635744befb2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-fb1aded508f0cc1b",
+      "path": "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx",
+      "sha256": "c9823d637c554879bb6bc67ced1c38c53e8c4ee1fc445c20f49f7022cbda64d6",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12292,13 +12390,13 @@
     {
       "id": "SURFACE-814a4782598cab3d",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
-      "sha256": "d19fe8e7977c475c15b9d2090dd670d0cec04e7d440d0b8215b593d5ff522cae",
+      "sha256": "adfabc4168cc826231774ad35a1b2b153fbed1f4e0bf8c6289059652b343f1ce",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-3d4d10b4fbba7c54",
       "path": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-      "sha256": "4c014b1aeb30184a59a7d5c9f67af23882c30405f4837aaba1f7dd12849c31ef",
+      "sha256": "788f4c725a2005a668cbe7859455ba7848a3b07141aea4bb45080a60eba9ba10",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -12346,13 +12444,13 @@
     {
       "id": "SURFACE-a7de3e18000e0445",
       "path": "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx",
-      "sha256": "ff462bdf6febe3b83a73935009e770fbb1b9bafe5497749b7eef73bcf382e4ab",
+      "sha256": "1cf75cd2156f67980fa47ba0bca2f708db08263b1f120fcd0a9323f88c960ecd",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-b81f0abcff43675c",
       "path": "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
-      "sha256": "8ca17a3b14e7dc4b0a389cda819d2d7deb22cbee3d23dceb22350453874b9401",
+      "sha256": "c354fbaaf21f8de78017c14a5f651a5f53e9906a08daee1569e57e70f5ea335f",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -14560,7 +14658,7 @@
     {
       "id": "SURFACE-f57ff394c49a306f",
       "path": "tdf-hq-ui/src/utils/loginRouting.test.ts",
-      "sha256": "c294b94ad5ecd0114c3b744dfb3ab63f5f2583e093f9348e2368f049c2a81e0d",
+      "sha256": "b2db4da88e26a80c23021bf26417db1dc14e17c9d229bfb81017814a34a3ab09",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15076,7 +15174,7 @@
     {
       "id": "SURFACE-eb5e006c61198fe0",
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -15088,7 +15186,7 @@
     {
       "id": "SURFACE-a71412cb6bda4d46",
       "path": "tdf-hq/docs/openapi/directory.yaml",
-      "sha256": "e75fbc0a2c8675e2bf4566f9e8abc6fe373e5861de9a516320517a3ee02fb2e8",
+      "sha256": "87781d6da2771998d77a30c8cb2378f5afc8871a019415a0e647b77a5ba53036",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -18412,7 +18510,7 @@
     {
       "id": "SURFACE-9f19f644ef35d148",
       "path": "tdf-hq/src/TDF/API/Directory.hs",
-      "sha256": "e26c2bfd6f5a08fa76243a9b28e5accb02a79cdc1cac95ff009c8630193385b5",
+      "sha256": "8ef0ea933ff8b25d5091d48d303e5b94fdfc1128be9db08fce01f29f30b6b2b4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19210,7 +19308,7 @@
     {
       "id": "SURFACE-a8df78704d34c42a",
       "path": "tdf-hq/src/TDF/DTO/EventResearchDTO.hs",
-      "sha256": "b4ae76070b95a2c7307887bd2137eebe46dbf076fbdfaa6240abf979a2102bb4",
+      "sha256": "f0c3739ce15fa6f4e38a1fdb812acd9df8c1443dc868918942b78dcaa618adc0",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19660,7 +19758,7 @@
     {
       "id": "SURFACE-0383785953b45d34",
       "path": "tdf-hq/src/TDF/Server/Directory.hs",
-      "sha256": "b454c9fbcfe50165dbb3edfc479bf155296798670ca4753fdfcd30f1b2e84099",
+      "sha256": "0b56219dd527305cf29281df543c663a73ec28f91acedc56a23667982af9d775",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -19702,7 +19800,7 @@
     {
       "id": "SURFACE-06aae7ecd0fab607",
       "path": "tdf-hq/src/TDF/Server/EventResearch.hs",
-      "sha256": "4cb4334711d838087bb3929bd5e7211455e67707f2a2f891cb8e82eb6dd92d13",
+      "sha256": "98fdb95c2cf613867cf46c24a213d989a8ee562b00c8f572b6ccfb303f83f286",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -20872,7 +20970,7 @@
     {
       "id": "SURFACE-85348e5ee1e69142",
       "path": "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
-      "sha256": "92697b5e1dee6a5e303aa075eba33ed8ba5984904a7ee2cc55bdb3fadad1ab15",
+      "sha256": "d798f5f15687c2e8b449e89fe83b77f83ba072e3767bc39755c58122f3554fc4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -21818,6 +21916,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-54105b7c908719e2",
+      "path": "tdf-mobile/__tests__/DirectoryVenueAgenda.test.tsx",
+      "sha256": "d1f306bc3de814ee3cf58a7a4fb3f08a1d5b29017e9b7bb490629761d5a2ca12",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-a4f08b34347d1281",
       "path": "tdf-mobile/__tests__/EventCardTickets.test.tsx",
       "sha256": "d98649ad19fed8b46dadbe20601e3d299ba334d75c6abea5aeb37e2782b6a519",
@@ -21968,6 +22072,12 @@
       "semanticConformance": "not-established-by-discovery"
     },
     {
+      "id": "SURFACE-e8f601384ac54bbf",
+      "path": "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
+      "sha256": "b2a67e5d32865a233710d8610efa2de6b73bafb3b18295ba45d529d84b42bae2",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
       "id": "SURFACE-24e99beac8cf6857",
       "path": "tdf-mobile/__tests__/TicketCheckout.test.tsx",
       "sha256": "eaf60203acf718ae2b4760cadb773cf96f0d4ac0864c349a842c97b340467ddf",
@@ -22048,7 +22158,7 @@
     {
       "id": "SURFACE-6dbf00e189d654d9",
       "path": "tdf-mobile/__tests__/directoryApi.test.ts",
-      "sha256": "477010a59bdff0576ab9cab6f2d79f5fddb9a8e4ed9b63f0ebc8a329adaf39a4",
+      "sha256": "22d6c7e2899e125febdefe290fb993693a1d1eb92b16c087e9004e89b8a11a61",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -22253,6 +22363,18 @@
       "id": "SURFACE-2624061d3bee639b",
       "path": "tdf-mobile/__tests__/taxonomyFilterStore.test.tsx",
       "sha256": "be823e466cfa0f931aa9ff9c4d30c2c299e4249ddcf6f93ee1c642e38e44a1c4",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-274eb085416bc257",
+      "path": "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+      "sha256": "0a1ea98fb0e751cad94706e022df83413e28fd75353b8c3240016ad6a1e91818",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a77749e031c4fe61",
+      "path": "tdf-mobile/__tests__/ticketCheckInScan.test.ts",
+      "sha256": "f457d8212220ed1ff5e381d3af9830f4a4f185f3f3588d8e8dfb31d77b25c8bc",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -22522,7 +22644,7 @@
     {
       "id": "SURFACE-ab43846a5d628103",
       "path": "tdf-mobile/app/eventDetail.tsx",
-      "sha256": "25d455699a1a707c9c0408aaa2c2841e6ec829c05ca73f1eb043d0b160f2f07f",
+      "sha256": "cef955b9fc911282e0e9a03775d410e1f617467bdbae9ba788ed0f72ef05a111",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -22996,7 +23118,7 @@
     {
       "id": "SURFACE-4084f20f60cc3c6d",
       "path": "tdf-mobile/src/api/directory.ts",
-      "sha256": "4acba88d2cb545e04f956dbff0e1825a34cff773a6c4f606c377f8c057488ba9",
+      "sha256": "d61dc70c8134393e7261bc64395d9442de0d1f78f9504fff6a8dddc86170632a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23008,7 +23130,7 @@
     {
       "id": "SURFACE-5cc50673dc611e52",
       "path": "tdf-mobile/src/api/events.ts",
-      "sha256": "2f951f30e78826c67e0b28d421f53db7007a463a175bf72e404964660b81f42d",
+      "sha256": "e20caed97ef2c95ef78de1f7f84e6fc4cd4b00987ba193c34210f7e9d68f524a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23026,7 +23148,7 @@
     {
       "id": "SURFACE-f915a87195e48eab",
       "path": "tdf-mobile/src/api/generated/types.ts",
-      "sha256": "13facc693bb9dfd1179b70553a254accb84c9581f853c36475531b51aa8dc5d9",
+      "sha256": "a181e318bf37293034717d2df80bcf2969f12c47067c2f80fd3381d0b176bfe2",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23188,7 +23310,7 @@
     {
       "id": "SURFACE-7568a6ba01e6268b",
       "path": "tdf-mobile/src/components/DirectoryPublicDetailScreen.tsx",
-      "sha256": "1b5151b36f9e6a2541484ba768b02ca9cbae7ccca221db95afb83bbd5acec338",
+      "sha256": "be88cb091233f446336e199c51ed9ac7ac82801a8b24bb31ff94bd75cad7b488",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23315,6 +23437,18 @@
       "id": "SURFACE-b47377bbf0acf358",
       "path": "tdf-mobile/src/components/skeletons/ListSkeleton.tsx",
       "sha256": "0e2da5b1745f2ab4a296a7968e0b9ca3d2fbb7915356a7b2eeb9b319ba4105d9",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-921dd509952694b1",
+      "path": "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+      "sha256": "7bc06ccfe781a63392dd1a00e483aa8500464f65eaa1f3bd9d64abc3d6e3b33c",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-5c8843e4d3820b63",
+      "path": "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
+      "sha256": "1530415b784184177542f654c2c73e91c8a1617d4a7f940f18a5e7553982a898",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23608,7 +23742,7 @@
     {
       "id": "SURFACE-cc97bf1990866365",
       "path": "tdf-mobile/src/lib/eventSharing.ts",
-      "sha256": "d002b76e84002b3b7c6e61169b7441e82157f7b24afb507aa45993606c4eb577",
+      "sha256": "8d3ea8de596777c84c1c2b3df3230947cdc50c6457bd9fdbe1b5dfb7ee232984",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -23783,6 +23917,12 @@
       "id": "SURFACE-d58967285ab2cbe5",
       "path": "tdf-mobile/src/lib/serviceCatalogSnapshot.ts",
       "sha256": "c42702d3369b9bbf938e436ce9d63ecb67c32834cfe274b8a137ed8b15396f09",
+      "semanticConformance": "not-established-by-discovery"
+    },
+    {
+      "id": "SURFACE-a58fbc48c61b75e2",
+      "path": "tdf-mobile/src/lib/ticketCheckInScan.ts",
+      "sha256": "9ff19775a23c26d5edab5a76e0bc8f74d0c578ed822d83f2ee786155997839a4",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -24135,7 +24275,7 @@
     },
     {
       "path": "FORMAL_VERIFICATION.md",
-      "sha256": "9c37150ce78c4cbd6c63699a37af51d67cf0203ddb9d8349cc87a98117911115",
+      "sha256": "aee6349f4ab9893eaa3f45ef3f94461cb4aff92ea6126bccb4b617d37f1e64bb",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -24828,7 +24968,7 @@
     },
     {
       "path": "docs/campaign-platform/operations.md",
-      "sha256": "66b5184c71903dd6d2e2688d826ab83fb2b16afd6784340b07e24b69d22777d9",
+      "sha256": "5dff1637a0e188fd2bcbfa6985b5ee3f0048da1a7adc4e1887911db12288cf65",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -25017,7 +25157,7 @@
     },
     {
       "path": "docs/directory/event-search-sync.md",
-      "sha256": "9d2e98178150454326d943a001393298738282e3ddc91b4a0178c0b912f0bd24",
+      "sha256": "d205340bc828f95a5a2189623d2fb74647c021b8f1b0eaab09fc0b4a109b41f1",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -26109,7 +26249,7 @@
     },
     {
       "path": "docs/main-integration-admission.md",
-      "sha256": "dfc4322e11271cfb074d5438f1c5915bbd5ed902b4b0ce96f6c2788e32b19558",
+      "sha256": "d24ea5a2ee15417900571cb955fe033dec45b6e4f1016e375ef03460ec87b764",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -27940,6 +28080,195 @@
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/FollowUp.cfg",
+      "sha256": "065cd91ab2a7364f45066298f560abac7b0dad604c1857c4f4ca5754e044a63f",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/FollowUp.tla",
+      "sha256": "584b89cc50ba13fca8ded9b4f5edf54b4a3c317241b01b33351037ac30991bbc",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "formal-model"
+    },
+    {
+      "path": "formal/campaign/FollowUpAfterUncertain.cfg",
+      "sha256": "a539a5b61d1d36e23b350f1f1be75bf7b4d468e1c1a11a62904c179bed8e4993",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/FollowUpAnswerTwice.cfg",
+      "sha256": "74c0e50d95fac43ea8bbe0a468906b3ca99a046c944e61a7ed79e92adf345d18",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/FollowUpAnyMessage.cfg",
+      "sha256": "fcc2ac4d595cc805cdb7dfd69db33d59a5f24c9c4eaf5391180d3c6156dcdcda",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/FollowUpIgnoreStop.cfg",
+      "sha256": "0ef0e2e41312a3be06672742c2a36ec64c95d7621e663be4e88ffdc389fc4538",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/FollowUpLateAnswer.cfg",
+      "sha256": "3ebac66d5bc08f9f4dde2c9ce83feb8bcf62f790e06b8a18cd899b2b692be533",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/FollowUpNoInvitation.cfg",
+      "sha256": "9be47b6725780bbe33efb91820dac8a1e8d2e4db1fd65fe4eff9af8d6c968708",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/FollowUpOffHours.cfg",
+      "sha256": "e2df146b674c1e837ecec0add5a6f622a8f1d1623fbd97309310b46b5b00ef9c",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/FollowUpOverTeam.cfg",
+      "sha256": "a83b9d8c70276236d0d0e782b4d532ca403e9fa876190eb229479addc32926e1",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/OutreachAdmission.cfg",
+      "sha256": "0a9ec0f42eb2e8d47ab498aeba861f43be8b15c898e76117aa3156f6b73d6b87",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/OutreachAdmission.tla",
+      "sha256": "c12718ef99a3cd6ef5d6e0f0ecac9d7d41e76594fe0debf53653a2c5e36f288d",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "formal-model"
+    },
+    {
+      "path": "formal/campaign/OutreachAdmissionCheckThenWrite.cfg",
+      "sha256": "8edfba18649d4f8434143cab8c130ca3cc370086b683421479d30f140c49cbd9",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/OutreachAdmissionIgnoreExclusion.cfg",
+      "sha256": "74b57dd2587ed4049675a42fd1063635741d84706ddab2534b0c57e1b1ed6ea7",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/OutreachAdmissionIgnoreHours.cfg",
+      "sha256": "4385b8499cf66d14c4547ea0dbe767c98a441e1b2757dec1d09c7c2f58a8be8e",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/OutreachAdmissionNoQuota.cfg",
+      "sha256": "001f8a8dde6522f7d58f295fc08824dcbf108a47e2242d6df4fec486e1dc58e5",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/OutreachAdmissionPerOperatorCount.cfg",
+      "sha256": "733963c240b61eac65edbca7ea33440a2a4c0d039e490489de2fa56ce116376c",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/OutreachAdmissionRepeatInvitation.cfg",
+      "sha256": "281588aaf87795fffe223436f4c7db25aa739be53711795b2529a36b32e4219a",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/OutreachAdmissionRetryUncertain.cfg",
+      "sha256": "74b92fd8f532a204bada4ce54d96e3bbc60f3c3fa39c74169548cd82ea25cc7c",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrant.cfg",
+      "sha256": "8b1e800fe3ea1dce667425225c3b1acdc9ce01519fe592d991e6ed2beeff8111",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrant.tla",
+      "sha256": "9c4c5c85994e597bad5011e466ffc1e75bbc5aad17e7cffc66737a584785ae2b",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "formal-model"
+    },
+    {
+      "path": "formal/campaign/PlanGrantAnyoneDecides.cfg",
+      "sha256": "b02a14bf97f2eef16488b918e642b19c45620f7a1d9f7ed78bd648c51a5aabfe",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrantApproveUnpaid.cfg",
+      "sha256": "da6c7efed2987da6ff2265dd7ac706d119f87b888e40e2ebe69354c6447bfd13",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrantDecideAgain.cfg",
+      "sha256": "f12093c82d9f5af9006c47dda0f48383c11dee041944eaeb8c133d05c326a934",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrantNeverEnds.cfg",
+      "sha256": "e9cd7c0eba1c73bdb3a18e52183c0d2222a21a0bff96baeec0eafdc41fa710f4",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/PlanGrantSelfApproval.cfg",
+      "sha256": "3d79cbe8090489b1905ad715515e9f9489e957381f581a9b760a7292af014112",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "model-configuration"
+    },
+    {
+      "path": "formal/campaign/README.md",
+      "sha256": "ac91a62b0ec52193d05f6355271e601064ecc86408ba54e49500551ec7547b93",
+      "authority": "inferred",
+      "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
+      "kind": "requirement-candidate"
     },
     {
       "path": "formal/directory/DirectoryEmbeddingIndex.cfg",
@@ -33067,7 +33396,7 @@
     },
     {
       "path": "formal/system/README.md",
-      "sha256": "bf096327da910c1dda6501d6489e53dc71a6ec4c8ecb925eab613479dc1d276c",
+      "sha256": "262c6fbab864d2587c3cac644291bdb32dfb7ff4655b190fd27cc97f9c664d13",
       "authority": "inferred",
       "authorityBasis": "Status: active reconciliation on consolidated main, 2026-10-13. **System-wide",
       "kind": "requirement-candidate"
@@ -33151,7 +33480,7 @@
     },
     {
       "path": "formal/system/authority-decisions.json",
-      "sha256": "973a49e8da61edc528261c3c28693a39fcfa3d59235c67b9b2596d5b5ac6a869",
+      "sha256": "c2509e54762693627916b6f4320b6d17d1052151049e5566473287b25057aca1",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34229,7 +34558,7 @@
     },
     {
       "path": "formal/system/requirements.json",
-      "sha256": "c5bc76c9e9068a237e7d760142c6c43b1b7de674f1ed8810e1d75e5ce65d7c91",
+      "sha256": "a6af474bbf568c41c4f005a3c87f6c8ab3434170cedd9b636c5a36f5368f2458",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-register"
@@ -34271,7 +34600,7 @@
     },
     {
       "path": "formal/system/social-events-routes.md",
-      "sha256": "2bb01afbe1e6e1010bc80923dcc5e57bd36174958020aace78ffef1594054ab3",
+      "sha256": "1aa27e14a702b9a662c108c8c82e5e7f5eae0b1aadfe47eff469226c0a2a8efc",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34361,6 +34690,13 @@
       "kind": "requirement-candidate"
     },
     {
+      "path": "formal/system/tu-escena-conectada-offer.md",
+      "sha256": "bb690753156fde116a622e4635e19ec41ea44847be554eebd3cc2461108e9fe8",
+      "authority": "inferred",
+      "authorityBasis": "Status: specified and implemented, 2026-12-13. Bounded model checking and bounded runs of the",
+      "kind": "requirement-candidate"
+    },
+    {
       "path": "formal/system/ui-fixture-boundaries.md",
       "sha256": "9c01ca66e0f5be626b294bd426a91f0d349f53833af30f96a4c6ada5be1cb11d",
       "authority": "inferred",
@@ -34446,7 +34782,7 @@
     },
     {
       "path": "ops/hetzner/README.md",
-      "sha256": "d38ba84deb384f436025ac0b1e80d9d32715a337738cc20e9c83981d49186f19",
+      "sha256": "36c789a269f7255c16d167e0693c56ae6b0883b97963630a626a583040a94823",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34663,7 +34999,7 @@
     },
     {
       "path": "tdf-hq/docs/Event_Research_Ingestion.md",
-      "sha256": "647dde3d322bdacd1925aa7f8df06a013b8957c3a8adf927faa69b3272a122e4",
+      "sha256": "1fe1edfc26b8f470a8565f1ae38857c11a36cf3f0aad933c41060595974c10e4",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "requirement-candidate"
@@ -34691,7 +35027,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/api.yaml",
-      "sha256": "dd3aaffb9174a8b2af93fabed862a94b5a3670ef4390eee77b0ed8018cb83373",
+      "sha256": "449cd32d95b62247d385c36e7bb8be8e73b87180ccbf22496f56463bfabb843e",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
@@ -34705,7 +35041,7 @@
     },
     {
       "path": "tdf-hq/docs/openapi/directory.yaml",
-      "sha256": "e75fbc0a2c8675e2bf4566f9e8abc6fe373e5861de9a516320517a3ee02fb2e8",
+      "sha256": "87781d6da2771998d77a30c8cb2378f5afc8871a019415a0e647b77a5ba53036",
       "authority": "inferred",
       "authorityBasis": "No explicit approval declaration extracted; retain source provenance for review",
       "kind": "interface-contract"
@@ -42463,6 +42799,713 @@
         "NEXT Next",
         "INVARIANTS TypeOK Safe",
         "CHECK_DEADLOCK FALSE"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/FollowUp.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  MaxMessages = 2",
+        "  MaxClock = 3",
+        "  Window = 2",
+        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
+        "  Questions = {\"question\"}",
+        "  CheckWindow = TRUE",
+        "  CheckInvitation = TRUE",
+        "  CheckStop = TRUE",
+        "  CheckTeam = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckHours = TRUE",
+        "  CheckKind = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  OneAnswerPerMessage",
+        "  NoAnswerAfterStop",
+        "  AnswerInsideWindow",
+        "  AnswerNeedsInvitation",
+        "  AnswerInHours",
+        "  NoAnswerOverTeam",
+        "  UncertainStops",
+        "  OnlyQuestions"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/FollowUpAfterUncertain.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  MaxMessages = 2",
+        "  MaxClock = 3",
+        "  Window = 2",
+        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
+        "  Questions = {\"question\"}",
+        "  CheckWindow = TRUE",
+        "  CheckInvitation = TRUE",
+        "  CheckStop = TRUE",
+        "  CheckTeam = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = FALSE",
+        "  CheckHours = TRUE",
+        "  CheckKind = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  OneAnswerPerMessage",
+        "  NoAnswerAfterStop",
+        "  AnswerInsideWindow",
+        "  AnswerNeedsInvitation",
+        "  AnswerInHours",
+        "  NoAnswerOverTeam",
+        "  UncertainStops",
+        "  OnlyQuestions"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/FollowUpAnswerTwice.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  MaxMessages = 2",
+        "  MaxClock = 3",
+        "  Window = 2",
+        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
+        "  Questions = {\"question\"}",
+        "  CheckWindow = TRUE",
+        "  CheckInvitation = TRUE",
+        "  CheckStop = TRUE",
+        "  CheckTeam = TRUE",
+        "  CheckOnce = FALSE",
+        "  CheckUncertain = TRUE",
+        "  CheckHours = TRUE",
+        "  CheckKind = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  OneAnswerPerMessage",
+        "  NoAnswerAfterStop",
+        "  AnswerInsideWindow",
+        "  AnswerNeedsInvitation",
+        "  AnswerInHours",
+        "  NoAnswerOverTeam",
+        "  UncertainStops",
+        "  OnlyQuestions"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/FollowUpAnyMessage.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  MaxMessages = 2",
+        "  MaxClock = 3",
+        "  Window = 2",
+        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
+        "  Questions = {\"question\"}",
+        "  CheckWindow = TRUE",
+        "  CheckInvitation = TRUE",
+        "  CheckStop = TRUE",
+        "  CheckTeam = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckHours = TRUE",
+        "  CheckKind = FALSE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  OneAnswerPerMessage",
+        "  NoAnswerAfterStop",
+        "  AnswerInsideWindow",
+        "  AnswerNeedsInvitation",
+        "  AnswerInHours",
+        "  NoAnswerOverTeam",
+        "  UncertainStops",
+        "  OnlyQuestions"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/FollowUpIgnoreStop.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  MaxMessages = 2",
+        "  MaxClock = 3",
+        "  Window = 2",
+        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
+        "  Questions = {\"question\"}",
+        "  CheckWindow = TRUE",
+        "  CheckInvitation = TRUE",
+        "  CheckStop = FALSE",
+        "  CheckTeam = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckHours = TRUE",
+        "  CheckKind = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  OneAnswerPerMessage",
+        "  NoAnswerAfterStop",
+        "  AnswerInsideWindow",
+        "  AnswerNeedsInvitation",
+        "  AnswerInHours",
+        "  NoAnswerOverTeam",
+        "  UncertainStops",
+        "  OnlyQuestions"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/FollowUpLateAnswer.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  MaxMessages = 2",
+        "  MaxClock = 3",
+        "  Window = 2",
+        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
+        "  Questions = {\"question\"}",
+        "  CheckWindow = FALSE",
+        "  CheckInvitation = TRUE",
+        "  CheckStop = TRUE",
+        "  CheckTeam = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckHours = TRUE",
+        "  CheckKind = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  OneAnswerPerMessage",
+        "  NoAnswerAfterStop",
+        "  AnswerInsideWindow",
+        "  AnswerNeedsInvitation",
+        "  AnswerInHours",
+        "  NoAnswerOverTeam",
+        "  UncertainStops",
+        "  OnlyQuestions"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/FollowUpNoInvitation.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  MaxMessages = 2",
+        "  MaxClock = 3",
+        "  Window = 2",
+        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
+        "  Questions = {\"question\"}",
+        "  CheckWindow = TRUE",
+        "  CheckInvitation = FALSE",
+        "  CheckStop = TRUE",
+        "  CheckTeam = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckHours = TRUE",
+        "  CheckKind = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  OneAnswerPerMessage",
+        "  NoAnswerAfterStop",
+        "  AnswerInsideWindow",
+        "  AnswerNeedsInvitation",
+        "  AnswerInHours",
+        "  NoAnswerOverTeam",
+        "  UncertainStops",
+        "  OnlyQuestions"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/FollowUpOffHours.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  MaxMessages = 2",
+        "  MaxClock = 3",
+        "  Window = 2",
+        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
+        "  Questions = {\"question\"}",
+        "  CheckWindow = TRUE",
+        "  CheckInvitation = TRUE",
+        "  CheckStop = TRUE",
+        "  CheckTeam = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckHours = FALSE",
+        "  CheckKind = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  OneAnswerPerMessage",
+        "  NoAnswerAfterStop",
+        "  AnswerInsideWindow",
+        "  AnswerNeedsInvitation",
+        "  AnswerInHours",
+        "  NoAnswerOverTeam",
+        "  UncertainStops",
+        "  OnlyQuestions"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/FollowUpOverTeam.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  MaxMessages = 2",
+        "  MaxClock = 3",
+        "  Window = 2",
+        "  Kinds = {\"question\", \"commercial\", \"thanks\", \"stop\"}",
+        "  Questions = {\"question\"}",
+        "  CheckWindow = TRUE",
+        "  CheckInvitation = TRUE",
+        "  CheckStop = TRUE",
+        "  CheckTeam = FALSE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckHours = TRUE",
+        "  CheckKind = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  OneAnswerPerMessage",
+        "  NoAnswerAfterStop",
+        "  AnswerInsideWindow",
+        "  AnswerNeedsInvitation",
+        "  AnswerInHours",
+        "  NoAnswerOverTeam",
+        "  UncertainStops",
+        "  OnlyQuestions"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/OutreachAdmission.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Profiles = {p1, p2, p3}",
+        "  Operators = {o1, o2}",
+        "  NoOne = none",
+        "  MaxDay = 1",
+        "  Limit = 2",
+        "  CheckHours = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckExcluded = TRUE",
+        "  CheckQuota = TRUE",
+        "  SharedLedger = TRUE",
+        "  Atomic = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  InvitedOnce",
+        "  QuotaRespected",
+        "  ExcludedNeverContacted",
+        "  OnlyInHours"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/OutreachAdmissionCheckThenWrite.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Profiles = {p1, p2, p3}",
+        "  Operators = {o1, o2}",
+        "  NoOne = none",
+        "  MaxDay = 1",
+        "  Limit = 2",
+        "  CheckHours = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckExcluded = TRUE",
+        "  CheckQuota = TRUE",
+        "  SharedLedger = TRUE",
+        "  Atomic = FALSE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  InvitedOnce",
+        "  QuotaRespected",
+        "  ExcludedNeverContacted",
+        "  OnlyInHours"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/OutreachAdmissionIgnoreExclusion.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Profiles = {p1, p2, p3}",
+        "  Operators = {o1, o2}",
+        "  NoOne = none",
+        "  MaxDay = 1",
+        "  Limit = 2",
+        "  CheckHours = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckExcluded = FALSE",
+        "  CheckQuota = TRUE",
+        "  SharedLedger = TRUE",
+        "  Atomic = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  InvitedOnce",
+        "  QuotaRespected",
+        "  ExcludedNeverContacted",
+        "  OnlyInHours"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/OutreachAdmissionIgnoreHours.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Profiles = {p1, p2, p3}",
+        "  Operators = {o1, o2}",
+        "  NoOne = none",
+        "  MaxDay = 1",
+        "  Limit = 2",
+        "  CheckHours = FALSE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckExcluded = TRUE",
+        "  CheckQuota = TRUE",
+        "  SharedLedger = TRUE",
+        "  Atomic = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  InvitedOnce",
+        "  QuotaRespected",
+        "  ExcludedNeverContacted",
+        "  OnlyInHours"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/OutreachAdmissionNoQuota.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Profiles = {p1, p2, p3}",
+        "  Operators = {o1, o2}",
+        "  NoOne = none",
+        "  MaxDay = 1",
+        "  Limit = 2",
+        "  CheckHours = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckExcluded = TRUE",
+        "  CheckQuota = FALSE",
+        "  SharedLedger = TRUE",
+        "  Atomic = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  InvitedOnce",
+        "  QuotaRespected",
+        "  ExcludedNeverContacted",
+        "  OnlyInHours"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/OutreachAdmissionPerOperatorCount.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Profiles = {p1, p2, p3}",
+        "  Operators = {o1, o2}",
+        "  NoOne = none",
+        "  MaxDay = 1",
+        "  Limit = 2",
+        "  CheckHours = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = TRUE",
+        "  CheckExcluded = TRUE",
+        "  CheckQuota = TRUE",
+        "  SharedLedger = FALSE",
+        "  Atomic = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  InvitedOnce",
+        "  QuotaRespected",
+        "  ExcludedNeverContacted",
+        "  OnlyInHours"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/OutreachAdmissionRepeatInvitation.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Profiles = {p1, p2, p3}",
+        "  Operators = {o1, o2}",
+        "  NoOne = none",
+        "  MaxDay = 1",
+        "  Limit = 2",
+        "  CheckHours = TRUE",
+        "  CheckOnce = FALSE",
+        "  CheckUncertain = TRUE",
+        "  CheckExcluded = TRUE",
+        "  CheckQuota = TRUE",
+        "  SharedLedger = TRUE",
+        "  Atomic = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  InvitedOnce",
+        "  QuotaRespected",
+        "  ExcludedNeverContacted",
+        "  OnlyInHours"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/OutreachAdmissionRetryUncertain.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Profiles = {p1, p2, p3}",
+        "  Operators = {o1, o2}",
+        "  NoOne = none",
+        "  MaxDay = 1",
+        "  Limit = 2",
+        "  CheckHours = TRUE",
+        "  CheckOnce = TRUE",
+        "  CheckUncertain = FALSE",
+        "  CheckExcluded = TRUE",
+        "  CheckQuota = TRUE",
+        "  SharedLedger = TRUE",
+        "  Atomic = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  InvitedOnce",
+        "  QuotaRespected",
+        "  ExcludedNeverContacted",
+        "  OnlyInHours"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrant.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantAnyoneDecides.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = FALSE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantApproveUnpaid.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = FALSE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantDecideAgain.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = FALSE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantNeverEnds.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = TRUE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = FALSE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
+      ],
+      "result": "not-revalidated-by-inventory",
+      "correspondence": "See domain traceability; discovery establishes no refinement"
+    },
+    {
+      "configuration": "formal/campaign/PlanGrantSelfApproval.cfg",
+      "declarations": [
+        "SPECIFICATION Spec",
+        "CHECK_DEADLOCK FALSE",
+        "CONSTANTS",
+        "  Users = {buyer, admin}",
+        "  Admins = {admin}",
+        "  NoUser = nobody",
+        "  MaxRequests = 2",
+        "  MaxClock = 3",
+        "  Period = 1",
+        "  FreeSpace = 1",
+        "  PaidSpace = 2",
+        "  CheckAdmin = TRUE",
+        "  CheckOther = FALSE",
+        "  CheckPaid = TRUE",
+        "  CheckOpen = TRUE",
+        "  CheckExpiry = TRUE",
+        "INVARIANTS",
+        "  TypeOK",
+        "  AdminDecides",
+        "  NoSelfApproval",
+        "  PaymentBeforeApproval",
+        "  DecisionIsFinal",
+        "  GrantNeedsApproval",
+        "  PaidSpaceNeedsRunningPlan"
       ],
       "result": "not-revalidated-by-inventory",
       "correspondence": "See domain traceability; discovery establishes no refinement"
