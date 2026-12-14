@@ -25,6 +25,9 @@ class PlanTests(unittest.TestCase):
   with self.store.db() as d:return plan_of(d,who['id'],self.now)
  def paid(self,plan='artist',months=1,who=BUYER):
   rid=plans.request(self.store,who,{'plan':plan,'months':months},SALE)['id'];plans.claim(self.store,who,rid,{'reference':'TRX 991'});return rid
+ def test_instructions_keep_their_line_breaks(self):
+  self.assertEqual(plans.instructions({'PLAN_PAYMENT_INSTRUCTIONS':'Banco A: 1\\nBanco B: 2 '}),'Banco A: 1\nBanco B: 2')
+  self.assertIsNone(plans.instructions({'PLAN_PAYMENT_INSTRUCTIONS':' '}))
  def test_plans_are_not_sold_until_payment_instructions_exist(self):
   self.denied(409,plans.request,BUYER,{'plan':'artist'},{})
   self.assertFalse(plans.summary(self.store,BUYER,{})['on_sale'])

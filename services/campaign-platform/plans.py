@@ -17,7 +17,8 @@ clock=time.time
 
 def instructions(config):
  """How to pay, or None while plans are not on sale on this installation."""
- text=str(config.get('PLAN_PAYMENT_INSTRUCTIONS') or '').strip()
+ # The value may come from an environment file, where line breaks are written as \n.
+ text=str(config.get('PLAN_PAYMENT_INSTRUCTIONS') or '').replace('\\n','\n').strip()
  return text or None
 
 def _mine(d,actor,rid):

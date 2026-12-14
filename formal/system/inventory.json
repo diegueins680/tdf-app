@@ -8152,7 +8152,7 @@
     {
       "id": "SURFACE-c138546ed5790480",
       "path": "services/campaign-platform/plans.py",
-      "sha256": "17c3b4bb1632c85efc9fb012e5a9bd67c52dc0d8044bff38e112bffb4dcf1f08",
+      "sha256": "6806cd08ceb6762cb3bef24367af13275fe3d2e08767ec456c9a41de4ceb4407",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8278,7 +8278,7 @@
     {
       "id": "SURFACE-10300df9229026f4",
       "path": "services/campaign-platform/tests/test_plans.py",
-      "sha256": "58711cd111f69482d0a4fab6f7ea7b113a977d93af69dc2f729b0afb556cceed",
+      "sha256": "f1ab4d486b6f6369c58c44584cbdb96c1c1cc30baa69f507fb82ce6543a14c8a",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8320,7 +8320,7 @@
     {
       "id": "SURFACE-39b88f2b72e34e12",
       "path": "services/campaign-platform/ui/app.js",
-      "sha256": "a9f119b3653e1f0686cb5ba6108ab5b7841dd5cd9dce57677011bf4f2aa4d2d2",
+      "sha256": "9decbafd59cbe4833a304ded83275d712bac25183e03515ca4f9dcef519609f9",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -8332,7 +8332,7 @@
     {
       "id": "SURFACE-28072cb5d8ec61ba",
       "path": "services/campaign-platform/ui/style.css",
-      "sha256": "928cb0ef766273fed6c7010216d955d2a1f6b2d2bfd1fc269e75488819ebea07",
+      "sha256": "3f5f505bc8c81ffe1aa430773b465416627de3328a2fb420e74e8b2fc4024d31",
       "semanticConformance": "not-established-by-discovery"
     },
     {
