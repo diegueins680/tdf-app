@@ -17428,10 +17428,10 @@
       "title": "Administrator event discovery sources and research pilot",
       "statement": "Strict administrators manage event discovery sources, research runs and candidates, approve the research pilot and materialize approved high-confidence candidates into events. Routes: POST /social-events/event-sources; PUT /social-events/event-sources/{id}; POST /social-events/event-research/runs; PUT /social-events/event-research/runs/{runId}; PUT /social-events/event-research/candidates; POST /social-events/event-research/candidates/{candidateId}/materialize; POST /social-events/event-research/pilot/approve.",
       "domain": "EVT",
-      "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-events-routes.md.",
+      "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-events-routes.md. The owner requested the individual publication change for review on 2026-12-11.",
       "source": "formal/system/social-events-routes.md",
       "contract": "formal/system/social-events-routes.md",
-      "property": "All require a strict administrator. Materialization needs an approved pilot, a running run, a draft high-confidence pilot candidate with start, venue, city and lineup, and unambiguous entity resolution; it writes the event, venue, artists and external references in one transaction under row locks.",
+      "property": "A strict administrator can materialize an eligible pilot candidate. After pilot approval, an administrator may also publish a candidate by providing its exact reviewed content hash. The first write requires an open run, high confidence, draft state, confirmed start, venue, city, official sale evidence, lineup, and unambiguous entity resolution. Candidate, event, provider reference and materialization receipt commit together.",
       "actors": [
         "Strict administrator"
       ],
@@ -17471,17 +17471,25 @@
       "authorization": "requireDiscoverySourceAdmin / requireAdmin: hasStrictAdminAccess.",
       "privacy": "Unchanged; see the route table.",
       "concurrency": "Materialization locks pilot, event, candidate and run; candidates keyed by (provider, external id). Pilot approval and run updates are read-then-write.",
-      "idempotency": "Run creation, candidate upsert (same content hash) and pilot approval (same reference) are idempotent.",
+      "idempotency": "Run creation, candidate upsert (same content hash) and pilot approval (same reference) are idempotent. Individual publication replays must match the original approved revision and return its audit receipt.",
       "failure": "400 invalid input; 403 not a strict administrator; 404 missing; 409 state or pilot refusals.",
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
-      "observability": "HTTP status and stored rows only.",
+      "observability": "The materialization change stores both candidate snapshots. Individual publication adds the authenticated reviewer to the snapshot that contains the reviewed hash.",
       "implementation": [
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-        "tdf-hq/src/TDF/Server/EventResearch.hs"
+        "tdf-hq/src/TDF/Server/EventResearch.hs",
+        "tdf-hq/src/TDF/DTO/EventResearchDTO.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts"
       ],
-      "tests": [],
+      "tests": [
+        "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
+        "scripts/lib/event_publication_conformance.py",
+        "scripts/test-booking-conformance.py"
+      ],
       "formalModels": [],
-      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
+      "verification": "Hspec exercises eligibility and source validation. The HTTP/PostgreSQL conformance runner checks role denial, stale revisions, concurrent replay, reviewer identity, audit cardinality and anonymous visibility.",
       "evidence": "formal/system/social-events-routes.md",
       "critical": false,
       "status": "implemented but unspecified",
