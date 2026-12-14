@@ -87,7 +87,7 @@ it('keeps a receipt link that arrives while the confirmation is open', async () 
   await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
   expect(create.mock.calls[0]?.[0]).not.toEqual(expect.objectContaining({ pcAttachmentUrl: 'https://drive.example/recibo' }));
   await screen.findByText('Pago registrado. Conservamos tus cambios posteriores sin guardar.');
-  expect((screen.getByLabelText('URL de respaldo (opcional)', { selector: 'input' }) as HTMLInputElement).value).toBe('https://drive.example/recibo');
+  expect((screen.getByLabelText('URL de respaldo (opcional)', { selector: 'input' })).value).toBe('https://drive.example/recibo');
   expect(view.onCreated).not.toHaveBeenCalled();
   view.unmount(); view.client.clear();
 });

@@ -3788,7 +3788,7 @@
     {
       "id": "SURFACE-e304a20b61d5c193",
       "path": "e2e/web/community-discovery.spec.mjs",
-      "sha256": "3131b3480f9ed9e6ea3fd5b1fc3a2c9fa2d2c559f6f7b8afcc4303a64ac53e2b",
+      "sha256": "4c94baa95633d628b13b42670ad3a21416d51a4852cb9d6d545cc7720419a376",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -10394,7 +10394,7 @@
     {
       "id": "SURFACE-eacab29ef41a9481",
       "path": "tdf-hq-ui/src/components/SidebarNav.tsx",
-      "sha256": "2f4d0873781a7d96a8253302d6715e710fa56428d576dbbcefaa4871a7f82abb",
+      "sha256": "47efb691c39c2b969a3c4ae801110d31d29e7014494f010ca2da6edcb42d3b28",
       "semanticConformance": "not-established-by-discovery"
     },
     {
@@ -13232,13 +13232,13 @@
     {
       "id": "SURFACE-6e21d53461f37190",
       "path": "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx",
-      "sha256": "cb1e58dc6dd109a0491b2320446ad50d51c81bb8bb700935d07eed7eafdfb3c5",
+      "sha256": "96831922d2e443dd45fde910a0fc7acc978538b7cd0b1351b4b31a2fe6eda7d8",
       "semanticConformance": "not-established-by-discovery"
     },
     {
       "id": "SURFACE-4a78e6b0e0157ec4",
       "path": "tdf-hq-ui/src/pages/PaymentsPage.tsx",
-      "sha256": "fd76e0a727f87f41f612572575a85ad828827682cb6745ecb649a7b8100b3b6a",
+      "sha256": "1a83a9f9b27926d7d4fcc8ffe83239bc23076158cd994c1b940cf8fadad72d29",
       "semanticConformance": "not-established-by-discovery"
     },
     {

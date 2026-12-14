@@ -31690,7 +31690,7 @@
     "e2e/web/chat-mobile-follow.spec.mjs": "f5ea13a3ebd693cb1fd5e71d58e977429b511f42f2a890bd2affb7efa72ad916",
     "e2e/web/chat-notification-navigation.spec.mjs": "19b46431ff1817bae1ac37b70e6b5a90e118cbb0d842b4240fb716c85a6b1f7b",
     "e2e/web/commerce-money-input.spec.mjs": "411cd75a53aec38cab811e230c0d29c962342827ab2871c490232ed7b9a63902",
-    "e2e/web/community-discovery.spec.mjs": "3131b3480f9ed9e6ea3fd5b1fc3a2c9fa2d2c559f6f7b8afcc4303a64ac53e2b",
+    "e2e/web/community-discovery.spec.mjs": "4c94baa95633d628b13b42670ad3a21416d51a4852cb9d6d545cc7720419a376",
     "e2e/web/course-enrollment.spec.mjs": "5330e8d056e9ef1407f7a3e711bd7b88fde84795896409db2b43164c69efc161",
     "e2e/web/course-price-booking-transfer.spec.mjs": "22ee78fcea70e80500629d21734b97e6bceb6ddaf23829274340dbdd904d1ff4",
     "e2e/web/directory-entry.spec.mjs": "08cbc831a6260271171aa65121ec655f0b3f916d0c468e670278157032d387a3",
@@ -32905,7 +32905,7 @@
     "tdf-hq-ui/src/components/SessionVideoPreview.test.tsx": "2754bee7969922a337c1ccffb3eb1b4340db5e1fb0af7d9279b2a515024b0727",
     "tdf-hq-ui/src/components/SessionVideoPreview.tsx": "7c0a354060de778ed182706bafcf32759da550c845ef97aca1c4711740230ef3",
     "tdf-hq-ui/src/components/SidebarNav.test.tsx": "63665037811c0ed81008e0d0d3b0f94be725423a0f03d40780240821ce525aeb",
-    "tdf-hq-ui/src/components/SidebarNav.tsx": "2f4d0873781a7d96a8253302d6715e710fa56428d576dbbcefaa4871a7f82abb",
+    "tdf-hq-ui/src/components/SidebarNav.tsx": "47efb691c39c2b969a3c4ae801110d31d29e7014494f010ca2da6edcb42d3b28",
     "tdf-hq-ui/src/components/StreamingPlayer.tsx": "3b4577b82858d1cfd74b7e38107084a35ff6b56952c6b1050e38e0ababaca8cb",
     "tdf-hq-ui/src/components/StripeCheckoutModal.tsx": "fc7d7f9f5d483c1a1f49ec6c870804bd01398dbb8a883864f626a67d6006a0b9",
     "tdf-hq-ui/src/components/StudioGallery.test.tsx": "a4a418f0084338e8fe10b1cee3d57fec1a80d95d523e8a0747d5f76a1344f9e6",
@@ -33257,8 +33257,8 @@
     "tdf-hq-ui/src/pages/PartiesPage.test.tsx": "384992c3827a585a7076366e15211d00125442caca76ed2f2be8bcf124c36e3c",
     "tdf-hq-ui/src/pages/PartiesPage.tsx": "5b71e13346390e76fd3533a0e06f8f879db7148c743a0daf2085059ec09dae87",
     "tdf-hq-ui/src/pages/PartyRelationshipMigration.test.ts": "4941936bcbb954b17033773cc792520831a6219dd23009d834fcab18318de87d",
-    "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx": "cb1e58dc6dd109a0491b2320446ad50d51c81bb8bb700935d07eed7eafdfb3c5",
-    "tdf-hq-ui/src/pages/PaymentsPage.tsx": "fd76e0a727f87f41f612572575a85ad828827682cb6745ecb649a7b8100b3b6a",
+    "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx": "96831922d2e443dd45fde910a0fc7acc978538b7cd0b1351b4b31a2fe6eda7d8",
+    "tdf-hq-ui/src/pages/PaymentsPage.tsx": "1a83a9f9b27926d7d4fcc8ffe83239bc23076158cd994c1b940cf8fadad72d29",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx": "25315ecc3aab4a0da1992c74ba82862fea6904bafa4b70a95f6c075e75f078a2",
     "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx": "626c607aa3224b8f62d6ff51425fefa35b2e6868332fb934bf5a879ff70bcb7f",
     "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx": "9e3a1a9e16505da719971a9eb12fbe79a6436f3bb01317b5994b78e87f134b5a",
@@ -58646,7 +58646,7 @@
     {
       "id": "SURFACE-e304a20b61d5c193",
       "path": "e2e/web/community-discovery.spec.mjs",
-      "sha256": "3131b3480f9ed9e6ea3fd5b1fc3a2c9fa2d2c559f6f7b8afcc4303a64ac53e2b",
+      "sha256": "4c94baa95633d628b13b42670ad3a21416d51a4852cb9d6d545cc7720419a376",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -72384,7 +72384,7 @@
     {
       "id": "SURFACE-eacab29ef41a9481",
       "path": "tdf-hq-ui/src/components/SidebarNav.tsx",
-      "sha256": "2f4d0873781a7d96a8253302d6715e710fa56428d576dbbcefaa4871a7f82abb",
+      "sha256": "47efb691c39c2b969a3c4ae801110d31d29e7014494f010ca2da6edcb42d3b28",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78667,7 +78667,7 @@
     {
       "id": "SURFACE-6e21d53461f37190",
       "path": "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx",
-      "sha256": "cb1e58dc6dd109a0491b2320446ad50d51c81bb8bb700935d07eed7eafdfb3c5",
+      "sha256": "96831922d2e443dd45fde910a0fc7acc978538b7cd0b1351b4b31a2fe6eda7d8",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
@@ -78687,7 +78687,7 @@
     {
       "id": "SURFACE-4a78e6b0e0157ec4",
       "path": "tdf-hq-ui/src/pages/PaymentsPage.tsx",
-      "sha256": "fd76e0a727f87f41f612572575a85ad828827682cb6745ecb649a7b8100b3b6a",
+      "sha256": "1a83a9f9b27926d7d4fcc8ffe83239bc23076158cd994c1b940cf8fadad72d29",
       "semanticConformance": "not-established-by-discovery",
       "requirements": [
         {
