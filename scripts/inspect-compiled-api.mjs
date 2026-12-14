@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sourceManifest } from './lib/verification-evidence.mjs';
@@ -27,11 +27,10 @@ const raw = execFileSync(binary, ['--describe-api'], {
 });
 writeFileSync(path.join(output, 'compiled-types.json'), raw, { flag: 'wx', mode: 0o600 });
 const description = JSON.parse(raw), surface = compiledApiSurface(description);
-// The traceability register is generated, not committed. Use it when this
-// checkout has it; otherwise derive the same operations from the OpenAPI source.
-const tracePath = path.join(root, 'formal/system/traceability.json');
-const readTrace = () => existsSync(tracePath) ? readFileSync(tracePath)
-  : Buffer.from(execFileSync('python3', ['scripts/specification-conformance.py', '--api-operations'],
+// The traceability register is generated and ignored by Git, so a copy in this
+// checkout can predate the source. Always derive the documented operations from
+// the current OpenAPI source, which the source manifest does cover.
+const readTrace = () => Buffer.from(execFileSync('python3', ['scripts/specification-conformance.py', '--api-operations'],
     { cwd: root, env: { PATH: process.env.PATH, LANG: 'C.UTF-8', PYTHONDONTWRITEBYTECODE: '1' }, maxBuffer: 64 * 1024 * 1024 }));
 const traceBytes = readTrace();
 const trace = JSON.parse(traceBytes), comparison = compareApiSurface(surface, trace.apiOperations);
