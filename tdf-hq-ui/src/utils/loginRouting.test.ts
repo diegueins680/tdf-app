@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   buildEventSignupPath,
   buildLoginRedirectPath,
@@ -291,5 +293,35 @@ describe('Tu Escena Conectada campaign links', () => {
   it('treats the roles parameter as a hint about intent, never as a role grant', () => {
     expect(readOnboardingIntent('?signup=1&roles=DJ')).toBe('professional_tools');
     expect(readOnboardingIntent('?signup=1&roles=Artista|DJ')).toBeNull();
+  });
+
+  // The addresses the campaign may send are published by the offer rules
+  // (ops/hetzner/tu_escena_offer.py) together with the page each one promises.
+  const published = JSON.parse(
+    readFileSync(join(process.cwd(), '..', 'formal', 'campaign', 'offer-links.json'), 'utf8'),
+  ) as { campaign: string; links: { name: string; label: string; address: string; landing: string }[] };
+
+  it('publishes every segment of the offer', () => {
+    expect(published.campaign).toBe('tu_escena_conectada_piloto');
+    expect([...new Set(published.links.map((entry) => entry.name))].sort()).toEqual(
+      ['aliado', 'artista', 'dj_productor', 'fan', 'historial_app', 'historial_cuenta', 'musico'],
+    );
+  });
+
+  it.each(published.links.filter((entry) => entry.name !== 'historial_app').map((entry) => [entry.label, entry]))(
+    'takes a new account from the published %s link to the page it was offered',
+    (_label, entry) => {
+      const url = new URL(entry.address);
+      expect(`${url.origin}${url.pathname}`).toBe('https://www.tdfrecords.net/login');
+      expect(url.searchParams.get('signup')).toBe('1');
+      expect(landing(url.search)).toBe(entry.landing);
+      expect(canAccessPath(entry.landing, NEW_ACCOUNT_ROLES, [])).toBe(true);
+    },
+  );
+
+  it('takes a venue, collective or media outlet to the page where it creates its profile', () => {
+    const ally = published.links.find((entry) => entry.name === 'aliado');
+    expect(ally?.landing).toBe('/mis-clasificados');
+    expect(readOnboardingIntent(new URL(ally?.address ?? '').search)).toBeNull();
   });
 });
