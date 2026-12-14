@@ -301,6 +301,32 @@ describe('CourseProductionLandingPage', () => {
     getCheckoutMock.mockResolvedValue(buildLeadResponse());
   });
 
+  it.each(['produccion-musical', 'produccion-musical-dic-19-2026'])(
+    'uses the studio photo and omits the instructor profile on %s',
+    async (slug) => {
+      getMetadataMock.mockResolvedValue(buildMetadata({
+        slug,
+        title: 'Curso de Producción Musical',
+        includes: ['Mentorías', 'Certificado de participación'],
+        landingUrl: `https://www.tdfrecords.net/curso/${slug}`,
+      }));
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const { cleanup } = await renderPage(container, `/curso/${slug}`);
+      try {
+        await waitForExpectation(() => {
+          expect(text(container)).toContain('Curso de Producción Musical');
+          expect(container.querySelector('picture img')?.getAttribute('src')).toBe('/assets/tdf-studio/maps-control-room-1280.webp');
+          expect(container.querySelector('picture source')?.getAttribute('srcset')).toBe('/assets/tdf-studio/maps-control-room-640.webp');
+        });
+        await openEnrollmentFromHero(container);
+        expect(document.body.innerHTML).not.toMatch(/Guillermo Diaz|guillermo-diaz|Baterista e instructor|Instructor principal/i);
+      } finally {
+        await cleanup();
+      }
+    },
+  );
+
   it('loads a generic course slug and renders the instructor, photo, and pensum from metadata', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
