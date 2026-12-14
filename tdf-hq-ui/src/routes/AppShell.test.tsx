@@ -20,6 +20,8 @@ const session: {
 
 jest.unstable_mockModule('../session/SessionContext', () => ({
   getStoredSessionToken: () => null,
+  getActiveSession: () => null,
+  isSessionRemembered: () => true,
   useSession: () => ({
     session,
     loading: false,

@@ -7,6 +7,7 @@ const sessionState: { session: { username: string; roles?: string[]; modules?: s
 jest.unstable_mockModule('../session/SessionContext', () => ({
   useSession: () => sessionState,
   getStoredSessionToken: () => null,
+  isSessionRemembered: () => true,
   getActiveSession: () => sessionState.session,
 }));
 
