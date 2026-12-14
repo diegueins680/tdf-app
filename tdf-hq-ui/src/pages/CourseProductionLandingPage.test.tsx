@@ -305,7 +305,10 @@ describe('CourseProductionLandingPage', () => {
     'uses the studio photo and omits the instructor profile on %s',
     async (slug) => {
       getMetadataMock.mockResolvedValue(buildMetadata({
-        slug, title: 'Curso de Producción Musical', instructorName: 'Nombre del docente',
+        slug,
+        title: 'Curso de Producción Musical',
+        includes: ['Mentorías', 'Certificado de participación'],
+        landingUrl: `https://www.tdfrecords.net/curso/${slug}`,
       }));
       const container = document.createElement('div');
       document.body.appendChild(container);
@@ -313,11 +316,11 @@ describe('CourseProductionLandingPage', () => {
       try {
         await waitForExpectation(() => {
           expect(text(container)).toContain('Curso de Producción Musical');
-          expect(container.querySelector('picture img')?.getAttribute('src')).toContain('mixing-detail-1280.webp');
-          expect(text(container)).not.toContain('Nombre del docente');
-          expect(text(container)).not.toContain('Instructor principal');
-          expect(container.querySelector('img[src*="guillermo-diaz"]')).toBeNull();
+          expect(container.querySelector('picture img')?.getAttribute('src')).toBe('/assets/tdf-studio/maps-control-room-1280.webp');
+          expect(container.querySelector('picture source')?.getAttribute('srcset')).toBe('/assets/tdf-studio/maps-control-room-640.webp');
         });
+        await openEnrollmentFromHero(container);
+        expect(document.body.innerHTML).not.toMatch(/Guillermo Diaz|guillermo-diaz|Baterista e instructor|Instructor principal/i);
       } finally {
         await cleanup();
       }

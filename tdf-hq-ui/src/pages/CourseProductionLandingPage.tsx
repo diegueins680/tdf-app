@@ -199,7 +199,7 @@ const resolvePublicImageUrl = (
 };
 
 const isProductionCourseSlug = (slug?: string) =>
-  !slug || slug === 'produccion-musical' || slug.startsWith('produccion-musical-');
+  !slug || /^produccion-musical(?:-|$)/i.test(slug);
 
 const createCourseIdempotencyKey = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -410,13 +410,14 @@ export default function CourseProductionLandingPage() {
   const pathSlug = useMemo(() => {
     return trimToUndefined(routeSlug);
   }, [routeSlug]);
+  const isProductionRoute = isProductionCourseSlug(pathSlug) || productionSlugs.includes(pathSlug ?? '');
   const availableSlugs = useMemo(() => {
     if (!pathSlug || pathSlug === 'produccion-musical') return productionSlugs;
-    if (isProductionCourseSlug(pathSlug) || productionSlugs.includes(pathSlug)) {
+    if (isProductionRoute) {
       return normalizeCourseSlugs([pathSlug, ...productionSlugs]);
     }
     return [pathSlug];
-  }, [pathSlug, productionSlugs]);
+  }, [isProductionRoute, pathSlug, productionSlugs]);
   const defaultSelectedSlug = useMemo(() => {
     if (pathSlug && pathSlug !== 'produccion-musical') return pathSlug;
     return productionSlugs[0] ?? COURSE_DEFAULTS.slug;
@@ -766,7 +767,7 @@ export default function CourseProductionLandingPage() {
   const dateRangeLabel = buildDateRangeLabel(meta?.sessions);
   const brandLabel = meta?.title ?? 'Cursos TDF';
   const brandTagline = startDateLabel ? `${brandLabel} · ${startDateLabel}` : brandLabel;
-  const isProductionCourse = isProductionCourseSlug(pathSlug) || productionSlugs.includes(pathSlug ?? '');
+  const isProductionCourse = isProductionRoute || isProductionCourseSlug(meta?.slug ?? selectedSlug);
   const courseTitle = cmsPayload?.hero?.title ?? meta?.title ?? 'el curso';
   const priceLabel = metaQuery.isLoading
     ? null
@@ -1570,18 +1571,18 @@ function Hero({
           component="picture"
           sx={{
             position: 'absolute', inset: 0, zIndex: -1,
-            '& img': { width: '100%', height: '100%', objectFit: 'cover', objectPosition: { xs: '70% center', md: 'center' } },
+            '& img': { width: '100%', height: '100%', objectFit: 'cover', objectPosition: { xs: '78% center', md: 'center' } },
             '&::after': {
               content: '""', position: 'absolute', inset: 0,
               background: {
                 xs: 'linear-gradient(180deg, rgba(8,12,24,0.12), rgba(8,12,24,0.84) 38%, #080c18 100%)',
-                md: 'linear-gradient(90deg, rgba(8,12,24,0.96), rgba(8,12,24,0.84) 45%, rgba(8,12,24,0.12) 85%)',
+                md: 'linear-gradient(25deg, #080c18 5%, rgba(8,12,24,0.78) 42%, rgba(8,12,24,0.08) 82%)',
               },
             },
           }}
         >
-          <source media="(max-width: 600px)" srcSet="/assets/tdf-studio/mixing-detail-640.webp" />
-          <img src="/assets/tdf-studio/mixing-detail-1280.webp" alt="Una mano ajusta los faders de la consola de mezcla de TDF Records" />
+          <source media="(max-width: 600px)" srcSet="/assets/tdf-studio/maps-control-room-640.webp" />
+          <img src="/assets/tdf-studio/maps-control-room-1280.webp" alt="Sala de control de TDF Records con monitores y equipos de mezcla" />
         </Box>
       )}
       <Stack spacing={2} sx={{ maxWidth: 820 }}>
