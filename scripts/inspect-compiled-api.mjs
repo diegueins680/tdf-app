@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sourceManifest } from './lib/verification-evidence.mjs';
@@ -27,7 +27,13 @@ const raw = execFileSync(binary, ['--describe-api'], {
 });
 writeFileSync(path.join(output, 'compiled-types.json'), raw, { flag: 'wx', mode: 0o600 });
 const description = JSON.parse(raw), surface = compiledApiSurface(description);
-const traceBytes = readFileSync(path.join(root, 'formal/system/traceability.json'));
+// The traceability register is generated, not committed. Use it when this
+// checkout has it; otherwise derive the same operations from the OpenAPI source.
+const tracePath = path.join(root, 'formal/system/traceability.json');
+const readTrace = () => existsSync(tracePath) ? readFileSync(tracePath)
+  : Buffer.from(execFileSync('python3', ['scripts/specification-conformance.py', '--api-operations'],
+    { cwd: root, env: { PATH: process.env.PATH, LANG: 'C.UTF-8', PYTHONDONTWRITEBYTECODE: '1' }, maxBuffer: 64 * 1024 * 1024 }));
+const traceBytes = readTrace();
 const trace = JSON.parse(traceBytes), comparison = compareApiSurface(surface, trace.apiOperations);
 // Capture every proof input before the final freshness check. Admission below
 // uses these exact bytes, never a later read of a potentially changed baseline.
@@ -44,7 +50,7 @@ if (git('rev-parse', 'HEAD') !== revision || sha256(readFileSync(binary)) !== bi
   || snapshotSha256 !== before.files[snapshotPath]
   || availabilitySha256 !== before.files[availabilityPath]
   || responseStatusSha256 !== before.files[responseStatusPath]
-  || sha256(traceBytes) !== before.files['formal/system/traceability.json']
+  || sha256(readTrace()) !== sha256(traceBytes)
   || sourceManifest(root).digest !== before.digest) {
   throw new Error('Compiled description provenance changed during inspection');
 }
