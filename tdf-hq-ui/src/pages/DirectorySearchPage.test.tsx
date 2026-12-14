@@ -72,6 +72,8 @@ jest.unstable_mockModule('../components/directory/OpenStreetMapResults', () => (
 jest.unstable_mockModule('../analytics/posthog', () => ({ getAnalyticsClient: () => ({ capture: analyticsCaptureMock }) }));
 jest.unstable_mockModule('../analytics/onboardingProgress', () => ({ captureFirstValueOnce: captureFirstValueOnceMock }));
 jest.unstable_mockModule('../api/client', () => ({ API_BASE_URL: 'https://api.tdfrecords.net' }));
+// The welcome photo rotation reads the published studio gallery; it has its own test.
+jest.unstable_mockModule('../hooks/useCmsContent', () => ({ useCmsContent: () => ({ data: undefined }) }));
 
 await i18n.use(initReactI18next).init({ lng: 'es', fallbackLng: 'es', interpolation: { escapeValue: false }, resources: { es: { translation: { directorySearch: esDirectory } }, en: { translation: { directorySearch: enDirectory } } } });
 

@@ -24,7 +24,7 @@ import {
   summarizeWorkflowRuns,
   verifyImprovementLoopModel,
 } from './lib/continuous-improvement-loop.mjs';
-import { unmappedSurfacePaths } from './lib/continuous-improvement-loop-verify.mjs';
+import { TRACEABILITY_FILE, unmappedSurfacePaths } from './lib/continuous-improvement-loop-verify.mjs';
 
 const execFileAsync = promisify(execFile);
 const GITHUB_LOG_LINE_LIMIT = 200;
@@ -1081,6 +1081,22 @@ async function listPendingTargetFiles(repoRoot, config) {
 async function listUnmappedSurfaceFiles(repoRoot, config) {
   if (!config.traceabilityFile) return [];
   const filePath = path.resolve(repoRoot, config.traceabilityFile);
+  // The repository's own register is generated and ignored by Git: a new worktree
+  // has none, and an existing copy can predate the checked-out source. Generate
+  // it from the current source before reading it.
+  if (filePath === path.resolve(repoRoot, TRACEABILITY_FILE)) {
+    const python = process.env.CONTINUOUS_LOOP_PYTHON || 'python3';
+    try {
+      for (const script of ['scripts/specification-inventory.py', 'scripts/specification-conformance.py']) {
+        await execFileAsync(python, [script], {
+          cwd: repoRoot, maxBuffer: 10 * 1024 * 1024, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+        });
+      }
+    } catch (error) {
+      const details = [error.message, error.stdout, error.stderr].filter(Boolean).join('\n');
+      throw new Error(`Could not generate traceabilityFile ${config.traceabilityFile} (needs PyYAML and the pinned Mobile checkout): ${details}`);
+    }
+  }
   let parsed;
   try {
     parsed = JSON.parse(await fs.readFile(filePath, 'utf8'));
