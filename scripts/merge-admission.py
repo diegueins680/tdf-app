@@ -15,6 +15,7 @@ import time
 CONTEXT = 'main-integration-admission'
 PASSING = {'SUCCESS', 'NEUTRAL', 'SKIPPED'}
 ATTEMPTS = 3
+STALE_MERGE_STATES = {'BEHIND', 'DIRTY'}
 POLICY = """
 query($owner: String!, $repo: String!) {
   repository(owner: $owner, name: $repo) {
@@ -29,7 +30,7 @@ READINESS = """
 query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
   repository(owner: $owner, name: $repo) {
     pullRequest(number: $pr) {
-      headRefOid state isDraft baseRefName mergeable reviewDecision
+      headRefOid state isDraft baseRefName mergeable mergeStateStatus reviewDecision
       commits(last: 1) {
         nodes { commit { oid statusCheckRollup {
           contexts(first: 100, after: $cursor) {
@@ -192,7 +193,10 @@ class GitHub:
             pr = self.graphql(READINESS, '-F', f'pr={pull["number"]}', *extra)['pullRequest']
             if (not pr or pr['headRefOid'] != pull['head'] or pr['state'] != 'OPEN'
                     or pr['isDraft'] or pr['baseRefName'] != 'main'
-                    or pr['mergeable'] != 'MERGEABLE' or pr['reviewDecision'] != 'APPROVED'):
+                    or pr['mergeable'] != 'MERGEABLE' or pr['reviewDecision'] != 'APPROVED'
+                    # Strict protection refuses a head that is behind main, so it
+                    # must not hold the slot until its branch is updated.
+                    or pr['mergeStateStatus'] in STALE_MERGE_STATES):
                 return False
             commits = pr['commits']['nodes']
             if len(commits) != 1 or commits[0]['commit']['oid'] != pull['head']:

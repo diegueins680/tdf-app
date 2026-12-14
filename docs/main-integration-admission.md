@@ -3,9 +3,10 @@
 Branches, reviews and CI run in parallel. The additional required status
 `main-integration-admission` admits the oldest ready PR targeting main. A
 candidate must be open, non-draft, approved, mergeable without conflicts, have
-passing results for every independent required check on its exact head, and
-have no unresolved review conversation, because protected main refuses to merge
-a PR with one.
+passing results for every independent required check on its exact head, be up
+to date with main, and have no unresolved review conversation. Protected main
+refuses a PR that is behind or has an open conversation, so such a PR must not
+hold the slot.
 Missing, pending or failed requirements do not occupy the slot. Other PRs can
 continue their work and checks while one candidate is admitted.
 PRs sharing a commit head require consolidation because a commit status cannot

@@ -73,7 +73,7 @@ class AdmissionTests(unittest.TestCase):
         ctx = {'pageInfo': {'hasNextPage': False}, 'nodes': [own, check]}
         sha = pull(893)['head']
         pr = {'headRefOid': sha, 'state': 'OPEN', 'isDraft': False, 'baseRefName': 'main',
-              'mergeable': 'MERGEABLE', 'reviewDecision': 'APPROVED',
+              'mergeable': 'MERGEABLE', 'mergeStateStatus': 'BLOCKED', 'reviewDecision': 'APPROVED',
               'reviewThreads': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'isResolved': True}]},
               'commits': {'nodes': [{'commit': {'oid': sha,
                            'statusCheckRollup': {'contexts': ctx}}}]}}
@@ -125,7 +125,8 @@ class AdmissionTests(unittest.TestCase):
         sha = pull(906)['head']
         threads = {'pageInfo': {'hasNextPage': False}, 'nodes': [{'isResolved': False}]}
         pr = {'headRefOid': sha, 'state': 'OPEN', 'isDraft': False, 'baseRefName': 'main',
-              'mergeable': 'MERGEABLE', 'reviewDecision': 'APPROVED', 'reviewThreads': threads,
+              'mergeable': 'MERGEABLE', 'mergeStateStatus': 'BLOCKED', 'reviewDecision': 'APPROVED',
+              'reviewThreads': threads,
               'commits': {'nodes': [{'commit': {'oid': sha, 'statusCheckRollup': {
                   'contexts': {'pageInfo': {'hasNextPage': False}, 'nodes': [check]}}}}]}}
         payload = {'data': {'repository': {'pullRequest': pr}}}
@@ -135,6 +136,13 @@ class AdmissionTests(unittest.TestCase):
             self.assertFalse(github.ready(pull(906), frozenset({('validate', None)})))
             threads['nodes'][0]['isResolved'] = True
             self.assertTrue(github.ready(pull(906), frozenset({('validate', None)})))
+            # A head behind main, or in conflict with it, cannot merge under strict protection.
+            for state in ('BEHIND', 'DIRTY'):
+                pr['mergeStateStatus'] = state
+                self.assertFalse(github.ready(pull(906), frozenset({('validate', None)})))
+            for state in ('BLOCKED', 'CLEAN', 'UNSTABLE', 'HAS_HOOKS', 'UNKNOWN'):
+                pr['mergeStateStatus'] = state
+                self.assertTrue(github.ready(pull(906), frozenset({('validate', None)})))
 
     def test_rerun_only_replaces_older_check_for_same_provider_workflow_and_event(self):
         def run(identifier, timestamp, conclusion, event='pull_request', workflow='workflow-a',
