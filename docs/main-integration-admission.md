@@ -2,21 +2,38 @@
 
 Branches, reviews and CI run in parallel. The additional required status
 `main-integration-admission` admits the oldest ready PR targeting main. A
-candidate must be open, non-draft, approved, mergeable without conflicts, and
-have passing results for every independent required check on its exact head.
+candidate must be open, non-draft, approved, mergeable without conflicts, have
+passing results for every independent required check on its exact head, be up
+to date with main, and have no unresolved review conversation. Protected main
+refuses a PR that is behind or has an open conversation, so such a PR must not
+hold the slot.
 Missing, pending or failed requirements do not occupy the slot. Other PRs can
 continue their work and checks while one candidate is admitted.
 PRs sharing a commit head require consolidation because a commit status cannot
 distinguish between them. Non-main dependency branches retain their own policies.
 
-The metadata-only controller runs from **main**, including on
-`pull_request_target`, in one non-cancelling Actions concurrency group. It never
+The metadata-only controller runs from **main** on every trigger, in one
+non-cancelling Actions concurrency group. Its triggers are a push to main, the
+completion (`workflow_run`) of each workflow that publishes a required check,
+manual dispatch and the schedule. It does not use `pull_request_target`: since
+2 December 2026 GitHub blocks that event on public repositories unless an
+Actions event policy allows it, and every such run failed at startup. It never
 checks out or executes a PR head, approves reviews, merges PRs, changes branch
 protection, or reports a quality test as passed. It revokes other admissions before
 granting one, compares fresh head/base/queue/policy observations, and fails closed on an
 incomplete observation or status write. Repeated observations do not repost an
 unchanged status. Push-to-main and a five-minute reconciliation repair missed or
 coalesced events. GitHub scheduling is not a five-minute availability guarantee.
+When main or the queue moves during a reconciliation, the controller withholds
+the candidate and repeats the whole reconciliation from a fresh observation, up
+to three times; any other error ends the run without a retry.
+
+No trigger reports a review. An approval given after a head's checks have
+finished is observed at the next trigger: another check workflow completing, a
+push to main, the schedule, or a manual dispatch of this workflow. A list of
+workflow names in `workflow_run` must be kept in step with the workflows that
+publish required checks; `scripts/test-merge-admission.py` checks the current
+five.
 
 The expected check names come from live classic protection and applicable
 rulesets, not from whichever checks have reported. The controller ignores its

@@ -10,9 +10,12 @@ import json
 import os
 import re
 import subprocess
+import time
 
 CONTEXT = 'main-integration-admission'
 PASSING = {'SUCCESS', 'NEUTRAL', 'SKIPPED'}
+ATTEMPTS = 3
+STALE_MERGE_STATES = {'BEHIND', 'DIRTY'}
 POLICY = """
 query($owner: String!, $repo: String!) {
   repository(owner: $owner, name: $repo) {
@@ -27,7 +30,7 @@ READINESS = """
 query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
   repository(owner: $owner, name: $repo) {
     pullRequest(number: $pr) {
-      headRefOid state isDraft baseRefName mergeable reviewDecision
+      headRefOid state isDraft baseRefName mergeable mergeStateStatus reviewDecision
       commits(last: 1) {
         nodes { commit { oid statusCheckRollup {
           contexts(first: 100, after: $cursor) {
@@ -50,6 +53,23 @@ query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
   }
 }
 """
+THREADS = """
+query($owner: String!, $repo: String!, $pr: Int!, $cursor: String) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $pr) {
+      headRefOid
+      reviewThreads(first: 100, after: $cursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes { isResolved }
+      }
+    }
+  }
+}
+"""
+
+
+class ObservationChanged(RuntimeError):
+    """The repository moved while it was observed; a fresh run may succeed."""
 
 
 def collect_required(latest, node, expected_names):
@@ -120,7 +140,7 @@ class GitHub:
             raise ValueError('Incomplete source identity')
         # A merge during pagination invalidates the snapshot, not the checks.
         if self.api('branches/main')['commit']['sha'] != main:
-            raise RuntimeError('Main changed during observation; retry admission')
+            raise ObservationChanged('Main changed during observation; retry admission')
         return {'main': main, 'pulls': sorted(pulls, key=lambda p: p['number'])}
 
     def graphql(self, query, *args):
@@ -173,7 +193,10 @@ class GitHub:
             pr = self.graphql(READINESS, '-F', f'pr={pull["number"]}', *extra)['pullRequest']
             if (not pr or pr['headRefOid'] != pull['head'] or pr['state'] != 'OPEN'
                     or pr['isDraft'] or pr['baseRefName'] != 'main'
-                    or pr['mergeable'] != 'MERGEABLE' or pr['reviewDecision'] != 'APPROVED'):
+                    or pr['mergeable'] != 'MERGEABLE' or pr['reviewDecision'] != 'APPROVED'
+                    # Strict protection refuses a head that is behind main, so it
+                    # must not hold the slot until its branch is updated.
+                    or pr['mergeStateStatus'] in STALE_MERGE_STATES):
                 return False
             commits = pr['commits']['nodes']
             if len(commits) != 1 or commits[0]['commit']['oid'] != pull['head']:
@@ -194,10 +217,33 @@ class GitHub:
                     seen.add((name, None))
                     if source is not None:
                         seen.add((name, source))
-                return required <= seen
+                return required <= seen and self.conversations_resolved(pull)
             cursor = page['endCursor']
             if not cursor or cursor in cursors:
                 raise RuntimeError('Incomplete GitHub readiness pagination; admission withheld')
+            cursors.add(cursor)
+
+    def conversations_resolved(self, pull):
+        """Protected main requires resolved conversations; an open one blocks the merge.
+
+        A candidate GitHub would refuse must not hold the slot ahead of others.
+        """
+        cursors = set()
+        cursor = None
+        while True:
+            extra = ['-f', f'cursor={cursor}'] if cursor else []
+            pr = self.graphql(THREADS, '-F', f'pr={pull["number"]}', *extra)['pullRequest']
+            if not pr or pr['headRefOid'] != pull['head']:
+                return False
+            threads = pr['reviewThreads']
+            if any(not thread['isResolved'] for thread in threads['nodes']):
+                return False
+            page = threads['pageInfo']
+            if not page['hasNextPage']:
+                return True
+            cursor = page['endCursor']
+            if not cursor or cursor in cursors:
+                raise RuntimeError('Incomplete GitHub review thread pagination; admission withheld')
             cursors.add(cursor)
 
     def status(self, sha, state, description, target):
@@ -254,12 +300,27 @@ def reconcile(github, *, apply=False, target):
     if changed:
         if selected:
             github.status(selected['head'], 'pending', 'Repository changed; awaiting fresh admission', target)
-        raise RuntimeError('Repository changed during admission; retry')
+        raise ObservationChanged('Repository changed during admission; retry')
     if selected:
         github.status(selected['head'], 'success',
                       f'Admitted PR #{number}; base {before["main"]}', target)
     report['applied'] = True
     return report
+
+
+def reconcile_with_retry(github, *, apply=False, target, attempts=ATTEMPTS, pause=time.sleep):
+    """Repeat a whole reconciliation when the repository moved underneath it.
+
+    Each attempt starts from a fresh observation, and a failed attempt has
+    already withheld its candidate. Other errors are never retried.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            return reconcile(github, apply=apply, target=target)
+        except ObservationChanged:
+            if attempt == attempts:
+                raise
+            pause(5 * attempt)
 
 
 if __name__ == '__main__':
@@ -268,4 +329,4 @@ if __name__ == '__main__':
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
     target = f'https://github.com/{args.repo}/actions/workflows/merge-admission.yml'
-    print(json.dumps(reconcile(GitHub(args.repo), apply=args.apply, target=target), indent=2))
+    print(json.dumps(reconcile_with_retry(GitHub(args.repo), apply=args.apply, target=target), indent=2))
