@@ -778,10 +778,14 @@ export default function CourseProductionLandingPage() {
     ? undefined
     : cmsPayload?.hero?.subtitle ?? meta?.subtitle
       ?? 'Programa presencial de TDF Records con cupos limitados, práctica guiada y seguimiento del instructor.';
+  // Shared links show what the page shows: the studio on the production course, the instructor elsewhere.
+  const shareImageUrl = isProductionCourse
+    ? `${typeof window === 'undefined' ? '' : window.location.origin}/assets/tdf-studio/maps-control-room-1280.webp`
+    : resolvePublicImageUrl(meta?.instructorAvatarUrl);
   useMetaTags({
     title: routeRegistrationId ? `Inscripción · ${coursePageTitle}` : coursePageTitle,
     ...(coursePageDescription ? { description: coursePageDescription } : {}),
-    ...(meta && /^https:\/\//i.test(heroImageUrl) ? { ogImage: heroImageUrl } : {}),
+    ...(meta && /^https:\/\//i.test(shareImageUrl) ? { ogImage: shareImageUrl } : {}),
     // Order pages and missing courses are not listings.
     ...(routeRegistrationId || courseNotFound ? { robots: 'noindex,follow' } : {}),
   });
