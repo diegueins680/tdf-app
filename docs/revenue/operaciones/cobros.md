@@ -62,7 +62,9 @@ Lo que necesita el servidor de producción:
 2. El trabajador de consultas activo: `COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED=true` y el flag `checkout.provider_query_recovery`. Sin él no se ofrece el Botón, porque PayPhone revierte un pago que no se confirma en 5 minutos.
 3. La recepción de notificaciones activa: los flags `checkout.payphone.notifications` y `checkout.provider_event_worker` habilitados para producción. Los dos se crean deshabilitados. El regreso del navegador y el aviso de PayPhone entran por ahí; sin ellos un pago no tendría cómo confirmarse y el Botón no se ofrece.
 4. El secreto `COMMERCE_EVENT_ENCRYPTION_KEY`, de 32 a 256 caracteres y distinto de los demás. Con él se guardan cifradas las notificaciones.
-5. La cuenta del proveedor lista y la evidencia de capacidades registrada como `production_verified`.
+5. La cuenta del proveedor lista. Para la prueba privada, registrar la evidencia real de sandbox de `card/one_time` y `card/server_verification` en la cuenta de producción como `sandbox_verified`.
+
+Usar un evento propio de TDF con venta abierta y política aprobada. Crear para el dueño un pedido con total de USD 1,00. Si hace falta, usar un código de descuento de un solo uso para esa tarifa. Configurar `PAYPHONE_CARD_TRIAL_CHECKOUT_ID` con el UUID canónico de ese checkout en todas las instancias antes de habilitar la cuenta. Comprobar que el pedido del dueño ofrezca el Botón y que la consulta pública de capacidades no lo ofrezca. El límite es un intento por checkout, incluso después de un rechazo. Reutilizar la misma clave de idempotencia para consultar un intento interrumpido. Reservar tiempo para confirmar el pago y verificar su reverso el mismo día.
 
 Comprobación antes de ofrecerlo al público, con aprobación del dueño para un cobro real:
 
@@ -70,7 +72,7 @@ Comprobación antes de ofrecerlo al público, con aprobación del dueño para un
 2. Medir el tiempo entre el pago y la confirmación: debe ser menor a 5 minutos.
 3. Verificar que el cobro se aplicó una sola vez y que el recibo llegó.
 4. Reversar ese pago y verificar el resultado.
-5. Confirmar que `GET /commerce/payment-capabilities` con `paymentMethod=card` y `productFlow=booking` devuelve una ruta.
+5. Después de verificar el reverso, registrar la evidencia de producción de las capacidades comprobadas. Para abrir el Botón al público, retirar el ajuste privado en todas las instancias y confirmar que `GET /commerce/payment-capabilities` con `paymentMethod=card` y `productFlow=event_ticket` devuelve una ruta.
 
 Después:
 
@@ -152,7 +154,9 @@ What the production server needs:
 2. The query worker running: `COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED=true` and the `checkout.provider_query_recovery` flag. Without it the Botón is not offered, because PayPhone reverses a payment that is not confirmed within 5 minutes.
 3. Notification intake running: the `checkout.payphone.notifications` and `checkout.provider_event_worker` flags enabled for production. Both are created disabled. The browser return and PayPhone's callback come in through it; without them a payment would have no way to be confirmed and the Botón is not offered.
 4. The `COMMERCE_EVENT_ENCRYPTION_KEY` secret, 32 to 256 characters long and different from the others. Notifications are stored encrypted with it.
-5. The provider account ready and the capability evidence recorded as `production_verified`.
+5. A ready provider account. For the private trial, record the actual sandbox evidence for `card/one_time` and `card/server_verification` on the production account as `sandbox_verified`.
+
+Use a TDF-owned event with an approved policy and tickets on sale. Create an order for the owner totaling USD 1.00, using a single-use discount for that tier if needed. Set `PAYPHONE_CARD_TRIAL_CHECKOUT_ID` to that checkout's canonical UUID on every instance before enabling the account. Verify that the owner's order offers the Button and that public capability discovery omits it. The limit is one attempt per checkout, including after a decline. Reuse the original idempotency key to recover an interrupted attempt. Allow time to confirm the payment and verify the reversal the same day.
 
 Check before offering it to the public, with the owner's approval for a real charge:
 
@@ -160,7 +164,7 @@ Check before offering it to the public, with the owner's approval for a real cha
 2. Measure the time from payment to confirmation: it must be under 5 minutes.
 3. Verify the charge was applied once and the receipt arrived.
 4. Reverse that payment and verify the result.
-5. Confirm that `GET /commerce/payment-capabilities` with `paymentMethod=card` and `productFlow=booking` returns a route.
+5. After verifying the reversal, record the production evidence for the capabilities exercised. To open the Button to the public, remove the private setting on every instance and confirm that `GET /commerce/payment-capabilities` with `paymentMethod=card` and `productFlow=event_ticket` returns a route.
 
 After that:
 

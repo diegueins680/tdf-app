@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 557,
-    "named": 475,
+    "total": 558,
+    "named": 476,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 557
+    "covered": 558
   },
   "routes": [
     {
@@ -1057,7 +1057,8 @@
       "basis": "named",
       "requirements": [
         "PAY-HOSTED-SESSION-001",
-        "PAY-PAYPHONE-CARD-001"
+        "PAY-PAYPHONE-CARD-001",
+        "PAY-TIP-003"
       ]
     },
     {
@@ -1462,6 +1463,15 @@
       "basis": "named",
       "requirements": [
         "PAY-TIP-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/fans/artists/{artistId}/tips/payphone",
+      "basis": "named",
+      "requirements": [
+        "PAY-TIP-002",
+        "PAY-TIP-003"
       ]
     },
     {

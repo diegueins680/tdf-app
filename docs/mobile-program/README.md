@@ -2,6 +2,14 @@
 
 Registro de implementación y distribución. La actualización de analytics siguiente sustituye las observaciones anteriores de PostHog; se conserva el historial con sus horas para trazabilidad.
 
+## Reverificación — 2 de diciembre de 2026, ~04:50 UTC
+
+Renovación rutinaria antes del vencimiento del 4 de diciembre. Evidencia: [2 de diciembre](distribution-2026-12-02.json).
+
+- **Android (Play Console, sesión del operador, solo lectura):** Closed testing «Alpha» activo con 1.0.1 (24), 178 países; Production inactivo; **4 de 12 opt-ins**. Tres listas de correo (69, 1 y 17 direcciones; la tercera creció de 11 a 17 el 1 de diciembre con aprobación del propietario), sin Google Groups: la admisión sigue siendo `approval_required`.
+- **iOS (invitación pública, sin cuenta):** el enlace de TestFlight sigue abierto («Join the TDF Records Mobile beta», sin aviso de cupo lleno). App Store Connect no se reabrió; el 27 de noviembre el grupo «Todos» servía el build 34, que vence hacia el 24 de febrero de 2027.
+- El manifiesto se renueva hasta el **9 de diciembre** sin cambiar builds. Es decisión del propietario al aprobar el PR.
+
 ## Reverificación — 27 de noviembre de 2026, ~22:55 UTC
 
 El manifiesto caducó el 22 de noviembre y `/app` dejó de ofrecer los enlaces de tienda durante cinco días, incluido el anuncio de Android del 24. Evidencia: [27 de noviembre](distribution-2026-11-27.json).

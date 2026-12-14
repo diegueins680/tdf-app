@@ -7,12 +7,12 @@
    Not a state machine: one state, and every invariant quantifies over every
    assignment of the asserted production flags to {missing, disabled,
    enabled}. The approved set of each flag is copied from the requirement,
-   AUTHORITY-050 and AUTHORITY-100; the verifier's rule is modelled per flag as the code writes
-   it. Guards, each removed by one negative configuration:
-     StagedRejected    an enabled staged provider (PlaceToPay, Payphone) fails
+   AUTHORITY-050, AUTHORITY-100 and AUTHORITY-101; the verifier's rule is
+   modelled per flag as the code writes it. Guards, each removed by one negative configuration:
+     StagedRejected    an enabled staged provider (PlaceToPay) fails
      MissingRejected   a missing gate fails
-     EitherAccepted    PayPal and Datafast webhook/refund gates and course checkout
-                       pass in either state
+     EitherAccepted    PayPal and Datafast webhook/refund gates, Payphone
+                       notifications and course checkout pass in either state
      RequiredChecked   the manual-settlement and marketplace gates must be enabled,
                        service bookings and course recurring billing disabled *)
 EXTENDS Naturals, FiniteSets
@@ -27,8 +27,8 @@ MustBeDisabled == {"commerce.service_bookings",
                    "commerce.course_recurring_billing"}
 Either == {"checkout.paypal.webhooks", "checkout.paypal.refunds",
            "checkout.datafast.webhooks", "checkout.datafast.refunds",
-           "commerce.courses"}
-Staged == {"checkout.placetopay.webhooks", "checkout.payphone.notifications"}
+           "checkout.payphone.notifications", "commerce.courses"}
+Staged == {"checkout.placetopay.webhooks"}
 Flags == MustBeEnabled \cup MustBeDisabled \cup Either \cup Staged
 
 (* The approved states (the requirement). *)

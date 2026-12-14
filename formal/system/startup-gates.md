@@ -21,8 +21,9 @@ and raises a fixed message; the verification never writes a flag.
 | `commerce.service_bookings` | disabled | Production service booking capability gate must exist disabled |
 | `commerce.courses` | enabled or disabled (AUTHORITY-100) | Production course checkout gate must exist |
 | `commerce.course_recurring_billing` | disabled | Production course recurring billing gate must exist disabled |
-| `checkout.paypal.webhooks`, `checkout.paypal.refunds`, `checkout.datafast.webhooks`, `checkout.datafast.refunds` | enabled or disabled (AUTHORITY-050) | Production provider capability gates must exist; PlaceToPay and Payphone must remain staged |
-| `checkout.placetopay.webhooks`, `checkout.payphone.notifications` | disabled | same |
+| `checkout.paypal.webhooks`, `checkout.paypal.refunds`, `checkout.datafast.webhooks`, `checkout.datafast.refunds` | enabled or disabled (AUTHORITY-050) | Production provider capability gates must exist; PlaceToPay must remain staged |
+| `checkout.payphone.notifications` | enabled or disabled (AUTHORITY-101) | same |
+| `checkout.placetopay.webhooks` | disabled | same |
 
 A missing row fails in every group. No other `revenue_feature_flag` row is
 asserted at startup (the hetzner preparation observes more flags; it does not
@@ -39,8 +40,8 @@ this slice's test.
 ## What this means for operations (the restart hazard)
 
 Enabling `commerce.service_bookings`,
-`commerce.course_recurring_billing`, `checkout.placetopay.webhooks` or
-`checkout.payphone.notifications` in production, or disabling any of the
+`commerce.course_recurring_billing` or `checkout.placetopay.webhooks` in
+production, or disabling any of the
 manual-settlement or marketplace gates, does not affect the running API but
 makes every later container start fail verification with the message above:
 the class of the 2026-10-07 incident (AUTHORITY-050), when
@@ -57,6 +58,15 @@ must only exist (enabled or disabled, like the PayPal and Datafast gates), and
 exist disabled. The verifier change ships first; the flag is enabled in the
 release window after the deploy, so no start runs the old verifier against an
 enabled course gate.
+
+2026-12-02 (AUTHORITY-101): PayPhone approved TDF Records' production
+notification callback on 2026-12-01 and `checkout.payphone.notifications` was
+enabled in production before the verifier accepted it, so the next release's
+migration check failed and the previous image was restored. The gate must now
+only exist. It admits callbacks as triggers for an authoritative provider
+query; it does not offer PayPhone at checkout, which `checkout.payphone` and
+the provider account state govern. `checkout.placetopay.webhooks` stays
+disabled.
 
 ## Evidence
 
