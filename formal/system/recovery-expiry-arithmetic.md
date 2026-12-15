@@ -297,3 +297,7 @@ and imports no authorization or recovery module. Dependencies, flags, source
 paths and every other reviewed source are unchanged. The manifest pin is
 refreshed after reviewing that diff; all obligations require fresh execution.
 Reviewed by the change author only.
+
+## Current-holder ticket wallet, 2026-12-10
+
+The manifest at protected main `c52b7d6fbd8cfa61d8597b548621edb11b7fad8c` gains one exposed module, `TDF.Ticketing.Wallet`. It imports the event models, Persistent and Text to read current holdings and buyer orders. Removing its registration reproduces the reviewed manifest byte for byte. Every other source in this proof contract matches its recorded digest. Review performed by the change author.
