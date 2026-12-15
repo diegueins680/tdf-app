@@ -13698,7 +13698,10 @@
         "tdf-hq-ui/src/routes/publicRoutes.tsx",
         "tdf-hq-ui/src/routes/protectedRoutes.tsx",
         "tdf-hq-ui/src/components/PublicBranding.tsx",
-        "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx"
+        "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
+        "tdf-hq/src/TDF/Server/RecentEventMoments.hs",
+        "tdf-hq-ui/src/components/events/RecentEventMoments.tsx",
+        "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
@@ -27977,7 +27980,8 @@
         "tdf-hq-ui/src/pages/eventDiscoveryFilters.ts",
         ".github/workflows/ci.yml",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
-        "tdf-hq/Dockerfile"
+        "tdf-hq/Dockerfile",
+        "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
