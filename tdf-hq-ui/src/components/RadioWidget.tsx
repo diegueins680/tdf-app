@@ -832,11 +832,14 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     const safeIdx = idx === -1 ? 0 : idx;
     const next = navigationStations[(safeIdx + 1) % navigationStations.length];
     if (!next) return;
+    // Station navigation starts the radio, so it takes the shared transport
+    // first, as togglePlay does; otherwise music keeps playing underneath.
+    if (transport && transport.mode !== 'radio') transport.select('radio');
     setActiveId(next.id);
     setPlaybackWarning(null);
     setMuted(false);
     setIsPlaying(true);
-  }, [activeStation.id, navigationStations]);
+  }, [activeStation.id, navigationStations, transport]);
   const jumpToPreviousStation = useCallback(() => {
     if (navigationStations.length === 0) return;
     const idx = navigationStations.findIndex((s) => s.id === activeStation.id);
@@ -844,11 +847,14 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     const previous =
       navigationStations[(safeIdx - 1 + navigationStations.length) % navigationStations.length];
     if (!previous) return;
+    // Station navigation starts the radio, so it takes the shared transport
+    // first, as togglePlay does; otherwise music keeps playing underneath.
+    if (transport && transport.mode !== 'radio') transport.select('radio');
     setActiveId(previous.id);
     setPlaybackWarning(null);
     setMuted(false);
     setIsPlaying(true);
-  }, [activeStation.id, navigationStations]);
+  }, [activeStation.id, navigationStations, transport]);
   const isFavoriteActive = useMemo(() => favoriteSet.has(keyFor(activeStation)), [favoriteSet, activeStation, keyFor]);
   const favoriteToggleLabel = isFavoriteActive
     ? `Quitar ${activeStation.name || 'esta estación'} de favoritos`
