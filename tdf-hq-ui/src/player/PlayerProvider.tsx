@@ -371,11 +371,21 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
     haltPlayback();
   }, [cancelContinuation, haltPlayback]);
 
+  // Every request to hear music goes through here. It leaves radio mode, so the
+  // source effect loads into the shared element, and takes the playback slot
+  // now rather than when authorization resolves: media started meanwhile can
+  // then cancel it. Claims the element itself because audioRef still points at
+  // the inactive ref until the mode change renders.
+  const requestMusic = useCallback(() => {
+    selectMode('music');
+    autoplayRef.current = true;
+    if (element.current) claimMedia(element.current, pause);
+  }, [pause, selectMode]);
+
   const play = useCallback(async () => {
     cancelContinuation();
     if (modeRef.current !== 'music' && currentTrack && source) {
-      selectMode('music');
-      autoplayRef.current = true;
+      requestMusic();
       return;
     }
     const audio = audioRef.current;
@@ -426,22 +436,14 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
           : 'No se pudo iniciar la reproducción. Revisa la conexión o vuelve a intentarlo.');
       logger.warn('Global player could not start playback', caught);
     }
-  }, [audioRef, cancelContinuation, currentTrack, pause, scheduleRecovery, selectMode, source]);
-
-  // Take the playback slot when the listener asks for another item, not when its
-  // authorization resolves: media started meanwhile can then cancel it. Claims
-  // the shared element because audioRef can still point at the inactive ref.
-  const claimForAutoplay = useCallback(() => {
-    if (element.current) claimMedia(element.current, pause);
-  }, [pause]);
+  }, [audioRef, cancelContinuation, currentTrack, pause, requestMusic, scheduleRecovery, source]);
 
   const selectTrack = useCallback((index: number) => {
     cancelContinuation();
     if (index === queue.currentIndex) { void play(); return; }
-    claimForAutoplay();
-    autoplayRef.current = true;
+    requestMusic();
     dispatchQueue({ type: 'select', index });
-  }, [cancelContinuation, claimForAutoplay, dispatchQueue, play, queue.currentIndex]);
+  }, [cancelContinuation, dispatchQueue, play, queue.currentIndex, requestMusic]);
 
   const seek = useCallback((seconds: number) => {
     const audio = audioRef.current;
@@ -461,7 +463,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
     if (nextIndex < 0) {
       haltPlayback();
       if (identityReady && !continuationRef.current && shouldContinueQueue(queue, ownerPartyId, isQueueContinuationEnabled())) {
-        claimForAutoplay();
+        if (element.current) claimMedia(element.current, pause);
         const controller = new AbortController();
         const ended = queue;
         continuationRef.current = controller;
@@ -469,7 +471,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
           if (continuationRef.current !== controller) return;
           continuationRef.current = null;
           if (controller.signal.aborted || tracks.length === 0 || latestQueueRef.current !== ended) return;
-          autoplayRef.current = true;
+          requestMusic();
           dispatchQueue({ type: 'enqueue', tracks });
           dispatchQueue({ type: 'select', index: ended.tracks.length });
         }).catch(() => {
@@ -483,10 +485,9 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       void play();
       return;
     }
-    claimForAutoplay();
-    autoplayRef.current = true;
+    requestMusic();
     dispatchQueue({ type: 'select', index: nextIndex });
-  }, [claimForAutoplay, dispatchQueue, haltPlayback, identityReady, ownerPartyId, play, queue, seek]);
+  }, [dispatchQueue, haltPlayback, identityReady, ownerPartyId, pause, play, queue, requestMusic, seek]);
 
   const previous = useCallback(() => {
     cancelContinuation();
@@ -497,11 +498,10 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
     }
     const previousIndex = previousQueueIndex(queue);
     if (previousIndex >= 0) {
-      claimForAutoplay();
-      autoplayRef.current = true;
+      requestMusic();
       dispatchQueue({ type: 'select', index: previousIndex });
     }
-  }, [audioRef, cancelContinuation, claimForAutoplay, dispatchQueue, queue, seek]);
+  }, [audioRef, cancelContinuation, dispatchQueue, queue, requestMusic, seek]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -754,12 +754,11 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
         positionsRef.current[detail.track.id] = detail.startPositionMs / 1000;
       }
       cancelContinuation();
-      selectMode('music');
-      autoplayRef.current = detail.autoplay !== false;
-      // Claim the shared element itself: audioRef still points at the inactive
-      // ref until the mode change renders, and a later play() after asset
-      // authorization must not interrupt newer playback started meanwhile.
-      if (autoplayRef.current) claimForAutoplay();
+      if (detail.autoplay !== false) requestMusic();
+      else {
+        selectMode('music');
+        autoplayRef.current = false;
+      }
       dispatchQueue({ type: 'replace', tracks, currentTrackId: detail.track.id });
     };
     const handleRadioTakeover = () => pause();
@@ -769,7 +768,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       window.removeEventListener(PLAYER_LOAD_TRACK_EVENT, handleLoad as EventListener);
       window.removeEventListener(RADIO_TAKEOVER_EVENT, handleRadioTakeover);
     };
-  }, [cancelContinuation, claimForAutoplay, dispatchQueue, pause, selectMode]);
+  }, [cancelContinuation, dispatchQueue, pause, requestMusic, selectMode]);
 
   useEffect(() => installPlayerAnalyticsBridge(), []);
 
@@ -871,12 +870,13 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       return;
     }
     const tracks = replacementQueue?.filter(isTrack) ?? [track];
-    selectMode('music');
-    autoplayRef.current = autoplay;
-    // See handleLoad: claim the shared element even when switching from radio.
-    if (autoplay) claimForAutoplay();
+    if (autoplay) requestMusic();
+    else {
+      selectMode('music');
+      autoplayRef.current = false;
+    }
     dispatchQueue({ type: 'replace', tracks, currentTrackId: track.id });
-  }, [cancelContinuation, claimForAutoplay, currentTrack, dispatchQueue, pause, play, selectMode]);
+  }, [cancelContinuation, currentTrack, dispatchQueue, pause, play, requestMusic, selectMode]);
 
   const contextValue = useMemo<PlayerContextValue>(() => ({
     queue,
