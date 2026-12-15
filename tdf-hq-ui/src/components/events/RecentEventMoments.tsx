@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { Box, Card, Chip, Stack, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { SocialEventsAPI } from '../../api/socialEvents';
@@ -32,7 +33,15 @@ export default function RecentEventMoments({ account }: { account?: string }) {
     refetchInterval: 60_000,
     gcTime: 0,
   });
-  const now = Date.now();
+  // An unchanged poll result does not re-render (structural sharing), so the
+  // relative times and the "Nuevo" badge age on their own clock.
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  // A moment published after mount must not look like it is in the future.
+  const now = Math.max(clock, feed.dataUpdatedAt);
   const moments = feed.data?.filter(({ recentPublishedAt }) => {
     const age = now - Date.parse(recentPublishedAt);
     return age >= 0 && age < 7 * day;
