@@ -9,7 +9,11 @@ const DISMISS_KEY = 'tdf-hq-ui/account-name-prompt-dismissed';
 const MAX_NAME_CHARS = 160;
 
 export function needsAccountName(displayName: string | null | undefined, roles: readonly string[]): boolean {
-  const canSave = roles.some((role) => ['fan', 'customer'].includes(role.trim().toLowerCase()));
+  // The fan profile route that stores the name accepts Fan and Customer.
+  const canSave = roles.some((role) => {
+    const normalized = role.trim().toLowerCase();
+    return normalized === 'fan' || normalized === 'customer';
+  });
   return canSave && (displayName ?? '').trim() === ACCOUNT_PLACEHOLDER_NAME;
 }
 
