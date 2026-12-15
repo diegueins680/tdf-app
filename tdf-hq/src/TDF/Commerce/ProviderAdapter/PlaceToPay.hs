@@ -96,13 +96,12 @@ buildCreate config context payment = do
     , arMethod = AdapterPost
     , arUrl = placeToPayBaseUrl config <> "/api/session"
     , arHeaders = jsonHeaders
-    , arBody = Just (A.object ("paymentMethod" .= paymentMethod : fields))
+    , arBody = Just (A.object ("paymentMethod" .= paymentMethod : "buyer" .= buyer : fields))
     , arRetryPolicy = QueryBeforeRetry
     }
   where
     fields =
       [ "auth" .= authentication config context
-      , "buyer" .= buyer
       , "payment" .= paymentObject payment
       , "expiration" .= iso8601 (addUTCTime (20 * 60) (acNow context))
       , "returnUrl" .= cpReturnUrl payment

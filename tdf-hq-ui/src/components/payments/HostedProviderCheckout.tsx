@@ -24,6 +24,7 @@ import {
   type HostedPaymentMethodDefinition,
   type HostedPaymentMethodLabel,
   type ProviderPaymentSession,
+  type ProviderPaymentSessionCreate,
 } from '../../api/providerPaymentSessions';
 import {
   clearPaymentIdempotencyKey,
@@ -98,7 +99,7 @@ const methodCopy = (
 
 const digitsOnly = (value: string): string => value.replace(/\D/g, '');
 
-export type BuyerDocumentType = 'cedula' | 'ruc' | 'passport';
+export type BuyerDocumentType = NonNullable<ProviderPaymentSessionCreate['buyerDocumentType']>;
 
 export interface PlaceToPayBuyerForm {
   givenName: string;
@@ -108,7 +109,17 @@ export interface PlaceToPayBuyerForm {
   document: string;
 }
 
-type BuyerField = keyof PlaceToPayBuyerForm | 'phone' | 'terms' | 'privacy';
+// One message per form field, the phone and each consent.
+interface BuyerErrors {
+  givenName?: string;
+  surname?: string;
+  email?: string;
+  documentType?: string;
+  document?: string;
+  phone?: string;
+  terms?: string;
+  privacy?: string;
+}
 
 // Placetopay certification (guide 7.4): logo served from Placetopay's own host,
 // linked to its information page, next to the accepted card networks.
@@ -154,8 +165,8 @@ export const placeToPayBuyerErrors = (
   acceptedTerms: boolean,
   acceptedPrivacy: boolean,
   english: boolean,
-): Partial<Record<BuyerField, string>> => {
-  const errors: Partial<Record<BuyerField, string>> = {};
+): BuyerErrors => {
+  const errors: BuyerErrors = {};
   const company = buyer.documentType === 'ruc';
   const given = buyer.givenName.trim();
   if (company ? !COMPANY_NAME.test(given) : !PERSON_NAME.test(given)) {
@@ -328,7 +339,7 @@ export default function HostedProviderCheckout({
   }));
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
-  const [buyerErrors, setBuyerErrors] = useState<Partial<Record<BuyerField, string>>>({});
+  const [buyerErrors, setBuyerErrors] = useState<BuyerErrors>({});
   const buyerFormRef = useRef<HTMLFieldSetElement | null>(null);
   useEffect(() => {
     if (placeToPayRequested) buyerFormRef.current?.querySelector('input')?.focus();
