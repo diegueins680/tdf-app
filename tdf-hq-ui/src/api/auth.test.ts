@@ -57,6 +57,14 @@ describe('auth api', () => {
     expect(fetchMock).toHaveBeenCalledWith('/v1/password-reset?redirect=%2Ffans&locale=en', expect.objectContaining({ body: JSON.stringify({ email: 'ana@example.com' }) }));
   });
 
+  it('distinguishes a rejected address from transport failures during recovery', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: false, status: 400, headers: createHeaders('text/plain'),
+      text: async () => 'Invalid email address',
+    } as Response);
+    await expect(requestPasswordReset('a..b@persona.test')).rejects.toMatchObject({ code: 'invalid-email' });
+  });
+
   it('posts password reset confirmations to the v1 confirm endpoint', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
