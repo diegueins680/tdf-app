@@ -530,6 +530,7 @@ recordTicketReversal reversal = do
     attemptParameter = PersistText (C.paymentAttemptReferenceId (trAttempt reversal))
     now = trOccurredAt reversal
     reversalId = providerReversalReference (trProvider reversal) (trMerchantReference reversal)
+    orderText :: M.EventTicketOrderId -> Text
     orderText orderKey = T.pack (show (fromSqlKey orderKey))
     complete orderKey ref = do
       either (fail . T.unpack) pure =<< R.recordRefundPending ref reversalId now
