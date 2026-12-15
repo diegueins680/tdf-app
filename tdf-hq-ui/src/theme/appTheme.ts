@@ -23,6 +23,15 @@ export function createAppTheme(mode: PaletteMode) {
       warning: mode === 'light'
         ? { main: '#9a4600', light: '#ed6c02', dark: '#783500', contrastText: '#ffffff' }
         : { main: '#ffb74d', light: '#ffcc80', dark: '#ffa726', contrastText: '#211100' },
+      // MUI's default dark error (#f44336) puts white text at 3.68:1 on a
+      // contained button. Like the other roles, dark mode uses a light hue
+      // with dark text; both modes clear 4.5:1 for button labels.
+      error: mode === 'light'
+        ? { main: '#c62828', light: '#ef5350', dark: '#b71c1c', contrastText: '#ffffff' }
+        : { main: '#f87171', light: '#fca5a5', dark: '#ef4444', contrastText: '#1f0a0a' },
+      success: mode === 'light'
+        ? { main: '#2e7d32', light: '#4caf50', dark: '#1b5e20', contrastText: '#ffffff' }
+        : { main: '#81c784', light: '#a5d6a7', dark: '#66bb6a', contrastText: '#0b1f0d' },
       background: {
         default: mode === 'light' ? '#f8f7f5' : '#0a0a0f',
         paper: mode === 'light' ? '#ffffff' : '#12121a',
@@ -35,7 +44,8 @@ export function createAppTheme(mode: PaletteMode) {
     },
     shape: { borderRadius: 8 },
     typography: {
-      fontFamily: '"Inter", system-ui, -apple-system, sans-serif',
+      // No webfont is loaded: name only fonts the visitor's system already has.
+      fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
       h1: { fontSize: '2.5rem', fontWeight: 800, lineHeight: 1.2 },
       h2: { fontSize: '2rem', fontWeight: 700, lineHeight: 1.3 },
       h3: { fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.02em' },
@@ -44,7 +54,10 @@ export function createAppTheme(mode: PaletteMode) {
       h6: { fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.4 },
       body1: { fontSize: '0.9375rem', lineHeight: 1.5 },
       body2: { fontSize: '0.875rem', lineHeight: 1.5 },
-      caption: {
+      // Captions are mostly sentences (consent notes, hints, dates): sentence
+      // case, normal weight and tracking. Short uppercase labels use `overline`.
+      caption: { fontSize: '0.75rem', lineHeight: 1.4 },
+      overline: {
         fontSize: '0.75rem',
         letterSpacing: '0.06em',
         textTransform: 'uppercase',
@@ -55,7 +68,6 @@ export function createAppTheme(mode: PaletteMode) {
     },
     components: {
       // Field help is a sentence to read, not a label: keep it in sentence case.
-      // The caption style stays uppercase for short labels.
       MuiFormHelperText: {
         styleOverrides: {
           root: { textTransform: 'none', letterSpacing: 'normal', fontWeight: 400 },
@@ -95,6 +107,8 @@ export function createAppTheme(mode: PaletteMode) {
           root: {
             borderRadius: 8,
             transition: 'all 0.15s ease',
+            // Fingers need a 44px target; a mouse keeps the denser desktop size.
+            '@media (pointer: coarse)': { minHeight: 44 },
           },
           containedPrimary: {
             backgroundColor: mode === 'light' ? '#6d28d9' : '#c4b5fd',
@@ -106,6 +120,12 @@ export function createAppTheme(mode: PaletteMode) {
             color: mode === 'light' ? '#ffffff' : '#1f1115',
             '&:hover': { backgroundColor: mode === 'light' ? '#9f1239' : '#fb7185' },
           },
+        },
+      },
+      MuiIconButton: {
+        styleOverrides: {
+          root: { '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 } },
+          sizeSmall: { '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 } },
         },
       },
       MuiCard: {
@@ -120,6 +140,11 @@ export function createAppTheme(mode: PaletteMode) {
           root: {
             borderRadius: 8,
             transition: 'box-shadow 0.15s ease',
+            // MUI's resting outline (0.23 alpha) is under 3:1 against both
+            // backgrounds, so an empty field was hard to find.
+            '& .MuiOutlinedInput-notchedOutline': {
+              borderColor: mode === 'light' ? 'rgba(0,0,0,0.42)' : 'rgba(255,255,255,0.42)',
+            },
             '&:hover .MuiOutlinedInput-notchedOutline': {
               borderColor: mode === 'light' ? 'rgba(0,0,0,0.54)' : 'rgba(255,255,255,0.54)',
             },

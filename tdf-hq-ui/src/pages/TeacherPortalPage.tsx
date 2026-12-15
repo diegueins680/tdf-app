@@ -1,4 +1,5 @@
 import MarkdownText from '../components/MarkdownText';
+import { useConfirm } from '../components/useConfirm';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -508,6 +509,7 @@ export default function TeacherPortalPage() {
   const qc = useQueryClient();
   const { session } = useSession();
   const teacherId = session?.partyId ?? null;
+  const { confirm, confirmDialog } = useConfirm();
 
   const getErrorMessage = (error: unknown, fallback: string) =>
     error instanceof Error ? error.message : fallback;
@@ -877,13 +879,19 @@ export default function TeacherPortalPage() {
     );
   }
 
-  const closeStudentDialog = () => {
+  const closeStudentDialogAfterConfirm = async () => {
     if (identityRequestPending.current || createStudentMutation.isPending) return;
-    if (identityRequestKey.current && !window.confirm('Una solicitud anterior podría haberse guardado. Comprueba su estado antes de crear otra. ¿Descartar este formulario e iniciar otra solicitud?')) return;
+    if (identityRequestKey.current && !(await confirm({
+      title: '¿Descartar esta solicitud de alumno?',
+      description: 'Una solicitud anterior podría haberse guardado. Comprueba su estado antes de crear otra. Si continúas, se descartará este formulario y se iniciará otra solicitud.',
+      confirmLabel: 'Descartar e iniciar otra',
+      cancelLabel: 'Volver al formulario',
+    }))) return;
     identityRequestKey.current = null;
     createStudentMutation.reset();
     setStudentDialogOpen(false);
   };
+  const closeStudentDialog = () => { void closeStudentDialogAfterConfirm(); };
 
   const openCreateStudent = () => {
     setStudentDialogError(null);
@@ -1523,6 +1531,7 @@ export default function TeacherPortalPage() {
           </Stack>
         </DialogContent>
         <DialogActions>
+          {confirmDialog}
           <Button onClick={closeStudentDialog} disabled={createStudentMutation.isPending}>Cancelar</Button>
           <Button
             variant="contained"

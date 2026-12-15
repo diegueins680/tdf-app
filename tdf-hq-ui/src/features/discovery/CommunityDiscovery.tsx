@@ -1,6 +1,6 @@
 import MarkdownText from '../../components/MarkdownText';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Alert, Box, Button, Card, CardActionArea, CardContent, LinearProgress, MenuItem, Stack, TablePagination, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardActionArea, CardContent, LinearProgress, MenuItem, Skeleton, Stack, TablePagination, TextField, Typography } from '@mui/material';
 import { Link, useSearchParams } from 'react-router-dom';
 import { resolveDirectoryPreviewImage } from '../../services/directoryPreviewImage';
 import { useTranslation } from 'react-i18next';
@@ -132,17 +132,22 @@ export default function CommunityDiscovery() {
     <Box data-scroll-restoration-pending={results.isPending ? 'true' : undefined} aria-busy={results.isFetching} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
       {items.map((item) => <Card key={`${item.type}:${item.id}`} component="article" variant="outlined">
         <CardActionArea component={Link} to={directoryResultPath(item)} sx={{ height: '100%', alignItems: 'start' }}>
-          <CardContent>
-            <ArtistProfileImage artistName={item.title} imageUrl={resolveDirectoryPreviewImage(item.imageUrl)} alt="" width={72} height={72} sx={{ borderRadius: '50%', mb: 2 }} />
-            <Typography component="h3" variant="h6">{item.title}</Typography>
+          {/* Phones: avatar beside the text, so a page of profiles is a few screens, not dozens. */}
+          <CardContent sx={{ display: { xs: 'grid', sm: 'block' }, gridTemplateColumns: '56px minmax(0, 1fr)', columnGap: 1.5, p: { xs: 1.5, sm: 2 }, '& > :not(picture)': { gridColumn: 2 } }}>
+            <ArtistProfileImage artistName={item.title} imageUrl={resolveDirectoryPreviewImage(item.imageUrl)} alt="" width={72} height={72} sx={{ borderRadius: '50%', mb: { xs: 0, sm: 2 }, width: { xs: 56, sm: 72 }, height: { xs: 56, sm: 72 }, gridColumn: 1, gridRow: '1 / span 6' }} />
+            <Typography component="h3" variant="h6" sx={{ overflowWrap: 'anywhere', '@media (max-width:599.95px)': { fontSize: '1rem' } }}>{item.title}</Typography>
             {item.subtitle && <Typography variant="body2">{item.subtitle}</Typography>}
             <Typography variant="body2" color="text.secondary">{[item.location.city, item.location.countryCode].filter(Boolean).join(' · ')}</Typography>
             <Typography variant="body2">{item.taxonomy?.genreIds.map((id) => genreNames.get(id)).filter(Boolean).join(' · ')}</Typography>
-            {item.summary && <MarkdownText disableLinks inline variant="body2" mt={1} sx={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.summary}</MarkdownText>}
-            <Typography color="primary" mt={2}>Ver perfil</Typography>
+            {item.summary && <MarkdownText disableLinks inline variant="body2" mt={1} sx={{ display: { xs: 'none', sm: '-webkit-box' }, WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.summary}</MarkdownText>}
+            <Typography color="primary" mt={{ xs: 0.5, sm: 2 }}>Ver perfil</Typography>
           </CardContent>
         </CardActionArea>
       </Card>)}
+      {/* Reserve the first page's height so the sections below do not jump when results arrive. */}
+      {results.isPending && Array.from({ length: rowsPerPage }, (_, index) => (
+        <Skeleton key={index} variant="rounded" aria-hidden sx={{ height: { xs: 104, sm: 250 } }} />
+      ))}
     </Box>
     {total > PAGE_SIZE_OPTIONS[0]! && <TablePagination component="div" count={total} page={Math.min(page, Math.max(0, pages.length - 1))} rowsPerPage={rowsPerPage} rowsPerPageOptions={PAGE_SIZE_OPTIONS}
       disabled={results.isFetching} onPageChange={(_, next) => { void goToPage(next); }} onRowsPerPageChange={(event) => setRowsPerPage(Number(event.target.value))}

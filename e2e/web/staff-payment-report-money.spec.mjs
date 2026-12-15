@@ -59,8 +59,10 @@ test('manual payment requires an entire exact amount and retains invalid draft a
   await page.reload(); await expect(amount).toHaveValue('12abc'); await expect(submit).toBeDisabled();
   await amount.fill('1.234'); await expect(submit).toBeDisabled(); expect(writes).toEqual([]);
   await amount.fill('40,99'); await card.getByLabel(/^Fecha de pago/).fill('2026-11-14');
-  await submit.click(); await expect(card.getByRole('alert').filter({ hasText: 'Synthetic validation rejection' })).toBeVisible();
-  await expect(amount).toHaveValue('40,99'); await submit.click();
+  const confirmReview = page.getByRole('button', { name: 'Confirmar y guardar', exact: true });
+  await submit.click(); await confirmReview.click();
+  await expect(card.getByRole('alert').filter({ hasText: 'Revisa los datos e inténtalo de nuevo.' })).toBeVisible();
+  await expect(amount).toHaveValue('40,99'); await submit.click(); await confirmReview.click();
   await expect(amount).toHaveValue(''); expect(writes).toHaveLength(2); expect(writes[0]).toEqual(writes[1]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
