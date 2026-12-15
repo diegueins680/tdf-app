@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { del, get, patch, post, put } from './client';
 import type { components, operations } from './generated/types';
 
@@ -48,6 +49,14 @@ const append = (params: URLSearchParams, key: string, value: string | number | b
   if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
 };
 
+type VenueAgenda = operations['listPublicVenueUpcomingEvents']['responses'][200]['content']['application/json'];
+const venueAgendaSchema = z.array(z.object({
+  id: z.string(),
+  title: z.string(),
+  startTime: z.iso.datetime({ offset: true }),
+  timezone: z.string().nullish(),
+}));
+
 export const Directory = {
   notificationContext: (kind: string, id: string) => get<Record<string, unknown>>(`/directory/notification-context/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`),
   search: (query: DirectorySearchQuery = {}, signal?: AbortSignal) => {
@@ -77,6 +86,10 @@ export const Directory = {
   classified: (slug: string) => get<components['schemas']['PublicClassified']>(`/directory/classifieds/${encodeURIComponent(slug)}`),
   event: (id: string) => get<components['schemas']['PublicDirectoryEvent']>(`/directory/events/${encodeURIComponent(id)}`),
   venue: (id: string) => get<components['schemas']['PublicDirectoryVenue']>(`/directory/venues/${encodeURIComponent(id)}`),
+  venueUpcomingEvents: async (id: string, signal?: AbortSignal): Promise<VenueAgenda> => {
+    const response = await get<unknown>(`/directory/venues/${encodeURIComponent(id)}/upcoming-events`, { signal });
+    return venueAgendaSchema.parse(response);
+  },
   setAgeAssurance: (adultAttestation: boolean, guardianPartyId?: number) =>
     put<{ status: string; guardianConsentStatus?: string | null }>('/directory/age-assurance', { adultAttestation, guardianPartyId }),
   managedProfiles: () => get<ManagedDirectoryProfile[]>('/directory/profiles'),
