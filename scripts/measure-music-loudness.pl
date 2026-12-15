@@ -96,7 +96,10 @@ for my $signal (qw(TERM INT HUP)) {
 
 my ($head, $tail) = ('', '');
 my $decoder_failed = 0;
-my $DECODER_FAILURE = qr/Error processing packet in decoder|Decoding error:|Error while decoding stream|Decoder thread returned error/;
+# Only FFmpeg's own diagnostic lines count: they start a line with a bracketed
+# component tag (or, in older builds, with the message itself). Input metadata
+# is printed indented, so a tag or comment containing these words is not one.
+my $DECODER_FAILURE = qr/\n(?:\[[^\]\n]{1,200}\] (?:Decoding error:|Error processing packet in decoder|Decoder thread returned error)|Error while decoding stream #)/;
 my ($status, $reaped, $drained) = (0, 0, 0);
 my $watched = '';
 vec($watched, fileno($reader), 1) = 1;

@@ -192,15 +192,26 @@ def main():
         sql("INSERT INTO fan_follow(fan_party_id,artist_party_id,created_at) VALUES " +
             ','.join(f"({party[fan]},{artist},now())" for fan, artist in follows))
         # Social v2 is switched on for the fixture and the three peers opt into
-        # Discover. The peers post in artist 1's club through the API. The fan
-        # reacts to peer 1's post, the fan's only interaction evidence, and peer 3
-        # reacts to peer 2's post, so the two older posts have one reaction each.
+        # Discover. Without evidence Discover orders them by a hash of the day, so
+        # the roles are chosen from the order observed now, with the flags off and
+        # before any interaction: the peer listed last becomes the author the fan
+        # reacts to, and enabling the flag has to move that peer to the front.
         sql("UPDATE social_v2_runtime SET enabled=true")
         sql("INSERT INTO social_v2_preference(party_id,discoverable) VALUES " +
             ','.join(f"({party[label]},true)" for label in ('peer1', 'peer2', 'peer3')))
         sql(f"INSERT INTO fan_club(artist_party_id,name) VALUES({a1},'Synthetic ranking club')")
+        peer_label = {party[label]: label for label in ('peer1', 'peer2', 'peer3')}
+        observed_on = sql('SELECT current_date')
+        baseline = [item['partyId'] for item in request('/social/v2/discover?limit=50', login('fan'))['items']]
+        check('flags off: Discover offers exactly the three peers who opted in',
+              sorted(baseline) == sorted(peer_label), baseline)
+        second, third, target = (peer_label[peer] for peer in baseline)
+        # The peers post in artist 1's club through the API, the target first. The
+        # fan reacts to the target's post, the fan's only interaction evidence, and
+        # another peer reacts to the next post, so the two older posts have one
+        # reaction each and the newest has none.
         posts = {}
-        for label in ('peer1', 'peer2', 'peer3'):
+        for label in (target, second, third):
             created = request(f'/fans/me/clubs/{a1}/posts', login(label), method='POST', body={
                 'fcpReqTitle': None, 'fcpReqContent': f'Synthetic post by {label}',
                 'fcpReqParentId': None, 'fcpReqMediaUrls': []})
@@ -226,9 +237,9 @@ def main():
         fan = party['fan']
         reaction = sql("SELECT r.id FROM content_reaction_type r JOIN catalog_definition c ON c.id=r.catalog_id "
                        "WHERE c.code='content-reaction-types' AND r.code='heart'")
-        request(f"/fans/me/clubs/{a1}/posts/{posts['peer1']}/react", token, method='POST',
+        request(f"/fans/me/clubs/{a1}/posts/{posts[target]}/react", token, method='POST',
                 body={'crrReactionTypeId': reaction})
-        request(f"/fans/me/clubs/{a1}/posts/{posts['peer2']}/react", login('peer3'), method='POST',
+        request(f"/fans/me/clubs/{a1}/posts/{posts[second]}/react", login(third), method='POST',
                 body={'crrReactionTypeId': reaction})
 
         def observe():
@@ -303,20 +314,22 @@ def main():
         def discovered(payload):
             return [item['partyId'] for item in payload['items']]
 
-        peers = sorted(party[label] for label in ('peer1', 'peer2', 'peer3'))
-        check('flags off: Discover offers exactly the three peers who opted in',
-              sorted(discovered(off[2])) == peers, off[2])
-        check('flags on: Discover offers the same people, led by the author the fan reacted to',
-              sorted(discovered(on[2])) == peers and discovered(on[2])[0] == party['peer1'], on[2])
+        assert sql('SELECT current_date') == observed_on, 'The day changed during the test; run it again'
+        check('flags off: Discover keeps the order observed before the interactions, with the author '
+              'the fan reacted to last',
+              discovered(off[2]) == baseline and baseline[-1] == party[target], off[2])
+        check('flags on: Discover offers the same people and moves the author the fan reacted to from '
+              'last to first',
+              discovered(on[2]) == [party[target], party[second], party[third]], on[2])
         def feed_ids(rows):
             return [row['fcfId'] for row in rows]
 
         check('flags off: the hot feed orders the two posts with one reaction newest first, then the '
               'post without reactions',
-              feed_ids(off[3]) == [posts['peer2'], posts['peer1'], posts['peer3']], feed_ids(off[3]))
+              feed_ids(off[3]) == [posts[second], posts[target], posts[third]], feed_ids(off[3]))
         check('flags on: the hot feed puts the post of the author the fan reacted to first and keeps '
               'the others in order',
-              feed_ids(on[3]) == [posts['peer1'], posts['peer2'], posts['peer3']], feed_ids(on[3]))
+              feed_ids(on[3]) == [posts[target], posts[second], posts[third]], feed_ids(on[3]))
         check('flags on: the fan is never offered to themself',
               str(fan) not in json.dumps([row['arecArtistId'] for row in on[0]]))
         report['on'] = {'recommendations': on[0], 'events': [row.get('eventId') for row in on[1]], 'discover': on[2],
