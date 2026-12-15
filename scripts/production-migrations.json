@@ -1446,6 +1446,11 @@
       "id": "2026-12-08_trial_request_follow_up",
       "path": "tdf-hq/sql/2026-12-08_trial_request_follow_up.sql",
       "introducedBy": "5cbe9b957bba9d82f8391df496ad87cdbd8ceb0b"
+    },
+    {
+      "id": "2026-12-04_profile_photo_wall",
+      "path": "tdf-hq/sql/2026-12-04_profile_photo_wall.sql",
+      "introducedBy": "a080e59c6330890a1c67286791357e577af6c930"
     }
   ]
 }

@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 559,
-    "named": 477,
+    "total": 564,
+    "named": 482,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 559
+    "covered": 564
   },
   "routes": [
     {
@@ -4315,6 +4315,22 @@
       "basis": "named",
       "requirements": [
         "SOCIAL-RELATIONSHIP-WRITES-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social/profiles/{partyId}/photos",
+      "basis": "named",
+      "requirements": [
+        "SOC-PHOTO-WALL-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/social/profiles/{partyId}/photos/{postId}",
+      "basis": "named",
+      "requirements": [
+        "SOC-PHOTO-WALL-001"
       ]
     },
     {
