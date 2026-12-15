@@ -76,6 +76,7 @@ const { ApiError } = await import('../api/client');
 jest.unstable_mockModule('../api/client', () => ({ ApiError, API_BASE_URL: 'https://tdf-hq.example.test' }));
 
 const { default: DirectoryPublicDetailPage } = await import('./DirectoryPublicDetailPage');
+const { useMetaTags: metaTagsMock } = await import('../hooks/useMetaTags');
 const { default: appI18n } = await import('../i18n');
 
 const profile = {
@@ -546,5 +547,52 @@ describe('canonical public event authentication fallback', () => {
     expect(await screen.findByText('Las entradas están agotadas.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Ver entradas' })).toBeNull();
     expect(screen.queryByText('Ticket inventory is currently exhausted')).toBeNull();
+  });
+});
+
+describe('public detail dead ends and previews', () => {
+  const lastMetaTags = () => (metaTagsMock as unknown as jest.Mock<(tags: Record<string, unknown>) => void>).mock.calls.at(-1)?.[0];
+  beforeEach(async () => {
+    sessionMock = null;
+    profileMock.mockReset();
+    venueUpcomingEventsMock.mockReset().mockResolvedValue([]);
+    storefrontMock.mockReset().mockRejectedValue(new Error('storefront unavailable'));
+    await appI18n.changeLanguage('es');
+  });
+  afterEach(() => { cleanup(); jest.restoreAllMocks(); });
+
+  it('tells a visitor with a wrong event link what happened and where the events are', async () => {
+    profileMock.mockRejectedValue(new ApiError('Not found', 404));
+    renderPage('/eventos/999999');
+    expect(await screen.findByRole('heading', { level: 1, name: 'No encontramos este evento' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver eventos' }).getAttribute('href')).toBe('/social/eventos');
+    expect(lastMetaTags()).toMatchObject({ title: 'Evento no encontrado', robots: 'noindex,follow' });
+  });
+
+  it('leaves the agenda out when the server has none for the venue, instead of a retry error', async () => {
+    profileMock.mockResolvedValue({ name: 'Casa de la música' });
+    venueUpcomingEventsMock.mockRejectedValue(new ApiError('Not found', 404));
+    renderPage('/venues/7');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Casa de la música' })).toBeTruthy();
+    await waitFor(() => expect(venueUpcomingEventsMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Próximos eventos' })).toBeNull());
+    expect(screen.queryByText(/No pudimos actualizar la agenda/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
+  it('leads the share description with the date and place, and shows site names for pasted addresses', async () => {
+    profileMock.mockResolvedValue({
+      id: 141, title: 'Jueves de Jam', startTime: '2030-06-06T01:00:00Z', timezone: 'America/Guayaquil',
+      venue: { id: 7, name: 'TDF Estudios' },
+      description: 'Dirección del evento: Calle de Prueba 12, Quito\n\nJam abierta. Más información: https://www.passline.example/eventos/jam?utm_source=x',
+    });
+    renderPage('/eventos/141');
+    const link = await screen.findByRole('link', { name: 'passline.example' });
+    expect(link.getAttribute('href')).toBe('https://www.passline.example/eventos/jam?utm_source=x');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+    const tags = lastMetaTags();
+    const description = typeof tags?.['description'] === 'string' ? tags['description'] : '';
+    expect(description).toMatch(/^miércoles, 5 de junio de 2030.* · TDF Estudios\. Jam abierta\./);
+    expect(description).not.toContain('Dirección del evento');
   });
 });

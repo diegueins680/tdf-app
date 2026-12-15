@@ -73,6 +73,9 @@ export function menuTabLabel(item: MenuItemLike): string {
 const STUDIO_TEAM_ROLE = /^(admin|manager|studiomanager|reception|accounting|livesessionsproducer|webmaster)$/;
 const ENGINEER_SESSION_PAGE = /^\/estudio\/(ordenes|salas|live-sessions)$/;
 const AVATAR_MENU_PAGE = /^\/(manual|docs|acerca|seguridad)$/;
+// Public marketing pages: useful to visitors, noise in a signed-in person's menu.
+const MARKETING_PAGE = /^\/(reservar|trials|live-sessions\/registro|donar|domo-del-pululahua)$/;
+const ARTIST_ROLE = /^(artist|artista)$/;
 
 /**
  * Whether the sidebar lists a destination by default for a viewer with these roles.
@@ -80,10 +83,19 @@ const AVATAR_MENU_PAGE = /^\/(manual|docs|acerca|seguridad)$/;
  * - Manual, documentation, about and security live in the avatar menu.
  * - Internal studio pages are listed for the studio team; engineers keep the
  *   session pages; everyone else with the scheduling module keeps the calendar.
+ * - Public marketing pages (booking, trials, live-session sign-up, donations,
+ *   Domo) are reachable by search only.
+ * - One artist entry by state: "Crear perfil de artista" until the account is
+ *   an artist, "Mi perfil de artista" afterwards.
  */
 export function listedInMenuFor(path: string, roles: readonly string[] | undefined): boolean {
   if (path === '/buscar') return false;
   if (AVATAR_MENU_PAGE.test(path)) return false;
+  if (MARKETING_PAGE.test(path)) return false;
+  if (path === '/artista/crear' || path === '/mi-artista') {
+    const isArtist = normalizeAccessRoles(roles).some((role) => ARTIST_ROLE.test(role));
+    return isArtist === (path === '/mi-artista');
+  }
   if (path.startsWith('/estudio/') && path !== '/estudio/calendario') {
     const normalized = normalizeAccessRoles(roles);
     if (normalized.some((role) => STUDIO_TEAM_ROLE.test(role))) return true;

@@ -8,6 +8,7 @@ import {
   TextField,
   Button,
   Table,
+  TableContainer,
   TableHead,
   TableRow,
   TableCell,
@@ -84,7 +85,8 @@ function CompanyRow({ company, onOpenRelated, onEdit }: { company: PartyDTO; onO
 
 function CompaniesTable({ companies, onOpenRelated, onEdit }: CompaniesTableProps) {
   return (
-    <Table size="small">
+    <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
       <TableHead>
         <TableRow>
           <TableCell>Empresa</TableCell>
@@ -106,6 +108,7 @@ function CompaniesTable({ companies, onOpenRelated, onEdit }: CompaniesTableProp
         ))}
       </TableBody>
     </Table>
+</TableContainer>
   );
 }
 

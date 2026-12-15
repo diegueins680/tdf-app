@@ -25,7 +25,8 @@ function mount(initial = '/missing-page') {
 
 test('anonymous visitors can recover to public welcome without forced login', () => {
   mount();
-  expect(screen.getByRole('heading', { name: 'Página no encontrada' })).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 1, name: 'Página no encontrada' })).toBeTruthy();
+  expect(document.title).toBe('Página no encontrada · TDF Records');
   fireEvent.click(screen.getByRole('button', { name: 'Explorar TDF Records' }));
   expect(screen.getByText('Public welcome')).toBeTruthy();
 });

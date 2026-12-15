@@ -24,6 +24,7 @@ import {
   resolveRuntimeFormatOptions,
 } from '../utils/formatters';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { bookingStatusLabel } from '../utils/bookingStatusLabel';
 
 type CurrencyTotals = Record<string, number>;
 
@@ -385,7 +386,7 @@ export default function ReportsPage() {
                   <Typography fontWeight={700}>{b.title ?? b.serviceOrderTitle ?? 'Reserva'}</Typography>
                     <Typography variant="body2" color="text.secondary">{formatDateTime(b.startsAt)}</Typography>
                     <Typography variant="body2" color="text.secondary">
-                    {b.partyDisplayName ?? b.customerName ?? 'Cliente no asignado'} · {b.status}
+                    {b.partyDisplayName ?? b.customerName ?? 'Cliente no asignado'} · {bookingStatusLabel(b.status)}
                     </Typography>
                   </Box>
                 ))}
