@@ -573,3 +573,27 @@ it('ignores queued native transport events while the restored source is preparin
   await ready();
   expect(audio.play).toHaveBeenCalledTimes(1);
 });
+
+it('lets newer media cancel a release started from radio mode while its asset is authorized', async () => {
+  const { AudioTransport } = await import('./audioTransport');
+  const { claimMedia } = await import('./mediaPlayback');
+  const { useContext } = await import('react');
+  let transport: { select: (mode: 'radio' | 'music') => void } | null = null;
+  function TransportProbe() { transport = useContext(AudioTransport); return null; }
+  let authorize: (value: Awaited<ReturnType<typeof authorizePlayerAsset>>) => void = () => undefined;
+  jest.mocked(authorizePlayerAsset).mockImplementationOnce(() => new Promise((resolve) => { authorize = resolve; }));
+  const view = render(<PlayerProvider><Probe /><TransportProbe /></PlayerProvider>);
+  act(() => { transport!.select('radio'); });
+  await act(async () => {
+    player.playTrack({ ...track('authorizing'), sources: [{ ...track('authorizing').sources[0]!, assetId: 'authorizing' }] });
+  });
+  const audio = view.container.querySelector('audio')!;
+  const playsBefore = jest.mocked(audio.play).mock.calls.length;
+  // A video or provider frame starts while the release is still authorizing.
+  act(() => { claimMedia({}, () => undefined); });
+  await act(async () => {
+    authorize({ url: 'https://media.invalid/authorizing.m4a' } as Awaited<ReturnType<typeof authorizePlayerAsset>>);
+  });
+  expect(jest.mocked(audio.play).mock.calls.length).toBe(playsBefore);
+  expect(player.status).not.toBe('playing');
+});

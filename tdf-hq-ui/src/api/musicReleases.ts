@@ -653,7 +653,10 @@ export const musicReleases = {
     const path = apiPath(`/releases${suffix ? `?${suffix}` : ''}`);
     return page?.signal ? get<MusicPublicReleaseSummary[]>(path, { signal: page.signal }) : get<MusicPublicReleaseSummary[]>(path);
   },
-  getPublic: (slug: string) => get<MusicPublicRelease>(apiPath(`/releases/${encodeURIComponent(slug)}`)),
+  getPublic: (slug: string, signal?: AbortSignal) => {
+    const path = apiPath(`/releases/${encodeURIComponent(slug)}`);
+    return signal ? get<MusicPublicRelease>(path, { signal }) : get<MusicPublicRelease>(path);
+  },
   getAssetAccess: (assetId: string) => get<MusicAssetAccess>(apiPath(`/assets/${assetId}/access`)),
   listFavorites: () => get<MusicFavorite[]>(apiPath('/favorites')),
   favorite: (recordingId: string) => put(apiPath('/favorites'), { recordingId }),

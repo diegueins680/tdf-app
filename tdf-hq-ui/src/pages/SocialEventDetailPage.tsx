@@ -1,3 +1,4 @@
+import { PLAYER_LOAD_TRACK_EVENT, type LoadPlayerTrackDetail } from '../player/types';
 import { buildArtistPublicPath } from '../utils/artistIdentity';
 import MarkdownText from '../components/MarkdownText';
 import { InteractionPanel } from '../features/interactions/InteractionPanel';
@@ -421,7 +422,18 @@ export default function SocialEventDetailPage() {
                       </Box>
                     </Stack>
                   )}
-                  {moment.emMediaType === 'text' ? null : moment.emMediaType === 'audio' ? <Box component="audio" src={moment.emMediaUrl} controls preload="none" aria-label={`Audio de ${moment.emAuthorName}`} sx={{ width: '100%' }} /> : moment.emMediaType === 'video' ? <Box component="video" src={moment.emMediaUrl} controls preload="metadata" playsInline sx={{ width: '100%', maxHeight: 520, borderRadius: 2, bgcolor: 'black' }} /> : <Box component="img" loading="lazy" src={moment.emMediaUrl} alt={moment.emCaption ?? `Publicación de ${moment.emAuthorName}`} sx={{ width: '100%', maxHeight: 520, objectFit: 'contain', borderRadius: 2, bgcolor: 'action.hover' }} />}
+                  {moment.emMediaType === 'text' ? null : moment.emMediaType === 'audio' ? <Button onClick={() => {
+                    const detail: LoadPlayerTrackDetail = {
+                      track: {
+                        id: `event-moment-${moment.emId}`,
+                        title: moment.emCaption?.trim() ? moment.emCaption.trim() : 'Audio del evento',
+                        artist: moment.emAuthorName,
+                        sources: [{ url: moment.emMediaUrl, quality: 'high', mediaType: 'audio/*' }],
+                      },
+                      autoplay: true,
+                    };
+                    window.dispatchEvent(new CustomEvent(PLAYER_LOAD_TRACK_EVENT, { detail }));
+                  }}>Reproducir audio de {moment.emAuthorName}</Button> : moment.emMediaType === 'video' ? <Box component="video" src={moment.emMediaUrl} controls preload="metadata" playsInline sx={{ width: '100%', maxHeight: 520, borderRadius: 2, bgcolor: 'black' }} /> : <Box component="img" loading="lazy" src={moment.emMediaUrl} alt={moment.emCaption ?? `Publicación de ${moment.emAuthorName}`} sx={{ width: '100%', maxHeight: 520, objectFit: 'contain', borderRadius: 2, bgcolor: 'action.hover' }} />}
                   {moments.length > 1 && (
                     <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={0.5}
                       role="group" aria-label="Navegar por los momentos">
