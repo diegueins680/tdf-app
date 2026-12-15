@@ -180,3 +180,14 @@ test('TAX-FILTER-001: shared filters from the URL reach the search and legacy ge
   }), expect.any(AbortSignal)));
   await waitFor(() => expect(screen.getAllByTestId('community-taxonomy-chip').map((chip) => chip.textContent)).toEqual(['Latina']));
 });
+
+test('holds the height of the first page while it loads and drops the placeholders once results arrive', async () => {
+  let finish: ((value: DirectorySearchResponse) => void) | undefined;
+  search.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  mount();
+  await waitFor(() => expect(finish).toBeDefined());
+  expect(document.querySelectorAll('.MuiSkeleton-root')).toHaveLength(12);
+  await act(async () => { finish?.(response('Initial')); });
+  await screen.findByText('Initial');
+  expect(document.querySelectorAll('.MuiSkeleton-root')).toHaveLength(0);
+});

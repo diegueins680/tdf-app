@@ -1,4 +1,5 @@
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { useConfirm } from '../components/useConfirm';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -120,8 +121,14 @@ export default function MusicLibraryPage() {
     finally { setBusy(false); }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const deletePlaylist = async (playlist: MusicPlaylist) => {
-    if (!window.confirm(`¿Eliminar la playlist “${playlist.name}”? Esta acción no elimina las grabaciones.`)) return;
+    if (!(await confirm({
+      title: '¿Eliminar esta playlist?',
+      description: `Se eliminará la playlist “${playlist.name}”. Las grabaciones no se eliminan.`,
+      confirmLabel: 'Eliminar playlist',
+      severity: 'danger',
+    }))) return;
     setBusy(true); setError(null);
     try { await musicReleases.deletePlaylist(playlist.id); await refreshLibrary(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo eliminar la playlist.'); }
@@ -184,5 +191,6 @@ export default function MusicLibraryPage() {
       </Stack>)}
       {history.data?.length === 0 && <Typography color="text.secondary">El historial aparecerá después de reproducir música.</Typography>}
     </Stack></CardContent></Card>
+    {confirmDialog}
   </Stack>;
 }

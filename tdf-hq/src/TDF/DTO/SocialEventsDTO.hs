@@ -19,6 +19,7 @@ module TDF.DTO.SocialEventsDTO (
     DiscoverySourceDTO (..),
     DiscoverySourceWriteDTO (..),
     EventDTO (..),
+    RecentMomentDTO (..),
     PublicUpcomingEventDTO (..),
     EventMetadataUpdateDTO (..),
     EventUpdateDTO (..),
@@ -540,6 +541,18 @@ data PublicUpcomingEventDTO = PublicUpcomingEventDTO
     }
     deriving (Show, Eq, Generic)
 instance ToJSON PublicUpcomingEventDTO
+
+data RecentMomentDTO = RecentMomentDTO
+    { recentEventId :: Text
+    , recentEventTitle :: Text
+    , recentMomentId :: Text
+    , recentPublishedAt :: UTCTime
+    , recentMomentCount :: Int
+    , recentPreviewKind :: Text
+    , recentPreviewUrl :: Maybe Text
+    }
+    deriving (Show, Eq, Generic)
+instance ToJSON RecentMomentDTO
 
 data EventMetadataUpdateDTO = EventMetadataUpdateDTO
     { emuTicketUrl :: NullableFieldUpdate Text

@@ -61,8 +61,15 @@ import { Courses } from '../api/courses';
 import type { DatafastCheckoutDTO } from '../api/types';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
 import PublicBrandBar from '../components/PublicBrandBar';
+import { useMetaTags } from '../hooks/useMetaTags';
 import { useCmsContent } from '../hooks/useCmsContent';
-import { COURSE_COHORTS, COURSE_DEFAULTS, PUBLIC_BASE } from '../config/appConfig';
+import {
+  COURSE_COHORTS,
+  COURSE_DEFAULTS,
+  PUBLIC_BASE,
+  STUDIO_WHATSAPP_URL,
+  withStudioWhatsappRecipient,
+} from '../config/appConfig';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSession } from '../session/SessionContext';
 import { buildLoginRedirectPath } from '../utils/loginRouting';
@@ -193,7 +200,7 @@ const resolvePublicImageUrl = (
 };
 
 const isProductionCourseSlug = (slug?: string) =>
-  !slug || slug === 'produccion-musical' || slug.startsWith('produccion-musical-');
+  !slug || /^produccion-musical(?:-|$)/i.test(slug);
 
 const createCourseIdempotencyKey = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -404,13 +411,14 @@ export default function CourseProductionLandingPage() {
   const pathSlug = useMemo(() => {
     return trimToUndefined(routeSlug);
   }, [routeSlug]);
+  const isProductionRoute = isProductionCourseSlug(pathSlug) || productionSlugs.includes(pathSlug ?? '');
   const availableSlugs = useMemo(() => {
     if (!pathSlug || pathSlug === 'produccion-musical') return productionSlugs;
-    if (isProductionCourseSlug(pathSlug) || productionSlugs.includes(pathSlug)) {
+    if (isProductionRoute) {
       return normalizeCourseSlugs([pathSlug, ...productionSlugs]);
     }
     return [pathSlug];
-  }, [pathSlug, productionSlugs]);
+  }, [isProductionRoute, pathSlug, productionSlugs]);
   const defaultSelectedSlug = useMemo(() => {
     if (pathSlug && pathSlug !== 'produccion-musical') return pathSlug;
     return productionSlugs[0] ?? COURSE_DEFAULTS.slug;
@@ -522,13 +530,16 @@ export default function CourseProductionLandingPage() {
       clearEnrollmentDraft(selectedSlug);
       setCheckout(response);
       setCheckoutAvailabilityUnknown(false);
+      // A seat requested through a closed course's link is held in the course on
+      // offer; the order lives under that course's slug, not the one requested.
+      const orderSlug = response.courseSlug.trim() || selectedSlug;
       const token = response.lookupToken?.trim();
-      if (token) saveCourseLookupToken(selectedSlug, response.registrationId, token);
+      if (token) saveCourseLookupToken(orderSlug, response.registrationId, token);
       if (response.checkoutAvailable) {
         // The payment step lives on the order page; close the sheet and bring the order into view.
         enrollTriggerRef.current = null;
         returnFocusOnExitRef.current = false;
-        const orderPath = `/curso/${encodeURIComponent(selectedSlug)}/orden/${response.registrationId}`;
+        const orderPath = `/curso/${encodeURIComponent(orderSlug)}/orden/${response.registrationId}`;
         if (enrollmentPresentRef.current) {
           checkoutNavigationOnExitRef.current = orderPath;
           setEnrollOpen(false);
@@ -741,7 +752,10 @@ export default function CourseProductionLandingPage() {
   const meta: CourseMetadata | undefined = metaQuery.data;
   const remaining = meta?.remaining ?? undefined;
   const isFull = remaining !== undefined && remaining <= 0;
-  const whatsappHref = meta?.whatsappCtaUrl ?? COURSE_DEFAULTS.whatsappUrl;
+  const whatsappHref = withStudioWhatsappRecipient(meta?.whatsappCtaUrl ?? COURSE_DEFAULTS.whatsappUrl);
+  // A course that does not exist has no price, dates or seats to offer: showing the
+  // generic placeholders with an enrolment form would advertise something we do not run.
+  const courseNotFound = (metaQuery.error as { status?: number } | null)?.status === 404;
   const seatsLabel = isFull ? 'Cupos agotados' : 'Cupos limitados';
   const cohortOptions = availableSlugs.map((slug, idx) => {
     const cohortMeta = availableSlugs.length > 1 ? cohortQueries[idx]?.data : undefined;
@@ -754,8 +768,27 @@ export default function CourseProductionLandingPage() {
   const dateRangeLabel = buildDateRangeLabel(meta?.sessions);
   const brandLabel = meta?.title ?? 'Cursos TDF';
   const brandTagline = startDateLabel ? `${brandLabel} · ${startDateLabel}` : brandLabel;
-  const heroImageUrl = resolvePublicImageUrl(meta?.instructorAvatarUrl);
+  const isProductionCourse = isProductionRoute || isProductionCourseSlug(meta?.slug ?? selectedSlug);
   const courseTitle = cmsPayload?.hero?.title ?? meta?.title ?? 'el curso';
+  // The tab, a shared link and a search result name the course, not just the site.
+  const coursePageTitle = courseNotFound
+    ? 'Curso no disponible'
+    : cmsPayload?.hero?.title ?? meta?.title ?? 'Cursos TDF';
+  const coursePageDescription = courseNotFound
+    ? undefined
+    : cmsPayload?.hero?.subtitle ?? meta?.subtitle
+      ?? 'Programa presencial de TDF Records con cupos limitados, práctica guiada y seguimiento del instructor.';
+  // Shared links show what the page shows: the studio on the production course, the instructor elsewhere.
+  const shareImageUrl = isProductionCourse
+    ? `${typeof window === 'undefined' ? '' : window.location.origin}/assets/tdf-studio/maps-control-room-1280.webp`
+    : resolvePublicImageUrl(meta?.instructorAvatarUrl);
+  useMetaTags({
+    title: routeRegistrationId ? `Inscripción · ${coursePageTitle}` : coursePageTitle,
+    ...(coursePageDescription ? { description: coursePageDescription } : {}),
+    ...(meta && /^https:\/\//i.test(shareImageUrl) ? { ogImage: shareImageUrl } : {}),
+    // Order pages and missing courses are not listings.
+    ...(routeRegistrationId || courseNotFound ? { robots: 'noindex,follow' } : {}),
+  });
   const priceLabel = metaQuery.isLoading
     ? null
     : formatCurrencyForUser(meta?.price ?? 150, meta?.currency ?? resolveRuntimeCurrency());
@@ -1019,6 +1052,50 @@ export default function CourseProductionLandingPage() {
     return () => buttons.close?.();
   }, [checkout, checkoutLookupToken, paypalDialogOpen, paypalOrderId, paypalReady]);
 
+  if (courseNotFound) {
+    return (
+      <Box sx={{ minHeight: '100vh', bgcolor: '#0c1020', color: '#e2e8f0' }}>
+        <Container maxWidth="sm" sx={{ pt: { xs: 4, md: 6 }, pb: 6 }}>
+          <Stack spacing={3}>
+            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+              <PublicBrandBar tagline="Cursos TDF" />
+            </Box>
+            <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
+              Este curso no está abierto ahora
+            </Typography>
+            <Typography sx={{ color: '#cbd5e1' }}>
+              No tenemos una edición con inscripciones para este enlace. Puedes ver el curso que sí está
+              abierto, pedir una clase de prueba o escribirnos para saber qué opción te sirve.
+            </Typography>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              useFlexGap
+              sx={{ flexWrap: 'wrap', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
+            >
+              <Button component={RouterLink} to="/curso/produccion-musical" variant="contained">
+                Ver Curso de Producción Musical
+              </Button>
+              <Button component={RouterLink} to="/trials" variant="outlined">
+                Pedir clase de prueba
+              </Button>
+              <Button
+                component="a"
+                href={STUDIO_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="outlined"
+                startIcon={<WhatsAppIcon />}
+              >
+                Escríbenos
+              </Button>
+            </Stack>
+          </Stack>
+        </Container>
+      </Box>
+    );
+  }
+
   return (
     <Box
       sx={{
@@ -1051,7 +1128,7 @@ export default function CourseProductionLandingPage() {
             onPrimaryClick={openEnrollment}
             primaryCtaRef={setHeroCtaRef}
             whatsappHref={whatsappHref}
-            imageUrl={heroImageUrl}
+            studioPhoto={isProductionCourse}
             loading={metaQuery.isLoading}
             heroOverride={cmsPayload?.hero}
             seatsLabel={seatsLabel}
@@ -1101,7 +1178,7 @@ export default function CourseProductionLandingPage() {
                   />
                 </Box>
               )}
-              <InstructorCard meta={meta} />
+              {!isProductionCourse && <InstructorCard meta={meta} />}
               {meta?.locationLabel && meta?.locationMapUrl && (
                 <LocationCard label={meta.locationLabel} mapUrl={meta.locationMapUrl} />
               )}
@@ -1459,7 +1536,7 @@ function Hero({
   onPrimaryClick,
   primaryCtaRef,
   whatsappHref,
-  imageUrl,
+  studioPhoto,
   heroOverride,
   seatsLabel,
   isFull,
@@ -1470,7 +1547,7 @@ function Hero({
   onPrimaryClick: (trigger: HTMLElement) => void;
   primaryCtaRef?: Ref<HTMLButtonElement>;
   whatsappHref: string;
-  imageUrl: string;
+  studioPhoto: boolean;
   heroOverride?: HeroOverrides;
   seatsLabel?: string;
   isFull: boolean;
@@ -1496,20 +1573,45 @@ function Hero({
         p: { xs: 3, sm: 4, md: 5 },
         display: 'flex',
         alignItems: 'flex-end',
-        backgroundImage: `linear-gradient(90deg, rgba(8,12,24,0.96) 0%, rgba(8,12,24,0.86) 48%, rgba(8,12,24,0.42) 100%), url(${imageUrl})`,
-        backgroundSize: 'cover',
-        backgroundPosition: { xs: 'center top', md: 'center right' },
+        position: 'relative',
+        isolation: 'isolate',
+        overflow: 'hidden',
+        backgroundColor: '#080c18',
+        ...(!studioPhoto && {
+          backgroundImage: `linear-gradient(90deg, rgba(8,12,24,0.96) 0%, rgba(8,12,24,0.86) 48%, rgba(8,12,24,0.42) 100%), url(${resolvePublicImageUrl(meta?.instructorAvatarUrl)})`,
+          backgroundSize: 'cover',
+          backgroundPosition: { xs: 'center top', md: 'center right' },
+        }),
         border: '1px solid rgba(255,255,255,0.08)',
         boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
       }}
     >
+      {studioPhoto && (
+        <Box
+          component="picture"
+          sx={{
+            position: 'absolute', inset: 0, zIndex: -1,
+            '& img': { width: '100%', height: '100%', objectFit: 'cover', objectPosition: { xs: '78% center', md: 'center' } },
+            '&::after': {
+              content: '""', position: 'absolute', inset: 0,
+              background: {
+                xs: 'linear-gradient(180deg, rgba(8,12,24,0.12), rgba(8,12,24,0.84) 38%, #080c18 100%)',
+                md: 'linear-gradient(25deg, #080c18 5%, rgba(8,12,24,0.78) 42%, rgba(8,12,24,0.08) 82%)',
+              },
+            },
+          }}
+        >
+          <source media="(max-width: 600px)" srcSet="/assets/tdf-studio/maps-control-room-640.webp" />
+          <img src="/assets/tdf-studio/maps-control-room-1280.webp" alt="Sala de control de TDF Records con monitores y equipos de mezcla" />
+        </Box>
+      )}
       <Stack spacing={2} sx={{ maxWidth: 820 }}>
         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
           <Chip icon={<VerifiedIcon />} label={heroOverride?.badge1 ?? 'Plazas limitadas'} color="default" sx={{ bgcolor: 'rgba(255,255,255,0.12)', color: '#e2e8f0' }} />
           <Chip icon={<HeadsetIcon />} label={heroOverride?.badge2 ?? 'Mentorías incluidas'} sx={{ bgcolor: 'rgba(255,255,255,0.12)', color: '#e2e8f0' }} />
           <Chip icon={<CalendarTodayIcon />} label={badgeDate} sx={{ bgcolor: 'rgba(255,255,255,0.12)', color: '#e2e8f0' }} />
         </Stack>
-        <Typography variant="h3" fontWeight={700} sx={{ color: '#f8fafc' }}>
+        <Typography component="h1" variant="h3" fontWeight={700} sx={{ color: '#f8fafc' }}>
           {title}
         </Typography>
         <Typography variant="h6" sx={{ color: 'rgba(226,232,240,0.85)', maxWidth: 820 }}>

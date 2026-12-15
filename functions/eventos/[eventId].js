@@ -1,8 +1,18 @@
 import { injectEventPreview, isSafeEventId, renderEventMetadata } from '../_shared/event-preview.mjs';
 
+// A wrong or withdrawn event link still gets the app, which shows its own
+// "No encontramos este evento" page with a way back to the events list. The
+// status tells crawlers the truth; the shell carries no event data at all.
+function appShell(asset, status) {
+  const headers = new Headers(asset.headers);
+  headers.set('Cache-Control', 'no-store');
+  headers.set('X-Robots-Tag', 'noindex, follow');
+  return new Response(asset.body, { status: asset.ok ? status : asset.status, headers });
+}
+
 export async function onRequest(context) {
   const eventId = String(context.params.eventId ?? '').trim();
-  if (!isSafeEventId(eventId)) return new Response('Not found', { status: 404 });
+  if (!isSafeEventId(eventId)) return appShell(await context.next(), 404);
 
   const apiBase = String(context.env.PUBLIC_API_BASE ?? 'https://api.tdfrecords.net').replace(/\/$/, '');
   const [assetResponse, eventResponse] = await Promise.all([
@@ -13,15 +23,17 @@ export async function onRequest(context) {
   ]);
 
   if (!eventResponse.ok) {
-    return new Response('Not found', {
-      status: eventResponse.status === 404 || eventResponse.status === 403 ? 404 : 503,
-      headers: { 'Cache-Control': 'no-store' },
-    });
+    return appShell(assetResponse, eventResponse.status === 404 || eventResponse.status === 403 ? 404 : 503);
+  }
+
+  let preview;
+  try {
+    preview = renderEventMetadata(await eventResponse.json(), eventId);
+  } catch {
+    return appShell(assetResponse, 404);
   }
 
   try {
-    const event = await eventResponse.json();
-    const preview = renderEventMetadata(event, eventId);
     const html = injectEventPreview(await assetResponse.text(), preview);
     const headers = new Headers(assetResponse.headers);
     headers.set('Content-Type', 'text/html; charset=utf-8');

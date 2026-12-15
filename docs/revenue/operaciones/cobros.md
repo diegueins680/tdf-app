@@ -27,7 +27,7 @@ Lo que ya existe en el código:
 Lo que falta, en orden:
 
 1. **Decidir las condiciones de cada servicio.** Tarifa, IVA, depósito, duración mínima y máxima, plazo de cancelación y texto de condiciones. Una política aprobada no se puede editar; cambiarla exige una versión nueva. Los precios de TDF incluyen IVA y el borrador suma el impuesto encima, así que antes de aprobar hay que fijar la tarifa sin IVA y el impuesto de modo que el total sea el precio publicado.
-2. **Aprobar y activar la política.** No hay pantalla ni endpoint para esto: es un cambio de datos revisado en producción (`approval_status`, `approved_at`, `approved_by`, `active`). El equipo lo prepara como script en un pull request; lo ejecuta quien tiene acceso a producción, según `ops/hetzner/README.md`.
+2. **Aprobar y activar la política.** No hay pantalla ni endpoint para esto: es un cambio de datos revisado en producción. El script es `ops/hetzner/approve-studio-booking-policies.sql` (versión `estudio-2026-12-v1`): aprueba grabación de banda ($25), grabación de voz ($35), ensayo ($30) y práctica en cabina DJ ($15) por hora, con el IVA de 15 % dentro del precio (`tax_included`), y se niega si la tarifa del catálogo no es el precio publicado o si ya hay otra política activa. Sin `-v apply=1` solo muestra lo que aprobaría. Requiere la migración `2026-11-30_service_booking_inclusive_tax` y la confirmación del contador (decisión 19); lo ejecuta quien tiene acceso a producción, según `ops/hetzner/README.md`.
 3. **Encender `commerce.service_bookings` en producción**, con aprobación del dueño.
 4. **Revisar `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`** y definir quién aprueba las transferencias. El sistema exige que quien revisa no sea quien envió la referencia.
 5. **Hacer una reserva real de bajo valor** de principio a fin: reserva, transferencia, aprobación, recibo y calendario.
@@ -40,7 +40,7 @@ Condiciones propuestas para la primera política (grabación de banda, grabació
 | Duración | de 1 a 14 horas, en pasos de 1 hora | igual |
 | Tiempo para pagar antes de liberar la sala | 15 minutos | 15 minutos |
 | Cambio o cancelación sin costo | hasta 24 horas antes | 24 horas |
-| IVA | Dentro del precio publicado; tarifa por confirmar con el contador | 12 % sumado al precio |
+| IVA | 15 % dentro del precio publicado (`tax_included`); el contador debe confirmarlo | 12 % sumado al precio |
 
 Texto propuesto de condiciones:
 
@@ -60,7 +60,11 @@ Lo que necesita el servidor de producción:
 
 1. Los secretos `PAYPHONE_TOKEN`, `PAYPHONE_STORE_ID` y `PAYPHONE_RESPONSE_URL`, cargados según `ops/hetzner/README.md`.
 2. El trabajador de consultas activo: `COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED=true` y el flag `checkout.provider_query_recovery`. Sin él no se ofrece el Botón, porque PayPhone revierte un pago que no se confirma en 5 minutos.
-3. La cuenta del proveedor lista y la evidencia de capacidades registrada como `production_verified`.
+3. La recepción de notificaciones activa: los flags `checkout.payphone.notifications` y `checkout.provider_event_worker` habilitados para producción. Los dos se crean deshabilitados. El regreso del navegador y el aviso de PayPhone entran por ahí; sin ellos un pago no tendría cómo confirmarse y el Botón no se ofrece.
+4. El secreto `COMMERCE_EVENT_ENCRYPTION_KEY`, de 32 a 256 caracteres y distinto de los demás. Con él se guardan cifradas las notificaciones.
+5. La cuenta del proveedor lista. Para la prueba privada, registrar la evidencia real de sandbox de `card/one_time` y `card/server_verification` en la cuenta de producción como `sandbox_verified`.
+
+Usar un evento propio de TDF con venta abierta y política aprobada. Crear para el dueño un pedido con total de USD 1,00. Si hace falta, usar un código de descuento de un solo uso para esa tarifa. Configurar `PAYPHONE_CARD_TRIAL_CHECKOUT_ID` con el UUID canónico de ese checkout en todas las instancias antes de habilitar la cuenta. Comprobar que el pedido del dueño ofrezca el Botón y que la consulta pública de capacidades no lo ofrezca. El límite es un intento por checkout, incluso después de un rechazo. Reutilizar la misma clave de idempotencia para consultar un intento interrumpido. Reservar tiempo para confirmar el pago y verificar su reverso el mismo día.
 
 Comprobación antes de ofrecerlo al público, con aprobación del dueño para un cobro real:
 
@@ -68,7 +72,7 @@ Comprobación antes de ofrecerlo al público, con aprobación del dueño para un
 2. Medir el tiempo entre el pago y la confirmación: debe ser menor a 5 minutos.
 3. Verificar que el cobro se aplicó una sola vez y que el recibo llegó.
 4. Reversar ese pago y verificar el resultado.
-5. Confirmar que `GET /commerce/payment-capabilities` con `paymentMethod=card` y `productFlow=booking` devuelve una ruta.
+5. Después de verificar el reverso, registrar la evidencia de producción de las capacidades comprobadas. Para abrir el Botón al público, retirar el ajuste privado en todas las instancias y confirmar que `GET /commerce/payment-capabilities` con `paymentMethod=card` y `productFlow=event_ticket` devuelve una ruta.
 
 Después:
 
@@ -115,7 +119,7 @@ What already exists in the code:
 What is missing, in order:
 
 1. **Decide each service's terms.** Rate, IVA, deposit, minimum and maximum duration, cancellation window and terms text. An approved policy cannot be edited; changing it takes a new version. TDF's prices include IVA and the draft adds tax on top, so before approval the pre-tax rate and the tax must be set so that the total equals the listed price.
-2. **Approve and activate the policy.** There is no screen or endpoint for this: it is a reviewed data change in production (`approval_status`, `approved_at`, `approved_by`, `active`). The team prepares it as a script in a pull request; whoever has production access runs it, following `ops/hetzner/README.md`.
+2. **Approve and activate the policy.** There is no screen or endpoint for this: it is a reviewed data change in production. The script is `ops/hetzner/approve-studio-booking-policies.sql` (version `estudio-2026-12-v1`): it approves band recording ($25), vocal recording ($35), rehearsal ($30) and DJ booth practice ($15) per hour, with 15% IVA inside the price (`tax_included`), and refuses if the catalog rate is not the listed price or another policy is already active. Without `-v apply=1` it only shows what it would approve. It needs migration `2026-11-30_service_booking_inclusive_tax` and the accountant's confirmation (decision 19); whoever has production access runs it, following `ops/hetzner/README.md`.
 3. **Turn on `commerce.service_bookings` in production**, with the owner's approval.
 4. **Review `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`** and decide who approves transfers. The system requires the reviewer to be someone other than the person who submitted the reference.
 5. **Make one real low-value booking** end to end: booking, transfer, approval, receipt and calendar.
@@ -128,7 +132,7 @@ Proposed terms for the first policy (band recording, vocal recording and rehears
 | Duration | 1 to 14 hours, in 1-hour steps | same |
 | Time to pay before the room is released | 15 minutes | 15 minutes |
 | Free change or cancellation | up to 24 hours before | 24 hours |
-| IVA | Inside the listed price; rate to be confirmed with the accountant | 12% added on top |
+| IVA | 15% inside the listed price (`tax_included`); the accountant must confirm it | 12% added on top |
 
 Proposed terms text (shown to customers in Spanish):
 
@@ -148,7 +152,11 @@ What the production server needs:
 
 1. The secrets `PAYPHONE_TOKEN`, `PAYPHONE_STORE_ID` and `PAYPHONE_RESPONSE_URL`, loaded as described in `ops/hetzner/README.md`.
 2. The query worker running: `COMMERCE_PROVIDER_QUERY_RECOVERY_ENABLED=true` and the `checkout.provider_query_recovery` flag. Without it the Botón is not offered, because PayPhone reverses a payment that is not confirmed within 5 minutes.
-3. The provider account ready and the capability evidence recorded as `production_verified`.
+3. Notification intake running: the `checkout.payphone.notifications` and `checkout.provider_event_worker` flags enabled for production. Both are created disabled. The browser return and PayPhone's callback come in through it; without them a payment would have no way to be confirmed and the Botón is not offered.
+4. The `COMMERCE_EVENT_ENCRYPTION_KEY` secret, 32 to 256 characters long and different from the others. Notifications are stored encrypted with it.
+5. A ready provider account. For the private trial, record the actual sandbox evidence for `card/one_time` and `card/server_verification` on the production account as `sandbox_verified`.
+
+Use a TDF-owned event with an approved policy and tickets on sale. Create an order for the owner totaling USD 1.00, using a single-use discount for that tier if needed. Set `PAYPHONE_CARD_TRIAL_CHECKOUT_ID` to that checkout's canonical UUID on every instance before enabling the account. Verify that the owner's order offers the Button and that public capability discovery omits it. The limit is one attempt per checkout, including after a decline. Reuse the original idempotency key to recover an interrupted attempt. Allow time to confirm the payment and verify the reversal the same day.
 
 Check before offering it to the public, with the owner's approval for a real charge:
 
@@ -156,7 +164,7 @@ Check before offering it to the public, with the owner's approval for a real cha
 2. Measure the time from payment to confirmation: it must be under 5 minutes.
 3. Verify the charge was applied once and the receipt arrived.
 4. Reverse that payment and verify the result.
-5. Confirm that `GET /commerce/payment-capabilities` with `paymentMethod=card` and `productFlow=booking` returns a route.
+5. After verifying the reversal, record the production evidence for the capabilities exercised. To open the Button to the public, remove the private setting on every instance and confirm that `GET /commerce/payment-capabilities` with `paymentMethod=card` and `productFlow=event_ticket` returns a route.
 
 After that:
 

@@ -2502,17 +2502,24 @@ ${directorySemanticSearchIncluded ? `
     RAISE EXCEPTION 'Course hold expiry must be course-scoped and release failed provider attempts';
   END IF;
 
-  IF EXISTS (
+  -- commerce.courses may be enabled or disabled (AUTHORITY-100, owner decision
+  -- 2026-11-29); course recurring billing stays staged and must exist disabled.
+  IF NOT EXISTS (
     SELECT 1
-    FROM (VALUES
-      ('commerce.courses'),
-      ('commerce.course_recurring_billing')
-    ) AS expected(flag_key)
-    LEFT JOIN revenue_feature_flag AS flag
-      ON flag.flag_key = expected.flag_key AND flag.environment = 'production'
-    WHERE flag.flag_key IS NULL OR flag.enabled
+    FROM revenue_feature_flag
+    WHERE flag_key = 'commerce.courses' AND environment = 'production'
   ) THEN
-    RAISE EXCEPTION 'Production course checkout and recurring billing gates must exist disabled';
+    RAISE EXCEPTION 'Production course checkout gate must exist';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM revenue_feature_flag
+    WHERE flag_key = 'commerce.course_recurring_billing'
+      AND environment = 'production'
+      AND NOT enabled
+  ) THEN
+    RAISE EXCEPTION 'Production course recurring billing gate must exist disabled';
   END IF;
 
   IF EXISTS (
@@ -2654,14 +2661,14 @@ ${directorySemanticSearchIncluded ? `
     ) AS expected(flag_key)
     LEFT JOIN revenue_feature_flag AS flag
       ON flag.flag_key = expected.flag_key AND flag.environment = 'production'
-    -- PayPal webhooks/refunds and Datafast webhooks/refunds are approved
-    -- production capabilities (AUTHORITY-050). Restarts must preserve their
-    -- configured state; only PlaceToPay and Payphone remain staged.
+    -- PayPal webhooks/refunds and Datafast webhooks/refunds (AUTHORITY-050) and
+    -- Payphone notifications (AUTHORITY-101) are approved production
+    -- capabilities. Restarts must preserve their configured state; only
+    -- PlaceToPay remains staged.
     WHERE flag.flag_key IS NULL
-       OR (flag.enabled AND expected.flag_key IN
-             ('checkout.placetopay.webhooks', 'checkout.payphone.notifications'))
+       OR (flag.enabled AND expected.flag_key = 'checkout.placetopay.webhooks')
   ) THEN
-    RAISE EXCEPTION 'Production provider capability gates must exist; PlaceToPay and Payphone must remain staged';
+    RAISE EXCEPTION 'Production provider capability gates must exist; PlaceToPay must remain staged';
   END IF;
 
   IF EXISTS (

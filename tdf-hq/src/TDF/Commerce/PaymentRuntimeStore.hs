@@ -20,6 +20,7 @@ module TDF.Commerce.PaymentRuntimeStore
   , productFlowForDomain
   ) where
 
+import           Control.Monad.IO.Class (liftIO)
 import           Crypto.Hash (Digest, SHA256, hash)
 import qualified Data.Aeson as A
 import qualified Data.ByteString.Lazy as BL
@@ -34,7 +35,8 @@ import qualified TDF.Commerce.PaymentIntentStore as Intent
 import           TDF.Commerce.ProviderCapabilities
   ( ProviderActivation(..), PaymentCapability(..), PaymentMethod(..), PaymentRoute(..)
   , PaymentRouteRequest(..), ProductFlow(..), paymentMethodText, routePayments )
-import           TDF.Commerce.ProviderCapabilityStore (loadProviderActivations)
+import           TDF.Commerce.ProviderCapabilityStore
+  ( configuredPayPhoneTrial, loadCheckoutProviderActivations, loadProviderActivations )
 
 beginPaymentAttempt
   :: Checkout.PaymentAttemptCreation
@@ -100,7 +102,11 @@ beginPaymentAttemptForMethodGuarded guard paymentMethod creation = do
       case replay of
         Left problem -> transactionUndo >> pure (Left problem)
         Right (Just attempt) -> transactionSave >> pure (Right attempt)
-        Right Nothing -> createCanonical
+        Right Nothing -> do
+          attempted <- priorPayPhoneTrialCreate paymentMethod creation
+          if attempted
+            then transactionUndo >> pure (Left "The private PayPhone trial already has a payment attempt")
+            else createCanonical
     createCanonical = do
       keyResult <- continuationIntentKey paymentMethod creation
       case keyResult of
@@ -132,6 +138,23 @@ beginPaymentAttemptForMethodGuarded guard paymentMethod creation = do
               case bindingResult of
                 Left problem -> transactionUndo >> pure (Left problem)
                 Right () -> transactionSave >> pure (Right attempt)
+
+-- Called while holding the checkout row lock, after exact-key replay. A decline,
+-- cancellation or concurrent request with a new key cannot spend the grant again.
+priorPayPhoneTrialCreate :: PaymentMethod -> Checkout.PaymentAttemptCreation -> SqlPersistT IO Bool
+priorPayPhoneTrialCreate MethodCard creation
+  | Checkout.pacEnvironment creation == Checkout.CheckoutProduction
+  , Checkout.pacProvider creation == Checkout.ProviderPayPhone
+  , Checkout.pacOperation creation == Checkout.OperationCreate = do
+      pilot <- liftIO configuredPayPhoneTrial
+      let checkout = Checkout.checkoutReferenceId (Checkout.pacCheckout creation)
+      if pilot /= Just checkout then pure False else do
+        prior <- rawSql
+          "SELECT EXISTS (SELECT 1 FROM commerce_payment_attempt WHERE checkout_id=?::uuid\
+          \ AND provider='payphone' AND environment='production' AND operation='create')"
+          [PersistText checkout] :: SqlPersistT IO [Single Bool]
+        pure (prior /= [Single False])
+priorPayPhoneTrialCreate _ _ = pure False
 
 -- An idempotency key is never permission to attach a new attempt to an old
 -- active/terminal intent. Only the exact persisted attempt may be replayed.
@@ -212,10 +235,7 @@ validateCanonicalRoute creation paymentMethod = do
     [Single domainType] -> case productFlowForDomain domainType of
       Nothing -> pure (Left "Checkout domain is not eligible for canonical payment routing")
       Just flow -> do
-        activations <- loadProviderActivations (Checkout.pacEnvironment creation)
-        let matchingAccounts = filter
-              (\activation -> paMerchantRef activation == Just (Checkout.pacMerchantRef creation)
-                && not (T.null (T.strip (Checkout.pacMerchantRef creation)))) activations
+        let environment = Checkout.pacEnvironment creation
             request = PaymentRouteRequest
               { prEnvironment = Checkout.pacEnvironment creation
               , prBuyerCountry = "ZZ"
@@ -227,6 +247,12 @@ validateCanonicalRoute creation paymentMethod = do
                   (Checkout.pacProvider creation) flow (Checkout.pacOperation creation)
               }
             selected = Checkout.pacProvider creation
+        activations <- if Checkout.pacOperation creation == Checkout.OperationCreate
+          then loadCheckoutProviderActivations (Just (Checkout.checkoutReferenceId (Checkout.pacCheckout creation))) request
+          else loadProviderActivations environment
+        let matchingAccounts = filter
+              (\activation -> paMerchantRef activation == Just (Checkout.pacMerchantRef creation)
+                && not (T.null (T.strip (Checkout.pacMerchantRef creation)))) activations
         pure $ if any ((== selected) . routeProvider) (routePayments matchingAccounts request)
           then Right ()
           else Left "Payment provider is not verified for this merchant, method, operation and environment"
@@ -288,6 +314,9 @@ productFlowForDomain domainType = case domainType of
   -- ADR 0136: agreement charges are marketplace money movement, so the
   -- connected-account, split and payout capabilities are required to route.
   "marketplace_agreement" -> Just FlowMarketplace
+  -- ADR 0137: a PayPhone tip pays the artist through the same split, so it
+  -- routes only where those capabilities are verified too.
+  "artist_tip" -> Just FlowMarketplace
   "merch_order" -> Just FlowMerchandise
   _ -> Nothing
 

@@ -11,7 +11,7 @@
 3. **Vigencia.** Seis meses desde la compra.
 4. **Dinero.** La tarjeta no se canjea por dinero y no da vuelto en efectivo.
 5. **Quién la usa.** Es transferible: la usa quien presenta el código.
-6. **Devolución.** TDF devuelve el valor pagado si el comprador lo pide dentro de los 5 días siguientes a la compra y la tarjeta no se ha usado.
+6. **Devolución.** TDF devuelve el valor pagado si el comprador lo pide dentro de los 15 días siguientes a la compra y la tarjeta no se ha usado.
 7. **Código perdido.** TDF lo repone al comprador que presente su comprobante de pago.
 8. **Entrega.** Se entrega como certificado digital por WhatsApp o correo.
 9. **Regala una canción como experiencia.** «Regala una canción» también se puede regalar para que grabe otra persona. En ese caso el certificado sirve para una sesión de ese servicio, vale seis meses y se rige por estos términos.
@@ -23,7 +23,7 @@
 3. **Validity.** Six months from purchase.
 4. **Cash.** The card cannot be exchanged for money and gives no change in cash.
 5. **Who uses it.** It is transferable: whoever presents the code uses it.
-6. **Refund.** TDF refunds the amount paid if the buyer asks within 5 days of purchase and the card has not been used.
+6. **Refund.** TDF refunds the amount paid if the buyer asks within 15 days of purchase and the card has not been used.
 7. **Lost code.** TDF reissues it to the buyer who presents their proof of payment.
 8. **Delivery.** It is delivered as a digital certificate by WhatsApp or email.
 9. **Gift a song as an experience.** "Regala una canción" can also be given for someone else to record. In that case the certificate is good for one session of that service, is valid for six months and follows these terms.
