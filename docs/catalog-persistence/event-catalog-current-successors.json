@@ -603,27 +603,36 @@
     },
     {
       "historicalReplacementId": "068d6f3f0c164631ab35",
-      "currentId": "b6eec25bcfda02af2ca9",
+      "currentId": "08c5017b428c50d7a702",
       "file": "tdf-mobile/src/api/events.ts",
       "kind": "object-registry",
       "name": "Events",
-      "valueCount": 33,
-      "change": "Add the door ticket scanner transport methods getAdminAccess and checkInTicket using the shared authenticated API client; ticket admission stays server-authoritative. No new product catalog.",
+      "valueCount": 34,
+      "change": "Adds the authenticated listMyTickets method for the holder wallet.",
       "previousResolution": {
         "historicalReplacementId": "068d6f3f0c164631ab35",
-        "currentId": "4a5404a4a008a8f296dd",
+        "currentId": "b6eec25bcfda02af2ca9",
         "file": "tdf-mobile/src/api/events.ts",
         "kind": "object-registry",
         "name": "Events",
-        "valueCount": 31,
-        "change": "Add durable event-scoped media upload using the shared authenticated API client. No new product catalog or Drive dependency.",
+        "valueCount": 33,
+        "change": "Add the door ticket scanner transport methods getAdminAccess and checkInTicket using the shared authenticated API client; ticket admission stays server-authoritative. No new product catalog.",
         "previousResolution": {
           "historicalReplacementId": "068d6f3f0c164631ab35",
-          "currentId": "a7561a719beb23884345",
+          "currentId": "4a5404a4a008a8f296dd",
           "file": "tdf-mobile/src/api/events.ts",
           "kind": "object-registry",
           "name": "Events",
-          "valueCount": 30
+          "valueCount": 31,
+          "change": "Add durable event-scoped media upload using the shared authenticated API client. No new product catalog or Drive dependency.",
+          "previousResolution": {
+            "historicalReplacementId": "068d6f3f0c164631ab35",
+            "currentId": "a7561a719beb23884345",
+            "file": "tdf-mobile/src/api/events.ts",
+            "kind": "object-registry",
+            "name": "Events",
+            "valueCount": 30
+          }
         }
       }
     },
