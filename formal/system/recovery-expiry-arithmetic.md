@@ -305,3 +305,7 @@ The manifest at protected main `c52b7d6fbd8cfa61d8597b548621edb11b7fad8c` gains 
 ## Public event discovery modules, 2026-12-15
 
 The manifest at protected main `48f388ceac561db2c55bccf3ffb0ce19684deb30` gains two exposed modules, `TDF.Server.PublicEventDiscovery` and `TDF.Server.RecentEventMoments`. The first composes Servant handlers; the second reads recent event moments with raw SQL and imports only the `PartyId` type from `TDF.Models`. Removing their two registration lines reproduces the reviewed manifest byte for byte. Every other source in this proof contract matches its recorded digest. Reviewed by the integrating agent, not by an independent reviewer.
+
+## Merge of pull request 904 with main, 2026-12-15
+
+The merged manifest combines this branch's registrations (`TDF.Auth.SessionUser`, `TDF.Server.PrivateReport`) with those main added (`TDF.Ticketing.Wallet`, `TDF.Server.PublicEventDiscovery`, `TDF.Server.RecentEventMoments`), reviewed against protected main `f5ee6f3a8efdcb392f663eaf0ca6b214bf5d6dfb`. Removing main's three lines reproduces this branch's reviewed manifest byte for byte, and removing this branch's two lines reproduces main's. None of main's three modules imports authorization, recovery or ingestion code. Reviewed by the integrating agent, not by an independent reviewer.

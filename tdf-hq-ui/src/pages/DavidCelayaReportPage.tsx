@@ -21,6 +21,8 @@ import EventNoteIcon from '@mui/icons-material/EventNote';
 import PhotoLibraryIcon from '@mui/icons-material/PhotoLibrary';
 import PrintIcon from '@mui/icons-material/Print';
 import ScheduleIcon from '@mui/icons-material/Schedule';
+import { Link, useSearchParams } from 'react-router-dom';
+import { AccountStatement } from './EstebanMunozReportPage';
 import PageShell from '../components/PageShell';
 import {
   DAVID_CELAYA_REPORT_PDF_FILENAME,
@@ -105,6 +107,17 @@ function Metric({
 }
 
 export default function DavidCelayaReportPage() {
+  const [params] = useSearchParams();
+  if (params.get('vista') === 'jornadas') return <WorkReport />;
+  return (
+    <AccountStatement
+      statement="david-celaya"
+      actions={<Button component={Link} to="?vista=jornadas" sx={{ alignSelf: 'start' }}>Ver jornadas de trabajo</Button>}
+    />
+  );
+}
+
+function WorkReport() {
   const report = useMemo(() => buildDavidCelayaReport(), []);
   const [pdfUrl, setPdfUrl] = useState('');
   const { source } = report;
@@ -117,10 +130,11 @@ export default function DavidCelayaReportPage() {
 
   return (
     <PageShell
-      title="Reporte de cuenta David Celaya"
+      title="Jornadas de trabajo · David Celaya"
       subtitle="Bloques de trabajo consolidados a partir de las capturas de cámara compartidas."
     >
       <Stack spacing={3} sx={{ pb: 7, '@media print': { '& .print-hidden': { display: 'none' } } }}>
+        <Button className="print-hidden" component={Link} to="?vista=cuenta" sx={{ alignSelf: 'start' }}>Ver arriendo y servicios</Button>
         <Stack
           className="print-hidden"
           direction={{ xs: 'column', md: 'row' }}
