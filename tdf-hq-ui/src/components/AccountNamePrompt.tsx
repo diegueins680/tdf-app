@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Alert, AlertTitle, Box, Button, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Fans } from '../api/fans';
-import { isSessionRemembered, useSession } from '../session/SessionContext';
+import { getAuthSessionEpoch } from '../auth/authEvents';
+import { isSessionRemembered, useSession, type SessionUser } from '../session/SessionContext';
 import { ACCOUNT_PLACEHOLDER_NAME } from '../utils/signupFields';
 
 const DISMISS_KEY = 'tdf-hq-ui/account-name-prompt-dismissed';
@@ -31,14 +32,21 @@ function readDismissed(partyId: number | undefined): boolean {
  * for this browser session only.
  */
 export default function AccountNamePrompt() {
+  const { session } = useSession();
+  if (!session || !needsAccountName(session.displayName, session.roles)) return null;
+  // Keyed by account so a typed name or a dismissal never carries over to another one.
+  return <NamePrompt key={session.partyId ?? 'unknown'} session={session} />;
+}
+
+function NamePrompt({ session }: { session: SessionUser }) {
   const { t } = useTranslation();
-  const { session, login } = useSession();
+  const { login } = useSession();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [dismissed, setDismissed] = useState(() => readDismissed(session?.partyId));
+  const [dismissed, setDismissed] = useState(() => readDismissed(session.partyId));
 
-  if (!session || dismissed || !needsAccountName(session.displayName, session.roles)) return null;
+  if (dismissed) return null;
 
   const trimmed = name.trim();
   const valid = trimmed.length > 0 && trimmed.length <= MAX_NAME_CHARS && trimmed !== ACCOUNT_PLACEHOLDER_NAME;
@@ -59,8 +67,12 @@ export default function AccountNamePrompt() {
     setFailed(false);
     try {
       // PUT replaces the whole fan profile: keep what the person already saved.
+      // Each request uses whoever is signed in when it is sent, so stop if the
+      // session changed while the profile was loading.
+      const epoch = getAuthSessionEpoch();
       const current = await Fans.getProfile();
-      const saved = await Fans.updateProfile({
+      if (epoch !== getAuthSessionEpoch()) throw new Error('The session changed before saving the name.');
+      await Fans.updateProfile({
         fpuDisplayName: trimmed,
         fpuAvatarUrl: current.fpAvatarUrl ?? null,
         fpuFavoriteGenreIds: current.fpFavoriteGenreIds ?? [],
@@ -68,7 +80,7 @@ export default function AccountNamePrompt() {
         fpuCity: current.fpCity ?? null,
       });
       login(
-        { ...session, displayName: saved.fpDisplayName?.trim() || trimmed },
+        { ...session, displayName: trimmed },
         { refreshExistingSession: true, remember: isSessionRemembered() },
       );
     } catch {
@@ -83,7 +95,7 @@ export default function AccountNamePrompt() {
       <Alert severity="info" icon={false} role="region" aria-label={t('authEntry.namePromptTitle')}>
         <AlertTitle>{t('authEntry.namePromptTitle')}</AlertTitle>
         {t('authEntry.namePromptBody')}
-        <Stack component="form" onSubmit={save} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 1.5 }} alignItems={{ sm: 'flex-start' }}>
+        <Stack component="form" onSubmit={(event: FormEvent) => { void save(event); }} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 1.5 }} alignItems={{ sm: 'flex-start' }}>
           <TextField
             size="small"
             label={t('authEntry.namePromptLabel')}

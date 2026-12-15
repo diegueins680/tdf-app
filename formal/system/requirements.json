@@ -9435,7 +9435,7 @@
       ],
       "authorization": "Existing fan profile route and requireFanAccess; the server renames only the caller's own party.",
       "privacy": "The prompt never suggests a name from the email. The dismissal flag stores only the party id in sessionStorage.",
-      "concurrency": "The placeholder check and rename run in the same transaction as the fan profile upsert.",
+      "concurrency": "One conditional update checks the placeholder and renames the account in the fan profile transaction. The prompt stops before the profile write if the signed-in session changed after the read.",
       "idempotency": "Save is disabled while pending; repeating it after the rename leaves the account name unchanged.",
       "failure": "Inline error under the field; no raw server errors.",
       "recovery": "Retry, dismiss, or set the name later in the fan profile editor.",
@@ -9447,15 +9447,15 @@
         "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
         "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
         "tdf-hq/src/TDF/Server.hs",
-        "tdf-hq/src/TDF/Auth/AccountName.hs"
+        "tdf-hq/src/TDF/Profiles/Artist.hs"
       ],
       "tests": [
         "tdf-hq-ui/src/components/AccountNamePrompt.test.tsx",
-        "tdf-hq/test/TDF/Auth/AccountNameSpec.hs"
+        "tdf-hq/test/TDF/Profiles/ArtistSpec.hs"
       ],
       "formalModels": [],
       "status": "specified and implemented",
-      "confidence": "Unit tests for the prompt condition and the placeholder predicate; no browser or deployed verification yet.",
+      "confidence": "Component tests for the prompt and its session change guard, and a SQLite test for the conditional rename; no browser or deployed verification yet.",
       "ambiguity": [
         "Mobile app accounts get no prompt until TDF-mobile adds one."
       ],
@@ -9466,8 +9466,8 @@
       "critical": false,
       "property": "PlaceholderNamePrompt and NoOverwriteOfChosenName",
       "contract": "formal/system/mobile-entry-ux.md",
-      "verification": "Jest unit tests for needsAccountName; Hspec for isAccountPlaceholderName.",
-      "evidence": "AccountNamePrompt.test.tsx and AccountNameSpec.hs.",
+      "verification": "Jest tests for needsAccountName and saving; Hspec for replacePlaceholderPartyName.",
+      "evidence": "AccountNamePrompt.test.tsx and Profiles/ArtistSpec.hs.",
       "historicalStatus": "observed-defect-repaired-awaiting-final-gates"
     },
     {

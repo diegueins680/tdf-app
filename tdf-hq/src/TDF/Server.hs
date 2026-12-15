@@ -153,7 +153,6 @@ import qualified TDF.EventOperations.Server as EventOperationsServer
 import qualified TDF.Invoice.SRI as Sri
 import qualified TDF.Invoice.SessionIssue as SessionIssue
 import           TDF.Invoice.Receipt (validateReceiptSnapshot)
-import           TDF.Auth.AccountName (isAccountPlaceholderName)
 import           TDF.Models
 import qualified TDF.Models as M
 import qualified TDF.ModelsExtra as ME
@@ -253,7 +252,7 @@ import           TDF.App.Readiness (databaseReady)
 import qualified TDF.Handlers.InputList as InputList
 import qualified TDF.Email as Email
 import qualified TDF.Email.Service as EmailSvc
-import           TDF.Profiles.Artist ( fetchArtistProfileMap
+import           TDF.Profiles.Artist ( fetchArtistProfileMap, replacePlaceholderPartyName
                                      , fetchPartyNameMap
                                      , loadAllArtistProfilesDTO
                                      , loadArtistProfileBySlugDTO
@@ -7942,13 +7941,7 @@ fanUpdateProfile user rawUpdate = do
             , fanProfileGenreMembershipSortOrder = position
             , fanProfileGenreMembershipCreatedAt = now
             }
-        -- Accounts created without a name carry a placeholder; the first
-        -- public name the owner saves becomes the account name too. A name
-        -- the account already has (set by them or by staff) is never replaced.
-        forM_ fpuDisplayName $ \chosenName -> do
-          mParty <- get fanId
-          when (maybe False (isAccountPlaceholderName . partyDisplayName) mParty) $
-            update fanId [PartyDisplayName =. chosenName]
+        forM_ fpuDisplayName (replacePlaceholderPartyName fanId)
         Right <$> loadFanProfileDTO fanId
   either throwBadRequest pure result
 
