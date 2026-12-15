@@ -1999,7 +1999,6 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                             <TextField
                               label={t('fullName')}
                               name="name"
-                              autoComplete="name"
                               inputRef={contactNameInput}
                               autoComplete="name"
                               error={contactAttempted && Boolean(nameError)}
@@ -2016,7 +2015,6 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                               label={t('email')}
                               type="email"
                               name="email"
-                              autoComplete="email"
                               inputProps={{ inputMode: 'email' }}
                               inputRef={contactEmailInput}
                               autoComplete="email"
@@ -2034,7 +2032,6 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                               type="tel"
                               label={t('phone')}
                               name="tel"
-                              autoComplete="tel"
                               inputProps={{ inputMode: 'tel' }}
                               autoComplete="tel"
                               value={form.phone}
