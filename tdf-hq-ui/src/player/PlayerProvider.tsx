@@ -350,11 +350,14 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
   // when the queue ends, every explicit pause goes through `pause`.
   useEffect(installMediaPlayback, []);
   const haltPlayback = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    // Cancel pending autoplay first: a stop captured while the radio held the
+    // transport sees no music element, but must still stop a release whose
+    // source is being authorized from calling play() later.
     playAttemptRef.current += 1;
     autoplayRef.current = false;
     cancelRetry();
+    const audio = audioRef.current;
+    if (!audio) return;
     audio.pause();
     setStatus(currentTrack ? 'paused' : 'idle');
     if (currentTrack) {
@@ -742,7 +745,10 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       cancelContinuation();
       selectMode('music');
       autoplayRef.current = detail.autoplay !== false;
-      if (autoplayRef.current && audioRef.current) claimMedia(audioRef.current, pause);
+      // Claim the shared element itself: audioRef still points at the inactive
+      // ref until the mode change renders, and a later play() after asset
+      // authorization must not interrupt newer playback started meanwhile.
+      if (autoplayRef.current && element.current) claimMedia(element.current, pause);
       dispatchQueue({ type: 'replace', tracks, currentTrackId: detail.track.id });
     };
     const handleRadioTakeover = () => pause();
@@ -752,7 +758,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
       window.removeEventListener(PLAYER_LOAD_TRACK_EVENT, handleLoad as EventListener);
       window.removeEventListener(RADIO_TAKEOVER_EVENT, handleRadioTakeover);
     };
-  }, [audioRef, cancelContinuation, dispatchQueue, pause, selectMode]);
+  }, [cancelContinuation, dispatchQueue, pause, selectMode]);
 
   useEffect(() => installPlayerAnalyticsBridge(), []);
 
@@ -856,9 +862,10 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
     const tracks = replacementQueue?.filter(isTrack) ?? [track];
     selectMode('music');
     autoplayRef.current = autoplay;
-    if (autoplay && audioRef.current) claimMedia(audioRef.current, pause);
+    // See handleLoad: claim the shared element even when switching from radio.
+    if (autoplay && element.current) claimMedia(element.current, pause);
     dispatchQueue({ type: 'replace', tracks, currentTrackId: track.id });
-  }, [audioRef, cancelContinuation, currentTrack, dispatchQueue, pause, play, selectMode]);
+  }, [cancelContinuation, currentTrack, dispatchQueue, pause, play, selectMode]);
 
   const contextValue = useMemo<PlayerContextValue>(() => ({
     queue,
