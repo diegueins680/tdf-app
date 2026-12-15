@@ -108,7 +108,9 @@ buildCreate config context payment = do
       , "ipAddress" .= cpIpAddress payment
       , "userAgent" .= cpUserAgent payment
       , "locale" .= ("es_EC" :: Text)
-      ] <> maybe [] (\url -> ["notificationUrl" .= url]) (cpNotificationUrl payment)
+      ]
+    -- No notificationUrl: WebCheckout has no such field for a one-time
+    -- session. Placetopay registers the notification URL per site.
 
 buildQuery
   :: PlaceToPayConfig
@@ -385,10 +387,6 @@ validateCreate payment
       Left (AdapterError "Payment description is required.")
   | not (validHttpsUrl (cpReturnUrl payment)) =
       Left (AdapterError "PlaceToPay return URL must use HTTPS.")
-  | maybe False (not . validHttpsUrl) (cpNotificationUrl payment) =
-      Left (AdapterError "PlaceToPay notification URL must use HTTPS.")
-  | maybe False ((> 128) . T.length) (cpNotificationUrl payment) =
-      Left (AdapterError "PlaceToPay notification URL must not exceed 128 characters.")
   | T.null (T.strip (cpIpAddress payment)) || T.null (T.strip (cpUserAgent payment)) =
       Left (AdapterError "PlaceToPay requires the buyer IP address and user agent.")
   | otherwise = Right ()
