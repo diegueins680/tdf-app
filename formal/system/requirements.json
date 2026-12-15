@@ -13707,7 +13707,10 @@
         "tdf-hq-ui/src/routes/publicRoutes.tsx",
         "tdf-hq-ui/src/routes/protectedRoutes.tsx",
         "tdf-hq-ui/src/components/PublicBranding.tsx",
-        "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx"
+        "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
+        "tdf-hq/src/TDF/Server/RecentEventMoments.hs",
+        "tdf-hq-ui/src/components/events/RecentEventMoments.tsx",
+        "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
@@ -13730,7 +13733,8 @@
         "scripts/__tests__/event-raci-browser-runner.test.mjs",
         ".github/workflows/event-raci-browser.yml",
         "scripts/__tests__/event-memory-http-password.test.mjs",
-        "scripts/test-event-memory-recovery-browser.mjs"
+        "scripts/test-event-memory-recovery-browser.mjs",
+        "tdf-hq-ui/src/components/events/RecentEventMoments.test.tsx"
       ],
       "formalModels": [],
       "verification": "Parser/signature/author-boundary tests, HTTP and browser journeys must be independently executed; no blanket completion claim."
@@ -27996,7 +28000,8 @@
         "tdf-hq-ui/src/pages/eventDiscoveryFilters.ts",
         ".github/workflows/ci.yml",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
-        "tdf-hq/Dockerfile"
+        "tdf-hq/Dockerfile",
+        "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
