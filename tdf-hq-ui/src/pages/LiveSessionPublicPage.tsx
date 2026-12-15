@@ -23,6 +23,7 @@ import { LiveSessionIntakeForm } from './LiveSessionIntakePage';
 import { resolveApiBase } from '../config/apiBase';
 import { createAppTheme } from '../theme/appTheme';
 import { sessionContactDefaults } from '../session/sessionContactDefaults';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /**
  * The public registration shell is always a dark navy surface, regardless of
@@ -41,6 +42,7 @@ function createLiveSessionShellTheme() {
 }
 
 export default function LiveSessionPublicPage() {
+  useDocumentTitle('Sesiones en vivo');
   const [sp] = useSearchParams();
   const tokenFromQuery = sp.get('token') ?? sp.get('t') ?? '';
   const [accessCode, setAccessCode] = useState(() => tokenFromQuery);
@@ -167,7 +169,7 @@ export default function LiveSessionPublicPage() {
                   }}
                   size="small"
                 />
-                <Typography variant="h4" fontWeight={800}>
+                <Typography component="h1" variant="h4" fontWeight={800}>
                   Postula tu banda a las sesiones en vivo de TDF
                 </Typography>
                 <Typography variant="body1" color="rgba(226,232,240,0.85)">

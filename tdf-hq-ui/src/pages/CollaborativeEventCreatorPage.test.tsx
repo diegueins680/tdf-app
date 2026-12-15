@@ -101,6 +101,56 @@ describe('CollaborativeEventCreatorPage', () => {
     expect(localStorage.getItem(key)).toBe(saved);
   });
 
+  it('keeps a typed place that is not a listed venue as the public address', async () => {
+    renderPage();
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukara, La Floresta' } });
+    fireEvent.blur(place);
+    expect(await screen.findByText(/«Casa Pukara, La Floresta» no está en la lista de lugares/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));
+    expect((await screen.findByRole('textbox', { name: 'Dirección pública del evento' })).value)
+      .toBe('Casa Pukara, La Floresta');
+  });
+
+  it('updates the copied address when the organiser corrects the place', async () => {
+    renderPage();
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukra' } });
+    fireEvent.blur(place);
+    fireEvent.change(place, { target: { value: 'Casa Pukara' } });
+    fireEvent.blur(place);
+    expect(await screen.findByText(/«Casa Pukara» no está en la lista de lugares/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));
+    expect((await screen.findByRole('textbox', { name: 'Dirección pública del evento' })).value).toBe('Casa Pukara');
+  });
+
+  it('still replaces the copied address with a corrected place after a reload', async () => {
+    const first = renderPage();
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukra' } });
+    fireEvent.blur(place);
+    await screen.findByText(/«Casa Pukra» no está en la lista de lugares/);
+    first.unmount();
+
+    renderPage();
+    const reloaded = screen.getByRole('combobox', { name: /Lugar/ });
+    expect((reloaded as HTMLInputElement).value).toBe('Casa Pukra');
+    fireEvent.change(reloaded, { target: { value: 'Casa Pukara' } });
+    fireEvent.blur(reloaded);
+    fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));
+    expect((await screen.findByRole('textbox', { name: 'Dirección pública del evento' })).value).toBe('Casa Pukara');
+  });
+
+  it('never overwrites an address the organiser already wrote', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /Detalles opcionales/ }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Dirección pública del evento' }), { target: { value: 'Av. Amazonas N24' } });
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukara' } });
+    fireEvent.blur(place);
+    expect((screen.getByRole('textbox', { name: 'Dirección pública del evento' })).value).toBe('Av. Amazonas N24');
+  });
+
   it('opens on the event art picker, ahead of every other field', () => {
     renderPage();
     const picker = screen.getByRole('button', { name: 'Subir el arte del evento' });
@@ -242,5 +292,21 @@ describe('CollaborativeEventCreatorPage', () => {
       eventWorkflowStateId: 'announced',
     }));
     expect(createEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts another event without the previous unlisted place', async () => {
+    renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: /Nombre del evento/ }), { target: { value: 'Noche Modular' } });
+    const place = screen.getByRole('combobox', { name: /Lugar/ });
+    fireEvent.change(place, { target: { value: 'Casa Pukara' } });
+    fireEvent.blur(place);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear evento' }));
+    await publishDialog();
+    await keepPlanning();
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear otro' }));
+    const freshPlace = await screen.findByRole('combobox', { name: /Lugar/ });
+    expect((freshPlace as HTMLInputElement).value).toBe('');
+    expect(screen.queryByText(/no está en la lista de lugares/)).toBeNull();
   });
 });

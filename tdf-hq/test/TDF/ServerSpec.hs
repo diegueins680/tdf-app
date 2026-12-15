@@ -26,7 +26,7 @@ import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.Map.Strict as Map
 import qualified Data.Set as Set
-import Data.Time (fromGregorian)
+import Data.Time (diffDays, fromGregorian)
 import Data.Time.Clock (UTCTime (..), addUTCTime, getCurrentTime, secondsToDiffTime)
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import Database.Persist
@@ -13664,12 +13664,33 @@ spec = describe "TDF.Server helpers" $ do
                     assertInvalid (parseCourseFollowUpType (Just "   "))
                     assertInvalid (parseCourseFollowUpType (Just "telegram"))
 
-    describe "production course rolling schedule" $ do
-        it "selects a Saturday at least four weeks after the current day" $ do
-            let today = fromGregorian 2026 6 14
-                startDate = ProductionCourse.nextProductionCourseStartDate today
-            startDate `shouldBe` fromGregorian 2026 7 18
-            startDate >= ProductionCourse.minimumProductionStartDate today `shouldBe` True
+    describe "production course fixed schedule" $ do
+        it "keeps offering the same start date until one week before it, then offers the next course" $ do
+            let offered = ProductionCourse.offeredProductionCourseStartDate
+            map offered [fromGregorian 2026 11 29, fromGregorian 2026 12 6, fromGregorian 2026 12 11]
+                `shouldBe` replicate 3 (fromGregorian 2026 12 19)
+            map offered [fromGregorian 2026 12 12, fromGregorian 2026 12 19, fromGregorian 2027 1 8]
+                `shouldBe` replicate 3 (fromGregorian 2027 1 16)
+            offered (fromGregorian 2027 1 9) `shouldBe` fromGregorian 2027 2 13
+
+        it "starts each course the Saturday after the previous course's fourth session" $ do
+            let starts = take 4 (iterate (ProductionCourse.offeredProductionCourseStartDate) (fromGregorian 2026 12 19))
+                lastSession = last . ProductionCourse.productionCourseSessionDates
+            starts `shouldBe`
+                [ fromGregorian 2026 12 19, fromGregorian 2027 1 16
+                , fromGregorian 2027 2 13, fromGregorian 2027 3 13 ]
+            zipWith (\previous next -> diffDays next (lastSession previous)) starts (drop 1 starts)
+                `shouldBe` [7, 7, 7]
+            all ProductionCourse.isScheduledProductionCourseStart starts `shouldBe` True
+
+        it "keeps enrolment open until three days before the start" $ do
+            let start = fromGregorian 2026 12 19
+            ProductionCourse.productionCourseEnrollmentOpen (fromGregorian 2026 12 16) start `shouldBe` True
+            ProductionCourse.productionCourseEnrollmentOpen (fromGregorian 2026 12 17) start `shouldBe` False
+
+        it "never offers a date before the first scheduled course" $
+            ProductionCourse.offeredProductionCourseStartDate (fromGregorian 2026 6 14)
+                `shouldBe` fromGregorian 2026 12 19
 
         it "generates stable monthly and day-specific slugs for automatic cohorts" $ do
             let startDate = fromGregorian 2026 7 18

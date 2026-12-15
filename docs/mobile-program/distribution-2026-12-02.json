@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-12-02T04:50:00Z",
+  "source": "Play Console (Closed testing track, its Testers tab and the app Dashboard) in the operator's signed-in Chrome, read-only; public TestFlight invite page fetched anonymously; App Store Connect not re-opened (last read 2026-11-27, see previous evidence); no store API, no tester identities or credentials retained",
+  "decision": "Routine seven-day renewal before the 2026-12-04 expiry, as part of the store launch plan the product owner asked for on 2026-11-27. The owner approves or rejects it when reviewing the pull request that carries this file.",
+  "previousEvidence": "distribution-2026-11-27.json",
+  "ios": {
+    "checkedAt": "2026-12-02T04:45:00Z",
+    "method": "Anonymous HTTPS request for the invite page with an iPhone user agent; no account",
+    "testFlightUrl": "https://testflight.apple.com/join/7k3VE2JJ",
+    "pageTitle": "Join the TDF Records Mobile beta - TestFlight - Apple",
+    "joinActionPresent": true,
+    "fullOrClosedNoticePresent": false,
+    "appStoreConnectChecked": false,
+    "buildBasis": "On 2026-11-27 App Store Connect showed the public link's external group 'Todos' serving build 34 with 89 days left before expiry (about 2027-02-24), so build 34 is still within its TestFlight lifetime for this renewal window",
+    "notVerified": [
+      "which build the public link serves today (not re-read in App Store Connect)",
+      "App Review state (Prepare for Submission with unresolved 2.1.0 and 4.8.0 issues on 2026-11-27)"
+    ],
+    "version": "1.0.1",
+    "build": "34"
+  },
+  "android": {
+    "checkedAt": "2026-12-02T04:50:00Z",
+    "method": "Authenticated Google Play Console, read-only; nothing changed",
+    "packageName": "com.tdf.records",
+    "productionTrack": "Inactive",
+    "activeTrack": "Closed testing - Alpha",
+    "trackState": "Active",
+    "release": "1.0.1 (24) - TDF tester analytics",
+    "releaseStatus": "Available to selected testers",
+    "countries": 178,
+    "testerSelection": {
+      "mode": "Email lists",
+      "listSizes": [
+        69,
+        1,
+        17
+      ],
+      "googleGroups": false,
+      "note": "third list grew from 11 to 17 on 2026-12-01 with the product owner's approval"
+    },
+    "productionAccessChecklist": {
+      "closedTestingReleasePublished": true,
+      "testersOptedIn": 4,
+      "testersRequired": 12,
+      "continuousDaysRequired": 14
+    },
+    "accountNotice": "Console shows 'Declare your trader status' banner; not acted on",
+    "admission": "approval_required",
+    "notVerified": [
+      "opt-in page as an eligible tester",
+      "public Play listing (production is inactive)"
+    ],
+    "version": "1.0.1",
+    "build": "24"
+  }
+}

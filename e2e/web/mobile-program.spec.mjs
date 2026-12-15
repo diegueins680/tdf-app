@@ -62,7 +62,9 @@ for (const width of [390, 834, 1280]) {
   });
 }
 test('Dismissed mobile promotion stays dismissed @critical',async({page,baseURL})=>{
-  await fixture(page,baseURL); await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:'Android',configurable:true}));
+  // The banner only appears where the visitor's platform has confirmed open access.
+  const open = { ...config, android: { ...config.ios, status: 'closed_testing', admission: 'direct', url: 'https://play.google.com/apps/testing/com.tdf.records' } };
+  await fixture(page,baseURL,open); await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:'Android',configurable:true}));
   await page.goto('/records');
   const banner=page.getByRole('complementary',{name:'TDF Mobile'}).filter({has:page.getByRole('button',{name:'Ahora no'})});
   await banner.getByRole('button',{name:'Ahora no'}).click(); await page.reload();

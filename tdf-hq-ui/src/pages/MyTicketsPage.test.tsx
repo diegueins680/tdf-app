@@ -148,6 +148,15 @@ describe('MyTicketsPage', () => {
     expect(linkTo('/eventos/41')?.textContent).toBe('Ver el evento');
     expect(container.textContent).toContain('TDF-ABC123');
     expect(linkTo('/login?redirect=%2Fmis-entradas')).toBeNull();
+
+    // The account order has no lookup key for the order page, so its admission QR opens here.
+    const qrToggle = Array.from(container.querySelectorAll('button'))
+      .find((button) => button.textContent === 'Ver entradas y QR');
+    expect(qrToggle).toBeDefined();
+    expect(container.querySelector('canvas')).toBeNull();
+    await act(async () => { qrToggle!.click(); });
+    expect(container.querySelector('[role="img"][aria-label="QR de ingreso de la entrada TDF-ABC123"] canvas')).not.toBeNull();
+    expect(qrToggle!.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('removes cached account ticket codes when the authoritative read is denied', async () => {

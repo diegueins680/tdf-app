@@ -51,7 +51,8 @@ export default function ConfirmDialog({
     >
       <DialogTitle id={titleId}>{title}</DialogTitle>
       <DialogContent>
-        <Typography id={descriptionId}>{description}</Typography>
+        {/* pre-line: a description may list one fact per line (e.g. a payment summary). */}
+        <Typography id={descriptionId} sx={{ whiteSpace: 'pre-line' }}>{description}</Typography>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={confirming}>

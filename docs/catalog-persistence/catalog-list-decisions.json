@@ -10779,6 +10779,28 @@
   },
   "decisions": [
     {
+      "id": "b90b35ecc6f8815c60ef",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A change affects whether production checkout can initiate a payment.",
+      "justification": "These three values encode the outcome of evaluating an optional checkout qualification setting. Payment methods and verification evidence continue to come from the provider account and capability tables.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "payphone-private-ticket-qualification",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
+        "line": 41,
+        "kind": "haskell-sum-type",
+        "name": "PayPhoneTrialAdmission",
+        "valueCount": 3,
+        "consumerCount": 0,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
       "id": "c3d1e41b543e7cbdaf00",
       "classification": "dynamic-business-catalog",
       "disposition": "consumer-update",
@@ -12828,23 +12850,23 @@
       }
     },
     {
-      "id": "0b3ac92723c2ac4f484a",
+      "id": "13247ba3870e17863b67",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-      "justification": "Reviewed all 90 transport method keys: the four additions (getTicketSale, requestTicketSale, listTicketSaleRequests, decideTicketSaleRequest) call the five authenticated paid ticket sale request and approval routes of EVT-TICKET-SALE-001. The keys are typed HTTP dispatch, not a selectable or business catalog; persisted event_ticket_checkout_policy rows and the server's manager and strict-administrator checks remain authoritative. The prior 86-method review is retained as previousDecision.",
+      "justification": "The 91 typed web methods retain the previous 90 and add listRecentMoments for the public artwork and authenticated media feeds. The server checks moment visibility before ranking and counting.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "event-ticket-sale-approval-20261115",
+      "reviewBatch": "recent-event-moments",
       "evidence": {
         "file": "tdf-hq-ui/src/api/socialEvents.ts",
-        "line": 686,
-        "valueCount": 90
+        "line": 702,
+        "valueCount": 91
       },
       "previousDecision": {
-        "$historyRef": "sha256:cf7a34b682a2a356a011442838242cfa344fe4f73f8daee7f88b401d030079e5"
+        "$historyRef": "sha256:15779dcd30815fb1c53207562c462b301db319d942863f0226b27dbbe13145a2"
       }
     },
     {
@@ -13416,22 +13438,22 @@
       }
     },
     {
-      "id": "1389dab0cdd9e145ffdc",
+      "id": "f4792aec45df7f71d7c4",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Existing generated notification destination registry adds trial_request: a positive trial request ID opens the fixed staff route /escuela/trial-lessons (public_trial_request staff alerts). No ID, arbitrary URL, permission or recipient entitlement is placed in the path; the trial lessons workspace keeps its own authorization.",
+      "justification": "Existing generated notification destination registry adds course_registration: a positive registration ID opens the fixed staff route /configuracion/inscripciones-curso with that ID, plus the course slug only when it matches a lowercase slug pattern (public_course_registration and course_follow_up_reminder). No arbitrary URL, permission or recipient entitlement is placed in the path; the registrations page keeps its own authorization.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-hq-ui/src/components/notificationTarget.ts",
         "line": 14
       },
-      "reviewBatch": "public-trial-notification-destination-20261128",
+      "reviewBatch": "course-registration-notification-destination-20261201",
       "reviewMethod": "successor-of-reviewed-decision",
       "previousDecision": {
-        "$historyRef": "sha256:6b9ceb95891ffbdba448b8468e9e5496d0e15b58f0589af9d23324ac657c25af"
+        "$historyRef": "sha256:5ab24e2057e0b78de143e83224ed0c11f3cde30ee768483adaa250390242a6ef"
       }
     },
     {
@@ -18607,26 +18629,6 @@
       "priority": "P0-security",
       "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
       "justification": "Assignments and selectable grants must be database-authoritative, audited, approval-gated, and validated against the exhaustive backend capability registry.",
-      "reviewed": true
-    },
-    {
-      "id": "0ebaf6c35df246735cd0",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
-      "justification": "Reviewed 2026-10-26: fixed auth failure discriminants and their localized copy mapping now include reset-token only for the reset-confirmation endpoint's exact invalid/expired-token response at400/401. Login credential, transport, server and other validation meanings are retained.30 focused tests pass; disabling endpoint classification fails4 expected regressions. This protocol classification is not an editable business catalog. Original decision 3ad9915d69339318f9ff remains in immutable protected source ed9eb9a1600f0a827e002bb2ab64a608f8352b2c.",
-      "reviewed": true
-    },
-    {
-      "id": "b855e017c65163224770",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
-      "justification": "Reviewed 2026-10-26: fixed auth failure discriminants and their localized copy mapping now include reset-token only for the reset-confirmation endpoint's exact invalid/expired-token response at400/401. Login credential, transport, server and other validation meanings are retained.30 focused tests pass; disabling endpoint classification fails4 expected regressions. This protocol classification is not an editable business catalog. Original decision 4b3f6f86992b9c64f7a3 remains in immutable protected source ed9eb9a1600f0a827e002bb2ab64a608f8352b2c.",
       "reviewed": true
     },
     {
@@ -29445,6 +29447,27 @@
       "reviewed": true
     },
     {
+      "id": "0a6ffe680ba8278eb0a5",
+      "classification": "genuine-technical-constant",
+      "disposition": "consumer-update",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-consumer",
+      "risk": "Test coverage can drift when a public signup method changes.",
+      "justification": "SignupMethod selects the Haskell action invoked by each concurrent test worker. Its constructors enumerate the Google, Apple and password test cases. Runtime signup availability is configured by the application.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "evidence": {
+        "file": "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
+        "line": 227,
+        "kind": "haskell-sum-type",
+        "name": "SignupMethod",
+        "valueCount": 3,
+        "consumerCount": 1,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
       "id": "2de186508bcd87434cc5",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -29675,36 +29698,64 @@
       "reviewed": true
     },
     {
-      "id": "4a5404a4a008a8f296dd",
+      "id": "08c5017b428c50d7a702",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-      "justification": "Typed Mobile API methods add uploadMomentMedia using the existing authenticated API client and canonical event-scoped image/media routes. This is transport dispatch, never a selectable business catalog.",
+      "justification": "The Events API registry adds listMyTickets, which reads the authenticated current-holder endpoint across events. The entries bind application methods to HTTP operations.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "event-memories-2026-10-25",
+      "reviewBatch": "mobile-holder-wallet-20261210",
       "evidence": {
         "file": "tdf-mobile/src/api/events.ts",
-        "line": 436,
+        "line": 444,
         "kind": "object-registry",
         "name": "Events",
-        "valueCount": 31
+        "valueCount": 34
       },
       "previousDecision": {
-        "$historyRef": "sha256:39cd9738c36e7db3e6bf2ca1d4123583d5aeaa4eaf3b5f4951fee49398cd49c1"
-      },
-      "supersededReviews": [
-        {
-          "sourceRevision": "78fa351b469c1d2031df3232204dd722ac480e3b",
-          "sourceDecisionId": "a7561a719beb23884345",
-          "sourceDecisionSha256": "cfd754599e30a9eb31ad1565cb0b5416fd711f4e348c1021785274cd3f662ffe",
-          "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
-          "sourceFileSha256": "d06b1a80f63eaebe219b75ac0cf46bcc827faf9ce94b5f7d99904c4446f11a56",
-          "reason": "Exact protected-parent decision retained in immutable Git; active candidate reflects combined memory source and keeps server authority unchanged."
-        }
-      ]
+        "$historyRef": "sha256:5e205aa52ee8d077552ab82407e6985d41a370e4586433d9ec87aec9cee84b76"
+      }
+    },
+    {
+      "id": "3a19b44fc35d60ad1977",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A client value the server never sends would hide or show the door scanner wrongly; the server recomputes access on every request and remains authoritative.",
+      "justification": "Mobile TypeScript mirror of the access level the server computes for the caller on one event (owner, admin, none), read through getAdminAccess to decide whether the door ticket scanner is offered. It mirrors the reviewed web EventAdminAccessLevel response discriminator; it is not a role catalog: nothing selects, stores or administers these values, and they grant nothing on the client (ticket check-in is authorized by the server).",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "mobile-door-ticket-scanner-20261201",
+      "evidence": {
+        "file": "tdf-mobile/src/api/events.ts",
+        "line": 233,
+        "kind": "literal-union",
+        "name": "EventAdminAccess",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "aee7af5c53de933984f3",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing these values only alters the colour and emphasis of the door scanner result banner; admission is decided by the server.",
+      "justification": "Presentation severity (info, success, warning, error) of the door ticket scanner result banner, derived locally from the check-in request state and the server response. It is display mechanics, not selectable, persisted or business data, and it grants nothing.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "mobile-door-ticket-scanner-20261201",
+      "evidence": {
+        "file": "tdf-mobile/src/lib/ticketCheckInScan.ts",
+        "line": 95,
+        "kind": "literal-union",
+        "name": "ScanOutcomeSeverity",
+        "valueCount": 4
+      }
     },
     {
       "id": "027498d98521acdaf125",
@@ -30434,22 +30485,22 @@
       "reviewed": true
     },
     {
-      "id": "bfa23a488773e9074347",
+      "id": "54fba28961e312d6fae5",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Generated copy of the web notification destination registry adds trial_request: a positive trial request ID resolves to the fixed staff route /escuela/trial-lessons (public_trial_request staff alerts). No ID, arbitrary URL, permission or recipient entitlement is placed in the path.",
+      "justification": "Generated copy of the web notification destination registry adds course_registration: a positive registration ID resolves to the fixed staff route /configuracion/inscripciones-curso with that ID, plus the course slug only when it matches a lowercase slug pattern (public_course_registration and course_follow_up_reminder). No arbitrary URL, permission or recipient entitlement is placed in the path.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-mobile/src/navigation/notificationTarget.ts",
         "line": 15
       },
-      "reviewBatch": "public-trial-notification-destination-20261128",
+      "reviewBatch": "course-registration-notification-destination-20261201",
       "reviewMethod": "successor-of-reviewed-decision",
       "previousDecision": {
-        "$historyRef": "sha256:bcd3e0fc0857fbca48e9595974aaf4b81573a7e97d6300bc4409907a4d073b9b"
+        "$historyRef": "sha256:ffacc779e3fa6fdc214435e1b98cfd050a09dd96d95195e06075e4a85d9ce404"
       }
     },
     {
@@ -30549,25 +30600,6 @@
         "kind": "array",
         "name": "paymentMethods",
         "valueCount": 2
-      }
-    },
-    {
-      "id": "4ae9e88f1aa2a44fc670",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "These are test-only provider responses; changing them can weaken coverage of availability and unresolved-payment handling. They do not activate production methods.",
-      "justification": "Bounded test-only response fixture for remaining methods on the original purchase or Stripe intent. Runtime availability is read from the original order/provider; this array is not a production payment catalog.",
-      "reviewed": true,
-      "reviewMethod": "source-review-2026-11-18",
-      "reviewBatch": "payment-failure-alternatives",
-      "evidence": {
-        "file": "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts",
-        "line": 42,
-        "kind": "array",
-        "name": "paymentMethods",
-        "valueCount": 4
       }
     },
     {
@@ -32280,21 +32312,26 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "5ebbdf94c419529a09bd",
+      "id": "2b1ff25b8ab4e2832500",
       "reviewed": true,
-      "justification": "Append the original event tournament migration (EVT-TOURNAMENT-001) after the public request alert types migration, the last of the 277 reviewed entries of protected main 064cfd151d7c5f3087f0d24764051f0eb58acf89. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
+      "justification": "Preserve the 280 reviewed migrations of protected main d395fab7d88ae5f6ab2b55f5353d18375feb98d2 in order, including 2026-12-01_course_notification_types, and every applied SQL byte; append only the original PayPhone artist tip migration 2026-12-01_artist_tip_payphone (PAY-TIP-002, ADR 0137), originally authored at 81c0b46595374ebf11c93b277ce82330414b9380 and anchored to protected squash commit 1c10dd282ef31494f4b29756535baf529c57d689, which creates artist_tip_charge with its guards and sync triggers and inserts only disabled fans.artist_tips_payphone flags. The protected-main review is kept unchanged as previousDecision; the branch review of the same append on its earlier parent is kept unchanged in concurrentReviewHistory.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "event-tournament-20261128",
+      "reviewBatch": "artist-tip-payphone-20261201",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 278
+        "valueCount": 281
       },
       "previousDecision": {
-        "$historyRef": "sha256:b98750db9db204edcf2c9c15da569961ce78750401b8a39887442a6ac12a4e94"
-      }
+        "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:cb6e18a15b206fc0c30209981d51b4e97b9eabd1ace070734bca8cde56ce603b"
+        }
+      ]
     },
     {
       "id": "02f33c240b0c77ab47d1",
@@ -32637,6 +32674,411 @@
         "name": "Side",
         "valueCount": 2
       }
+    },
+    {
+      "id": "be1798c0c86488d6b7be",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another value would leave the split without a party that bears the processor fee, and the executor would not know whose share it reduces.",
+      "justification": "The constraint closes artist_tip_charge.processing_fee_payer to provider and platform, the two payers of marketplace_payment_fee_rule that the frozen split (TDF.Commerce.ArtistTip.artistTipPayPhoneSplit) knows; the tip copies the rule's payer at creation.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 47,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "6095daa296a05a33c2dd",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another status would escape the transition relation and the guard trigger, so a tip could be read as payable or paid outside the declared lifecycle.",
+      "justification": "The constraint closes artist_tip_charge.status to pending, paid, failed and expired, the states of artist_tip_charge_transition_allowed and TDF.Commerce.ArtistTip.allowedTipChargeTransition. It is a persistence invariant of the tip state machine.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 55,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "e0f302bb955e6f7641b1",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Broken venue agenda responses can disrupt the booking page.",
+      "justification": "This synthetic response exercises the three required fields in the public venue agenda contract and tests rejection of malformed payloads. Actual event records come from the directory API.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "venue-agenda-response-validation",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/directory.test.ts",
+        "line": 23,
+        "kind": "object-registry",
+        "name": "event",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "a32d0b04ce2eada7a082",
+      "classification": "governed-reference-data",
+      "disposition": "consumer-update",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P3-consumer",
+      "risk": "Standards drift, provider rejection, invalid external codes, or incompatible client caches.",
+      "justification": "Test data is retained only as a consumer/negative fixture and must follow the canonical persisted contract.",
+      "reviewed": true,
+      "reviewMethod": "deterministic-policy-v3",
+      "reviewBatch": "deterministic-policy-v3",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts",
+        "line": 42,
+        "kind": "array",
+        "name": "paymentMethods",
+        "valueCount": 5,
+        "consumerCount": 150,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
+      "id": "980a4f1763dec6adc5ab",
+      "classification": "governed-reference-data",
+      "disposition": "consumer-update",
+      "specializedModel": "commerce_provider_method, commerce_provider_method_capability",
+      "priority": "P1-cross-platform",
+      "risk": "A stale client executor can hide an offered method or send the customer to an incompatible payment flow.",
+      "justification": "The switch filters the ordered payment methods offered by the server for this booking. It dispatches supported client actions and grants no provider capability or payment authorization.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "booking-payment-recovery",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/bookingTransferAction.ts",
+        "line": 23,
+        "kind": "switch-cases",
+        "name": "method",
+        "valueCount": 8,
+        "consumerCount": 329,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": [
+          "8ce113fec3c2b206646b"
+        ]
+      }
+    },
+    {
+      "id": "2e1fcfcf31ae722d4cce",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong message would misdescribe an HTTP failure to the person using the page.",
+      "justification": "The object maps HTTP status codes (a closed protocol set) to the Spanish sentence shown when the server text is not user-facing. Presentation only; it changes no request, status or permission.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/errorMessage.ts",
+        "line": 77,
+        "kind": "object-registry",
+        "name": "FRIENDLY_MESSAGE_BY_STATUS",
+        "valueCount": 8
+      }
+    },
+    {
+      "id": "62c9947b54dbdba06590",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this synthetic session fixture can stop the account dialog tests from representing the session contract.",
+      "justification": "AccountDialog.test.tsx session fixture with fixed SessionUser property names. Test input, not a role catalog or grant authority.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/AccountDialog.test.tsx",
+        "line": 10,
+        "kind": "object-registry",
+        "name": "session",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "208719e2ee2882368125",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this fixture can stop the appearance selector test from representing the theme provider contract.",
+      "justification": "AccountDialog.test.tsx synthetic appearance options mirroring the theme provider's shape. Test input only.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/AccountDialog.test.tsx",
+        "line": 37,
+        "kind": "array",
+        "name": "options",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "ca07838e99ff299b542d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this fixture can stop the mobile invitation tests from representing an open distribution channel.",
+      "justification": "PublicBranding.test.tsx synthetic open-channel manifest fields (capacity, verifiedAt, validUntil). Test input only; the real manifest is public/mobile-distribution.json.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/PublicBranding.test.tsx",
+        "line": 59,
+        "kind": "object-registry",
+        "name": "openChannel",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "02786b528efc6a1e1240",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this fixture can stop the public menu appearance test from representing the theme provider contract.",
+      "justification": "PublicBranding.test.tsx synthetic appearance options for the public menu. Test input only.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/PublicBranding.test.tsx",
+        "line": 521,
+        "kind": "array",
+        "name": "options",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "665b5aff5347a39129d4",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this fixture can stop the landing redirect test from representing a team session.",
+      "justification": "RootLandingRedirect.test.tsx synthetic module list for one manager session. Test input, not a module catalog or grant.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/routes/RootLandingRedirect.test.tsx",
+        "line": 101,
+        "kind": "array",
+        "name": "modules",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "913ecbea6e35294f7c01",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would name the wrong area on the access-denied page; it cannot grant or deny access.",
+      "justification": "Spanish display names for the existing module codes, used only in access-denied copy and tooltips. Access is still decided by the server and the existing module helpers; unknown codes fall back to a generic phrase.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/accessLabels.ts",
+        "line": 5,
+        "kind": "object-registry",
+        "name": "MODULE_LABELS",
+        "valueCount": 9
+      }
+    },
+    {
+      "id": "f294f21d5d85e600a418",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misname a role in the session menu; it cannot grant or deny access.",
+      "justification": "Spanish display names for existing role codes shown in the session menu and access-denied copy. Presentation only; role definitions and grants are unchanged and unknown codes fall back to the raw value.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/accessLabels.ts",
+        "line": 17,
+        "kind": "object-registry",
+        "name": "ROLE_LABELS",
+        "valueCount": 23
+      }
+    },
+    {
+      "id": "b262066282bd7361b32d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate a ticket order's status to the organizer.",
+      "justification": "Spanish labels for the server's closed ticket order statuses (both spellings of cancelled). Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 11,
+        "kind": "object-registry",
+        "name": "TICKET_ORDER_STATUS_LABELS",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "8704a61ee7a09bdd6099",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate a ticket's status to the organizer or holder.",
+      "justification": "Spanish labels for the server's closed ticket statuses. Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 19,
+        "kind": "object-registry",
+        "name": "TICKET_STATUS_LABELS",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "c6869010d14128e24633",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate the manual payment evidence status on a booking.",
+      "justification": "Spanish labels for the server's closed manual-evidence review states. Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 28,
+        "kind": "object-registry",
+        "name": "MANUAL_EVIDENCE_STATUS_LABELS",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "82d87eb0339415ccf313",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate an inquiry's status in the trial requests inbox.",
+      "justification": "Spanish labels for the inquiry statuses returned by the server. Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 36,
+        "kind": "object-registry",
+        "name": "LEAD_INQUIRY_STATUS_LABELS",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "a8a3bff2a110e620523d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate an asset's status on the inventory scan page.",
+      "justification": "Spanish labels for the server's asset statuses. Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 45,
+        "kind": "object-registry",
+        "name": "ASSET_STATUS_LABELS",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "24be0df5d2bda537d8d8",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misname a payment method on the payments page; the value sent to the API is unchanged.",
+      "justification": "Spanish display names for the payment method values the payments API already accepts. The submitted values are untouched; unknown values fall back to the raw value.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 53,
+        "kind": "object-registry",
+        "name": "PAYMENT_METHOD_LABELS",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "2fe85b48b7d176a60119",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
+      "justification": "The web recovery client recognizes the account service’s HTTP 400 invalid-address response so the user can correct the email field. The fixed client error discriminant and translation switch have no business configuration or authorization effect. Network failure and account-neutral success have separate browser coverage. Previous reviewed decision: b855e017c65163224770.",
+      "reviewed": true
+    },
+    {
+      "id": "8a83db6feb636cc40a37",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
+      "justification": "The web recovery client recognizes the account service’s HTTP 400 invalid-address response so the user can correct the email field. The fixed client error discriminant and translation switch have no business configuration or authorization effect. Network failure and account-neutral success have separate browser coverage. Previous reviewed decision: 0ebaf6c35df246735cd0.",
+      "reviewed": true
+    },
+    {
+      "id": "d8e1d303d8d4d09a7e84",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Incorrect copy could describe an unverified deposit as paid.",
+      "justification": "The tracking page selects translated text and alert severity for the payment status returned by the checkout API. The payment service owns the status and its transitions.",
+      "reviewed": true,
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx",
+        "line": 34
+      },
+      "reviewBatch": "booking-order-language-2026-12-07",
+      "reviewMethod": "manual-source-review"
     },
     {
       "id": "1ca9819e81e898f6adf2",
@@ -33691,6 +34133,37 @@
     "decisions": [
       {
         "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
+      }
+    ]
+  },
+  "bookingPaymentRecoveryReview": {
+    "preservedDecisions": 1556,
+    "reviewedByPolicy": 2,
+    "removedStaleDecisions": 1,
+    "reviewBatch": "booking-payment-recovery",
+    "sourceRemovalRetirements": [
+      {
+        "reason": "Catalog refresh deterministic-policy-v3: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.",
+        "decisions": [
+          {
+            "$historyRef": "sha256:f51b46eeac1c316dcc99603258f03836d4de58bc09e3efd220c04cfb0534305a"
+          }
+        ]
+      }
+    ]
+  },
+  "recoveryEmailValidation": {
+    "sourceRevision": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
+    "successors": {
+      "0ebaf6c35df246735cd0": "8a83db6feb636cc40a37",
+      "b855e017c65163224770": "2fe85b48b7d176a60119"
+    },
+    "preservedReviews": [
+      {
+        "$historyRef": "sha256:3fe6121a95d7c52e95411721760d9513e41522fe9c822f5488449b4c6a8e19b9"
+      },
+      {
+        "$historyRef": "sha256:74f7db0e46bb60e54bb3e26ab3cfcfd5f079589de61f3f396fcf38d1230e0d82"
       }
     ]
   }

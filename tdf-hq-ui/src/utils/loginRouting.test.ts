@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   buildEventSignupPath,
   buildLoginRedirectPath,
   COMMUNITY_LANDING_PATH,
+  defaultLandingPath,
   normalizeOnboardingIntent,
   pickLandingPath,
   buildArtistInvitationLink,
@@ -97,12 +100,27 @@ describe('Comunidad default landing and return-path intent', () => {
   it.each([
     [['customer'], []],
     [['fan'], []],
-    [['Admin'], ['admin']],
     [['artist'], []],
     [[], []],
   ])('lands %j on Comunidad when there is no intent or return path', (roles, modules) => {
     expect(resolvePostAuthPath(null, roles, modules, null)).toBe(COMMUNITY_LANDING_PATH);
     expect(COMMUNITY_LANDING_PATH).toBe('/fans');
+  });
+
+  it('lands team accounts on their workspace when there is no intent or return path', () => {
+    expect(resolvePostAuthPath(null, ['Admin'], ['admin'], null)).toBe('/configuracion/roles-permisos');
+    expect(resolvePostAuthPath(null, ['Manager'], ['scheduling', 'crm'], null)).toBe('/estudio/calendario');
+    expect(resolvePostAuthPath(null, ['Accounting'], ['invoicing'], null)).toBe('/finanzas/pagos');
+    // A team role with no workspace it can open stays signed-in territory, not the guest start page.
+    expect(pickLandingPath(['Teacher'], [])).toBe('/inicio');
+    expect(defaultLandingPath(['Teacher'], [])).toBe('/fans');
+    expect(defaultLandingPath(['Customer', 'Fan'], ['scheduling'])).toBe('/fans');
+    expect(defaultLandingPath(undefined)).toBe('/fans');
+  });
+
+  it('keeps a safe return path ahead of the team workspace', () => {
+    expect(resolvePostAuthPath(null, ['Admin'], ['admin'], '/marketplace?listing=12')).toBe('/marketplace?listing=12');
+    expect(resolvePostAuthPath(null, ['Admin'], ['admin'], '//evil.example')).toBe('/configuracion/roles-permisos');
   });
 
   it('returns to the interrupted public action instead of Comunidad', () => {
@@ -227,7 +245,7 @@ describe('redirect helpers', () => {
 });
 
  it('defaults authentication to Comunidad while preserving safe deep links', () => {
-   expect(resolvePostAuthPath(null, ['Admin'], ['admin'])).toBe('/fans');
+   expect(resolvePostAuthPath(null, ['Admin'], ['admin'])).toBe('/configuracion/roles-permisos');
    expect(resolvePostAuthPath(null, ['Customer'], [], '/artista/42#music')).toBe('/artista/42#music');
    expect(resolvePostAuthPath(null, ['Customer'], [], '//evil.example')).toBe('/fans');
  });
@@ -238,4 +256,88 @@ it('never carries an administrator invitation fragment into a login URL for a pu
   expect(buildLoginRedirectPath(`/eventos/141#admin=${token}`)).toBe('/login?redirect=%2Feventos%2F141');
   // A just-created account without workspace modules still returns to the event page.
   expect(resolvePostAuthPath(null, ['Fan', 'Customer'], [], '/eventos/141')).toBe('/eventos/141');
+});
+
+// The exact query strings sent in "Tu Escena Conectada" invitations between
+// August and November 2026. A just-created account holds only public roles, so
+// each link must still land on a page that account can use.
+describe('Tu Escena Conectada campaign links', () => {
+  const UTM = '&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=artista_a';
+  const NEW_ACCOUNT_ROLES = ['Customer'];
+  const landing = (search: string, roles: readonly string[] = NEW_ACCOUNT_ROLES) =>
+    resolvePostAuthPath(readOnboardingIntent(search), roles, [], readSafeRedirectPath(search));
+
+  it.each([
+    ['current artist link', `?signup=1&intent=artist_profile&roles=Artista&redirect=%2Fmi-artista${UTM}`],
+    ['August artist link (pages.dev)', `?signup=1&intent=artist&roles=Artista&redirect=%2Fmi-artista${UTM}`],
+    [
+      'artist link with the underscores Instagram percent-encodes',
+      '?signup=1&intent=artist%5Fprofile&roles=Artista&redirect=%2Fmi-artista'
+        + '&utm%5Fsource=instagram&utm%5Fmedium=dm&utm%5Fcampaign=tu%5Fescena%5Fconectada%5Fpiloto&utm%5Fcontent=%5Fsedabe%5F',
+    ],
+  ])('takes a new account from the %s to artist profile creation', (_name, search) => {
+    expect(readOnboardingIntent(search)).toBe('artist_profile');
+    expect(landing(search)).toBe('/artista/crear');
+    expect(canAccessPath(landing(search), NEW_ACCOUNT_ROLES, [])).toBe(true);
+  });
+
+  it('takes an account that already has the artist role to its profile editor', () => {
+    const search = `?signup=1&intent=artist_profile&roles=Artista&redirect=%2Fmi-artista${UTM}`;
+    expect(landing(search, ['Customer', 'Artist'])).toBe('/mi-artista');
+  });
+
+  it.each([
+    ['general link', `?signup=1&redirect=%2Ffans${UTM}`],
+    ['fan link', `?signup=1&intent=follow_artists&roles=Fan&redirect=%2Ffans${UTM}`],
+    ['August fan link', `?signup=1&roles=Fan&redirect=%2Ffans${UTM}`],
+    ['DJ link', `?signup=1&intent=professional_tools&roles=DJ&redirect=%2Ffans${UTM}`],
+    ['producer link', `?signup=1&intent=professional_tools&roles=Producer&redirect=%2Ffans${UTM}`],
+    ['August promoter link', `?signup=1&roles=Promotor&redirect=%2Ffans${UTM}`],
+    ['August publicist link', `?signup=1&roles=Publicist&redirect=%2Ffans${UTM}`],
+    ['August photographer link', `?signup=1&roles=Photographer&redirect=%2Ffans${UTM}`],
+  ])('takes a new account from the %s to the community page', (_name, search) => {
+    expect(landing(search)).toBe('/fans');
+  });
+
+  it('takes a new organiser account straight to event creation', () => {
+    const search = `?signup=1&redirect=%2Fsocial%2Feventos%2Fnuevo${UTM}`;
+    expect(readOnboardingIntent(search)).toBeNull();
+    expect(landing(search)).toBe('/social/eventos/nuevo');
+    expect(canAccessPath('/social/eventos/nuevo', NEW_ACCOUNT_ROLES, [])).toBe(true);
+  });
+
+  it('treats the roles parameter as a hint about intent, never as a role grant', () => {
+    expect(readOnboardingIntent('?signup=1&roles=DJ')).toBe('professional_tools');
+    expect(readOnboardingIntent('?signup=1&roles=Artista|DJ')).toBeNull();
+  });
+
+  // The addresses the campaign may send are published by the offer rules
+  // (ops/hetzner/tu_escena_offer.py) together with the page each one promises.
+  const published = JSON.parse(
+    readFileSync(join(process.cwd(), '..', 'formal', 'campaign', 'offer-links.json'), 'utf8'),
+  ) as { campaign: string; links: { name: string; label: string; address: string; landing: string }[] };
+
+  it('publishes every segment of the offer', () => {
+    expect(published.campaign).toBe('tu_escena_conectada_piloto');
+    expect([...new Set(published.links.map((entry) => entry.name))].sort()).toEqual(
+      ['aliado', 'artista', 'dj_productor', 'fan', 'historial_app', 'historial_cuenta', 'musico'],
+    );
+  });
+
+  it.each(published.links.filter((entry) => entry.name !== 'historial_app').map((entry) => [entry.label, entry]))(
+    'takes a new account from the published %s link to the page it was offered',
+    (_label, entry) => {
+      const url = new URL(entry.address);
+      expect(`${url.origin}${url.pathname}`).toBe('https://www.tdfrecords.net/login');
+      expect(url.searchParams.get('signup')).toBe('1');
+      expect(landing(url.search)).toBe(entry.landing);
+      expect(canAccessPath(entry.landing, NEW_ACCOUNT_ROLES, [])).toBe(true);
+    },
+  );
+
+  it('takes a venue, collective or media outlet to the page where it creates its profile', () => {
+    const ally = published.links.find((entry) => entry.name === 'aliado');
+    expect(ally?.landing).toBe('/mis-clasificados');
+    expect(readOnboardingIntent(new URL(ally?.address ?? '').search)).toBeNull();
+  });
 });

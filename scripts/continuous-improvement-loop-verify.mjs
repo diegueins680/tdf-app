@@ -43,7 +43,7 @@ function run(command, args, repoRoot, extraEnv = {}) {
 }
 
 // Mirrors the hosted specification and catalog checks, which the repository gate does not
-// run: regenerate the two generated indexes (they are committed with the change), refuse a
+// run: regenerate the two generated indexes (Git ignores them), refuse a
 // change to a source file no requirement covers, and require every static list to be reviewed.
 function runSpecificationGate(repoRoot) {
   const python = process.env.CONTINUOUS_LOOP_PYTHON || 'python3';

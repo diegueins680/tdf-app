@@ -19,9 +19,11 @@ and raises a fixed message; the verification never writes a flag.
 | `checkout.bank_transfer`, `checkout.cash`, `checkout.pos` | enabled | Manual settlement capability flags are missing or disabled |
 | `commerce.marketplace_sales`, `commerce.marketplace_rentals` | enabled | Production marketplace sales and rentals capability gates must exist enabled |
 | `commerce.service_bookings` | disabled | Production service booking capability gate must exist disabled |
-| `commerce.courses`, `commerce.course_recurring_billing` | disabled | Production course checkout and recurring billing gates must exist disabled |
-| `checkout.paypal.webhooks`, `checkout.paypal.refunds`, `checkout.datafast.webhooks`, `checkout.datafast.refunds` | enabled or disabled (AUTHORITY-050) | Production provider capability gates must exist; PlaceToPay and Payphone must remain staged |
-| `checkout.placetopay.webhooks`, `checkout.payphone.notifications` | disabled | same |
+| `commerce.courses` | enabled or disabled (AUTHORITY-100) | Production course checkout gate must exist |
+| `commerce.course_recurring_billing` | disabled | Production course recurring billing gate must exist disabled |
+| `checkout.paypal.webhooks`, `checkout.paypal.refunds`, `checkout.datafast.webhooks`, `checkout.datafast.refunds` | enabled or disabled (AUTHORITY-050) | Production provider capability gates must exist; PlaceToPay must remain staged |
+| `checkout.payphone.notifications` | enabled or disabled (AUTHORITY-101) | same |
+| `checkout.placetopay.webhooks` | disabled | same |
 
 A missing row fails in every group. No other `revenue_feature_flag` row is
 asserted at startup (the hetzner preparation observes more flags; it does not
@@ -37,9 +39,9 @@ this slice's test.
 
 ## What this means for operations (the restart hazard)
 
-Enabling `commerce.service_bookings`, `commerce.courses`,
-`commerce.course_recurring_billing`, `checkout.placetopay.webhooks` or
-`checkout.payphone.notifications` in production, or disabling any of the
+Enabling `commerce.service_bookings`,
+`commerce.course_recurring_billing` or `checkout.placetopay.webhooks` in
+production, or disabling any of the
 manual-settlement or marketplace gates, does not affect the running API but
 makes every later container start fail verification with the message above:
 the class of the 2026-10-07 incident (AUTHORITY-050), when
@@ -48,6 +50,23 @@ still required it disabled and production returned 502 at the first restart.
 Such a decision must change the verifier (and this policy) in the same release
 as the flag. The requirement's statement, which named only the provider gates,
 is completed with the full asserted set (AUTHORITY-077); the code is unchanged.
+
+2026-11-29 (AUTHORITY-100): the product owner decided to switch on course
+payments in production. The single course rule was split: `commerce.courses`
+must only exist (enabled or disabled, like the PayPal and Datafast gates), and
+`commerce.course_recurring_billing`, which is not being switched on, must still
+exist disabled. The verifier change ships first; the flag is enabled in the
+release window after the deploy, so no start runs the old verifier against an
+enabled course gate.
+
+2026-12-02 (AUTHORITY-101): PayPhone approved TDF Records' production
+notification callback on 2026-12-01 and `checkout.payphone.notifications` was
+enabled in production before the verifier accepted it, so the next release's
+migration check failed and the previous image was restored. The gate must now
+only exist. It admits callbacks as triggers for an authoritative provider
+query; it does not offer PayPhone at checkout, which `checkout.payphone` and
+the provider account state govern. `checkout.placetopay.webhooks` stays
+disabled.
 
 ## Evidence
 
@@ -65,7 +84,8 @@ is completed with the full asserted set (AUTHORITY-077); the code is unchanged.
   configuration verifies) and `StartImpliesApproved` (a verifying configuration
   is approved) over all 3^14 = 4,782,969 assignments. Controls
   `StagedAccepted`, `MissingAccepted`, `EitherRejected` (a coarser stand-in for the pre-AUTHORITY-050
-  verifier, which required the PayPal refund and Datafast gates disabled) and `RequiredUnchecked` each fail on the named invariant.
+  verifier, which required the PayPal refund and Datafast gates disabled, and the
+  pre-AUTHORITY-100 one, which required course checkout disabled) and `RequiredUnchecked` each fail on the named invariant.
 - `scripts/__tests__/production-release.test.mjs` and
   `scripts/test-automatic-migrations-production-schema.sh` (unchanged):
   structure of the verification and its acceptance of the fixture.

@@ -5,10 +5,11 @@ import Crypto.BCrypt (hashPasswordUsingPolicy, slowerBcryptHashingPolicy)
 import Control.Concurrent (newEmptyMVar, putMVar, takeMVar, threadDelay, tryPutMVar)
 import Control.Concurrent.Async (withAsync, wait)
 import Control.Exception (finally)
-import Control.Monad (void)
+import Control.Monad (forM_, void, when)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Logger (runNoLoggingT)
 import qualified Data.ByteString.Char8 as BS
+import Data.Bifunctor (first)
 import Data.Either (isLeft, isRight)
 import Data.Int (Int64)
 import Data.List (isPrefixOf, isSuffixOf)
@@ -17,17 +18,22 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.UUID as UUID
+import Data.Time (getCurrentTime)
 import Data.UUID.V4 (nextRandom)
 import Database.Persist (Entity(..), toPersistValue)
 import Database.Persist.Postgresql (createPostgresqlPool)
-import Database.Persist.Sql (ConnectionPool, Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool)
+import Database.Persist.Sql (ConnectionPool, Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool, transactionUndo)
 import System.Environment (lookupEnv)
 import System.Timeout (timeout)
 import Test.Hspec
 import TDF.Auth (lockCredentialForSession, revokeInteractiveSessions)
 import TDF.DTO (LoginResponse, LoginRequest(..))
 import TDF.Models (PartyId, UserCredentialId, UserCredential(..))
-import TDF.ServerAuth (AppleProfile(..), GoogleProfile(..), SessionTokenTtl(..), completeGoogleLogin, completeAppleLogin, providerAccountEmailInUseError)
+import TDF.ServerAuth
+  ( AppleProfile(..), GoogleProfile(..), SessionTokenTtl(..), SignupDbError(SignupEmailExists)
+  , completeGoogleLogin, completeAppleLogin, providerAccountEmailInUseError
+  , runAccountCreationTx, runSignupDb
+  )
 
 -- This starts after provider cryptographic verification. No provider request is
 -- made, and the database is the same fully migrated synthetic HTTP fixture.
@@ -196,12 +202,83 @@ spec = describe "credential-lifecycle-postgresql" $ do
           bindings `shouldBe` [Single 0]
         it "still creates an Apple account when only a contact without a login shares the email" $ \pool -> do
           profile <- unboundAppleProfile
-          runSqlPool (rawExecute
-            "INSERT INTO party(display_name,is_org,primary_email,created_at) VALUES ('Synthetic guest contact',false,?,now())"
-            [toPersistValue (apEmail profile)]) pool
+          guest <- runSqlPool (rawSql
+            "INSERT INTO party(display_name,is_org,primary_email,created_at) \
+            \ VALUES ('Synthetic guest contact',false,?,now()) RETURNING id"
+            [toPersistValue (apEmail profile)] :: SqlPersistT IO [Single PartyId]) pool
           runSqlPool (completeAppleLogin (SessionTokenTtl 3600) (Just True)
             (Just "tdf-account-terms-v1") (Just False) Nothing Nothing profile) pool
             >>= (`shouldSatisfy` isRight)
+
+          withoutCredentials <- runSqlPool (rawSql
+            "SELECT p.id FROM party p LEFT JOIN user_credential c ON c.party_id=p.id \
+            \ WHERE p.primary_email=? AND c.id IS NULL"
+            [toPersistValue (apEmail profile)] :: SqlPersistT IO [Single PartyId]) pool
+          withoutCredentials `shouldBe` guest
+
+        describe "concurrent account creation" $ do
+          let methods = [WithGoogle, WithApple, WithPassword]
+          forM_ [(a, b) | a <- methods, b <- methods] $ \(winner, waiter) ->
+            it (show winner <> " commits before " <> show waiter) $ \pool ->
+              checkConcurrentSignup pool winner waiter False
+          it "allows a waiting password signup after an Apple creation rolls back" $ \pool ->
+            checkConcurrentSignup pool WithApple WithPassword True
+
+data SignupMethod = WithGoogle | WithApple | WithPassword deriving (Eq, Show)
+
+signupAttempt :: SignupMethod -> Text -> Text -> SqlPersistT IO (Either Text ())
+signupAttempt method email subject = do
+  let ttl = SessionTokenTtl 3600
+      terms = "tdf-account-terms-v1"
+  case method of
+    WithGoogle -> fmap void $ completeGoogleLogin ttl (Just True) (Just terms) Nothing Nothing
+      Nothing (GoogleProfile "https://accounts.google.com" subject email Nothing Nothing)
+    WithApple -> fmap void $ completeAppleLogin ttl (Just True) (Just terms) Nothing Nothing
+      Nothing (AppleProfile "https://appleid.apple.com" subject (Just email) Nothing)
+    WithPassword -> do
+      now <- liftIO getCurrentTime
+      result <- runSignupDb ttl (T.toLower (T.strip email)) "test-only-password"
+        "Synthetic customer" Nothing [] Nothing Nothing terms Nothing now
+      pure (first (T.pack . show) (void result))
+
+signupRefusal :: SignupMethod -> Text
+signupRefusal WithGoogle = providerAccountEmailInUseError "Google"
+signupRefusal WithApple = providerAccountEmailInUseError "Apple"
+signupRefusal WithPassword = T.pack (show SignupEmailExists)
+
+checkConcurrentSignup :: ConnectionPool -> SignupMethod -> SignupMethod -> Bool -> IO ()
+checkConcurrentSignup pool winner waiter rollBackFirst = do
+  suffix <- UUID.toText <$> nextRandom
+  let email = suffix <> "@example.test"
+  ready <- newEmptyMVar
+  release <- newEmptyMVar
+  label <- observerLabel
+  let createFirst = runAccountCreationTx pool $ do
+        result <- signupAttempt winner email ("first-" <> suffix)
+        liftIO $ do
+          putMVar ready result
+          takeMVar release
+        when rollBackFirst transactionUndo
+      createSecond = runAccountCreationTx pool $ do
+        observeAs label
+        signupAttempt waiter (" " <> T.toUpper email <> " ") ("second-" <> suffix)
+  withAsync createFirst $ \a -> do
+    within (takeMVar ready) `shouldReturn` Right ()
+    withAsync createSecond $ \b -> flip finally (void (tryPutMVar release ())) $ do
+      waitBlocked pool label
+      putMVar release ()
+      within (wait a)
+      within (wait b) `shouldReturn` (if rollBackFirst then Right () else Left (signupRefusal waiter))
+  -- A refusal must leave behind neither a Party, a session, nor an identity binding.
+  let committed = if rollBackFirst then waiter else winner
+  effects <- runSqlPool (rawSql
+    "SELECT count(DISTINCT p.id), count(DISTINCT c.id), count(DISTINCT t.id), count(i.subject) \
+    \ FROM party p LEFT JOIN user_credential c ON c.party_id=p.id \
+    \ LEFT JOIN api_token t ON t.party_id=p.id \
+    \ LEFT JOIN auth_provider_identity i ON i.credential_id=c.id \
+    \ WHERE lower(trim(p.primary_email))=?"
+    [toPersistValue email] :: SqlPersistT IO [(Single Int64, Single Int64, Single Int64, Single Int64)]) pool
+  effects `shouldBe` [(Single 1, Single 1, Single 1, Single (if committed == WithPassword then 0 else 1))]
 
 safeConnection :: String -> Bool
 safeConnection value = not (any (`elem` value) ['?', '#'])

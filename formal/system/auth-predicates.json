@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35"
+    "tdf-hq/tdf-hq.cabal": "13d288fb523b7500548f2df6b60ed4bd125d16b9c27095d92e4d1ba5c7789daa"
   },
   "obligations": [
     {
@@ -1145,6 +1145,33 @@
       "change": "Register the event pairs tournament (EVT-TOURNAMENT-001): four library modules, TDF.Server.EventTournament, TDF.Events.TournamentBracket, TDF.Models.EventTournament and TDF.Routes.EventTournament, and two test modules, TDF.EventTournamentBracketSpec and TDF.EventTournamentSpec.",
       "semanticReview": "Re-reviewed after merging protected main 83a34187b9aa90ec30c277d214d6a8b406bd125d. The Cabal file differs from that main's by exactly six added lines: four entries in the library's exposed-modules and two in the test suite's other-modules. TournamentBracket is pure and imports only base and text. Models.EventTournament declares three Persistent entities. Routes.EventTournament declares transfer types and two Servant route types. Server.EventTournament holds the tournament handlers and transactions; from this package it imports TDF.Auth (the AuthedUser type and hasStrictAdminAccess, both unchanged), TDF.DB, TDF.Server.EventAdminDelegation and the three modules above, and is imported only by TDF.Server. No dependency, flag, extension, source path or build option changes, and no module read by the authentication or recovery extraction is edited, so the conditional import, binding and translation context is unchanged. Reviewed by the change author only.",
       "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "e0113a20511a49049d9ffae93a73ac51eaf3de91",
+      "previousSha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
+      "currentSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "change": "Register TDF.Server.DirectoryStore and TDF.Server.PayPhoneArtistTips as exposed library modules.",
+      "semanticReview": "The Cabal diff adds only those two module names. Directory imports both modules and PayPhoneArtistTips imports DirectoryStore. All other reviewed input files match their pinned digests. The extracted handlers and database helpers do not change the imports, bindings or solver translation of the reviewed predicates.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c52b7d6fbd8cfa61d8597b548621edb11b7fad8c",
+      "previousSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "currentSha256": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+      "change": "Expose TDF.Ticketing.Wallet in the backend library.",
+      "semanticReview": "The sole manifest addition registers the ticket holder and buyer read module. All other reviewed source digests match. The predicates and their translations retain the same bindings.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "48f388ceac561db2c55bccf3ffb0ce19684deb30",
+      "previousSha256": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+      "currentSha256": "13d288fb523b7500548f2df6b60ed4bd125d16b9c27095d92e4d1ba5c7789daa",
+      "change": "Register two new library modules for public event discovery, TDF.Server.PublicEventDiscovery and TDF.Server.RecentEventMoments. No other line changes.",
+      "semanticReview": "Removing exactly the two added exposed-module lines reproduces protected main Cabal bytes. No dependency, flag, extension, source path or existing registration changes. PublicEventDiscovery only composes Servant handlers; RecentEventMoments reads event moments with raw SQL and imports only the PartyId type from TDF.Models. Neither module imports or redefines an authorization predicate, RoleEnum, ingestion admission or recovery arithmetic. Every other source in this proof contract matches its recorded digest.",
+      "qualification": "Integration-agent review of the conditional solver source context, not an independent review; fresh source-bound solver execution remains required."
     }
   ]
 }

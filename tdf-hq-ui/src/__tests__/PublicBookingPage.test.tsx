@@ -4,8 +4,13 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import type { ComponentProps } from 'react';
 import { DateTime } from 'luxon';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ServiceCatalogDTO } from '../api/types';
+import { formatCurrencyForUser } from '../utils/formatters';
+
+// The page formats amounts and dates for the visitor's locale (Spanish here).
+const usd = (amount: number) => formatCurrencyForUser(amount, 'USD');
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 jest.setTimeout(15_000);
 
@@ -141,37 +146,43 @@ const createPublicCheckoutMock = jest.fn<
       submittedAt?: string | null;
     } | null;
   }>
->(() => Promise.resolve({
-  booking: {
-    bookingId: 456,
-    title: 'Grabacion de banda',
-    startsAt: '2030-01-01T17:00:00Z',
-    endsAt: '2030-01-01T19:00:00Z',
-    status: 'Tentative',
-    serviceOfferingId: BAND_RECORDING_ID,
-    serviceType: 'Grabacion de banda',
-    resources: [],
-  },
-  checkoutId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-  lookupToken: 'lookup-secret',
-  paymentStatus: 'awaiting_payment',
-  fulfillmentStatus: 'on_hold',
-  holdExpiresAt: '2030-01-01T16:15:00Z',
-  quote: {
-    policyVersion: 'studio-v1',
-    currency: 'USD',
-    durationMinutes: 120,
-    subtotalMinor: 20000,
-    taxMinor: 3000,
-    totalMinor: 23000,
-    depositMinor: 11500,
-    balanceMinor: 11500,
-    depositBps: 5000,
-    termsVersion: 'studio-terms-v1',
-  },
-  paymentMethods: [],
-}));
+>(() => Promise.resolve(bookingFixture()));
+function bookingFixture(): Awaited<ReturnType<typeof createPublicCheckoutMock>> {
+  return {
+    booking: {
+      bookingId: 456,
+      title: 'Grabacion de banda',
+      startsAt: '2030-01-01T17:00:00Z',
+      endsAt: '2030-01-01T19:00:00Z',
+      status: 'Tentative',
+      serviceOfferingId: BAND_RECORDING_ID,
+      serviceType: 'Grabacion de banda',
+      resources: [],
+    },
+    checkoutId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    lookupToken: 'lookup-secret',
+    paymentStatus: 'awaiting_payment',
+    fulfillmentStatus: 'on_hold',
+    holdExpiresAt: '2030-01-01T16:15:00Z',
+    quote: {
+      policyVersion: 'studio-v1',
+      currency: 'USD',
+      durationMinutes: 120,
+      subtotalMinor: 20000,
+      taxMinor: 3000,
+      totalMinor: 23000,
+      depositMinor: 11500,
+      balanceMinor: 11500,
+      depositBps: 5000,
+      termsVersion: 'studio-terms-v1',
+    },
+    paymentMethods: [],
+  };
+}
 type CheckoutFixture = Awaited<ReturnType<typeof createPublicCheckoutMock>>;
+const createDatafast = jest.fn();
+const createPaypal = jest.fn();
+const getOrder = jest.fn<() => Promise<CheckoutFixture>>();
 const selectManualMock = jest.fn<() => Promise<CheckoutFixture>>();
 const submitManualMock = jest.fn<(id: number, reference: string, token: string) => Promise<CheckoutFixture>>();
 const storePublicBookingLookupTokenMock = jest.fn();
@@ -200,8 +211,9 @@ jest.unstable_mockModule('../api/bookings', () => ({
   Bookings: {
     createPublic: createPublicMock,
     createPublicCheckout: createPublicCheckoutMock,
-    createPublicDatafastCheckout: jest.fn(),
-    createPublicPaypalOrder: jest.fn(),
+    getPublicCheckout: getOrder,
+    createPublicDatafastCheckout: createDatafast,
+    createPublicPaypalOrder: createPaypal,
     capturePublicPaypalOrder: jest.fn(),
     selectPublicManualPayment: selectManualMock,
     submitPublicManualEvidence: submitManualMock,
@@ -234,6 +246,8 @@ jest.unstable_mockModule('../session/SessionContext', () => ({
 }));
 
 const { default: PublicBookingPage, resolveFirstAvailableShortcut } = await import('../pages/PublicBookingPage');
+
+const { default: TrackingPage } = await import('../pages/PublicBookingOrderTrackingPage');
 
 const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -366,6 +380,48 @@ describe('PublicBookingPage', () => {
     ) as unknown as typeof fetch;
   });
 
+  it.each([
+    ['datafast', 'Tarjeta · Datafast', createDatafast],
+    ['paypal', 'Pagar con PayPal', createPaypal],
+  ] as const)('recovers %s from tracking and dispatches on the original booking', async (method, label, executor) => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const runtime = window as Window & { __ENV__?: Record<string, string> };
+    const previous = runtime.__ENV__;
+    runtime.__ENV__ = { ...previous, VITE_PAYPAL_CLIENT_ID: 'test-client-id' };
+    const order = bookingFixture();
+    order.paymentMethods = [method];
+    getOrder.mockResolvedValue(order);
+    executor.mockImplementationOnce(() => Promise.reject(new Error('unavailable')));
+    const root = createRoot(container);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    try {
+      await act(async () => {
+        root.render(<MemoryRouter initialEntries={['/reservas/orden/456']}>
+          <QueryClientProvider client={qc}><Routes>
+            <Route path="/reservas/orden/:bookingId" element={<TrackingPage />} />
+          </Routes></QueryClientProvider>
+        </MemoryRouter>);
+        await flushPromises();
+      });
+      const link = container.querySelector<HTMLAnchorElement>('a[href$="?pago=1"]');
+      expect(link).not.toBeNull();
+      await act(async () => { link!.click(); await flushPromises(); });
+      const button = Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === label);
+      expect(button).toBeDefined();
+      await act(async () => button!.click());
+      expect(executor).toHaveBeenCalledWith(order.booking.bookingId, order.lookupToken);
+      expect(getOrder).toHaveBeenCalledWith(order.booking.bookingId, order.lookupToken);
+      expect(createPublicCheckoutMock).not.toHaveBeenCalled();
+      expect(createPublicMock).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+      qc.clear();
+      runtime.__ENV__ = previous;
+      container.remove();
+    }
+  });
+
   it('keeps the physical studio in Quito when the general display preference is UTC', async () => {
     const runtime = window as Window & { __ENV__?: Record<string, string> };
     const previous = runtime.__ENV__;
@@ -464,6 +520,33 @@ describe('PublicBookingPage', () => {
     document.body.removeChild(container);
   });
 
+  it('names the page with one h1, lets browsers autofill contact data and prices like the rest of the site', async () => {
+    const previousLang = document.documentElement.lang;
+    document.documentElement.lang = 'es';
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container);
+    try {
+      const headings = container.querySelectorAll('h1');
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.textContent).toContain('Reserva un servicio con TDF');
+      expect(document.title).toBe('Reservar · TDF Records');
+      const autofill = (name: string) => container.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+      expect(autofill('name')?.autocomplete).toBe('name');
+      expect(autofill('email')?.autocomplete).toBe('email');
+      expect(autofill('email')?.inputMode).toBe('email');
+      expect(autofill('tel')?.autocomplete).toBe('tel');
+      expect(autofill('tel')?.inputMode).toBe('tel');
+      // "100,00 US$", as tickets and courses read; never "USD 100" or "1.0h".
+      expect(container.textContent).toMatch(/Estimado: \d+,\d{2}\sUS\$/);
+      expect(container.textContent).not.toMatch(/USD \d|\d\.\dh\)/);
+    } finally {
+      document.documentElement.lang = previousLang;
+      await cleanup();
+      document.body.removeChild(container);
+    }
+  });
+
   it('hides the rooms field from the public form', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -538,19 +621,19 @@ describe('PublicBookingPage', () => {
       const original = pending.find((request) => request.service === BAND_RECORDING_ID);
       if (!original) throw new Error('Initial availability request missing');
       await respond(original, 23000);
-      expect(container.textContent).toContain('USD 230.00 total');
+      expect(container.textContent).toContain(`${usd(230)} total`);
       await selectService('Práctica en DJ Booth');
-      expect(container.textContent).not.toContain('USD 230.00 total');
+      expect(container.textContent).not.toContain(`${usd(230)} total`);
       const delayedDj = pending.find((request) => request.service === DJ_PRACTICE_ID);
       if (!delayedDj) throw new Error('DJ availability request missing');
       await selectService('Grabación de banda');
       const newest = pending[pending.length - 1];
       if (!newest || newest === original) throw new Error('Replacement availability request missing');
       await respond(newest, 33000);
-      expect(container.textContent).toContain('USD 330.00 total');
+      expect(container.textContent).toContain(`${usd(330)} total`);
       await respond(delayedDj, 5000);
-      expect(container.textContent).toContain('USD 330.00 total');
-      expect(container.textContent).not.toContain('USD 50.00 total');
+      expect(container.textContent).toContain(`${usd(330)} total`);
+      expect(container.textContent).not.toContain(`${usd(50)} total`);
       expect(createPublicCheckoutMock).not.toHaveBeenCalled();
     } finally { await cleanup(); document.body.removeChild(container); }
   });
@@ -772,7 +855,10 @@ describe('PublicBookingPage', () => {
     });
 
 
-    expect(container.textContent).toContain('Precio autorizado: USD 230.00 total · depósito USD 115.00');
+    expect(container.textContent).toContain(`Total: ${usd(230)}`);
+    expect(container.textContent).toContain(`Depósito: ${usd(115)}`);
+    expect(container.textContent).toContain(`Saldo después del depósito: ${usd(115)}`);
+    expect(container.textContent?.match(new RegExp(escapeRegExp(usd(230)), 'g'))).toHaveLength(1);
     const termsCheckbox = container.querySelector<HTMLInputElement>(
       'input[aria-label="Aceptar precio y política de reserva"]',
     );
@@ -992,20 +1078,36 @@ describe('PublicBookingPage', () => {
     });
     expect(getInputByLabel(container, 'Fecha y hora')).toBeInstanceOf(HTMLInputElement);
     expect(createPublicMock).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Selecciona ingeniero');
 
+    const userZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
+    const start = DateTime.fromISO('2030-01-01T12:00', { zone: 'America/Guayaquil' }).setZone(userZone);
     await act(async () => {
-      const userZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
-      const desiredStudio = DateTime.fromObject(
-        { year: 2030, month: 1, day: 1, hour: 12, minute: 0 },
-        { zone: 'America/Guayaquil' },
-      );
-      const desiredUser = desiredStudio.setZone(userZone);
       const dateInput = getInputByLabel(container, 'Fecha y hora');
-      setInputValue(dateInput, desiredUser.toFormat("yyyy-MM-dd'T'HH:mm"));
+      setInputValue(dateInput, start.toFormat("yyyy-MM-dd'T'HH:mm"));
+      setInputValue(getInputByLabel(container, 'Duración (min)'), '90');
       clickCheckboxNearText(container, 'Asignar ingeniero después');
       await flushPromises();
     });
     expect(container.textContent).toContain('Resumen rápido');
+    expect(container.textContent).toContain('Ingeniero: por asignar');
+    expect(container.textContent).not.toContain('Selecciona ingeniero');
+    const formatRange = (minutes: number) => start.setLocale('es').until(start.plus({ minutes })).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY);
+    expect(container.textContent).toContain(`Horario en tu zona: ${formatRange(90)}`);
+    await act(async () => {
+      setInputValue(getInputByLabel(container, 'Duración (min)'), '60');
+      await flushPromises();
+    });
+    expect(container.textContent).toContain(`Horario en tu zona: ${formatRange(60)}`);
+    expect(container.textContent).not.toContain(formatRange(90));
+    const lateStart = start.setZone('America/Guayaquil').set({ hour: 21 }).setZone(userZone);
+    await act(async () => {
+      setInputValue(getInputByLabel(container, 'Fecha y hora'), lateStart.toFormat("yyyy-MM-dd'T'HH:mm"));
+      await flushPromises();
+    });
+    const durations = Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]'));
+    expect(durations.filter((button) => button.disabled).map((button) => button.textContent)).toEqual(['90 min', '120 min']);
+    expect(durations.find((button) => button.textContent === '60 min')?.getAttribute('aria-pressed')).toBe('true');
     expect(createPublicMock).not.toHaveBeenCalled();
 
     await act(async () => {

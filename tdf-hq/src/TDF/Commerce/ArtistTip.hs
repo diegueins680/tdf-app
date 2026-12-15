@@ -15,12 +15,22 @@ module TDF.Commerce.ArtistTip
   , artistDirectoryVisibilityFromCounts
   , artistPubliclyListed
   , admitArtistTip
+  , payoutTransfersReady
   , artistTipPlatformFeeBps
   , artistTipPlatformFeeCents
   , TipReplay (..)
   , validateTipIdempotencyKey
   , tipRequestFingerprint
   , decideTipReplay
+    -- * PayPhone split tips (ADR 0137)
+  , artistTipPayPhoneMinMinor
+  , artistTipPayPhoneMaxMinor
+  , PayPhoneTipRejection (..)
+  , artistTipPayPhoneSplit
+  , allowedTipChargeTransition
+  , artistTipLookupToken
+  , artistTipLookupTokenHash
+  , artistTipEffectiveStatus
   ) where
 
 import           Crypto.Hash (Digest, SHA256, hash)
@@ -30,6 +40,12 @@ import           Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 
+import           TDF.Directory.Policy
+  ( AgreementPaymentSplit (..)
+  , ProcessingFeePayer (..)
+  , agreementPaymentSplit
+  , agreementProcessingFee
+  )
 import           TDF.Profiles.ArtistVisibility
   ( ArtistDirectoryVisibility (..)
   , artistDirectoryVisibilityFromCounts
@@ -61,6 +77,14 @@ admitArtistTip (Just storedAccount) visibility
       case T.strip <$> storedAccount of
         Just account | not (T.null account) -> Right account
         _ -> Left TipPayoutNotReady
+
+-- | A stored payout account only proves the onboarding link was generated.
+-- The account can receive a destination charge once Stripe reports its
+-- recipient @stripe_transfers@ capability as @active@; any other status, or
+-- no status at all, means onboarding is unfinished or the account is
+-- restricted.
+payoutTransfersReady :: Maybe Text -> Bool
+payoutTransfersReady status = (T.toLower . T.strip <$> status) == Just "active"
 
 -- | Platform share in basis points (10%).
 artistTipPlatformFeeBps :: Int
@@ -129,3 +153,69 @@ decideTipReplay fingerprint (Just (storedFingerprint, storedIntent, storedStatus
       -- for the provider and may succeed, so a new key would double-charge.
       _ -> TipReplayInProgress
 
+
+-- | ADR 0137 limits for a PayPhone tip, in USD cents: USD 1.00 to USD 500.00.
+-- The minimum leaves the artist a positive share after the platform fee and
+-- the default processor fee.
+artistTipPayPhoneMinMinor, artistTipPayPhoneMaxMinor :: Int64
+artistTipPayPhoneMinMinor = 100
+artistTipPayPhoneMaxMinor = 50000
+
+data PayPhoneTipRejection
+  = TipAmountOutOfRange
+    -- ^ outside 'artistTipPayPhoneMinMinor' .. 'artistTipPayPhoneMaxMinor'
+  | TipCurrencyNotSupported
+    -- ^ PayPhone tips are USD only
+  | TipFeeRuleInvalid
+    -- ^ the stored processor fee rule cannot be applied
+  | TipNothingForArtist
+    -- ^ after the fees the artist would receive nothing
+  deriving (Eq, Show)
+
+-- | ADR 0137 frozen split of a PayPhone tip. Arguments: who bears the
+-- processor fee, the fee rule (basis points and fixed part), the currency and
+-- the amount. The platform keeps 'artistTipPlatformFeeBps' rounded down
+-- ('artistTipPlatformFeeCents'); the processor fee is the agreement rule
+-- (basis points rounded up plus the fixed part); the artist receives the
+-- rest, which must be positive. The parts always add up to the amount.
+artistTipPayPhoneSplit
+  :: ProcessingFeePayer -> Int -> Int64 -> Text -> Int64
+  -> Either PayPhoneTipRejection AgreementPaymentSplit
+artistTipPayPhoneSplit payer feeBps feeFixed currency amount
+  | T.toUpper (T.strip currency) /= "USD" = Left TipCurrencyNotSupported
+  | amount < artistTipPayPhoneMinMinor || amount > artistTipPayPhoneMaxMinor = Left TipAmountOutOfRange
+  | otherwise = do
+      fee <- maybe (Left TipFeeRuleInvalid) Right (agreementProcessingFee feeBps feeFixed amount)
+      let platformDue = fromIntegral (artistTipPlatformFeeCents (fromIntegral amount))
+      parts <- maybe (Left TipFeeRuleInvalid) Right (agreementPaymentSplit payer fee platformDue amount)
+      if splitProviderAmountMinor parts > 0 then Right parts else Left TipNothingForArtist
+
+-- | ADR 0137: every PayPhone tip state change belongs to this relation; it
+-- mirrors @artist_tip_charge_transition_allowed@ in the database. A tip that
+-- expired and still received verified money becomes paid, because PayPhone
+-- already split the charge. Paid and failed tips never move again.
+allowedTipChargeTransition :: Text -> Text -> Bool
+allowedTipChargeTransition from to =
+  from == to || (from, to) `elem`
+    [ ("pending", "paid"), ("pending", "failed"), ("pending", "expired"), ("expired", "paid") ]
+
+-- | The lookup token that lets the fan pay and follow one PayPhone tip. It is
+-- derived from the fan's Idempotency-Key, which only the fan holds, so a
+-- retried request answers with the same token; only its hash is stored (on
+-- the canonical checkout).
+artistTipLookupToken :: Int64 -> Text -> Text
+artistTipLookupToken artistPartyId key =
+  sha256Hex ("artist-tip-lookup:" <> T.pack (show artistPartyId) <> ":" <> key)
+
+artistTipLookupTokenHash :: Text -> Text
+artistTipLookupTokenHash = sha256Hex
+
+-- | What the fan sees: a pending tip past its checkout expiry reads as
+-- expired even before anything rewrites the row.
+artistTipEffectiveStatus :: Bool -> Text -> Text
+artistTipEffectiveStatus pastExpiry status
+  | status == "pending" && pastExpiry = "expired"
+  | otherwise = status
+
+sha256Hex :: Text -> Text
+sha256Hex value = T.pack (show (hash (TE.encodeUtf8 value) :: Digest SHA256))

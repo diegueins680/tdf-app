@@ -21,6 +21,7 @@ import {
   Divider,
   Grid,
   Link,
+  Skeleton,
   Stack,
   Typography,
 } from '@mui/material';
@@ -44,11 +45,13 @@ import { formatDateForUser } from '../utils/formatters';
 import { getAnalyticsClient } from '../analytics/posthog';
 import { captureFirstValueOnce } from '../analytics/onboardingProgress';
 import { ArtistMerchStores } from '../components/merch/MerchReputationSummary';
+import ArtistTipCard from '../features/fans/ArtistTipCard';
 import { recordVideoConversion, videoAttribution } from '../services/videoAttribution';
 import { VideoCampaigns } from '../api/videoCampaigns';
 import { safeArtistId, buildArtistFollowAuthPath, isArtistFollowResume } from '../utils/artistFollowIntent';
 export { buildArtistFollowAuthPath, isArtistFollowResume } from '../utils/artistFollowIntent';
 import { useTranslation } from 'react-i18next';
+import { useQuietPublicShell } from '../utils/publicShellQuiet';
 
 interface ReleaseCardProps {
   release: ArtistReleaseDTO;
@@ -203,6 +206,16 @@ export default function ArtistPublicPage() {
     queryFn: () => VideoCampaigns.list(artistId!),
     enabled: Boolean(hasToken && artistId), retry: false,
   });
+  // Most artists have no fan club, and the club page answers "not found" for
+  // them whether or not the visitor signs in. Offer the link only once the
+  // public club is known to exist (the club page reuses this cached answer).
+  const clubQuery = useQuery({
+    queryKey: ['fan-club', artistId, 'public'],
+    queryFn: () => Fans.getClub(artistId!),
+    enabled: Boolean(artistId),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
   const profileLink = useMemo(() => {
     const artist = artistQuery.data;
     if (!artist) return null;
@@ -333,8 +346,12 @@ export default function ArtistPublicPage() {
 
   const releaseSelection = usePublicationSelection('release', releases.map((release) => release.arReleaseId), catalogQuery.isLoading);
 
+  // The shell stops promoting TDF Mobile beside "we could not find this artist".
+  useQuietPublicShell(Boolean(segment) && artistQuery.isError);
+
   useMetaTags({
-    title: artist?.apDisplayName ?? 'Artista',
+    title: artist?.apDisplayName ?? (artistQuery.isError ? 'Artista no encontrado' : 'Artista'),
+    ...(artistQuery.isError ? { robots: 'noindex,follow' } : {}),
     description: artist?.apBio?.slice(0, 160),
     ogImage: artist?.apHeroImageUrl ?? undefined,
     ogType: 'profile',
@@ -367,9 +384,14 @@ export default function ArtistPublicPage() {
 
   if (artistQuery.isLoading && !artist) {
     return (
-      <Box py={4} display="flex" alignItems="center" gap={1.5}>
-        <CircularProgress size={20} aria-label="Cargando perfil del artista" />
-        <Typography>Cargando perfil...</Typography>
+      // Shaped like the profile it becomes (cover, then text) and as tall as the
+      // first screen, so nothing below is drawn here and then pushed away.
+      <Box sx={{ maxWidth: 1040, mx: 'auto', minHeight: '100vh' }}>
+        <Skeleton variant="rounded" aria-hidden sx={{ height: { xs: 220, md: 280 }, borderRadius: 4 }} />
+        <Box py={3} display="flex" alignItems="center" gap={1.5}>
+          <CircularProgress size={20} aria-label="Cargando perfil del artista" />
+          <Typography>Cargando perfil...</Typography>
+        </Box>
       </Box>
     );
   }
@@ -512,16 +534,18 @@ export default function ArtistPublicPage() {
                     Crear campaña
                   </Button>
                 )}
-                <Button
-                  variant="outlined"
-                  color="primary"
-                  component={RouterLink}
-                  to={`/fans/clubs/${artist.apArtistId}`}
-                  startIcon={<GroupsIcon />}
-                  sx={{ textTransform: 'none' }}
-                >
-                  Club de Fans
-                </Button>
+                {clubQuery.isSuccess && (
+                  <Button
+                    variant="outlined"
+                    color="primary"
+                    component={RouterLink}
+                    to={`/fans/clubs/${artist.apArtistId}`}
+                    startIcon={<GroupsIcon />}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    Club de Fans
+                  </Button>
+                )}
               </Stack>
             </Stack>
           </Stack>
@@ -672,6 +696,8 @@ export default function ArtistPublicPage() {
                 </Box>
               </>
             )}
+
+            <ArtistTipCard artistId={artist.apArtistId} artistName={artist.apDisplayName} />
 
             <Divider />
             <ArtistMerchStores artistPartyId={artist.apArtistId} />
