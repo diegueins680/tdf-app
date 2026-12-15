@@ -65,6 +65,7 @@ import { formatCurrencyForUser, formatNumberForUser, resolveRuntimeCurrency } fr
 import { buildLoginRedirectPath } from '../utils/loginRouting';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 appI18n.addResourceBundle('en', 'publicBooking', en);
 appI18n.addResourceBundle('es', 'publicBooking', es);
@@ -311,7 +312,7 @@ const toFriendlyBookingError = (error: unknown, t: (key: 'createFailed' | 'conne
   ) {
     return t('connectionFailed');
   }
-  return message;
+  return friendlyErrorMessage(error, 'No pudimos crear la reserva. Intenta nuevamente.');
 };
 
 export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?: PublicBookingCheckoutDTO } = {}) {

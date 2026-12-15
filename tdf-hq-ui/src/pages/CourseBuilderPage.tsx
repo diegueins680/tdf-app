@@ -521,7 +521,7 @@ export default function CourseBuilderPage() {
       }
     },
     onError: (error) => {
-      setLoadError(error instanceof Error ? error.message : 'No pudimos cargar ese curso.');
+      setLoadError(friendlyErrorMessage(error, 'No pudimos cargar ese curso.'));
       setShowExistingCourseLoader(true);
     },
   });

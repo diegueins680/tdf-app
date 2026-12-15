@@ -36,6 +36,7 @@ import type { RoomDTO, ServiceCatalogDTO } from '../api/types';
 import { mergeServiceTypes, type ServiceType } from '../utils/serviceTypesStore';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { formatPriceCentsInput, parseOptionalPriceCents } from '../utils/priceInput';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const SERVICE_QUERY_KEY = ['service-catalog', 'admin'] as const;
 const SERVICE_ITEMS_QUERY_KEY = ['catalog', 'services', 'admin-items'] as const;
@@ -320,7 +321,7 @@ export default function ServiceTypesPage() {
   };
   const priceError = useMemo(() => {
     try { parseOptionalPriceCents(form.price); return null; }
-    catch (error) { return error instanceof Error ? error.message : 'Ingresa un precio válido.'; }
+    catch (error) { return friendlyErrorMessage(error, 'Ingresa un precio válido.'); }
   }, [form.price]);
   const priceCurrency = currenciesQuery.data?.items.find((item) => item.id === form.currencyId)?.code;
   const formValid = !priceError && Boolean(

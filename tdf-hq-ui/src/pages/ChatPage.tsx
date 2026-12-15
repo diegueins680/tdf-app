@@ -41,6 +41,7 @@ import LazyPaginatedList from '../components/LazyPaginatedList';
 import type { ChatMessageDTO, ChatThreadDTO } from '../api/types';
 import { useSession } from '../session/SessionContext';
 import { countUnreadThreads, isThreadUnread, loadChatReadMap, markThreadSeen, subscribeToChatReadState } from '../utils/chatReadState';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 // Read receipts stop email/phone reminders, so a transient failure is retried
 // after 1, 2, 4, 8 and 16 seconds before waiting for the next new message.
@@ -420,7 +421,7 @@ function ChatWorkspace() {
       setSelectedThreadId(thread.ctThreadId);
       await qc.invalidateQueries({ queryKey: ['chat-threads', myPartyId] });
     },
-    onError: (err) => setNewChatError(err.message),
+    onError: (err) => setNewChatError(friendlyErrorMessage(err)),
   });
 
   useEffect(() => {
@@ -457,7 +458,7 @@ function ChatWorkspace() {
       return;
     }
     createThreadMutation.mutate(numeric, {
-      onError: (err) => setBannerError(err.message),
+      onError: (err) => setBannerError(friendlyErrorMessage(err)),
     });
   }, [createThreadMutation, location.key, location.search, myPartyId, navigate, notificationAuthorizationPending, qc, threads]);
 
@@ -472,7 +473,7 @@ function ChatWorkspace() {
       await qc.invalidateQueries({ queryKey: ['chat-messages', myPartyId, variables.threadId] });
       await qc.invalidateQueries({ queryKey: ['chat-threads', myPartyId] });
     },
-    onError: (err) => setSendError(err.message),
+    onError: (err) => setSendError(friendlyErrorMessage(err)),
   });
 
   const draft = useMemo(() => {
@@ -519,9 +520,9 @@ function ChatWorkspace() {
   };
 
   const threadsLoading = threadsQuery.isLoading;
-  const threadsError = threadsQuery.isError ? threadsQuery.error.message : null;
+  const threadsError = threadsQuery.isError ? friendlyErrorMessage(threadsQuery.error) : null;
   const messagesLoading = messagesQuery.isLoading;
-  const messagesError = messagesQuery.isError ? messagesQuery.error.message : null;
+  const messagesError = messagesQuery.isError ? friendlyErrorMessage(messagesQuery.error) : null;
 
   const healthChip = useMemo(() => {
     if (healthQuery.isLoading) return <Chip size="small" label="API…" variant="outlined" />;

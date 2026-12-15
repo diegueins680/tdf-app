@@ -35,6 +35,7 @@ import { Link as RouterLink, Navigate, useLocation, useParams } from 'react-rout
 import { Directory, type DirectoryEntityType, type DirectoryReviewEligibility, type DirectoryReviewPage } from '../api/directory';
 import { describeTerms } from '../features/marketplace/offers';
 import { SocialEventsAPI } from '../api/socialEvents';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { EventTickets } from '../api/eventTickets';
 import { findExternalTicketLink, localizeTicketUnavailableReason } from '../utils/externalTicketing';
 import { useMetaTags } from '../hooks/useMetaTags';
@@ -714,7 +715,7 @@ function ProfileReviews({ slug, profileId, authenticated }: { slug: string; prof
           </FormControl>
           <Box><Typography component="legend">Calificación</Typography><Rating value={rating} onChange={(_event, value) => setRating(value)} /></Box>
           <TextField label="Comentario opcional" multiline minRows={3} value={body} onChange={(event) => setBody(event.target.value)} inputProps={{ minLength: 10, maxLength: 2000 }} helperText="Si escribes un comentario, usa entre 10 y 2.000 caracteres." error={!validBody} />
-          {create.error && <Alert severity="error">{create.error.message}</Alert>}
+          {create.error && <Alert severity="error">{friendlyErrorMessage(create.error)}</Alert>}
           {create.isSuccess && <Alert severity="success">Reseña publicada y vinculada a la interacción verificada.</Alert>}
           <Button type="submit" variant="contained" disabled={!selected || !rating || !validBody || create.isPending}>{create.isPending ? 'Publicando…' : 'Publicar reseña'}</Button>
         </Stack>
