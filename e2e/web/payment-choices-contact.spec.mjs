@@ -66,7 +66,7 @@ for (const language of ['es', 'en']) test(`one payment list preserves exact reco
   await group.getByRole('button', { name: english ? 'PayPhone wallet' : 'Billetera PayPhone', exact: true }).click();
   await expect(page.getByRole('textbox', { name: english ? 'PayPhone number' : 'Número PayPhone', exact: true })).toBeFocused();
   expect(writes).toEqual([]);
-  // The first tap on Placetopay asks for the buyer and both consents it requires.
+  // Choosing Placetopay asks for the buyer and both consents it requires.
   await card.click();
   expect(writes).toEqual([]);
   await page.getByLabel(english ? 'ID number' : 'Número de documento').fill('1710034008');
@@ -76,7 +76,8 @@ for (const language of ['es', 'en']) test(`one payment list preserves exact reco
   await page.getByLabel(english ? 'Mobile (Ecuador)' : 'Celular').fill('0991234567');
   await page.getByRole('checkbox', { name: english ? /terms and conditions/ : /términos y condiciones/ }).check();
   await page.getByRole('checkbox', { name: english ? /privacy policy/ : /políticas de privacidad/ }).check();
-  await card.click();
+  // Choosing only reveals the details; the payment starts from the action below them.
+  await page.getByRole('button', { name: english ? 'Continue to Placetopay' : 'Continuar a Placetopay', exact: true }).click();
   const warning = page.getByText(english ? /We do not know yet whether the payment went through/ : /Todavía no sabemos si el pago se completó/);
   await expect(warning).toBeVisible();
   await expect(localCard).toBeDisabled(); await expect(bank).toBeDisabled();

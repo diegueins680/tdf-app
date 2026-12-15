@@ -53,16 +53,18 @@ const fillPlaceToPayBuyer = () => {
   fireEvent.click(screen.getByRole('checkbox', { name: /políticas de privacidad/ }));
 };
 
-// A new start opens the buyer form first; a recovery replays at once, with no form.
+// Choosing the method opens the buyer form and the "Continuar a Placetopay"
+// action below it; a recovery replays at once, with no form.
+const payWithPayPhone = () => screen.getByRole('button', { name: 'Pagar con PayPhone' });
+const continueToPlaceToPay = () => fireEvent.click(screen.getByRole('button', { name: 'Continuar a Placetopay' }));
 const startPlaceToPayCard = () => {
-  const button = () => screen.getByRole('button', { name: /Tarjeta · Placetopay/ });
   const formShown = () => Boolean(screen.queryByLabelText(/Número de documento/));
   if (!formShown()) {
-    fireEvent.click(button());
+    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · Placetopay/ }));
     if (!formShown()) return;
   }
   fillPlaceToPayBuyer();
-  fireEvent.click(button());
+  continueToPlaceToPay();
 };
 
 describe('HostedProviderCheckout', () => {
@@ -266,7 +268,7 @@ describe('HostedProviderCheckout', () => {
     expect(document.activeElement).toBe(phone);
     fireEvent.change(country, { target: { value: '' } });
     fireEvent.change(phone, { target: { value: '123' } });
-    fireEvent.click(wallet);
+    fireEvent.click(payWithPayPhone());
     expect(country.getAttribute('aria-invalid')).toBe('true');
     expect(phone.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(country);
@@ -274,11 +276,11 @@ describe('HostedProviderCheckout', () => {
     expect(locks).not.toContain(true);
     fireEvent.change(country, { target: { value: '593' } });
     expect(document.activeElement).toBe(country);
-    fireEvent.click(wallet);
+    fireEvent.click(payWithPayPhone());
     expect(document.activeElement).toBe(phone);
     expect(phone.value).toBe('123');
     fireEvent.change(phone, { target: { value: '999000111' } });
-    fireEvent.click(wallet);
+    fireEvent.click(payWithPayPhone());
     await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
     expect(createMock.mock.calls[0]?.[3]).toMatchObject({
       buyerCountryCode: '593', buyerPhone: '999000111',
@@ -288,15 +290,16 @@ describe('HostedProviderCheckout', () => {
   it('clears an unused wallet validation error when another offered method is chosen', async () => {
     createMock.mockResolvedValue(succeeded);
     render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card', 'payphone_wallet']} />);
-    const wallet = await screen.findByRole('button', { name: /PayPhone/ });
+    const wallet = await screen.findByRole('button', { name: /Billetera PayPhone/ });
     fireEvent.click(wallet);
-    fireEvent.click(wallet);
+    fireEvent.click(payWithPayPhone());
     const phone = screen.getByRole('textbox', { name: 'Número PayPhone' });
     expect(phone.getAttribute('aria-invalid')).toBe('true');
     expect(createMock).not.toHaveBeenCalled();
     startPlaceToPayCard();
     await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
-    expect(phone.getAttribute('aria-invalid')).toBe('false');
+    // Choosing Placetopay replaces the wallet fields, so no stale wallet error remains.
+    expect(screen.queryByRole('textbox', { name: 'Número PayPhone' })).toBeNull();
   });
 
   it('keeps the original PayPhone contact frozen during exact recovery', async () => {
@@ -637,9 +640,9 @@ describe('Placetopay certification requirements', () => {
 
   it('requires every buyer field and both consents before creating a session', async () => {
     render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card']} />);
-    const button = screen.getByRole('button', { name: /Tarjeta · Placetopay/ });
-    fireEvent.click(button);
-    fireEvent.click(button);
+    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · Placetopay/ }));
+    expect(createMock).not.toHaveBeenCalled();
+    continueToPlaceToPay();
     expect(createMock).not.toHaveBeenCalled();
     expect(screen.getByText('La cédula no es válida.')).toBeTruthy();
     expect(screen.getByText('Ingresa tu nombre, solo con letras.')).toBeTruthy();

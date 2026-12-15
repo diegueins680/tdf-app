@@ -507,9 +507,24 @@ providerReferenceFor provider paymentMethod attemptId = case (provider, paymentM
   where
     scopedReference = Checkout.paymentProviderText provider <> ":" <> attemptId
 
+-- | What the buyer sees on the provider's page as the purchase description.
+-- Spanish, since the hosted pages and certification are for Ecuador.
 checkoutDescription :: Store.CheckoutExecution -> Text
-checkoutDescription checkout = T.take 120
-  ("TDF " <> T.replace "_" " " (Store.ceDomainType checkout) <> " payment")
+checkoutDescription checkout = T.take 120 ("TDF Records - " <> purpose)
+  where
+    purpose = case Store.ceDomainType checkout of
+      "event_ticket_order" -> "Entradas para evento"
+      "service_booking" -> "Reserva de servicio"
+      "course_registration" -> "Inscripción a curso"
+      "merch_order" -> "Compra en la tienda"
+      "music_download" -> "Descarga de música"
+      "artist_tip" -> "Apoyo a artista"
+      "domo" -> "Reserva del Domo"
+      "domo_event_quote" -> "Cotización de evento en el Domo"
+      "marketplace_sale" -> "Compra en el marketplace"
+      "marketplace_rental" -> "Alquiler en el marketplace"
+      "invoice" -> "Pago de factura"
+      _ -> "Pago"
 
 parseProvider :: Text -> Either Text Checkout.PaymentProvider
 parseProvider rawProvider = case T.toLower (T.strip rawProvider) of

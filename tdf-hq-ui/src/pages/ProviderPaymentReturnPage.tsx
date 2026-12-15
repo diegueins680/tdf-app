@@ -40,6 +40,16 @@ export const paymentStatusLabel = (state: ProviderPaymentSession['state'], engli
   }
 };
 
+// The heading states the outcome once it is known; until then it says the
+// payment is being verified.
+export const paymentHeading = (state: ProviderPaymentSession['state'] | undefined, english: boolean): string => {
+  if (state === 'succeeded') return english ? 'Payment approved' : 'Pago aprobado';
+  // Neutral on purpose: no charge may be the buyer's own cancellation.
+  if (state === 'confirmed_no_charge') return english ? 'No payment made' : 'Pago no realizado';
+  if (state === 'failed') return english ? 'Payment not completed' : 'Pago no completado';
+  return english ? 'Verifying payment' : 'Verificando el pago';
+};
+
 const formatAmount = (amountMinor: number, currency: string, locale: string): string =>
   `${currency} ${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     .format(amountMinor / 100)}`;
@@ -174,7 +184,7 @@ export default function ProviderPaymentReturnPage() {
             <Stack spacing={2.5}>
               {returnDeliveryError}
               <Typography component="h1" variant="h4" fontWeight={900}>
-                {english ? 'Verifying payment' : 'Verificando el pago'}
+                {paymentHeading(session?.state, english)}
               </Typography>
               {(status.isLoading || status.isFetching) && !session && (
                 <Stack direction="row" spacing={1.5} alignItems="center">

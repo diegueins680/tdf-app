@@ -825,7 +825,7 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: /términos y condiciones/ }));
       fireEvent.click(screen.getByRole('checkbox', { name: /políticas de privacidad/ }));
     });
-    await act(async () => fireEvent.click(button));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Continuar a Placetopay' })));
     await waitForExpectation(() => expect(hostedCreateMock).toHaveBeenCalledTimes(1));
     await waitForExpectation(() => expect(funnelCaptureMock).toHaveBeenCalledWith(
       'ticketing_payment_initiated', expect.objectContaining({ event_id: 41, provider: 'placetopay' }),

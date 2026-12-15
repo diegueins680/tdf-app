@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   Checkbox,
+  CircularProgress,
   FormControlLabel,
   Link,
   MenuItem,
@@ -98,6 +99,11 @@ const methodCopy = (
 };
 
 const digitsOnly = (value: string): string => value.replace(/\D/g, '');
+
+// Methods whose details (wallet number, Placetopay buyer) are collected on the
+// page before the payment starts.
+const needsDetails = (method: HostedPaymentMethodDefinition): boolean =>
+  method.paymentMethod === 'payphone_wallet' || method.provider === 'placetopay';
 
 export type BuyerDocumentType = NonNullable<ProviderPaymentSessionCreate['buyerDocumentType']>;
 
@@ -326,10 +332,14 @@ export default function HostedProviderCheckout({
   const [error, setError] = useState<string | null>(null);
   const [buyerCountryCode, setBuyerCountryCode] = useState('593');
   const [buyerPhone, setBuyerPhone] = useState(() => digitsOnly(initialBuyerPhone ?? ''));
-  const [payphoneRequested, setPayphoneRequested] = useState(false);
+  // The method chosen in the list. Choosing only reveals its details; the
+  // payment starts from the single action button below them.
+  const [chosenLabel, setChosenLabel] = useState<string | null>(null);
+  const chosen = methods.find((method) => method.label === chosenLabel) ?? null;
+  const payphoneRequested = chosen?.paymentMethod === 'payphone_wallet';
+  const placeToPayRequested = chosen?.provider === 'placetopay';
   const [countryCodeError, setCountryCodeError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
-  const [placeToPayRequested, setPlaceToPayRequested] = useState(false);
   const [ptpBuyer, setPtpBuyer] = useState<PlaceToPayBuyerForm>(() => ({
     givenName: initialBuyer?.givenName ?? '',
     surname: initialBuyer?.surname ?? '',
@@ -548,7 +558,7 @@ export default function HostedProviderCheckout({
       const problems = placeToPayBuyerErrors(ptpBuyer, phone, acceptedTerms, acceptedPrivacy, english);
       setBuyerErrors(problems);
       if (Object.keys(problems).length > 0) {
-        setPlaceToPayRequested(true);
+        setChosenLabel(method.label);
         const first = buyerFormRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
         first?.focus();
         return;
@@ -710,6 +720,11 @@ export default function HostedProviderCheckout({
   // stays hidden then: disabled fields would only push the recovery button around.
   const placeToPayFieldsVisible = placeToPayOffered && !pendingCreation
     && (placeToPayRequested || selected?.provider === 'placetopay');
+  const startLabel = chosen
+    ? chosen.provider === 'placetopay'
+      ? (english ? 'Continue to Placetopay' : 'Continuar a Placetopay')
+      : (english ? 'Pay with PayPhone' : 'Pagar con PayPhone')
+    : null;
   const updateBuyer = (field: keyof PlaceToPayBuyerForm, value: string) => {
     setPtpBuyer((current) => ({ ...current, [field]: value }));
     setBuyerErrors((current) => ({ ...current, [field]: undefined }));
@@ -742,13 +757,13 @@ export default function HostedProviderCheckout({
             key={method.label}
             busy={busy && isSelected}
             disabled={disabled || availabilityUnknown || busy || (safetyLocked && !isSelected) || (Boolean(session) && isSelected)}
+            selected={isSelected || chosenLabel === method.label}
             onClick={() => {
-              // The first tap on PayPhone only asks for the wallet number.
-              if (method.paymentMethod === 'payphone_wallet' && !payphoneFieldsVisible) { setPayphoneRequested(true); return; }
-              // The first tap on a new Placetopay start asks for the buyer details it
-              // requires; a recovery replays the stored request without them.
-              if (method.provider === 'placetopay' && !pendingCreation && !placeToPayFieldsVisible) {
-                setPlaceToPayRequested(true);
+              // A method that needs buyer details is only chosen here: its fields
+              // appear below, followed by the button that starts the payment.
+              // A recovery replays the stored request at once, without them.
+              if (needsDetails(method) && !pendingCreation) {
+                setChosenLabel(method.label);
                 return;
               }
               void startPayment(method);
@@ -937,6 +952,17 @@ export default function HostedProviderCheckout({
             {buyerErrors.privacy && <Typography variant="caption" color="error" display="block">{buyerErrors.privacy}</Typography>}
           </Box>
         </Stack>
+      )}
+      {chosen && startLabel && !pendingCreation && !(session && selected?.label === chosen.label) && (
+        <Button
+          variant="contained"
+          size="large"
+          fullWidth
+          disabled={disabled || availabilityUnknown || busy || (safetyLocked && selected?.label !== chosen.label)}
+          startIcon={busy && selected?.label === chosen.label ? <CircularProgress size={18} color="inherit" /> : undefined}
+          onClick={() => void startPayment(chosen)}
+          sx={{ minHeight: 52, fontWeight: 700 }}
+        >{startLabel}</Button>
       )}
       {pendingCreation && selected && !session && (
         <Button variant="outlined" disabled={busy} onClick={() => void startPayment(selected)}>

@@ -35,7 +35,7 @@ jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({
   useLocalePreferences: () => ({ locale: 'es-EC' }),
 }));
 
-const { default: ProviderPaymentReturnPage } = await import('./ProviderPaymentReturnPage');
+const { default: ProviderPaymentReturnPage, paymentHeading } = await import('./ProviderPaymentReturnPage');
 
 const resume = () => saveProviderPaymentResume({
   version: 1,
@@ -75,6 +75,16 @@ const renderPage = (
     </QueryClientProvider>,
   );
 };
+
+describe('paymentHeading', () => {
+  it('states the outcome once known and says verifying only before then', () => {
+    expect(paymentHeading('succeeded', false)).toBe('Pago aprobado');
+    expect(paymentHeading('confirmed_no_charge', false)).toBe('Pago no realizado');
+    expect(paymentHeading('failed', true)).toBe('Payment not completed');
+    expect(paymentHeading('requires_customer_action', false)).toBe('Verificando el pago');
+    expect(paymentHeading(undefined, true)).toBe('Verifying payment');
+  });
+});
 
 describe('ProviderPaymentReturnPage', () => {
   beforeEach(() => {
