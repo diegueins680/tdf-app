@@ -131,3 +131,6 @@ __pycache__/
 # them from source; committing them made every open pull request conflict.
 /formal/system/inventory.json
 /formal/system/traceability.json
+
+# Private account statement exports
+/artifacts/reporte-esteban-munoz-*.pdf
