@@ -12907,6 +12907,7 @@
         "tdf-hq/src/TDF/App/Boot.hs",
         "tdf-hq/sql/2026-11-21_directory_semantic_search.sql",
         "tdf-hq/sql/2026-11-21_directory_semantic_search_rollback.sql",
+        "tdf-hq/sql/2026-12-02_directory_tdf_events.sql",
         "scripts/production-migrations.json",
         "scripts/lib/production-release.mjs",
         "docs/catalog-persistence/catalog-list-decisions.json",
