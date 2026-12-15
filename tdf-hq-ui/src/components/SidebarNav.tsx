@@ -210,6 +210,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Creador de reportes', path: '/finanzas/creador-reporte-cuenta' },
       { label: 'Reporte Esteban', path: '/finanzas/reporte-esteban-munoz' },
       { label: 'Reporte David', path: '/finanzas/reporte-david-celaya' },
+      { label: 'Reporte Emanuele', path: '/finanzas/creador-reporte-cuenta?reporte=emanuele-pilo-pais' },
     ],
   },
   {
