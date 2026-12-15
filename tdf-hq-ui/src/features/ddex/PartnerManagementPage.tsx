@@ -32,6 +32,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DDEX } from '../../api/ddex';
 import type { DdexPartnerCreateRequest } from '../../api/ddex';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 import { firstNonEmptyString } from '../../utils/stringValues';
 
 const PartnerManagementPage: React.FC = () => {
@@ -95,7 +96,7 @@ const PartnerManagementPage: React.FC = () => {
     return (
       <Box p={3}>
         <Alert severity="error">
-          Error loading DDEX partner configuration: {(error ?? referencesError)?.message}
+          No se pudo cargar la configuración de socios DDEX. {friendlyErrorMessage(error ?? referencesError)}
         </Alert>
       </Box>
     );
@@ -237,7 +238,7 @@ const PartnerManagementPage: React.FC = () => {
 
       {createMutation.isError && (
         <Alert severity="error" sx={{ mt: 2 }}>
-          Error: {createMutation.error.message}
+          No se pudo crear el socio. {friendlyErrorMessage(createMutation.error)}
         </Alert>
       )}
     </Box>

@@ -43,6 +43,7 @@ import {
   type RecordsSessionDTO,
 } from '../api/records';
 import { Bookings } from '../api/bookings';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { Rooms } from '../api/rooms';
 import { Admin } from '../api/admin';
 import { Services } from '../api/services';
@@ -300,7 +301,7 @@ function _BookingRequestDialog({
       void qc.invalidateQueries({ queryKey: ['bookings'] });
     },
     onError: (err) => {
-      setFormError(err instanceof Error ? err.message : 'No se pudo reservar la sesión.');
+      setFormError(friendlyErrorMessage(err, 'No se pudo reservar la sesión.'));
     },
   });
 

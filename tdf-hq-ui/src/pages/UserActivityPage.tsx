@@ -25,6 +25,7 @@ import LazyPaginatedList from '../components/LazyPaginatedList';
 import { EmptyState } from '../components/PageShell';
 import HistoryIcon from '@mui/icons-material/History';
 import { formatTimestampForDisplay } from '../utils/dateTime';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface ActorActivitySummary {
   key: string;
@@ -157,7 +158,7 @@ export default function UserActivityPage() {
             </Button>
           )}
         >
-          No se pudo cargar la actividad: {activityQuery.error instanceof Error ? activityQuery.error.message : 'error desconocido'}
+          No se pudo cargar la actividad. {friendlyErrorMessage(activityQuery.error)}
         </Alert>
       )}
 

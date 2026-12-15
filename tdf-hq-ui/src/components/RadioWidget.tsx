@@ -81,6 +81,7 @@ import {
   type PlaybackSessionHandlers,
   type PlaybackSessionState,
 } from '../player/playbackSession';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface Prompt {
   text: string;
@@ -530,7 +531,7 @@ export default function RadioWidget() {
   const streamsError = radioSearch.error;
   useEffect(() => {
     if (streamsError) {
-      const msg = streamsError instanceof Error ? streamsError.message : 'No se pudo cargar el catálogo de radios.';
+      const msg = friendlyErrorMessage(streamsError, 'No se pudo cargar el catálogo de radios.');
       setApiError(msg);
     } else {
       setApiError(null);
@@ -1005,7 +1006,7 @@ export default function RadioWidget() {
       })
       .catch((error: unknown) => {
         if (torrentLoadRequestRef.current !== requestId) return;
-        const message = error instanceof Error ? error.message : 'No pudimos abrir este torrent.';
+        const message = friendlyErrorMessage(error, 'No pudimos abrir este torrent.');
         setTorrentStatus('error');
         setIsPlaying(false);
         setPlaybackWarning(message);
@@ -1271,7 +1272,7 @@ export default function RadioWidget() {
         void refetchStreams();
         setLastUpdatedTs(Date.now());
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'No se pudo importar el catálogo.';
+        const msg = friendlyErrorMessage(err, 'No se pudo importar el catálogo.');
         setImportMessage(msg);
       } finally {
         setImporting(false);
@@ -1292,7 +1293,7 @@ export default function RadioWidget() {
       setApiError(null);
       return resp;
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'No se pudo crear la transmisión.';
+      const msg = friendlyErrorMessage(error, 'No se pudo crear la transmisión.');
       setBroadcastError(msg);
       setBroadcastInfo(null);
       throw new Error(msg);
@@ -1471,7 +1472,7 @@ export default function RadioWidget() {
       };
       tick();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No se pudo acceder al micrófono.';
+      const msg = friendlyErrorMessage(err, 'No se pudo acceder al micrófono.');
       setBrowserBroadcastError(msg);
       stopInputTest();
     }
@@ -1595,7 +1596,7 @@ export default function RadioWidget() {
         }
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No se pudo iniciar el stream desde el navegador.';
+      const msg = friendlyErrorMessage(err, 'No se pudo iniciar el stream desde el navegador.');
       setBrowserBroadcastError(msg);
       stopBrowserBroadcast();
     }
@@ -1634,7 +1635,7 @@ export default function RadioWidget() {
       await audio.play();
       setPreviewStatus('live');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No pudimos reproducir el stream.';
+      const msg = friendlyErrorMessage(err, 'No pudimos reproducir el stream.');
       setPreviewError(msg);
       setPreviewStatus('error');
     } finally {
@@ -1676,7 +1677,7 @@ export default function RadioWidget() {
         return saved;
       } catch (err) {
         logger.warn('No se pudo guardar metadata del stream', err);
-        const msg = err instanceof Error ? err.message : 'No se pudo guardar metadata del stream.';
+        const msg = friendlyErrorMessage(err, 'No se pudo guardar metadata del stream.');
         setApiError(msg);
         return null;
       }
@@ -1833,7 +1834,7 @@ export default function RadioWidget() {
       await audio.play();
       setCustomPreviewStatus('playing');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No pudimos reproducir el stream.';
+      const msg = friendlyErrorMessage(err, 'No pudimos reproducir el stream.');
       setCustomPreviewError(msg);
       setCustomPreviewStatus('error');
     }

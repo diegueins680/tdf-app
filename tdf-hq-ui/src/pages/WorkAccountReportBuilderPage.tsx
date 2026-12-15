@@ -40,6 +40,7 @@ import {
   type WorkBlockSource,
 } from '../features/finance/davidCelayaReport';
 import { formatDateTimeForUser } from '../utils/formatters';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type BuilderBlock = WorkBlockSource;
 type CustomFieldType = 'text' | 'number' | 'date' | 'currency';
@@ -227,7 +228,7 @@ export default function WorkAccountReportBuilderPage() {
       if (cents === null) throw new Error('Ingresa una tarifa; usa 0 si es gratuita.');
       return { cents, error: null };
     } catch (failure) {
-      return { cents: null, error: failure instanceof Error ? failure.message : 'Revisa la tarifa.' };
+      return { cents: null, error: friendlyErrorMessage(failure, 'Revisa la tarifa.') };
     }
   }, [hourlyRate]);
   useEffect(() => {

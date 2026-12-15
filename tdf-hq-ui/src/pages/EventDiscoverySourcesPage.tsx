@@ -16,6 +16,7 @@ import {
 
 import PageShell, { EmptyState } from '../components/PageShell';
 import { get } from '../api/client';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   EventDiscoverySourcesAPI,
   type EventDiscoverySource,
@@ -137,7 +138,7 @@ export default function EventDiscoverySourcesPage() {
         )}
         {mutationError && (
           <Alert severity="error">
-            {mutationError instanceof Error ? mutationError.message : 'No se pudo guardar la fuente.'}
+            {friendlyErrorMessage(mutationError, 'No se pudo guardar la fuente.')}
           </Alert>
         )}
 

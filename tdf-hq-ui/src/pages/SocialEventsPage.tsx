@@ -931,7 +931,7 @@ export default function SocialEventsPage() {
       downloadCsvFile(filename, rows);
       setFeedback({ kind: 'success', message: `Reporte CSV exportado para ${event.eventTitle}.` });
     } catch (error) {
-      setFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'No se pudo exportar el reporte financiero.' });
+      setFeedback({ kind: 'error', message: friendlyErrorMessage(error, 'No se pudo exportar el reporte financiero.') });
     }
   };
 

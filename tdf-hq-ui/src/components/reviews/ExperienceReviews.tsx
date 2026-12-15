@@ -28,6 +28,7 @@ import {
   type ExperienceReviewTargetKind,
 } from '../../api/reviews';
 import { useSession } from '../../session/SessionContext';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 
 interface Props {
   targetKind: ExperienceReviewTargetKind;
@@ -142,7 +143,7 @@ export default function ExperienceReviews({ targetKind, targetId, title = 'Rese�
                 error={!bodyValid}
                 helperText={!bodyValid ? 'Escribe al menos 10 caracteres o deja el comentario vacío.' : `${normalizedBody.length}/2000`}
               />
-              {createMutation.error && <Alert severity="error">{createMutation.error instanceof Error ? createMutation.error.message : 'No se pudo publicar la reseña.'}</Alert>}
+              {createMutation.error && <Alert severity="error">{friendlyErrorMessage(createMutation.error, 'No se pudo publicar la reseña.')}</Alert>}
               <Button
                 variant="contained"
                 onClick={() => createMutation.mutate()}

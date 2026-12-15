@@ -60,6 +60,7 @@ import { formatCurrencyForUser, formatNumberForUser, resolveRuntimeCurrency } fr
 import { buildLoginRedirectPath } from '../utils/loginRouting';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface FormState {
   fullName: string;
@@ -303,7 +304,7 @@ const toFriendlyBookingError = (error: unknown): string => {
   ) {
     return 'No pudimos conectar con el sistema de reservas. Intenta nuevamente en unos minutos.';
   }
-  return message;
+  return friendlyErrorMessage(error, 'No pudimos crear la reserva. Intenta nuevamente.');
 };
 
 export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?: PublicBookingCheckoutDTO } = {}) {

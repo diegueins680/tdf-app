@@ -32,6 +32,7 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import { Link as RouterLink } from 'react-router-dom';
 import type { RoomDTO } from '../api/types';
 import { Rooms } from '../api/rooms';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   Trials,
   type ClassSessionDTO,
@@ -509,7 +510,7 @@ export default function TeacherPortalPage() {
   const { confirm, confirmDialog } = useConfirm();
 
   const getErrorMessage = (error: unknown, fallback: string) =>
-    error instanceof Error ? error.message : fallback;
+    friendlyErrorMessage(error, fallback);
 
   const [toast, setToast] = useState(null as {
     message: string;

@@ -13,6 +13,7 @@ import { Alert, Avatar, Box, Button, ButtonBase, Card, CardContent, Chip, Circul
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 import PageShell, { EmptyState } from '../components/PageShell';
 import { ApiError } from '../api/client';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { SocialEventsAPI, type SocialEventMomentCreateDTO, type SocialTicketTierDTO } from '../api/socialEvents';
 import { EventTickets } from '../api/eventTickets';
 import { Catalogs } from '../api/catalogs';
@@ -296,7 +297,7 @@ export default function SocialEventDetailPage() {
     } catch (clipboardError) {
       setShareFeedback({
         severity: 'error',
-        message: clipboardError instanceof Error ? clipboardError.message : 'No se pudo compartir el enlace de compra.',
+        message: friendlyErrorMessage(clipboardError, 'No se pudo compartir el enlace de compra.'),
       });
     }
   };
@@ -323,7 +324,7 @@ export default function SocialEventDetailPage() {
             <Stack spacing={1.5}>
               <Typography variant="h6">Compartir un recuerdo</Typography>
               {publicationError && (
-                <Alert severity="error">{publicationError.message}</Alert>
+                <Alert severity="error">{friendlyErrorMessage(publicationError)}</Alert>
               )}
               {!session ? (
                 <Stack spacing={1}><Typography>Comparte imágenes o enlaces de video con la comunidad de este evento.</Typography><Button component={RouterLink} to={buildLoginRedirectPath(`${pathname}${search}${hash}`)} variant="contained">Iniciar sesión o crear una cuenta</Button></Stack>
@@ -433,7 +434,7 @@ export default function SocialEventDetailPage() {
           <Alert severity="error">
             {eventQuery.error instanceof ApiError && eventQuery.error.status === 404
               ? 'No se encontró el evento.'
-              : eventQuery.error instanceof Error ? eventQuery.error.message : 'No se pudo cargar el evento.'}
+              : friendlyErrorMessage(eventQuery.error, 'No se pudo cargar el evento.')}
           </Alert>
         )}
         {shareFeedback && (
@@ -517,7 +518,7 @@ export default function SocialEventDetailPage() {
               {canManageEvent && <>
                 <Divider />
                 <Typography variant="subtitle1" fontWeight={700}>{editing ? `Editar ${editing.ticketTierName}` : 'Crear tipo de ticket'}</Typography>
-                {ticketTierMutation.error && <Alert severity="error">{ticketTierMutation.error instanceof Error ? ticketTierMutation.error.message : 'No se pudo guardar el ticket.'}</Alert>}
+                {ticketTierMutation.error && <Alert severity="error">{friendlyErrorMessage(ticketTierMutation.error, 'No se pudo guardar el ticket.')}</Alert>}
                 <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
                   <TextField label="Nombre" value={ticketName} onChange={(event) => setTicketDraft({ ...ticketDraft, name: event.target.value })} sx={{ flex: 1 }} />
                   <TextField label="Precio" type="number" value={ticketPrice} onChange={(event) => setTicketDraft({ ...ticketDraft, price: event.target.value })} inputProps={{ min: 0, step: '0.01' }} helperText="Precio base, antes de comisiones." />

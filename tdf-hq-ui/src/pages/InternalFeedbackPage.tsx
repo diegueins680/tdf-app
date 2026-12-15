@@ -37,6 +37,7 @@ import type { PartySelectorOption } from '../api/partySelector';
 import { useSession } from '../session/SessionContext';
 import { hasInternshipsAdminAccess } from '../utils/accessControl';
 import { firstNonEmptyString } from '../utils/stringValues';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   internalReportAdminTransitions,
   internalReportContextDefaults,
@@ -102,7 +103,7 @@ const internalReportTypeLabel = (categories: CatalogItem[], reportType: Internal
   internalReportCategory(categories, reportType)?.name ?? TYPE_LABELS[reportType];
 
 const errorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error && error.message.trim() ? error.message : fallback;
+  friendlyErrorMessage(error, fallback);
 
 const saveBlob = (body: BlobPart, fileName: string, type: string) => {
   const url = URL.createObjectURL(new Blob([body], { type }));

@@ -28,6 +28,7 @@ import ApiErrorNotice, { ApiLoadingNotice } from '../components/ApiErrorNotice';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { SessionGate } from '../components/SessionGate';
 import { useSession } from '../session/SessionContext';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface BrainFormState {
   title: string;
@@ -368,7 +369,7 @@ export default function BrainAdminPage() {
         });
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'No se pudo guardar la entrada.');
+      setFormError(friendlyErrorMessage(err, 'No se pudo guardar la entrada.'));
     }
   };
 
@@ -428,7 +429,7 @@ export default function BrainAdminPage() {
             )}
             {refreshMutation.isError && (
               <Alert severity="error">
-                {refreshMutation.error instanceof Error ? refreshMutation.error.message : 'Error al refrescar RAG.'}
+                {friendlyErrorMessage(refreshMutation.error, 'Error al refrescar RAG.')}
               </Alert>
             )}
             {refreshNotice && <Alert severity="success">{refreshNotice}</Alert>}
