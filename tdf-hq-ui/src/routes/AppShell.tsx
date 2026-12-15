@@ -1,4 +1,5 @@
 import SignupMobileInvitation from '../mobile/SignupMobileInvitation';
+import { isPrivateStatementRoute } from './privateStatementRoute';
 import { useEffect, useRef, useState } from 'react';
 import { Box, Container, Stack, useMediaQuery, useTheme } from '@mui/material';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
@@ -165,7 +166,9 @@ export function Shell() {
     modules: session.modules,
     featureFlags: session.featureFlags,
   });
-  const forbiddenDecision = accessDecision?.state !== 'allowed' ? accessDecision : null;
+  // Private statement endpoints authorize their named readers independently of invoicing roles.
+  const privateReport = isPrivateStatementRoute(location.pathname, location.search);
+  const forbiddenDecision = !privateReport && accessDecision?.state !== 'allowed' ? accessDecision : null;
 
   const hideFloatingAssistants =
     location.pathname === '/inicio'
