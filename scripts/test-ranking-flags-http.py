@@ -258,9 +258,35 @@ def main():
         stop()
 
         start('true', 'on')
+        # With the flag on the server stores a similarity generation at start, in
+        # the background. Wait for it: before it exists the handler answers with
+        # the popularity fallback, which says nothing about the stored ranking.
+        for _ in range(120):
+            generation = sql("SELECT coalesce((SELECT jsonb_build_object('artists',artist_count,'pairs',pair_count)"
+                             "::text FROM artist_similarity_generation ORDER BY id DESC LIMIT 1),'')")
+            if generation:
+                break
+            time.sleep(.5)
+        check('flags on: the server stored a similarity generation at start', bool(generation))
+        report['generation'] = json.loads(generation)
+        # Artists 1 and 2 share two fans; artists 1 and 3 share one, below the
+        # minimum support of two, so the stored generation holds exactly one pair.
+        check('flags on: the stored generation holds the one pair two fans support',
+              report['generation'] == {'artists': 3, 'pairs': 1}, report['generation'])
         token = login('fan')
         on = observe()
         check_recommendations('flags on', on[0])
+        # The stored ranking keeps the supported pair and, unlike the follows-only
+        # ranking, has no evidence for artist 3, which it lists as popular. An
+        # ignored flag, an empty answer or the fallback without a generation
+        # would each fail this.
+        check('flags on: the stored ranking recommends the supported artist as similar and the '
+              'single-fan artist only as popular',
+              [(row['arecArtistId'], row['arecReason'], row['arecSeedArtistIds']) for row in on[0]]
+              == [(a2, 'similar_fans', [a1]), (a3, 'popular', [])], on[0])
+        check('flags on: the answer differs from the follows-only ranking',
+              [(row['arecArtistId'], row['arecReason']) for row in on[0]]
+              != [(row['arecArtistId'], row['arecReason']) for row in off[0]])
         def listed(rows):
             return [int(row['eventId']) for row in rows]
 
