@@ -1,3 +1,8 @@
+import { bookingRecoveryLocale, rememberBookingRecoveryLocale } from '../utils/bookingRecoveryLocale';
+import { Trans, useTranslation } from 'react-i18next';
+import appI18n from '../i18n';
+import en from '../i18n/locales/publicBooking.en';
+import es from '../i18n/locales/publicBooking.es';
 import PaymentMethodChoices, { PaymentMethodButton } from '../components/payments/PaymentMethodChoices';
 import PaymentAlternativesNotice from '../components/payments/PaymentAlternativesNotice';
 import { logger } from '../utils/logger';
@@ -61,6 +66,9 @@ import { buildLoginRedirectPath } from '../utils/loginRouting';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
 import { friendlyErrorMessage } from '../api/errorMessage';
+
+appI18n.addResourceBundle('en', 'publicBooking', en);
+appI18n.addResourceBundle('es', 'publicBooking', es);
 
 interface FormState {
   fullName: string;
@@ -288,10 +296,10 @@ const buildIcsDataUrl = (title: string, startIso: string, durationMinutes: numbe
   return `data:text/calendar;charset=utf8,${encodeURIComponent(ics)}`;
 };
 
-const toFriendlyBookingError = (error: unknown): string => {
-  if (!(error instanceof Error)) return 'No pudimos crear la reserva. Intenta nuevamente.';
+const toFriendlyBookingError = (error: unknown, t: (key: 'createFailed' | 'connectionFailed') => string): string => {
+  if (!(error instanceof Error)) return t('createFailed');
   const message = error.message.trim();
-  if (message === '') return 'No pudimos crear la reserva. Intenta nuevamente.';
+  if (message === '') return t('createFailed');
   const lowered = message.toLowerCase();
   if (
     lowered.includes('cors')
@@ -302,15 +310,17 @@ const toFriendlyBookingError = (error: unknown): string => {
     || lowered.includes('fetch')
     || lowered.includes('conectar con el servicio')
   ) {
-    return 'No pudimos conectar con el sistema de reservas. Intenta nuevamente en unos minutos.';
+    return t('connectionFailed');
   }
   return friendlyErrorMessage(error, 'No pudimos crear la reserva. Intenta nuevamente.');
 };
 
 export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?: PublicBookingCheckoutDTO } = {}) {
+  const { t, i18n } = useTranslation('publicBooking', { i18n: appI18n });
+  const locale = i18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en';
   useMetaTags({
-    title: 'Reservar',
-    description: 'Reserva una sesión de estudio, clase o servicio en TDF Records.',
+    title: t('metaTitle'),
+    description: t('metaDescription'),
   });
 
   const location = useLocation();
@@ -329,6 +339,9 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     return mergeServiceTypes(serviceCatalogQuery.data, { sort: false });
   }, [serviceCatalogQuery.data]);
   const services = baseServices;
+  const serviceLabels = useMemo(() => new Map(serviceCatalogQuery.data?.map(item => [
+    String(item.scId), (locale === 'en' ? item.scNameEn : item.scNameEs)?.trim() || item.scName,
+  ])), [locale, serviceCatalogQuery.data]);
   const bookingReturnPath = `${location.pathname}${location.search}${location.hash}`;
   const loginPath = buildLoginRedirectPath(bookingReturnPath);
   const signupPath = `${loginPath}&signup=1`;
@@ -351,28 +364,29 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     (Boolean(healthQuery.data?.status) && String(healthQuery.data?.status).toLowerCase() !== 'ok');
   const bookingStatusChip = useMemo(() => {
     if (requiresManualConfirmation) {
-      return <Chip label="Solicitud para confirmar" size="small" color="warning" variant="outlined" />;
+      return <Chip label={t('requestStatus')} size="small" color="warning" variant="outlined" />;
     }
     if (healthQuery.isLoading && !healthQuery.data) {
-      return <Chip label="Preparando agenda" size="small" variant="outlined" />;
+      return <Chip label={t('loadingSchedule')} size="small" variant="outlined" />;
     }
     if (String(healthQuery.data?.status ?? '').toLowerCase() === 'ok') {
-      return <Chip label="Reserva en línea" size="small" color="success" variant="outlined" />;
+      return <Chip label={t('onlineBooking')} size="small" color="success" variant="outlined" />;
     }
-    return <Chip label="Reserva guiada" size="small" variant="outlined" />;
-  }, [healthQuery.data, healthQuery.isLoading, requiresManualConfirmation]);
+    return <Chip label={t('guidedBooking')} size="small" variant="outlined" />;
+  }, [healthQuery.data, healthQuery.isLoading, requiresManualConfirmation, t]);
   const bookingReadinessNote = useMemo(() => {
     if (!requiresManualConfirmation) return null;
     if (serviceCatalogUnavailable) {
-      return 'No pudimos cargar el catálogo de servicios. Reintenta sin salir de esta página; conservaremos tus datos y no enviaremos una reserva sin un servicio disponible.';
+      return t('catalogFailed');
     }
-    return 'Puedes dejar la solicitud ahora mismo. Guarda el ID de reserva y escríbenos por WhatsApp si necesitas confirmar disponibilidad o recursos.';
-  }, [requiresManualConfirmation, serviceCatalogUnavailable]);
-  const pageEyebrow = 'Agenda pública';
-  const pageTitle = 'Reserva un servicio con TDF';
-  const pageDescription = 'Elige el servicio y el horario. No necesitas cuenta.';
-  const notesPlaceholder = 'Cuéntanos qué necesitas (ej: grabación de voz, mezcla, ensayo, DJ booth, etc.)';
+    return t('manualConfirmation');
+  }, [requiresManualConfirmation, serviceCatalogUnavailable, t]);
+  const pageEyebrow = t('eyebrow');
+  const pageTitle = t('title');
+  const pageDescription = t('intro');
+  const notesPlaceholder = t('notesPlaceholder');
   const [form, setForm] = useState<FormState>(buildInitialForm);
+  const serviceLabel = serviceLabels.get(form.serviceOfferingId) ?? form.serviceType;
   const userZoneLabel = useMemo(() => zoneLabel(userTimeZone, form.startsAt), [userTimeZone, form.startsAt]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -400,16 +414,19 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
   const bookingIdempotency = useRef<{ fingerprint: string; key: string } | null>(null);
   const [rememberProfile, setRememberProfile] = useState(false);
   const [editContact, setEditContact] = useState(false);
+  const [contactAttempted, setContactAttempted] = useState(false);
+  const contactEmailInput = useRef<HTMLInputElement>(null);
   const contactNameInput = useRef<HTMLInputElement>(null);
   const contactEditButton = useRef<HTMLButtonElement>(null);
-  const contactFocusTarget = useRef<'fields' | 'summary' | null>(null);
+  const contactFocusTarget = useRef<'fields' | 'summary' | 'email' | null>(null);
   const [engineers, setEngineers] = useState<PublicEngineer[]>([]);
   const [engineersLoading, setEngineersLoading] = useState(false);
   const [engineersError, setEngineersError] = useState<string | null>(null);
   const [durationNotice, setDurationNotice] = useState<string | null>(null);
   const [availabilityNonce, setAvailabilityNonce] = useState(0);
   const [availabilityStatus, setAvailabilityStatus] = useState<'idle' | 'checking' | 'available' | 'unavailable' | 'unknown'>('idle');
-  const [availabilityNote, setAvailabilityNote] = useState<string | null>(null);
+  const [availabilityFeedback, setAvailabilityFeedback] = useState<{ reason: string } | { key: string } | null>(null);
+  const availabilityNote = availabilityFeedback && ('reason' in availabilityFeedback ? availabilityFeedback.reason : t(availabilityFeedback.key));
   const [assignEngineerLater, setAssignEngineerLater] = useState(false);
   const [snackbar, setSnackbar] = useState<{ open: boolean; message: string }>({ open: false, message: '' });
   const [activeStep, setActiveStep] = useState(0);
@@ -509,11 +526,11 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       .then((list) => {
         const withDiego = ensureDiegoOption(list);
         setEngineers(withDiego);
-        setEngineersError(withDiego.length === 0 ? 'Escribe el nombre del ingeniero manualmente.' : null);
+        setEngineersError(withDiego.length === 0 ? 'enterEngineer' : null);
       })
       .catch(() => {
         setEngineers([]);
-        setEngineersError('Ingresa el nombre manualmente (catálogo no disponible).');
+        setEngineersError('engineerCatalogUnavailable');
       })
       .finally(() => setEngineersLoading(false));
   }, []);
@@ -559,6 +576,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     setError(null);
     setSubmitting(false);
     setActiveStep(0);
+    setContactAttempted(false);
     const nextService = services[0];
     setForm({
       ...buildInitialForm(),
@@ -574,13 +592,13 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     const duration = normalizeDurationMinutes(form.durationMinutes);
     if (!parsed.isValid) {
       setAvailabilityStatus('idle');
-      setAvailabilityNote(null);
+      setAvailabilityFeedback(null);
       setAuthoritativeQuote(null);
       return;
     }
     if (!form.serviceOfferingId) {
       setAvailabilityStatus('idle');
-      setAvailabilityNote(null);
+      setAvailabilityFeedback(null);
       setAuthoritativeQuote(null);
       return;
     }
@@ -593,7 +611,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     const startsAtUtc = parsed.toUTC().toISO();
     if (!startsAtUtc) return () => window.clearTimeout(timeoutId);
     setAvailabilityStatus('checking');
-    setAvailabilityNote(null);
+    setAvailabilityFeedback(null);
     setAuthoritativeQuote(null);
     setTermsAccepted(false);
     bookingIdempotency.current = null;
@@ -612,13 +630,13 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
         const isAvailable = data?.available ?? data?.isAvailable;
         if (isAvailable === false) {
           setAvailabilityStatus('unavailable');
-          setAvailabilityNote(data?.reason ?? 'Ese horario ya está reservado.');
+          setAvailabilityFeedback(data?.reason ? { reason: data.reason } : { key: 'alreadyBooked' });
         } else if (isAvailable === true) {
           setAvailabilityStatus('available');
-          setAvailabilityNote(null);
+          setAvailabilityFeedback(null);
         } else {
           setAvailabilityStatus('unknown');
-          setAvailabilityNote('No pudimos verificar disponibilidad ahora. Reintenta o confirmaremos contigo.');
+          setAvailabilityFeedback({ key: 'availabilityUnknown' });
         }
       })
       .catch((err) => {
@@ -626,12 +644,12 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
         setAuthoritativeQuote(null);
         if (controller.signal.aborted) {
           setAvailabilityStatus('unknown');
-          setAvailabilityNote('La verificación tardó demasiado. Reintenta o coordinamos contigo por WhatsApp.');
+          setAvailabilityFeedback({ key: 'availabilityTimeout' });
           return;
         }
         logger.warn('No se pudo verificar disponibilidad', err);
         setAvailabilityStatus('unknown');
-        setAvailabilityNote('No pudimos verificar disponibilidad ahora. Reintenta o confirmaremos contigo.');
+        setAvailabilityFeedback({ key: 'availabilityUnknown' });
       });
     return () => {
       window.clearTimeout(timeoutId);
@@ -639,35 +657,42 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     };
   }, [availabilityNonce, form.durationMinutes, form.serviceOfferingId, form.startsAt, userTimeZone]);
 
-  const validateContactStep = () => {
-    if (!form.fullName.trim()) return 'Agrega tu nombre para continuar.';
-    const trimmedEmail = form.email.trim();
-    if (!trimmedEmail) return 'Necesitamos un correo para identificar tu reserva.';
-    if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      return 'Ingresa un correo válido para identificar tu reserva.';
-    }
-    return null;
-  };
-
-  const contactSummarized = Boolean(session) && !editContact && !validateContactStep();
+  const nameError = form.fullName.trim() ? null : t('nameRequired');
+  const emailError = !form.email.trim()
+    ? t('emailRequired')
+    : EMAIL_PATTERN.test(form.email.trim()) ? null : t('emailInvalid');
+  const contactValid = !nameError && !emailError;
+  const contactSummarized = Boolean(session) && !editContact && contactValid;
   useEffect(() => {
-    if (contactFocusTarget.current === 'fields' && !contactSummarized) {
+    if (activeStep !== 0) return;
+    if (contactFocusTarget.current === 'email') {
+      contactEmailInput.current?.focus();
+    } else if (contactFocusTarget.current === 'fields' && !contactSummarized) {
       contactNameInput.current?.focus();
-      contactFocusTarget.current = null;
     } else if (contactFocusTarget.current === 'summary' && contactSummarized) {
       contactEditButton.current?.focus();
-      contactFocusTarget.current = null;
     }
-  }, [contactSummarized]);
+    contactFocusTarget.current = null;
+  }, [activeStep, contactSummarized]);
+
+  const showContactErrors = () => {
+    setContactAttempted(true);
+    if (activeStep === 0) {
+      (nameError ? contactNameInput : contactEmailInput).current?.focus();
+    } else {
+      contactFocusTarget.current = nameError ? 'fields' : 'email';
+      setActiveStep(0);
+    }
+  };
 
   const validateScheduleStep = () => {
     const selectedService = services.find((service) => service.id === form.serviceOfferingId);
-    if (!selectedService) return 'Selecciona un servicio publicado.';
+    if (!selectedService) return t('selectService');
     const parsedStartLocal = DateTime.fromISO(form.startsAt, { zone: userTimeZone });
-    if (!parsedStartLocal.isValid) return 'Selecciona una fecha y hora válida.';
+    if (!parsedStartLocal.isValid) return t('validDate');
     const now = DateTime.now().setZone(userTimeZone);
     if (parsedStartLocal < now.plus({ minutes: 15 })) {
-      return 'Elige un horario al menos 15 minutos en el futuro.';
+      return t('leadTime');
     }
     const durationMinutes = normalizeDurationMinutes(form.durationMinutes);
     const startStudio = parsedStartLocal.setZone(studioTimeZone);
@@ -677,26 +702,25 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     const openUser = openStudio.setZone(userTimeZone);
     const closeUser = closeStudio.setZone(userTimeZone);
     if (startStudio < openStudio) {
-      return `Nuestro horario es ${openStudio.toFormat('HH:mm')} - ${closeStudio.toFormat('HH:mm')} (${studioZoneLabel}). En tu zona (${userZoneLabel}) eso es ${openUser.toFormat('HH:mm')} - ${closeUser.toFormat('HH:mm')}.`;
+      return t('outsideHours', { open: openStudio.toFormat('HH:mm'), close: closeStudio.toFormat('HH:mm'), studioZone: studioZoneLabel, userZone: userZoneLabel, localOpen: openUser.toFormat('HH:mm'), localClose: closeUser.toFormat('HH:mm') });
     }
     if (proposedEndStudio > closeStudio) {
       const remaining = Math.max(0, Math.floor(closeStudio.diff(startStudio, 'minutes').minutes));
-      return `La cita debe terminar antes de las ${closeStudio.toFormat('HH:mm')} (${studioZoneLabel}). Con esa hora, el máximo es ${remaining} min.`;
+      return t('endBeforeClose', { close: closeStudio.toFormat('HH:mm'), zone: studioZoneLabel, minutes: remaining });
     }
     if (selectedService.requiresEngineer && !assignEngineerLater && !form.engineerId && !form.engineerName.trim()) {
-      return 'Selecciona un ingeniero para grabación/mezcla/mastering.';
+      return t('selectEngineer');
     }
     if (availabilityStatus === 'unavailable') {
-      return availabilityNote ?? 'Ese horario ya está ocupado. Elige otro.';
+      return availabilityNote ?? t('chooseAnotherTime');
     }
     return null;
   };
 
   const goToScheduleStep = () => {
     setError(null);
-    const message = validateContactStep();
-    if (message) {
-      setError(message);
+    if (!contactValid) {
+      showContactErrors();
       return;
     }
     setActiveStep(1);
@@ -706,13 +730,12 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     setError(null);
     setSuccess(null);
     if (availabilityStatus === 'checking') {
-      setError('Espera a que terminemos de consultar el horario y el precio.');
+      setError(t('waitForQuote'));
       return;
     }
 
-    const contactError = validateContactStep();
-    if (contactError) {
-      setError(contactError);
+    if (!contactValid) {
+      showContactErrors();
       return;
     }
     const scheduleError = validateScheduleStep();
@@ -724,14 +747,14 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     const parsedStartLocal = DateTime.fromISO(form.startsAt, { zone: userTimeZone });
     const durationMinutes = normalizeDurationMinutes(form.durationMinutes);
     if (!parsedStartLocal.isValid) {
-      setError('Selecciona una fecha y hora válida.');
+      setError(t('validDate'));
       return;
     }
 
     setSubmitting(true);
     const selectedService = services.find((service) => service.id === form.serviceOfferingId);
     if (!selectedService) {
-      setError('El servicio seleccionado ya no está disponible. Elige otro servicio publicado.');
+      setError(t('serviceUnavailable'));
       setSubmitting(false);
       return;
     }
@@ -739,10 +762,10 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     const engineerName = assignEngineerLater ? null : form.engineerName.trim() || null;
     try {
       const startsAtIso = parsedStartLocal.toUTC().toISO();
-      if (!startsAtIso) throw new Error('No pudimos normalizar la hora seleccionada.');
+      if (!startsAtIso) throw new Error(t('invalidStart'));
       if (authoritativeQuote) {
         if (!termsAccepted) {
-          setError('Acepta la política y el precio de la reserva para crear el checkout del depósito.');
+          setError(t('termsRequired'));
           return;
         }
         const checkoutPayload = {
@@ -768,6 +791,9 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
           bookingIdempotency.current.key,
         );
         storePublicBookingLookupToken(checkout.booking.bookingId, checkout.lookupToken);
+        if (bookingRecoveryLocale(location.pathname, location.state)) {
+          rememberBookingRecoveryLocale(checkout.booking.bookingId, locale);
+        }
         setCheckoutSuccess(checkout);
         setSuccess(checkout.booking);
       } else {
@@ -795,7 +821,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
         setSuccess(dto);
       }
     } catch (err) {
-      setError(toFriendlyBookingError(err));
+      setError(toFriendlyBookingError(err, t));
     } finally {
       setSubmitting(false);
     }
@@ -829,34 +855,34 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     services.forEach((svc) => {
       if (svc.priceCents == null) return;
       const display = formatMinorAmount(svc.currency, svc.priceCents);
-      const label = bookingBillingUnitLabel(svc.billingUnit);
+      const label = bookingBillingUnitLabel(svc.billingUnit, locale);
       const unit = label ? ` / ${label}` : '';
       map.set(svc.id, `${display}${unit}`);
     });
     return map;
-  }, [services]);
+  }, [locale, services]);
   const estimatePriceLabel = useMemo(() => {
     if (authoritativeQuote?.durationMinutes === normalizeDurationMinutes(form.durationMinutes)) {
-      return `${formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.totalMinor)} total · depósito ${formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.depositMinor)}`;
+      return t('totalAndDeposit', { total: formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.totalMinor), deposit: formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.depositMinor) });
     }
     const svc = services.find((service) => service.id === form.serviceOfferingId);
     if (svc?.priceCents == null) return null;
     const base = formatMinorAmount(svc.currency, svc.priceCents);
     if (svc.billingUnit?.toLowerCase().includes('hora')) {
       const hours = Math.max(0.5, normalizeDurationMinutes(form.durationMinutes) / 60);
-      return `${formatMinorAmount(svc.currency, svc.priceCents * hours)} aprox. (${formatNumberForUser(hours, { maximumFractionDigits: 1 })} h)`;
+      return t('hourlyEstimate', { amount: formatMinorAmount(svc.currency, svc.priceCents * hours), hours: formatNumberForUser(hours, { maximumFractionDigits: 1 }) });
     }
-    const label = bookingBillingUnitLabel(svc.billingUnit);
+    const label = bookingBillingUnitLabel(svc.billingUnit, locale);
     return `${base}${label ? ` / ${label}` : ''}`;
-  }, [authoritativeQuote, form.durationMinutes, form.serviceOfferingId, services]);
+  }, [authoritativeQuote, form.durationMinutes, form.serviceOfferingId, locale, services, t]);
   const selectedPrice = servicePriceLookup.get(form.serviceOfferingId);
 
   const priceBanner = useMemo(() => {
-    if (!form.serviceType) return null;
+    if (!serviceLabel) return null;
     const estimate = estimatePriceLabel ?? selectedPrice;
     if (!estimate) return null;
-    return `Estimado para ${form.serviceType}: ${estimate}`;
-  }, [estimatePriceLabel, form.serviceType, selectedPrice]);
+    return t('estimatedFor', { service: serviceLabel, estimate });
+  }, [serviceLabel, estimatePriceLabel, selectedPrice, t]);
 
   const minStartDate = useMemo(() => {
     const nowStudio = DateTime.now().setZone(studioTimeZone);
@@ -887,8 +913,8 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
   }, [form.startsAt, minStartDate, minStartValue, userTimeZone]);
   const formattedStart = useMemo(() => {
     if (!bookingWindow) return null;
-    return bookingWindow.startLocal.toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY);
-  }, [bookingWindow]);
+    return bookingWindow.startLocal.setLocale(locale).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY);
+  }, [bookingWindow, locale]);
   const suggestedRooms = useMemo(
     () => serviceResourceLabels(services.find((service) => service.id === form.serviceOfferingId)),
     [form.serviceOfferingId, services],
@@ -906,7 +932,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
         booking?.startsAt;
       const startLabel =
         successStartIso && typeof successStartIso === 'string'
-          ? DateTime.fromISO(successStartIso).setZone(userTimeZone).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY)
+          ? DateTime.fromISO(successStartIso).setZone(userTimeZone).setLocale(locale).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY)
           : formattedStart ?? form.startsAt;
       const duration =
         (booking?.startsAt && booking?.endsAt
@@ -919,23 +945,23 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       const roomsFromBooking =
         booking?.resources?.map((r) => r.brRoomName).filter((name): name is string => Boolean(name)) ??
         (form.resourceLabels.length ? form.resourceLabels : suggestedRooms);
-      const price = estimatePriceLabel ?? selectedPrice ?? 'Por confirmar';
+      const price = estimatePriceLabel ?? selectedPrice ?? t('toBeConfirmed');
       const lines = [
-        'Reserva TDF',
-        `Servicio: ${booking?.serviceType ?? form.serviceType}`,
-        `Inicio: ${startLabel}`,
-        `Duración: ${duration} min`,
-        `Precio ref: ${price}`,
+        t('summaryTitle'),
+        t('serviceValue', { service: serviceLabels.get(booking?.serviceOfferingId ?? form.serviceOfferingId) ?? booking?.serviceType ?? form.serviceType }),
+        t('startValue', { start: startLabel }),
+        t('durationValue', { minutes: duration }),
+        t('referencePrice', { price }),
       ];
       if (roomsFromBooking.length) {
-        lines.push(`Salas: ${roomsFromBooking.join(' + ')}`);
+        lines.push(t('roomsValue', { rooms: roomsFromBooking.join(' + ') }));
       }
       if (engineerName) {
-        lines.push(`Ingeniero: ${engineerName}`);
+        lines.push(t('engineerValue', { engineer: engineerName }));
       }
       return lines.join('\n');
     },
-    [estimatePriceLabel, form.durationMinutes, form.engineerName, form.resourceLabels, form.serviceType, form.startsAt, formattedStart, selectedPrice, suggestedRooms, userTimeZone],
+    [estimatePriceLabel, form.durationMinutes, form.engineerName, form.resourceLabels, form.serviceOfferingId, form.serviceType, form.startsAt, formattedStart, locale, selectedPrice, serviceLabels, suggestedRooms, t, userTimeZone],
   );
 
   const copySummary = useCallback(
@@ -943,9 +969,9 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       try {
         const summary = buildSummary(booking);
         await navigator.clipboard.writeText(summary);
-        setSnackbar({ open: true, message: 'Resumen copiado' });
+        setSnackbar({ open: true, message: 'summaryCopied' });
       } catch {
-        setSnackbar({ open: true, message: 'No pudimos copiar el resumen.' });
+        setSnackbar({ open: true, message: 'copyFailed' });
       }
     },
     [buildSummary],
@@ -1010,15 +1036,15 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     if (!bookingWindow) return null;
     const { startStudio, endStudio, openStudio, closeStudio } = bookingWindow;
     if (startStudio < openStudio) {
-      return `Abrimos a las ${openStudio.toFormat('HH:mm')} (${studioZoneLabel}). En tu zona: ${openStudio
+      return t('opensAt', { open: openStudio.toFormat('HH:mm'), studioZone: studioZoneLabel, localOpen: openStudio
         .setZone(userTimeZone)
-        .toFormat('HH:mm')} (${userZoneLabel}).`;
+        .toFormat('HH:mm'), userZone: userZoneLabel });
     }
     if (endStudio > closeStudio) {
-      return `La duración seleccionada pasa el cierre (${closeStudio.toFormat('HH:mm')} ${studioZoneLabel}). Ajusta minutos u horario.`;
+      return t('exceedsClosing', { close: closeStudio.toFormat('HH:mm'), zone: studioZoneLabel });
     }
     return null;
-  }, [bookingWindow, studioZoneLabel, userTimeZone, userZoneLabel]);
+  }, [bookingWindow, studioZoneLabel, t, userTimeZone, userZoneLabel]);
 
   const durationLimitLabel = useMemo(() => {
     if (maxDurationUntilClose == null) return null;
@@ -1026,10 +1052,10 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       ? `${bookingWindow.closeStudio.toFormat('HH:mm')} (${studioZoneLabel})`
       : `${OPEN_HOURS.end}:00`;
     if (maxDurationUntilClose <= 0) {
-      return `Elige otra hora: el cierre (${closeLabel}) es antes de este inicio.`;
+      return t('chooseEarlier', { closing: closeLabel });
     }
-    return `Máximo ${maxDurationUntilClose} min con la hora elegida (cierre ${closeLabel}).`;
-  }, [bookingWindow?.closeStudio, maxDurationUntilClose, studioZoneLabel]);
+    return t('maxDuration', { minutes: maxDurationUntilClose, closing: closeLabel });
+  }, [bookingWindow, maxDurationUntilClose, studioZoneLabel, t]);
 
   const availabilityHelperText = useMemo(() => {
     const open = bookingWindow?.openStudio
@@ -1042,30 +1068,30 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
         .set({ hour: OPEN_HOURS.end, minute: 0, second: 0, millisecond: 0 });
     const openUser = open.setZone(userTimeZone);
     const closeUser = close.setZone(userTimeZone);
-    const base = `Horario del estudio: ${open.toFormat('HH:mm')} - ${close.toFormat('HH:mm')} (${studioZoneLabel}). Tu zona: ${openUser.toFormat('HH:mm')} - ${closeUser.toFormat('HH:mm')} (${userZoneLabel}).`;
-    if (availabilityStatus === 'checking') return `${base} Verificando disponibilidad…`;
-    if (availabilityStatus === 'unavailable') return `${base} Ese horario parece ocupado.`;
-    if (availabilityStatus === 'available') return `${base} Disponible.`;
+    const base = t('studioAndLocalHours', { open: open.toFormat('HH:mm'), close: close.toFormat('HH:mm'), studioZone: studioZoneLabel, localOpen: openUser.toFormat('HH:mm'), localClose: closeUser.toFormat('HH:mm'), userZone: userZoneLabel });
+    if (availabilityStatus === 'checking') return t('checkingAvailability', { hours: base });
+    if (availabilityStatus === 'unavailable') return t('timeUnavailable', { hours: base });
+    if (availabilityStatus === 'available') return t('timeAvailable', { hours: base });
     if (availabilityNote) return `${base} ${availabilityNote}`;
     return base;
-  }, [availabilityNote, availabilityStatus, bookingWindow?.closeStudio, bookingWindow?.openStudio, studioTimeZone, studioZoneLabel, userZoneLabel, userTimeZone]);
+  }, [bookingWindow?.openStudio, bookingWindow?.closeStudio, studioTimeZone, userTimeZone, t, studioZoneLabel, userZoneLabel, availabilityStatus, availabilityNote]);
 
   const timeWarnings = useMemo(() => {
     const warnings: string[] = [];
     const parsedStart = DateTime.fromISO(form.startsAt || '', { zone: userTimeZone });
     if (!parsedStart.isValid) {
-      warnings.push('Selecciona una fecha y hora válidas para verificar disponibilidad.');
+      warnings.push(t('dateForAvailability'));
       return warnings;
     }
     const minutesAway = parsedStart.diff(DateTime.now().setZone(userTimeZone), 'minutes').minutes;
-    if (minutesAway < 90) warnings.push('Agenda con al menos 90 minutos de anticipación para coordinar recursos.');
+    if (minutesAway < 90) warnings.push(t('advanceNotice'));
     const startStudio = parsedStart.setZone(studioTimeZone);
     if (startStudio.hour < OPEN_HOURS.start || startStudio.hour >= OPEN_HOURS.end) {
-      warnings.push(`Horario del estudio: ${OPEN_HOURS.start}:00 - ${OPEN_HOURS.end}:00 (${studioZoneLabel}).`);
+      warnings.push(t('studioHours', { open: OPEN_HOURS.start, close: OPEN_HOURS.end, zone: studioZoneLabel }));
     }
-    if (availabilityStatus === 'unavailable') warnings.push(availabilityNote ?? 'Ese horario parece ocupado.');
+    if (availabilityStatus === 'unavailable') warnings.push(availabilityNote ?? t('appearsBooked'));
     return warnings;
-  }, [availabilityNote, availabilityStatus, form.startsAt, studioTimeZone, studioZoneLabel, userTimeZone]);
+  }, [availabilityNote, availabilityStatus, form.startsAt, studioTimeZone, studioZoneLabel, t, userTimeZone]);
 
   const computeMaxDurationForStart = useCallback(
     (startValue: string) => {
@@ -1111,7 +1137,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       const startStudio = dtUser.setZone(studioTimeZone);
       const endStudio = startStudio.plus({ minutes: duration });
       if (startStudio < openStudio || endStudio > closeStudio) return;
-      const helper = `${dtUser.toFormat('EEE dd HH:mm')} (${userZoneLabel}) · Estudio ${startStudio.toFormat('HH:mm')} (${studioZoneLabel})`;
+      const helper = t('slotZones', { local: dtUser.setLocale(locale).toFormat('EEE dd HH:mm'), userZone: userZoneLabel, studio: startStudio.toFormat('HH:mm'), studioZone: studioZoneLabel });
       slots.push({
         value: toLocalInputValue(dtUser.toJSDate()),
         label: dtUser.toFormat('HH:mm'),
@@ -1128,7 +1154,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     }
 
     return slots.slice(0, 12);
-  }, [form.durationMinutes, form.startsAt, studioTimeZone, studioZoneLabel, userTimeZone, userZoneLabel]);
+  }, [form.durationMinutes, form.startsAt, locale, studioTimeZone, studioZoneLabel, t, userTimeZone, userZoneLabel]);
 
   const checkoutLookupToken = useMemo(() => {
     if (!checkoutSuccess) return null;
@@ -1146,7 +1172,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
   const handleDatafastDeposit = useCallback(async () => {
     setAttemptedPaymentMethod('datafast');
     if (!checkoutSuccess || !checkoutLookupToken) {
-      setPaymentError('No encontramos el acceso seguro de esta orden. Crea una nueva reserva.');
+      setPaymentError('orderAccessMissing');
       return;
     }
     setPaymentBusy(true);
@@ -1160,7 +1186,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       setDatafastDialogOpen(true);
       setDatafastWidgetKey((current) => current + 1);
     } catch {
-      setPaymentError('No pudimos iniciar Datafast. La reserva sigue sin pago confirmado.');
+      setPaymentError('datafastFailed');
     } finally {
       setPaymentBusy(false);
     }
@@ -1169,11 +1195,11 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
   const handlePaypalDeposit = useCallback(async () => {
     setAttemptedPaymentMethod('paypal');
     if (!checkoutSuccess || !checkoutLookupToken) {
-      setPaymentError('No encontramos el acceso seguro de esta orden. Crea una nueva reserva.');
+      setPaymentError('orderAccessMissing');
       return;
     }
     if (!paypalClientId) {
-      setPaymentError('PayPal no está disponible en este navegador. La reserva sigue sin pago.');
+      setPaymentError('paypalUnavailable');
       return;
     }
     setPaymentBusy(true);
@@ -1186,7 +1212,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       setPaypalOrderId(providerOrder.pcPaypalOrderId);
       setPaypalDialogOpen(true);
     } catch {
-      setPaymentError('No pudimos crear la orden PayPal. La reserva sigue sin pago confirmado.');
+      setPaymentError('paypalOrderFailed');
     } finally {
       setPaymentBusy(false);
     }
@@ -1195,7 +1221,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
   const handleManualDeposit = useCallback(async () => {
     setAttemptedPaymentMethod('bank_transfer');
     if (!checkoutSuccess || !checkoutLookupToken) {
-      setPaymentError('No encontramos el acceso seguro de esta orden. Crea una nueva reserva.');
+      setPaymentError('orderAccessMissing');
       return;
     }
     setPaymentBusy(true);
@@ -1208,7 +1234,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       setCheckoutSuccess({ ...updated, lookupToken: checkoutLookupToken });
       setManualDialogOpen(true);
     } catch {
-      setPaymentError('No pudimos seleccionar transferencia. La reserva sigue sin pago confirmado.');
+      setPaymentError('transferFailed');
     } finally {
       setPaymentBusy(false);
     }
@@ -1218,7 +1244,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     if (!checkoutSuccess || !checkoutLookupToken) return;
     const reference = manualReference.trim();
     if (reference.length < 3 || reference.length > 120) {
-      setManualReferenceError('Ingresa una referencia bancaria de 3 a 120 caracteres.');
+      setManualReferenceError(t('invalidReference'));
       manualReferenceInput.current?.focus();
       return;
     }
@@ -1237,26 +1263,26 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       setManualReferenceError(null);
       setSnackbar({
         open: true,
-        message: 'Referencia enviada para revisión. El depósito todavía no está confirmado.',
+        message: 'referenceSent',
       });
     } catch {
-      setPaymentError('No pudimos enviar la referencia. No se confirmó ningún pago.');
+      setPaymentError('referenceFailed');
     } finally {
       setPaymentBusy(false);
     }
-  }, [checkoutLookupToken, checkoutSuccess, manualReference]);
+  }, [checkoutLookupToken, checkoutSuccess, manualReference, t]);
 
   useEffect(() => {
     if (!datafastDialogOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: 'es', style: 'card' };
+    window.wpwlOptions = { locale: appI18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en', style: 'card' };
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;
     script.onerror = () => {
       setAttemptedPaymentMethod('datafast');
       setPaymentError(
-      'No se pudo cargar el formulario Datafast. No se confirmó ningún pago.',
+      'widgetFailed',
     );
     };
     document.body.appendChild(script);
@@ -1277,7 +1303,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     script.onerror = () => {
       setAttemptedPaymentMethod('paypal');
       setPaymentError(
-      'No se pudo cargar PayPal. La reserva continúa sin pago confirmado.',
+      'paypalLoadFailed',
     );
     };
     document.body.appendChild(script);
@@ -1300,7 +1326,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
       createOrder: () => paypalOrderId,
       onApprove: async (data) => {
         if (data.orderID !== paypalOrderId) {
-          setPaymentError('PayPal devolvió una referencia distinta. No se capturó el pago.');
+          setPaymentError('paypalReferenceMismatch');
           return;
         }
         setPaymentBusy(true);
@@ -1317,29 +1343,30 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
           setSnackbar({
             open: true,
             message: updated.paymentStatus === 'paid'
-              ? 'PayPal verificó el depósito en el servidor.'
-              : 'PayPal respondió, pero el depósito todavía no está confirmado.',
+              ? 'paypalVerified'
+              : 'paypalPending',
           });
         } catch {
-          setPaymentError('No pudimos verificar la captura PayPal. No mostramos el depósito como pagado.');
+          setPaymentError('paypalCaptureFailed');
         } finally {
           setPaymentBusy(false);
         }
       },
-      onCancel: () => setPaymentError('Cancelaste PayPal. La reserva continúa sin pago.'),
-      onError: () => setPaymentError('PayPal no completó la operación. La reserva continúa sin pago.'),
+      onCancel: () => setPaymentError('paypalCancelled'),
+      onError: () => setPaymentError('paypalIncomplete'),
     });
     void buttons.render(paypalButtonRef.current);
     return () => buttons.close?.();
   }, [checkoutLookupToken, checkoutSuccess, paypalDialogOpen, paypalOrderId, paypalReady]);
 
   if (success) {
+    const successServiceLabel = serviceLabels.get(success.serviceOfferingId ?? form.serviceOfferingId) ?? success.serviceType ?? form.serviceType;
     const successWithAliases = success as BookingWithAliases | null;
     const successStartIso =
       successWithAliases?.pbStartsAt ?? successWithAliases?.cbStartsAt ?? successWithAliases?.ubStartsAt ?? success.startsAt;
     const successStartLabel =
       successStartIso && typeof successStartIso === 'string'
-        ? DateTime.fromISO(successStartIso).setZone(userTimeZone).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY)
+        ? DateTime.fromISO(successStartIso).setZone(userTimeZone).setLocale(locale).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY)
         : formattedStart ?? form.startsAt;
     const successDuration =
       (success.startsAt && success.endsAt
@@ -1357,21 +1384,21 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     const calendarUrl =
       successStartIso && successDuration
         ? buildGoogleCalendarUrl(
-            success.serviceType ?? form.serviceType,
+            successServiceLabel,
             successStartIso,
             successDuration,
             successRooms.join(' · ') || 'TDF Records',
-            'Reserva generada desde el portal público.',
+            t('calendarDescription'),
           )
         : null;
     const icsUrl =
       successStartIso && successDuration
         ? buildIcsDataUrl(
-            success.serviceType ?? form.serviceType,
+            successServiceLabel,
             successStartIso,
             successDuration,
             successRooms.join(' · ') || 'TDF Records',
-            'Reserva generada desde el portal público.',
+            t('calendarDescription'),
             `tdf-booking-${success.bookingId}@tdf`,
           )
         : null;
@@ -1384,7 +1411,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                   disabled={paymentBusy || hostedPaymentLocked}
                                   onClick={() => void handleDatafastDeposit()}
                                 >
-                                  Tarjeta · Datafast
+                                  {t('cardPayment')}
                                 </PaymentMethodButton>
                               )}
                               {paymentMethods.includes('paypal') && paypalClientId && (
@@ -1392,7 +1419,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                   disabled={paymentBusy || hostedPaymentLocked}
                                   onClick={() => void handlePaypalDeposit()}
                                 >
-                                  Pagar con PayPal
+                                  {t('payWithPaypal')}
                                 </PaymentMethodButton>
                               )}
                               {paymentMethods.includes('bank_transfer') && (
@@ -1400,7 +1427,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                   disabled={paymentBusy || hostedPaymentLocked}
                                   onClick={() => void handleManualDeposit()}
                                 >
-                                  Registrar transferencia
+                                  {t('recordTransfer')}
                                 </PaymentMethodButton>
                               )}
                             </>) : null;
@@ -1426,20 +1453,20 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                 <Typography component="h1" variant="h4" fontWeight={800}>
                   {checkoutSuccess
                     ? depositPaid
-                      ? 'Depósito verificado · reserva confirmada'
+                      ? t('depositVerified')
                       : depositProcessing
-                        ? 'Depósito en verificación'
-                        : 'Orden creada · depósito pendiente'
-                    : 'Reserva enviada'}
+                        ? t('checkingDeposit')
+                        : t('depositPending')
+                    : t('requestSent')}
                 </Typography>
                 <Typography variant="body1" color="text.secondary">
                   {checkoutSuccess
                     ? depositPaid
-                      ? 'El servidor verificó el depósito. El saldo y la prestación del servicio permanecen en estados separados.'
+                      ? t('verifiedDetail')
                       : depositProcessing
-                        ? 'El proveedor todavía no confirmó el resultado. Esta pantalla no representa un pago exitoso.'
-                        : 'El horario está retenido temporalmente, pero todavía no está pagado ni confirmado. Solo una verificación del proveedor puede confirmar el depósito.'
-                    : 'Guarda el ID de reserva. Si necesitas confirmar o ajustar el horario o las salas, escríbenos por WhatsApp.'}
+                        ? t('processingDetail')
+                        : t('holdDetail')
+                    : t('requestDetail')}
                 </Typography>
               </Stack>
 
@@ -1447,13 +1474,13 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                 <Grid item xs={12}>
                   <Alert severity={checkoutSuccess ? (depositPaid ? 'success' : 'info') : 'success'}>
                     {checkoutSuccess
-                      ? depositPaid ? 'Depósito pagado y verificado' : depositProcessing ? 'Pago en verificación' : 'Orden creada, pago pendiente'
-                      : 'Solicitud registrada'}. ID{' '}
-                    <strong>{success.bookingId}</strong> · Servicio:{' '}
-                    <strong>{success.serviceType ?? form.serviceType}</strong>
+                      ? depositPaid ? t('paidStatus') : depositProcessing ? t('processingStatus') : t('pendingStatus')
+                      : t('registeredStatus')}. ID{' '}
+                    <strong>{success.bookingId}</strong> · {t('service')}:{' '}
+                    <strong>{successServiceLabel}</strong>
                     {checkoutSuccess && (
                       <>
-                        {' '}· Depósito: <strong>{formatMinorAmount(checkoutSuccess.quote.currency, checkoutSuccess.quote.depositMinor)}</strong>
+                        {' '}· {t('deposit')}: <strong>{formatMinorAmount(checkoutSuccess.quote.currency, checkoutSuccess.quote.depositMinor)}</strong>
                       </>
                     )}
                   </Alert>
@@ -1468,17 +1495,17 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                   >
                     <CardContent>
                       <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                        Resumen
+                        {t('summary')}
                       </Typography>
                       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap flexWrap="wrap" sx={WRAPPING_CHIP_ROW_SX}>
-                        <Chip label={`Fecha: ${successStartLabel}`} size="small" />
-                        <Chip label={`Duración: ${successDuration} min`} size="small" />
-                        <Chip label={`Servicio: ${success.serviceType ?? form.serviceType}`} size="small" />
-                        {successRooms.length > 0 && <Chip label={`Salas: ${successRooms.join(' + ')}`} size="small" />}
-                        {successEngineer && <Chip label={`Ingeniero: ${successEngineer}`} size="small" />}
+                        <Chip label={t('dateValue', { date: successStartLabel })} size="small" />
+                        <Chip label={t('durationValue', { minutes: successDuration })} size="small" />
+                        <Chip label={t('serviceValue', { service: successServiceLabel })} size="small" />
+                        {successRooms.length > 0 && <Chip label={t('roomsValue', { rooms: successRooms.join(' + ') })} size="small" />}
+                        {successEngineer && <Chip label={t('engineerValue', { engineer: successEngineer })} size="small" />}
                         {checkoutSuccess && (
                           <Chip
-                            label={`Saldo posterior: ${formatMinorAmount(checkoutSuccess.quote.currency, checkoutSuccess.quote.balanceMinor)}`}
+                            label={t('balanceValue', { balance: formatMinorAmount(checkoutSuccess.quote.currency, checkoutSuccess.quote.balanceMinor) })}
                             size="small"
                           />
                         )}
@@ -1491,35 +1518,36 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                     <Card variant="outlined">
                       <CardContent>
                         <Stack spacing={1.5}>
-                          <Typography variant="subtitle1" fontWeight={800}>Pagar depósito</Typography>
+                          <Typography variant="subtitle1" fontWeight={800}>{t('payDeposit')}</Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Elige un método. El pago cuenta solo cuando lo confirmemos aquí.
+                            {t('choosePayment')}
                           </Typography>
-                          {paymentError && <Alert severity="warning">{paymentError}</Alert>}
+                          {paymentError && <Alert severity="warning">{t(paymentError)}</Alert>}
                           {manualPayment?.status === 'submitted' && (
                             <Alert severity="info" variant="outlined">
-                              Referencia recibida. Permanece pendiente hasta que una persona autorizada la compare con el estado bancario.
+                              {t('receivedReference')}
                             </Alert>
                           )}
                           {manualPayment?.status === 'under_review' && (
                             <Alert severity="info" variant="outlined">
-                              Transferencia en revisión. Este estado no significa pago confirmado.
+                              {t('transferUnderReview')}
                             </Alert>
                           )}
                           {manualPayment?.status === 'rejected' && (
                             <Alert severity="warning" variant="outlined">
-                              La evidencia anterior fue rechazada. Verifica la referencia y vuelve a enviarla.
+                              {t('evidenceRejected')}
                             </Alert>
                           )}
                           {paymentMethods.length === 0 && (
                             <Alert severity="info" variant="outlined">
-                              Todavía no hay un método de pago en línea para esta orden. El horario sigue reservado solo temporalmente.
+                              {t('noOnlinePayment')}
                             </Alert>
                           )}
                           <Stack spacing={1.5}>
-                            {!checkoutLookupToken && legacyPaymentMethods && <PaymentMethodChoices methods={legacyPaymentMethods} />}
+                            {!checkoutLookupToken && legacyPaymentMethods && <PaymentMethodChoices english={locale === 'en'} methods={legacyPaymentMethods} />}
                             {checkoutLookupToken && (
                               <HostedProviderCheckout
+                                english={locale === 'en'}
                                 additionalMethods={legacyPaymentMethods}
                                 checkout={{
                                   checkoutId: checkoutSuccess.checkoutId,
@@ -1552,24 +1580,24 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                 <Grid item xs={12}>
                   <Alert severity="info" variant="outlined">
                     <Typography variant="subtitle2" fontWeight={800} gutterBottom>
-                      Qué sigue
+                      {t('nextSteps')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       {checkoutSuccess
                         ? depositPaid
-                          ? '• Depósito confirmado; revisa el saldo antes de la sesión.'
-                          : `• Horario reservado hasta ${DateTime.fromISO(checkoutSuccess.holdExpiresAt).setZone(userTimeZone).toLocaleString(DateTime.DATETIME_MED)}; todavía no está pagado.`
-                        : '• Guarda el ID de reserva y contáctanos si necesitas ajustar recursos.'}
+                          ? t('depositNext')
+                          : t('heldUntil', { until: DateTime.fromISO(checkoutSuccess.holdExpiresAt).setZone(userTimeZone).setLocale(locale).toLocaleString(DateTime.DATETIME_MED) })
+                        : t('saveId')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       {checkoutSuccess
                         ? paymentMethods.length > 0
-                          ? '• El estado cambia cuando confirmemos el pago.'
-                          : '• Te avisaremos cuando haya un método de pago en línea disponible.'
-                        : '• Llega 10 minutos antes para hacer check-in y preparar la sala.'}
+                          ? t('paymentNext')
+                          : t('notifyPayment')
+                        : t('arriveEarly')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      • Si vas tarde o necesitas mover el horario, escríbenos por WhatsApp.
+                      {t('contactIfLate')}
                     </Typography>
                   </Alert>
                 </Grid>
@@ -1582,7 +1610,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                         to={`/reservas/orden/${success.bookingId}`}
                         size="medium"
                       >
-                        Seguir esta orden
+                        {t('trackOrder')}
                       </Button>
                     )}
                     {/* While the deposit is unpaid, paying it is the one primary action. */}
@@ -1593,7 +1621,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                       to={recoveredOrder ? '/reservar' : undefined}
                       onClick={recoveredOrder ? undefined : resetForm}
                     >
-                      Crear otra reserva
+                      {t('bookAgain')}
                     </Button>
                     <Button
                       variant="text"
@@ -1602,17 +1630,17 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                         void copySummary(success);
                       }}
                     >
-                      Copiar resumen
+                      {t('copySummary')}
                     </Button>
                     <Button variant="text" size="medium" href={STUDIO_MAP_URL} target="_blank" rel="noreferrer">
-                      Cómo llegar
+                      {t('directions')}
                     </Button>
                     <Button variant="text" size="medium" href={STUDIO_WHATSAPP_URL} target="_blank" rel="noreferrer">
                       WhatsApp
                     </Button>
                     {calendarUrl && (
                       <Button variant="text" size="medium" href={calendarUrl} target="_blank" rel="noreferrer">
-                        Agregar a Google Calendar
+                        {t('addCalendar')}
                       </Button>
                     )}
                     {icsUrl && (
@@ -1622,7 +1650,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                         href={icsUrl}
                         download={`tdf-reserva-${success.bookingId}.ics`}
                       >
-                        Descargar .ics
+                        {t('downloadCalendar')}
                       </Button>
                     )}
                   </Stack>
@@ -1637,14 +1665,15 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
           maxWidth="xs"
           fullWidth
         >
-          <DialogTitle>Pagar depósito con Datafast</DialogTitle>
+          <DialogTitle>{t('datafastTitle')}</DialogTitle>
           <DialogContent dividers>
             <Stack spacing={1.5}>
               <Alert severity="info" variant="outlined">
-                El formulario es alojado por el proveedor. Al volver, TDF consultará el estado en el servidor antes de confirmar.
+                {t('datafastDetail')}
               </Alert>
-              {paymentError && <Alert severity="warning">{paymentError}</Alert>}
+              {paymentError && <Alert severity="warning">{t(paymentError)}</Alert>}
               {paymentError && <PaymentAlternativesNotice
+                english={locale === 'en'}
                 methods={(checkoutSuccess?.paymentMethods ?? []).filter((method) => method !== 'paypal' || Boolean(paypalClientId && paypalReady))}
                 failedMethod={attemptedPaymentMethod}
                 blocked
@@ -1661,8 +1690,8 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
             </Stack>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setDatafastWidgetKey((current) => current + 1)}>Reintentar carga</Button>
-            <Button onClick={() => setDatafastDialogOpen(false)} color="inherit">Cerrar</Button>
+            <Button onClick={() => setDatafastWidgetKey((current) => current + 1)}>{t('reloadForm')}</Button>
+            <Button onClick={() => setDatafastDialogOpen(false)} color="inherit">{t('close')}</Button>
           </DialogActions>
         </Dialog>
         <Dialog
@@ -1671,14 +1700,15 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
           maxWidth="xs"
           fullWidth
         >
-          <DialogTitle>Pagar depósito con PayPal</DialogTitle>
+          <DialogTitle>{t('paypalTitle')}</DialogTitle>
           <DialogContent dividers>
             <Stack spacing={1.5}>
               <Alert severity="info" variant="outlined">
-                Aprobar en PayPal no es confirmación. TDF capturará y verificará importe, moneda, comercio y referencia en el servidor.
+                {t('paypalDetail')}
               </Alert>
-              {paymentError && <Alert severity="warning">{paymentError}</Alert>}
+              {paymentError && <Alert severity="warning">{t(paymentError)}</Alert>}
               {paymentError && <PaymentAlternativesNotice
+                english={locale === 'en'}
                 methods={(checkoutSuccess?.paymentMethods ?? []).filter((method) => method !== 'paypal' || Boolean(paypalClientId && paypalReady))}
                 failedMethod={attemptedPaymentMethod}
                 blocked
@@ -1687,7 +1717,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
             </Stack>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setPaypalDialogOpen(false)} color="inherit">Cerrar</Button>
+            <Button onClick={() => setPaypalDialogOpen(false)} color="inherit">{t('close')}</Button>
           </DialogActions>
         </Dialog>
         <Dialog
@@ -1697,18 +1727,18 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
           maxWidth="xs"
           fullWidth
         >
-          <DialogTitle>Registrar transferencia bancaria</DialogTitle>
+          <DialogTitle>{t('transferTitle')}</DialogTitle>
           <DialogContent dividers>
             <Stack spacing={1.5}>
               <Alert severity="warning" variant="outlined">
-                Enviar una referencia no confirma el depósito. TDF debe verificar el movimiento bancario y el importe exacto antes de confirmar la reserva.
+                {t('transferDetail')}
               </Alert>
               <Typography variant="body2" color="text.secondary">
-                Usa únicamente las instrucciones bancarias oficiales que TDF te haya proporcionado. No incluyas claves, números completos de cuenta ni datos de tarjeta.
+                {t('bankPrivacy')}
               </Typography>
               <TextField
                 id="booking-transfer-reference"
-                label="Referencia o comprobante bancario"
+                label={t('bankReference')}
                 value={manualReference}
                 inputRef={manualReferenceInput}
                 disabled={paymentBusy}
@@ -1716,21 +1746,22 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                   const next = event.target.value;
                   setManualReference(next);
                   setManualReferenceError(next.trim().length < 3 || next.trim().length > 120
-                    ? 'Ingresa una referencia bancaria de 3 a 120 caracteres.' : null);
+                    ? t('invalidReference') : null);
                 }}
                 onBlur={() => {
                   if (manualReference.trim().length < 3 || manualReference.trim().length > 120) {
-                    setManualReferenceError('Ingresa una referencia bancaria de 3 a 120 caracteres.');
+                    setManualReferenceError(t('invalidReference'));
                   }
                 }}
                 inputProps={{ maxLength: 120 }}
                 error={Boolean(manualReferenceError)}
-                helperText={manualReferenceError ?? '3–120 caracteres. La referencia queda protegida para revisión financiera.'}
+                helperText={manualReferenceError ?? t('bankReferenceHint')}
                 autoComplete="off"
                 fullWidth
               />
-              {paymentError && <Alert severity="warning">{paymentError}</Alert>}
+              {paymentError && <Alert severity="warning">{t(paymentError)}</Alert>}
               {paymentError && <PaymentAlternativesNotice
+                english={locale === 'en'}
                 methods={(checkoutSuccess?.paymentMethods ?? []).filter((method) => method !== 'paypal' || Boolean(paypalClientId && paypalReady))}
                 failedMethod={attemptedPaymentMethod}
                 blocked
@@ -1739,14 +1770,14 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setManualDialogOpen(false)} disabled={paymentBusy} color="inherit">
-              Cerrar
+              {t('close')}
             </Button>
             <Button
               variant="contained"
               onClick={() => void handleManualEvidenceSubmit()}
               disabled={paymentBusy || manualReference.trim().length < 3 || manualReference.trim().length > 120}
             >
-              Enviar para revisión
+              {t('sendReference')}
             </Button>
           </DialogActions>
         </Dialog>
@@ -1757,10 +1788,10 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
   const serviceField = (
     <Grid item xs={12} sx={{ minWidth: 0 }} data-testid="booking-service-field">
       <TextField
-        label="Servicio"
+        label={t('service')}
         select
         SelectProps={{
-          renderValue: (value) => services.find((service) => service.id === value)?.name ?? '',
+          renderValue: (value) => serviceLabels.get(String(value)) ?? '',
           MenuProps: { PaperProps: { sx: { maxWidth: 'calc(100vw - 32px)' } } },
         }}
         sx={{
@@ -1787,21 +1818,21 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
         disabled={formDisabled}
         helperText={
           estimatePriceLabel
-            ? `Estimado: ${estimatePriceLabel} · Moneda: ${studioCurrency}`
-            : `Moneda: ${studioCurrency}`
+            ? t('estimateCurrency', { estimate: estimatePriceLabel, currency: studioCurrency })
+            : t('currency', { currency: studioCurrency })
         }
       >
         {services.map((svc) => (
           <MenuItem key={svc.id} value={svc.id} sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
             <Stack spacing={0.25} sx={{ width: '100%', minWidth: 0 }}>
-              <Typography>{svc.name}</Typography>
+              <Typography>{serviceLabels.get(svc.id) ?? svc.name}</Typography>
               <Typography variant="body2" color="text.primary">
                 {servicePriceLookup.get(svc.id)}
               </Typography>
             </Stack>
           </MenuItem>
         ))}
-        {services.length === 0 && <MenuItem value="" disabled>Catálogo no disponible</MenuItem>}
+        {services.length === 0 && <MenuItem value="" disabled>{t('noCatalog')}</MenuItem>}
       </TextField>
     </Grid>
   );
@@ -1836,17 +1867,17 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                 </Typography>
                 <Box component="details" data-testid="booking-practical-details" sx={{ mt: 1 }}>
                   <Typography component="summary" variant="body2" color="text.secondary" sx={{ cursor: 'pointer', py: 1.25, minHeight: 44, boxSizing: 'border-box' }}>
-                    Horario y precios
+                    {t('practicalDetails')}
                   </Typography>
                   <Stack spacing={1} sx={{ pt: 1 }}>
                     <Typography variant="body2" color="text.secondary">
-                      Horario del estudio: <strong>08:00–22:00, Quito ({studioZoneLabel})</strong>. Tu zona: <strong>{userZoneLabel}</strong>.
+                      <Trans t={t} i18nKey="hoursDetail" values={{ studioZoneLabel, userZoneLabel }} components={{ strong: <strong /> }} />
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       {authoritativeQuote ? (
-                        <>Revisa el precio y el depósito antes de confirmar, en <strong>{authoritativeQuote.currency}</strong>.</>
+                        <Trans t={t} i18nKey="quotedDetail" values={{ currency: authoritativeQuote.currency }} components={{ strong: <strong /> }} />
                       ) : (
-                        <>Precios de referencia en <strong>{studioCurrency}</strong>; confirmamos el total contigo antes de agendar.</>
+                        <Trans t={t} i18nKey="estimateDetail" values={{ currency: studioCurrency }} components={{ strong: <strong /> }} />
                       )}
                     </Typography>
                   </Stack>
@@ -1868,7 +1899,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                         aria-busy={serviceCatalogQuery.isFetching}
                         onClick={() => void serviceCatalogQuery.refetch()}
                       >
-                        {serviceCatalogQuery.isFetching ? 'Cargando catálogo…' : 'Reintentar catálogo'}
+                        {serviceCatalogQuery.isFetching ? t('loadingCatalog') : t('retryCatalog')}
                       </Button>
                     )}
                   </Stack>
@@ -1893,17 +1924,17 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                     flexWrap="wrap"
                   >
                     <Stack spacing={0.3} sx={{ minWidth: 0, flex: { sm: '1 1 240px' } }}>
-                      <Typography variant="subtitle2">¿Ya tienes cuenta?</Typography>
+                      <Typography variant="subtitle2">{t('haveAccount')}</Typography>
                       <Typography variant="body2" color="text.secondary">
-                        Inicia sesión y completamos tus datos.
+                        {t('signInHint')}
                       </Typography>
                     </Stack>
                     <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ ...WRAPPING_CHIP_ROW_SX, maxWidth: '100%' }}>
                       <Button size="small" variant="outlined" component={RouterLink} to={loginPath}>
-                        Iniciar sesión
+                        {t('signIn')}
                       </Button>
                       <Button size="small" variant="text" component={RouterLink} to={signupPath}>
-                        Crear cuenta
+                        {t('signUp')}
                       </Button>
                     </Stack>
                   </Stack>
@@ -1914,15 +1945,15 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
 
             <Grid container spacing={2}>
               <Grid item xs={12}>
-                <form onSubmit={handleFormSubmit}>
+                <form onSubmit={handleFormSubmit} noValidate={activeStep === 0}>
                   <Stack spacing={2.5} useFlexGap>
                     {isMobile ? (
                       <Stack spacing={1}>
                         <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
                           <Typography variant="body2" color="text.secondary">
-                            Paso {activeStep + 1} de {BOOKING_STEPS.length}
+                            {t('stepProgress', { current: activeStep + 1, total: BOOKING_STEPS.length })}
                           </Typography>
-                          <Chip label={BOOKING_STEPS[activeStep]} size="small" color="primary" variant="outlined" />
+                          <Chip label={t(`steps.${BOOKING_STEPS[activeStep]}`)} size="small" color="primary" variant="outlined" />
                         </Stack>
                         <Stack direction="row" spacing={1}>
                           {BOOKING_STEPS.map((label, index) => (
@@ -1942,7 +1973,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                       <Stepper activeStep={activeStep} alternativeLabel>
                         {BOOKING_STEPS.map((label) => (
                           <Step key={label}>
-                            <StepLabel>{label}</StepLabel>
+                            <StepLabel>{t(`steps.${label}`)}</StepLabel>
                           </Step>
                         ))}
                       </Stepper>
@@ -1952,14 +1983,14 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                         <>
                           {serviceField}
                           {contactSummarized && <Grid item xs={12}>
-                            <Box component="section" aria-label="Datos de contacto" sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
-                              <Typography variant="subtitle2">Datos de contacto</Typography>
+                            <Box component="section" aria-label={t('contactDetails')} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                              <Typography variant="subtitle2">{t('contactDetails')}</Typography>
                               <Typography sx={{ overflowWrap: 'anywhere' }}>{form.fullName}</Typography>
                               <Typography sx={{ overflowWrap: 'anywhere' }}>{form.email}</Typography>
                               {form.phone && <Typography sx={{ overflowWrap: 'anywhere' }}>{form.phone}</Typography>}
                               <Button ref={contactEditButton} aria-controls="booking-contact-fields" aria-expanded={false}
                                 disabled={formDisabled} onClick={() => { contactFocusTarget.current = 'fields'; setEditContact(true); }}>
-                                Editar datos
+                                {t('editContact')}
                               </Button>
                             </Box>
                           </Grid>}
@@ -1967,10 +1998,12 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                             <Grid container spacing={2.5}>
                           <Grid item xs={12} sm={6}>
                             <TextField
-                              label="Nombre completo"
+                              label={t('fullName')}
                               name="name"
-                              autoComplete="name"
                               inputRef={contactNameInput}
+                              autoComplete="name"
+                              error={contactAttempted && Boolean(nameError)}
+                              helperText={contactAttempted && nameError}
                               value={form.fullName}
                               onChange={(e) => { setEditContact(true); setForm((prev) => ({ ...prev, fullName: e.target.value })); }}
                               fullWidth
@@ -1980,11 +2013,14 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                           </Grid>
                           <Grid item xs={12} sm={6}>
                             <TextField
-                              label="Correo"
+                              label={t('email')}
                               type="email"
                               name="email"
-                              autoComplete="email"
                               inputProps={{ inputMode: 'email' }}
+                              inputRef={contactEmailInput}
+                              autoComplete="email"
+                              error={contactAttempted && Boolean(emailError)}
+                              helperText={contactAttempted && emailError}
                               value={form.email}
                               onChange={(e) => { setEditContact(true); setForm((prev) => ({ ...prev, email: e.target.value })); }}
                               fullWidth
@@ -1995,10 +2031,10 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                           <Grid item xs={12}>
                             <TextField
                               type="tel"
-                              label="WhatsApp / Teléfono"
+                              label={t('phone')}
                               name="tel"
-                              autoComplete="tel"
                               inputProps={{ inputMode: 'tel' }}
+                              autoComplete="tel"
                               value={form.phone}
                               onChange={(e) => { setEditContact(true); setForm((prev) => ({ ...prev, phone: e.target.value })); }}
                               fullWidth
@@ -2008,14 +2044,14 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                           <Grid item xs={12}>
                             <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                               <Checkbox
-                                inputProps={{ 'aria-label': 'Recordar mis datos mientras esta pestaña siga abierta' }}
+                                inputProps={{ 'aria-label': t('rememberLabel') }}
                                 checked={rememberProfile}
                                 onChange={(e) => setRememberProfile(e.target.checked)}
                                 size="small"
                                 disabled={formDisabled}
                               />
                               <Typography variant="body2" color="text.secondary">
-                                Recordar mis datos mientras esta pestaña siga abierta.
+                                {t('remember')}
                               </Typography>
                               <Button
                                 size="small"
@@ -2024,15 +2060,15 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                 sx={{ ml: 'auto' }}
                                 disabled={formDisabled}
                               >
-                                Limpiar datos guardados
+                                {t('clearDetails')}
                               </Button>
                             </Stack>
                           </Grid>
                             </Grid>
-                            {session && editContact && !validateContactStep() && <Button
+                            {session && editContact && contactValid && <Button
                               disabled={formDisabled} aria-controls="booking-contact-fields" aria-expanded={true}
                               onClick={() => { contactFocusTarget.current = 'summary'; setEditContact(false); }}>
-                              Usar estos datos de contacto
+                              {t('useContact')}
                             </Button>}
                           </Grid>
                           <Grid item xs={12}>
@@ -2043,11 +2079,11 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                             >
                               <Button
                                 variant="contained"
-                                onClick={goToScheduleStep}
+                                type="submit"
                                 disabled={formDisabled}
                                 fullWidth={isMobile}
                               >
-                                Continuar
+                                {t('continue')}
                               </Button>
                             </Stack>
                           </Grid>
@@ -2060,16 +2096,16 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                           <Grid item xs={12}>
                             <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
                               <Typography variant="body2" color="text.secondary">
-                                Servicio: <strong>{form.serviceType || 'Sin elegir'}</strong>
+                                {t('service')}: <strong>{serviceLabel || t('notSelected')}</strong>
                               </Typography>
                               <Button size="small" variant="text" disabled={formDisabled} onClick={() => setActiveStep(0)}>
-                                Cambiar
+                                {t('change')}
                               </Button>
                             </Stack>
                           </Grid>
                           <Grid item xs={12} sm={7}>
                             <TextField
-                              label="Fecha y hora"
+                              label={t('dateTime')}
                               type="datetime-local"
                               value={form.startsAt}
                               onChange={(e) => {
@@ -2106,7 +2142,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                   });
                                 }}
                               >
-                                Primer horario hoy
+                                {t('firstSlot')}
                               </Button>
                               <Button
                                 size="small"
@@ -2123,7 +2159,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                   });
                                 }}
                               >
-                                Mañana
+                                {t('tomorrow')}
                               </Button>
                               {(availabilityStatus === 'unknown' || availabilityStatus === 'unavailable') && (
                                 <Button
@@ -2132,7 +2168,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                   disabled={formDisabled}
                                   onClick={() => setAvailabilityNonce((v) => v + 1)}
                                 >
-                                  Reintentar
+                                  {t('retry')}
                                 </Button>
                               )}
                               {availabilityStatus !== 'available' && (
@@ -2161,7 +2197,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                           <Grid item xs={12} sm={5}>
                             <Stack spacing={1}>
                               <TextField
-                                label="Duración (min)"
+                                label={t('duration')}
                                 type="number"
                                 value={form.durationMinutes}
                                 onChange={(e) => {
@@ -2178,7 +2214,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                   step: 15,
                                   max: maxDurationUntilClose != null && maxDurationUntilClose > 0 ? maxDurationUntilClose : undefined,
                                 }}
-                                helperText={outOfHours ?? durationLimitLabel ?? `Precios en ${studioCurrency}`}
+                                helperText={outOfHours ?? durationLimitLabel ?? t('pricesIn', { currency: studioCurrency })}
                               />
                               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                                 {[30, 60, 90, 120].map((value) => (
@@ -2207,7 +2243,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                             <Grid item xs={12}>
                               <Box component="details">
                                 <Typography component="summary" variant="body2" color="text.secondary" sx={{ cursor: 'pointer', py: 1.25, minHeight: 44, boxSizing: 'border-box' }}>
-                                  Horarios sugeridos
+                                  {t('suggestedTimes')}
                                 </Typography>
                                 <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mt: 1 }}>
                                   {suggestedSlots.map((slot) => (
@@ -2223,7 +2259,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                           setForm((prev) => {
                                             const adjusted = clampDurationForStart(slot.value, prev.durationMinutes);
                                             if (adjusted < prev.durationMinutes) {
-                                              setDurationNotice(`Ajustamos a ${adjusted} min para terminar antes del cierre.`);
+                                              setDurationNotice(t('adjustedDuration', { minutes: adjusted }));
                                             }
                                             return { ...prev, startsAt: slot.value, durationMinutes: adjusted };
                                           });
@@ -2244,7 +2280,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                               <Stack spacing={1}>
                                 <Stack direction="row" spacing={1} alignItems="center">
                                   <Checkbox
-                                    inputProps={{ 'aria-label': 'Asignar ingeniero después' }}
+                                    inputProps={{ 'aria-label': t('assignLater') }}
                                     checked={assignEngineerLater}
                                     onChange={(e) => {
                                       const checked = e.target.checked;
@@ -2257,7 +2293,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                     disabled={formDisabled}
                                   />
                                   <Typography variant="body2" color="text.secondary">
-                                    Asignar ingeniero después
+                                    {t('assignLater')}
                                   </Typography>
                                 </Stack>
                                 {!assignEngineerLater && (
@@ -2311,8 +2347,8 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                     renderInput={(params) => (
                                       <TextField
                                         {...params}
-                                        label="Ingeniero asignado"
-                                        placeholder="Elige quién llevará la sesión"
+                                        label={t('assignedEngineer')}
+                                        placeholder={t('engineerPlaceholder')}
                                         required
                                         InputProps={{
                                           ...params.InputProps,
@@ -2324,10 +2360,10 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                           ),
                                         }}
                                         helperText={
-                                          engineersError ??
+                                          (engineersError ? t(engineersError) : null) ??
                                           (engineers.length === 0 && !engineersLoading
-                                            ? 'Escribe el nombre del ingeniero (catálogo no disponible).'
-                                            : 'Selecciona o escribe el ingeniero asignado.')
+                                            ? t('enterUnavailableEngineer')
+                                            : t('engineerHint'))
                                         }
                                       />
                                     )}
@@ -2338,7 +2374,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                           )}
                           <Grid item xs={12}>
                             <TextField
-                              label="Notas para el equipo"
+                              label={t('notes')}
                               value={form.notes}
                               onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
                               fullWidth
@@ -2359,31 +2395,31 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                               <CardContent>
                                 <Stack spacing={1}>
                                   <Typography variant="subtitle2" color="text.secondary">
-                                    Resumen rápido
+                                    {t('quickSummary')}
                                   </Typography>
                                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap flexWrap="wrap" sx={WRAPPING_CHIP_ROW_SX}>
-                                    <Chip label={form.serviceType || 'Servicio'} size="small" color="primary" variant="outlined" />
+                                    <Chip label={serviceLabel || t('service')} size="small" color="primary" variant="outlined" />
                                     {form.resourceLabels.length > 0 && (
                                       <Chip
-                                        label={`Salas: ${form.resourceLabels.join(' + ')}`}
+                                        label={t('roomsValue', { rooms: form.resourceLabels.join(' + ') })}
                                         size="small"
                                         variant="outlined"
                                       />
                                     )}
                                     <Chip
                                       label={bookingWindow
-                                        ? `Horario en tu zona: ${bookingWindow.startLocal.until(bookingWindow.endLocal).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY)}`
-                                        : 'Elige fecha y hora'}
+                                        ? t('windowValue', { window: bookingWindow.startLocal.setLocale(locale).until(bookingWindow.endLocal).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY) })
+                                        : t('selectDate')}
                                       size="small"
                                       variant="outlined"
                                     />
                                     <Chip
-                                      label={`Duración: ${normalizeDurationMinutes(form.durationMinutes)} min`}
+                                      label={t('durationValue', { minutes: normalizeDurationMinutes(form.durationMinutes) })}
                                       size="small"
                                       variant="outlined"
                                     />
                                     <Chip
-                                      label={`Zona: Estudio ${studioZoneLabel} · Tú ${userZoneLabel}`}
+                                      label={t('timeZones', { studio: studioZoneLabel, user: userZoneLabel })}
                                       size="small"
                                       variant="outlined"
                                     />
@@ -2391,10 +2427,10 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                       <Chip
                                         label={
                                           assignEngineerLater
-                                            ? 'Ingeniero: por asignar'
+                                            ? t('engineerLater')
                                             : form.engineerName.trim()
-                                              ? `Ingeniero: ${form.engineerName.trim()}`
-                                              : 'Selecciona ingeniero'
+                                              ? t('engineerValue', { engineer: form.engineerName.trim() })
+                                              : t('chooseEngineer')
                                         }
                                         size="small"
                                         color={form.engineerName.trim() ? 'primary' : 'default'}
@@ -2405,12 +2441,12 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                   <Divider sx={{ my: 1 }} />
                                   {authoritativeQuote ? (
                                     <Stack spacing={0.5}>
-                                      <Typography variant="subtitle2">Total: {formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.totalMinor)}</Typography>
-                                      <Typography variant="body2">Depósito: {formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.depositMinor)}</Typography>
-                                      <Typography variant="body2">Saldo después del depósito: {formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.balanceMinor)}</Typography>
+                                      <Typography variant="subtitle2">{t('totalLine', { amount: formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.totalMinor) })}</Typography>
+                                      <Typography variant="body2">{t('depositLine', { amount: formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.depositMinor) })}</Typography>
+                                      <Typography variant="body2">{t('balanceLine', { amount: formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.balanceMinor) })}</Typography>
                                     </Stack>
                                   ) : (
-                                    <Typography variant="body2">{estimatePriceLabel ? `Estimado: ${estimatePriceLabel}` : 'El estudio confirmará el precio contigo.'}</Typography>
+                                    <Typography variant="body2">{estimatePriceLabel ? t('estimateLine', { price: estimatePriceLabel }) : t('priceConfirmedLater')}</Typography>
                                   )}
                                   {authoritativeQuote && (
                                     <Stack component="label" direction="row" spacing={1} alignItems="flex-start">
@@ -2419,10 +2455,10 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                         onChange={(event) => setTermsAccepted(event.target.checked)}
                                         size="small"
                                         disabled={formDisabled}
-                                        inputProps={{ 'aria-label': 'Aceptar precio y política de reserva' }}
+                                        inputProps={{ 'aria-label': t('acceptPrice') }}
                                       />
                                       <Typography component="span" variant="body2" color="text.secondary" sx={{ pt: 0.75 }}>
-                                        Acepto el total, el depósito y la política de reserva {authoritativeQuote.termsVersion}. El pago se realiza después de crear la orden.
+                                        {t('acceptTerms', { version: authoritativeQuote.termsVersion })}
                                       </Typography>
                                     </Stack>
                                   )}
@@ -2442,7 +2478,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                 disabled={formDisabled}
                                 fullWidth={isMobile}
                               >
-                                Volver
+                                {t('back')}
                               </Button>
                               <Button
                                 type="submit"
@@ -2452,12 +2488,12 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                                 fullWidth={isMobile}
                               >
                                 {success
-                                  ? 'Reserva enviada'
+                                  ? t('requestSent')
                                   : submitting
-                                    ? 'Creando…'
+                                    ? t('creating')
                                     : authoritativeQuote
-                                      ? 'Crear orden y retener horario'
-                                      : 'Confirmar reserva'}
+                                      ? t('holdTime')
+                                      : t('confirmBooking')}
                               </Button>
                             </Stack>
                           </Grid>
@@ -2482,13 +2518,13 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
           <ExperienceReviews
             targetKind="service_offering"
             targetId={form.serviceOfferingId}
-            title="Reseñas del servicio"
+            title={t('serviceReviews')}
           />
         </Box>
       )}
       <Snackbar
         open={snackbar.open}
-        message={snackbar.message}
+        message={snackbar.message ? t(snackbar.message) : ''}
         autoHideDuration={2200}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         onClose={() => setSnackbar({ open: false, message: '' })}

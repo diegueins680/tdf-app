@@ -6,6 +6,11 @@ import type { ComponentProps } from 'react';
 import { DateTime } from 'luxon';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ServiceCatalogDTO } from '../api/types';
+import { formatCurrencyForUser } from '../utils/formatters';
+
+// The page formats amounts and dates for the visitor's locale (Spanish here).
+const usd = (amount: number) => formatCurrencyForUser(amount, 'USD');
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 jest.setTimeout(15_000);
 
@@ -616,19 +621,19 @@ describe('PublicBookingPage', () => {
       const original = pending.find((request) => request.service === BAND_RECORDING_ID);
       if (!original) throw new Error('Initial availability request missing');
       await respond(original, 23000);
-      expect(container.textContent).toContain('$230.00 total');
+      expect(container.textContent).toContain(`${usd(230)} total`);
       await selectService('Práctica en DJ Booth');
-      expect(container.textContent).not.toContain('$230.00 total');
+      expect(container.textContent).not.toContain(`${usd(230)} total`);
       const delayedDj = pending.find((request) => request.service === DJ_PRACTICE_ID);
       if (!delayedDj) throw new Error('DJ availability request missing');
       await selectService('Grabación de banda');
       const newest = pending[pending.length - 1];
       if (!newest || newest === original) throw new Error('Replacement availability request missing');
       await respond(newest, 33000);
-      expect(container.textContent).toContain('$330.00 total');
+      expect(container.textContent).toContain(`${usd(330)} total`);
       await respond(delayedDj, 5000);
-      expect(container.textContent).toContain('$330.00 total');
-      expect(container.textContent).not.toContain('$50.00 total');
+      expect(container.textContent).toContain(`${usd(330)} total`);
+      expect(container.textContent).not.toContain(`${usd(50)} total`);
       expect(createPublicCheckoutMock).not.toHaveBeenCalled();
     } finally { await cleanup(); document.body.removeChild(container); }
   });
@@ -850,10 +855,10 @@ describe('PublicBookingPage', () => {
     });
 
 
-    expect(container.textContent).toContain('Total: $230.00');
-    expect(container.textContent).toContain('Depósito: $115.00');
-    expect(container.textContent).toContain('Saldo después del depósito: $115.00');
-    expect(container.textContent?.match(/\$230\.00/g)).toHaveLength(1);
+    expect(container.textContent).toContain(`Total: ${usd(230)}`);
+    expect(container.textContent).toContain(`Depósito: ${usd(115)}`);
+    expect(container.textContent).toContain(`Saldo después del depósito: ${usd(115)}`);
+    expect(container.textContent?.match(new RegExp(escapeRegExp(usd(230)), 'g'))).toHaveLength(1);
     const termsCheckbox = container.querySelector<HTMLInputElement>(
       'input[aria-label="Aceptar precio y política de reserva"]',
     );
@@ -1087,7 +1092,7 @@ describe('PublicBookingPage', () => {
     expect(container.textContent).toContain('Resumen rápido');
     expect(container.textContent).toContain('Ingeniero: por asignar');
     expect(container.textContent).not.toContain('Selecciona ingeniero');
-    const formatRange = (minutes: number) => start.until(start.plus({ minutes })).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY);
+    const formatRange = (minutes: number) => start.setLocale('es').until(start.plus({ minutes })).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY);
     expect(container.textContent).toContain(`Horario en tu zona: ${formatRange(90)}`);
     await act(async () => {
       setInputValue(getInputByLabel(container, 'Duración (min)'), '60');
