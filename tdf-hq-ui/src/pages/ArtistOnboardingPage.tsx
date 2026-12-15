@@ -12,6 +12,7 @@ import { Fans } from '../api/fans';
 import { get } from '../api/client';
 import type { SessionResponseDTO } from '../api/session';
 import ArtistClaimPanel from '../components/ArtistClaimPanel';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const buildArtistSignupLink = (claimArtistId: number | null) => {
   const params = new URLSearchParams();
@@ -31,6 +32,7 @@ const buildArtistLoginLink = (claimArtistId: number | null) => {
 };
 
 export default function ArtistOnboardingPage() {
+  useDocumentTitle('Crea tu perfil de artista');
   const { session, login } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
@@ -137,7 +139,7 @@ export default function ArtistOnboardingPage() {
               }}
               variant="outlined"
             />
-            <Typography variant="h3" fontWeight={900}>
+            <Typography component="h1" variant="h3" fontWeight={900}>
               Crea tu perfil de artista
             </Typography>
             <Typography sx={{ color: 'rgba(226,232,240,0.82)' }}>

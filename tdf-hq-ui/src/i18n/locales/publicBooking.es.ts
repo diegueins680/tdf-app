@@ -33,7 +33,7 @@ export default {
   "invalidStart": "No pudimos normalizar la hora seleccionada.",
   "termsRequired": "Acepta la política y el precio de la reserva para crear el checkout del depósito.",
   "totalAndDeposit": "{{total}} total · depósito {{deposit}}",
-  "hourlyEstimate": "{{currency}} {{total}} aprox ({{hours}}h)",
+  "hourlyEstimate": "{{amount}} aprox. ({{hours}} h)",
   "estimatedFor": "Estimado para {{service}}: {{estimate}}",
   "toBeConfirmed": "Por confirmar",
   "summaryTitle": "Reserva TDF",

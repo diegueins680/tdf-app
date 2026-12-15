@@ -68,7 +68,9 @@ test('service names and billing units stay readable inside the booking column @c
   const field = page.getByTestId('booking-service-field'), select = page.getByRole('combobox', { name: 'Servicio' });
   const card = page.getByTestId('public-booking-card');
   await expect(select).toHaveText(services[0].scName);
-  await expect(field).toContainText('Estimado: USD 50 / hora');
+  // Booking prices use the same currency format as tickets and courses.
+  const money = amount => page.evaluate(value => new Intl.NumberFormat(document.documentElement.lang || undefined, { style: 'currency', currency: 'USD' }).format(value), amount);
+  await expect(field).toContainText(`Estimado: ${await money(50)} / hora`);
   await containedText(select, field); await containedText(field, card);
   await page.getByLabel('Nombre completo').fill('Persona sintética');
   await page.getByRole('textbox', { name: 'Correo', exact: true }).fill('synthetic@example.test');
@@ -94,10 +96,9 @@ test('service names and billing units stay readable inside the booking column @c
     expect(r.y + r.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight));
     expect(await option.evaluate(node => { const r = node.getBoundingClientRect(); return [r.left + 2, r.right - 2].every(x => node.contains(document.elementFromPoint(x, r.y + r.height / 2))); })).toBe(true);
   }
-  await expect(options.nth(0)).toContainText('USD 50 / hora');
-  await expect(options.nth(1)).toContainText('USD 0 / canción');
-  const decimalRate = await page.evaluate(() => (125.5).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
-  await expect(options.nth(2)).toContainText(`USD ${decimalRate} / jornada extendida`);
+  await expect(options.nth(0)).toContainText(`${await money(50)} / hora`);
+  await expect(options.nth(1)).toContainText(`${await money(0)} / canción`);
+  await expect(options.nth(2)).toContainText(`${await money(125.5)} / jornada extendida`);
   await expect(options.nth(3)).toHaveText(services[3].scName);
   await options.first().scrollIntoViewIfNeeded(); await settledAxe(page, list);
   await page.screenshot({ path: info.outputPath('booking-service-options.png') });
@@ -106,7 +107,7 @@ test('service names and billing units stay readable inside the booking column @c
   await page.keyboard.press('ArrowDown'); await expect(options.nth(1)).toBeFocused();
   await page.keyboard.press('Enter'); await expect(select).toBeFocused();
   await expect(select).toHaveText(services[1].scName);
-  await expect(field).toContainText('Estimado: USD 0 / canción');
+  await expect(field).toContainText(`Estimado: ${await money(0)} / canción`);
   await containedText(select, field); await containedText(field, card);
   await expect(page.getByLabel('Nombre completo')).toHaveValue('Persona sintética');
   await expect(page.getByRole('textbox', { name: 'Correo', exact: true })).toHaveValue('synthetic@example.test');

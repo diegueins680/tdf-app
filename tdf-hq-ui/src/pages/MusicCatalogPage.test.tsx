@@ -97,3 +97,11 @@ it.each(['-1', '0', 'NaN', '1.5', '9007199254740992'])('treats invalid page %s a
   expect(listPublic).toHaveBeenCalledWith('', undefined, expect.objectContaining({ offset: 0 }));
   expect(screen.getByRole('button', { name: 'Página anterior' }).hasAttribute('disabled')).toBe(true);
 });
+
+it('gives an empty catalogue a next step', async () => {
+  listPublic.mockResolvedValue([]);
+  mount('/musica');
+  expect(await screen.findByText('No encontramos lanzamientos publicados.')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Ver lanzamientos de TDF Records' }).getAttribute('href')).toBe('/records');
+  expect(screen.getByRole('link', { name: 'Conocer artistas' }).getAttribute('href')).toBe('/fans');
+});

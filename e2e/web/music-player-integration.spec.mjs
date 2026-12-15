@@ -148,8 +148,8 @@ test('@critical PW-MUSIC-REAL-02 real login saves favorites, playlist and playba
   await expect(playlistSummary).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reproducir favoritos' })).toBeEnabled();
   await page.getByRole('button', { name: /^Quitar .* de favoritos$/ }).click();
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: `Eliminar playlist ${name}` }).click();
+  await page.getByRole('button', { name: 'Eliminar playlist', exact: true }).click();
   await expect(page.getByText(name, { exact: true })).toHaveCount(0);
 });
 

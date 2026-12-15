@@ -33,7 +33,7 @@ export default {
   "invalidStart": "We couldn’t read the selected start time.",
   "termsRequired": "Accept the booking policy and price to create a deposit order.",
   "totalAndDeposit": "{{total}} total · deposit {{deposit}}",
-  "hourlyEstimate": "About {{currency}} {{total}} ({{hours}} h)",
+  "hourlyEstimate": "About {{amount}} ({{hours}} h)",
   "estimatedFor": "Estimate for {{service}}: {{estimate}}",
   "toBeConfirmed": "To be confirmed",
   "summaryTitle": "TDF booking",

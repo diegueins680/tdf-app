@@ -25,6 +25,7 @@ import { Trials } from '../api/trials';
 import { useSession } from '../session/SessionContext';
 import { sessionContactDefaults } from '../session/sessionContactDefaults';
 import PublicBrandBar from '../components/PublicBrandBar';
+import { useMetaTags } from '../hooks/useMetaTags';
 import { TRIALS_WHATSAPP_URL } from '../config/appConfig';
 import { resolveRuntimeFormatOptions } from '../utils/formatters';
 
@@ -125,6 +126,10 @@ const fieldSx = {
 };
 
 export default function TrialsPage() {
+  useMetaTags({
+    title: 'Clase de prueba',
+    description: 'Solicita una clase de prueba en la Escuela TDF: elige la materia y un horario, y te contactamos para agendar.',
+  });
   const [subjectId, setSubjectId] = useState<number | ''>('');
   // A signed-in visitor does not retype what the account already knows.
   const { session } = useSession();
@@ -289,7 +294,7 @@ export default function TrialsPage() {
           </Box>
           <Box textAlign="center">
             <Chip
-              label="Trial lesson"
+              label="Clase de prueba"
               sx={{
                 bgcolor: 'rgba(255,255,255,0.08)',
                 color: '#cbd5f5',
@@ -297,7 +302,7 @@ export default function TrialsPage() {
                 mb: 1,
               }}
             />
-            <Typography variant="h3" fontWeight={800}>
+            <Typography component="h1" variant="h3" fontWeight={800}>
               Solicita tu clase de prueba
             </Typography>
             <Typography variant="body1" color="rgba(226,232,240,0.8)">

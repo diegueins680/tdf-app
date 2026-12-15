@@ -66,6 +66,22 @@ const percentage = (basisPoints: number, locale: string): string =>
     maximumFractionDigits: 2,
   }).format(basisPoints / 10_000);
 
+// Mirrors the server's order arithmetic (half-up basis points; additive tax
+// applies to face value plus buyer fee) for a face-value order without a
+// promotional discount. The server total shown before payment is authoritative.
+const roundBasisPoints = (amountMinor: number, basisPoints: number): number =>
+  Math.floor((amountMinor * basisPoints + 5000) / 10_000);
+const estimateTicketTotal = (
+  faceValueMinor: number,
+  policy: { buyerFeeBps: number; taxBps: number; taxIncluded?: boolean | null },
+): { buyerFeeMinor: number; taxMinor: number; totalMinor: number } | null => {
+  if (!Number.isSafeInteger(faceValueMinor) || faceValueMinor <= 0) return null;
+  const buyerFeeMinor = roundBasisPoints(faceValueMinor, policy.buyerFeeBps);
+  const taxMinor = policy.taxIncluded ? 0 : roundBasisPoints(faceValueMinor + buyerFeeMinor, policy.taxBps);
+  const totalMinor = faceValueMinor + buyerFeeMinor + taxMinor;
+  return Number.isSafeInteger(totalMinor) ? { buyerFeeMinor, taxMinor, totalMinor } : null;
+};
+
 const saveLookupToken = (eventId: number, orderId: number, token: string) => {
   try {
     window.localStorage.setItem(lookupStorageKey(eventId, orderId), token);
@@ -578,7 +594,12 @@ export default function PublicEventTicketsPage() {
     const next = (Number.isSafeInteger(current) ? current : 1) + delta;
     setQuantity(String(Math.max(1, Math.min(quantityLimit, next))));
   };
+  // The hint states what this buyer can actually take: the order limit or the stock left, whichever is lower.
+  const quantityHint = Math.max(1, quantityLimit);
   const chosenQuantity = Number(quantity);
+  const estimate = selectedTier && storefront.data?.policy && Number.isSafeInteger(chosenQuantity) && chosenQuantity >= 1
+    ? estimateTicketTotal(selectedTier.unitPriceMinor * chosenQuantity, storefront.data.policy)
+    : null;
   const subtotalLabel = selectedTier && Number.isSafeInteger(chosenQuantity) && chosenQuantity >= 1
     ? `${chosenQuantity} × ${money(selectedTier.unitPriceMinor, selectedTier.currency)} = ${money(selectedTier.unitPriceMinor * chosenQuantity, selectedTier.currency)}`
     : null;
@@ -692,8 +713,8 @@ export default function PublicEventTicketsPage() {
                       ),
                     }}
                     helperText={quantityError ?? (english
-                      ? `Up to ${storefront.data.policy?.maxTicketsPerOrder ?? 100} tickets per order.`
-                      : `Hasta ${storefront.data.policy?.maxTicketsPerOrder ?? 100} entradas por orden.`)}
+                      ? `Up to ${quantityHint} ${quantityHint === 1 ? 'ticket' : 'tickets'} per order.`
+                      : `Hasta ${quantityHint} ${quantityHint === 1 ? 'entrada' : 'entradas'} por orden.`)}
                   />
                   {subtotalLabel && (
                     <Typography aria-live="polite" data-testid="ticket-subtotal">
@@ -701,7 +722,15 @@ export default function PublicEventTicketsPage() {
                       {storefront.data.policy && storefront.data.policy.buyerFeeBps > 0
                         ? ` + ${english ? 'buyer fee' : 'tarifa al comprador'} ${percentage(storefront.data.policy.buyerFeeBps, locale)}`
                         : ''}
+                      {estimate && estimate.taxMinor > 0 && storefront.data.policy
+                        ? ` + ${english ? 'tax' : 'impuesto'} ${percentage(storefront.data.policy.taxBps, locale)}`
+                        : ''}
                       {'. '}
+                      {estimate && selectedTier && (
+                        <strong data-testid="ticket-estimated-total">
+                          {english ? 'Estimated total' : 'Total estimado'}: {money(estimate.totalMinor, selectedTier.currency)}.{' '}
+                        </strong>
+                      )}
                       {english ? 'You will see the exact total before paying.' : 'Verás el total exacto antes de pagar.'}
                     </Typography>
                   )}
@@ -779,7 +808,6 @@ export default function PublicEventTicketsPage() {
                         </Typography>
                         <Typography variant="body2">
                           {english ? 'Buyer fee' : 'Tarifa al comprador'}: {percentage(storefront.data.policy.buyerFeeBps, locale)} ·{' '}
-                          {english ? 'Organizer fee (deducted from payout)' : 'Tarifa al organizador (descontada del pago)'}: {percentage(storefront.data.policy.organizerFeeBps, locale)} ·{' '}
                           {storefront.data.policy.taxIncluded ? (english ? 'Included tax' : 'Impuesto incluido') : (english ? 'Additional tax' : 'Impuesto adicional')}: {percentage(storefront.data.policy.taxBps, locale)}
                         </Typography>
                         <Typography variant="body2">
@@ -810,9 +838,11 @@ export default function PublicEventTicketsPage() {
                         id="ticket-terms"
                         language={english ? 'en' : 'es'}
                         title={english ? 'Ticket terms' : 'Términos de las entradas'}
-                        summary={`${english ? 'Terms version' : 'Versión de términos'}: ${storefront.data.policy.termsVersion}`}
                       >
                         <MarkdownText variant="body2">{storefront.data.policy.termsSummary}</MarkdownText>
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                          {english ? 'Terms version' : 'Versión de términos'}: {storefront.data.policy.termsVersion}
+                        </Typography>
                       </LegalDisclosure>
                       <LegalDisclosure
                         id="ticket-refund-policy"
@@ -824,8 +854,8 @@ export default function PublicEventTicketsPage() {
                     </Stack>
                   )}
                   <FormControlLabel control={<Checkbox disabled={!storefront.data.policy} checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} inputProps={{ 'aria-describedby': storefront.data.policy ? 'ticket-terms-button ticket-refund-policy-button' : undefined }} />} label={english
-                    ? 'I accept the versioned ticket terms, fees, and refund policy above.'
-                    : 'Acepto los términos versionados, las tarifas y la política de reembolso indicados arriba.'} />
+                    ? 'I accept the ticket terms, fees, and refund policy.'
+                    : 'Acepto los términos, las tarifas y la política de reembolso.'} />
                   {message && <Alert severity="warning">{message}</Alert>}
                   <Button type="submit" variant="contained" size="large" disabled={!storefront.data.checkoutAvailable || !termsAccepted || submitting || !selectedTier || selectedTier.remaining <= 0}>
                     {submitting ? <CircularProgress size={22} color="inherit" /> : (english ? 'Continue to payment' : 'Continuar al pago')}

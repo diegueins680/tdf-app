@@ -27,6 +27,7 @@ import {
   Typography,
   useMediaQuery,
 } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
@@ -36,6 +37,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { Navigate, useNavigate, Link as RouterLink, useLocation } from 'react-router-dom';
 import { type SessionUser, useSession } from '../session/SessionContext';
 import { useThemeMode } from '../theme/AppThemeProvider';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { googleLoginRequest, loginRequest, requestPasswordReset, signupRequest } from '../api/auth';
 import { Meta } from '../api/meta';
 import { loadSessionSnapshot, redeemArtistInvitation } from '../api/session';
@@ -109,6 +111,18 @@ declare global {
     };
   }
 }
+
+const secondaryActionSx = {
+  textTransform: 'none',
+  px: 0.5,
+  minWidth: 0,
+  fontSize: '0.8125rem',
+  fontWeight: 500,
+  color: 'rgba(248,250,252,0.78)',
+  textDecoration: 'underline',
+  textUnderlineOffset: '3px',
+  '&:hover': { textDecoration: 'underline', color: '#f8fafc' },
+} as const;
 
 const GOOGLE_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 let googleScriptPromise: Promise<void> | null = null;
@@ -279,6 +293,9 @@ export default function LoginPage() {
       apiToken: fallback.apiToken,
     };
   }, [artistInvitation, buildResolvedSession]);
+  const theme = useTheme();
+  const focusColor = theme.palette.primary.main;
+  const focusOnWhite = theme.palette.mode === 'light' ? theme.palette.primary.dark : theme.palette.primary.contrastText;
   const dialogFieldSx = useMemo(
     () => ({
       '& .MuiInputLabel-root': {
@@ -288,7 +305,8 @@ export default function LoginPage() {
           color: '#0f172a',
           px: 0.5,
         },
-        '&.Mui-focused': { color: '#1d4ed8' },
+        // The shrunk label sits on a white chip in both modes.
+        '&.Mui-focused': { color: focusOnWhite },
       },
       '& .MuiOutlinedInput-root': {
         bgcolor: '#ffffff',
@@ -296,14 +314,14 @@ export default function LoginPage() {
         '& fieldset': { borderColor: 'rgba(15,23,42,0.25)' },
         '&:hover fieldset': { borderColor: 'rgba(15,23,42,0.45)' },
         '&.Mui-focused fieldset': {
-          borderColor: '#2563eb',
-          boxShadow: '0 0 0 1px rgba(37,99,235,0.35)',
+          borderColor: focusColor,
+          boxShadow: `0 0 0 1px ${alpha(focusColor, 0.35)}`,
         },
       },
       '& .MuiFormHelperText-root': { color: 'text.secondary' },
       '& .MuiInputBase-input::placeholder': { color: 'rgba(15,23,42,0.45)', opacity: 1 },
     }),
-    [],
+    [focusColor, focusOnWhite],
   );
 
   const { mode, toggleMode } = useThemeMode();
@@ -337,6 +355,8 @@ export default function LoginPage() {
   const serviceStatus = String(healthQuery.data?.status ?? '').toLowerCase();
   const serviceChecking = healthQuery.isLoading && !healthQuery.data;
   const servicePreparing = serviceChecking || (serviceStatus !== '' && serviceStatus !== 'ok');
+  const googleSlotVisible = Boolean(googleClientId) && !servicePreparing && !desktopShell && !inAppBrowser;
+  useDocumentTitle(t('authEntry.signIn'));
   const loginDisabled = loginMutation.isPending || servicePreparing;
 
   const signupPreset = useMemo(() => {
@@ -639,12 +659,13 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const clampWidth = (value: number) => Math.max(220, Math.min(Math.round(value), 420));
+    const clampWidth = (value: number) => Math.max(200, Math.min(Math.round(value), 400));
     const measureWidth = () => {
       const widths = [googleButtonRef.current, googleSignupButtonRef.current]
         .map((node) => node?.getBoundingClientRect().width ?? 0)
         .filter((value) => value > 0);
-      const widest = widths.length > 0 ? Math.max(...widths) : 0;
+      // One width feeds both buttons: the narrowest slot keeps each inside its card.
+      const widest = widths.length > 0 ? Math.min(...widths) : 0;
       if (widest > 0) {
         setGoogleButtonWidth((prev) => {
           const next = clampWidth(widest);
@@ -654,10 +675,16 @@ export default function LoginPage() {
     };
     measureWidth();
     window.addEventListener('resize', measureWidth);
+    // The button slots mount after the service check, and the card is narrower
+    // than the default on phones: follow the slot, not only window resizes.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureWidth);
+    if (observer && googleButtonRef.current) observer.observe(googleButtonRef.current);
+    if (observer && googleSignupButtonRef.current) observer.observe(googleSignupButtonRef.current);
     return () => {
       window.removeEventListener('resize', measureWidth);
+      observer?.disconnect();
     };
-  }, [signupDialogOpen]);
+  }, [signupDialogOpen, googleSlotVisible]);
 
   useEffect(() => {
     if (!googleClientId || desktopShell) return;
@@ -1022,7 +1049,7 @@ export default function LoginPage() {
                       </IconButton>
                     </Tooltip>
                   </Stack>
-                  <Typography variant="h5" fontWeight={700}>
+                  <Typography component="h1" variant="h5" fontWeight={700}>
                     {t('authEntry.signIn')}
                   </Typography>
                 </Stack>
@@ -1093,7 +1120,7 @@ export default function LoginPage() {
                     </Typography>
                     <Box
                       ref={googleButtonRef}
-                      sx={{ display: 'flex', justifyContent: 'center', minHeight: 44, width: '100%' }}
+                      sx={{ display: 'flex', justifyContent: 'center', minHeight: 44, width: '100%', maxWidth: '100%', overflow: 'hidden' }}
                     />
                     {/* First-time Google users are offered one-tap account creation
                         after this same sign-in (no second form or popup). */}
@@ -1163,34 +1190,6 @@ export default function LoginPage() {
                       {t('authEntry.generalAccount')}
                     </Button>
                   </Stack>
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0, sm: 2 }}>
-                    <Button
-                      component={RouterLink}
-                      to="/fans"
-                      variant="text"
-                      size="small"
-                      sx={{ textTransform: 'none', alignSelf: 'flex-start', px: 0 }}
-                    >
-                      {t('authEntry.exploreGuest')}
-                    </Button>
-                    {/* The three persona cards became two text links: a general account already covers fans. */}
-                    <Button
-                      variant="text"
-                      size="small"
-                      onClick={() => openSignupDialog('artist_profile')}
-                      sx={{ textTransform: 'none', alignSelf: 'flex-start', px: 0 }}
-                    >
-                      {t('authEntry.artist')}
-                    </Button>
-                    <Button
-                      variant="text"
-                      size="small"
-                      onClick={() => openSignupDialog('internships')}
-                      sx={{ textTransform: 'none', alignSelf: 'flex-start', px: 0 }}
-                    >
-                      {t('authEntry.intern')}
-                    </Button>
-                  </Stack>
                 </Stack>
 
                 <Stack spacing={0.5} textAlign="center">
@@ -1205,6 +1204,46 @@ export default function LoginPage() {
                     >
                       {t('authEntry.recover')}</Link>
                   </Typography>
+                </Stack>
+
+                {/* Secondary routes share one quiet line so sign-in, Google, account
+                    creation and password recovery stay the visible choices. */}
+                <Stack
+                  direction="row"
+                  flexWrap="wrap"
+                  justifyContent="center"
+                  columnGap={2}
+                  rowGap={0}
+                  data-testid="login-secondary-actions"
+                >
+                  <Button
+                    component={RouterLink}
+                    to="/fans"
+                    variant="text"
+                    size="small"
+                    color="inherit"
+                    sx={secondaryActionSx}
+                  >
+                    {t('authEntry.exploreGuest')}
+                  </Button>
+                  <Button
+                    variant="text"
+                    size="small"
+                    color="inherit"
+                    onClick={() => openSignupDialog('artist_profile')}
+                    sx={secondaryActionSx}
+                  >
+                    {t('authEntry.artist')}
+                  </Button>
+                  <Button
+                    variant="text"
+                    size="small"
+                    color="inherit"
+                    onClick={() => openSignupDialog('internships')}
+                    sx={secondaryActionSx}
+                  >
+                    {t('authEntry.intern')}
+                  </Button>
                 </Stack>
               </Stack>
             </Paper>

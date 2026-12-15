@@ -4,7 +4,7 @@ import { Navigate, Route, useLocation } from 'react-router-dom';
 import PublicBranding from '../components/PublicBranding';
 import { canonicalizeLegacySocialEventsPath } from '../utils/socialEventRoutes';
 import { useSession } from '../session/SessionContext';
-import { COMMUNITY_LANDING_PATH } from '../utils/loginRouting';
+import { defaultLandingPath } from '../utils/loginRouting';
 import RouteLoadingFallback from './RouteLoadingFallback';
 
 const MobileAppPage = lazy(() => import('../pages/MobileAppPage'));
@@ -92,7 +92,7 @@ export function RootLandingRedirect() {
   // (cleared or blocked storage) and a cached user can be expired or revoked.
   // Choose the destination only after the bounded /session bootstrap settles.
   if (loading) return <RouteLoadingFallback />;
-  return <Navigate to={session ? COMMUNITY_LANDING_PATH : '/inicio'} replace />;
+  return <Navigate to={session ? defaultLandingPath(session.roles, session.modules) : '/inicio'} replace />;
 }
 
 export function renderPublicRoutes() {

@@ -61,7 +61,7 @@ import { mergeServiceTypes, type ServiceType } from '../utils/serviceTypesStore'
 import { bookingBillingUnitLabel } from '../utils/bookingBillingUnitLabel';
 import { env } from '../utils/env';
 import { useSession } from '../session/SessionContext';
-import { resolveRuntimeCurrency } from '../utils/formatters';
+import { formatCurrencyForUser, formatNumberForUser, resolveRuntimeCurrency } from '../utils/formatters';
 import { buildLoginRedirectPath } from '../utils/loginRouting';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
@@ -137,11 +137,15 @@ const WRAPPING_CHIP_ROW_SX = {
   },
 } as const;
 
-const formatMinorAmount = (currency: string, amountMinor: number): string =>
-  `${currency} ${(amountMinor / 100).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+// One money format for every public price (tickets, courses, bookings).
+const formatMinorAmount = (currency: string, amountMinor: number): string => {
+  try {
+    return formatCurrencyForUser(amountMinor / 100, currency);
+  } catch {
+    // A catalogue currency that is not an ISO code must not break the form.
+    return `${currency} ${(amountMinor / 100).toFixed(2)}`;
+  }
+};
 
 const zoneLabel = (zone: string, localStart?: string) => {
   try {
@@ -849,7 +853,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     const map = new Map<string, string>();
     services.forEach((svc) => {
       if (svc.priceCents == null) return;
-      const display = `${svc.currency} ${(svc.priceCents / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+      const display = formatMinorAmount(svc.currency, svc.priceCents);
       const label = bookingBillingUnitLabel(svc.billingUnit, locale);
       const unit = label ? ` / ${label}` : '';
       map.set(svc.id, `${display}${unit}`);
@@ -862,11 +866,10 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
     }
     const svc = services.find((service) => service.id === form.serviceOfferingId);
     if (svc?.priceCents == null) return null;
-    const base = `${svc.currency} ${(svc.priceCents / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    const base = formatMinorAmount(svc.currency, svc.priceCents);
     if (svc.billingUnit?.toLowerCase().includes('hora')) {
       const hours = Math.max(0.5, normalizeDurationMinutes(form.durationMinutes) / 60);
-      const total = (svc.priceCents / 100) * hours;
-      return t('hourlyEstimate', { currency: svc.currency, total: total.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 }), hours: hours.toFixed(1) });
+      return t('hourlyEstimate', { amount: formatMinorAmount(svc.currency, svc.priceCents * hours), hours: formatNumberForUser(hours, { maximumFractionDigits: 1 }) });
     }
     const label = bookingBillingUnitLabel(svc.billingUnit, locale);
     return `${base}${label ? ` / ${label}` : ''}`;
@@ -1446,7 +1449,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                 <Typography variant="overline" color="text.secondary">
                   {pageEyebrow}
                 </Typography>
-                <Typography variant="h4" fontWeight={800}>
+                <Typography component="h1" variant="h4" fontWeight={800}>
                   {checkoutSuccess
                     ? depositPaid
                       ? t('depositVerified')
@@ -1852,7 +1855,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                 {pageEyebrow}
               </Typography>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                <Typography variant="h4" fontWeight={800}>
+                <Typography component="h1" variant="h4" fontWeight={800}>
                   {pageTitle}
                 </Typography>
                 {bookingStatusChip}
@@ -1995,6 +1998,8 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                           <Grid item xs={12} sm={6}>
                             <TextField
                               label={t('fullName')}
+                              name="name"
+                              autoComplete="name"
                               inputRef={contactNameInput}
                               autoComplete="name"
                               error={contactAttempted && Boolean(nameError)}
@@ -2010,6 +2015,9 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                             <TextField
                               label={t('email')}
                               type="email"
+                              name="email"
+                              autoComplete="email"
+                              inputProps={{ inputMode: 'email' }}
                               inputRef={contactEmailInput}
                               autoComplete="email"
                               error={contactAttempted && Boolean(emailError)}
@@ -2025,6 +2033,9 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
                             <TextField
                               type="tel"
                               label={t('phone')}
+                              name="tel"
+                              autoComplete="tel"
+                              inputProps={{ inputMode: 'tel' }}
                               autoComplete="tel"
                               value={form.phone}
                               onChange={(e) => { setEditContact(true); setForm((prev) => ({ ...prev, phone: e.target.value })); }}

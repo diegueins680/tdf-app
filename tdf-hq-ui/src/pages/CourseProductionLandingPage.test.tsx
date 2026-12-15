@@ -341,6 +341,15 @@ describe('CourseProductionLandingPage', () => {
         expect(text(container)).toContain('Nivel 8 - Ensamble, performance y proyecto final');
         expect(container.querySelector('img[src="https://www.tdfrecords.net/assets/tdf-ui/guillermo-diaz-bateria.jpg"]')).not.toBeNull();
       });
+      // The tab and a shared link name the course; the hero title is the only h1.
+      expect(document.title).toBe('Curso de Bateria con Guillermo Diaz · TDF Records');
+      expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe('Programa presencial de 8 niveles.');
+      expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content'))
+        .toBe('https://www.tdfrecords.net/assets/tdf-ui/guillermo-diaz-bateria.jpg');
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index,follow');
+      const headings = container.querySelectorAll('h1');
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.textContent).toBe('Curso de Bateria con Guillermo Diaz');
     } finally {
       await cleanup();
     }
@@ -391,6 +400,9 @@ describe('CourseProductionLandingPage', () => {
       await waitForExpectation(() => {
         expect(text(container)).toContain('Este curso no está abierto ahora');
       }, 60);
+      expect(document.title).toBe('Curso no disponible · TDF Records');
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex,follow');
+      expect(container.querySelectorAll('h1')).toHaveLength(1);
       expect(text(container)).not.toContain('150');
       expect(text(container)).not.toContain('Inscribirme');
       expect(document.body.querySelector('[role="dialog"]')).toBeNull();

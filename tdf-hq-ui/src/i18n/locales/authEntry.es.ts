@@ -153,6 +153,8 @@ export default {
   "more": "Más opciones",
   "donate": "Donar",
   "sendFeedback": "Enviar sugerencia",
+  "myTickets": "Mis entradas",
+  "appearance": "Apariencia",
   "footerHelp": "¿Necesitas ayuda? Escríbenos.",
   "whatsappPreferences": "Preferencias de WhatsApp",
   "explore": "Explorar",

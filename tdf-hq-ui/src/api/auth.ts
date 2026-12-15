@@ -193,6 +193,23 @@ export async function confirmPasswordReset(
   );
 }
 
+export interface ChangePasswordPayload {
+  username: string;
+  currentPassword: string;
+  newPassword: string;
+}
+
+/**
+ * Replaces the password of the signed-in account. The server proves the current
+ * password, revokes the account's other sessions and answers with a fresh one.
+ */
+export async function changePasswordRequest(payload: ChangePasswordPayload): Promise<LoginResponseDTO> {
+  return postAuthJson<LoginResponseDTO>(
+    '/v1/password/change', payload, 'No pudimos cambiar la contraseña.',
+    { credentialsError: true },
+  );
+}
+
 export interface SignupPayload {
   firstName: string;
   lastName: string;
