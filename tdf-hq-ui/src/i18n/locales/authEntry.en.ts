@@ -184,5 +184,11 @@ export default {
   "inAppBrowserCopyLink": "Copy link",
   "inAppBrowserCopied": "Link copied. Paste it into Safari or Chrome.",
   "inAppBrowserCopyFailed": "Could not copy. Use the app's ⋯ menu and choose “Open in browser”.",
-  "inAppBrowserMenuHint": "You can also tap the app's ⋯ menu and choose “Open in browser”."
+  "inAppBrowserMenuHint": "You can also tap the app's ⋯ menu and choose “Open in browser”.",
+  "namePromptTitle": "How should people see you?",
+  "namePromptBody": "Your account shows as “TDF account”. Add your name or artist name so artists, events and the team know who you are.",
+  "namePromptLabel": "Your name",
+  "namePromptSave": "Save name",
+  "namePromptLater": "Not now",
+  "namePromptError": "We could not save your name. Try again."
 } as const;
