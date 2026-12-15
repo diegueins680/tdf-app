@@ -38,7 +38,8 @@ export default function ArtistVideoLibrary({ artistId, featuredUrl, featuredPost
       {selected.description && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>{selected.description}</Typography>}
       {selectedKey && <Button component="a" href={`/a/${artistId}?video=${encodeURIComponent(selectedKey)}#artist-session`}>Enlace a esta sesión</Button>}
     </Box>}
-    {query.isFetching && <Typography role="status" variant="body2" color="text.secondary" sx={{ my: 1 }}>
+    {/* Announced, but not given a line that appears above the bio and then vanishes. */}
+    {query.isFetching && <Typography role="status" variant="body2" color="text.secondary" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>
       {query.isLoading ? 'Cargando videos del artista…' : 'Actualizando videos del artista…'}
     </Typography>}
     {query.isError && <Alert severity="info" action={<Button onClick={() => { void query.refetch(); }}>Reintentar</Button>}>No pudimos cargar los demás videos del artista.</Alert>}

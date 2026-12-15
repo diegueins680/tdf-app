@@ -88,16 +88,17 @@ it('does not attach a result after the selected upload was cancelled', async () 
 });
 it('lists owned files and asks explicitly before deleting a file', async () => {
   loadFiles.mockResolvedValueOnce([{ fileId: '12345678-1234-1234-1234-123456789abc', fileName: 'owned.png', byteSize: 50, status: 'completed', visibility: 'public' }]);
-  const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
   render(<Widget authMode="server" />);
   fireEvent.click(screen.getByRole('button', { name: 'Administrar almacenamiento TDF' }));
   await screen.findByText('owned.png');
-  fireEvent.click(screen.getByRole('button', { name: 'Borrar', exact: true }));
+  fireEvent.click(screen.getByRole('button', { name: 'Borrar' }));
+  expect(await screen.findByText('Se borrará «owned.png» y sus enlaces dejarán de funcionar.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
   expect(removeFile).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Borrar', exact: true }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Borrar archivo' }));
   await waitFor(() => expect(removeFile).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(screen.queryByText('owned.png')).toBeNull());
-  confirm.mockRestore();
 });
 
 it('preserves an uncertain request after remount and reselects only its original file', async () => {

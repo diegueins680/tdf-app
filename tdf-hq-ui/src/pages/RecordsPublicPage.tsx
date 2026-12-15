@@ -53,6 +53,7 @@ import { canAccessPath } from '../utils/accessControl';
 import { STUDIO_WHATSAPP_URL } from '../config/appConfig';
 import EditIcon from '@mui/icons-material/Edit';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const BOOKING_ZONE = 'America/Bogota';
 const DEFAULT_DURATION = 120;
@@ -998,6 +999,7 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
 );
 
 export default function RecordsPublicPage() {
+  useDocumentTitle('Lanzamientos y sesiones');
   const { t } = useTranslation();
   const recordsFeedQuery = useQuery({
     queryKey: ['records-feed', 'es'],
@@ -1095,7 +1097,7 @@ export default function RecordsPublicPage() {
                 </Tooltip>
               </Stack>
             )}
-            <Typography variant="h2" sx={{ fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.05 }}>
+            <Typography component="h1" variant="h2" sx={{ fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.05 }}>
               {heroTitle}
             </Typography>
             <Typography variant="h6" sx={{ color: 'rgba(226,232,240,0.82)', maxWidth: 640 }}>

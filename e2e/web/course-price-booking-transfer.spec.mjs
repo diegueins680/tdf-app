@@ -63,7 +63,8 @@ test('course prices retain exact cents with decimal entry and invalid drafts sur
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tdf-course-builder-draft')).priceCents)).toBeUndefined();
   await page.reload(); await expect(price).toHaveValue('25,505'); await expect(publish).toBeDisabled();
   await price.fill('40,99'); await expect(price).toHaveAttribute('aria-invalid', 'false');
-  await publish.click(); await expect.poll(() => writes.length).toBe(1);
+  await publish.click(); await page.getByRole('button', { name: 'Sí, publicar', exact: true }).click();
+  await expect.poll(() => writes.length).toBe(1);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tdf-course-builder-draft'))).toBeNull();
   await page.reload(); await expect(price).toHaveValue('40.99');
   await showField(price); await page.screenshot({ path: info.outputPath('course-price-decimals.png') });

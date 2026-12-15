@@ -3,7 +3,7 @@ import { Button, Paper, Stack, Typography } from '@mui/material';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { appLink, useMobileTelemetry } from './telemetry';
-import { detectPlatform } from './distribution';
+import { detectPlatform, useMobileAccessOpen } from './distribution';
 
 export const DISMISS_KEY = 'tdf:mobile-promo-dismissed:v1';
 export const DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -21,7 +21,8 @@ export default function MobilePromo({ surface, banner = false, compact = false, 
   const trackRef = useRef(track);
   trackRef.current = track;
   const desktop = detectPlatform(navigator.userAgent, navigator.maxTouchPoints) === 'desktop';
-  const visible = !dismissed && (!banner || !desktop) && (!desktopOnly || desktop);
+  const openAccess = useMobileAccessOpen();
+  const visible = openAccess && !dismissed && (!banner || !desktop) && (!desktopOnly || desktop);
   useEffect(() => {
     measured.current = false;
     if (!visible || !ref.current || !('IntersectionObserver' in window)) return;

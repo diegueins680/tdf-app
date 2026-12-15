@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import {
@@ -9,6 +9,7 @@ import {
   CardContent,
   Chip,
   CircularProgress,
+  Collapse,
   Container,
   Link,
   Stack,
@@ -17,6 +18,7 @@ import {
 import { EventTickets } from '../api/eventTickets';
 import { listMyTicketOrders } from '../api/myTicketOrders';
 import { EVENTS_PATH } from '../components/events/UpcomingEventsCarousel';
+import TicketCodeQR from '../components/TicketCodeQR';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { useSession } from '../session/SessionContext';
@@ -32,7 +34,10 @@ interface TicketOrderRow {
   currency: string;
   stage: TicketOrderStage;
   codes: string[];
-  /** Guest orders open their private order page; account orders open the event. */
+  /**
+   * Guest orders open their private order page. Account orders have no lookup key for that
+   * page, so they show their admission QR here and link to the event.
+   */
   href: string;
   canContinuePayment: boolean;
 }
@@ -48,6 +53,7 @@ export default function MyTicketsPage() {
   const english = locale.toLowerCase().startsWith('en');
   const signedIn = Boolean(session);
   const pageScope = useId();
+  const [qrOpenFor, setQrOpenFor] = useState<string | null>(null);
   const { identity, isCurrentOwner } = useSessionOwner(session?.partyId ?? null);
 
   useMetaTags({
@@ -252,6 +258,38 @@ export default function MyTicketsPage() {
                   {row.codes.length > 0 && (
                     <Typography variant="body2" sx={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }}>
                       {(english ? 'Current ticket codes: ' : 'Códigos vigentes: ') + row.codes.join(', ')}
+                    </Typography>
+                  )}
+                  {row.codes.length > 0 && (
+                    <Box>
+                      <Button
+                        variant="contained"
+                        size="small"
+                        aria-expanded={qrOpenFor === row.key}
+                        aria-controls={`${pageScope}-qr-${row.key}`}
+                        onClick={() => setQrOpenFor((current) => (current === row.key ? null : row.key))}
+                      >
+                        {qrOpenFor === row.key
+                          ? (english ? 'Hide QR' : 'Ocultar QR')
+                          : (english ? 'Show tickets and QR' : 'Ver entradas y QR')}
+                      </Button>
+                      <Collapse in={qrOpenFor === row.key} unmountOnExit>
+                        <Stack id={`${pageScope}-qr-${row.key}`} spacing={2} sx={{ pt: 2 }}>
+                          <Typography variant="body2" color="text.secondary">
+                            {english
+                              ? 'Show one QR per person at the door. Keep them private: each is valid for one admission.'
+                              : 'Muestra un QR por persona al ingresar. Mantenlos privados: cada uno vale para un solo ingreso.'}
+                          </Typography>
+                          {row.codes.map((code) => <TicketCodeQR key={code} code={code} english={english} />)}
+                        </Stack>
+                      </Collapse>
+                    </Box>
+                  )}
+                  {!guestOrder && row.stage === 'pending' && (
+                    <Typography variant="body2" color="text.secondary">
+                      {english
+                        ? 'This order was started in the TDF app. Finish the payment there; your tickets will appear here once it is confirmed.'
+                        : 'Esta orden se inició en la app de TDF. Completa el pago ahí; tus entradas aparecerán aquí cuando se confirme.'}
                     </Typography>
                   )}
                   <Box>
