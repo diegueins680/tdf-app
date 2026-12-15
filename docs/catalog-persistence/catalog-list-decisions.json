@@ -13748,16 +13748,6 @@
       }
     },
     {
-      "id": "3a83c9975e291400c7d5",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P1-cross-platform",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
-    },
-    {
       "id": "3ebf5907a1b7715014a3",
       "classification": "security-system-registry",
       "disposition": "retain-in-code",
@@ -14558,36 +14548,6 @@
     },
     {
       "id": "783d12a2b475a3893e49",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P2-domain",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
-    },
-    {
-      "id": "4f7b8e1a43107cf38a3f",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P1-cross-platform",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
-    },
-    {
-      "id": "d4d518876ae2b125ef70",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P2-domain",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
-    },
-    {
-      "id": "485d71c62074059ca162",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "navigation_item, navigation_item_permission",
@@ -33081,6 +33041,36 @@
       "reviewMethod": "manual-source-review"
     },
     {
+      "id": "8c21f9bf50ac6a7f5714",
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "navigation_item, navigation_item_permission",
+      "priority": "P1-cross-platform",
+      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
+      "justification": "The finance navigation group includes a private account statement link. Navigation and its permission rules remain governed by the navigation catalog.",
+      "reviewed": true
+    },
+    {
+      "id": "7fe1d9c1d7cc8af5d55d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Mismatched route identifiers prevent a statement from loading.",
+      "justification": "These fixed endpoint identifiers correspond to the server file allowlist. The private documents define the readers and financial content.",
+      "reviewed": true
+    },
+    {
+      "id": "28e5a04c6b7b375d6dd6",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Mismatched route identifiers prevent a statement from loading.",
+      "justification": "These fixed endpoint identifiers correspond to the server file allowlist. The private documents define the readers and financial content.",
+      "reviewed": true
+    },
+    {
       "id": "9fdb0ec5ae8a74351177",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -34183,6 +34173,23 @@
       },
       {
         "$historyRef": "sha256:74f7db0e46bb60e54bb3e26ab3cfcfd5f079589de61f3f396fcf38d1230e0d82"
+      }
+    ]
+  },
+  "privateReportListRetirement": {
+    "reason": "Catalog refresh deterministic-policy-v3: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.",
+    "decisions": [
+      {
+        "$historyRef": "sha256:5af3602fc5588f783bfb2fa64afe4fc1d5d858360e99c1be6f32a3ae79fc38dd"
+      },
+      {
+        "$historyRef": "sha256:176d54075a4eba60fa002e385e27e6d543f411e7a2969c5d2a642fde82a65faa"
+      },
+      {
+        "$historyRef": "sha256:556e0f7dd1673c42fc1a4120777bba7b39f404c2bcfa5257a5575d7b7846f54c"
+      },
+      {
+        "$historyRef": "sha256:6d91738d2ed035bd310c75f4c0d089269476da5882511fb1f9a53538900647eb"
       }
     ]
   }

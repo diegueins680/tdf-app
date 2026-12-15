@@ -103,6 +103,8 @@ library
     TDF.AppleSignIn
     TDF.VideoCampaigns
     TDF.Auth.AccountName
+    TDF.Auth.SessionUser
+    TDF.Server.PrivateReport
     TDF.CampaignAutomation
     TDF.Commerce.Money
     TDF.Commerce.CheckoutStore

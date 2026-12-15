@@ -1878,219 +1878,6 @@
       },
       {
         "ordinal": 31,
-        "path": "/trials/v1/class-sessions/suggestions",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "teacherId",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "studentId",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "subjectId",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "roomId",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "durationMinutes",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "from",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "Data.Time.Clock.Internal.UTCTime",
-              "name": "UTCTime"
-            }
-          },
-          {
-            "in": "query",
-            "name": "days",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Optional"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Int"
-            }
-          },
-          {
-            "in": "query",
-            "name": "preferredStart",
-            "repeated": true,
-            "type": {
-              "args": [],
-              "module": "Data.Time.Clock.Internal.UTCTime",
-              "name": "UTCTime"
-            }
-          },
-          {
-            "in": "query",
-            "name": "preferredEnd",
-            "repeated": true,
-            "type": {
-              "args": [],
-              "module": "Data.Time.Clock.Internal.UTCTime",
-              "name": "UTCTime"
-            }
-          }
-        ],
-        "bodies": [],
-        "authCombinators": [
-          "bearer-token"
-        ],
-        "internalInputs": [],
-        "method": "GET",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "JSON"
-          }
-        ],
-        "responseType": {
-          "args": [],
-          "module": "TDF.Trials.DTO",
-          "name": "SlotSuggestionsDTO"
-        }
-      },
-      {
-        "ordinal": 32,
         "path": "/version",
         "parameters": [],
         "bodies": [],
@@ -2112,7 +1899,7 @@
         }
       },
       {
-        "ordinal": 33,
+        "ordinal": 32,
         "path": "/health",
         "parameters": [],
         "bodies": [],
@@ -2194,7 +1981,7 @@
         }
       },
       {
-        "ordinal": 34,
+        "ordinal": 33,
         "path": "/mcp",
         "parameters": [],
         "bodies": [
@@ -2243,7 +2030,7 @@
         }
       },
       {
-        "ordinal": 35,
+        "ordinal": 34,
         "path": "/session",
         "parameters": [
           {
@@ -2311,6 +2098,141 @@
           ],
           "module": "GHC.Internal.Maybe",
           "name": "Maybe"
+        }
+      },
+      {
+        "ordinal": 35,
+        "path": "/session/reports/{statement}",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Cookie",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          },
+          {
+            "in": "path",
+            "name": "statement",
+            "modifiers": [],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
+        "bodies": [],
+        "authCombinators": [],
+        "internalInputs": [],
+        "method": "GET",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "JSON"
+          }
+        ],
+        "responseType": {
+          "args": [
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "args": [],
+                          "module": "Servant.API.Modifiers",
+                          "name": "Optional"
+                        },
+                        {
+                          "args": [
+                            {
+                              "args": [],
+                              "module": "Servant.API.Modifiers",
+                              "name": "Strict"
+                            },
+                            {
+                              "args": [],
+                              "module": "GHC.Types",
+                              "name": "'[]"
+                            }
+                          ],
+                          "module": "GHC.Types",
+                          "name": "':"
+                        }
+                      ],
+                      "module": "GHC.Types",
+                      "name": "':"
+                    },
+                    {
+                      "args": [],
+                      "module": "GHC.TypeLits",
+                      "name": "\"Cache-Control\""
+                    },
+                    {
+                      "args": [],
+                      "module": "Data.Text.Internal",
+                      "name": "Text"
+                    }
+                  ],
+                  "module": "Servant.API.Header",
+                  "name": "Header'"
+                },
+                {
+                  "args": [],
+                  "module": "GHC.Types",
+                  "name": "'[]"
+                }
+              ],
+              "module": "GHC.Types",
+              "name": "':"
+            },
+            {
+              "args": [],
+              "module": "Data.Aeson.Types.Internal",
+              "name": "Value"
+            }
+          ],
+          "module": "Servant.API.ResponseHeaders",
+          "name": "Headers"
         }
       },
       {
