@@ -33,6 +33,33 @@ function jsonForHtml(value) {
     .replaceAll('\u2029', '\\u2029');
 }
 
+// Events created in the app store the street address as a first description
+// line. A share preview that opens with "Dirección del evento: …" says nothing
+// about what or when, so previews lead with the date and place instead.
+const ADDRESS_LINE = /^Dirección del evento:[ \t]*([^\r\n]*)\s*/iu;
+
+function previewStart(event) {
+  const start = new Date(String(event.startTime ?? ''));
+  if (Number.isNaN(start.getTime())) return '';
+  const format = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+  try {
+    return new Intl.DateTimeFormat('es-EC', { ...format, timeZone: String(event.timezone || 'America/Guayaquil') }).format(start);
+  } catch {
+    return new Intl.DateTimeFormat('es-EC', { ...format, timeZone: 'America/Guayaquil' }).format(start);
+  }
+}
+
+export function eventPreviewDescription(event, title) {
+  const raw = String(event.description ?? '').trim();
+  const address = ADDRESS_LINE.exec(raw);
+  const body = (address ? raw.slice(address[0].length) : raw).trim();
+  const place = String(event.venue?.name ?? '').trim() || String(address?.[1] ?? '').trim()
+    || String(event.location?.city ?? '').trim();
+  const lead = [previewStart(event), place].filter(Boolean).join(' · ');
+  const text = [lead, body || (lead ? '' : `Detalles de ${title} en TDF Records.`)].filter(Boolean).join('. ');
+  return text.slice(0, 300);
+}
+
 export function renderEventMetadata(event, eventId, origin = PUBLIC_ORIGIN) {
   if (!isSafeEventId(eventId) || event?.isPublic !== true) {
     throw new Error('Event is not visible as a public preview.');
@@ -40,7 +67,7 @@ export function renderEventMetadata(event, eventId, origin = PUBLIC_ORIGIN) {
   const canonical = new URL(`/eventos/${eventId}`, origin).toString();
   const title = String(event.title ?? '').trim().slice(0, 180);
   if (!title) throw new Error('Public event title is missing.');
-  const description = String(event.description ?? `Detalles de ${title} en TDF Records.`).trim().slice(0, 300);
+  const description = eventPreviewDescription(event, title);
   const image = safeAbsoluteImage(event.imageUrl, origin)
     ?? new URL('/tdf-app-icon-1024.png', origin).toString();
   const venueName = String(event.venue?.name ?? '').trim();

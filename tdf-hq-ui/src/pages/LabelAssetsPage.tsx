@@ -19,6 +19,7 @@ import {
   MenuItem,
   Stack,
   Table,
+  TableContainer,
   TableBody,
   TableCell,
   TableHead,
@@ -937,7 +938,8 @@ export default function LabelAssetsPage() {
                 resetKey: [trimmedSearch, categoryFilter, statusFilter].join('|'),
               }}
               renderItems={(visibleAssets) => (
-                <Table size="small">
+                <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
                   <TableHead>
                     <TableRow>
                       <TableCell>Asset</TableCell>
@@ -1009,6 +1011,7 @@ export default function LabelAssetsPage() {
                     })}
                   </TableBody>
                 </Table>
+</TableContainer>
               )}
             />
           )}
@@ -1218,7 +1221,8 @@ export default function LabelAssetsPage() {
             ) : history.length === 0 ? (
               <Alert severity="info">Todavia no hay prestamos o devoluciones registrados para este asset.</Alert>
             ) : (
-              <Table size="small">
+              <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
                 <TableHead>
                   <TableRow>
                     <TableCell>Salida</TableCell>
@@ -1238,6 +1242,7 @@ export default function LabelAssetsPage() {
                   ))}
                 </TableBody>
               </Table>
+</TableContainer>
             )}
           </CardContent>
         </Card>

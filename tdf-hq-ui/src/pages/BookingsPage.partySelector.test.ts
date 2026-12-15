@@ -24,3 +24,32 @@ describe('BookingsPage party relationships', () => {
     expect(source).toContain("secondaryLabel: 'Alumno de Trial Lessons'");
   });
 });
+
+describe('BookingsPage edit dialog honesty', () => {
+  const source = readFileSync(new URL('./BookingsPage.tsx', import.meta.url), 'utf8');
+
+  it('locks client and rooms while editing because the update request cannot carry them', () => {
+    expect(source).toContain("disabled: mode === 'edit'");
+    expect(source).toContain("disabled={mode === 'edit'}");
+    expect(source).toContain('Para cambiar cliente o salas, crea una sesión nueva o duplica esta.');
+    const updateBody = source.slice(source.indexOf('ubTitle: title.trim()'), source.indexOf('ubEngineerName: engineerName.trim() || null'));
+    expect(updateBody).not.toMatch(/PartyId: customerPartyId|ResourceIds/);
+  });
+
+  it('announces a drag or resize and offers to undo it', () => {
+    expect(source).toContain('message: `Sesión movida a ${movedTo}`');
+    expect(source).toContain('onClick={undoMove}');
+    expect(source).toContain('Deshacer');
+  });
+
+  it('keeps the duplicate step explicit and shows its error inside the duplicate dialog', () => {
+    expect(source).toContain('{duplicateError && <Alert severity="error">{duplicateError}</Alert>}');
+    expect(source).not.toContain("setFormError('Elige una fecha/hora válida para duplicar.')");
+    expect(source).toMatch(/onClick=\{confirmDuplicate\}>\s*Continuar/);
+  });
+
+  it('guards the session form against accidental dismissal', () => {
+    expect(source).toContain('onClose={bookingDialogGuard.handleDialogClose}');
+    expect(source).toContain('{bookingDialogGuard.discardDialog}');
+  });
+});

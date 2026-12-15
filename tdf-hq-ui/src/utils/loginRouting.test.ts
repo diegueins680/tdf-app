@@ -4,6 +4,7 @@ import {
   buildEventSignupPath,
   buildLoginRedirectPath,
   COMMUNITY_LANDING_PATH,
+  defaultLandingPath,
   normalizeOnboardingIntent,
   pickLandingPath,
   buildArtistInvitationLink,
@@ -99,12 +100,27 @@ describe('Comunidad default landing and return-path intent', () => {
   it.each([
     [['customer'], []],
     [['fan'], []],
-    [['Admin'], ['admin']],
     [['artist'], []],
     [[], []],
   ])('lands %j on Comunidad when there is no intent or return path', (roles, modules) => {
     expect(resolvePostAuthPath(null, roles, modules, null)).toBe(COMMUNITY_LANDING_PATH);
     expect(COMMUNITY_LANDING_PATH).toBe('/fans');
+  });
+
+  it('lands team accounts on their workspace when there is no intent or return path', () => {
+    expect(resolvePostAuthPath(null, ['Admin'], ['admin'], null)).toBe('/configuracion/roles-permisos');
+    expect(resolvePostAuthPath(null, ['Manager'], ['scheduling', 'crm'], null)).toBe('/estudio/calendario');
+    expect(resolvePostAuthPath(null, ['Accounting'], ['invoicing'], null)).toBe('/finanzas/pagos');
+    // A team role with no workspace it can open stays signed-in territory, not the guest start page.
+    expect(pickLandingPath(['Teacher'], [])).toBe('/inicio');
+    expect(defaultLandingPath(['Teacher'], [])).toBe('/fans');
+    expect(defaultLandingPath(['Customer', 'Fan'], ['scheduling'])).toBe('/fans');
+    expect(defaultLandingPath(undefined)).toBe('/fans');
+  });
+
+  it('keeps a safe return path ahead of the team workspace', () => {
+    expect(resolvePostAuthPath(null, ['Admin'], ['admin'], '/marketplace?listing=12')).toBe('/marketplace?listing=12');
+    expect(resolvePostAuthPath(null, ['Admin'], ['admin'], '//evil.example')).toBe('/configuracion/roles-permisos');
   });
 
   it('returns to the interrupted public action instead of Comunidad', () => {
@@ -229,7 +245,7 @@ describe('redirect helpers', () => {
 });
 
  it('defaults authentication to Comunidad while preserving safe deep links', () => {
-   expect(resolvePostAuthPath(null, ['Admin'], ['admin'])).toBe('/fans');
+   expect(resolvePostAuthPath(null, ['Admin'], ['admin'])).toBe('/configuracion/roles-permisos');
    expect(resolvePostAuthPath(null, ['Customer'], [], '/artista/42#music')).toBe('/artista/42#music');
    expect(resolvePostAuthPath(null, ['Customer'], [], '//evil.example')).toBe('/fans');
  });

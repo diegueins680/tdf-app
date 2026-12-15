@@ -178,7 +178,7 @@ test('@critical anonymous RSVP survives signup, appears once in the profile, sha
 
   await page.goto('/eventos/42?utm_source=tdf_web&utm_medium=share&utm_campaign=event_rsvp');
   await expect(page.getByRole('heading', { name: event.title })).toBeVisible();
-  await page.getByText(/Cargando conversación…|No se pudo cargar la conversación\./).scrollIntoViewIfNeeded();
+  await page.getByTestId('interaction-panel').scrollIntoViewIfNeeded();
   await expect(page.getByText('No se pudo cargar la conversación.')).toBeVisible();
   await page.getByRole('button', { name: 'Voy', exact: true }).dblclick();
 
@@ -234,7 +234,8 @@ test('private events do not enumerate and cancelled public events disable RSVP a
   await mockRadioShell(page);
   await page.route('**/directory/events/99', (route) => route.fulfill({ status: 404, json: { error: 'not found' } }));
   await page.goto('/eventos/99');
-  await expect(page.getByText('Este contenido no está publicado, vigente o disponible.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'No encontramos este evento' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver eventos' })).toHaveAttribute('href', '/social/eventos');
   await expect(page.getByText(/Festival|privado|Private/i)).toHaveCount(0);
 
   await page.route('**/directory/events/43', (route) => route.fulfill({
