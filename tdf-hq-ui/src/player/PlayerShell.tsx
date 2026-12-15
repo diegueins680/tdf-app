@@ -5,7 +5,7 @@ import RouteLoadingFallback from '../routes/RouteLoadingFallback';
 import { renderProtectedRoutes } from '../routes/protectedRoutes';
 import { renderPublicRoutes } from '../routes/publicRoutes';
 import { PlayerProvider } from './PlayerProvider';
-import PlatformPlayer from './PlatformPlayer';
+import PlatformPlayer from '../components/PlatformPlayer';
 
 export default function PlayerShell() {
   return (

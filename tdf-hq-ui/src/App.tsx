@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 
 import AppErrorBoundary from './routes/AppErrorBoundary';
 import RouteLoadingFallback from './routes/RouteLoadingFallback';
-import PlatformPlayer from './player/PlatformPlayer';
+import PlatformPlayer from './components/PlatformPlayer';
 import OnboardingRecovery from './session/OnboardingRecovery';
 import { lazyWithReload } from './utils/lazyWithReload';
 

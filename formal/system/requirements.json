@@ -8946,7 +8946,7 @@
         "tdf-hq-ui/src/pages/MusicMakerPage.tsx",
         "tdf-hq-ui/src/pages/RecordsPublicPage.tsx",
         "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
-        "tdf-hq-ui/src/player/PlatformPlayer.tsx",
+        "tdf-hq-ui/src/components/PlatformPlayer.tsx",
         "tdf-hq-ui/src/player/audioTransport.ts",
         "tdf-hq-ui/src/player/mediaPlayback.ts"
       ],

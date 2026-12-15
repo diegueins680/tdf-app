@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T03:21:26.629Z",
+  "generatedAt": "2026-12-15T04:08:02.929Z",
   "repositoryRoot": ".",
   "filesScanned": 3048,
   "candidateCount": 1560,
@@ -44315,11 +44315,11 @@
         "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs"
       ],
       "webConsumers": [
+        "tdf-hq-ui/src/components/PlatformPlayer.tsx",
         "tdf-hq-ui/src/components/RadioWidget.tsx",
         "tdf-hq-ui/src/features/discovery/MusicSearchResults.tsx",
         "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
         "tdf-hq-ui/src/pages/MusicCatalogPage.tsx",
-        "tdf-hq-ui/src/player/PlatformPlayer.tsx",
         "tdf-hq-ui/src/player/PlayerProvider.tsx",
         "tdf-hq-ui/src/player/audioTransport.ts",
         "tdf-hq-ui/src/player/mediaPlayback.test.ts",
@@ -63181,6 +63181,7 @@
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-hq-ui/src/api/socialEvents.ts",
+        "tdf-hq-ui/src/components/PlatformPlayer.tsx",
         "tdf-hq-ui/src/components/PublicBranding.tsx",
         "tdf-hq-ui/src/components/RadioWidget.tsx",
         "tdf-hq-ui/src/components/SidebarNav.tsx",
@@ -63194,7 +63195,6 @@
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
         "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
         "tdf-hq-ui/src/player/GlobalPlayer.tsx",
-        "tdf-hq-ui/src/player/PlatformPlayer.tsx",
         "tdf-hq-ui/src/routes/AppShell.tsx"
       ],
       "mobileConsumers": [
@@ -84766,12 +84766,12 @@
         "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs"
       ],
       "webConsumers": [
+        "tdf-hq-ui/src/components/PlatformPlayer.tsx",
         "tdf-hq-ui/src/components/RadioWidget.tsx",
         "tdf-hq-ui/src/desktop/shell.ts",
         "tdf-hq-ui/src/features/discovery/MusicSearchResults.tsx",
         "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
         "tdf-hq-ui/src/pages/MusicCatalogPage.tsx",
-        "tdf-hq-ui/src/player/PlatformPlayer.tsx",
         "tdf-hq-ui/src/player/PlayerProvider.tsx",
         "tdf-hq-ui/src/player/mediaPlayback.test.ts",
         "tdf-hq-ui/src/player/playbackSession.test.ts"
@@ -172442,6 +172442,7 @@
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-hq-ui/src/api/socialEvents.ts",
+        "tdf-hq-ui/src/components/PlatformPlayer.tsx",
         "tdf-hq-ui/src/components/PublicBranding.tsx",
         "tdf-hq-ui/src/components/RadioWidget.tsx",
         "tdf-hq-ui/src/components/SidebarNav.tsx",
@@ -172456,7 +172457,6 @@
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
         "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
         "tdf-hq-ui/src/player/GlobalPlayer.tsx",
-        "tdf-hq-ui/src/player/PlatformPlayer.tsx",
         "tdf-hq-ui/src/routes/AppShell.tsx"
       ],
       "mobileConsumers": [
