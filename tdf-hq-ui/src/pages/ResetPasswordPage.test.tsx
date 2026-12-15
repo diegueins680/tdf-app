@@ -60,6 +60,9 @@ describe('expired reset recovery', () => {
         </MemoryRouter>,
       );
     });
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
+    expect(container.querySelector('h1')?.textContent).toBe(i18n.t('authEntry.choosePassword'));
+    expect(document.title).toBe(`${i18n.t('authEntry.choosePassword')} · TDF Records`);
     await act(async () => {
       fireEvent.input(getByLabelText(container, i18n.t('authEntry.newPassword'), { exact: true }), { target: { value: 'Synthetic-password42!' } });
       fireEvent.input(getByLabelText(container, i18n.t('authEntry.confirmPassword'), { exact: true }), { target: { value: 'Synthetic-password42!' } });

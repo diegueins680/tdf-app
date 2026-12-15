@@ -7,12 +7,15 @@ import { useSession } from '../session/SessionContext';
 import { useTranslation } from 'react-i18next';
 import { useMobileTelemetry } from '../mobile/telemetry';
 import { canAccessPath } from '../utils/accessControl';
+import { roleListLabel } from '../utils/accessLabels';
+import AccountDialog from './AccountDialog';
 
 export default function SessionMenu() {
   const { session, logout } = useSession();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   const trackMobile = useMobileTelemetry('settings');
 
   if (!session) {
@@ -35,7 +38,7 @@ export default function SessionMenu() {
 
   const initials = session.displayName?.charAt(0).toUpperCase() || session.username.charAt(0).toUpperCase();
   const roles = Array.isArray(session.roles) ? session.roles : [];
-  const rolesLabel = roles.length ? roles.join(', ') : t('sessionMenu.noRoles');
+  const rolesLabel = roleListLabel(roles) || t('sessionMenu.noRoles');
   // Help, legal and account pages live here instead of in the sidebar (audit decision D17).
   // The two public pages (WhatsApp preferences, account deletion) are offered to every account.
   const helpLink = (to: string, label: string, publicPage = false) => (
@@ -72,6 +75,7 @@ export default function SessionMenu() {
           </Stack>
         </MenuItem>
         <Divider sx={{ my: 0.5 }} />
+        <MenuItem onClick={() => { handleClose(); setAccountOpen(true); }}>{t('sessionMenu.account')}</MenuItem>
         <MenuItem onClick={() => { handleClose(); trackMobile('mobile_testing_interest_clicked'); navigate('/app?surface=settings'); }}>{t('app.menu')}</MenuItem>
         <Divider sx={{ my: 0.5 }} />
         <Typography component="li" role="presentation" variant="caption" color="text.secondary" sx={{ display: 'block', px: 2, py: 0.5 }}>
@@ -88,6 +92,7 @@ export default function SessionMenu() {
           </Stack>
         </MenuItem>
       </Menu>
+      <AccountDialog open={accountOpen} onClose={() => setAccountOpen(false)} />
     </>
   );
 }

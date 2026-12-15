@@ -83,6 +83,7 @@ import TDF.DTO.SocialEventsDTO (
     DiscoverySourceDTO,
     DiscoverySourceWriteDTO,
     EventDTO,
+    RecentMomentDTO,
     PublicUpcomingEventDTO,
     EventFinanceEntryDTO,
     EventFinanceSummaryDTO,
@@ -142,6 +143,10 @@ type PublicUpcomingEventsAPI =
         :> QueryParam "startAfter" UTCTime
         :> QueryParam "limit" Int
         :> Get '[JSON] [PublicUpcomingEventDTO]
+
+    :<|> "social-events" :> "recent-moments" :> Get '[JSON] RecentMomentResponse
+
+type RecentMomentResponse = Headers '[Header "Cache-Control" Text] [RecentMomentDTO]
 
 type IdParam = Capture "id" Text
 
@@ -541,6 +546,8 @@ type MomentsRoutes =
         :<|> "events" :> Capture "eventId" Text :> "moments" :> Capture "momentId" Text :> ReqBody '[JSON] EventMomentEditDTO :> Put '[JSON] EventMomentDTO
         :<|> "events" :> Capture "eventId" Text :> "moments" :> Capture "momentId" Text :> DeleteNoContent
 
+    :<|> "me" :> "recent-moments" :> Get '[JSON] RecentMomentResponse
+
 type LiveBroadcastsRoutes =
     "events" :> Capture "eventId" Text :> "live-broadcasts" :> Get '[JSON] [EventLiveBroadcastDTO]
         :<|> "events" :> Capture "eventId" Text :> "live-broadcasts" :> ReqBody '[JSON] EventLiveBroadcastCreateDTO :> Post '[JSON] EventLiveBroadcastDTO
@@ -644,6 +651,7 @@ type TicketsRoutes =
         :<|> "events" :> Capture "eventId" Text :> "waitlist" :> Capture "entryId" Text :> DeleteNoContent
         -- QR Codes
         :<|> "events" :> Capture "eventId" Text :> "tickets" :> Capture "ticketId" Text :> "qr" :> Get '[JSON] TicketWithQRDTO
+        :<|> "tickets" :> Get '[JSON] [TicketDTO]
 
 type BudgetRoutes =
     "events" :> Capture "eventId" Text :> "budget-lines" :> Get '[JSON] [EventBudgetLineDTO]

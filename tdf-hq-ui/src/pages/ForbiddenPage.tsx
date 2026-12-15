@@ -8,6 +8,7 @@ import {
   type FeatureAccessDecision,
 } from '../utils/featureRegistry';
 import appI18n from '../i18n';
+import { missingAccessLabel } from '../utils/accessLabels';
 
 interface ForbiddenPageProps {
   decision: FeatureAccessDecision;
@@ -20,13 +21,15 @@ export default function ForbiddenPage({ decision }: ForbiddenPageProps) {
   const locale = appI18n.resolvedLanguage ?? appI18n.language ?? 'es';
   const missingModule = decision.missingModules[0];
   const missingRole = decision.missingRoles[0];
-  const missingExplanation = missingModule
-    ? `Te falta acceso al módulo ${missingModule}.`
-    : missingRole === 'strict-admin'
-      ? 'Esta acción requiere una cuenta administradora de emergencia sin roles operativos adicionales.'
-      : missingRole
-        ? `Tu rol actual no incluye la categoría ${missingRole}.`
-        : 'Tu acceso actual no permite abrir esta sección.';
+  const missingName = missingAccessLabel(missingModule, missingRole);
+  const howToGetIt = canRequest
+    ? 'Puedes pedirlo con el botón de abajo.'
+    : 'Puedes pedirlo a administración.';
+  const missingExplanation = missingRole === 'strict-admin' && !missingModule
+    ? 'Esta sección solo está disponible para la cuenta principal de administración.'
+    : missingName
+      ? `No tienes acceso a ${missingName}. ${howToGetIt}`
+      : `Tu cuenta no tiene acceso a esta sección. ${howToGetIt}`;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -36,13 +39,13 @@ export default function ForbiddenPage({ decision }: ForbiddenPageProps) {
     <Box sx={{ minHeight: '55vh', display: 'grid', placeItems: 'center', px: 2 }}>
       <Stack spacing={2.5} alignItems="center" textAlign="center" maxWidth={560}>
         <LockOutlinedIcon aria-hidden="true" sx={{ fontSize: 56, color: 'warning.main' }} />
-        <Typography variant="overline" color="text.secondary">ERROR 403</Typography>
+        <Typography variant="overline" color="text.secondary">Acceso restringido</Typography>
         <Typography ref={headingRef} tabIndex={-1} variant="h4" component="h1" fontWeight={700}>
           No tienes permiso para abrir esta sección
         </Typography>
         {canNameFeature ? (
           <Typography variant="body1" color="text.secondary">
-            {featureLabel(decision.feature, locale)} es relevante para tu flujo, pero no forma parte de tu acceso efectivo.
+            {featureLabel(decision.feature, locale)} no está incluido en tu cuenta por ahora.
           </Typography>
         ) : null}
         <Alert severity="warning" role="status" sx={{ width: '100%', textAlign: 'left' }}>
