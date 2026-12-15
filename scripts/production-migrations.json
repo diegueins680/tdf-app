@@ -1436,6 +1436,11 @@
       "id": "2026-12-02_directory_tdf_events",
       "path": "tdf-hq/sql/2026-12-02_directory_tdf_events.sql",
       "introducedBy": "64d4ba635254896e2bb565d0ff1a54c0d63df94c"
+    },
+    {
+      "id": "2026-12-10_social_block_follow_revocation",
+      "path": "tdf-hq/sql/2026-12-10_social_block_follow_revocation.sql",
+      "introducedBy": "f7885f47d786dd14bd8b401db208aa4a5181587d"
     }
   ]
 }
