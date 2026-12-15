@@ -224,7 +224,7 @@ function InteractionPanelContent({ kind, entityKey, focusCommentId, initiallyExp
   // The summary is only requested once the panel is near the viewport. Until
   // then nothing is loading, so nothing says so; the space is held for the
   // row of controls that replaces it.
-  if (summary.isPending) return <Box sx={{ minHeight: 44 }}>
+  if (summary.isPending) return <Box sx={{ mt: 1, minHeight: 44 }} data-testid="interaction-panel-placeholder">
     {summary.isFetching && <Typography role="status" variant="caption">Cargando conversación…</Typography>}
   </Box>;
   if (summary.isError && summary.error instanceof ApiError && summary.error.status === 404
@@ -233,8 +233,10 @@ function InteractionPanelContent({ kind, entityKey, focusCommentId, initiallyExp
   const data = summary.data; if (!data) return null;
   const roots = unique([...(context.data ? [context.data.root] : []), ...(comments.data?.pages.flatMap((page) => page.items) ?? [])]);
   const totalReactions = data.reactions.reduce((sum, item) => sum + item.count, 0);
+  // The controls row keeps the placeholder's height even when the target offers no
+  // controls, so content below (a card's actions) never moves under a tap.
   return <Stack spacing={1} component="section" aria-label="Reacciones y conversación" sx={{ mt: 1, '& button': { minHeight: 44 } }}>
-    <Stack direction="row" alignItems="center" flexWrap="wrap" gap={0.5}>
+    <Stack direction="row" alignItems="center" flexWrap="wrap" gap={0.5} sx={{ minHeight: 44 }} data-testid="interaction-panel-controls">
       {data.reactable && data.reactions.filter((item) => item.selectable || item.count > 0).map((item) => <Button key={item.id}
         aria-label={`${item.label}: ${item.count}`} aria-pressed={data.myReactionTypeId === item.id}
         variant={data.myReactionTypeId === item.id ? 'outlined' : 'text'} disabled={!data.canReact || reaction.isPending || (!item.selectable && data.myReactionTypeId !== item.id)}
