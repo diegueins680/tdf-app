@@ -18,6 +18,7 @@ import { Catalogs } from '../api/catalogs';
 import PageShell from '../components/PageShell';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { useThemeMode } from '../theme/AppThemeProvider';
+import { hasCompleteTranslations } from '../i18n';
 import { formatDateTime } from '../utils/formatters';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
@@ -147,7 +148,8 @@ export default function SystemPage() {
                 ))}
               </TextField>
               <TextField select fullWidth label={t('preferences.language')} value={localeId} onChange={(event) => setLocaleId(event.target.value)}>
-                {localeOptions.map((option) => (
+                {/* Only languages whose translation bundle is complete (plus the saved one, so it stays visible). */}
+                {localeOptions.filter((option) => hasCompleteTranslations(option.code) || option.id === localeId).map((option) => (
                   <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>
                 ))}
               </TextField>

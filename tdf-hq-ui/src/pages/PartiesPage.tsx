@@ -22,6 +22,7 @@ import {
   Menu,
   MenuItem,
   Table,
+  TableContainer,
   TableHead,
   TableRow,
   TableCell,
@@ -46,6 +47,8 @@ import PartyRelatedPopover from '../components/PartyRelatedPopover';
 import PageShell, { EmptyState, SkeletonCards } from '../components/PageShell';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useDiscardChangesGuard } from '../components/useDiscardChangesGuard';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface CreatePartyDialogProps {
   open: boolean;
@@ -89,6 +92,11 @@ const hasPartyPrimaryEmail = (party?: Pick<PartyDTO, 'primaryEmail'> | null) =>
 
 const createPartySchema = z.object({
   name: requiredString('Nombre'),
+  email: z.string().trim().refine(
+    (value) => value === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+    'Escribe un correo válido o deja el campo vacío.',
+  ),
+  phone: z.string().trim(),
 });
 type CreatePartyFormData = z.infer<typeof createPartySchema>;
 
@@ -103,7 +111,7 @@ export function CreatePartyDialog({ open, onClose }: CreatePartyDialogProps) {
   }, [open, contactCreation]);
   const { register, handleSubmit, reset, formState: { errors } } = useForm<CreatePartyFormData>({
     resolver: zodResolver(createPartySchema),
-    defaultValues: { name: '' },
+    defaultValues: { name: '', email: '', phone: '' },
   });
 
   const mutation = useMutation<PartyDTO, Error, PartyCreate>({
@@ -121,7 +129,12 @@ export function CreatePartyDialog({ open, onClose }: CreatePartyDialogProps) {
     if (creationPending.current) return;
     creationPending.current = true;
     await handleSubmit((data) => {
-      mutation.mutate({ cDisplayName: data.name, cIsOrg: isOrg });
+      mutation.mutate({
+        cDisplayName: data.name,
+        cIsOrg: isOrg,
+        ...(data.email === '' ? {} : { cPrimaryEmail: data.email }),
+        ...(data.phone === '' ? {} : { cPrimaryPhone: data.phone }),
+      });
     }, () => { creationPending.current = false; })();
   };
 
@@ -132,10 +145,22 @@ export function CreatePartyDialog({ open, onClose }: CreatePartyDialogProps) {
         <Stack gap={2} sx={{ mt: 1 }}>
           <TextField
             {...register('name')}
-            label="Nombre / Display"
+            label="Nombre"
             required
             error={Boolean(errors.name)}
             helperText={errors.name?.message}
+          />
+          <TextField
+            {...register('email')}
+            label="Correo (opcional)"
+            type="email"
+            error={Boolean(errors.email)}
+            helperText={errors.email?.message ?? 'Sirve como contacto principal y para crearle un usuario después.'}
+          />
+          <TextField
+            {...register('phone')}
+            label="Teléfono (opcional)"
+            type="tel"
           />
           <Typography variant="body2" color="text.secondary">
             {`Tipo actual: ${isOrg ? 'Empresa' : 'Persona'}. Usa Persona para individuos y Empresa para bandas, sellos o negocios.`}
@@ -148,7 +173,7 @@ export function CreatePartyDialog({ open, onClose }: CreatePartyDialogProps) {
             {isOrg ? 'Cambiar a persona' : 'Cambiar a empresa'}
           </Button>
           {mutation.isError && mutation.error && (
-            <Alert severity="error">{mutation.error.message}</Alert>
+            <Alert severity="error">{friendlyErrorMessage(mutation.error)}</Alert>
           )}
         </Stack>
       </DialogContent>
@@ -208,14 +233,22 @@ function EditPartyDialog({ party, open, onClose }: EditPartyDialogProps) {
     resetMutation();
   }, [party, open, resetMutation]);
 
+  const guard = useDiscardChangesGuard({
+    open,
+    snapshot: JSON.stringify({ instagram, phone, displayName, email, notes }),
+    onClose,
+    busy: mutation.isPending,
+  });
+
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <>
+    <Dialog open={open} onClose={guard.handleDialogClose} fullWidth maxWidth="sm" {...guard.interactionProps}>
       <DialogTitle>Editar {party?.displayName}</DialogTitle>
       <DialogContent>
         <Stack gap={2} sx={{ mt: 1 }}>
-          <TextField label="Display" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+          <TextField label="Nombre para mostrar" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
           <TextField
-            label="Email"
+            label="Correo"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -233,13 +266,13 @@ function EditPartyDialog({ party, open, onClose }: EditPartyDialogProps) {
           />
           {mutation.isError && (
             <Alert severity="error">
-              No se guardaron los cambios: {mutation.error.message}
+              No se guardaron los cambios: {friendlyErrorMessage(mutation.error)}
             </Alert>
           )}
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancelar</Button>
+        <Button onClick={guard.requestClose}>Cancelar</Button>
         <Button
           onClick={() => {
             // Send only the fields edited in this dialog: the backend keeps any omitted
@@ -264,6 +297,8 @@ function EditPartyDialog({ party, open, onClose }: EditPartyDialogProps) {
         </Button>
       </DialogActions>
     </Dialog>
+    {guard.discardDialog}
+    </>
   );
 }
 
@@ -314,7 +349,7 @@ function CreateUserFromPartyDialog({ party, open, onClose }: CreateUserFromParty
       setSuccess('Se creó la cuenta y se envió la contraseña temporal por correo.');
       await qc.invalidateQueries({ queryKey: ['parties'] });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo crear el usuario');
+      setError(friendlyErrorMessage(err, 'No se pudo crear el usuario'));
     } finally {
       setLoading(false);
     }
@@ -529,7 +564,7 @@ export default function PartiesPage() {
           )}
         </Stack>
 
-        {partiesQuery.error && <Alert severity="error">{partiesQuery.error.message}</Alert>}
+        {partiesQuery.error && <Alert severity="error">{friendlyErrorMessage(partiesQuery.error)}</Alert>}
 
         {showInitialLoadingState ? (
           <SkeletonCards
@@ -624,6 +659,7 @@ export default function PartiesPage() {
               items={filtered}
               pagination={{ itemLabel: 'contactos', initialRowsPerPage: 25, resetKey: trimmedSearch }}
               renderItems={(visibleParties) => (
+                <TableContainer sx={{ overflowX: 'auto' }}>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
@@ -672,6 +708,7 @@ export default function PartiesPage() {
                     ))}
                   </TableBody>
                 </Table>
+                </TableContainer>
               )}
             />
           </>

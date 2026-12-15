@@ -83,7 +83,7 @@ export default function ArtistClaimPanel({ artistId, accountPartyId }: {
       {submitted ? (
         <Alert severity="success">
           Solicitud registrada para revisión. El acceso requiere una aprobación verificada.
-          Después de la aprobación, el perfil aparecerá en Mis perfiles y clasificados.
+          Después de la aprobación, el perfil aparecerá en Mis perfiles y anuncios.
         </Alert>
       ) : profile && (
         <>
@@ -98,7 +98,7 @@ export default function ArtistClaimPanel({ artistId, accountPartyId }: {
           </Button>
         </>
       )}
-      <Button component={RouterLink} to="/mis-clasificados">Mis perfiles y clasificados</Button>
+      <Button component={RouterLink} to="/mis-clasificados">Mis perfiles y anuncios</Button>
     </Stack>
   );
 }
