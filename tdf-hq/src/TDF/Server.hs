@@ -197,9 +197,7 @@ import           TDF.Server.SocialEventsHandlers
   , parseStripePaymentIntentResponse
   )
 import qualified TDF.Services.Stripe as Stripe
-import           TDF.DTO.SocialEventsDTO
-  ( StripePaymentIntentDTO(..)
-  )
+import           TDF.DTO.SocialEventsDTO (StripePaymentIntentDTO(..))
 import           TDF.ServerExtra (bandsServer, facebookServer, facebookWebhookServer, instagramServer, instagramWebhookServer, inventoryPublicServer, inventoryServer, loadBandForParty, paymentsServer, pipelinesServer, roomsPublicServer, roomsServer, serviceCatalogPublicServer, serviceCatalogServer, sessionsServer)
 import qualified TDF.ServerExtra as ServerExtra
 import qualified TDF.ServerAuth as AuthServer
