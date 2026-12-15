@@ -57,7 +57,17 @@ export default function ProfilePhotoWall({ profileId, viewerId }: { profileId: n
       if (picker.current) picker.current.value = '';
       await client.invalidateQueries({ queryKey });
     } catch (err) {
-      if (current()) setError(err instanceof Error ? err.message : 'No se pudo publicar. Vuelve a intentarlo.');
+      if (current()) {
+        const status = err && typeof err === 'object' && 'status' in err && typeof err.status === 'number' ? err.status : null;
+        // A definitive rejection (removed album, ineligible upload) fails again on every
+        // retry of the same request. Unlock the composer and keep the draft; ambiguous
+        // failures stay sealed so a retry cannot publish the album twice.
+        if (status !== null && status >= 400 && status < 500 && status !== 408 && status !== 429) {
+          setSealed(false);
+          request.current = '';
+        }
+        setError(err instanceof Error ? err.message : 'No se pudo publicar. Vuelve a intentarlo.');
+      }
     } finally {
       pending.current = false;
       if (current()) setBusy(false);

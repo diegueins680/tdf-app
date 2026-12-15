@@ -31,3 +31,24 @@ it('posts all six photos to the visited profile under one retry-safe request', a
   await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>('Descripción y créditos').value).toBe(''));
   client.clear();
 });
+
+it('unlocks the composer after a definitive rejection and starts a new request', async () => {
+  post.mockClear(); upload.mockClear();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><MemoryRouter><Wall viewerId={12} profileId={137} /></MemoryRouter></QueryClientProvider>);
+  const picker = await screen.findByLabelText('Seleccionar fotos');
+  fireEvent.change(picker, { target: { files: [new File(['photo'], 'foto.jpg', { type: 'image/jpeg' })] } });
+  fireEvent.change(screen.getByLabelText('Descripción y créditos'), { target: { value: 'Borrador' } });
+  post.mockRejectedValueOnce(Object.assign(new Error('La publicación ya no existe'), { status: 409 }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar fotos' }));
+  await screen.findByText('La publicación ya no existe');
+  // The draft is kept and editable; the next attempt is a new request.
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Descripción y créditos').value).toBe('Borrador');
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Descripción y créditos').disabled).toBe(false);
+  expect(screen.getByLabelText<HTMLInputElement>('Seleccionar fotos').disabled).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar fotos' }));
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+  const requestIds = post.mock.calls.map(([, input]) => (input as { requestId: string }).requestId);
+  expect(requestIds[1]).not.toBe(requestIds[0]);
+  client.clear();
+});
