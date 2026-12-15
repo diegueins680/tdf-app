@@ -33069,6 +33069,16 @@
       "risk": "Mismatched route identifiers prevent a statement from loading.",
       "justification": "These fixed endpoint identifiers correspond to the server file allowlist. The private documents define the readers and financial content.",
       "reviewed": true
+    },
+    {
+      "id": "0d91b62aa1e82d46fd76",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A label that does not match the selected option would misname the service in the visitor's email draft.",
+      "justification": "These four labels name the fixed options of this page's consultation form inside a mailto draft. They are not stored, sent to the API or used as catalog references.",
+      "reviewed": true
     }
   ],
   "sourceContextHistory": [

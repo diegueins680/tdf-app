@@ -31748,6 +31748,74 @@
         "reason": "Tests cover the statement math and HTTP access boundary. Production delivery is verified separately."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "WEB-TECHNOLOGIES-001",
+      "title": "TDF Technologies page and its filtered lead view",
+      "domain": "WEB",
+      "statement": "The public /tecnologia page describes the TDF Technologies services with indicative prices in Spanish and English and prepares a consultation email in the visitor's mail application. Staff follow the pilot in /crm/tecnologia, a filtered view of the existing leads.",
+      "authority": "Product owner asked to finish and merge PR #876 on 2026-12-15; the published text and prices are confirmed by the owner's approval of that PR.",
+      "contract": "docs/technologies/commercial-pilot.md",
+      "source": "docs/technologies/commercial-pilot.md",
+      "actors": [
+        "Visitor",
+        "Staff with access to leads"
+      ],
+      "preconditions": [
+        "The visitor has a mail application for the draft; the address is also shown as text"
+      ],
+      "inputs": [
+        "Company, contact name, email, service and description",
+        "lang=en query parameter"
+      ],
+      "state": {
+        "initial": "Empty form, action disabled",
+        "terminal": [
+          "Email draft opened by the visitor"
+        ]
+      },
+      "allowedTransitions": [
+        "Complete the form -> open an email draft"
+      ],
+      "forbiddenTransitions": [
+        "Submit a request from the page",
+        "Charge or contract from the page"
+      ],
+      "effects": [
+        "None on the server from the public page",
+        "The staff view creates leads with the TDF Technologies source"
+      ],
+      "authorization": "The public page needs no session; /crm/tecnologia uses the existing leads access rule.",
+      "privacy": "The page sends nothing to TDF; it asks visitors to leave out confidential information.",
+      "concurrency": "Not applicable to the public page.",
+      "idempotency": "Opening the draft again has no server effect.",
+      "failure": "Without a mail application the visitor can write to the address shown.",
+      "recovery": "Retry or write directly.",
+      "observability": "None; the page adds no analytics.",
+      "property": "The page never claims that a request was registered, booked or charged. Visitor text is encoded in the email body and cannot add mail headers. The filtered view does not change the general leads view.",
+      "implementation": [
+        "tdf-hq-ui/src/pages/TechnologiesPage.tsx",
+        "tdf-hq-ui/src/pages/LeadsPage.tsx",
+        "tdf-hq-ui/src/pages/CommerceHubPage.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/pages/TechnologiesPage.test.tsx",
+        "tdf-hq-ui/src/pages/LeadsPage.test.tsx"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "Component tests only.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Component tests cover the page; delivery of the email depends on the visitor."
+      },
+      "verification": "Jest covers prices, the disabled action, the encoded draft, both languages and serious accessibility violations.",
+      "evidence": "tdf-hq-ui/src/pages/TechnologiesPage.test.tsx",
+      "historicalStatus": null
     }
   ]
 }
