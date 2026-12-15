@@ -32797,6 +32797,44 @@
           "8ce113fec3c2b206646b"
         ]
       }
+    },
+    {
+      "id": "0a12ac6c938bf7d943c6",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong option would send a document type the server's PlaceToPay adapter refuses, so the buyer could not pay.",
+      "justification": "The three menu options are the closed buyerDocumentType enum of PaymentSessionCreate in tdf-hq/docs/openapi/api.yaml, which TDF.Commerce.ProviderAdapter.PlaceToPay maps to Placetopay's CI, RUC and PPN. They are a provider wire contract, not business data; adding a type needs an API, adapter and Placetopay change together.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "placetopay-certification-2026-12-14",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
+        "line": 820,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "caec6eb2b525d2e00595",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A mislabelled state could tell a buyer a payment was approved or rejected when it was not.",
+      "justification": "The cases translate three states of the PaymentSession.state enum in tdf-hq/docs/openapi/api.yaml into the buyer-facing words Placetopay certification requires (Aprobada, Rechazada, Fallida; every other state reads Pendiente). The server remains the authority for the state; this is presentation of a closed API enum.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "placetopay-certification-2026-12-14",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
+        "line": 35,
+        "kind": "switch-cases",
+        "name": "state",
+        "valueCount": 3
+      }
     }
   ],
   "sourceContextHistory": [
