@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 564,
-    "named": 482,
+    "total": 565,
+    "named": 483,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 564
+    "covered": 565
   },
   "routes": [
     {
@@ -4331,6 +4331,14 @@
       "basis": "named",
       "requirements": [
         "SOC-PHOTO-WALL-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/social/v2/neighborhood",
+      "basis": "named",
+      "requirements": [
+        "SOCIAL-MUSIC-NEIGHBORHOOD-001"
       ]
     },
     {

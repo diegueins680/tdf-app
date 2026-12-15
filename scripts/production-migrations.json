@@ -1451,6 +1451,11 @@
       "id": "2026-12-04_profile_photo_wall",
       "path": "tdf-hq/sql/2026-12-04_profile_photo_wall.sql",
       "introducedBy": "a080e59c6330890a1c67286791357e577af6c930"
+    },
+    {
+      "id": "2026-12-02_music_neighborhood",
+      "path": "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+      "introducedBy": "dd8cfd8bb5af17fd5f71176b4c1bfc8305f7fd3d"
     }
   ]
 }

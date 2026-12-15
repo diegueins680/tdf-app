@@ -1,3 +1,4 @@
+import MusicNeighborhood from './MusicNeighborhood';
 import { buildArtistPublicPath } from '../../utils/artistIdentity';
 import UserProfileLink from '../../components/UserProfileLink';
 import MarkdownText from '../../components/MarkdownText';
@@ -102,7 +103,9 @@ export default function SocialWorkspace() {
       <Tab id="social-following-tab" aria-controls="social-following-panel" label="Siguiendo" />
       <Tab id="social-discover-tab" aria-controls="social-discover-panel" label="Descubrir" />
       <Tab id="social-connections-tab" aria-controls="social-connections-panel" label="Conexiones" />
+      <Tab label="Red 3D" />
     </Tabs>
+    {tab === 3 && session?.partyId && <MusicNeighborhood actor={Number(session.partyId)} />}
     {tab === 0 && <Stack role="tabpanel" id="social-following-panel" aria-labelledby="social-following-tab" spacing={2}>
       <Typography>Publicaciones de los clubes y personas que sigues, de más recientes a más antiguas.</Typography>
       <Button onClick={() => { qc.removeQueries({ queryKey: [...root, 'following'] }); void feed.refetch(); }}>Actualizar publicaciones</Button>
