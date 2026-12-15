@@ -2,10 +2,11 @@ import MarkdownText from '../components/MarkdownText';
 import { Card, CardContent, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type ReputationRightsView = 'privacy' | 'appeal' | 'calculation';
 
-const privacyEmail = 'privacidad@tdfrecords.com';
+const privacyEmail = 'privacidad@tdfrecords.net';
 
 function mailto(subject: string) {
   return `mailto:${privacyEmail}?subject=${encodeURIComponent(subject)}`;
@@ -50,14 +51,15 @@ export default function PublicReputationRightsPage({ view = 'privacy' }: { view?
 
   const title = view === 'appeal' ? copy.appealTitle : view === 'calculation' ? copy.calculationTitle : copy.privacyTitle;
   const body = view === 'appeal' ? copy.appealBody : view === 'calculation' ? copy.calculationBody : copy.privacyBody;
+  useDocumentTitle(title);
 
   return (
     <Stack spacing={3} sx={{ maxWidth: 760, mx: 'auto', py: 4 }} lang={english ? 'en' : 'es'}>
-      <Typography variant="h3" fontWeight={800}>{title}</Typography>
+      <Typography component="h1" variant="h3" fontWeight={800}>{title}</Typography>
       <MarkdownText color="text.secondary">{body}</MarkdownText>
       <Card><CardContent><Stack spacing={2}>
         {view === 'privacy' && <>
-          <Typography id="retirar-consentimientos" variant="h6">{copy.withdrawal}</Typography>
+          <Typography id="retirar-consentimientos" component="h2" variant="h6">{copy.withdrawal}</Typography>
           <Typography>{copy.withdrawalBody}</Typography>
           <Link component={RouterLink} to="/reputation/consents">{copy.withdrawal}</Link>
         </>}

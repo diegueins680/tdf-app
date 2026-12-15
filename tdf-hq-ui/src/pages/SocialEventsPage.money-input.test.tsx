@@ -89,17 +89,17 @@ it('creates a ticket tier from currency units, keeps free distinct from blank, a
   await ready();
   change(screen.getByLabelText('Nombre', { exact: true }), 'General');
   change(screen.getByLabelText('Cantidad', { exact: true }), '12');
-  submit('Crear tier');
+  submit('Crear tipo de entrada');
   await screen.findByText(/Ingresa un precio;/);
   expect(createTicketTier).not.toHaveBeenCalled();
   change(screen.getByLabelText(/^Precio \(/), '25,50');
-  submit('Crear tier');
+  submit('Crear tipo de entrada');
   await waitFor(() => expect(createTicketTier).toHaveBeenCalledWith('7', expect.objectContaining({ ticketTierPriceCents: 2550, ticketTierQuantityTotal: 12, ticketTierCurrency: 'USD' })));
-  await screen.findByText('Tipo de ticket creado.');
+  await screen.findByText('Tipo de entrada creado.');
   change(screen.getByLabelText('Nombre', { exact: true }), 'Gratis');
   change(screen.getByLabelText('Cantidad', { exact: true }), '1');
   change(screen.getByLabelText(/^Precio \(/), '0');
-  submit('Crear tier');
+  submit('Crear tipo de entrada');
   await waitFor(() => expect(createTicketTier).toHaveBeenLastCalledWith('7', expect.objectContaining({ ticketTierPriceCents: 0 })));
 });
 
@@ -142,7 +142,7 @@ it.each(['25.505', '-1', '90071992547409.92', '1e2'])('rejects %s in all four fo
   screen.getAllByLabelText('Concepto', { exact: true }).forEach(input => change(input, 'Concepto sintético'));
   const inputs = [screen.getByLabelText(/^Precio \(/), screen.getByLabelText('Plan (EUR)'), ...screen.getAllByLabelText('Monto (EUR)')];
   inputs.forEach(input => { change(input, value); expect(input.getAttribute('aria-invalid')).toBe('true'); });
-  for (const name of ['Crear tier', 'Agregar línea', 'Crear contrato', 'Registrar']) submit(name);
+  for (const name of ['Crear tipo de entrada', 'Agregar línea', 'Crear contrato', 'Registrar']) submit(name);
   await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/precio/));
   expect(createTicketTier).not.toHaveBeenCalled();
   expect(createBudgetLine).not.toHaveBeenCalled();

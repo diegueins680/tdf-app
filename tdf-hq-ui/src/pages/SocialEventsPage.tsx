@@ -12,6 +12,8 @@ import { serializeCsvCell, type CsvCell } from '../utils/csv';
 import MarkdownText from '../components/MarkdownText';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTicketFunnel } from '../analytics/useTicketFunnel';
+import { friendlyErrorMessage } from '../api/errorMessage';
+import { ticketOrderStatusLabel, ticketStatusLabel } from '../utils/statusLabels';
 import { useMutation, useQuery, useQueryClient, useQueries } from '@tanstack/react-query';
 import {
   Alert,
@@ -599,7 +601,7 @@ export default function SocialEventsPage() {
       void qc.invalidateQueries({ queryKey: ['social-invitations', eventId] });
       setFeedback({ kind: 'success', message: 'Invitación enviada.' });
     },
-    onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err: Error) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
   });
 
   const respondInvitationMutation = useMutation({
@@ -625,7 +627,7 @@ export default function SocialEventsPage() {
       if (context?.previousInvitations !== undefined && eventId) {
         qc.setQueryData(['social-invitations', eventId], context.previousInvitations);
       }
-      setFeedback({ kind: 'error', message: err.message });
+      setFeedback({ kind: 'error', message: friendlyErrorMessage(err) });
     },
     onSettled: (_data, _err, { eventId }) => {
       void qc.invalidateQueries({ queryKey: ['social-invitations', eventId] });
@@ -643,7 +645,7 @@ export default function SocialEventsPage() {
       };
       const priceCents = parseOptionalPriceCents(draft.price);
       const quantity = parseOptionalUnsignedInt(draft.quantity);
-      if (!draft.name.trim()) throw new Error('Nombre del ticket requerido.');
+      if (!draft.name.trim()) throw new Error('Escribe el nombre del tipo de entrada.');
       if (priceCents === null) throw new Error('Ingresa un precio; usa 0 para una entrada gratis.');
       if (quantity === null || quantity <= 0) throw new Error('Cantidad inválida.');
       return {
@@ -666,9 +668,9 @@ export default function SocialEventsPage() {
           ...prev,
           [eventId]: { code: '', name: '', price: '', quantity: '', currency: preferredCurrency },
         }));
-        setFeedback({ kind: 'success', message: 'Tipo de ticket creado.' });
+        setFeedback({ kind: 'success', message: 'Tipo de entrada creado.' });
       },
-      onError: (err) => setFeedback({ kind: 'error', message: err.message }),
+      onError: (err) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
     },
   );
 
@@ -677,12 +679,17 @@ export default function SocialEventsPage() {
   const updateOrderStatusMutation = useMutation({
     mutationFn: ({ eventId, orderId, status }: { eventId: string; orderId: string; status: 'cancelled' | 'refunded' }) =>
       SocialEventsAPI.updateTicketOrderStatus(eventId, orderId, status),
-    onSuccess: (_resp, { eventId }) => {
+    onSuccess: (_resp, { eventId, status }) => {
       void qc.invalidateQueries({ queryKey: ['social-ticket-orders', eventId] });
       void qc.invalidateQueries({ queryKey: ['social-ticket-tiers', eventId] });
-      setFeedback({ kind: 'success', message: 'Estado de orden actualizado.' });
+      setFeedback({
+        kind: 'success',
+        message: status === 'refunded'
+          ? 'Orden marcada como reembolsada. Recuerda devolver el pago por el medio en que se cobró.'
+          : 'Orden cancelada.',
+      });
     },
-    onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err: Error) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err, 'No se pudo actualizar la orden.') }),
   });
 
   const uploadEventImageMutation = useMutation({
@@ -693,7 +700,7 @@ export default function SocialEventsPage() {
       void qc.invalidateQueries({ queryKey: ['social-events'] });
       setFeedback({ kind: 'success', message: 'Afiche subido y asociado al evento.' });
     },
-    onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err: Error) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
   });
 
   const createBudgetLineMutation = useMutation({
@@ -729,7 +736,7 @@ export default function SocialEventsPage() {
       void qc.invalidateQueries({ queryKey: ['social-finance-summary', eventId] });
       setFeedback({ kind: 'success', message: 'Línea presupuestaria creada.' });
     },
-    onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err: Error) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
   });
 
   const seedBudgetTemplateMutation = useMutation({
@@ -762,7 +769,7 @@ export default function SocialEventsPage() {
             : 'La plantilla PM ya estaba aplicada.',
       });
     },
-    onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err: Error) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
   });
 
   const createContractCommitmentMutation = useMutation({
@@ -830,7 +837,7 @@ export default function SocialEventsPage() {
         message: `Contrato creado y compromiso registrado (ID ${contractId}).`,
       });
     },
-    onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err: Error) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
   });
 
   const downloadContractPdfMutation = useMutation({
@@ -844,7 +851,7 @@ export default function SocialEventsPage() {
       URL.revokeObjectURL(url);
       setFeedback({ kind: 'success', message: `PDF de contrato ${contractId} descargado.` });
     },
-    onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err: Error) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
   });
 
   const createFinanceEntryMutation = useMutation({
@@ -902,7 +909,7 @@ export default function SocialEventsPage() {
       void qc.invalidateQueries({ queryKey: ['social-finance-summary', eventId] });
       setFeedback({ kind: 'success', message: 'Asiento contable registrado.' });
     },
-    onError: (err: Error) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err: Error) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
   });
 
   const exportEventFinanceCsv = ({
@@ -941,11 +948,27 @@ export default function SocialEventsPage() {
       <Stack spacing={1}>
         {orders.map((order) => {
           const oid = order.ticketOrderId ?? '';
+          const buyerName = order.ticketOrderBuyerName?.trim() ?? '';
+          const buyerEmail = order.ticketOrderBuyerEmail?.trim() ?? '';
+          const buyerLabel = buyerName && buyerEmail
+            ? `${buyerName} (${buyerEmail})`
+            : buyerName || buyerEmail || `orden ${oid.slice(0, 8)}`;
+          const orderAmountLabel = formatMoney(order.ticketOrderAmountCents, order.ticketOrderCurrency);
+          const orderTicketCount = order.ticketOrderTickets.length || order.ticketOrderQuantity;
+          const orderSummary = `${orderAmountLabel} · ${orderTicketCount} ${orderTicketCount === 1 ? 'entrada' : 'entradas'}`;
           return (
             <Box key={oid || `${eventId}-${order.ticketOrderPurchasedAt}`} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1.25 }}>
+              {isOrganizer && (buyerName || buyerEmail) && (
+                <Typography variant="body2" fontWeight={700} sx={{ mb: 0.5, overflowWrap: 'anywhere' }}>
+                  {buyerName || buyerEmail}
+                  {buyerName && buyerEmail && (
+                    <Typography component="span" variant="body2" color="text.secondary"> · {buyerEmail}</Typography>
+                  )}
+                </Typography>
+              )}
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                <Chip size="small" icon={<SellIcon />} label={`${order.ticketOrderQuantity} ticket(s)`} />
-                <Chip size="small" label={order.ticketOrderStatusValue} color={order.ticketOrderStatusValue === 'paid' ? 'success' : 'default'} />
+                <Chip size="small" icon={<SellIcon />} label={`${order.ticketOrderQuantity} ${order.ticketOrderQuantity === 1 ? 'entrada' : 'entradas'}`} />
+                <Chip size="small" label={ticketOrderStatusLabel(order.ticketOrderStatusValue)} color={order.ticketOrderStatusValue === 'paid' ? 'success' : 'default'} />
                 <Typography variant="body2" color="text.secondary">
                   {formatMoney(order.ticketOrderAmountCents, order.ticketOrderCurrency)}
                 </Typography>
@@ -962,7 +985,7 @@ export default function SocialEventsPage() {
                       key={ticket.ticketId ?? ticket.ticketCode}
                       size="small"
                       icon={<ConfirmationNumberIcon />}
-                      label={`${ticket.ticketCode} · ${ticket.ticketStatus}`}
+                      label={`${ticket.ticketCode} · ${ticketStatusLabel(ticket.ticketStatus)}`}
                       variant="outlined"
                     />
                   ))}
@@ -977,7 +1000,7 @@ export default function SocialEventsPage() {
                     onClick={() => setPendingOrderAction({ eventId, orderId: oid, status: 'cancelled' })}
                     disabled={updateOrderStatusMutation.isPending}
                   >
-                    Cancelar
+                    Cancelar orden
                   </Button>
                   <Button
                     size="small"
@@ -986,15 +1009,18 @@ export default function SocialEventsPage() {
                     onClick={() => setPendingOrderAction({ eventId, orderId: oid, status: 'refunded' })}
                     disabled={updateOrderStatusMutation.isPending}
                   >
-                    Reembolsar
+                    Marcar reembolsada
                   </Button>
                   {pendingOrderAction?.eventId === eventId && pendingOrderAction.orderId === oid && (
                     <ConfirmDialog
                       open
                       severity="danger"
-                      title={pendingOrderAction.status === 'refunded' ? '¿Reembolsar esta orden?' : '¿Cancelar esta orden?'}
-                      description={`Orden ${oid.slice(0, 8)} · ${formatMoney(order.ticketOrderAmountCents, order.ticketOrderCurrency)} · ${order.ticketOrderTickets.length} ${order.ticketOrderTickets.length === 1 ? 'entrada' : 'entradas'}. Esta acción no se puede deshacer.`}
-                      confirmLabel={pendingOrderAction.status === 'refunded' ? 'Reembolsar orden' : 'Cancelar orden'}
+                      title={pendingOrderAction.status === 'refunded' ? '¿Marcar esta orden como reembolsada?' : '¿Cancelar esta orden?'}
+                      description={pendingOrderAction.status === 'refunded'
+                        ? `Orden de ${buyerLabel} · ${orderSummary}. Esto solo marca la orden como reembolsada: sus entradas dejan de ser válidas y los cupos vuelven a la venta. No devuelve dinero automáticamente; devuelve ${orderAmountLabel} por el mismo medio en que se cobró. No se puede deshacer.`
+                        : `Orden de ${buyerLabel} · ${orderSummary}. Sus entradas dejarán de ser válidas y los cupos volverán a la venta. Cancelar no devuelve dinero. No se puede deshacer.`}
+                      confirmLabel={pendingOrderAction.status === 'refunded' ? 'Marcar como reembolsada' : 'Cancelar orden'}
+                      cancelLabel="Volver"
                       onClose={() => setPendingOrderAction(null)}
                       onConfirm={() => {
                         updateOrderStatusMutation.mutate(pendingOrderAction);
@@ -1017,7 +1043,7 @@ export default function SocialEventsPage() {
         <Typography variant="h4" fontWeight={800}>Eventos</Typography>
         {hasStrictAdminAccess(session?.roles, session?.modules) && <EventTicketSaleRequestsQueue />}
         <Typography color="text.secondary">
-          Descubre eventos, confirma asistencia y gestiona operación completa: tickets, presupuesto y contabilidad por evento.
+          Descubre eventos, confirma asistencia y gestiona operación completa: entradas, presupuesto y contabilidad por evento.
         </Typography>
         {session && <RecentEventMoments account={String(session.partyId ?? session.username)} />}
         <Stack direction={{ xs: 'column', md: 'row' }} useFlexGap flexWrap="wrap" spacing={1} alignItems={{ xs: 'stretch', md: 'flex-start' }}>
@@ -1547,11 +1573,11 @@ export default function SocialEventsPage() {
                         <Divider />
 
                         <Stack spacing={1}>
-                          <Typography variant="subtitle2" fontWeight={700}>Tickets</Typography>
+                          <Typography variant="subtitle2" fontWeight={700}>Entradas</Typography>
                           {ticketTierQueries[index]?.error ? (
-                            <Alert severity="warning">No se pudieron cargar los tipos de ticket.</Alert>
+                            <Alert severity="warning">No se pudieron cargar los tipos de entrada.</Alert>
                           ) : tiers.length === 0 ? (
-                            <Typography variant="body2" color="text.secondary">Aún no hay tipos de ticket para este evento.</Typography>
+                            <Typography variant="body2" color="text.secondary">Aún no hay tipos de entrada para este evento.</Typography>
                           ) : (
                             <Stack direction="row" spacing={1} flexWrap="wrap">
                               {tiers.map((tier) => (
@@ -1600,11 +1626,11 @@ export default function SocialEventsPage() {
                                 startIcon={<SellIcon />}
                                 onClick={() => {
                                   if (!sessionPartyId) {
-                                    setFeedback({ kind: 'error', message: 'Inicia sesión para comprar tickets.' });
+                                    setFeedback({ kind: 'error', message: 'Inicia sesión para comprar entradas.' });
                                     return;
                                   }
                                   if (!eventId || !selectedPurchaseTier?.ticketTierId) {
-                                    setFeedback({ kind: 'error', message: 'Selecciona un tipo de ticket disponible.' });
+                                    setFeedback({ kind: 'error', message: 'Selecciona un tipo de entrada disponible.' });
                                     return;
                                   }
                                   setTicketCheckout({ eventId, eventTitle: ev.eventTitle, tier: selectedPurchaseTier });
@@ -1630,7 +1656,7 @@ export default function SocialEventsPage() {
                           {ticketOrderQueries[index]?.isLoading ? (
                             <Typography variant="body2" color="text.secondary">Cargando órdenes...</Typography>
                           ) : ticketOrderQueries[index]?.error ? (
-                            <Alert severity="warning">No se pudieron cargar las órdenes de tickets.</Alert>
+                            <Alert severity="warning">No se pudieron cargar las órdenes de entradas.</Alert>
                           ) : (
                             renderOrders(orders, eventId, isOrganizer)
                           )}
@@ -1642,7 +1668,7 @@ export default function SocialEventsPage() {
                       <>
                         <Divider />
                         <Stack spacing={1}>
-                          <Typography variant="subtitle2" fontWeight={700}>Gestión de tickets (organizador)</Typography>
+                          <Typography variant="subtitle2" fontWeight={700}>Gestión de entradas (organizador)</Typography>
                           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                             <TextField
                               label="Nombre"
@@ -1705,7 +1731,7 @@ export default function SocialEventsPage() {
                               onClick={() => eventId && createTierMutation.mutate({ eventId })}
                               disabled={createTierMutation.isPending || !eventId}
                             >
-                              Crear tier
+                              Crear tipo de entrada
                             </Button>
                           </Stack>
 
@@ -1717,7 +1743,7 @@ export default function SocialEventsPage() {
                                 if (ticket.ticketId && ticket.ticketStatus === 'checked_in' && ticket.ticketCheckedInAt) {
                                   trackFunnel('check_in', { eventId: Number(eventId), quantity: 1, privateScope: `ticket:${ticket.ticketId}` });
                                 }
-                                setFeedback({ kind: 'success', message: 'Ticket marcado como check-in.' });
+                                setFeedback({ kind: 'success', message: 'Ingreso registrado.' });
                               }}
                               onError={(message) => setFeedback({ kind: 'error', message })}
                             />
@@ -2273,7 +2299,7 @@ export default function SocialEventsPage() {
           {deleteEventMutation.isError && (
             <Alert severity="error" sx={{ mt: 2 }}>
               {deleteEventMutation.error instanceof Error
-                ? deleteEventMutation.error.message
+                ? friendlyErrorMessage(deleteEventMutation.error)
                 : 'No se pudo eliminar el evento.'}
             </Alert>
           )}

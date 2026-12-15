@@ -16,6 +16,7 @@ import {
   MenuItem,
   Stack,
   Table,
+  TableContainer,
   TableBody,
   TableCell,
   TableHead,
@@ -975,7 +976,8 @@ export default function InventoryPage() {
                 items={grouped}
                 pagination={{ itemLabel: 'equipos', initialRowsPerPage: 25, resetKey: normalizedInventorySearch }}
                 renderItems={(visibleAssets) => (
-                  <Table size="small">
+                  <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
                     <TableHead>
                       <TableRow>
                         <TableCell>Equipo</TableCell>
@@ -1102,6 +1104,7 @@ export default function InventoryPage() {
                       })}
                     </TableBody>
                   </Table>
+</TableContainer>
                 )}
               />
             </Stack>
@@ -1215,7 +1218,8 @@ export default function InventoryPage() {
                 Cargando historial…
               </Typography>
             ) : history.length > 0 ? (
-              <Table size="small">
+              <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
                 <TableHead>
                   <TableRow>
                     <TableCell>Tipo</TableCell>
@@ -1308,6 +1312,7 @@ export default function InventoryPage() {
                   ))}
                 </TableBody>
               </Table>
+</TableContainer>
             ) : (
               <Alert severity="info">
                 Todavía no hay movimientos registrados para este equipo. Cuando ocurra el primero, aquí verás salida,

@@ -89,7 +89,7 @@ export default function UpcomingEventsPublicPage() {
   }, [eventsQuery.data]);
 
   return (
-    <Box component="main" id="main-content" sx={{ maxWidth: 1100, mx: 'auto', px: { xs: 2, md: 4 }, py: { xs: 4, md: 7 } }}>
+    <Box sx={{ maxWidth: 1100, mx: 'auto', px: { xs: 0, md: 4 }, py: { xs: 2, md: 7 } }}>
       <Stack spacing={1} sx={{ mb: 4 }}>
         <Stack direction="row" spacing={1} alignItems="center">
           <CalendarMonthIcon color="primary" />
@@ -116,7 +116,8 @@ export default function UpcomingEventsPublicPage() {
         sx={{ mb: 4, maxWidth: 520 }}
       />
 
-      {eventsQuery.isLoading && <CircularProgress aria-label="Cargando próximos eventos" />}
+      {/* The list is long: hold a screen of space so the page does not jump when it arrives. */}
+      {eventsQuery.isLoading && <Box sx={{ minHeight: '60vh' }}><CircularProgress aria-label="Cargando próximos eventos" /></Box>}
       {eventsQuery.isError && <Alert severity="error">No pudimos cargar los próximos eventos. Intenta de nuevo.</Alert>}
       {eventsQuery.isSuccess && events.length === 0 && <Alert severity="info">No hay eventos próximos para esa ciudad.</Alert>}
       <Stack spacing={2}>

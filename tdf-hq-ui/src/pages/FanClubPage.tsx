@@ -37,6 +37,7 @@ import { LegacyClubReactions } from '../features/fanclubs/LegacyClubReactions';
 import { Fans } from '../api/fans';
 import { useSession } from '../session/SessionContext';
 import { buildLoginRedirectPath } from '../utils/loginRouting';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import GoogleDriveUploadWidget from '../components/GoogleDriveUploadWidget';
 import { useLocalValue } from '../hooks/useLocalValue';
 import { useOwnedTabDraft } from '../session/useOwnedTabDraft';
@@ -112,6 +113,10 @@ export default function FanClubPage() {
   });
 
   const club = clubQuery.data;
+  useDocumentTitle(firstNonEmptyString(club?.fcName, 'Club de Fans'));
+  // The API answers 404 to everyone when the artist has no club (or is not
+  // listed): signing in would not change it, so say that instead of "no disponible".
+  const artistHasNoClub = validArtistId && clubErrorStatus === 404;
   const isOfficer = club?.fcOfficers.some(o => o.fcoPartyId === session?.partyId) ?? false;
   const userRoles = session?.roles ?? [];
   const canManageClub = isOfficer || userRoles.some(r => ['admin', 'agency'].includes(r.toLowerCase()));
@@ -139,13 +144,13 @@ export default function FanClubPage() {
       ) : !club ? (
         <EmptyState
           icon={<GroupsIcon fontSize="large" />}
-          title={clubLoadFailed ? 'No pudimos cargar el club' : 'Club no disponible'}
+          title={clubLoadFailed ? 'No pudimos cargar el club' : artistHasNoClub ? 'Este artista todavía no tiene club de fans' : 'Club no disponible'}
           description={clubLoadFailed
             ? 'No pudimos comprobar su disponibilidad. Revisa tu conexión e inténtalo de nuevo.'
             : isArtistWithUnavailableClub
               ? 'Puedes publicar enlaces en tu perfil de artista mientras el club no esté disponible.'
               : validArtistId
-              ? 'Consulta el perfil público del artista o sigue explorando en Comunidad.'
+              ? 'Mientras tanto puedes seguirlo desde su perfil público o explorar otros artistas en Comunidad.'
               : 'El enlace no identifica un club válido.'}
           actionLabel={clubLoadFailed ? 'Reintentar' : isArtistWithUnavailableClub ? 'Editar mi perfil de artista' : validArtistId ? 'Ver perfil del artista' : 'Volver a la comunidad'}
           actionHref={clubLoadFailed ? undefined : isArtistWithUnavailableClub ? '/mi-artista' : validArtistId ? `/artista/${artistIdNum}` : '/fans'}
@@ -182,7 +187,7 @@ export default function FanClubPage() {
                     />
                   </ArtistProfileLink>
                 )}
-                <Typography variant="h5" fontWeight={600}>{club.fcName}</Typography>
+                <Typography variant="h5" component="h2" fontWeight={600}>{club.fcName}</Typography>
                 {club.fcDescription && (
                   <MarkdownText variant="body1" color="text.secondary">{club.fcDescription}</MarkdownText>
                 )}
@@ -1111,12 +1116,22 @@ function ClubElections({ artistId, elections }: { artistId: number; elections: F
               <Typography variant="body2" color="text.secondary">No hay candidatos disponibles para votar.</Typography>
             )}
             {voteOpen !== null && elections.find(e => e.fceElectionId === voteOpen)?.fceMyCandidacies.map(c => (
-              <Card key={c.fccCandidacyId} variant="outlined" sx={{ cursor: 'pointer', borderColor: selectedCands.includes(c.fccCandidacyId) ? 'primary.main' : 'divider' }} onClick={() => {
-                setSelectedCands(prev => prev.includes(c.fccCandidacyId) ? prev.filter(id => id !== c.fccCandidacyId) : [...prev, c.fccCandidacyId]);
-              }}>
+              <Card key={c.fccCandidacyId} variant="outlined" sx={{ borderColor: selectedCands.includes(c.fccCandidacyId) ? 'primary.main' : 'divider' }}>
                 <CardContent>
-                  <Stack direction="row" spacing={2} alignItems="center">
+                  <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between">
                     <UserProfileLink partyId={c.fccFanId}><Avatar src={optionalImageSource(c.fccAvatarUrl)} alt={c.fccFanName} /><Box><Typography variant="subtitle2">{c.fccFanName}</Typography><Typography variant="caption">{c.fccRole}</Typography></Box></UserProfileLink>
+                    {/* A real toggle button: reachable by keyboard, and the choice is announced, not only coloured. */}
+                    <Button
+                      variant={selectedCands.includes(c.fccCandidacyId) ? 'contained' : 'outlined'}
+                      aria-pressed={selectedCands.includes(c.fccCandidacyId)}
+                      aria-label={`${selectedCands.includes(c.fccCandidacyId) ? 'Quitar voto a' : 'Elegir a'} ${c.fccFanName} (${c.fccRole})`}
+                      onClick={() => {
+                        setSelectedCands(prev => prev.includes(c.fccCandidacyId) ? prev.filter(id => id !== c.fccCandidacyId) : [...prev, c.fccCandidacyId]);
+                      }}
+                      sx={{ flexShrink: 0, minHeight: 44 }}
+                    >
+                      {selectedCands.includes(c.fccCandidacyId) ? 'Elegido' : 'Elegir'}
+                    </Button>
                   </Stack>
                 </CardContent>
               </Card>

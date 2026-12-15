@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { submitFeedback } from '../api/feedback';
 import { Catalogs, type CatalogItem, type CatalogPage } from '../api/catalogs';
 import { useSession } from '../session/SessionContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const CATEGORY_CATALOG = 'feedback-categories';
 const SEVERITY_CATALOG = 'feedback-severities';
@@ -34,6 +35,7 @@ export const contactEmailFromSessionUsername = (username?: string): string =>
   username?.includes('@') ? username : '';
 
 export default function FeedbackPage() {
+  useDocumentTitle('Sugerencias');
   const { session } = useSession();
   const { i18n } = useTranslation();
   const [title, setTitle] = useState('');
@@ -104,7 +106,7 @@ export default function FeedbackPage() {
   return (
     <Box>
       <Stack spacing={2} sx={{ mb: 3 }}>
-        <Typography variant="h4" fontWeight={800}>
+        <Typography component="h1" variant="h4" fontWeight={800}>
           Sugerencias y bugs
         </Typography>
         <Typography variant="body1" color="text.secondary">
