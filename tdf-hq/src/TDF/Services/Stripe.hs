@@ -6,6 +6,9 @@ module TDF.Services.Stripe
   , createAccountLink
   , createConnectExpressAccount
   , buildConnectExpressAccountBody
+  , retrieveConnectAccount
+  , buildRetrieveConnectAccountRequest
+  , recipientTransfersStatus
   , createCustomer
   , createEphemeralKey
   , createPaymentIntent
@@ -28,6 +31,7 @@ module TDF.Services.Stripe
 import           Control.Exception (bracket)
 import           Data.Aeson (Value)
 import qualified Data.Aeson as Aeson
+import qualified Data.Aeson.KeyMap as KM
 import           Data.ByteString (ByteString)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Char8 as BS8
@@ -469,6 +473,62 @@ createConnectExpressAccount cfg country mEmail mMetadata =
             bodyLBS
             "Failed to parse Stripe Account response"
             "Stripe account error"
+
+-- | Retrieve an Accounts v2 account with its recipient configuration, which
+-- carries the @stripe_transfers@ capability that destination charges need.
+retrieveConnectAccount :: StripeConfig -> Text -> IO (Either Text Value)
+retrieveConnectAccount cfg accountId =
+  case normalizeStripeAccountId accountId of
+    Left err -> pure (Left err)
+    Right validId ->
+      withStripeManager $ \manager -> do
+        request <- buildRetrieveConnectAccountRequest cfg validId
+        response <- httpLbs request manager
+        pure $
+          decodeStripeResponse
+            (statusCode (responseStatus response))
+            (responseBody response)
+            "Failed to parse Stripe Account response"
+            "Stripe account retrieval error"
+
+-- | Build the Accounts v2 GET without network I/O. @configuration.recipient@
+-- is only returned when named in @include@.
+--
+-- Precondition: the account id is already accepted by
+-- 'normalizeStripeAccountId'.
+buildRetrieveConnectAccountRequest :: StripeConfig -> Text -> IO Request
+buildRetrieveConnectAccountRequest cfg accountId = do
+  let encodedId = BS8.unpack (urlEncode (TE.encodeUtf8 accountId))
+  initialRequest <-
+    parseRequest ("https://api.stripe.com/v2/core/accounts/" <> encodedId)
+  pure $
+    setQueryString [("include[0]", Just "configuration.recipient")] initialRequest
+      { method = "GET"
+      , requestHeaders =
+          [ ("Authorization", "Bearer " <> TE.encodeUtf8 (stripeSecretKey cfg))
+          , ("Stripe-Version", TE.encodeUtf8 (stripeApiVersion cfg))
+          ]
+      }
+
+-- | The @status@ of @configuration.recipient.capabilities.stripe_balance.
+-- stripe_transfers@ (@active@, @pending@, @rejected@, @restricted@ or
+-- @unsupported@), or 'Nothing' when the account has no recipient
+-- configuration or the capability was never requested.
+recipientTransfersStatus :: Value -> Maybe Text
+recipientTransfersStatus account = do
+  root <- asObject account
+  configuration <- lookupObject "configuration" root
+  recipient <- lookupObject "recipient" configuration
+  capabilities <- lookupObject "capabilities" recipient
+  balance <- lookupObject "stripe_balance" capabilities
+  transfers <- lookupObject "stripe_transfers" balance
+  case KM.lookup "status" transfers of
+    Just (Aeson.String status) -> Just status
+    _ -> Nothing
+  where
+    asObject (Aeson.Object o) = Just o
+    asObject _ = Nothing
+    lookupObject key o = KM.lookup key o >>= asObject
 
 -- | Accounts v2 creation body for a tip recipient.
 --

@@ -8,7 +8,7 @@ describe('TechnologiesPage', () => {
     render(<MemoryRouter><TechnologiesPage /></MemoryRouter>);
     expect(screen.getByText(/no cotizaciones vinculantes/)).toBeTruthy();
     expect(screen.getByText(/no registra ni confirma una solicitud/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Preparar correo de consulta' })).toBeDisabled();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Preparar correo de consulta' }).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/Empresa/), { target: { value: 'Example' } });
     fireEvent.change(screen.getByLabelText(/Nombre de contacto/), { target: { value: 'Ana' } });
     fireEvent.change(screen.getByLabelText(/Correo de contacto/), { target: { value: 'ana@example.com' } });

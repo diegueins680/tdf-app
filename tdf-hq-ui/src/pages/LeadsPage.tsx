@@ -9,6 +9,7 @@ import {
   Button,
   Box,
   Table,
+  TableContainer,
   TableHead,
   TableRow,
   TableCell,
@@ -253,7 +254,7 @@ function LeadEditDialog({ lead, open, onClose }: LeadEditDialogProps) {
 }
 
 export default function LeadsPage({ technology = false }: { technology?: boolean }) {
-  useDocumentTitle(technology ? 'CRM / TDF Technologies' : 'CRM / Leads');
+  useDocumentTitle(technology ? 'TDF Technologies' : 'Leads');
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -305,8 +306,8 @@ export default function LeadsPage({ technology = false }: { technology?: boolean
 
   return (
     <PageShell
-      title={technology ? "CRM / TDF Technologies" : "CRM / Leads"}
-      subtitle={technology ? "Seguimiento comercial del piloto. Conserva el prefijo Estado · TDF Technologies al editar notas." : "Captura y gestiona leads rápido. Usa notas para estado, fuente o siguiente paso."}
+      title={technology ? 'TDF Technologies' : 'Leads'}
+      subtitle={technology ? 'Seguimiento comercial del piloto. Conserva el prefijo Estado · TDF Technologies al editar notas.' : 'Captura y gestiona leads rápido. Usa notas para estado, fuente o siguiente paso.'}
       loading={showInitialLoadingState}
       actions={(
         <Button variant="contained" startIcon={<PersonAddAltIcon />} onClick={() => setCreateOpen(true)}>
@@ -448,7 +449,8 @@ export default function LeadsPage({ technology = false }: { technology?: boolean
                 items={leads}
                 pagination={{ itemLabel: 'leads', initialRowsPerPage: 25, resetKey: trimmedSearch }}
                 renderItems={(visibleLeads) => (
-                  <Table size="small">
+                  <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
                     <TableHead>
                       <TableRow>
                         <TableCell>Lead</TableCell>
@@ -495,6 +497,7 @@ export default function LeadsPage({ technology = false }: { technology?: boolean
                       ))}
                     </TableBody>
                   </Table>
+</TableContainer>
                 )}
               />
             </>

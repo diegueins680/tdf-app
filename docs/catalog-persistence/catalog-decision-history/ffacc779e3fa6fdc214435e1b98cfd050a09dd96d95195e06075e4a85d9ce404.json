@@ -1,0 +1,19 @@
+{
+  "id": "bfa23a488773e9074347",
+  "classification": "security-system-registry",
+  "disposition": "canonical-contract",
+  "specializedModel": "notification_destination_registry",
+  "priority": "P1-integrity",
+  "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
+  "justification": "Generated copy of the web notification destination registry adds trial_request: a positive trial request ID resolves to the fixed staff route /escuela/trial-lessons (public_trial_request staff alerts). No ID, arbitrary URL, permission or recipient entitlement is placed in the path.",
+  "reviewed": true,
+  "evidence": {
+    "file": "tdf-mobile/src/navigation/notificationTarget.ts",
+    "line": 15
+  },
+  "reviewBatch": "public-trial-notification-destination-20261128",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "previousDecision": {
+    "$historyRef": "sha256:bcd3e0fc0857fbca48e9595974aaf4b81573a7e97d6300bc4409907a4d073b9b"
+  }
+}

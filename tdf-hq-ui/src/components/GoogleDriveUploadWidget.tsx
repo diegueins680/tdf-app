@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useConfirm } from './useConfirm';
 import { useTranslation } from 'react-i18next';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useOptionalSession } from '../session/SessionContext';
@@ -239,6 +240,7 @@ function ScopedDriveUploadWidget({
   const [managerOpen, setManagerOpen] = useState(false);
   const [managedFiles, setManagedFiles] = useState<StorageFile[]>([]);
   const [managerBusy, setManagerBusy] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
   const [managerError, setManagerError] = useState<string | null>(null);
   const [hasMoreFiles, setHasMoreFiles] = useState(false);
   useEffect(() => {
@@ -446,8 +448,16 @@ function ScopedDriveUploadWidget({
                 {file.status === 'completed' && <Button disabled={managerBusy} onClick={() => {
                   void downloadStorageFile(file).catch(() => setManagerError(english ? 'Could not download this file.' : 'No pudimos descargar este archivo.'));
                 }}>{english ? 'Download' : 'Descargar'}</Button>}
-                <Button color="error" disabled={managerBusy} onClick={() => {
-                  if (!window.confirm(english ? 'Delete this file? Its links will stop working.' : '¿Borrar este archivo? Sus enlaces dejarán de funcionar.')) return;
+                <Button color="error" disabled={managerBusy} onClick={() => { void (async () => {
+                  if (!(await confirm({
+                    title: english ? 'Delete this file?' : '¿Borrar este archivo?',
+                    description: english
+                      ? `“${file.fileName}” will be deleted and its links will stop working.`
+                      : `Se borrará «${file.fileName}» y sus enlaces dejarán de funcionar.`,
+                    confirmLabel: english ? 'Delete file' : 'Borrar archivo',
+                    cancelLabel: english ? 'Back' : 'Volver',
+                    severity: 'danger',
+                  }))) return;
                   const epoch = getAuthSessionEpoch(); setManagerBusy(true);
                   void deleteStorageFile(file.fileId).then(async () => {
                     if (epoch !== getAuthSessionEpoch()) return;
@@ -456,7 +466,7 @@ function ScopedDriveUploadWidget({
                     setAccount(current); await readManagedFiles();
                   }).catch(() => setManagerError(english ? 'Deletion is not confirmed. If the upload is still running, wait before retrying.' : 'No pudimos confirmar el borrado. Si la carga sigue en proceso, espera antes de reintentar.'))
                     .finally(() => setManagerBusy(false));
-                }}>{english ? 'Delete' : 'Borrar'}</Button>
+                })(); }}>{english ? 'Delete' : 'Borrar'}</Button>
               </Stack>
             </Stack>)}
           </Stack>
@@ -464,6 +474,7 @@ function ScopedDriveUploadWidget({
         </DialogContent>
         <DialogActions><Button onClick={() => setManagerOpen(false)}>{english ? 'Close' : 'Cerrar'}</Button></DialogActions>
       </Dialog>
+      {confirmDialog}
       <Typography variant="caption">{visibility === 'public' || authMode === 'assets' ? (english ? 'These files will be accessible by link.' : 'Estos archivos serán accesibles mediante su enlace.') : (english ? 'TDF files remain private.' : 'Los archivos guardados en TDF conservan acceso privado.')}</Typography>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ flexWrap: 'wrap' }}>
         <Button

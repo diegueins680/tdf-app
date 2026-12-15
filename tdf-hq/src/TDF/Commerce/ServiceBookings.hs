@@ -4,6 +4,7 @@ module TDF.Commerce.ServiceBookings
   ( ServiceBookingState(..)
   , BookingPriceBreakdown(..)
   , calculateBookingPrice
+  , calculateBookingPriceWithTaxMode
   , parseServiceBookingState
   , serviceBookingStateText
   , validateServiceBookingTransition
@@ -44,8 +45,20 @@ data BookingPriceBreakdown = BookingPriceBreakdown
 -- | Calculate an immutable booking quote using integer minor units only.
 -- Durations must align exactly to the approved billing unit and policy step;
 -- silently rounding a customer-selected duration would change the price.
+-- Tax is added on top of the rate; see 'calculateBookingPriceWithTaxMode'.
 calculateBookingPrice
-  :: Int64 -- ^ rate per billing unit
+  :: Int64 -> Int -> Int -> Int -> Int -> Int -> Int -> Int
+  -> Either Text BookingPriceBreakdown
+calculateBookingPrice = calculateBookingPriceWithTaxMode False
+
+-- | Like 'calculateBookingPrice', with an explicit tax mode. When the approved
+-- policy says its rate already includes tax, the customer pays exactly the
+-- advertised rate times the billed units; the tax inside that total is
+-- extracted with the same half-up rounding used for tax-inclusive tickets
+-- (and PostgreSQL's numeric round), and the subtotal is the remainder.
+calculateBookingPriceWithTaxMode
+  :: Bool  -- ^ the rate already includes tax
+  -> Int64 -- ^ rate per billing unit
   -> Int   -- ^ billing unit minutes
   -> Int   -- ^ tax basis points
   -> Int   -- ^ deposit basis points
@@ -54,7 +67,7 @@ calculateBookingPrice
   -> Int   -- ^ duration step minutes
   -> Int   -- ^ requested duration minutes
   -> Either Text BookingPriceBreakdown
-calculateBookingPrice rateMinor unitMinutes taxBps depositBps minMinutes maxMinutes stepMinutes durationMinutes
+calculateBookingPriceWithTaxMode taxIncluded rateMinor unitMinutes taxBps depositBps minMinutes maxMinutes stepMinutes durationMinutes
   | rateMinor <= 0 = Left "Booking rate must be greater than zero"
   | unitMinutes <= 0 = Left "Booking billing unit must be greater than zero"
   | taxBps < 0 || taxBps > 10000 = Left "Booking tax must be between 0 and 10000 basis points"
@@ -80,8 +93,12 @@ calculateBookingPrice rateMinor unitMinutes taxBps depositBps minMinutes maxMinu
       }
   where
     billingUnits = durationMinutes `div` unitMinutes
-    subtotal = toInteger rateMinor * toInteger billingUnits
-    tax = roundBasisPoints subtotal taxBps
+    billed = toInteger rateMinor * toInteger billingUnits
+    taxDivisor = 10000 + toInteger taxBps
+    tax
+      | taxIncluded = (billed * toInteger taxBps + taxDivisor `div` 2) `div` taxDivisor
+      | otherwise = roundBasisPoints billed taxBps
+    subtotal = if taxIncluded then billed - tax else billed
     total = subtotal + tax
     deposit = roundBasisPoints total depositBps
     maxInt64 = toInteger (maxBound :: Int64)

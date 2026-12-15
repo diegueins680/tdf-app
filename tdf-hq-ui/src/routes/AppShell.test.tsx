@@ -20,6 +20,8 @@ const session: {
 
 jest.unstable_mockModule('../session/SessionContext', () => ({
   getStoredSessionToken: () => null,
+  getActiveSession: () => null,
+  isSessionRemembered: () => true,
   useSession: () => ({
     session,
     loading: false,
@@ -73,7 +75,7 @@ jest.unstable_mockModule('./RouteLoadingFallback', () => ({
 
 jest.unstable_mockModule('../components/events/UpcomingEventsCarousel', () => ({
   EVENTS_PATH: '/social/eventos',
-  default: () => null,
+  default: () => <div data-testid="upcoming-events-carousel" />,
 }));
 
 const { Shell } = await import('./AppShell');
@@ -232,6 +234,32 @@ describe('Shell', () => {
     }
   });
 
+  it('keeps the upcoming-events promotion off team work surfaces', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderShell(container, '/configuracion/inscripciones-curso');
+
+    try {
+      expect(container.textContent).toContain('Course registrations admin body');
+      expect(container.querySelector('[data-testid="upcoming-events-carousel"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('keeps the upcoming-events promotion on fan-facing surfaces', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderShell(container, '/inicio');
+
+    try {
+      expect(container.textContent).toContain('Home body');
+      expect(container.querySelector('[data-testid="upcoming-events-carousel"]')).not.toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('hides global floating helpers on the dense course registrations admin page', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -312,7 +340,7 @@ describe('Shell', () => {
       const logistics = await renderShell(logisticsContainer, '/social/eventos/42/logistica');
       try {
         expect(logisticsContainer.textContent).toContain('Event logistics body');
-        expect(logisticsContainer.textContent).not.toContain('ERROR 403');
+        expect(logisticsContainer.textContent).not.toContain('Acceso restringido');
       } finally {
         await logistics.cleanup();
       }
@@ -321,7 +349,7 @@ describe('Shell', () => {
       document.body.appendChild(calendarContainer);
       const calendar = await renderShell(calendarContainer, '/estudio/calendario');
       try {
-        expect(calendarContainer.textContent).toContain('ERROR 403');
+        expect(calendarContainer.textContent).toContain('Acceso restringido');
         expect(calendarContainer.textContent).not.toContain('Studio calendar body');
       } finally {
         await calendar.cleanup();

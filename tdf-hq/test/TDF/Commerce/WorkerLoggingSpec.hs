@@ -44,7 +44,7 @@ spec = describe "payment worker logging boundary" $ do
     Operations.operationsWorkerEnabled (Just "flase") `shouldBe` Left "OPERATIONS_WORKER_ENABLED must be true or false"
 
   failureBoundary "operations control center"
-    (\tick -> Operations.operationsWorkerIterationWith (tick >> pure (Operations.OperationsWorkerStats 0 0 0 0 0 0)))
+    (\tick -> Operations.operationsWorkerIterationWith (tick >> pure (Operations.OperationsWorkerStats 0 0 0 0 0 0 0)))
     "operations-worker" "tick failed"
   failureBoundary "provider events"
     (\tick -> Events.providerEventWorkerIterationWith (tick >> pure emptyEvents))

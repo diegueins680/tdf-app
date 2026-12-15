@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/social-events/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tickets currently held by the signed-in party across events */
+        get: operations["listCurrentHolderTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assistant/chat": {
         parameters: {
             query?: never;
@@ -1954,6 +1971,68 @@ export interface paths {
          * @description Revokes every valid bearer token or session cookie presented with the request, then expires the browser session cookie. The operation is idempotent and also succeeds for an anonymous request.
          */
         post: operations["logoutSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/reports/{statement}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the private account statement for its designated readers */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    statement: "esteban-munoz" | "david-celaya" | "emanuele-pilo-pais";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Report inputs for the authorized session */
+                200: {
+                    headers: {
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description A current session is required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Report unavailable to this account */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Private report has not been provisioned */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6928,6 +7007,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/directory/venues/{venueId}/upcoming-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPublicVenueUpcomingEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/directory/age-assurance": {
         parameters: {
             query?: never;
@@ -10004,6 +10099,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CurrentHolderTicket: {
+            ticketId: string;
+            ticketEventId: string;
+            ticketTierId: string;
+            ticketOrderId: string;
+            ticketCode: string;
+            ticketStatus: string;
+            ticketHolderName?: string | null;
+            ticketHolderEmail?: string | null;
+            /** Format: date-time */
+            ticketCheckedInAt?: string | null;
+            /** Format: date-time */
+            ticketCreatedAt?: string | null;
+            /** Format: date-time */
+            ticketUpdatedAt?: string | null;
+        };
         ChatThreadReadRequest: {
             /** Format: int64 */
             lastMessageId: number;
@@ -13658,6 +13769,8 @@ export interface components {
             erMaterializationRunId: string;
             /** @description Publish only when the candidate satisfies the approved high-confidence gate. */
             erMaterializationPublish: boolean;
+            /** @description Individually approve the candidate revision identified by erCandidateContentHash. Requires publication, strict admin access and all existing source checks. */
+            erApprovedPublicationHash?: string;
         };
         EventResearchMaterialization: {
             erMaterializationRunId: string;
@@ -18333,6 +18446,33 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listCurrentHolderTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current holder credentials ordered by descending ticket ID */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentHolderTicket"][];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     assistantChat: {
         parameters: {
             query?: never;
@@ -35424,6 +35564,35 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    listPublicVenueUpcomingEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upcoming and ongoing public events at this venue, ordered by start time and ID. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        title: string;
+                        /** Format: date-time */
+                        startTime: string;
+                        /** @description Event time zone when supplied by the organizer. */
+                        timezone?: string | null;
+                    }[];
+                };
+            };
         };
     };
     setDirectoryAgeAssurance: {

@@ -82,3 +82,29 @@ describe('sidebar menu rules', () => {
     expect(menuTabLabel({ label: 'Leads', path: '/crm/leads' })).toBe('Leads');
   });
 });
+
+describe('fan menu noise rules', () => {
+  it('keeps public marketing pages out of the default signed-in list', () => {
+    for (const path of ['/reservar', '/trials', '/live-sessions/registro', '/donar', '/domo-del-pululahua']) {
+      expect(listedInMenuFor(path, ['Fan'])).toBe(false);
+      expect(listedInMenuFor(path, ['Admin'])).toBe(false);
+    }
+    expect(listedInMenuFor('/fans', ['Fan'])).toBe(true);
+    expect(listedInMenuFor('/marketplace', ['Fan'])).toBe(true);
+  });
+
+  it('lists exactly one artist entry according to whether the account is an artist', () => {
+    expect(listedInMenuFor('/artista/crear', ['Fan'])).toBe(true);
+    expect(listedInMenuFor('/mi-artista', ['Fan'])).toBe(false);
+    expect(listedInMenuFor('/artista/crear', ['Fan', 'Artist'])).toBe(false);
+    expect(listedInMenuFor('/mi-artista', ['Fan', 'Artist'])).toBe(true);
+    expect(listedInMenuFor('/artista/crear', undefined)).toBe(true);
+  });
+
+  it('still shows an unlisted destination while it is the open page', () => {
+    const groups = [{ title: 'GENTE', items: [{ label: 'Donaciones', path: '/donar' }, { label: 'Comunidad', path: '/fans' }] }];
+    expect(defaultMenuGroups(groups, ['Fan'], '/fans')[0]?.items.map((item) => item.path)).toEqual(['/fans']);
+    expect(defaultMenuGroups(groups, ['Fan'], '/donar')[0]?.items.map((item) => item.path)).toEqual(['/donar', '/fans']);
+  });
+});
+

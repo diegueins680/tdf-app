@@ -18,6 +18,7 @@ const followMock = jest.fn(async () => ({
   ffStartedAt: '2026-09-07T12:00:00Z',
 }));
 const unfollowMock = jest.fn(async () => undefined);
+const getClubMock = jest.fn<(artistId: number) => Promise<{ fcArtistId: number; fcName: string }>>();
 const captureFirstValueMock = jest.fn(async () => true);
 const analyticsClientMock = { capture: jest.fn() };
 let sessionMock: {
@@ -35,6 +36,7 @@ jest.unstable_mockModule('../api/fans', () => ({
     listFollows: listFollowsMock,
     follow: followMock,
     unfollow: unfollowMock,
+    getClub: getClubMock,
   },
 }));
 
@@ -131,6 +133,7 @@ describe('ArtistPublicPage follow continuity', () => {
     });
     unfollowMock.mockClear();
     captureFirstValueMock.mockClear();
+    getClubMock.mockReset().mockRejectedValue(new Error('Not found'));
   });
 
   afterEach(() => {
@@ -145,6 +148,19 @@ describe('ArtistPublicPage follow continuity', () => {
     await waitFor(() => expect(document.activeElement).toBe(title.closest('[tabindex="-1"]')));
     expect(screen.queryByRole('heading', { name: 'Artist release 1' })).toBeNull();
     view.unmount(); view.queryClient.clear();
+  });
+
+  it('offers the fan club only when the artist has one', async () => {
+    const without = renderPage('/a/las-sinteticas');
+    expect(await screen.findByRole('heading', { level: 1, name: artist.apDisplayName })).toBeTruthy();
+    await waitFor(() => expect(getClubMock).toHaveBeenCalledWith(artist.apArtistId));
+    expect(screen.queryByRole('link', { name: 'Club de Fans' })).toBeNull();
+    without.unmount(); without.queryClient.clear();
+
+    getClubMock.mockResolvedValue({ fcArtistId: artist.apArtistId, fcName: 'Club de Fans de Las Sintéticas' });
+    const withClub = renderPage('/a/las-sinteticas');
+    expect((await screen.findByRole('link', { name: 'Club de Fans' })).getAttribute('href')).toBe(`/fans/clubs/${artist.apArtistId}`);
+    withClub.unmount(); withClub.queryClient.clear();
   });
 
   it('names both the artist and release loading states', async () => {

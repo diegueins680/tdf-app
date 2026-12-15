@@ -1035,6 +1035,19 @@ test('buildSchemaVerificationSql fails closed over every registered runtime sche
     /course_checkout_expire_holds[\s\S]*target_course_id[\s\S]*failed/,
     'schema verification must prove course-scoped failed payment attempt expiry',
   );
+  // AUTHORITY-100: course checkout may be enabled or disabled in production;
+  // course recurring billing must still exist disabled.
+  assert.match(
+    sql,
+    /flag_key = 'commerce\.courses' AND environment = 'production'\s*\) THEN\s*RAISE EXCEPTION 'Production course checkout gate must exist';/,
+    'the course checkout gate must only be required to exist',
+  );
+  assert.match(
+    sql,
+    /flag_key = 'commerce\.course_recurring_billing'\s*AND environment = 'production'\s*AND NOT enabled\s*\) THEN\s*RAISE EXCEPTION 'Production course recurring billing gate must exist disabled';/,
+    'course recurring billing must stay required disabled',
+  );
+  assert.doesNotMatch(sql, /course checkout and recurring billing gates must exist disabled/);
   assert.match(sql, /RAISE\s+EXCEPTION|\\quit/i, 'schema drift must terminate verification');
   assert.match(sql, /social_event[\s\S]*end_time[\s\S]*is_nullable\s*=\s*'YES'/i);
   assert.match(sql, /social_event_time_order[\s\S]*convalidated/i);

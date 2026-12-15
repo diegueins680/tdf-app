@@ -488,6 +488,15 @@ type FanPublicAPI =
          :> Header "Idempotency-Key" Text
          :> ReqBody '[JSON] ArtistTipRequest
          :> Post '[JSON] ArtistTipResponse
+  -- ADR 0137: tips paid with the PayPhone split through the canonical checkout.
+  :<|> "artists" :> Capture "artistId" Int64 :> "tip-options" :> Get '[JSON] Value
+  :<|> "artists" :> Capture "artistId" Int64 :> "tips" :> "payphone"
+         :> Header "Idempotency-Key" Text
+         :> ReqBody '[JSON] ArtistTipRequest
+         :> Post '[JSON] Value
+  :<|> "artists" :> Capture "artistId" Int64 :> "tips" :> "payphone" :> Capture "tipId" Text
+         :> Header "X-Checkout-Lookup-Token" Text
+         :> Get '[JSON] Value
   :<|> "clubs" :> Capture "artistId" Int64 :> Get '[JSON] FanClubDTO
   :<|> "clubs" :> Capture "artistId" Int64 :> "events" :> Get '[JSON] [FanClubEventDTO]
 
@@ -573,6 +582,8 @@ type SeedAPI = Header "X-Seed-Token" Text :> Post '[JSON] NoContent
 
 type SessionAPI =
        Header "Authorization" Text :> Header "Cookie" Text :> "session" :> Get '[JSON] (Maybe SessionResponse)
+  :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "reports" :> Capture "statement" Text
+       :> Get '[JSON] (Headers '[Header "Cache-Control" Text] Value)
   :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "logout" :> Post '[JSON] (SessionCookieHeaders NoContent)
   :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "preferences" :> Get '[JSON] LocalePreferencesDTO
   :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "preferences" :> ReqBody '[JSON] LocalePreferencesUpdate :> Put '[JSON] LocalePreferencesDTO

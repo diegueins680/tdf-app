@@ -24,6 +24,14 @@ export function notificationTargetPath(notification: NotificationDTO): string | 
     case 'booking': return id ? '/estudio/calendario' : null;
     // Trial requests are worked from one shared list, not a page per request.
     case 'trial_request': return id ? '/escuela/trial-lessons' : null;
+    // Course sign-ups and follow-up reminders open the registration's dossier;
+    // the key, when present, is the course slug that filters the list.
+    case 'course_registration': {
+      if (!id) return null;
+      const slug = typeof notification.nTargetKey === 'string' && /^[a-z0-9][a-z0-9-]{0,119}$/.test(notification.nTargetKey)
+        ? notification.nTargetKey : null;
+      return `/configuracion/inscripciones-curso?registration=${id}${slug ? `&slug=${slug}` : ''}`;
+    }
     case 'directory_application': return key ? `/mis-clasificados?application=${key}` : null;
     case 'directory_invitation': return key ? `/mis-clasificados?invitation=${key}` : null;
     case 'directory_review': return key ? `/mis-clasificados?review=${key}` : null;
@@ -46,6 +54,7 @@ export function notificationFallbackPath(notification: NotificationDTO): string 
   if (kind === 'event_logistics') return '/social/eventos';
   if (kind === 'booking') return '/estudio/calendario';
   if (kind === 'trial_request') return '/escuela/trial-lessons';
+  if (kind === 'course_registration') return '/configuracion/inscripciones-curso';
   return '/inicio';
 }
 

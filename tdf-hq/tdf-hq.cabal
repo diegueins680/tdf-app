@@ -103,6 +103,8 @@ library
     TDF.AppleSignIn
     TDF.VideoCampaigns
     TDF.Auth.AccountName
+    TDF.Auth.SessionUser
+    TDF.Server.PrivateReport
     TDF.CampaignAutomation
     TDF.Commerce.Money
     TDF.Commerce.CheckoutStore
@@ -110,6 +112,7 @@ library
     TDF.Commerce.DomoQuotes
     TDF.Commerce.EventTickets
     TDF.Ticketing.Admission
+    TDF.Ticketing.Wallet
     TDF.Ticketing.Issuance
     TDF.Ticketing.Refund
     TDF.Ticketing.Confirmation
@@ -239,6 +242,8 @@ library
     TDF.ServerInternships
     TDF.ServerInternAudit
     TDF.Server.EventAdminDelegation
+    TDF.Server.PublicEventDiscovery
+    TDF.Server.RecentEventMoments
     TDF.Server.PublicEventTicketSummary
     TDF.Server.EventTicketSale
     TDF.Server.EventTournament
@@ -253,6 +258,8 @@ library
     TDF.Server.EventResearch
     TDF.Server.DDEX
     TDF.Server.Directory
+    TDF.Server.DirectoryStore
+    TDF.Server.PayPhoneArtistTips
     TDF.Server.Taxonomy
     TDF.Taxonomy.Filter
     TDF.Taxonomy.GenreSuggestion
