@@ -384,6 +384,7 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
     }
   }, [panelSize]);
   const transport = useContext(AudioTransport);
+  const radioClaimRef = useRef<(() => void) | null>(null);
   const localAudio = useRef<HTMLAudioElement | null>(null);
   const audioRef = transport?.mode === 'radio' ? transport.element : localAudio;
   useEffect(() => {
@@ -1145,10 +1146,12 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       audio.pause();
       return;
     }
-    claimMedia(audio, () => {
+    const stopRadio = () => {
       audio.pause();
       setIsPlaying(false);
-    });
+    };
+    radioClaimRef.current = stopRadio;
+    claimMedia(audio, stopRadio);
     if (isActiveTorrent && torrentStatus !== 'ready') return;
     window.dispatchEvent(new CustomEvent(RADIO_TAKEOVER_EVENT));
     let cancelled = false;
@@ -1190,7 +1193,9 @@ export default function RadioWidget({ controlsVisible = true }: { controlsVisibl
       audio.removeEventListener('error', handleError);
       audio.removeEventListener('ended', handleEnded);
       audio.pause();
-      releaseMedia(audio);
+      // Music may already have claimed this shared element for a release; keep that claim.
+      if (radioClaimRef.current) releaseMedia(audio, radioClaimRef.current);
+      radioClaimRef.current = null;
     };
   }, [audioRef]);
 

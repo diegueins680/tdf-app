@@ -23,8 +23,10 @@ export function claimMedia(owner: object, stop: () => void) {
   channel?.postMessage({ clock, tab });
 }
 
-export function releaseMedia(owner: object) {
-  if (active?.owner === owner) active = null;
+// Renderers that share one element (radio and music use the same <audio>) pass the
+// stop callback they claimed with, so a later claim on that element survives.
+export function releaseMedia(owner: object, stop?: () => void) {
+  if (active?.owner === owner && (!stop || active.stop === stop)) active = null;
 }
 
 export function ownsMedia(owner: object) {

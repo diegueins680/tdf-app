@@ -68,3 +68,15 @@ it('pauses this tab on a newer remote claim and ignores delayed older claims', (
     else Reflect.deleteProperty(window, 'BroadcastChannel');
   }
 });
+
+it('releases a shared element only for the renderer whose claim is still current', () => {
+  const element = {};
+  const radioStop = jest.fn();
+  const musicStop = jest.fn();
+  claimMedia(element, radioStop);
+  claimMedia(element, musicStop);
+  releaseMedia(element, radioStop);
+  expect(ownsMedia(element)).toBe(true);
+  releaseMedia(element, musicStop);
+  expect(ownsMedia(element)).toBe(false);
+});
