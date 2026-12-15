@@ -31748,6 +31748,89 @@
         "reason": "Tests cover the statement math and HTTP access boundary. Production delivery is verified separately."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "EVT-EDITORIAL-LISTING-001",
+      "title": "Reviewed editorial listing of one imported Quito event",
+      "statement": "A strict administrator who holds a current grant for one imported Quito event can publish that original event in the public agenda. The decision is stored in the same transaction as the publication. Routes: GET /social-events/event-research/editorial/{eventId}/preview; POST /social-events/event-research/editorial/{eventId}/publish; POST /social-events/event-research/editorial/{eventId}/grant/{reviewer}; POST /social-events/event-research/editorial/{eventId}/revoke/{reviewer}.",
+      "domain": "EVT",
+      "authority": "Product owner approved merging PR #865 on 2026-12-15. Installing review/agenda-editorial/publication.sql and issuing mandates in production still need a separate owner decision.",
+      "source": "review/agenda-editorial/README.md",
+      "contract": "review/agenda-editorial/README.md",
+      "property": "No event becomes an editorial listing without a current mandate, a grant from a different person, an unchanged event version and a healthy provider reference. The listing state allows public listing only.",
+      "actors": [
+        "Strict administrator with a mandate (issuer)",
+        "Strict administrator with a grant (reviewer)"
+      ],
+      "preconditions": [
+        "review/agenda-editorial/publication.sql is installed; it is outside the automatic migration manifest",
+        "An unexpired mandate names the issuer for the event"
+      ],
+      "inputs": [
+        "Event id",
+        "Reviewer party id",
+        "Approval reference text for grant and revoke"
+      ],
+      "state": {
+        "initial": "Imported event in planning, not public",
+        "terminal": [
+          "Editorial listing, public",
+          "Refusal without write"
+        ]
+      },
+      "allowedTransitions": [
+        "mandate -> grant -> publish",
+        "grant -> revoke",
+        "published listing -> hidden when its source stops being healthy"
+      ],
+      "forbiddenTransitions": [
+        "Self-issued grant",
+        "Publication of a changed event version",
+        "Editorial listing used for ticket sales"
+      ],
+      "effects": [
+        "agenda_editorial_grant",
+        "Append-only agenda_editorial_history",
+        "SocialEvent workflow state and public visibility"
+      ],
+      "authorization": "hasStrictAdminAccess, rechecked inside the transaction by withCurrentAuthorization; the database function checks the mandate and grant.",
+      "privacy": "Only the published event is public; mandates, grants and history are not exposed.",
+      "concurrency": "The database function locks the event, its provider references, the mandate and the grant.",
+      "idempotency": "Publishing again returns the same decision and keeps one publish record.",
+      "failure": "403 without authority or when the function is not installed; preview returns false.",
+      "recovery": "Revoke a pending grant; the reconciler hides a listing whose source is no longer healthy.",
+      "observability": "agenda_editorial_history records grant, revoke and publish with actor and evidence.",
+      "implementation": [
+        "review/agenda-editorial/publication.sql",
+        "tdf-hq/src/TDF/API/EventResearchAPI.hs",
+        "tdf-hq/src/TDF/Server/EventResearch.hs",
+        "tdf-hq/src/TDF/Services/EventDiscovery.hs",
+        "tdf-hq/src/TDF/SocialEventLifecycle.hs",
+        "tdf-hq-ui/src/api/eventResearch.ts",
+        "tdf-hq-ui/src/components/events/EditorialPublication.tsx",
+        "tdf-hq-ui/src/components/events/EventPublishControl.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx"
+      ],
+      "tests": [
+        "review/agenda-editorial/transaction.test.sql",
+        "review/agenda-editorial/http_fixture.py",
+        "scripts/test-event-memories-http.py",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "Jest covers the control. The SQL and HTTP tests run against a disposable database with the publication SQL loaded; they are not part of CI.",
+      "evidence": "review/agenda-editorial/README.md",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "Tests only; not installed in production.",
+      "ambiguity": [
+        "Who issues and withdraws mandates is undecided."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The SQL and HTTP tests run on demand, not in CI; production installation is pending."
+      },
+      "historicalStatus": null
     }
   ]
 }
