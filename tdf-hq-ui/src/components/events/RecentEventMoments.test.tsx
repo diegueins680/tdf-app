@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 
 const listRecentMoments = jest.fn<(...args: unknown[]) => Promise<unknown[]>>();
 jest.unstable_mockModule('../../api/socialEvents', () => ({ SocialEventsAPI: { listRecentMoments } }));
+let apiBase = '';
+jest.unstable_mockModule('../../config/apiBase', () => ({ resolveApiBase: () => apiBase }));
 const { default: RecentEventMoments } = await import('./RecentEventMoments');
 
 const start = Date.parse('2030-01-02T12:00:00Z');
@@ -15,7 +17,7 @@ const moment = {
   recentPublishedAt: new Date(start - (24 * 3_600_000 - 30_000)).toISOString(),
 };
 
-afterEach(() => { cleanup(); jest.useRealTimers(); listRecentMoments.mockReset(); });
+afterEach(() => { cleanup(); jest.useRealTimers(); listRecentMoments.mockReset(); apiBase = ''; });
 
 it('ages the Nuevo badge and relative time while polling returns the same feed', async () => {
   jest.useFakeTimers({ now: start });
@@ -29,5 +31,16 @@ it('ages the Nuevo badge and relative time while polling returns the same feed',
   expect(listRecentMoments.mock.calls.length).toBeGreaterThan(1);
   expect(screen.queryByText('Nuevo')).toBeNull();
   expect(screen.getByText(/Hace 1 día/)).toBeTruthy();
+  client.clear();
+});
+
+it('shows absolute previews when the API base is a same-origin prefix', async () => {
+  apiBase = '/api';
+  listRecentMoments.mockResolvedValue([{ ...moment, recentPublishedAt: new Date().toISOString(),
+    recentPreviewUrl: 'https://media.example.test/moment.jpg' }]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { container } = render(<QueryClientProvider client={client}><MemoryRouter><RecentEventMoments /></MemoryRouter></QueryClientProvider>);
+  await screen.findByText('Synthetic event');
+  expect(container.querySelector('img')?.getAttribute('src')).toBe('https://media.example.test/moment.jpg');
   client.clear();
 });

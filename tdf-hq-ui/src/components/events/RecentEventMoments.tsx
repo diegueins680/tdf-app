@@ -20,7 +20,8 @@ function relativeTime(age: number) {
 function previewUrl(value: string | null) {
   if (!value) return fallback;
   try {
-    const url = new URL(value, resolveApiBase() || window.location.origin);
+    // The API base may be a same-origin prefix such as /api: anchor it to the page first.
+    const url = new URL(value, new URL(resolveApiBase() || '/', window.location.origin));
     return ['http:', 'https:'].includes(url.protocol) ? url.href : fallback;
   } catch { return fallback; }
 }
