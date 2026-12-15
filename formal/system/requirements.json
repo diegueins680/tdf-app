@@ -31655,7 +31655,7 @@
     {
       "id": "PAY-PLACETOPAY-CERT-001",
       "title": "Placetopay sessions carry the buyer and the checkout meets the WebCheckout certification checklist",
-      "statement": "A Placetopay session is created only with a buyer structure (name, surname except for a RUC company, email, document type CI/RUC/PPN with a valid number, and mobile in international form) validated by the adapter before any attempt is recorded; the checkout shows the Placetopay logo from static.placetopay.com linked to its information page, the accepted card networks, and two explicit consents (terms and privacy) that must be checked before a new Placetopay start; the notification URL is at most 128 characters; the authorized status read returns the merchant reference, amount, currency and last change so the return page names the outcome Aprobada, Rechazada, Pendiente or Fallida with date, time and amount.",
+      "statement": "A Placetopay session is created only with a buyer structure (name, surname except for a RUC company, email, document type CI/RUC/PPN with a valid number, and mobile in international form) validated by the adapter before any attempt is recorded; the checkout shows the Placetopay logo from static.placetopay.com linked to its information page, the accepted card networks, and two explicit consents (terms and privacy, on a page reachable without an account) that must be checked before a new Placetopay start, and a link to the public payment FAQ from Placetopay's merchant document (guide 7.5); the session request carries no notificationUrl, which WebCheckout registers per site; the authorized status read returns the merchant reference, amount, currency and last change so the return page names the outcome Aprobada, Rechazada, Pendiente or Fallida with date, time and amount.",
       "domain": "PAY",
       "authority": "Placetopay WebCheckout certification checklist V3 and guide 1.7 (Evertec, March 2026), received 2026-12-14; PAY-HOSTED-SESSION-001; PAY-RECOVERY-001.",
       "source": "Placetopay integration kit e-mail of 2026-12-14 (confidential documents kept outside the repository); docs/payments/operator-runbooks.md",
@@ -31713,6 +31713,9 @@
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
         "tdf-hq-ui/src/components/payments/PaymentAlternativesNotice.tsx",
+        "tdf-hq-ui/src/components/legal/PaymentFaq.tsx",
+        "tdf-hq-ui/src/pages/SecurityPage.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
         "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
         "tdf-hq-ui/public/payments/placetopay-franquicias.png",
         "formal/payments/placetopay_query_admission.py",
@@ -31728,7 +31731,9 @@
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
-        "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx"
+        "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx",
+        "tdf-hq-ui/src/pages/SecurityPage.test.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.test.tsx"
       ],
       "formalModels": [
         "formal/payments/placetopay_query_admission.py"
