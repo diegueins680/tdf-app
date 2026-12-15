@@ -4,7 +4,7 @@ import { LegalDisclosure } from '../components/legal/LegalDisclosure';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export default function SecurityPage() {
-  useDocumentTitle('Configuración / Seguridad');
+  useDocumentTitle('Seguridad y privacidad');
   const { hash } = useLocation();
   return (
     <Stack spacing={3}>
@@ -42,7 +42,7 @@ export default function SecurityPage() {
             </Typography>
             <Typography>
               Puedes solicitar acceso, rectificación o eliminación de tus datos escribiendo a{' '}
-              <Link href="mailto:seguridad@tdfrecords.com">seguridad@tdfrecords.com</Link>. Para tokens de
+              <Link href="mailto:seguridad@tdfrecords.net">seguridad@tdfrecords.net</Link>. Para tokens de
               integraciones (Google, etc.) solo almacenamos lo mínimo para proveer la funcionalidad y puedes
               revocar acceso en cualquier momento.
             </Typography>
@@ -72,11 +72,11 @@ export default function SecurityPage() {
             </Typography>
             <Typography>
               Para reportar vulnerabilidades o incidentes de seguridad:{' '}
-              <Link href="mailto:seguridad@tdfrecords.com">seguridad@tdfrecords.com</Link>.
+              <Link href="mailto:seguridad@tdfrecords.net">seguridad@tdfrecords.net</Link>.
             </Typography>
             <Typography>
               Para solicitudes de datos personales (acceso, rectificación, eliminación):{' '}
-              <Link href="mailto:privacidad@tdfrecords.com">privacidad@tdfrecords.com</Link>.
+              <Link href="mailto:privacidad@tdfrecords.net">privacidad@tdfrecords.net</Link>.
             </Typography>
             <Divider />
             <Box>

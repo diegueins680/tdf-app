@@ -17,6 +17,7 @@ import CampaignIcon from '@mui/icons-material/Campaign';
 import TagIcon from '@mui/icons-material/Tag';
 import { Ads } from '../api/ads';
 import LazyPaginatedList from '../components/LazyPaginatedList';
+import { leadInquiryStatusLabel } from '../utils/statusLabels';
 import { formatDateForUser } from '../utils/formatters';
 
 export default function AdsInboxPage() {
@@ -32,7 +33,7 @@ export default function AdsInboxPage() {
       <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems="flex-start" spacing={2}>
         <Box>
           <Typography variant="overline" color="text.secondary">Escuela</Typography>
-          <Typography variant="h4" fontWeight={800}>Inbox de Ads</Typography>
+          <Typography variant="h4" fontWeight={800}>Solicitudes de prueba</Typography>
           <Typography color="text.secondary">
             Leads de Instagram/Facebook y WhatsApp con curso de interés y CTA para agendar trial.
           </Typography>
@@ -68,7 +69,7 @@ export default function AdsInboxPage() {
                           {inq.channel && <Chip icon={<CampaignIcon fontSize="small" />} label={inq.channel} size="small" variant="outlined" />}
                           {inq.email && <Chip icon={<EmailIcon fontSize="small" />} label={inq.email} size="small" variant="outlined" />}
                           {inq.phone && <Chip icon={<PhoneIphoneIcon fontSize="small" />} label={inq.phone} size="small" variant="outlined" />}
-                          <Chip label={inq.status} size="small" color="primary" variant="outlined" />
+                          <Chip label={leadInquiryStatusLabel(inq.status)} size="small" color="primary" variant="outlined" />
                         </Stack>
                         {inq.message && (
                           <MarkdownText variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
