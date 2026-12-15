@@ -1,5 +1,7 @@
 import { jest } from '@jest/globals';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
 import { advanceAuthSessionEpoch } from '../auth/authEvents';
 import type { FanProfileDTO, FanProfileUpdate } from '../api/types';
 import '../i18n';
@@ -18,6 +20,12 @@ jest.unstable_mockModule('../session/SessionContext', () => ({
 
 const { default: AccountNamePrompt, needsAccountName } = await import('./AccountNamePrompt');
 
+let queryClient: QueryClient;
+const Providers = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+);
+const render = (ui: ReactElement) => renderView(ui, { wrapper: Providers });
+
 const submitName = (name: string) => {
   const field = screen.getByRole('textbox');
   fireEvent.change(field, { target: { value: name } });
@@ -28,6 +36,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   window.sessionStorage.clear();
   session = ana;
+  queryClient = new QueryClient();
 });
 
 describe('needsAccountName', () => {
@@ -60,6 +69,20 @@ describe('AccountNamePrompt', () => {
     expect(login).toHaveBeenCalledWith(
       { ...ana, displayName: 'Ana Prueba' }, { refreshExistingSession: true, remember: true },
     );
+  });
+
+  it('gives an open profile editor the new name', async () => {
+    const otherAccount = { fpArtistId: 8, fpDisplayName: 'Luis' };
+    queryClient.setQueryData(['fan-profile', 7], { fpArtistId: 7, fpDisplayName: 'Cuenta TDF', fpBio: 'Bajista' });
+    queryClient.setQueryData(['fan-profile', 8], otherAccount);
+    getProfile.mockResolvedValue({ fpBio: 'Bajista' });
+    updateProfile.mockResolvedValue({ fpDisplayName: 'Ana Prueba' });
+    render(<AccountNamePrompt />);
+    submitName('Ana Prueba');
+    await waitFor(() => expect(login).toHaveBeenCalledTimes(1));
+    expect(queryClient.getQueryData(['fan-profile', 7])).toEqual({ fpArtistId: 7, fpDisplayName: 'Ana Prueba', fpBio: 'Bajista' });
+    expect(queryClient.getQueryState(['fan-profile', 7])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryData(['fan-profile', 8])).toEqual(otherAccount);
   });
 
   it('never writes the profile when the session changes while it is loading', async () => {

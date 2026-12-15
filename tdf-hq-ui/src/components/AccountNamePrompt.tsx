@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Alert, AlertTitle, Box, Button, Stack, TextField } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Fans } from '../api/fans';
 import { getAuthSessionEpoch } from '../auth/authEvents';
 import { isSessionRemembered, useSession, type SessionUser } from '../session/SessionContext';
+import type { FanProfileDTO } from '../api/types';
 import { ACCOUNT_PLACEHOLDER_NAME } from '../utils/signupFields';
 
 const DISMISS_KEY = 'tdf-hq-ui/account-name-prompt-dismissed';
@@ -41,6 +43,7 @@ export default function AccountNamePrompt() {
 function NamePrompt({ session }: { session: SessionUser }) {
   const { t } = useTranslation();
   const { login } = useSession();
+  const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -79,6 +82,10 @@ function NamePrompt({ session }: { session: SessionUser }) {
         fpuBio: current.fpBio ?? null,
         fpuCity: current.fpCity ?? null,
       });
+      // An open profile editor must not keep, and later save, the old name.
+      const profileKey = ['fan-profile', session.partyId];
+      queryClient.setQueryData<FanProfileDTO>(profileKey, (cached) => cached && { ...cached, fpDisplayName: trimmed });
+      void queryClient.invalidateQueries({ queryKey: profileKey });
       login(
         { ...session, displayName: trimmed },
         { refreshExistingSession: true, remember: isSessionRemembered() },
