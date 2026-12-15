@@ -398,10 +398,16 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
     expect(termsButton.getAttribute('aria-expanded')).toBe('false');
     expect(container.querySelector(`#${refundButton.getAttribute('aria-controls')}`)?.textContent).toBe('Reembolso total.');
     expect(container.textContent).toContain('Tarifa al comprador: 2%');
-    expect(container.textContent).toContain('Tarifa al organizador (descontada del pago): 2%');
+    // The organizer's payout fee is not the buyer's concern.
+    expect(container.textContent).not.toContain('Tarifa al organizador');
     expect(container.textContent).toContain('Reserva temporal de entradas: 15 minutos');
     expect(container.textContent).toContain('Transferencias: permitidas');
-    expect(container.textContent).toContain('Versión de términos: event-ticket-terms-v1');
+    // The version stays with the full terms, not in the collapsed headline.
+    expect(termsButton.textContent).not.toContain('event-ticket-terms-v1');
+    expect(container.querySelector(`#${termsButton.getAttribute('aria-controls')}`)?.textContent)
+      .toContain('Versión de términos: event-ticket-terms-v1');
+    expect(container.textContent).toContain('Acepto los términos, las tarifas y la política de reembolso.');
+    expect(container.textContent).not.toContain('versionados');
   });
 
   it('shows a one-line summary with a live subtotal instead of repeating the event description', async () => {
@@ -410,6 +416,8 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
     const subtotal = container.querySelector('[data-testid="ticket-subtotal"]')!.textContent ?? '';
     expect(subtotal).toMatch(/2 × .*20[,.]00 = .*40[,.]00/);
     expect(subtotal).toContain('tarifa al comprador 2');
+    // 40.00 face value + 2 % buyer fee, rounded the way the server does.
+    expect(container.querySelector('[data-testid="ticket-estimated-total"]')!.textContent).toMatch(/Total estimado: .*40[,.]80/);
     expect(container.textContent).not.toContain('Evento público');
     // One ticket type is stated, not offered as a one-option menu.
     expect(container.querySelector('[role="combobox"]')).toBeNull();
@@ -418,6 +426,7 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
       fireEvent.click(container.querySelector<HTMLButtonElement>('button[aria-label="Una entrada más"]')!);
     });
     expect(container.querySelector('[data-testid="ticket-subtotal"]')!.textContent).toMatch(/3 × .*= .*60[,.]00/);
+    expect(container.querySelector('[data-testid="ticket-estimated-total"]')!.textContent).toMatch(/61[,.]20/);
   });
 
   it('keeps phone and promo code folded until the buyer asks for them', async () => {
@@ -760,7 +769,9 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
 
   it('keeps the legacy policy fallback bounded by remaining inventory', async () => {
     await renderTracking('/eventos/41/entradas?tierId=8');
-    await waitForExpectation(() => expect(container.textContent).toContain('Hasta 100 entradas por orden.'));
+    // The hint never promises more than the stock left (25 here, under the 100 fallback).
+    await waitForExpectation(() => expect(container.textContent).toContain('Hasta 25 entradas por orden.'));
+    expect(container.textContent).not.toContain('Hasta 100 entradas');
     expect(container.querySelector<HTMLInputElement>('input[type="number"]')?.max).toBe('25');
   });
 

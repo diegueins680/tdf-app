@@ -56,7 +56,7 @@ test('event money fields accept currency units and associate errors without a fi
   await page.getByRole('spinbutton', { name: 'Cantidad', exact: true }).fill('2');
   await page.getByRole('textbox', { name: 'Nombre línea', exact: true }).fill('Producción');
   for (const concept of await page.getByRole('textbox', { name: 'Concepto', exact: true }).all()) await concept.fill('Concepto sintético');
-  for (const name of ['Crear tier', 'Agregar línea', 'Crear contrato', 'Registrar']) {
+  for (const name of ['Crear tipo de entrada', 'Agregar línea', 'Crear contrato', 'Registrar']) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'El precio debe tener como máximo dos decimales.' })).toBeVisible();
   }

@@ -1,38 +1,18 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CssBaseline, ThemeProvider, type PaletteMode } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Catalogs, type CatalogItem } from '../api/catalogs';
 import { createAppTheme } from './appTheme';
+import { ThemeModeContext, type ThemeModeContextValue, type ThemeModeOption, type ThemeModePreference } from './themeModeContext';
 
-export type ThemeModePreference = PaletteMode | 'system';
-
-interface ThemeModeContextValue {
-  /** Resolved palette mode currently rendered by MUI. */
-  mode: PaletteMode;
-  /** Persisted user choice. `system` follows the OS in real time. */
-  preference: ThemeModePreference;
-  preferenceId: string;
-  options: readonly ThemeModeOption[];
-  catalogSource: 'network' | 'emergency';
-  catalogLoading: boolean;
-  catalogError: boolean;
-  toggleMode: () => void;
-  setModeById: (modeId: string) => void;
-}
-
-export interface ThemeModeOption {
-  id: string;
-  code: ThemeModePreference;
-  label: string;
-}
+export type { ThemeModeContextValue, ThemeModeOption, ThemeModePreference } from './themeModeContext';
 
 interface StoredThemeSelection {
   id: string | null;
   code: ThemeModePreference;
 }
 
-const ThemeModeContext = createContext<ThemeModeContextValue | undefined>(undefined);
 const STORAGE_KEY = 'tdf-hq-ui/theme-mode';
 const EMERGENCY_THEME_OPTIONS: readonly ThemeModeOption[] = [
   { id: 'emergency:appearance-modes:system', code: 'system', label: 'Usar configuración del sistema' },

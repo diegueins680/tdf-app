@@ -32799,22 +32799,269 @@
       }
     },
     {
-      "id": "0a12ac6c938bf7d943c6",
+      "id": "2e1fcfcf31ae722d4cce",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
-      "risk": "A wrong option would send a document type the server's PlaceToPay adapter refuses, so the buyer could not pay.",
-      "justification": "The three menu options are the closed buyerDocumentType enum of PaymentSessionCreate in tdf-hq/docs/openapi/api.yaml, which TDF.Commerce.ProviderAdapter.PlaceToPay maps to Placetopay's CI, RUC and PPN. They are a provider wire contract, not business data; adding a type needs an API, adapter and Placetopay change together.",
+      "risk": "A wrong message would misdescribe an HTTP failure to the person using the page.",
+      "justification": "The object maps HTTP status codes (a closed protocol set) to the Spanish sentence shown when the server text is not user-facing. Presentation only; it changes no request, status or permission.",
       "reviewed": true,
-      "reviewMethod": "source-and-contract-review",
-      "reviewBatch": "placetopay-certification-2026-12-14",
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
       "evidence": {
-        "file": "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
-        "line": 820,
-        "kind": "jsx-option-values",
-        "name": "JSX value attributes",
+        "file": "tdf-hq-ui/src/api/errorMessage.ts",
+        "line": 77,
+        "kind": "object-registry",
+        "name": "FRIENDLY_MESSAGE_BY_STATUS",
+        "valueCount": 8
+      }
+    },
+    {
+      "id": "62c9947b54dbdba06590",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this synthetic session fixture can stop the account dialog tests from representing the session contract.",
+      "justification": "AccountDialog.test.tsx session fixture with fixed SessionUser property names. Test input, not a role catalog or grant authority.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/AccountDialog.test.tsx",
+        "line": 10,
+        "kind": "object-registry",
+        "name": "session",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "208719e2ee2882368125",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this fixture can stop the appearance selector test from representing the theme provider contract.",
+      "justification": "AccountDialog.test.tsx synthetic appearance options mirroring the theme provider's shape. Test input only.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/AccountDialog.test.tsx",
+        "line": 37,
+        "kind": "array",
+        "name": "options",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "ca07838e99ff299b542d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this fixture can stop the mobile invitation tests from representing an open distribution channel.",
+      "justification": "PublicBranding.test.tsx synthetic open-channel manifest fields (capacity, verifiedAt, validUntil). Test input only; the real manifest is public/mobile-distribution.json.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/PublicBranding.test.tsx",
+        "line": 59,
+        "kind": "object-registry",
+        "name": "openChannel",
         "valueCount": 3
+      }
+    },
+    {
+      "id": "02786b528efc6a1e1240",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this fixture can stop the public menu appearance test from representing the theme provider contract.",
+      "justification": "PublicBranding.test.tsx synthetic appearance options for the public menu. Test input only.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/PublicBranding.test.tsx",
+        "line": 521,
+        "kind": "array",
+        "name": "options",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "665b5aff5347a39129d4",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this fixture can stop the landing redirect test from representing a team session.",
+      "justification": "RootLandingRedirect.test.tsx synthetic module list for one manager session. Test input, not a module catalog or grant.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/routes/RootLandingRedirect.test.tsx",
+        "line": 101,
+        "kind": "array",
+        "name": "modules",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "913ecbea6e35294f7c01",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would name the wrong area on the access-denied page; it cannot grant or deny access.",
+      "justification": "Spanish display names for the existing module codes, used only in access-denied copy and tooltips. Access is still decided by the server and the existing module helpers; unknown codes fall back to a generic phrase.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/accessLabels.ts",
+        "line": 5,
+        "kind": "object-registry",
+        "name": "MODULE_LABELS",
+        "valueCount": 9
+      }
+    },
+    {
+      "id": "f294f21d5d85e600a418",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misname a role in the session menu; it cannot grant or deny access.",
+      "justification": "Spanish display names for existing role codes shown in the session menu and access-denied copy. Presentation only; role definitions and grants are unchanged and unknown codes fall back to the raw value.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/accessLabels.ts",
+        "line": 17,
+        "kind": "object-registry",
+        "name": "ROLE_LABELS",
+        "valueCount": 23
+      }
+    },
+    {
+      "id": "b262066282bd7361b32d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate a ticket order's status to the organizer.",
+      "justification": "Spanish labels for the server's closed ticket order statuses (both spellings of cancelled). Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 11,
+        "kind": "object-registry",
+        "name": "TICKET_ORDER_STATUS_LABELS",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "8704a61ee7a09bdd6099",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate a ticket's status to the organizer or holder.",
+      "justification": "Spanish labels for the server's closed ticket statuses. Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 19,
+        "kind": "object-registry",
+        "name": "TICKET_STATUS_LABELS",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "c6869010d14128e24633",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate the manual payment evidence status on a booking.",
+      "justification": "Spanish labels for the server's closed manual-evidence review states. Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 28,
+        "kind": "object-registry",
+        "name": "MANUAL_EVIDENCE_STATUS_LABELS",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "82d87eb0339415ccf313",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate an inquiry's status in the trial requests inbox.",
+      "justification": "Spanish labels for the inquiry statuses returned by the server. Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 36,
+        "kind": "object-registry",
+        "name": "LEAD_INQUIRY_STATUS_LABELS",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "a8a3bff2a110e620523d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misstate an asset's status on the inventory scan page.",
+      "justification": "Spanish labels for the server's asset statuses. Presentation only; unknown values fall back to the raw status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 45,
+        "kind": "object-registry",
+        "name": "ASSET_STATUS_LABELS",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "24be0df5d2bda537d8d8",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would misname a payment method on the payments page; the value sent to the API is unchanged.",
+      "justification": "Spanish display names for the payment method values the payments API already accepts. The submitted values are untouched; unknown values fall back to the raw value.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "ux-audit-20261212",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/statusLabels.ts",
+        "line": 53,
+        "kind": "object-registry",
+        "name": "PAYMENT_METHOD_LABELS",
+        "valueCount": 6
       }
     },
     {
@@ -32833,6 +33080,25 @@
         "line": 35,
         "kind": "switch-cases",
         "name": "state",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "0a12ac6c938bf7d943c6",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong option would send a document type the server's PlaceToPay adapter refuses, so the buyer could not pay.",
+      "justification": "The three menu options are the closed buyerDocumentType enum of PaymentSessionCreate in tdf-hq/docs/openapi/api.yaml, which TDF.Commerce.ProviderAdapter.PlaceToPay maps to Placetopay's CI, RUC and PPN. They are a provider wire contract, not business data; adding a type needs an API, adapter and Placetopay change together.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "placetopay-certification-2026-12-14",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
+        "line": 820,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
         "valueCount": 3
       }
     }

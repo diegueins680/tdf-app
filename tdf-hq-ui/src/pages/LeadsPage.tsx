@@ -9,6 +9,7 @@ import {
   Button,
   Box,
   Table,
+  TableContainer,
   TableHead,
   TableRow,
   TableCell,
@@ -242,7 +243,7 @@ function LeadEditDialog({ lead, open, onClose }: LeadEditDialogProps) {
 }
 
 export default function LeadsPage() {
-  useDocumentTitle('CRM / Leads');
+  useDocumentTitle('Leads');
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -294,7 +295,7 @@ export default function LeadsPage() {
 
   return (
     <PageShell
-      title="CRM / Leads"
+      title="Leads"
       subtitle="Captura y gestiona leads rápido. Usa notas para estado, fuente o siguiente paso."
       loading={showInitialLoadingState}
       actions={(
@@ -437,7 +438,8 @@ export default function LeadsPage() {
                 items={leads}
                 pagination={{ itemLabel: 'leads', initialRowsPerPage: 25, resetKey: trimmedSearch }}
                 renderItems={(visibleLeads) => (
-                  <Table size="small">
+                  <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
                     <TableHead>
                       <TableRow>
                         <TableCell>Lead</TableCell>
@@ -484,6 +486,7 @@ export default function LeadsPage() {
                       ))}
                     </TableBody>
                   </Table>
+</TableContainer>
                 )}
               />
             </>
