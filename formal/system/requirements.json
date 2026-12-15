@@ -31704,11 +31704,13 @@
         "tdf-hq-ui/src/pages/EstebanMunozReportPage.tsx",
         "tdf-hq-ui/src/pages/DavidCelayaReportPage.tsx",
         "tdf-hq-ui/src/routes/protectedRoutes.tsx",
-        "tdf-hq-ui/src/components/SidebarNav.tsx"
+        "tdf-hq-ui/src/components/SidebarNav.tsx",
+        "tdf-hq-ui/src/routes/privateStatementRoute.ts"
       ],
       "tests": [
         "tdf-hq/test/TDF/StorageSecuritySpec.hs",
-        "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts"
+        "tdf-hq-ui/src/features/finance/estebanMunozReport.test.ts",
+        "tdf-hq-ui/src/routes/privateStatementRoute.test.ts"
       ],
       "formalModels": [],
       "verification": "Jest statement calculations and PDF assertions; PostgreSQL and HTTP reader-isolation test.",
