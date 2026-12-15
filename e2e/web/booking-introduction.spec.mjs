@@ -40,7 +40,19 @@ test('booking introduction is brief and practical details preserve edits @critic
     return count(node.querySelector('[data-testid="booking-introduction-copy"]')) + count(node.querySelector('summary'));
   });
   expect(lines).toBeLessThanOrEqual(3);
-  await page.getByLabel('Nombre completo').fill('Persona sintética'); await page.getByRole('textbox', { name: 'Correo', exact: true }).fill('synthetic@example.test');
+  const name = page.getByLabel('Nombre completo');
+  const email = page.getByRole('textbox', { name: 'Correo', exact: true });
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription('Agrega tu nombre para continuar.');
+  await name.fill('Persona sintética');
+  await email.fill('synthetic-invalid');
+  await email.press('Enter');
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveAccessibleDescription('Ingresa un correo válido para identificar tu reserva.');
+  await email.fill('synthetic@example.test');
+  await expect(email).toHaveAttribute('aria-invalid', 'false');
   await expect(async () => {
     await summary.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await expect(summary).toBeInViewport({ ratio: 1, timeout: 500 });
@@ -57,7 +69,8 @@ test('booking introduction is brief and practical details preserve edits @critic
   await page.keyboard.press('Enter'); await expect(details).not.toHaveAttribute('open', '');
   await expect(page.getByLabel('Nombre completo')).toHaveValue('Persona sintética'); await expect(page.getByRole('textbox', { name: 'Correo', exact: true })).toHaveValue('synthetic@example.test');
   await expect(page.getByRole('alert').filter({ hasText: 'Estimado para Práctica en DJ Booth' })).toBeVisible();
-  await page.getByRole('button', { name: 'Continuar', exact: true }).click(); await expect(page.getByLabel(/^Fecha y hora/)).toBeVisible();
+  await email.press('Enter');
+  await expect(page.getByLabel(/^Fecha y hora/)).toBeVisible();
   await expect(page.getByLabel(/^Fecha y hora/)).toHaveAttribute('aria-describedby', /.+/);
   await expect(page.getByRole('button', { name: 'Confirmar reserva', exact: true })).toBeVisible();
   expect(writes).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
