@@ -13707,7 +13707,10 @@
         "tdf-hq-ui/src/routes/publicRoutes.tsx",
         "tdf-hq-ui/src/routes/protectedRoutes.tsx",
         "tdf-hq-ui/src/components/PublicBranding.tsx",
-        "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx"
+        "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
+        "tdf-hq/src/TDF/Server/RecentEventMoments.hs",
+        "tdf-hq-ui/src/components/events/RecentEventMoments.tsx",
+        "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
@@ -13730,7 +13733,8 @@
         "scripts/__tests__/event-raci-browser-runner.test.mjs",
         ".github/workflows/event-raci-browser.yml",
         "scripts/__tests__/event-memory-http-password.test.mjs",
-        "scripts/test-event-memory-recovery-browser.mjs"
+        "scripts/test-event-memory-recovery-browser.mjs",
+        "tdf-hq-ui/src/components/events/RecentEventMoments.test.tsx"
       ],
       "formalModels": [],
       "verification": "Parser/signature/author-boundary tests, HTTP and browser journeys must be independently executed; no blanket completion claim."
@@ -22783,7 +22787,9 @@
         "tdf-hq/src/TDF/Commerce/ServiceBookings.hs",
         "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
         "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax_rollback.sql",
-        "ops/hetzner/approve-studio-booking-policies.sql"
+        "ops/hetzner/approve-studio-booking-policies.sql",
+        "tdf-hq-ui/src/i18n/locales/publicBooking.en.ts",
+        "tdf-hq-ui/src/i18n/locales/publicBooking.es.ts"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
@@ -22869,11 +22875,15 @@
         "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
         "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
         "tdf-hq/sql/2026-08-16_service_booking_checkout_runtime.sql",
-        "tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql"
+        "tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql",
+        "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx",
+        "tdf-hq-ui/src/i18n/locales/bookingOrder.en.ts",
+        "tdf-hq-ui/src/i18n/locales/bookingOrder.es.ts"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "scripts/test-booking-conformance.py"
+        "scripts/test-booking-conformance.py",
+        "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx"
       ],
       "formalModels": [],
       "verification": "validatePublicManualPaymentSelection is tested in tdf-hq/test/TDF/ServerSpec.hs; the rest is read from the handlers.",
@@ -24048,10 +24058,12 @@
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
       "observability": "HTTP status and stored rows only.",
       "implementation": [
-        "tdf-hq/src/TDF/ServerAuth.hs"
+        "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq-ui/src/utils/bookingRecoveryLocale.ts"
       ],
       "tests": [
-        "tdf-hq/test/TDF/ServerSpec.hs"
+        "tdf-hq/test/TDF/ServerSpec.hs",
+        "tdf-hq-ui/src/contexts/LocalePreferencesContext.storage.test.tsx"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -26176,7 +26188,9 @@
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
       "observability": "HTTP status and stored rows only.",
       "implementation": [
-        "tdf-hq/src/TDF/Server/Reviews.hs"
+        "tdf-hq/src/TDF/Server/Reviews.hs",
+        "tdf-hq-ui/src/i18n/locales/experienceReviews.en.ts",
+        "tdf-hq-ui/src/i18n/locales/experienceReviews.es.ts"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs"
@@ -28089,7 +28103,8 @@
         "tdf-hq-ui/src/pages/eventDiscoveryFilters.ts",
         ".github/workflows/ci.yml",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
-        "tdf-hq/Dockerfile"
+        "tdf-hq/Dockerfile",
+        "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",

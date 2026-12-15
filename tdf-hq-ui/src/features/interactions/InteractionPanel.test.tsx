@@ -255,3 +255,18 @@ test('retains event context when an anonymous reader chooses to join the convers
   expect(destination.searchParams.get('redirect')).toBe(route);
   expect(command).not.toHaveBeenCalled();
 });
+
+test('keeps the placeholder height when the loaded target offers no controls', async () => {
+  let resolve: (value: InteractionSummary) => void = () => undefined;
+  summary.mockImplementation(() => new Promise((done) => { resolve = done; }));
+  view();
+  const placeholder = await screen.findByTestId('interaction-panel-placeholder');
+  const reserved = getComputedStyle(placeholder);
+  expect(reserved.minHeight).toBe('44px');
+  const placeholderMargin = reserved.marginTop;
+  await act(async () => { resolve({ ...data, reactable: false, commentable: false, reactions: [], commentCount: 0, rootCount: 0 }); });
+  const controls = await screen.findByTestId('interaction-panel-controls');
+  expect(controls.childElementCount).toBe(0);
+  expect(getComputedStyle(controls).minHeight).toBe('44px');
+  expect(getComputedStyle(screen.getByRole('region', { name: 'Reacciones y conversación' })).marginTop).toBe(placeholderMargin);
+});
