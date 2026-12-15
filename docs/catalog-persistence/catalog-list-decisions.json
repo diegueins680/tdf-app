@@ -13748,16 +13748,6 @@
       }
     },
     {
-      "id": "8c21f9bf50ac6a7f5714",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P1-cross-platform",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The finance navigation group includes a private account statement link. Navigation and its permission rules remain governed by the navigation catalog.",
-      "reviewed": true
-    },
-    {
       "id": "3ebf5907a1b7715014a3",
       "classification": "security-system-registry",
       "disposition": "retain-in-code",
@@ -30593,25 +30583,6 @@
       }
     },
     {
-      "id": "4ae9e88f1aa2a44fc670",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "These are test-only provider responses; changing them can weaken coverage of availability and unresolved-payment handling. They do not activate production methods.",
-      "justification": "Bounded test-only response fixture for remaining methods on the original purchase or Stripe intent. Runtime availability is read from the original order/provider; this array is not a production payment catalog.",
-      "reviewed": true,
-      "reviewMethod": "source-review-2026-11-18",
-      "reviewBatch": "payment-failure-alternatives",
-      "evidence": {
-        "file": "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts",
-        "line": 42,
-        "kind": "array",
-        "name": "paymentMethods",
-        "valueCount": 4
-      }
-    },
-    {
       "id": "a5ed8dcd08970229f603",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -32742,6 +32713,62 @@
       }
     },
     {
+      "id": "a32d0b04ce2eada7a082",
+      "classification": "governed-reference-data",
+      "disposition": "consumer-update",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P3-consumer",
+      "risk": "Standards drift, provider rejection, invalid external codes, or incompatible client caches.",
+      "justification": "Test data is retained only as a consumer/negative fixture and must follow the canonical persisted contract.",
+      "reviewed": true,
+      "reviewMethod": "deterministic-policy-v3",
+      "reviewBatch": "deterministic-policy-v3",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts",
+        "line": 42,
+        "kind": "array",
+        "name": "paymentMethods",
+        "valueCount": 5,
+        "consumerCount": 150,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
+      "id": "980a4f1763dec6adc5ab",
+      "classification": "governed-reference-data",
+      "disposition": "consumer-update",
+      "specializedModel": "commerce_provider_method, commerce_provider_method_capability",
+      "priority": "P1-cross-platform",
+      "risk": "A stale client executor can hide an offered method or send the customer to an incompatible payment flow.",
+      "justification": "The switch filters the ordered payment methods offered by the server for this booking. It dispatches supported client actions and grants no provider capability or payment authorization.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "booking-payment-recovery",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/bookingTransferAction.ts",
+        "line": 23,
+        "kind": "switch-cases",
+        "name": "method",
+        "valueCount": 8,
+        "consumerCount": 329,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": [
+          "8ce113fec3c2b206646b"
+        ]
+      }
+    },
+    {
+      "id": "8c21f9bf50ac6a7f5714",
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "navigation_item, navigation_item_permission",
+      "priority": "P1-cross-platform",
+      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
+      "justification": "The finance navigation group includes a private account statement link. Navigation and its permission rules remain governed by the navigation catalog.",
+      "reviewed": true
+    },
+    {
       "id": "7fe1d9c1d7cc8af5d55d",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33795,6 +33822,22 @@
     "decisions": [
       {
         "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
+      }
+    ]
+  },
+  "bookingPaymentRecoveryReview": {
+    "preservedDecisions": 1556,
+    "reviewedByPolicy": 2,
+    "removedStaleDecisions": 1,
+    "reviewBatch": "booking-payment-recovery",
+    "sourceRemovalRetirements": [
+      {
+        "reason": "Catalog refresh deterministic-policy-v3: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.",
+        "decisions": [
+          {
+            "$historyRef": "sha256:f51b46eeac1c316dcc99603258f03836d4de58bc09e3efd220c04cfb0534305a"
+          }
+        ]
       }
     ]
   },
