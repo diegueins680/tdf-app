@@ -81,7 +81,7 @@ export default function PageShell({
               </Box>
             ) : (
               <>
-                <Typography variant="h3" sx={{ fontSize: { xs: '1.35rem', md: '1.75rem' } }}>
+                <Typography component="h1" variant="h3" sx={{ fontSize: { xs: '1.35rem', md: '1.75rem' } }}>
                   {title}
                 </Typography>
                 {subtitle && (

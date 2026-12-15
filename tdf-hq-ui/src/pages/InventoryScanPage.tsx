@@ -29,6 +29,7 @@ import {
   getCheckoutDispositionLabel,
 } from '../utils/inventoryCheckout';
 import { firstNonEmptyString } from '../utils/stringValues';
+import { assetStatusLabel } from '../utils/statusLabels';
 
 const REFRESH_STATE_HELP_TEXT =
   'Si otro operador ya movió este equipo desde otra pantalla, usa Refrescar estado para confirmar qué acción sigue aquí.';
@@ -240,7 +241,7 @@ export default function InventoryScanPage() {
                     <Typography variant="h6">{asset.name}</Typography>
                     <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
                       <Chip label={asset.category} size="small" />
-                      <Chip label={`Estado: ${asset.status}`} size="small" />
+                      <Chip label={`Estado: ${assetStatusLabel(asset.status)}`} size="small" />
                       {asset.currentCheckoutDisposition && (
                         <Chip label={getCheckoutDispositionLabel(asset.currentCheckoutDisposition)} size="small" variant="outlined" />
                       )}

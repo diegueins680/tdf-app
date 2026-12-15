@@ -110,6 +110,7 @@ library
     TDF.Commerce.DomoQuotes
     TDF.Commerce.EventTickets
     TDF.Ticketing.Admission
+    TDF.Ticketing.Wallet
     TDF.Ticketing.Issuance
     TDF.Ticketing.Refund
     TDF.Ticketing.Confirmation
@@ -239,6 +240,8 @@ library
     TDF.ServerInternships
     TDF.ServerInternAudit
     TDF.Server.EventAdminDelegation
+    TDF.Server.PublicEventDiscovery
+    TDF.Server.RecentEventMoments
     TDF.Server.PublicEventTicketSummary
     TDF.Server.EventTicketSale
     TDF.Server.EventTournament

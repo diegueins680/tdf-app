@@ -26,7 +26,7 @@ it.each([
 ] as const)('guards pending %s creation and requires explicit abandonment before rotating its key', async (kind, Page, emailLabel, submitLabel) => {
   let rejectPending!: (error: Error) => void;
   create.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectPending = reject; }));
-  const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+  const discardPrompt = '¿Descartar esta solicitud de alumno?';
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(<MemoryRouter><QueryClientProvider client={client}><Page /></QueryClientProvider></MemoryRouter>);
   if (kind === 'teacher') fireEvent.click(screen.getByRole('tab', { name: 'Alumnos' }));
@@ -41,7 +41,7 @@ it.each([
   const backdrop = document.querySelector('.MuiBackdrop-root');
   if (backdrop) fireEvent.click(backdrop);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
-  expect(confirm).not.toHaveBeenCalled();
+  expect(screen.queryByText(discardPrompt)).not.toBeInTheDocument();
   await act(async () => { rejectPending(new Error('Response lost')); });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled());
   create.mockRejectedValueOnce(new Error('Still unavailable'));
@@ -51,10 +51,11 @@ it.each([
   expect(create.mock.calls[1]?.[1]).toBe(key);
   await waitFor(() => expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-  expect(confirm).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('dialog')).toBeInTheDocument();
-  confirm.mockReturnValue(true);
-  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(await screen.findByText(discardPrompt)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Volver al formulario' }));
+  // Declining keeps the form (and its request key) open.
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Descartar e iniciar otra' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   fireEvent.click(screen.getByRole('button', { name: 'Nuevo alumno' }));
   fireEvent.change(screen.getByLabelText(/^Nombre completo/), { target: { value: 'Another student' } });

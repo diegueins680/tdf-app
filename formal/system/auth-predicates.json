@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "5caeda9b0a741f0a9365e66de7b248193a097dc947456540e0ffa03285e0d3c3"
+    "tdf-hq/tdf-hq.cabal": "4bf671bbc78a0a84fa28ce21c6bd9f3b618c9d5d1d8edb45ee63958498ecf29b"
   },
   "obligations": [
     {
@@ -1157,6 +1157,24 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c52b7d6fbd8cfa61d8597b548621edb11b7fad8c",
+      "previousSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "currentSha256": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+      "change": "Expose TDF.Ticketing.Wallet in the backend library.",
+      "semanticReview": "The sole manifest addition registers the ticket holder and buyer read module. All other reviewed source digests match. The predicates and their translations retain the same bindings.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "48f388ceac561db2c55bccf3ffb0ce19684deb30",
+      "previousSha256": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+      "currentSha256": "13d288fb523b7500548f2df6b60ed4bd125d16b9c27095d92e4d1ba5c7789daa",
+      "change": "Register two new library modules for public event discovery, TDF.Server.PublicEventDiscovery and TDF.Server.RecentEventMoments. No other line changes.",
+      "semanticReview": "Removing exactly the two added exposed-module lines reproduces protected main Cabal bytes. No dependency, flag, extension, source path or existing registration changes. PublicEventDiscovery only composes Servant handlers; RecentEventMoments reads event moments with raw SQL and imports only the PartyId type from TDF.Models. Neither module imports or redefines an authorization predicate, RoleEnum, ingestion admission or recovery arithmetic. Every other source in this proof contract matches its recorded digest.",
+      "qualification": "Integration-agent review of the conditional solver source context, not an independent review; fresh source-bound solver execution remains required."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
       "reviewedAgainst": "087f5aa8ae4fb728b4ecbc5a6009d60674f1fcee",
       "previousSha256": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
       "currentSha256": "8d5d516ff54bc7389f5ecc8c8c4e6084815a2e0654b10f8ae4bf0c957c53fb38",
@@ -1166,10 +1184,10 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
-      "reviewedAgainst": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
-      "previousSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
-      "currentSha256": "5caeda9b0a741f0a9365e66de7b248193a097dc947456540e0ffa03285e0d3c3",
-      "change": "Reconcile protected main b7845b4ee with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
+      "reviewedAgainst": "3ed08cd8004a0dc0d64b4767ce0ce24f65672a73",
+      "previousSha256": "13d288fb523b7500548f2df6b60ed4bd125d16b9c27095d92e4d1ba5c7789daa",
+      "currentSha256": "4bf671bbc78a0a84fa28ce21c6bd9f3b618c9d5d1d8edb45ee63958498ecf29b",
+      "change": "Reconcile protected main 3ed08cd80 with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
       "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the lesson slot suggestion module, oracle executable and route): TDF.Trials.SlotSuggestions; executable tdf-slot-suggestions-oracle; main-is:          SlotSuggestionsOracle.hs; hs-source-dirs:   app; default-language: Haskell2010; ghc-options:      -Wall -Wcompat -Wincomplete-uni-patterns -Wincomplete-record-updates -Wredundant-constraints; build-depends:; base                 >=4.14 && <5; , tdf-hq; , aeson; , bytestring; , text; , time; ; TDF.Trials.SlotSuggestionsSpec. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
       "qualification": "This review covers the conditional solver source context."
     }

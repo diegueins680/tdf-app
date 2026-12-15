@@ -8982,6 +8982,25 @@ main = hspec $ do
                 pure ResponseReceived
             pure ()
 
+    describe "CORS hosted checkout lookup token" $ do
+        it "permits the checkout lookup header used to start and recover provider payment sessions" $ do
+            middleware <- corsPolicy
+            let preflight = defaultRequest
+                    { requestMethod = "OPTIONS"
+                    , requestHeaders =
+                        [ ("Origin", "https://tdfui.pages.dev")
+                        , ("Access-Control-Request-Method", "POST")
+                        , ("Access-Control-Request-Headers", "content-type,idempotency-key,x-checkout-lookup-token")
+                        ]
+                    }
+                application _ respond = respond (Wai.responseLBS HTTPTypes.status200 [] "")
+            _ <- middleware application preflight $ \response -> do
+                Wai.responseStatus response `shouldBe` HTTPTypes.status200
+                let allowed = fromMaybe "" (lookup "Access-Control-Allow-Headers" (Wai.responseHeaders response))
+                allowed `shouldSatisfy` BS.isInfixOf "x-checkout-lookup-token"
+                pure ResponseReceived
+            pure ()
+
     describe "CORS trusted preview origins" $ do
         it "allows only the known TDF Pages projects and their preview subdomains" $ do
             isTrustedPreviewOrigin "https://tdfui.pages.dev" `shouldBe` True

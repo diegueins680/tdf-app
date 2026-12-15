@@ -9,6 +9,23 @@ servers:
     description: Development server
 
 paths:
+  /social-events/tickets:
+    get:
+      operationId: listCurrentHolderTickets
+      summary: List tickets currently held by the signed-in party across events
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current holder credentials ordered by descending ticket ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CurrentHolderTicket'
+        '401':
+          description: Authentication required
   /assistant/chat:
     post:
       operationId: assistantChat
@@ -8883,6 +8900,7 @@ paths:
   /directory/classifieds/{slug}: { $ref: './directory.yaml#/paths/~1directory~1classifieds~1{slug}' }
   /directory/events/{eventId}: { $ref: './directory.yaml#/paths/~1directory~1events~1{eventId}' }
   /directory/venues/{venueId}: { $ref: './directory.yaml#/paths/~1directory~1venues~1{venueId}' }
+  /directory/venues/{venueId}/upcoming-events: { $ref: './directory.yaml#/paths/~1directory~1venues~1{venueId}~1upcoming-events' }
   /directory/age-assurance: { $ref: './directory.yaml#/paths/~1directory~1age-assurance' }
   /directory/profiles: { $ref: './directory.yaml#/paths/~1directory~1profiles' }
   /directory/profiles/{profileId}: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{profileId}' }
@@ -11099,6 +11117,21 @@ components:
       description: Stable caller-generated key. Reuse with a different request snapshot is rejected.
       schema: { type: string, minLength: 16, maxLength: 128 }
   schemas:
+    CurrentHolderTicket:
+      type: object
+      required: [ticketId, ticketEventId, ticketTierId, ticketOrderId, ticketCode, ticketStatus]
+      properties:
+        ticketId: {type: string}
+        ticketEventId: {type: string}
+        ticketTierId: {type: string}
+        ticketOrderId: {type: string}
+        ticketCode: {type: string}
+        ticketStatus: {type: string}
+        ticketHolderName: {type: string, nullable: true}
+        ticketHolderEmail: {type: string, nullable: true}
+        ticketCheckedInAt: {type: string, format: date-time, nullable: true}
+        ticketCreatedAt: {type: string, format: date-time, nullable: true}
+        ticketUpdatedAt: {type: string, format: date-time, nullable: true}
     ChatThreadReadRequest:
       type: object
       additionalProperties: false
@@ -14866,6 +14899,10 @@ components:
         erMaterializationPublish:
           type: boolean
           description: Publish only when the candidate satisfies the approved high-confidence gate.
+        erApprovedPublicationHash:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: Individually approve the candidate revision identified by erCandidateContentHash. Requires publication, strict admin access and all existing source checks.
     EventResearchMaterialization:
       type: object
       additionalProperties: false
