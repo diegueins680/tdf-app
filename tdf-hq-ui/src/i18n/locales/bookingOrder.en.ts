@@ -54,7 +54,7 @@ export default {
   "awaitingEvidence": "You chose bank transfer. Submit your bank reference for review. The deposit is still pending.",
   "submitted": "We received your bank reference. Your deposit is pending until the transfer is verified.",
   "underReview": "The finance team is reviewing your bank reference. Your booking is pending approval.",
-  "rejected": "Your bank reference was rejected. Return to your booking or contact TDF to correct it. The deposit is still unconfirmed.",
+  "rejected": "Your bank reference was rejected. Check whether you can still correct it on this order. The deposit is still unconfirmed.",
   "retry": "Check again",
   "newBooking": "New booking",
   "order": "Order {{id}}",
@@ -62,5 +62,13 @@ export default {
   "heldUntil": "Held until: {{time}}",
   "deposit": "Deposit:",
   "balance": "Remaining balance:",
-  "reviews": "Reviews for {{title}}"
+  "reviews": "Reviews for {{title}}",
+  "transferUnverified": "We couldn't verify the result. Check the order before trying again.",
+  "loadingMethods": "Loading payment methods",
+  "continueWith": "Continue with {{methods}}",
+  "or": " or ",
+  "transferReference": "Bank reference",
+  "transferReferenceHelp": "Enter 3 to 120 characters for financial review.",
+  "chooseTransfer": "Choose bank transfer",
+  "submitReference": "Submit reference for review"
 };

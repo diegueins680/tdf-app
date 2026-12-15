@@ -164,14 +164,8 @@ export default {
   "notes": "Notes for the team",
   "quickSummary": "Booking summary",
   "selectDate": "Choose a date and time",
-  "totalValue": "Total: {{total}}",
-  "referenceValue": "Reference: {{price}}",
-  "confirmPrice": "We’ll confirm the price with you",
   "timeZones": "Studio: {{studio}} · Your time zone: {{user}}",
   "chooseEngineer": "Choose an engineer",
-  "saveBookingId": "You’ll receive a booking ID when you submit. Save it and contact us if you need to make changes.",
-  "quotedPrice": "Quoted price",
-  "estimate": "Estimate",
   "acceptPrice": "Accept booking price and policy",
   "back": "Back",
   "creating": "Creating…",
@@ -183,9 +177,16 @@ export default {
   "hoursDetail": "Studio hours: <strong>08:00–22:00, Quito ({{studioZoneLabel}})</strong>. Your time zone: <strong>{{userZoneLabel}}</strong>.",
   "quotedDetail": "Review the price and deposit in <strong>{{currency}}</strong> before confirming.",
   "estimateDetail": "Estimates are in <strong>{{currency}}</strong>. We’ll confirm the total with you before booking.",
-  "acceptTerms": "I accept policy {{version}}, the total of <strong>{{total}}</strong> and the deposit of <strong>{{deposit}}</strong>. I’ll pay the deposit separately after creating the order.",
+  "acceptTerms": "I accept the total, the deposit and booking policy {{version}}. Payment happens after the order is created.",
   "steps": {
     "Contacto": "Contact",
     "Horario y confirmación": "Schedule and confirm"
-  }
+  },
+  "windowValue": "Your local time: {{window}}",
+  "engineerLater": "Engineer: to be assigned",
+  "totalLine": "Total: {{amount}}",
+  "depositLine": "Deposit: {{amount}}",
+  "balanceLine": "Balance after the deposit: {{amount}}",
+  "estimateLine": "Estimate: {{price}}",
+  "priceConfirmedLater": "The studio will confirm the price with you."
 };

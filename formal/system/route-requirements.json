@@ -1057,7 +1057,8 @@
       "basis": "named",
       "requirements": [
         "PAY-HOSTED-SESSION-001",
-        "PAY-PAYPHONE-CARD-001"
+        "PAY-PAYPHONE-CARD-001",
+        "PAY-TIP-003"
       ]
     },
     {
@@ -1469,7 +1470,8 @@
       "path": "/fans/artists/{artistId}/tips/payphone",
       "basis": "named",
       "requirements": [
-        "PAY-TIP-002"
+        "PAY-TIP-002",
+        "PAY-TIP-003"
       ]
     },
     {

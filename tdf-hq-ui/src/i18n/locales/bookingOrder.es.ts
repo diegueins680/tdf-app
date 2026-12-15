@@ -54,7 +54,7 @@ export default {
   "awaitingEvidence": "Elegiste transferencia bancaria, pero todavía no enviaste una referencia para revisión. No existe un pago confirmado.",
   "submitted": "La referencia bancaria fue recibida y espera revisión independiente. Esto todavía no confirma el depósito.",
   "underReview": "La referencia bancaria está bajo revisión financiera. La reserva permanece pendiente hasta una aprobación verificada.",
-  "rejected": "La evidencia bancaria fue rechazada. Regresa al flujo de reserva o contacta a TDF para corregirla; no se confirmó ningún pago.",
+  "rejected": "La evidencia bancaria fue rechazada. Consulta si aún puedes corregirla en esta orden; no se confirmó ningún pago.",
   "retry": "Verificar de nuevo",
   "newBooking": "Nueva reserva",
   "order": "Orden {{id}}",
@@ -62,5 +62,13 @@ export default {
   "heldUntil": "Reservado hasta: {{time}}",
   "deposit": "Depósito:",
   "balance": "Saldo posterior:",
-  "reviews": "Reseñas de {{title}}"
+  "reviews": "Reseñas de {{title}}",
+  "transferUnverified": "No pudimos verificar el resultado. Consulta la orden antes de volver a intentarlo.",
+  "loadingMethods": "Cargando métodos de pago",
+  "continueWith": "Continuar con {{methods}}",
+  "or": " o ",
+  "transferReference": "Referencia bancaria",
+  "transferReferenceHelp": "Ingresa de 3 a 120 caracteres para revisión financiera.",
+  "chooseTransfer": "Elegir transferencia bancaria",
+  "submitReference": "Enviar referencia para revisión"
 };

@@ -164,14 +164,8 @@ export default {
   "notes": "Notas para el equipo",
   "quickSummary": "Resumen rápido",
   "selectDate": "Elige fecha y hora",
-  "totalValue": "Total: {{total}}",
-  "referenceValue": "Referencia: {{price}}",
-  "confirmPrice": "Precio se confirma contigo",
   "timeZones": "Zona: Estudio {{studio}} · Tú {{user}}",
   "chooseEngineer": "Selecciona ingeniero",
-  "saveBookingId": "Al enviar, recibirás un ID de reserva. Guarda ese ID y contáctanos si necesitas coordinar ajustes.",
-  "quotedPrice": "Precio autorizado",
-  "estimate": "Estimado",
   "acceptPrice": "Aceptar precio y política de reserva",
   "back": "Volver",
   "creating": "Creando…",
@@ -183,9 +177,16 @@ export default {
   "hoursDetail": "Horario del estudio: <strong>08:00–22:00, Quito ({{studioZoneLabel}})</strong>. Tu zona: <strong>{{userZoneLabel}}</strong>.",
   "quotedDetail": "Revisa el precio y el depósito antes de confirmar, en <strong>{{currency}}</strong>.",
   "estimateDetail": "Precios de referencia en <strong>{{currency}}</strong>; confirmamos el total contigo antes de agendar.",
-  "acceptTerms": "Acepto la política {{version}}, el total de <strong>{{total}}</strong> y el depósito de <strong>{{deposit}}</strong>. Crear la orden no significa que el depósito esté pagado.",
+  "acceptTerms": "Acepto el total, el depósito y la política de reserva {{version}}. El pago se realiza después de crear la orden.",
   "steps": {
     "Contacto": "Contacto",
     "Horario y confirmación": "Horario y confirmación"
-  }
+  },
+  "windowValue": "Horario en tu zona: {{window}}",
+  "engineerLater": "Ingeniero: por asignar",
+  "totalLine": "Total: {{amount}}",
+  "depositLine": "Depósito: {{amount}}",
+  "balanceLine": "Saldo después del depósito: {{amount}}",
+  "estimateLine": "Estimado: {{price}}",
+  "priceConfirmedLater": "El estudio confirmará el precio contigo."
 };

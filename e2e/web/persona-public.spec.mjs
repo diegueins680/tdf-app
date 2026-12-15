@@ -424,6 +424,10 @@ test('PW-PER-01-DOMO retries one truthful manual request in Ecuador time', async
   page.on('request', (request) => {
     if (new URL(request.url()).pathname.startsWith('/videos/')) heroVideoRequests.push(request.url());
   });
+  let agendaAvailable = false;
+  await page.route('**/directory/venues/7/upcoming-events', (route) => agendaAvailable
+    ? route.fulfill({ json: [{ id: '71', title: 'Encuentro del Domo', startTime: '2030-01-16T15:00:00Z' }] })
+    : route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>TDF</title>' }));
   await page.route('**/public/domo', (route) => route.fulfill({ json: publicDomoFallbackStorefront }));
   await page.route('**/public/domo/quotes', (route) => {
     authoritativeQuoteAttempts += 1;
@@ -483,6 +487,11 @@ test('PW-PER-01-DOMO retries one truthful manual request in Ecuador time', async
   await pauseHeroMedia.click();
   await expect(page.getByRole('button', { name: 'Reproducir fondo' })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('heading', { name: 'Solicitud de cotización' })).toBeVisible();
+  const agenda = page.getByRole('region', { name: 'Agenda del Domo' });
+  await expect(agenda.getByText(/No pudimos actualizar la agenda/)).toBeVisible({ timeout: 15_000 });
+  agendaAvailable = true;
+  await agenda.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(agenda.getByRole('link', { name: /Encuentro del Domo/ })).toHaveAttribute('href', '/eventos/71');
   const name = page.getByLabel('Nombre');
   const email = page.getByLabel('Correo');
   const phone = page.getByLabel('WhatsApp');

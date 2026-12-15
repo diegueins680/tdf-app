@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import appI18n from '../i18n';
 import en from '../i18n/locales/bookingOrder.en';
 import es from '../i18n/locales/bookingOrder.es';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { env } from '../utils/env';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -12,6 +13,7 @@ import {
   Chip,
   CircularProgress,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
@@ -24,6 +26,10 @@ import {
 import { useMetaTags } from '../hooks/useMetaTags';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
+
+import { bookingTrackingMethods, bookingTransferAction } from '../utils/bookingTransferAction';
+
+const PublicBookingPage = lazy(() => import('./PublicBookingPage'));
 
 const paidStatuses = new Set(['paid', 'partially_refunded', 'refunded']);
 
@@ -52,18 +58,20 @@ function paymentMessage(status: string) {
 }
 
 export default function PublicBookingOrderTrackingPage() {
-  const { bookingId } = useParams<{ bookingId: string }>();
-  return <BookingOrderStatus key={bookingId} bookingId={Number(bookingId)} />;
+  const location = useLocation();
+  return <BookingOrderTracking key={location.key} />;
 }
 
-function BookingOrderStatus({ bookingId }: { bookingId: number }) {
+function BookingOrderTracking() {
   const { t, i18n } = useTranslation('bookingOrder', { i18n: appI18n });
   const locale = i18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en';
   useMetaTags({
     title: t('meta'),
     description: t('description'),
   });
+  const { bookingId: rawBookingId } = useParams<{ bookingId: string }>();
   const location = useLocation();
+  const bookingId = Number(rawBookingId);
   const validBookingId = Number.isSafeInteger(bookingId) && bookingId > 0;
   const lookupToken = validBookingId ? loadPublicBookingLookupToken(bookingId) : null;
   const resourcePath = useMemo(
@@ -74,6 +82,37 @@ function BookingOrderStatus({ bookingId }: { bookingId: number }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hostedPaymentLocked, setHostedPaymentLocked] = useState(false);
+
+  const [reference, setReference] = useState('');
+  const [sending, setSending] = useState(false);
+  const inFlight = useRef(false);
+  const transferAction = order && !loading && !error && !hostedPaymentLocked
+    ? bookingTransferAction(order, Date.now()) : null;
+
+  async function handleTransfer() {
+    if (!order || !lookupToken || inFlight.current || !transferAction) return;
+    if (bookingTransferAction(order, Date.now()) !== transferAction) {
+      await refresh();
+      return;
+    }
+    const clean = reference.trim();
+    if (transferAction === 'submit' && (clean.length < 3 || clean.length > 120)) return;
+    inFlight.current = true;
+    setSending(true);
+    try {
+      const next = transferAction === 'select'
+        ? await Bookings.selectPublicManualPayment(bookingId, lookupToken)
+        : await Bookings.submitPublicManualEvidence(bookingId, clean, lookupToken);
+      if (next.booking.bookingId !== bookingId || next.checkoutId !== order.checkoutId) throw new Error('Unexpected order');
+      setOrder(next);
+      setReference('');
+    } catch {
+      setError('transferUnverified');
+    } finally {
+      inFlight.current = false;
+      setSending(false);
+    }
+  }
 
   const refresh = useCallback(async () => {
     if (!validBookingId || !lookupToken) {
@@ -87,6 +126,7 @@ function BookingOrderStatus({ bookingId }: { bookingId: number }) {
       const next = resourcePath
         ? await Bookings.confirmPublicDatafastStatus(bookingId, resourcePath, lookupToken)
         : await Bookings.getPublicCheckout(bookingId, lookupToken);
+      if (next.booking.bookingId !== bookingId) throw new Error('Unexpected booking');
       setOrder(next);
     } catch {
       setError('unavailable');
@@ -99,13 +139,22 @@ function BookingOrderStatus({ bookingId }: { bookingId: number }) {
     void refresh();
   }, [refresh]);
 
+  const methods = order ? bookingTrackingMethods(order, Date.now(), Boolean(env.read('VITE_PAYPAL_CLIENT_ID'))) : [];
+  const canResumeOnline = !loading && !error && !sending && !hostedPaymentLocked
+    && (methods.includes('datafast') || methods.includes('paypal'));
+  if (order && lookupToken && canResumeOnline && new URLSearchParams(location.search).get('pago') === '1') {
+    return <Suspense fallback={<CircularProgress aria-label={t('loadingMethods')} />}>
+      <PublicBookingPage recoveredOrder={{ ...order, paymentMethods: methods, lookupToken }} />
+    </Suspense>;
+  }
+
   const paymentCopy = order ? paymentMessage(order.paymentStatus) : null;
   const holdLabel = order
     ? DateTime.fromISO(order.holdExpiresAt).setLocale(locale).toLocaleString(DateTime.DATETIME_MED)
     : null;
-
   const showHold = order?.fulfillmentStatus === 'on_hold' && !paidStatuses.has(order.paymentStatus)
     && paymentCopy?.key !== 'expired';
+
   return (
     <Box sx={{ minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', py: 5 }}>
       <Stack sx={{ width: '100%', maxWidth: 720 }} spacing={3}>
@@ -165,6 +214,25 @@ function BookingOrderStatus({ bookingId }: { bookingId: number }) {
                     {t('rejected')}
                   </Alert>
                 )}
+                {canResumeOnline && (
+                  <Button component={RouterLink} to={`/reservas/orden/${bookingId}?pago=1`} variant="outlined">
+                    {t('continueWith', { methods: [
+                      methods.includes('datafast') && 'Datafast',
+                      methods.includes('paypal') && 'PayPal',
+                    ].filter(Boolean).join(t('or')) })}
+                  </Button>
+                )}
+                {transferAction === 'submit' && (
+                  <TextField label={t('transferReference')} value={reference} disabled={sending}
+                    onChange={(event) => setReference(event.target.value)} autoComplete="off"
+                    inputProps={{ maxLength: 120 }} helperText={t('transferReferenceHelp')} />
+                )}
+                {transferAction && (
+                  <Button variant="outlined" onClick={() => void handleTransfer()}
+                    disabled={sending || (transferAction === 'submit' && reference.trim().length < 3)}>
+                    {transferAction === 'select' ? t('chooseTransfer') : t('submitReference')}
+                  </Button>
+                )}
                 {lookupToken && (
                   <HostedProviderCheckout
                     english={locale === 'en'}
@@ -173,12 +241,12 @@ function BookingOrderStatus({ bookingId }: { bookingId: number }) {
                       lookupToken,
                       returnPath: `/reservas/orden/${order.booking.bookingId}`,
                     }}
-                    offeredMethods={paidStatuses.has(order.paymentStatus) ? [] : order.paymentMethods}
-                    alternativeMethods={order.paymentMethods.filter((method) => method.startsWith('placetopay_') || method.startsWith('payphone_'))}
+                    offeredMethods={methods}
+                    alternativeMethods={methods}
                     availabilityUnknown={loading || Boolean(error)}
                     paymentFailure={!paidStatuses.has(order.paymentStatus) && (error || order.paymentStatus === 'failed')
                       ? { needsVerification: Boolean(error) || order.paymentStatus !== 'failed' } : null}
-                    disabled={loading || paidStatuses.has(order.paymentStatus)}
+                    disabled={loading || sending || Boolean(error) || paidStatuses.has(order.paymentStatus)}
                     onSafetyLockChange={setHostedPaymentLocked}
                     onPaymentConfirmed={refresh}
                   />
@@ -187,10 +255,10 @@ function BookingOrderStatus({ bookingId }: { bookingId: number }) {
             )}
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-              <Button variant="contained" onClick={() => void refresh()} disabled={loading || !lookupToken}>
+              <Button variant="contained" onClick={() => void refresh()} disabled={loading || sending || !lookupToken}>
                 {t('retry')}
               </Button>
-              <Button variant="outlined" component={RouterLink} to="/reservar" disabled={hostedPaymentLocked}>
+              <Button variant="outlined" component={RouterLink} to="/reservar" disabled={sending || hostedPaymentLocked}>
                 {t('newBooking')}
               </Button>
             </Stack>
