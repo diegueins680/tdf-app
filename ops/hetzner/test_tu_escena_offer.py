@@ -1,0 +1,266 @@
+import itertools
+import json
+import os
+import tempfile
+import threading
+import unittest
+import unittest.mock
+from datetime import datetime, timedelta
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import tu_escena_followup as followup
+import tu_escena_offer as offer
+import tu_escena_outreach as outreach
+
+NOON = datetime(2026, 12, 14, 12, tzinfo=offer.QUITO)
+FIRST = "Hola, Ana 👋 Vimos tu trabajo."
+
+
+def every_link():
+    return [(name, content, offer.link(name, content))
+            for name, (_, _, contents) in offer.LINKS.items() for content in contents]
+
+
+class OfferTest(unittest.TestCase):
+    def test_every_link_is_canonical_and_carries_no_personal_label(self):
+        for name, content, address in every_link():
+            url, query = urlsplit(address), parse_qs(urlsplit(address).query)
+            self.assertEqual((url.scheme, url.netloc), ("https", "www.tdfrecords.net"))
+            self.assertIn(url.path, ("/login", "/app"))
+            self.assertEqual((query["utm_source"], query["utm_medium"], query["utm_campaign"]),
+                             (["instagram"], ["dm"], [offer.CAMPAIGN]))
+            self.assertEqual(query["utm_content"], [content])
+            self.assertEqual(offer.link_name(address), name)
+        with self.assertRaises(ValueError):
+            offer.link("artista", "anabanda")
+
+    def test_published_links_are_the_ones_the_web_application_is_tested_with(self):
+        published = Path(__file__).resolve().parents[2] / "formal" / "campaign" / "offer-links.json"
+        self.assertEqual(json.loads(published.read_text(encoding="utf-8")), offer.published_links(),
+                         "Regenerate formal/campaign/offer-links.json from tu_escena_offer.published_links()")
+
+    def test_segment_links_open_what_the_segment_is_offered(self):
+        target = {name: dict(params) for name, (_, params, _) in offer.LINKS.items()}
+        self.assertEqual(target["artista"], {"signup": "1", "intent": "artist_profile",
+                                             "roles": "Artista", "redirect": "/mi-artista"})
+        self.assertEqual(target["fan"]["intent"], "follow_artists")
+        self.assertEqual(target["dj_productor"]["intent"], "professional_tools")
+        self.assertEqual(target["aliado"], {"signup": "1", "redirect": "/mis-clasificados"})
+        self.assertEqual(target["musico"], {"signup": "1", "redirect": "/fans"})
+
+    def test_every_invitation_of_every_segment_and_label_may_be_sent(self):
+        for segment, names in offer.INVITATION_LINKS.items():
+            for labels in itertools.product(*(offer.LINKS[n][2] for n in names)):
+                text = offer.invitation(segment, FIRST, dict(zip(names, labels)))
+                self.assertEqual(offer.violations(segment, text), [], segment)
+                self.assertTrue(text.endswith("— TDF Records"))
+                self.assertIn("gratis", text)
+
+    def test_each_departure_from_the_offer_is_refused(self):
+        for segment in offer.SEGMENTS:
+            good = offer.invitation(segment, FIRST)
+            address = offer.link(offer.INVITATION_LINKS[segment][0])
+            broken = {
+                "enlace_no_canonico": [
+                    good.replace("www.tdfrecords.net", "tdf-hq-ui.pages.dev"),
+                    good.replace("https://", "http://"),
+                    good.replace("utm_content=", "utm_content=anabanda_"),
+                    good.replace(address, address + "&ref=ana"),
+                    good.replace(address, address.replace("utm_medium=dm", "utm_medium=email")),
+                    good.replace(FIRST, FIRST + " https://example.com/x")],
+                "cierre": [good.replace(" — TDF Records", ""), good + "\nP. D. Escríbenos."],
+                "cierre_retirado": [good.replace("— TDF Records",
+                                                 "Si no te interesa, todo bien: no volvemos a escribirte. — TDF Records")],
+                "promete_descarga": [good.replace(FIRST, FIRST + " Descarga la app de TDF."),
+                                     good.replace(FIRST, FIRST + " Ya puedes instalar nuestra app.")],
+                "primera_linea": ["\n".join(good.split("\n")[1:])],
+            }
+            for reason, texts in broken.items():
+                for text in texts:
+                    self.assertIn(reason, offer.violations(segment, text), (segment, reason))
+            for other in offer.SEGMENTS:
+                if other != segment:
+                    self.assertTrue(offer.violations(other, good), (segment, other))
+
+    def test_help_matches_the_invitation_the_person_received(self):
+        for name, content, address in every_link():
+            segment = offer.link_segment(address)
+            answer = offer.help_reply(segment)
+            self.assertTrue(answer.endswith("— TDF Records"))
+            self.assertIn("gratis", answer)
+            self.assertEqual([offer.link_name(u) is not None for u in offer.URL.findall(answer)], [True])
+        self.assertIn("redirect=%2Fmi-artista", offer.help_reply("artista"))
+        self.assertIn("redirect=%2Fmis-clasificados", offer.help_reply("aliado"))
+        self.assertIn("intent=follow_artists", offer.help_reply("fan"))
+        self.assertNotIn("artist_profile", offer.help_reply("musico"))
+        # Invitations sent before the labels were fixed still tell their segment.
+        old = offer.link("fan").replace("utm_content=fan_a", "utm_content=anabanda")
+        self.assertEqual(offer.link_segment(old), "fan")
+        self.assertIsNone(offer.link_segment(old.replace(offer.CAMPAIGN, "otra")))
+
+    def test_follow_up_answers_with_the_help_of_the_invited_segment(self):
+        self.assertEqual(followup.classify(["¿Cómo me registro?"], "fan"), ("send", offer.help_reply("fan")))
+        self.assertEqual(followup.campaign_link("Hola " + offer.link("aliado")), "aliado")
+
+    def test_the_app_is_offered_for_testing_and_never_as_a_download(self):
+        for text in [offer.MOBILE_REPLY, offer.invitation("historial", FIRST)]:
+            self.assertIsNone(offer.APP_DOWNLOAD.search(text))
+            self.assertIn("/app?", text)
+        self.assertIn("Ayúdanos a probarla", offer.MOBILE_REPLY)
+        self.assertIn("pronto", offer.MOBILE_REPLY)
+
+    def test_decide_is_total_and_orders_its_reasons(self):
+        day = offer.local_day(NOON)
+        for status, hours, used in itertools.product(
+                ("new", "reserved", "sent", "uncertain", "refused", "optout"), (True, False), (0, 1, 2)):
+            entries = {"q%d" % i: ("sent", day, "o") for i in range(used)}
+            if status != "new":
+                entries["p"] = (status, day if status in ("reserved", "sent", "uncertain") else None, "o")
+            reason = offer.decide(entries, "p", day, hours, limit=2)
+            expected = ("fuera_de_horario" if not hours else
+                        {"reserved": "ya_invitado", "sent": "ya_invitado", "uncertain": "por_conciliar",
+                         "refused": "excluido", "optout": "excluido"}.get(status)
+                        or ("cupo_completo" if used >= 2 else "ok"))
+            self.assertEqual(reason, expected, (status, hours, used))
+        self.assertEqual(offer.decide({"p": ("reserved", "2026-12-13", "o")}, "p", day, True), "por_conciliar")
+        self.assertEqual((offer.DAILY_LIMIT, offer.OPEN_HOUR, offer.CLOSE_HOUR), (20, 8, 23))
+        self.assertFalse(offer.in_hours(NOON.replace(hour=7, minute=59)))
+        self.assertTrue(offer.in_hours(NOON.replace(hour=22, minute=59)))
+        self.assertFalse(offer.in_hours(NOON.replace(hour=23)))
+
+
+class OutreachTest(unittest.TestCase):
+    def setUp(self):
+        self.db = outreach.ledger(":memory:")
+        self.addCleanup(self.db.close)
+
+    def refused(self, reason, step, *args):
+        with self.assertRaises(outreach.Refused) as raised:
+            step(self.db, *args)
+        self.assertEqual(str(raised.exception), reason)
+
+    def test_past_invitations_are_loaded_once_and_then_refuse_a_new_invitation(self):
+        today = offer.local_day(NOON)
+        loose = "%d-%d-%d" % tuple(int(part) for part in today.split("-"))
+        rows = [("@Vieja", "sent", None), ("baja", "optout", None), ("hoy", "sent", loose)]
+        self.assertEqual(outreach.load(self.db, rows, "carga", NOON),
+                         {"cargados": 3, "ya_registrados": 0, "fechados": 0})
+        self.assertEqual(outreach.entries(self.db)["hoy"][1], today)
+        self.assertEqual(outreach.summary(self.db, NOON)["usados"], 1)
+        for name, reason in (("vieja", "ya_invitado"), ("baja", "excluido"), ("hoy", "ya_invitado")):
+            self.refused(reason, outreach.reserve, name, "a", "artista", NOON)
+        again = outreach.load(self.db, [("vieja", "optout", today), ("vieja", "sent", today),
+                                        ("hoy", "optout", "2026-01-01"), ("nueva", "sent", None)], "carga", NOON)
+        self.assertEqual(again, {"cargados": 1, "ya_registrados": 2, "fechados": 1})
+        self.assertEqual(outreach.entries(self.db)["vieja"][:2], ("sent", today))
+        self.assertEqual(outreach.entries(self.db)["hoy"][:2], ("sent", today))
+        self.assertEqual(outreach.summary(self.db, NOON)["usados"], 2)
+        self.refused("resultado_desconocido", outreach.load, [("x", "reserved", None)], "carga", NOON)
+        self.assertRaises(ValueError, outreach.load, self.db, [("y", "sent", "ayer")], "carga", NOON)
+        self.assertNotIn("y", outreach.entries(self.db))
+
+    def test_a_date_supplied_later_never_touches_a_profile_the_operators_recorded(self):
+        outreach.reserve(self.db, "propia", "a", "artista", NOON)
+        outreach.refuse(self.db, "propia", NOON)
+        result = outreach.load(self.db, [("propia", "sent", offer.local_day(NOON))], "carga", NOON)
+        self.assertEqual(result, {"cargados": 0, "ya_registrados": 1, "fechados": 0})
+        self.assertEqual(outreach.entries(self.db)["propia"][:2], ("refused", None))
+
+    def test_loading_twenty_of_today_closes_the_day(self):
+        today = offer.local_day(NOON)
+        outreach.load(self.db, [("p%d" % i, "sent", None) for i in range(offer.DAILY_LIMIT)], "carga", NOON)
+        outreach.load(self.db, [("p%d" % i, "sent", today) for i in range(offer.DAILY_LIMIT)], "carga", NOON)
+        self.refused("cupo_completo", outreach.reserve, "otra", "a", "artista", NOON)
+
+    def test_crm_contacts_created_today_count_today(self):
+        import tu_escena_followup as followup
+        today = offer.local_day(NOON)
+        lines = [json.dumps(row) for row in (["nueva", "Tu Escena Conectada", today],
+                                             ["antigua", "Tu Escena Conectada", "2026-10-02"],
+                                             ["cerrada", "Tu Escena Conectada. No contactar", "2026-10-02"])]
+        with unittest.mock.patch.object(followup, "sql", return_value="\n".join(lines)):
+            rows = outreach.crm_rows(NOON)
+        self.assertEqual(rows, [("antigua", "sent", None), ("cerrada", "optout", None), ("nueva", "sent", today)])
+
+    def test_twenty_profiles_a_day_across_operators(self):
+        for i in range(20):
+            outreach.reserve(self.db, "@Banda%d" % i, "a" if i % 2 else "b", "artista", NOON)
+            outreach.confirm(self.db, "banda%d" % i, NOON)
+        self.refused("cupo_completo", outreach.reserve, "otra", "c", "artista", NOON)
+        self.refused("ya_invitado", outreach.reserve, "BANDA3", "c", "artista", NOON + timedelta(days=1))
+        outreach.reserve(self.db, "otra", "c", "artista", NOON + timedelta(days=1))
+        self.assertEqual(outreach.summary(self.db, NOON)["usados"], 20)
+
+    def test_refusal_frees_the_place_and_excludes_for_good(self):
+        outreach.reserve(self.db, "a", "o", "artista", NOON)
+        outreach.refuse(self.db, "a", NOON)
+        self.assertEqual(outreach.summary(self.db, NOON)["usados"], 0)
+        self.refused("excluido", outreach.reserve, "a", "o", "aliado", NOON + timedelta(days=30))
+        outreach.reserve(self.db, "b", "o", "artista", NOON)
+        outreach.confirm(self.db, "b", NOON)
+        outreach.exclude(self.db, "b", "optout", NOON)
+        self.assertEqual(outreach.summary(self.db, NOON)["usados"], 1)
+        self.refused("excluido", outreach.reserve, "b", "o", "artista", NOON + timedelta(days=30))
+
+    def test_unknown_outcome_is_reconciled_before_anything_else(self):
+        outreach.reserve(self.db, "a", "o", "artista", NOON)
+        outreach.lose(self.db, "a", NOON)
+        self.refused("por_conciliar", outreach.reserve, "a", "o", "artista", NOON)
+        outreach.reconcile(self.db, "a", "absent", NOON)
+        outreach.reserve(self.db, "a", "o", "artista", NOON)
+        tomorrow = NOON + timedelta(days=1)
+        self.refused("por_conciliar", outreach.reserve, "a", "o", "artista", tomorrow)
+        self.refused("paso_no_permitido", outreach.confirm, "zz", tomorrow)
+        self.assertEqual(outreach.summary(self.db, tomorrow)["por_conciliar"], ["a"])
+        outreach.reconcile(self.db, "a", "visible", tomorrow)
+        self.refused("ya_invitado", outreach.reserve, "a", "o", "artista", tomorrow)
+        self.refused("paso_no_permitido", outreach.reconcile, "a", "visible", tomorrow)
+
+    def test_hours_segment_and_profile_are_checked(self):
+        self.refused("fuera_de_horario", outreach.reserve, "a", "o", "artista", NOON.replace(hour=23))
+        self.refused("segmento_desconocido", outreach.reserve, "a", "o", "prensa", NOON)
+        self.refused("perfil_invalido", outreach.reserve, " ", "o", "artista", NOON)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM invitations").fetchone()[0], 0)
+
+    def test_two_operators_cannot_both_take_the_last_place(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "ledger.sqlite3")
+            outreach.ledger(path).close()
+            results = []
+
+            def operator(name):
+                db = outreach.ledger(path)
+                try:
+                    outreach.reserve(db, name, name, "artista", NOON, limit=1)
+                    results.append("ok")
+                except outreach.Refused as reason:
+                    results.append(str(reason))
+                finally:
+                    db.close()
+            for _ in range(20):
+                results.clear()
+                db = outreach.ledger(path)
+                db.execute("DELETE FROM invitations")
+                db.close()
+                threads = [threading.Thread(target=operator, args=("p%d" % i,)) for i in range(4)]
+                for t in threads:
+                    t.start()
+                for t in threads:
+                    t.join()
+                self.assertEqual(sorted(results), ["cupo_completo"] * 3 + ["ok"])
+
+    def test_command_line_checks_a_draft_and_keeps_the_ledger(self):
+        with tempfile.TemporaryDirectory() as folder:
+            draft = os.path.join(folder, "draft.txt")
+            with open(draft, "w", encoding="utf-8") as handle:
+                handle.write(offer.invitation("artista", FIRST))
+            base = ["--ledger", os.path.join(folder, "l.sqlite3"), "--operator", "o"]
+            self.assertEqual(outreach.main(base + ["check", "artista", draft]), 0)
+            self.assertEqual(outreach.main(base + ["check", "fan", draft]), 1)
+            self.assertEqual(outreach.main(base + ["status"]), 0)
+            self.assertEqual(outreach.main(["--ledger", base[1], "--operator", "", "confirm", "a"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

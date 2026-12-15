@@ -95,7 +95,7 @@ jobs:
       - name: Install image conformance tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-yaml
           ffmpeg -version
           ffprobe -version
 
@@ -334,7 +334,7 @@ jobs:
       - name: Install native build dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends libpq-dev postgresql-client python3 python3-psycopg2 pkg-config git curl ca-certificates ffmpeg jq libxml2-utils perl unzip zip lsof procps
+          apt-get install -y --no-install-recommends libpq-dev postgresql-client python3 python3-psycopg2 python3-yaml pkg-config git curl ca-certificates ffmpeg jq libxml2-utils perl unzip zip lsof procps
 
       - name: Trust the exact container checkout for evidence Git reads
         # Container paths resolve to /__w while checkout may trust the host alias.

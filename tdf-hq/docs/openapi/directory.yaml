@@ -110,6 +110,27 @@ paths:
       responses:
         '200': { description: Safe public venue projection, content: { application/json: { schema: { $ref: '#/components/schemas/PublicDirectoryVenue' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
+  /directory/venues/{venueId}/upcoming-events:
+    get:
+      tags: [Music directory]
+      operationId: listPublicVenueUpcomingEvents
+      security: []
+      parameters: [{ name: venueId, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        '200':
+          description: Upcoming and ongoing public events at this venue, ordered by start time and ID.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, title, startTime]
+                  properties:
+                    id: { type: string }
+                    title: { type: string }
+                    startTime: { type: string, format: date-time }
+                    timezone: { type: string, nullable: true, description: Event time zone when supplied by the organizer. }
   /directory/age-assurance:
     put:
       tags: [Music directory account]
