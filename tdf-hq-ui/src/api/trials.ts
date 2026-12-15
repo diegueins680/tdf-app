@@ -1,3 +1,4 @@
+import type { operations } from './generated/types';
 import { get, post, patch, put, del } from './client';
 
 export interface TrialSubject {
@@ -38,6 +39,7 @@ export interface TrialQueueItem {
   requestId: number;
   studentId?: number | null;
   studentName?: string | null;
+  assignedTeacherId?: number | null;
   subjectId: number;
   subjectName?: string | null;
   status: string;
@@ -45,6 +47,8 @@ export interface TrialQueueItem {
   createdAt?: string | null;
   notes?: string | null;
 }
+
+export type TrialContactDetail = operations['getTrialRequestContactDetail']['responses'][200]['content']['application/json'];
 
 export interface ClassSessionOut {
   classSessionId: number;
@@ -195,6 +199,11 @@ export const Trials = {
     const qs = search.toString();
     return get<TrialQueueItem[]>(`${base}/trial-requests${qs ? `?${qs}` : ''}`);
   },
+  listMyRequests: () => get<TrialQueueItem[]>(`${base}/trial-requests/mine`),
+  requestDetail: (requestId: number) =>
+    get<TrialContactDetail>(`${base}/trial-requests/${requirePositiveInteger(requestId, 'requestId')}/detail`),
+  saveFollowUp: (requestId: number, key: string, body: string) =>
+    put<void>(`${base}/trial-requests/${requirePositiveInteger(requestId, 'requestId')}/follow-up/${encodeURIComponent(key)}`, { body }),
   assignRequest: (requestId: number, payload: { teacherId: number }) =>
     post<TrialRequestResponse>(`${base}/trial-requests/${requirePositiveInteger(requestId, 'requestId')}/assign`, {
       teacherId: requirePositiveInteger(payload.teacherId, 'teacherId'),

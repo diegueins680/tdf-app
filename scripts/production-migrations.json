@@ -1441,6 +1441,11 @@
       "id": "2026-12-10_social_block_follow_revocation",
       "path": "tdf-hq/sql/2026-12-10_social_block_follow_revocation.sql",
       "introducedBy": "f7885f47d786dd14bd8b401db208aa4a5181587d"
+    },
+    {
+      "id": "2026-12-08_trial_request_follow_up",
+      "path": "tdf-hq/sql/2026-12-08_trial_request_follow_up.sql",
+      "introducedBy": "5cbe9b957bba9d82f8391df496ad87cdbd8ceb0b"
     }
   ]
 }

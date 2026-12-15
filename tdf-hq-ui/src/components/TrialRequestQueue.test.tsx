@@ -1,16 +1,24 @@
 import { jest } from '@jest/globals';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { TeacherDTO, TrialQueueItem } from '../api/trials';
+import type { TeacherDTO, TrialQueueItem, TrialContactDetail } from '../api/trials';
 
 const listRequestsMock = jest.fn<(params?: { status?: string }) => Promise<TrialQueueItem[]>>();
 const listTeachersMock = jest.fn<() => Promise<TeacherDTO[]>>();
 const assignRequestMock = jest.fn<(requestId: number, payload: { teacherId: number }) => Promise<unknown>>();
 
+const detailMock = jest.fn<(id: number) => Promise<TrialContactDetail>>();
+const saveMock = jest.fn<(id: number, key: string, body: string) => Promise<void>>();
+jest.unstable_mockModule('../session/SessionContext', () => ({
+  useSession: () => ({ session: { partyId: 9 } }),
+}));
+
 jest.unstable_mockModule('../api/trials', () => ({
   Trials: {
+    requestDetail: detailMock,
+    saveFollowUp: saveMock,
     listRequests: (params?: { status?: string }) => listRequestsMock(params),
     listTeachers: () => listTeachersMock(),
     assignRequest: (requestId: number, payload: { teacherId: number }) => assignRequestMock(requestId, payload),
@@ -99,6 +107,28 @@ describe('TrialRequestQueue', () => {
     });
     await flush();
     expect(assignRequestMock).toHaveBeenCalledWith(7, { teacherId: 5 });
+  });
+
+  it('opens the student by name and displays the saved follow-up', async () => {
+    listRequestsMock.mockImplementation((params) => Promise.resolve(params?.status === 'assigned'
+      ? [{ ...request, status: 'Assigned', assignedTeacherId: 5 }] : []));
+    const contact: TrialContactDetail = { contactEmail: 'ana@example.test', contactPhone: '0990000000', followUp: [] };
+    detailMock.mockResolvedValueOnce(contact).mockResolvedValue({
+      ...contact, followUp: [{ authorName: 'Luis', message: 'Llamé al alumno', recordedAt: '2026-12-01T12:00:00Z' }],
+    });
+    saveMock.mockResolvedValue();
+    await render();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ana Pérez' })); });
+    await flush();
+    expect(detailMock).toHaveBeenCalledWith(7);
+    expect(screen.getByRole('link', { name: 'ana@example.test' }).getAttribute('href')).toBe('mailto:ana@example.test');
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Nueva nota de seguimiento'), { target: { value: 'Llamé al alumno' } });
+    });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Guardar nota' })); });
+    await flush();
+    expect(saveMock).toHaveBeenCalledWith(7, expect.any(String), 'Llamé al alumno');
+    expect(screen.getByText('Llamé al alumno')).toBeTruthy();
   });
 
   it('offers a retry when the list cannot be loaded', async () => {

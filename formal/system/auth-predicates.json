@@ -1190,6 +1190,15 @@
       "change": "Merge of pull request 904 with main: keeps this branch's TDF.Auth.SessionUser and TDF.Server.PrivateReport registrations and adds main's TDF.Ticketing.Wallet, TDF.Server.PublicEventDiscovery and TDF.Server.RecentEventMoments. No other line changes.",
       "semanticReview": "Removing exactly main's three exposed-module lines reproduces this branch's reviewed Cabal bytes (87475a6e), and removing exactly this branch's two lines reproduces protected main's reviewed Cabal bytes (13d288fb). No dependency, flag, extension, source path or existing registration changes. Main's three modules were reviewed against main: Wallet imports only TDF.Models.SocialEventsModels; PublicEventDiscovery composes the social-event API, DB and handler modules; RecentEventMoments imports only TDF.DB, the social-event DTOs and TDF.Models. None imports or redefines an authorization predicate, RoleEnum, ingestion admission or recovery arithmetic.",
       "qualification": "Integration-agent review of the conditional solver source context, not an independent review; from a three-way comparison of the merge base, main and this branch."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c52b7d6fbd8cfa61d8597b548621edb11b7fad8c",
+      "previousSha256": "4acc0782b0f82c6d1015e26392ad5031e6d38bd8ad612512861d894e4107d206",
+      "currentSha256": "cd4883b9c07faf5672474e28d20fa3c9ebce5485969cf9af15fa5b83975f2ffb",
+      "change": "Register TDF.TrialFollowUpSpec in the tdf-hq-test suite.",
+      "semanticReview": "The sole Cabal edit adds the follow-up test to other-modules. It exercises the trial handlers with teacher and staff identities. The production library configuration and all other pinned inputs to this verifier match the reviewed base.",
+      "qualification": "Change-author review of the conditional solver source context."
     }
   ]
 }

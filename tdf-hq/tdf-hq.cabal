@@ -461,6 +461,7 @@ test-suite tdf-hq-test
     TDF.WhatsAppRedeliverySpec
     TDF.CourseIdentitySpec
     TDF.TicketPaymentGateSpec
+    TDF.TrialFollowUpSpec
     TDF.TrialIdentitySpec
     TDF.MarketplaceIdentitySpec
     TDF.Commerce.WorkerLoggingSpec
