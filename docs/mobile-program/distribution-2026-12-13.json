@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-12-13T16:30:00Z",
+  "previousEvidence": "distribution-2026-12-11.json",
+  "publishedManifest": "https://www.tdfrecords.net/mobile-distribution.json",
+  "ios": {
+    "method": "Anonymous HTTPS GET of the public invitation",
+    "testFlightUrl": "https://testflight.apple.com/join/7k3VE2JJ",
+    "pageTitle": "Join the TDF Records Mobile beta - TestFlight - Apple",
+    "appSpecificJoinActionPresent": true,
+    "fullOrClosedNoticePresent": false,
+    "validUntil": "2026-12-20T16:30:00Z",
+    "limits": "App Store Connect was signed out, so the served build and version were not read and stay out of the manifest."
+  },
+  "android": {
+    "method": "Google Play Console, signed in as the developer account owner",
+    "track": "Closed testing - Alpha, active",
+    "release": "1.0.1 (24)",
+    "optedInTesters": 5,
+    "testersNeededForProductionAccess": 12,
+    "productionAccess": "not yet available",
+    "testerLists": "A fourth email list with 145 current registered users was added on 2026-12-13 and sent for Google review; the three earlier lists (69, 1 and 17 addresses) remain.",
+    "optInUrl": "https://play.google.com/apps/testing/com.tdf.records",
+    "validUntil": "2026-12-20T16:20:00Z"
+  }
+}

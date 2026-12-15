@@ -33,6 +33,7 @@ import {
   canAccessPath,
 } from '../utils/accessControl';
 import { COURSE_REGISTRATIONS_NAV_LABEL } from '../utils/navigationLabels';
+import { BOTTOM_DOCK_OFFSET } from '../utils/bottomDock';
 import { featureGroups, standaloneMenuFeatures } from '../utils/featureRegistry';
 import { defaultMenuGroups } from './sidebarMenuRules';
 
@@ -336,8 +337,9 @@ function SidebarFrame(props: SidebarFrameProps) {
         display: { xs: open ? 'flex' : 'none', lg: 'flex' },
         position: { xs: 'fixed', lg: 'sticky' },
         zIndex: 1200,
-        height: '100vh',
-        maxHeight: '100vh',
+        height: '100%',
+        maxHeight: '100dvh',
+        pb: `max(${BOTTOM_DOCK_OFFSET}, env(safe-area-inset-bottom, 0px))`,
         top: 0,
         left: 0,
         flexShrink: 0,
@@ -361,7 +363,7 @@ function SidebarSearch(props: SidebarSearchProps) {
 
   return (
     <Stack spacing={2} sx={{ px: 2.5, pt: 3, pb: 2, flexShrink: 0 }}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', letterSpacing: 2 }}>
+      <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 2 }}>
         MENÚ
       </Typography>
       <TextField
@@ -423,7 +425,7 @@ function SectionCaption(props: SectionCaptionProps) {
           {icon}
         </Box>
       ) : null}
-      <Typography variant="caption" sx={{ color: 'text.secondary', letterSpacing: 1 }}>
+      <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1 }}>
         {label}
       </Typography>
     </Stack>
@@ -929,7 +931,7 @@ export default function SidebarNav({ open, onNavigate }: SidebarNavProps) {
         onChange={setFilter}
         onKeyDown={handleSearchKeyDown}
       />
-      <List disablePadding sx={{ flex: 1, overflowY: 'auto', px: 1.5 }}>
+      <List disablePadding sx={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', px: 1.5 }}>
         {searchQuery ? null : (
           <ShortcutSection
             items={shortcutItems}

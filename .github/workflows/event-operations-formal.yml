@@ -55,10 +55,11 @@ jobs:
         timeout-minutes: 5
         run: |
           python -m pip install -r formal/system/requirements-verification.txt
-          python scripts/specification-inventory.py --check
+          python formal/ticket-admission/credential_history.py
+          python scripts/specification-inventory.py
           python scripts/test-specification-inventory.py
           python scripts/test-requirement-declarations.py
-          python scripts/specification-conformance.py --check
+          python scripts/specification-conformance.py
           python scripts/test-specification-conformance.py
           python scripts/check-public-routes.py
           python scripts/check-route-requirements.py
@@ -94,8 +95,12 @@ jobs:
         run: python formal/social/feed_affinity_arithmetic.py
       - name: Prove Discover affinity order lemmas and negative controls
         run: python formal/social/discover_affinity_arithmetic.py
+      - name: Check inductive ticket inventory bounds and negative controls
+        run: python formal/ticket-admission/inventory_bounds.py
       - name: Prove the venue search bounding box and its negative controls
         run: python formal/social/venue_search_bounding_box.py
+      - name: Check booking payment recovery decisions against the specification
+        run: node --experimental-strip-types formal/system/booking-transfer-recovery.mjs
       - name: Prove provider binding admission and conjunct necessity
         run: python formal/payments/provider_binding_admission.py
       - name: Prove PlaceToPay query admission, exact minor units and guard necessity
@@ -187,6 +192,9 @@ jobs:
 
       - name: Verify completion client model wiring
         run: node --test scripts/__tests__/event-task-completion-client.test.mjs
+
+      - name: Check bounded ticket wallet projections and negative controls
+        run: python3 formal/ticket-admission/wallet_projection.py
 
       - name: Check bounded player selection and recovery with negative controls
         run: node --test scripts/test-player-session-model.mjs

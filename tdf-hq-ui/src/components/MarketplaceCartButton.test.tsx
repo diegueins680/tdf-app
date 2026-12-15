@@ -7,7 +7,12 @@ import { CART_META_KEY, CART_OPEN_EVENT, writeCartMeta } from '../services/cartS
 
 jest.unstable_mockModule('../session/SessionContext', () => ({
   useSession: () => ({ session: null, loading: false, login: jest.fn(), logout: jest.fn(), setApiToken: jest.fn() }),
+  getStoredSessionToken: () => null,
+  getActiveSession: () => null,
 }));
+
+// The account dialog needs providers this cart test does not mount.
+jest.unstable_mockModule('./AccountDialog', () => ({ default: () => null }));
 
 jest.unstable_mockModule('./BrandLogo', () => ({
   default: () => <span>TDF Records</span>,

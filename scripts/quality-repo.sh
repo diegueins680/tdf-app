@@ -12,6 +12,10 @@ run_npm() {
     npm "$@"
 }
 
+echo "▶ Generating the specification registers (not committed)"
+PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/scripts/specification-inventory.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/scripts/specification-conformance.py"
+
 echo "▶ Verifying repository-wide invariants"
 node "$ROOT/scripts/verify-video-campaign-access.mjs"
 node --test "$ROOT/scripts/__tests__/video-campaign-access.test.mjs"

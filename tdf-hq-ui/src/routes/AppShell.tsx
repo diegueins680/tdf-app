@@ -26,6 +26,8 @@ import { getAnalyticsClient } from '../analytics/posthog';
 import { canonicalizeLegacySocialEventsPath } from '../utils/socialEventRoutes';
 
 const DESKTOP_NAV_MIN_WIDTH = 1024;
+// Internal work surfaces. Everything else in the signed-in shell is fan-facing.
+const TEAM_WORKSPACE_PATH = /^\/(estudio|escuela|crm|label|operacion|finanzas|configuracion|admin|practicas|mi-profesor|feedback|system|kanban|pipelines|parties|contactos|bookings|calendario|dashboard|documents|solicitudes-acceso|seguridad|manual|docs|acerca)(\/|$)/;
 
 export function Shell() {
   const theme = useTheme();
@@ -181,6 +183,10 @@ export function Shell() {
     || location.pathname.startsWith('/escuela/profesores')
     || location.pathname.startsWith('/escuela/trial-lessons');
 
+  // Event and app promotion belongs on fan-facing surfaces, not above a work tool
+  // (calendar, finance, settings…).
+  const onTeamWorkspace = TEAM_WORKSPACE_PATH.test(location.pathname);
+
   const handleToggleSidebar = () => setSidebarCollapsed((prev) => !prev);
 
   return (
@@ -189,6 +195,8 @@ export function Shell() {
         display: 'flex',
         minHeight: '100vh',
         height: '100vh',
+        // Phones: 100vh includes the browser bars, so the shell would run under them.
+        '@supports (height: 100dvh)': { minHeight: '100dvh', height: '100dvh' },
         bgcolor: 'background.default',
         overflow: 'hidden',
       }}
@@ -270,8 +278,8 @@ export function Shell() {
           <Container maxWidth="xl" sx={{ pt: { xs: 3, md: 4 }, pb: 6 }}>
             <RegistryBreadcrumbs />
             {!forbiddenDecision && <MenuFamilyTabs />}
-            <SignupMobileInvitation />
-            {!forbiddenDecision && <UpcomingEventsCarousel />}
+            {!onTeamWorkspace && <SignupMobileInvitation />}
+            {!forbiddenDecision && !onTeamWorkspace && <UpcomingEventsCarousel />}
             {forbiddenDecision ? <ForbiddenPage decision={forbiddenDecision} /> : <RouteErrorBoundary><Outlet /></RouteErrorBoundary>}
           </Container>
           {!forbiddenDecision && !hideFloatingAssistants && (
