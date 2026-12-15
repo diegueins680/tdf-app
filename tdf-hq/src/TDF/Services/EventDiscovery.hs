@@ -83,6 +83,7 @@ import Data.Time (UTCTime(..), DayOfWeek(Sunday), addDays, addUTCTime, dayOfWeek
 import Data.Time.Format (defaultTimeLocale, formatTime, parseTimeM)
 import Data.Time.Format.ISO8601 (iso8601ParseM)
 import Data.UUID (UUID)
+import qualified Data.UUID as UUID
 import Database.Persist
   ( Entity(..)
   , PersistValue
@@ -1877,6 +1878,8 @@ reconcileImportedEvents pool now activeCities =
                 (\((candidateCity, _), _) -> candidateCity == cityKey)
                 (Map.toList activeCityKeys)
 
+    updateImportedLifecycle eventKey eventRow _ _ | editorialListing eventRow =
+      hideEditorialListing now eventKey eventRow
     updateImportedLifecycle eventKey eventRow status isPublic = do
       desiredWorkflowStateId <- EventLifecycle.resolveActiveSocialEventStateId status
       workflowStateId <-
@@ -2016,6 +2019,11 @@ refreshCanonicalVisibility now eventKey = do
   maybeEvent <- get eventKey
   case maybeEvent of
     Nothing -> pure ()
+    Just eventRow | editorialListing eventRow -> do
+      healthy <- rawSql
+        "SELECT EXISTS(SELECT FROM agenda_editorial_history h JOIN agenda_editorial_source(?) s ON s.id=h.ref_id AND s.source_url=h.source_url WHERE h.event_id=? AND h.action='publish')"
+        [toPersistValue eventKey, toPersistValue eventKey]
+      unless (healthy == [Single True]) (hideEditorialListing now eventKey eventRow)
     Just eventRow -> do
       refs <- selectList [Social.ExternalEventRefEventId ==. eventKey] []
       rankedRefs <-
@@ -2086,6 +2094,16 @@ reconciledEventUpdates now desiredState isPublic ticketUrl current =
       then AesonKeyMap.insert "workflowStateId" (toJSON nextState) updatedOwned
       else AesonKeyMap.delete "workflowStateId" updatedOwned
     finalMetadata = AesonKeyMap.insert "_discoveryOwned" (Object nextOwned) updatedMetadata
+
+editorialListing :: Social.SocialEvent -> Bool
+editorialListing event = fmap UUID.toText (Social.socialEventWorkflowStateId event)
+  == Just "35fd39a1-16f9-4131-9a18-be6c589b5851"
+
+hideEditorialListing :: UTCTime -> Social.SocialEventId -> Social.SocialEvent -> SqlPersistT IO ()
+hideEditorialListing now eventKey eventRow = do
+  let metadata = metadataObject (Social.socialEventMetadata eventRow)
+  unless (AesonKeyMap.lookup "isPublic" metadata == Just (Bool False)) $
+    update eventKey [Social.SocialEventMetadata =. Just (encodeMetadata (AesonKeyMap.insert "isPublic" (Bool False) metadata)), Social.SocialEventUpdatedAt =. now]
 
 sourceRefIsActive :: Social.ExternalEventRef -> Bool
 sourceRefIsActive ref =
@@ -2633,6 +2651,7 @@ providerShouldReplaceCanonical ::
   Social.SocialEventId ->
   SqlPersistT IO Bool
 providerShouldReplaceCanonical provider eventKey = do
+  isEditorial <- maybe False editorialListing <$> get eventKey
   newPriority <- eventSourcePriority provider
   refs <- selectList [Social.ExternalEventRefEventId ==. eventKey] []
   existingPriorities <-
@@ -2642,20 +2661,21 @@ providerShouldReplaceCanonical provider eventKey = do
           (isMaterializationDraftSourceStatus . Social.externalEventRefSourceStatus . entityVal)
           refs
   pure $
-    not hasMaterializationPublicationHold
+    not isEditorial && not hasMaterializationPublicationHold
       && (null existingPriorities || newPriority >= maximum existingPriorities)
 
 draftMayReplaceCanonical ::
   Social.SocialEventId ->
   SqlPersistT IO Bool
 draftMayReplaceCanonical eventKey = do
+  isEditorial <- maybe False editorialListing <$> get eventKey
   refs <- selectList [Social.ExternalEventRefEventId ==. eventKey] []
   let hasMaterializationPublicationHold =
         any
           (isMaterializationDraftSourceStatus . Social.externalEventRefSourceStatus . entityVal)
           refs
   pure $
-    not hasMaterializationPublicationHold
+    not isEditorial && not hasMaterializationPublicationHold
       && ( null refs
             || all
               (isDraftSourceStatus . Social.externalEventRefSourceStatus . entityVal)
