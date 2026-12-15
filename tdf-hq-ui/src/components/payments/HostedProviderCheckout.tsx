@@ -134,6 +134,7 @@ const PLACETOPAY_INFO_URL = 'https://www.placetopay.com/web/';
 const PLACETOPAY_NETWORKS_IMAGE = '/payments/placetopay-franquicias.png';
 const TERMS_URL = '/seguridad#terminos';
 const PRIVACY_URL = '/seguridad#privacidad';
+const FAQ_URL = '/seguridad#preguntas-frecuentes';
 
 const checkDigitValid = (digits: number[]): boolean => {
   const sum = digits.slice(0, 9).reduce((total, digit, index) => {
@@ -820,6 +821,10 @@ export default function HostedProviderCheckout({
               : 'Tarjetas aceptadas: Mastercard, Visa, American Express, Discover, Diners Club'}
             sx={{ height: 24, maxWidth: '100%', display: 'block' }}
           />
+          {/* Placetopay certification (guide 7.5): the payment FAQ, reachable from checkout. */}
+          <Link href={FAQ_URL} target="_blank" rel="noopener" variant="body2">
+            {english ? 'Payment FAQ (in Spanish)' : 'Preguntas frecuentes sobre pagos'}
+          </Link>
         </Stack>
       )}
       {placeToPayFieldsVisible && (

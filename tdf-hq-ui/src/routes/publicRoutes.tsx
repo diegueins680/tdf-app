@@ -52,6 +52,7 @@ const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 const PublicBookingPage = lazy(() => import('../pages/PublicBookingPage'));
 const PublicBookingOrderTrackingPage = lazy(() => import('../pages/PublicBookingOrderTrackingPage'));
 const PublicReputationRightsPage = lazy(() => import('../pages/PublicReputationRightsPage'));
+const SecurityPage = lazy(() => import('../pages/SecurityPage'));
 const PublicEventTicketsPage = lazy(() => import('../pages/PublicEventTicketsPage'));
 const ProviderPaymentReturnPage = lazy(() => import('../pages/ProviderPaymentReturnPage'));
 const PublicWhatsAppConsentPage = lazy(() => import('../pages/PublicWhatsAppConsentPage'));
@@ -154,6 +155,8 @@ export function renderPublicRoutes() {
       <Route path="/app" element={<PublicBranding><MobileAppPage /></PublicBranding>} />
       <Route path="/cuenta/eliminar" element={<PublicBranding><AccountDeletionPage /></PublicBranding>} />
       <Route path="/feedback" element={<PublicBranding><FeedbackPage /></PublicBranding>} />
+      {/* Public: checkout links its terms and privacy policy here for buyers without an account. */}
+      <Route path="/seguridad" element={<PublicBranding><SecurityPage /></PublicBranding>} />
       <Route path="/privacidad" element={<PublicBranding><PublicReputationRightsPage /></PublicBranding>} />
       <Route path="/apelaciones" element={<PublicBranding><PublicReputationRightsPage view="appeal" /></PublicBranding>} />
       <Route path="/reputacion/como-se-calcula" element={<PublicBranding><PublicReputationRightsPage view="calculation" /></PublicBranding>} />

@@ -651,6 +651,8 @@ describe('Placetopay certification requirements', () => {
     expect(screen.getByText('Acepta las políticas de privacidad para pagar.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'términos y condiciones' }).getAttribute('href')).toBe('/seguridad#terminos');
     expect(screen.getByRole('link', { name: 'políticas de privacidad' }).getAttribute('href')).toBe('/seguridad#privacidad');
+    expect(screen.getByRole('link', { name: 'Preguntas frecuentes sobre pagos' }).getAttribute('href'))
+      .toBe('/seguridad#preguntas-frecuentes');
   });
 
   it('sends the buyer structure once, even when the pay button is pressed repeatedly', async () => {
