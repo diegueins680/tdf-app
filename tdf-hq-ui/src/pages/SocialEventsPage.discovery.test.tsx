@@ -2,9 +2,10 @@ import { jest } from '@jest/globals';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import type { SocialEventDTO, SocialArtistDTO, SocialVenueDTO } from '../api/socialEvents';
+import type { RecentMomentDTO, SocialEventDTO, SocialArtistDTO, SocialVenueDTO } from '../api/socialEvents';
 
 interface Filters { city?: string; artistIds?: string[]; startAfter?: string; limit?: number; offset?: number; signal?: AbortSignal }
+const listRecentMoments = jest.fn<() => Promise<RecentMomentDTO[]>>();
 const listEvents = jest.fn<(filters: Filters) => Promise<SocialEventDTO[]>>();
 const artists: SocialArtistDTO[] = [{ artistId: '7', artistName: 'Alpha' }, { artistId: '8', artistName: 'Beta' }];
 const empty = jest.fn<() => Promise<never[]>>().mockResolvedValue([]);
@@ -13,6 +14,7 @@ const getArtistOption = jest.fn<(id: string) => Promise<SocialArtistDTO>>();
 const listVenues = jest.fn<() => Promise<SocialVenueDTO[]>>();
 const getVenue = jest.fn<(venueId: string, signal?: AbortSignal) => Promise<SocialVenueDTO>>();
 jest.unstable_mockModule('../api/socialEvents', () => ({ SocialEventsAPI: {
+  listRecentMoments,
   listEvents, listVenues, getVenue, listInvitations: empty, listTicketTiers: empty, listTicketOrders: empty,
   listArtists: listArtistOptions,
   getArtist: getArtistOption,
@@ -60,6 +62,7 @@ function mount(path = '/social/eventos') {
   return render(<MemoryRouter initialEntries={[path]}><QueryClientProvider client={client}><SocialEventsPage /><Location /></QueryClientProvider></MemoryRouter>);
 }
 beforeEach(() => {
+  listRecentMoments.mockReset().mockResolvedValue([]);
   listEvents.mockReset().mockResolvedValue([]);
   listArtistOptions.mockReset().mockResolvedValue(artists);
   getArtistOption.mockReset().mockImplementation(async id => artists.find(artist => artist.artistId === id)!);
@@ -67,6 +70,19 @@ beforeEach(() => {
   getVenue.mockReset().mockImplementation(async venueId => ({ venueId, venueName: `Sala ${venueId}` }));
 });
 afterEach(() => { cleanup(); client?.clear(); });
+
+it('shows a still video preview linked to the exact moment for signed-in visitors', async () => {
+  listRecentMoments.mockResolvedValue([{
+    recentEventId: '240', recentEventTitle: 'Jueves de Jam', recentMomentId: '5',
+    recentPublishedAt: new Date(Date.now() - 60_000).toISOString(), recentMomentCount: 3,
+    recentPreviewKind: 'video', recentPreviewUrl: 'https://media.example.test/jam.mp4',
+  }]);
+  mount();
+  const card = await screen.findByRole('link', { name: /Jueves de Jam/ });
+  expect(card.getAttribute('href')).toBe('/social/eventos/240?moment=5');
+  expect(card.querySelector('video')?.autoplay).toBe(false);
+  expect(listRecentMoments).toHaveBeenCalledWith(true, expect.any(AbortSignal));
+});
 
 it('keeps the past-events control available on an empty upcoming page and removes the time restriction', async () => {
   listEvents.mockImplementation(async filters => filters.startAfter ? [] : [{ ...future(1), eventStart: '2020-01-01T12:00:00Z' }]);

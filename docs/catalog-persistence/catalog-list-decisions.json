@@ -12850,23 +12850,23 @@
       }
     },
     {
-      "id": "0b3ac92723c2ac4f484a",
+      "id": "13247ba3870e17863b67",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-      "justification": "Reviewed all 90 transport method keys: the four additions (getTicketSale, requestTicketSale, listTicketSaleRequests, decideTicketSaleRequest) call the five authenticated paid ticket sale request and approval routes of EVT-TICKET-SALE-001. The keys are typed HTTP dispatch, not a selectable or business catalog; persisted event_ticket_checkout_policy rows and the server's manager and strict-administrator checks remain authoritative. The prior 86-method review is retained as previousDecision.",
+      "justification": "The 91 typed web methods retain the previous 90 and add listRecentMoments for the public artwork and authenticated media feeds. The server checks moment visibility before ranking and counting.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "event-ticket-sale-approval-20261115",
+      "reviewBatch": "recent-event-moments",
       "evidence": {
         "file": "tdf-hq-ui/src/api/socialEvents.ts",
-        "line": 686,
-        "valueCount": 90
+        "line": 702,
+        "valueCount": 91
       },
       "previousDecision": {
-        "$historyRef": "sha256:cf7a34b682a2a356a011442838242cfa344fe4f73f8daee7f88b401d030079e5"
+        "$historyRef": "sha256:15779dcd30815fb1c53207562c462b301db319d942863f0226b27dbbe13145a2"
       }
     },
     {
@@ -13748,16 +13748,6 @@
       }
     },
     {
-      "id": "3a83c9975e291400c7d5",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P1-cross-platform",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
-    },
-    {
       "id": "3ebf5907a1b7715014a3",
       "classification": "security-system-registry",
       "disposition": "retain-in-code",
@@ -14558,36 +14548,6 @@
     },
     {
       "id": "783d12a2b475a3893e49",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P2-domain",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
-    },
-    {
-      "id": "4f7b8e1a43107cf38a3f",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P1-cross-platform",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
-    },
-    {
-      "id": "d4d518876ae2b125ef70",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P2-domain",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
-    },
-    {
-      "id": "485d71c62074059ca162",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "navigation_item, navigation_item_permission",
@@ -18629,26 +18589,6 @@
       "priority": "P0-security",
       "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
       "justification": "Assignments and selectable grants must be database-authoritative, audited, approval-gated, and validated against the exhaustive backend capability registry.",
-      "reviewed": true
-    },
-    {
-      "id": "0ebaf6c35df246735cd0",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
-      "justification": "Reviewed 2026-10-26: fixed auth failure discriminants and their localized copy mapping now include reset-token only for the reset-confirmation endpoint's exact invalid/expired-token response at400/401. Login credential, transport, server and other validation meanings are retained.30 focused tests pass; disabling endpoint classification fails4 expected regressions. This protocol classification is not an editable business catalog. Original decision 3ad9915d69339318f9ff remains in immutable protected source ed9eb9a1600f0a827e002bb2ab64a608f8352b2c.",
-      "reviewed": true
-    },
-    {
-      "id": "b855e017c65163224770",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
-      "justification": "Reviewed 2026-10-26: fixed auth failure discriminants and their localized copy mapping now include reset-token only for the reset-confirmation endpoint's exact invalid/expired-token response at400/401. Login credential, transport, server and other validation meanings are retained.30 focused tests pass; disabling endpoint classification fails4 expected regressions. This protocol classification is not an editable business catalog. Original decision 4b3f6f86992b9c64f7a3 remains in immutable protected source ed9eb9a1600f0a827e002bb2ab64a608f8352b2c.",
       "reviewed": true
     },
     {
@@ -29718,25 +29658,25 @@
       "reviewed": true
     },
     {
-      "id": "b6eec25bcfda02af2ca9",
+      "id": "08c5017b428c50d7a702",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-      "justification": "Typed Mobile API methods add getAdminAccess (GET /social-events/events/{id}/admin-access) and checkInTicket (POST /social-events/events/{id}/tickets/check-in) for the door ticket scanner, using the existing authenticated API client; the server decides event administration and ticket admission. This is transport dispatch, never a selectable business catalog.",
+      "justification": "The Events API registry adds listMyTickets, which reads the authenticated current-holder endpoint across events. The entries bind application methods to HTTP operations.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "mobile-door-ticket-scanner-20261201",
+      "reviewBatch": "mobile-holder-wallet-20261210",
       "evidence": {
         "file": "tdf-mobile/src/api/events.ts",
         "line": 444,
         "kind": "object-registry",
         "name": "Events",
-        "valueCount": 33
+        "valueCount": 34
       },
       "previousDecision": {
-        "$historyRef": "sha256:5f1738a2c0779a7cd8eddc7c0fae78b683ce2af8e523b2f8582f1c15461d64b1"
+        "$historyRef": "sha256:5e205aa52ee8d077552ab82407e6985d41a370e4586433d9ec87aec9cee84b76"
       }
     },
     {
@@ -33065,6 +33005,72 @@
       }
     },
     {
+      "id": "2fe85b48b7d176a60119",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
+      "justification": "The web recovery client recognizes the account service’s HTTP 400 invalid-address response so the user can correct the email field. The fixed client error discriminant and translation switch have no business configuration or authorization effect. Network failure and account-neutral success have separate browser coverage. Previous reviewed decision: b855e017c65163224770.",
+      "reviewed": true
+    },
+    {
+      "id": "8a83db6feb636cc40a37",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Client response classification only; cannot authorize access, extend reset expiry, replay confirmation, or change the backend token authority.",
+      "justification": "The web recovery client recognizes the account service’s HTTP 400 invalid-address response so the user can correct the email field. The fixed client error discriminant and translation switch have no business configuration or authorization effect. Network failure and account-neutral success have separate browser coverage. Previous reviewed decision: 0ebaf6c35df246735cd0.",
+      "reviewed": true
+    },
+    {
+      "id": "d8e1d303d8d4d09a7e84",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Incorrect copy could describe an unverified deposit as paid.",
+      "justification": "The tracking page selects translated text and alert severity for the payment status returned by the checkout API. The payment service owns the status and its transitions.",
+      "reviewed": true,
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx",
+        "line": 34
+      },
+      "reviewBatch": "booking-order-language-2026-12-07",
+      "reviewMethod": "manual-source-review"
+    },
+    {
+      "id": "8c21f9bf50ac6a7f5714",
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "navigation_item, navigation_item_permission",
+      "priority": "P1-cross-platform",
+      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
+      "justification": "The finance navigation group includes a private account statement link. Navigation and its permission rules remain governed by the navigation catalog.",
+      "reviewed": true
+    },
+    {
+      "id": "7fe1d9c1d7cc8af5d55d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Mismatched route identifiers prevent a statement from loading.",
+      "justification": "These fixed endpoint identifiers correspond to the server file allowlist. The private documents define the readers and financial content.",
+      "reviewed": true
+    },
+    {
+      "id": "28e5a04c6b7b375d6dd6",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Mismatched route identifiers prevent a statement from loading.",
+      "justification": "These fixed endpoint identifiers correspond to the server file allowlist. The private documents define the readers and financial content.",
+      "reviewed": true
+    },
+    {
       "id": "caec6eb2b525d2e00595",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33099,6 +33105,44 @@
         "line": 820,
         "kind": "jsx-option-values",
         "name": "JSX value attributes",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "5e294365767427b3072b",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "An outdated answer could misinform a buyer about fees, receipts or support.",
+      "justification": "The nine questions are the fixed set Placetopay's merchant document EC-INT-A-001 requires on the merchant's site (certification guide 7.5), answered with TDF's details. They are static legal and help copy versioned with the terms page; no code reads them as options, prices or states.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "placetopay-certification-2026-12-14",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/legal/PaymentFaq.tsx",
+        "line": 21,
+        "kind": "array",
+        "name": "questions",
+        "valueCount": 9
+      }
+    },
+    {
+      "id": "cd1a8aa6d5cdd66341f7",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong property name would only remove a visual transition.",
+      "justification": "CSS property names passed to the theme's transition helper for the payment option button. They are presentation only.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "placetopay-certification-2026-12-14",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/payments/PaymentMethodChoices.tsx",
+        "line": 41,
+        "kind": "array",
+        "name": "transition",
         "valueCount": 3
       }
     }
@@ -34152,6 +34196,38 @@
             "$historyRef": "sha256:f51b46eeac1c316dcc99603258f03836d4de58bc09e3efd220c04cfb0534305a"
           }
         ]
+      }
+    ]
+  },
+  "recoveryEmailValidation": {
+    "sourceRevision": "b7845b4ee1ae5fce0848a3a647174e40c75c2fef",
+    "successors": {
+      "0ebaf6c35df246735cd0": "8a83db6feb636cc40a37",
+      "b855e017c65163224770": "2fe85b48b7d176a60119"
+    },
+    "preservedReviews": [
+      {
+        "$historyRef": "sha256:3fe6121a95d7c52e95411721760d9513e41522fe9c822f5488449b4c6a8e19b9"
+      },
+      {
+        "$historyRef": "sha256:74f7db0e46bb60e54bb3e26ab3cfcfd5f079589de61f3f396fcf38d1230e0d82"
+      }
+    ]
+  },
+  "privateReportListRetirement": {
+    "reason": "Catalog refresh deterministic-policy-v3: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.",
+    "decisions": [
+      {
+        "$historyRef": "sha256:5af3602fc5588f783bfb2fa64afe4fc1d5d858360e99c1be6f32a3ae79fc38dd"
+      },
+      {
+        "$historyRef": "sha256:176d54075a4eba60fa002e385e27e6d543f411e7a2969c5d2a642fde82a65faa"
+      },
+      {
+        "$historyRef": "sha256:556e0f7dd1673c42fc1a4120777bba7b39f404c2bcfa5257a5575d7b7846f54c"
+      },
+      {
+        "$historyRef": "sha256:6d91738d2ed035bd310c75f4c0d089269476da5882511fb1f9a53538900647eb"
       }
     ]
   }

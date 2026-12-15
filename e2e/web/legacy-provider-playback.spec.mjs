@@ -72,6 +72,16 @@ async function fixture(page, context, baseURL, artistFallback = false) {
   return state;
 }
 
+// The release card's conversation summary loads only once the card is on screen,
+// and it changes the card's height above the listen button. Scroll first and let
+// it settle, so the click cannot land between a press and a release that moved.
+async function settledListenButton(page) {
+  const listen = page.getByRole('button', { name: 'Escuchar', exact: true });
+  await expect(listen).toBeVisible();
+  await listen.scrollIntoViewIfNeeded();
+  await expect(page.getByRole('region', { name: 'Reacciones y conversación' })).toBeAttached();
+  return listen;
+}
 const observed = (page) => page.evaluate(() => ({ commands: globalThis.__legacyProviderCommands, takeovers: globalThis.__legacyProviderTakeovers }));
 async function verifyLink(link, href) {
   await expect(link).toHaveAttribute('href', href);
@@ -93,8 +103,7 @@ async function attach(state, page, testInfo) {
 test('@critical @mobile-flow PW-LEGACY-PROVIDER-01 release provider dialog cancels cleanly and activates a safe keyboard link without native selection', async ({ page, context, baseURL }, testInfo) => {
   const state = await fixture(page, context, baseURL);
   await page.goto('/fans');
-  const listen = page.getByRole('button', { name: 'Escuchar', exact: true });
-  await expect(listen).toBeVisible();
+  const listen = await settledListenButton(page);
   await listen.click();
   const dialog = page.getByRole('dialog', { name: 'Escuchar en Spotify', exact: true });
   await expect(dialog).toBeVisible();
@@ -130,7 +139,7 @@ test('@critical @mobile-flow PW-LEGACY-PROVIDER-01 release provider dialog cance
 test('@critical @mobile-flow PW-LEGACY-PROVIDER-02 artist fallback remains explicit profile navigation and emits no native media command', async ({ page, context, baseURL }, testInfo) => {
   const state = await fixture(page, context, baseURL, true);
   await page.goto('/fans');
-  await page.getByRole('button', { name: 'Escuchar', exact: true }).click();
+  await (await settledListenButton(page)).click();
   const dialog = page.getByRole('dialog', { name: 'Perfil de Artista Sintético en YouTube', exact: true });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Este enlace abre el perfil del artista; no identifica una pista de este lanzamiento.')).toBeVisible();

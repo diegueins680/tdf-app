@@ -1,5 +1,5 @@
 import { lazyWithReload as lazy } from '../utils/lazyWithReload';
-import { Navigate, Outlet, Route } from 'react-router-dom';
+import { Navigate, Outlet, Route, useSearchParams } from 'react-router-dom';
 
 const Shell = lazy(() => import('./AppShell').then((module) => ({ default: module.Shell })));
 const ConfigurationIndexRedirect = lazy(() => import('./AppShell').then((module) => ({
@@ -33,6 +33,17 @@ const DirectoryManagePage = lazy(() => import('../pages/DirectoryManagePage'));
 const DirectoryAdminPage = lazy(() => import('../pages/DirectoryAdminPage'));
 const GenreSuggestionsAdminPage = lazy(() => import('../pages/GenreSuggestionsAdminPage'));
 const EstebanMunozReportPage = lazy(() => import('../pages/EstebanMunozReportPage'));
+const AccountStatement = lazy(() => import('../pages/EstebanMunozReportPage').then(({ AccountStatement }) => ({
+  default: AccountStatement,
+})));
+
+function AccountReportRoute() {
+  const [params] = useSearchParams();
+  return params.get('reporte') === 'emanuele-pilo-pais'
+    ? <AccountStatement statement="emanuele-pilo-pais" />
+    : <WorkAccountReportBuilderPage />;
+}
+
 const RecordsIngestionPage = lazy(() => import('../pages/RecordsIngestionPage'));
 const EventDiscoverySourcesPage = lazy(() => import('../pages/EventDiscoverySourcesPage'));
 const DavidCelayaReportPage = lazy(() => import('../pages/DavidCelayaReportPage'));
@@ -209,7 +220,7 @@ export function renderProtectedRoutes() {
 
         <Route path="/finanzas" element={<Outlet />}>
           <Route path="pagos" element={<PaymentsPage />} />
-          <Route path="creador-reporte-cuenta" element={<WorkAccountReportBuilderPage />} />
+          <Route path="creador-reporte-cuenta" element={<AccountReportRoute />} />
           <Route path="reporte-esteban-munoz" element={<EstebanMunozReportPage />} />
           <Route path="reporte-david-celaya" element={<DavidCelayaReportPage />} />
           <Route index element={<Navigate to="pagos" replace />} />

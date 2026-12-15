@@ -992,9 +992,19 @@
    "boundary": "handler-session"
   },
   {
+   "method": "GET",
+   "path": "/session/reports/{statement}",
+   "boundary": "handler-session"
+  },
+  {
    "method": "POST",
    "path": "/signup",
    "boundary": "credential-intake"
+  },
+  {
+   "method": "GET",
+   "path": "/social-events/recent-moments",
+   "boundary": "public-read"
   },
   {
    "method": "POST",
