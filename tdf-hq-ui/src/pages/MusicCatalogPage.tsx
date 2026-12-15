@@ -13,7 +13,7 @@ import {
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 
 import { musicReleases } from '../api/musicReleases';
 import { Taxonomy } from '../api/taxonomy';
@@ -83,7 +83,14 @@ export default function MusicCatalogPage() {
     <Box role="region" aria-label="Resultados musicales" aria-busy={pending}>
       {(releases.isLoading || changingSearch) && <Box display="grid" sx={{ placeItems: 'center' }}><CircularProgress aria-label="Buscando lanzamientos" /></Box>}
       {!changingSearch && releases.isError && <Alert severity="warning" action={<Button onClick={() => void releases.refetch()} disabled={pending} aria-label="Reintentar catálogo">Reintentar</Button>}>El catálogo musical no está disponible en este momento.</Alert>}
-      {!changingSearch && releases.data?.length === 0 && <Typography color="text.secondary">{page > 1 ? 'No hay lanzamientos en esta página. Vuelve a la anterior.' : 'No encontramos lanzamientos publicados.'}</Typography>}
+      {!changingSearch && releases.data?.length === 0 && <Stack spacing={1.5} alignItems="flex-start">
+        <Typography color="text.secondary">{page > 1 ? 'No hay lanzamientos en esta página. Vuelve a la anterior.' : 'No encontramos lanzamientos publicados.'}</Typography>
+        {/* An empty catalogue is not the end of the visit: the label's releases and the artists are one tap away. */}
+        {page === 1 && <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Button component={RouterLink} to="/records" variant="contained">Ver lanzamientos de TDF Records</Button>
+          <Button component={RouterLink} to="/fans" variant="outlined">Conocer artistas</Button>
+        </Stack>}
+      </Stack>}
       {!changingSearch && visibleReleases.length > 0 && <Grid container spacing={2}>
         {visibleReleases.map((release) => <Grid item key={release.id} xs={12} sm={6} md={4} lg={3}><PublishedReleaseCard heading="h2" release={release} /></Grid>)}
       </Grid>}

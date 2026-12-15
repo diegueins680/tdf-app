@@ -10,8 +10,10 @@ const getMyClub = jest.fn<() => Promise<typeof club | undefined>>();
 const listClubFeed = jest.fn(async () => []);
 const listClubPosts = jest.fn(async () => []);
 const listClubEvents = jest.fn(async () => []);
+const candidate = { fccCandidacyId: 5, fccFanId: 21, fccFanName: 'Fan Sintética', fccRole: 'Presidencia', fccAvatarUrl: null };
+const listClubElections = jest.fn(async () => [{ fceElectionId: 3, fceYear: 2026, fceStatus: 'VotingOpen', fceMyCandidacies: [candidate], fceMyVotes: [] }]);
 let authenticated = true;
-jest.unstable_mockModule('../api/fans', () => ({ Fans: { getClub, getMyClub, listClubFeed, listClubPosts, listClubEvents } }));
+jest.unstable_mockModule('../api/fans', () => ({ Fans: { getClub, getMyClub, listClubFeed, listClubPosts, listClubEvents, listClubElections } }));
 jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session: authenticated ? { partyId: 8, roles: [], modules: [] } : null }) }));
 jest.unstable_mockModule('../components/GoogleDriveUploadWidget', () => ({ default: () => null }));
 jest.unstable_mockModule('../features/interactions/InteractionPanel', () => ({ InteractionPanel: () => null }));
@@ -41,7 +43,7 @@ it.each([503, 408])('recovers a %i without falsely claiming that the club is abs
   expect(listClubFeed).not.toHaveBeenCalled();
   expect(screen.getByRole('link', { name: 'Ver perfil del artista' }).getAttribute('href')).toBe('/artista/9');
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar', exact: true }));
-  await screen.findByRole('heading', { name: 'Club Sintético', level: 3 });
+  await screen.findAllByRole('heading', { name: 'Club Sintético' });
   await waitFor(() => expect(listClubFeed).toHaveBeenCalledTimes(1));
   expect(getMyClub).toHaveBeenCalledTimes(2);
 });
@@ -69,7 +71,11 @@ it.each([true, false])('offers the existing public artist page for a confirmed40
   authenticated = signedIn;
   getMyClub.mockRejectedValue(fail(404));getClub.mockRejectedValue(fail(404));
   mount();
-  await screen.findByText('Club no disponible', { exact: true });
+  // A 404 means the artist has no club, for members and guests alike: no sign-in prompt, no vague "no disponible".
+  await screen.findByText('Este artista todavía no tiene club de fans', { exact: true });
+  expect(screen.queryByText('Club no disponible', { exact: true })).toBeNull();
+  expect(screen.queryByRole('link', { name: /Ingresar/ })).toBeNull();
+  await waitFor(() => expect(document.title).toBe('Club de Fans · TDF Records'));
   expect(screen.getByRole('link', { name: 'Ver perfil del artista' }).getAttribute('href')).toBe('/artista/9');
   expect(screen.queryByRole('link', { name: 'Editar mi perfil de artista' })).toBeNull();
   expect(screen.getByRole('link', { name: 'Volver a la comunidad' }).getAttribute('href')).toBe('/fans');
@@ -93,15 +99,15 @@ it('waits for the club before requesting its authenticated feed', async () => {
   mount();
   expect(listClubFeed).not.toHaveBeenCalled();
   await act(async () => { resolveClub(club); });
-  await screen.findByRole('heading', { name: 'Club Sintético', level: 3 });
+  await screen.findAllByRole('heading', { name: 'Club Sintético' });
   await waitFor(() => expect(listClubFeed).toHaveBeenCalledTimes(1));
 });
 
 it('keeps a readable cached club when a background refresh fails', async () => {
-  const client = mount();await screen.findByRole('heading', { name: 'Club Sintético', level: 3 });
+  const client = mount();await screen.findAllByRole('heading', { name: 'Club Sintético' });
   getMyClub.mockRejectedValue(fail(503));
   await act(async () => { await client.invalidateQueries({ queryKey: ['fan-club', 9] }); });
-  expect(screen.getByRole('heading', { name: 'Club Sintético', level: 3 })).not.toBeNull();
+  expect(screen.getAllByRole('heading', { name: 'Club Sintético' }).length).toBeGreaterThan(0);
   expect(screen.queryByText('Club no disponible', { exact: true })).toBeNull();
 });
 
@@ -125,13 +131,26 @@ it('does not claim absence while the initial request is paused offline', async (
   expect(screen.queryByText('Club no disponible', { exact: true })).toBeNull();
   expect(getMyClub).not.toHaveBeenCalled();
   await act(async () => { onlineManager.setOnline(true); });
-  await screen.findByRole('heading', { name: 'Club Sintético', level: 3 });
+  await screen.findAllByRole('heading', { name: 'Club Sintético' });
 });
 
 it('rejects an invalid alias even when the numeric club is cached', async () => {
   mount('/fans/clubs/0x9', true);
   await screen.findByText('Club no disponible', { exact: true });
-  expect(screen.queryByRole('heading', { name: 'Club Sintético', level: 3 })).toBeNull();
+  expect(screen.queryAllByRole('heading', { name: 'Club Sintético' })).toHaveLength(0);
   expect(screen.queryByRole('link', { name: 'Ver perfil del artista' })).toBeNull();
   expect(getMyClub).not.toHaveBeenCalled();
+});
+
+it('lets a voter choose a candidate with a real toggle button that announces the choice', async () => {
+  mount();
+  fireEvent.click(await screen.findByRole('tab', { name: 'Elecciones' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Votar', exact: true }));
+  const choose = await screen.findByRole('button', { name: 'Elegir a Fan Sintética (Presidencia)' });
+  expect(choose.getAttribute('aria-pressed')).toBe('false');
+  expect((screen.getByRole('button', { name: 'Confirmar voto' })).disabled).toBe(true);
+  fireEvent.click(choose);
+  const chosen = screen.getByRole('button', { name: 'Quitar voto a Fan Sintética (Presidencia)' });
+  expect(chosen.getAttribute('aria-pressed')).toBe('true');
+  expect((screen.getByRole('button', { name: 'Confirmar voto' })).disabled).toBe(false);
 });

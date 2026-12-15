@@ -58,6 +58,20 @@ test('preserves the explicit legacy fallback before activation, then replaces it
   expect(screen.queryByRole('button', { name: 'Existing club reactions' })).toBeNull();
 });
 
+test('says nothing is loading while the panel is far from the viewport and has not asked for anything', async () => {
+  const observe = jest.fn();
+  const original = (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = class { observe = observe; disconnect = jest.fn(); };
+  try {
+    view();
+    await waitFor(() => expect(observe).toHaveBeenCalled());
+    expect(screen.queryByText('Cargando conversación…')).toBeNull();
+    expect(summary).not.toHaveBeenCalled();
+  } finally {
+    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = original;
+  }
+});
+
 test.each([401, 403, 404, 500])('never falls back to legacy engagement for an ordinary %i response', async (status) => {
   summary.mockRejectedValue(new ApiError('Unavailable', status));
   view({ beforeActivation: <button>Existing club reactions</button> });

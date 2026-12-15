@@ -24,6 +24,15 @@ export function normalizeLocale(value: string | null | undefined): SupportedLoca
   return base && Object.prototype.hasOwnProperty.call(resources, base) ? base as SupportedLocale : null;
 }
 
+// The fr/de/pt bundles cover only a small part of the interface. Language selectors
+// offer the complete ones; the backend catalog still lists every deployment locale.
+const COMPLETE_LOCALE = /^(es|en)$/;
+
+export function hasCompleteTranslations(value: string | null | undefined): boolean {
+  const normalized = normalizeLocale(value);
+  return normalized !== null && COMPLETE_LOCALE.test(normalized);
+}
+
 export function requestedAuthLocale(): SupportedLocale | null {
   if (typeof window === 'undefined' || !['/reset', '/login', '/app'].includes(window.location.pathname)) return null;
   const value = new URLSearchParams(window.location.search).get('lang');
@@ -54,7 +63,8 @@ if (typeof document !== 'undefined') {
 
 void i18n.use(initReactI18next).init({
   lng: detectedLocale,
-  fallbackLng: 'en',
+  // Spanish-first product: a key missing from another bundle falls back to Spanish.
+  fallbackLng: 'es',
   supportedLngs: Object.keys(resources),
   load: 'languageOnly',
   interpolation: { escapeValue: false },
@@ -62,7 +72,7 @@ void i18n.use(initReactI18next).init({
 });
 
 i18n.on('languageChanged', (language) => {
-  const normalized = normalizeLocale(language) ?? 'en';
+  const normalized = normalizeLocale(language) ?? 'es';
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, normalized);

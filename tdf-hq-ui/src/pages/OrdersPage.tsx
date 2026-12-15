@@ -544,7 +544,7 @@ export default function OrdersPage() {
 
   return (
     <PageShell
-      title="Sesiones"
+      title="Lista de sesiones"
       subtitle={pageSummary}
       loading={showInitialLoadingState}
       actions={(

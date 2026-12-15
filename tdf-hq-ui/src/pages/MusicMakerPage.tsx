@@ -18,6 +18,7 @@ import StopIcon from '@mui/icons-material/Stop';
 import GraphicEqIcon from '@mui/icons-material/GraphicEq';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { generateTidalCode } from '../services/tidalAgent';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 function freqFromMidi(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
@@ -31,6 +32,7 @@ function hashPrompt(prompt: string): number {
 }
 
 export default function MusicMakerPage() {
+  useDocumentTitle('Creador musical');
   const [prompt, setPrompt] = useState('melodía minimal con pads y percusión suave');
   const [isPlaying, setIsPlaying] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -130,7 +132,7 @@ export default function MusicMakerPage() {
       <Stack spacing={2} maxWidth={800} mx="auto">
         <Stack direction="row" spacing={1} alignItems="center">
           <GraphicEqIcon color="primary" />
-          <Typography variant="h4" fontWeight={800}>
+          <Typography component="h1" variant="h4" fontWeight={800}>
             Creador musical
           </Typography>
         </Stack>

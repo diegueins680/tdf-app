@@ -515,6 +515,33 @@ describe('PublicBookingPage', () => {
     document.body.removeChild(container);
   });
 
+  it('names the page with one h1, lets browsers autofill contact data and prices like the rest of the site', async () => {
+    const previousLang = document.documentElement.lang;
+    document.documentElement.lang = 'es';
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container);
+    try {
+      const headings = container.querySelectorAll('h1');
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.textContent).toContain('Reserva un servicio con TDF');
+      expect(document.title).toBe('Reservar · TDF Records');
+      const autofill = (name: string) => container.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+      expect(autofill('name')?.autocomplete).toBe('name');
+      expect(autofill('email')?.autocomplete).toBe('email');
+      expect(autofill('email')?.inputMode).toBe('email');
+      expect(autofill('tel')?.autocomplete).toBe('tel');
+      expect(autofill('tel')?.inputMode).toBe('tel');
+      // "100,00 US$", as tickets and courses read; never "USD 100" or "1.0h".
+      expect(container.textContent).toMatch(/Estimado: \d+,\d{2}\sUS\$/);
+      expect(container.textContent).not.toMatch(/USD \d|\d\.\dh\)/);
+    } finally {
+      document.documentElement.lang = previousLang;
+      await cleanup();
+      document.body.removeChild(container);
+    }
+  });
+
   it('hides the rooms field from the public form', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -589,19 +616,19 @@ describe('PublicBookingPage', () => {
       const original = pending.find((request) => request.service === BAND_RECORDING_ID);
       if (!original) throw new Error('Initial availability request missing');
       await respond(original, 23000);
-      expect(container.textContent).toContain('USD 230.00 total');
+      expect(container.textContent).toContain('$230.00 total');
       await selectService('Práctica en DJ Booth');
-      expect(container.textContent).not.toContain('USD 230.00 total');
+      expect(container.textContent).not.toContain('$230.00 total');
       const delayedDj = pending.find((request) => request.service === DJ_PRACTICE_ID);
       if (!delayedDj) throw new Error('DJ availability request missing');
       await selectService('Grabación de banda');
       const newest = pending[pending.length - 1];
       if (!newest || newest === original) throw new Error('Replacement availability request missing');
       await respond(newest, 33000);
-      expect(container.textContent).toContain('USD 330.00 total');
+      expect(container.textContent).toContain('$330.00 total');
       await respond(delayedDj, 5000);
-      expect(container.textContent).toContain('USD 330.00 total');
-      expect(container.textContent).not.toContain('USD 50.00 total');
+      expect(container.textContent).toContain('$330.00 total');
+      expect(container.textContent).not.toContain('$50.00 total');
       expect(createPublicCheckoutMock).not.toHaveBeenCalled();
     } finally { await cleanup(); document.body.removeChild(container); }
   });
@@ -823,10 +850,10 @@ describe('PublicBookingPage', () => {
     });
 
 
-    expect(container.textContent).toContain('Total: USD 230.00');
-    expect(container.textContent).toContain('Depósito: USD 115.00');
-    expect(container.textContent).toContain('Saldo después del depósito: USD 115.00');
-    expect(container.textContent?.match(/USD 230\.00/g)).toHaveLength(1);
+    expect(container.textContent).toContain('Total: $230.00');
+    expect(container.textContent).toContain('Depósito: $115.00');
+    expect(container.textContent).toContain('Saldo después del depósito: $115.00');
+    expect(container.textContent?.match(/\$230\.00/g)).toHaveLength(1);
     const termsCheckbox = container.querySelector<HTMLInputElement>(
       'input[aria-label="Aceptar precio y política de reserva"]',
     );
