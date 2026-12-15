@@ -3609,6 +3609,7 @@ payPhoneReversalSpec = describe "PayPhone whole-charge reversal" $ do
         \ AND exception_type='external_reversal_detected' AND internal_reference=? AND provider_reference=? AND status=?"
         [PersistText (T.pack (show (fromSqlKey orderKey))),PersistText (Checkout.vpProviderResource payment),
          PersistText status]) pool
+      assertUntouched :: ConnectionPool -> Checkout.VerifiedPayment -> IO ()
       assertUntouched pool payment =
         runSqlPool (rawSql "SELECT status,refunded_minor FROM commerce_checkout_session WHERE id=?::uuid"
           [checkoutParameter payment]) pool `shouldReturn` [(Single ("paid" :: Text),Single (0 :: Int64))]
