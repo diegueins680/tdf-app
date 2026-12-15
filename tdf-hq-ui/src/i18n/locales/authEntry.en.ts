@@ -111,7 +111,7 @@ export default {
   "loginLink": "Go to sign-in",
   "requestNewLink": "Request a new link",
   "choosePassword": "Choose your new password",
-  "resetLoginHint": "After saving your password, you will be signed in and taken to your dashboard.",
+  "resetLoginHint": "Saving your new password also signs you in.",
   "newPassword": "New password",
   "passwordHint": "At least 8 characters.",
   "confirmPassword": "Confirm password",
