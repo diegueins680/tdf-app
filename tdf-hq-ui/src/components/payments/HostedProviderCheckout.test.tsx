@@ -53,10 +53,15 @@ const fillPlaceToPayBuyer = () => {
   fireEvent.click(screen.getByRole('checkbox', { name: /políticas de privacidad/ }));
 };
 
+// A new start opens the buyer form first; a recovery replays at once, with no form.
 const startPlaceToPayCard = () => {
   const button = () => screen.getByRole('button', { name: /Tarjeta · Placetopay/ });
-  if (!screen.queryByLabelText(/Número de documento/)) fireEvent.click(button());
-  if (screen.queryByLabelText(/Número de documento/)) fillPlaceToPayBuyer();
+  const formShown = () => Boolean(screen.queryByLabelText(/Número de documento/));
+  if (!formShown()) {
+    fireEvent.click(button());
+    if (!formShown()) return;
+  }
+  fillPlaceToPayBuyer();
   fireEvent.click(button());
 };
 

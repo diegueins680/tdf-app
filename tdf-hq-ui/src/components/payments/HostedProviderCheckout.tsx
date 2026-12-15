@@ -706,8 +706,10 @@ export default function HostedProviderCheckout({
   const payphoneFieldsVisible = payphoneRequested || selected?.paymentMethod === 'payphone_wallet'
     || pendingCreation?.paymentMethod === 'payphone_wallet';
   const placeToPayOffered = methods.some((method) => method.provider === 'placetopay');
-  const placeToPayFieldsVisible = placeToPayOffered && (placeToPayRequested
-    || selected?.provider === 'placetopay' || pendingCreation?.provider === 'placetopay');
+  // A recovery replays the stored request without buyer identity, so the form
+  // stays hidden then: disabled fields would only push the recovery button around.
+  const placeToPayFieldsVisible = placeToPayOffered && !pendingCreation
+    && (placeToPayRequested || selected?.provider === 'placetopay');
   const updateBuyer = (field: keyof PlaceToPayBuyerForm, value: string) => {
     setPtpBuyer((current) => ({ ...current, [field]: value }));
     setBuyerErrors((current) => ({ ...current, [field]: undefined }));
@@ -743,8 +745,12 @@ export default function HostedProviderCheckout({
             onClick={() => {
               // The first tap on PayPhone only asks for the wallet number.
               if (method.paymentMethod === 'payphone_wallet' && !payphoneFieldsVisible) { setPayphoneRequested(true); return; }
-              // The first tap on Placetopay asks for the buyer details it requires.
-              if (method.provider === 'placetopay' && !placeToPayFieldsVisible) { setPlaceToPayRequested(true); return; }
+              // The first tap on a new Placetopay start asks for the buyer details it
+              // requires; a recovery replays the stored request without them.
+              if (method.provider === 'placetopay' && !pendingCreation && !placeToPayFieldsVisible) {
+                setPlaceToPayRequested(true);
+                return;
+              }
               void startPayment(method);
             }}
           >{methodCopy(method.label, english)}</PaymentMethodButton>
