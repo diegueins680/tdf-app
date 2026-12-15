@@ -42,7 +42,7 @@ const context = {
 
 // Placetopay asks for the buyer and both consents on the first tap, then starts.
 const fillPlaceToPayBuyer = () => {
-  const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
+  const field = (label: RegExp) => screen.getByLabelText<HTMLInputElement>(label);
   if (field(/Número de documento/).disabled) return;
   fireEvent.change(field(/Número de documento/), { target: { value: '1710034008' } });
   fireEvent.change(field(/^Nombre/), { target: { value: 'Ana' } });

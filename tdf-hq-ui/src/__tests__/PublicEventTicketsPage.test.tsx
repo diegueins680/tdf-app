@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 
 const getStorefrontMock = jest.fn<(eventId: number) => Promise<unknown>>();
 const createCheckoutMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -809,9 +809,22 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
       paymentStatus: 'awaiting_payment', paymentMethods: ['placetopay_card'],
     }));
     await renderTracking('/eventos/41/orden/92');
-    await waitForExpectation(() => expect(container.textContent).toContain('Tarjeta · PlaceToPay'));
-    const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes('Tarjeta · PlaceToPay'));
+    await waitForExpectation(() => expect(container.textContent).toContain('Tarjeta · Placetopay'));
+    const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes('Tarjeta · Placetopay'));
     if (!button) throw new Error('Hosted payment button missing');
+    // The first tap asks for the buyer details and consents Placetopay requires.
+    await act(async () => fireEvent.click(button));
+    expect(hostedCreateMock).not.toHaveBeenCalled();
+    const field = (label: RegExp) => screen.getByLabelText<HTMLInputElement>(label);
+    await act(async () => {
+      fireEvent.change(field(/Número de documento/), { target: { value: '1710034008' } });
+      fireEvent.change(field(/^Nombre/), { target: { value: 'Ana' } });
+      fireEvent.change(field(/^Apellido/), { target: { value: 'Prueba' } });
+      fireEvent.change(field(/Correo electrónico/), { target: { value: 'ana@example.com' } });
+      fireEvent.change(field(/^Celular/), { target: { value: '0991234567' } });
+      fireEvent.click(screen.getByRole('checkbox', { name: /términos y condiciones/ }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /políticas de privacidad/ }));
+    });
     await act(async () => fireEvent.click(button));
     await waitForExpectation(() => expect(hostedCreateMock).toHaveBeenCalledTimes(1));
     await waitForExpectation(() => expect(funnelCaptureMock).toHaveBeenCalledWith(
@@ -877,7 +890,7 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
     }));
     await renderTracking('/eventos/41/orden/92');
 
-    await waitForExpectation(() => expect(container.textContent).toContain('QR DeUna! · PlaceToPay'));
+    await waitForExpectation(() => expect(container.textContent).toContain('QR DeUna! · Placetopay'));
     expect(container.textContent).not.toContain('Datafast');
     expect(container.textContent).not.toContain('PayPhone');
   });
