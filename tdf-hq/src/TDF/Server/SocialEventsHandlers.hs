@@ -5693,7 +5693,10 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         (canonical, providers) <- liftIO $ runSqlPool (refundProvidersForOrder orderKey) envPool
         when (canonical && length providers /= 1) $
             throwError err409 {errBody = "Refund requires one unambiguous verified payment provider"}
-        if providers `elem` [[Single "paypal"], [Single "bank_transfer"]] then do
+        -- A PayPhone order joins the canonical flow only while that flow is enabled.
+        payPhoneRefunds <- liftIO TicketRefunds.payPhoneTicketRefundsEnabled
+        if providers `elem` [[Single "paypal"], [Single "bank_transfer"]]
+            || (payPhoneRefunds && providers == [Single "payphone"]) then do
             result <- liftIO $ try (runSqlPool
                 (TicketRefund.requestTicketRefundForOrder currentPartyId eventKey orderKey
                     refundRequestAmountCents refundRequestReason now) envPool)
@@ -5837,7 +5840,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         canonical <- liftIO $ runSqlPool (TicketRefund.loadTicketRefundReference refundKey) envPool
         case canonical of
             Just _ -> refundEntityToDTO (eventTicketOrderCurrency order) <$>
-                TicketRefunds.approvePaypalTicketRefund user eventKey refundKey
+                TicketRefunds.approveTicketRefund user eventKey refundKey
             Nothing -> do
                 when (ticketRefundRequestStatus refund /= "pending") $
                     throwError err409{errBody = "Refund request is not pending"}

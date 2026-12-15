@@ -58,7 +58,7 @@ import TDF.Config (
     supportedLocales,
   )
 import TDF.Commerce.ProviderEventWorker (startProviderEventWorker)
-import TDF.Commerce.ProviderReconciliation (startProviderQueryWorker)
+import TDF.Commerce.ProviderReconciliation (startPayPhoneReversalWorker, startProviderQueryWorker)
 import TDF.Commerce.MerchReservationWorker (startMerchReservationWorker)
 import TDF.Ticketing.Confirmation (startTicketConfirmationWorker)
 import TDF.Invoice.Datil (startTaxInvoiceWorker)
@@ -172,6 +172,7 @@ runBootServer = do
         startOperationsWorker env
         startProviderEventWorker env
         startProviderQueryWorker env
+        startPayPhoneReversalWorker env
         startMerchReservationWorker env
         startTicketConfirmationWorker env
         startTaxInvoiceWorker env

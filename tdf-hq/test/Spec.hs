@@ -3471,6 +3471,37 @@ main = hspec $ do
             isLeft (ProviderAdapter.adapterBuildSameDayReverse payPhone afterCutoff mutation)
               `shouldBe` True
 
+        it "checks a verified PayPhone charge for a reversal by its immutable reference" $ do
+            let transaction code label amount = A.object
+                  [ "amount" .= (amount :: Int)
+                  , "clientTransactionId" .= ("TDF-payment-001" :: Text)
+                  , "currency" .= ("USD" :: Text)
+                  , "statusCode" .= (code :: Int)
+                  , "transactionStatus" .= (label :: Text)
+                  , "transactionId" .= (45441137 :: Int)
+                  ]
+                query = fromRight (error "PayPhone settled status query")
+                  (ProviderAdapter.adapterBuildSettledStatusQuery payPhone adapterContext locator)
+                parse = ProviderAdapter.parseStatusResponse query
+                state value = ProviderAdapter.adapterResultState <$> parse value
+            ProviderAdapter.arUrl (ProviderAdapter.statusRequest query)
+              `shouldBe` "https://pay.payphonetodoesposible.com/api/Sale/client/TDF-payment-001"
+            ProviderAdapter.arMethod (ProviderAdapter.statusRequest query)
+              `shouldBe` ProviderAdapter.AdapterGet
+            state (transaction 3 "Approved" 12515) `shouldBe` Right ProviderAdapter.AdapterSucceeded
+            state (A.toJSON [transaction 3 "Approved" 12515]) `shouldBe` Right ProviderAdapter.AdapterSucceeded
+            state (transaction 2 "Canceled" 12515) `shouldBe` Right ProviderAdapter.AdapterReversed
+            fmap ProviderAdapter.adapterResultCertainty (parse (transaction 2 "Canceled" 12515))
+              `shouldBe` Right ProviderCapabilities.ProviderSucceeded
+            -- Undocumented or contradictory answers never become a reversal.
+            state (transaction 1 "Pending" 12515) `shouldBe` Right ProviderAdapter.AdapterUnknown
+            state (transaction 2 "Approved" 12515) `shouldBe` Right ProviderAdapter.AdapterUnknown
+            parse (transaction 2 "Canceled" 100) `shouldSatisfy` isLeft
+            parse (A.toJSON [transaction 3 "Approved" 12515, transaction 2 "Canceled" 12515])
+              `shouldSatisfy` isLeft
+            isLeft (ProviderAdapter.adapterBuildSettledStatusQuery ptp adapterContext locator)
+              `shouldBe` True
+
         it "does not advertise PayPhone tokenization or post-settlement refunds" $ do
             let capabilities = ProviderCapabilities.providerCapabilities
                   CheckoutStore.ProviderPayPhone

@@ -25181,6 +25181,109 @@
       "historicalStatus": null
     },
     {
+      "id": "PAY-PAYPHONE-REVERSAL-001",
+      "title": "PayPhone ticket reversals fence admission at once and are recorded once by two parties",
+      "statement": "When a verified PayPhone event-ticket charge is reversed (an Anular in PayPhone Business, which sends no notification, or a same-day reverse TDF requested), TDF detects it from an authenticated status lookup. A whole-order refund that two different parties requested and approved completes through the canonical refund path exactly once, moving refund, intent, checkout totals, ledger, credit note, audit, runtime, tickets, inventory and order together and resolving the order's reversal exception. Without such a refund TDF invents none: it opens an external_reversal_detected exception that fences admission, as for an external PayPal refund.",
+      "domain": "PAY",
+      "authority": "Owner request 2026-12-15 after the live PayPhone USD 1 ticket trial (order 13): record PayPhone reversals without manual SQL.",
+      "source": "docs/payments/operator-runbooks.md",
+      "contract": "docs/payments/operator-runbooks.md",
+      "property": "Reversed only from a settled lookup listing exactly one transaction for the reference with stored amount and currency, status code 2 and label Canceled (when present), or from a true answer to Reverse/Client; code 3 Approved is a no-op; any other answer changes nothing. Only a processing whole-order allocated refund (requested_by <> approved_by, enforced by commerce_validate_refund_write) completes; replay with evidence ID payphone-reversal-<reference> changes nothing; no refund, a requested-only refund, another refund, amount mismatch or a non-paid checkout open or keep a review and move no money. A hand-cancelled ticket is reservable only while that review is open.",
+      "actors": [
+        "PayPhone",
+        "Reversal reconciliation worker",
+        "Buyer or organizer requester",
+        "Different organizer or strict admin approver"
+      ],
+      "preconditions": [
+        "Detection: COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED=true and checkout.provider_query_recovery with a ready PayPhone account.",
+        "Recording: COMMERCE_PAYPHONE_TICKET_REFUNDS_ENABLED=true; whole-order request and a different approver.",
+        "TDF-initiated reverse: COMMERCE_PAYPHONE_TICKET_REVERSE_ENABLED=true, checkout.payphone enabled, the ready account that took the payment, same Ecuador day before 20:00."
+      ],
+      "inputs": [
+        "GET https://pay.payphonetodoesposible.com/api/Sale/client/{clientTransactionId}",
+        "POST https://pay.payphonetodoesposible.com/api/Reverse/Client",
+        "Existing organizer ticket refund request and approval endpoints"
+      ],
+      "state": {
+        "refund": [
+          "requested",
+          "approved",
+          "processing",
+          "succeeded"
+        ],
+        "checkout": [
+          "paid",
+          "refunded"
+        ],
+        "runtime": [
+          "paid/issued",
+          "refunded/refunded"
+        ],
+        "ticket": [
+          "issued",
+          "refund_pending",
+          "refunded"
+        ]
+      },
+      "allowedTransitions": [
+        "paid -> refunded only from an authenticated whole-charge reversal",
+        "processing refund -> succeeded from a reverse true answer or a later settled lookup"
+      ],
+      "forbiddenTransitions": [
+        "refund invented from provider evidence without two parties",
+        "refund from a browser callback or unauthenticated data",
+        "a second Reverse request after a processing fence",
+        "partial PayPhone reversal",
+        "re-issuing a hand-cancelled ticket of a reversed order"
+      ],
+      "effects": [
+        "commerce_refund and allocations",
+        "payment intent refunded_minor and status",
+        "checkout refunded_minor and status",
+        "ledger, credit note and checkout audit events",
+        "event ticket, tier inventory, order and runtime fulfillment"
+      ],
+      "authorization": "Worker: environment and database readiness only, and it never creates a refund. Recording and reverse: buyer or organizer requests; a different organizer or strict admin approves.",
+      "privacy": "No card data; the PayPhone token is never logged; audit rows store only outcomes and IDs.",
+      "concurrency": "Event, order and ticket locks, then checkout and refund row locks, in one transaction; candidate claim uses SKIP LOCKED and the shared provider query budget.",
+      "idempotency": "Stable provider evidence ID per charge (unique provider_refund_id) and attempt-scoped refund idempotency key.",
+      "failure": "Unavailable, mismatched or unknown answers are audited no-ops; application failure rolls back and is audited.",
+      "recovery": "Each paid PayPhone ticket checkout is rechecked every ten minutes for two days; a processing reverse completes when PayPhone reports it reversed.",
+      "observability": "commerce_checkout_audit_event types provider_reversal_check, provider_reversal_recorded, provider_reversal_review; commerce_reconciliation_exception external_reversal_detected (opened, then resolved on completion).",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
+        "tdf-hq/src/TDF/Ticketing/Admission.hs",
+        "tdf-hq/src/TDF/Server/TicketRefunds.hs",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/src/TDF/App/Boot.hs"
+      ],
+      "tests": [
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
+      ],
+      "formalModels": [],
+      "verification": "Unit tests for the settled lookup (approved, canceled, unknown, mismatched money, several transactions), the check classification and the reversal plan (no invented refund, awaiting approval, completion, idempotent replay, review cases). Full-schema PostgreSQL tests: an unrequested reversal fences admission of a PayPhone sale-bound order and creates no refund; a two-party refund including a hand-cancelled ticket completes once and resolves the exception; a cancelled ticket without an open reversal is refused.",
+      "evidence": "docs/payments/operator-runbooks.md",
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "High for the transition and idempotency; medium for detection, because PayPhone does not document how a reversal appears in the status lookup.",
+      "ambiguity": [
+        "Reading status code 2 on a previously approved sale as a reversal is an inference from the documented codes; it needs the first real reversal as evidence before production use.",
+        "A lookup listing several transactions for one reference is audited as a mismatch and changes nothing."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and tested; detection awaits evidence from a real PayPhone reversal and both flags are off."
+      },
+      "historicalStatus": null
+    },
+    {
       "id": "PAY-HOSTED-NOTIFICATIONS-001",
       "title": "PlaceToPay and PayPhone notifications",
       "statement": "Provider notifications are authenticated or classified as untrusted, stored once in the provider inbox and applied by the worker after a server-to-server query; the handlers move no money. Routes: POST /commerce/provider-notifications/placetopay; POST /commerce/provider-notifications/payphone; POST /NotificacionPago.",
