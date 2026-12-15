@@ -3070,8 +3070,13 @@ main = hspec $ do
             refused createPayment { ProviderAdapter.cpBuyer = Just buyer
               { ProviderAdapter.pbDocumentType = "passport", ProviderAdapter.pbDocument = "AB123456" } }
               `shouldBe` False
-            refused createPayment { ProviderAdapter.cpNotificationUrl =
-              Just ("https://api.tdfrecords.net/" <> Data.Text.replicate 120 "x") } `shouldBe` True
+
+        it "never sends a notification URL, which Placetopay registers per site" $ do
+            let request = fromRight (error "valid PlaceToPay create fixture")
+                  (ProviderAdapter.adapterBuildCreate ptp adapterContext createPayment)
+                body = maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            isNothing (ProviderAdapter.cpNotificationUrl createPayment) `shouldBe` False
+            body `shouldNotContain` "notificationUrl"
 
         it "fails closed when a PlaceToPay method has no exact site mapping" $ do
             either (const True) (const False)
