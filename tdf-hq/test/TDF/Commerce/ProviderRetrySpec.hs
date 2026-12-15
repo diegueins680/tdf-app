@@ -3599,16 +3599,21 @@ payPhoneReversalSpec = describe "PayPhone whole-charge reversal" $ do
         , TicketRefund.trCorrelationId = "payphone-reversal-test"
         , TicketRefund.trOccurredAt = Checkout.vpOccurredAt payment
         }
+      orderParameter :: TM.EventTicketOrderId -> PersistValue
       orderParameter orderKey = PersistInt64 (fromSqlKey orderKey)
       checkoutParameter payment = PersistText (Checkout.checkoutReferenceId (Checkout.vpCheckout payment))
+      openReviews
+        :: ConnectionPool -> Checkout.VerifiedPayment -> TM.EventTicketOrderId -> Text -> IO [Single Int64]
       openReviews pool payment orderKey status = runSqlPool (rawSql
         "SELECT count(*) FROM commerce_reconciliation_exception WHERE provider='payphone'\
         \ AND exception_type='external_reversal_detected' AND internal_reference=? AND provider_reference=? AND status=?"
         [PersistText (T.pack (show (fromSqlKey orderKey))),PersistText (Checkout.vpProviderResource payment),
-         PersistText status]) pool :: IO [Single Int64]
+         PersistText status]) pool
       assertUntouched pool payment =
         runSqlPool (rawSql "SELECT status,refunded_minor FROM commerce_checkout_session WHERE id=?::uuid"
           [checkoutParameter payment]) pool `shouldReturn` [(Single ("paid" :: Text),Single (0 :: Int64))]
+      assertRetired
+        :: ConnectionPool -> Checkout.VerifiedPayment -> TM.SocialEventId -> TM.EventTicketOrderId -> IO ()
       assertRetired pool payment eventKey orderKey = do
         runSqlPool (rawSql "SELECT status,paid_minor,refunded_minor FROM commerce_checkout_session WHERE id=?::uuid"
           [checkoutParameter payment]) pool

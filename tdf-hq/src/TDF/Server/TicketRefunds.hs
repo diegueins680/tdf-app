@@ -185,6 +185,7 @@ approvePayPhoneTicketReverseWithManager manager user eventKey requestKey = do
         [M.TicketRefundRequestStatus =. "processing",M.TicketRefundRequestApprovedByPartyId =. Just actor,
          M.TicketRefundRequestApprovedAt =. Just at,M.TicketRefundRequestUpdatedAt =. at]
       pure result
+    settle :: Ticket.TicketReversalOutcome -> AppM ()
     settle outcome = case outcome of
       Ticket.ReversalRecorded _ -> pure ()
       Ticket.ReversalAlreadyRecorded -> pure ()
