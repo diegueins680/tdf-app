@@ -3148,7 +3148,8 @@
       "recovery": "Reread after conflict; migration abort requires reconciliation; preserve fixed handlers",
       "observability": "HTTP result, exact source and binary receipt; no private production payloads",
       "formalModels": [
-        "formal/event-operations/StudioBookingProjection.tla"
+        "formal/event-operations/StudioBookingProjection.tla",
+        "formal/event-operations/BookingCommitRace.tla"
       ],
       "verification": "Two bounded models, six named negative controls and actual PostgreSQL/HTTP conformance checks",
       "evidence": "Exact candidate test and formal receipts required",
@@ -4928,7 +4929,12 @@
         "tdf-hq-ui/src/utils/checkoutStripe.ts",
         "tdf-hq-ui/src/components/StripeCheckoutModal.tsx",
         "tdf-hq/src/TDF/Server/TicketSalesWindow.hs",
-        "tdf-hq/tdf-hq.cabal"
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-mobile/app/eventDetail.tsx",
+        "tdf-mobile/src/api/events.ts",
+        "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
+        "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
+        "tdf-mobile/src/lib/ticketCheckInScan.ts"
       ],
       "tests": [
         "tdf-hq/test/TicketAdmissionMain.hs",
@@ -4953,10 +4959,19 @@
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
         "tdf-hq-ui/src/components/__tests__/StripeCheckoutModal.test.tsx",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-        "scripts/test-ticket-payment-gate.sh"
+        "scripts/test-ticket-payment-gate.sh",
+        "scripts/lib/ticket_door_conformance.py",
+        "tdf-mobile/__tests__/TicketCheckInScanner.test.tsx",
+        "tdf-mobile/__tests__/ticketCheckInApi.test.ts",
+        "tdf-mobile/__tests__/ticketCheckInScan.test.ts"
       ],
       "formalModels": [
-        "scripts/__tests__/ticket-admission-model.test.mjs"
+        "scripts/__tests__/ticket-admission-model.test.mjs",
+        "formal/event-operations/TicketDoorRace.tla",
+        "formal/event-operations/TicketDoorRollback.tla",
+        "formal/event-operations/TicketTransferReplyLoss.tla",
+        "formal/ticket-admission/credential_history.py",
+        "formal/ticket-admission/inventory_bounds.py"
       ],
       "verification": "Finite eight-state abstraction and three mutants; actual PG simultaneous buyers/scans/transfers and rollback tests require current combined execution. Inclusive pricing: actual Haskell quantity/conservation and rejected client-field cases; PostgreSQL exact totals, arithmetic constraints, old-writer rejection, purchased/approved immutability and audit preservation; existing web quote rendering tests. Bound PayPal order-readback parser rejects absent/wrong provider identity and retains exact amount/merchant checks; full provider-to-ticket integration remains pending. PostgreSQL capture-ledger cases cover zero/nonzero fee and tax with exact account amounts, balance and replay preservation. Per-ticket canonical refund projection: Integer partition properties, actual PostgreSQL partial/replay/cancellation/denial/rollback and competing request/admission transactions; bounded two-ticket model with three refund mutants. This internal primitive is not an enabled refund endpoint or provider-to-ticket end-to-end proof. Regression cases exhaust eight inbox attempts before capture binding, test the late capture fence, legacy paid/cancelled/refunded mutations during and after a partial refund, PayPal/Datafast request routing, retained ticket transfers and concurrent transfer/refund allocation. Modal regressions cover legacy raw Stripe errors, HTTP 5xx, buyer detail retention and actionable inventory refusals. Provider request construction remains unchanged. Read-only account readiness is separate from actual provider payment completion; no successful real payment is asserted. Legacy Stripe execution: actual-handler PostgreSQL concurrency, lost-response, exception, invalid-response, rejection, configuration and successful-full-refund regressions; a two-approver bounded design model checks the durable claim and stale-rejection controls. These checks do not establish legacy partial-refund allocations, provider response authenticity, admission during uncertainty or recovery of pre-existing uncertain attempts. Completion-evidence follow-up: actual-handler field/status counterexamples and exact positive completion, held observed-ID preservation and no execution replay, with an independent finite evidence model and omitted-guard controls. Source-bound receipts distinguish tested implementation from bounded design verification; legacy allocation, admission and recovery remain separate obligations. Legacy inventory follow-up: actual handler counterexamples for invalid stock, quantity and event binding; concurrent distinct requests share one tier; finite design controls expose stale prechecks, foreign tiers and nonpositive releases. Existing negative counters and other writers remain outside the guarantee. Legacy request creation: actual-handler table-lock races and committed paid-state, buyer, amount and organizer changes; compatibility for default/full/partial amounts, invalid amounts, prior requests and organizer authority; a bounded two-requester model exposes missing locks, stale snapshots and stale eligibility. The transaction explicitly selects READ COMMITTED; source-bound receipts retain exact scope and isolation evidence. Historical legacy approval: actual-handler duplicate identity/status and lock-wait cases require zero provider callbacks with preserved history; canonical successive partial replay bypasses the legacy guard. A finite twenty-input model detects omitted-history and pending-only guards. Direct writers, historical reconciliation and full SQL refinement remain separate obligations. Legacy tier edit/reservation concurrency: actual-handler direct/free-checkout counterexamples in both mutation orders, current-sold conditional edits and shared locked inventory authority; empty/exact/increased tier and event capacity compatibility. A bounded two-writer design model exposes stale sold, cached totals and omitted tier locking; no SQL refinement or global all-writer inventory proof. Legacy new-hold eligibility: actual normal organizer lifecycle/privacy changes racing both legacy purchase routes, exact refusal with zero effects and reverse-order admitted-sale preservation. Current locked predicate is shared; bounded editor/buyer model exposes cached eligibility, omitted lock and committed refusal-effects controls. Capability-catalog governance and SQL refinement remain separate.; actual-handler final fee-inclusive admission boundary/promo/free/replay regressions and separately scoped arithmetic evidence; Legacy pricing snapshot: normal organizer price/currency edits before new-hold admission, zero-effect409, harmless edits, earlier-sale preservation and free idempotent replay. Bounded buyer/editor pricing model with omitted price/currency/lock/refusal-effect controls; historical snapshots and later provider recovery remain separate. Actual Tier FIFO schedules and controlled removal of only the financial read FOR UPDATE verify that the lock is necessary even while Inventory locking remains.; Legacy promo redemption: real organizer limit reductions against waiting checkout, NULL/nonexhausted/increased/unchanged compatibility, Promo-row FIFO claim recheck and historical replay preservation; atomic current-column predicate. Twenty-input/sixty-history design with cached-cap and refusal-effect controls; no global historical count<=cap or full SQL refinement claim.; Legacy promo quote terms: real organizer financial/window/tier/minimum edits before waiting new-order admission, zero-effect409, harmless description/currency-case compatibility, Promo-row editor-first FIFO and historical financial snapshot/replay. Prior current-cap changes remain admissible under the atomic current cap predicate. Bounded nine-dimension/two-value one-field-at-a-time model and field/lock/refusal-effect controls do not prove all combinations, elapsed-time expiry or SQL/Haskell refinement.",
       "evidence": "Incoming review/test evidence is historical; final consolidated candidate must rerun.",
@@ -7349,7 +7364,7 @@
       "id": "OPS-INTEGRATION-001",
       "title": "Parallel development with serialized protected-main admission",
       "domain": "OPS",
-      "statement": "At most one distinct ready PR head receives main-integration-admission from the serialized metadata controller after other observed heads are revoked and the queue/head/base snapshot is rechecked. Admission never replaces independent review, strict-base checks or quality gates.",
+      "statement": "At most one distinct ready PR head receives main-integration-admission from the serialized metadata controller after other observed heads are revoked and the queue/head/base/policy snapshot is rechecked. Admission never replaces independent review, strict-base checks or quality gates.",
       "property": "Metadata scheduling cannot waive protected-main review/check requirements; an incomplete observation or failed revocation cannot grant a new slot.",
       "authority": "User instruction that parallel repository work must continue; existing protected-main policy remains authoritative for atomic merge eligibility.",
       "source": "docs/main-integration-admission.md",
@@ -7365,9 +7380,9 @@
         "Strict up-to-date base, required checks, independent review, stale-review dismissal and administrator enforcement remain enabled."
       ],
       "inputs": [
-        "Paginated open-main PR metadata",
+        "Paginated open-main PR metadata and live required-check inventory",
         "Current main and head SHAs",
-        "Latest admission statuses"
+        "Latest exact-head review and required-check results, partitioned by source, workflow and event"
       ],
       "state": {
         "queue": [
@@ -7379,15 +7394,17 @@
         ]
       },
       "allowedTransitions": [
-        "Observed complete metadata -> revoke other slots -> identical fresh snapshot -> grant oldest non-draft unambiguous head",
+        "Observed complete metadata -> revoke other slots -> revalidate base, queue, policy and readiness -> grant oldest approved, conflict-free, unambiguous head with all independent required checks passing",
         "Changed metadata or failed write -> withhold new admission",
         "Merged or draft candidate -> next eligible candidate on fresh reconciliation"
       ],
       "forbiddenTransitions": [
-        "Execute PR source in pull_request_target",
+        "Start the controller from an event that takes workflow or script source from a PR head",
         "Emit a quality/approval result from scheduling metadata",
         "Grant another slot after a failed revocation",
-        "Grant both PRs sharing an ambiguous commit status identity"
+        "Grant both PRs sharing an ambiguous commit status identity",
+        "Grant a slot despite a missing, pending, failed or ambiguous independent required check on the exact head",
+        "Grant a slot to a head that is behind main or has an unresolved review conversation"
       ],
       "effects": [
         "Only the dedicated commit scheduling status changes; no reviews, source refs, deployment or branch policy are modified by the controller."
@@ -7402,6 +7419,7 @@
       "implementation": [
         "scripts/merge-admission.py",
         ".github/workflows/merge-admission.yml",
+        ".github/workflows/merge-admission-readiness.yml",
         "scripts/quality-repo.sh"
       ],
       "tests": [
@@ -7413,6 +7431,7 @@
       "confidence": "Finite metadata-controller fault tests; final safety depends on the documented GitHub protection and single-controller assumptions.",
       "ambiguity": [
         "GitHub event scheduling has no five-minute availability guarantee.",
+        "No main-context event reports a review; an approval given after checks finish waits for the next check completion, push, schedule or dispatch.",
         "Repository administrators can intentionally alter statuses/settings; this is not an adversarial administrator boundary.",
         "Duplicate PR heads need consolidation because statuses identify commits, not PRs."
       ],
@@ -7420,7 +7439,7 @@
         "classification": "PARTIAL",
         "reason": "Local race/failure controls and metadata dry run pass; bootstrap and hosted controller operation require separate recorded verification."
       },
-      "verification": "Actual controller tests inject changed head/base/queue/draft/closure, revocation failure and duplicate heads; protected-main enforcement is re-observed during bootstrap.",
+      "verification": "Actual controller tests inject changed head/base/queue/policy, revocation failure, duplicate heads, missing required checks and repeated check attempts; the read-only workflow exercises access to live metadata; protected-main enforcement is re-observed during bootstrap.",
       "evidence": "Current-head unit and hosted repository gates plus source-bound metadata/protection receipts; no universal concurrency proof."
     },
     {
@@ -10059,8 +10078,8 @@
       "id": "DIR-SEARCH-SYNC-001",
       "title": "Public events and venues are searchable as soon as they are published",
       "domain": "DIR",
-      "statement": "Creating, editing, publishing, unpublishing, suppressing or deleting an event, and editing or deleting a venue, updates the directory search documents in the same transaction (hidden events keep their cached document, filtered from public search at read time; deleted sources lose it), projected only from directory_public_event and directory_public_venue. Upcoming public events are listed; free-text venue cities resolve to the unambiguous city reference; searching for the entity kind word (eventos, venues) matches documents of that kind.",
-      "authority": "User report of 2026-10-09: newly created events (141, 143) did not appear in /buscar for Quito; when an event is created it must appear in search results",
+      "statement": "Creating, editing, publishing, unpublishing, suppressing or deleting an event, and editing or deleting a venue, updates the directory search documents in the same transaction (hidden events keep their cached document, filtered from public search at read time; deleted sources lose it), projected only from directory_public_event and directory_public_venue. Upcoming public events are listed; free-text venue cities resolve to the unambiguous city reference; searching for the entity kind word (eventos, venues) matches documents of that kind. Every public venue profile on web and mobile lists its ongoing and upcoming public events from all organizers, in start-time and ID order under the directory expiry rule. Each item links to the public event. The Domo landing page uses the same venue-scoped agenda.",
+      "authority": "User report of 2026-10-09: newly created events (141, 143) did not appear in /buscar for Quito; when an event is created it must appear in search results; product owner requested automatic Domo venue promotion on 2026-12-02. The product owner extended the agenda to every venue on 2026-12-09.",
       "source": "docs/directory/event-search-sync.md",
       "contract": "docs/directory/event-search-sync.md",
       "actors": [
@@ -10112,7 +10131,14 @@
         "scripts/production-migrations.json",
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
-        "docs/directory/event-search-sync.md"
+        "docs/directory/event-search-sync.md",
+        "tdf-hq-ui/src/components/events/VenueEventAgenda.tsx",
+        "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
+        "tdf-hq-ui/src/api/directory.ts",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-mobile/src/api/directory.ts",
+        "tdf-mobile/src/components/DirectoryPublicDetailScreen.tsx",
+        "tdf-mobile/src/lib/eventSharing.ts"
       ],
       "tests": [
         "tdf-hq/test/integration/directory_event_search_sync.sql",
@@ -10120,7 +10146,14 @@
         "tdf-hq/test/integration/directory_event_search_http_seed.sql",
         "scripts/__tests__/directory-event-search-http.mjs",
         "scripts/test-music-directory-migration.sh",
-        "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx"
+        "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
+        "scripts/test-public-event-card-tickets-http.py",
+        "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx",
+        "tdf-hq-ui/src/api/directory.test.ts",
+        "e2e/web/persona-public.spec.mjs",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
+        "tdf-mobile/__tests__/directoryApi.test.ts",
+        "tdf-mobile/__tests__/DirectoryVenueAgenda.test.tsx"
       ],
       "formalModels": [],
       "verification": "PostgreSQL integration checks for create, edit, unsafe image, same-origin image, lineup genres, bounded expiry, private, republish, suppression, venue rename, delete, city resolution, kind words, reindex metrics and full-refresh agreement; genre alias add, move to another genre, change away and back, profession alias ignored, unrelated events untouched, and the migration repairing a document left stale by an alias added before the trigger existed without alerting saved searches; rollback and reapply; HTTP checks of /directory/search (Eventos + city, Todo, tab counts, people-only filters, lineup genre, card fields) against the real API; web page tests for the deep link, tab counts, event date and history back.",
@@ -13008,7 +13041,7 @@
     {
       "id": "UX-WELCOME-001",
       "title": "Public discovery shows value before personal profiling",
-      "statement": "The public start page /inicio explains TDF and offers anonymous exploration before the existing directory form. /buscar keeps direct URL-backed search; search controls describe the requested result rather than visitor identity. /tdf exposes studio, services and published work before contextual signup. Exploration does not require registration, geolocation or role selection and remains usable when directory data fails. The studio gallery is maintained in the versioned CMS. Its initial revision contains six owner-approved archive photographs, three explicitly dated session stills from the original master and four user-selected Maps photographs credited to Daniel Escudero, June 2024. Admins and webmasters can upload public photographs, edit descriptions, credits, dates and source links, reorder, hide and remove entries through a visual editor, save drafts and use the existing distinct-reviewer publication workflow. Published order and visibility are authoritative, including an empty list; an API failure must not restore deleted seed images. The gallery shows six images per page with numbered, previous and next controls and an announced visible range; capture dates remain distinct from publication dates. Lazy-loaded thumbnails and a keyboard-accessible complete-photo dialog preserve truthful failure and retry states.",
+      "statement": "The public start page /inicio explains TDF and offers anonymous exploration before the existing directory form. /buscar keeps direct URL-backed search; search controls describe the requested result rather than visitor identity. /tdf exposes studio, services and published work before contextual signup. Exploration does not require registration, geolocation or role selection and remains usable when directory data fails. The studio gallery is maintained in the versioned CMS. Its initial revision contains six owner-approved archive photographs, three explicitly dated session stills from the original master and four user-selected Maps photographs credited to Daniel Escudero, June 2024. Admins and webmasters can upload public photographs, edit descriptions, credits, dates and source links, reorder, hide and remove entries through a visual editor, save drafts and use the existing distinct-reviewer publication workflow. Published order and visibility are authoritative, including an empty list; an API failure must not restore deleted seed images. The gallery shows six images per page with numbered, previous and next controls and an announced visible range; capture dates remain distinct from publication dates. Lazy-loaded thumbnails and a keyboard-accessible complete-photo dialog preserve truthful failure and retry states. On /inicio the photograph rotates through the visible photographs of the published gallery: the current one stays until the next has loaded, a photograph that fails to load is skipped, visitors can pause and resume, and nothing rotates under reduced motion.",
       "authority": "Explicit product owner execution request 2026-10-25 incorporating eight supplied visitor voice comments. Owner supplied three approved Drive folders on 2026-10-26 and instructed selection of photos. Owner requested a gallery refresh across Maps, Drive, disk, Instagram and Synology plus pagination on 2026-11-07, and authorized publishing the branch for review. Owner subsequently selected the exact Maps photo gallery and requested admin maintenance and organization of the pictures.",
       "domain": "UX",
       "source": "docs/engineering/welcome-first-discovery-2026-10-25.md",
@@ -13063,6 +13096,7 @@
       "property": "WelcomeBeforeProfiling; DirectSearchPreserved; PublicExplorationWithoutSignup",
       "implementation": [
         "tdf-hq-ui/src/components/PublicWelcome.tsx",
+        "tdf-hq-ui/src/components/WelcomeGallery.tsx",
         "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
         "tdf-hq-ui/src/pages/TdfPlatformPage.tsx",
         "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
@@ -13085,6 +13119,7 @@
         "e2e/web/directory-language.spec.mjs",
         "e2e/web/public-welcome.spec.mjs",
         "tdf-hq-ui/src/components/StudioGallery.test.tsx",
+        "tdf-hq-ui/src/components/WelcomeGallery.test.tsx",
         "tdf-hq-ui/src/pages/NotFoundPage.test.tsx",
         "tdf-hq-ui/src/components/StudioGalleryManagement.test.tsx",
         "scripts/test-studio-gallery-migration.sh",
@@ -17417,10 +17452,10 @@
       "title": "Administrator event discovery sources and research pilot",
       "statement": "Strict administrators manage event discovery sources, research runs and candidates, approve the research pilot and materialize approved high-confidence candidates into events. Routes: POST /social-events/event-sources; PUT /social-events/event-sources/{id}; POST /social-events/event-research/runs; PUT /social-events/event-research/runs/{runId}; PUT /social-events/event-research/candidates; POST /social-events/event-research/candidates/{candidateId}/materialize; POST /social-events/event-research/pilot/approve.",
       "domain": "EVT",
-      "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-events-routes.md.",
+      "authority": "Derived from the handlers on main 6033b84e by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-events-routes.md. The owner requested the individual publication change for review on 2026-12-11.",
       "source": "formal/system/social-events-routes.md",
       "contract": "formal/system/social-events-routes.md",
-      "property": "All require a strict administrator. Materialization needs an approved pilot, a running run, a draft high-confidence pilot candidate with start, venue, city and lineup, and unambiguous entity resolution; it writes the event, venue, artists and external references in one transaction under row locks.",
+      "property": "A strict administrator can materialize an eligible pilot candidate. After pilot approval, an administrator may also publish a candidate by providing its exact reviewed content hash. The first write requires an open run, high confidence, draft state, confirmed start, venue, city, official sale evidence, lineup, and unambiguous entity resolution. Candidate, event, provider reference and materialization receipt commit together.",
       "actors": [
         "Strict administrator"
       ],
@@ -17460,17 +17495,25 @@
       "authorization": "requireDiscoverySourceAdmin / requireAdmin: hasStrictAdminAccess.",
       "privacy": "Unchanged; see the route table.",
       "concurrency": "Materialization locks pilot, event, candidate and run; candidates keyed by (provider, external id). Pilot approval and run updates are read-then-write.",
-      "idempotency": "Run creation, candidate upsert (same content hash) and pilot approval (same reference) are idempotent.",
+      "idempotency": "Run creation, candidate upsert (same content hash) and pilot approval (same reference) are idempotent. Individual publication replays must match the original approved revision and return its audit receipt.",
       "failure": "400 invalid input; 403 not a strict administrator; 404 missing; 409 state or pilot refusals.",
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
-      "observability": "HTTP status and stored rows only.",
+      "observability": "The materialization change stores both candidate snapshots. Individual publication adds the authenticated reviewer to the snapshot that contains the reviewed hash.",
       "implementation": [
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-        "tdf-hq/src/TDF/Server/EventResearch.hs"
+        "tdf-hq/src/TDF/Server/EventResearch.hs",
+        "tdf-hq/src/TDF/DTO/EventResearchDTO.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts"
       ],
-      "tests": [],
+      "tests": [
+        "tdf-hq/test/TDF/Server/EventResearchSpec.hs",
+        "scripts/lib/event_publication_conformance.py",
+        "scripts/test-booking-conformance.py"
+      ],
       "formalModels": [],
-      "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
+      "verification": "Hspec exercises eligibility and source validation. The HTTP/PostgreSQL conformance runner checks role denial, stale revisions, concurrent replay, reviewer identity, audit cardinality and anonymous visibility.",
       "evidence": "formal/system/social-events-routes.md",
       "critical": false,
       "status": "implemented but unspecified",
@@ -24548,11 +24591,14 @@
         "tdf-hq-ui/src/components/ChatKitLauncher.tsx",
         "tdf-hq-ui/src/components/VeniceAssistant.tsx",
         "tdf-hq-ui/src/pages/ChatKitPage.tsx",
-        "tdf-hq/src/TDF/Services/LlmChat.hs"
+        "tdf-hq/src/TDF/Services/LlmChat.hs",
+        ".github/workflows/artist-social-sync.yml",
+        "scripts/sync-artist-social.mjs"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx"
+        "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
+        "scripts/__tests__/artist-social-sync.test.mjs"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -27229,16 +27275,17 @@
       "recovery": "Systemd restarts local services; uncertain publications require reconciliation. Independent private Drive backup resumes acknowledged encrypted ranges and commits manifest last; recovery qualification is scoped to captured ready objects, configuration and isolated campaign SQLite. Core PostgreSQL, production failover and incomplete uploads are excluded.",
       "observability": "Versioned audit records, server heartbeat, independent monitor, notifications, per-provider status and metric availability.",
       "tests": [
+        "scripts/__tests__/campaign-tiktok-ui.test.mjs",
         "services/campaign-platform/tests/test_backups.py",
         "services/campaign-platform/tests/test_domain.py",
         "services/campaign-platform/tests/test_facebook.py",
         "services/campaign-platform/tests/test_http.py",
-        "tdf-hq-ui/src/utils/featureRegistry.test.ts",
-        "services/campaign-platform/tests/test_tiktok.py",
-        "scripts/__tests__/campaign-tiktok-ui.test.mjs",
-        "services/campaign-platform/tests/test_tiktok_sandbox.py",
+        "services/campaign-platform/tests/test_instagram_collaborators.py",
         "services/campaign-platform/tests/test_notifications.py",
-        "services/campaign-platform/tests/test_planning.py"
+        "services/campaign-platform/tests/test_planning.py",
+        "services/campaign-platform/tests/test_tiktok.py",
+        "services/campaign-platform/tests/test_tiktok_sandbox.py",
+        "tdf-hq-ui/src/utils/featureRegistry.test.ts"
       ],
       "formalModels": [
         "services/campaign-platform/model_check.py"
@@ -29467,7 +29514,8 @@
         "tdf-hq-ui/src/components/payments/PaymentAlternativesNotice.tsx",
         "tdf-hq-ui/src/components/payments/StripePaymentAlternativesNotice.tsx",
         "tdf-hq-ui/src/api/checkoutPaymentAlternatives.ts",
-        "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx"
+        "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx",
+        "tdf-hq-ui/src/utils/bookingTransferAction.ts"
       ],
       "tests": [
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
@@ -29480,9 +29528,13 @@
         "tdf-hq-ui/src/pages/MixingMasteringPage.test.tsx",
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
         "tdf-hq-ui/src/pages/ServiceOrderTrackingPage.test.tsx",
-        "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx"
+        "tdf-hq-ui/src/features/marketplace/AgreementCard.test.tsx",
+        "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx",
+        "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx"
       ],
-      "formalModels": [],
+      "formalModels": [
+        "formal/system/booking-transfer-recovery.mjs"
+      ],
       "status": "specified and implemented",
       "confidence": "Scoped UI/component and read-only lookup coverage; no whole-system or production payment proof.",
       "ambiguity": [
@@ -31133,6 +31185,386 @@
         "reason": "The bracket rules and the transactions are tested on generated cases and on SQLite and the web flows by Jest; the PostgreSQL lock and indexes, the HTTP authorization path and the migration on production data are not covered by an automated test, there is no model, and the product limits await owner confirmation."
       },
       "historicalStatus": null
+    },
+    {
+      "id": "CAMP-TEC-OFFER-001",
+      "title": "What a Tu Escena Conectada invitation offers each segment, and where its address leads",
+      "domain": "CAMP",
+      "statement": "Each segment of the campaign (artist or band, fan, DJ or producer, musician, venue/collective/media outlet, earlier conversation) is offered a fixed thing through a fixed address on www.tdfrecords.net with fixed campaign labels that never name the person. A person who creates an account through an address lands on a page where the offered thing can be done with that new account. The account and the profiles are free; the mobile app is offered for testing and never as a download; a message ends with the signature and never carries the retired opt-out line.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Invited person",
+        "Campaign operator",
+        "Automatic follow-up service"
+      ],
+      "preconditions": [
+        "The self-service artist policy artist.self-service.artist is active (AUTH-ARTIST-INVITE-001 context)",
+        "Directory profile creation is open to any authenticated account"
+      ],
+      "inputs": [
+        "Segment",
+        "Label variant",
+        "Personal first line",
+        "Drafted message text"
+      ],
+      "state": {
+        "boundary": "Stateless rules over a message and an address; the landing page is decided by the web application for the new session."
+      },
+      "allowedTransitions": [
+        "Segment and label -> its one canonical address",
+        "Draft with the segment addresses, a greeting and the signature -> may be sent",
+        "New account through an address -> the landing page published for that address"
+      ],
+      "forbiddenTransitions": [
+        "An address on another host, scheme or path",
+        "A utm_content label outside the segment labels (for example the recipient handle)",
+        "Links of another segment, or any other link, in an invitation",
+        "The retired opt-out closing",
+        "An offer to download or install the app",
+        "A role or permission granted from the roles parameter"
+      ],
+      "effects": [
+        "A list of reasons a draft may not be sent",
+        "The published list of addresses with their landing pages"
+      ],
+      "authorization": "None: the rules are pure. Sending is the operator action governed by CAMP-TEC-OUTREACH-001.",
+      "privacy": "Addresses carry segment labels only; no handle, name or referral code.",
+      "concurrency": "None; pure functions.",
+      "idempotency": "Pure functions.",
+      "failure": "A draft that departs from the offer is reported with its reasons and is not reserved by the command-line check.",
+      "recovery": "Not applicable.",
+      "observability": "The reasons returned by violations; offer-links.json in review.",
+      "property": "Every address the rules can produce is canonical and takes a new account to the page published for it; every single departure tried from the offer is refused.",
+      "implementation": [
+        "ops/hetzner/tu_escena_offer.py",
+        "formal/campaign/offer-links.json"
+      ],
+      "tests": [
+        "ops/hetzner/test_tu_escena_offer.py",
+        "tdf-hq-ui/src/utils/loginRouting.test.ts",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [],
+      "verification": "Exhaustive enumeration of segments and labels in Python unit tests; single-departure refusal tests; web routing tests over the published addresses. No temporal model: the rules are stateless.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": false,
+      "confidence": "Rules and web routing run locally on 2026-12-13. The live pages and a real sign-up were not exercised.",
+      "ambiguity": [
+        "Collectives and media outlets use the organisation profile kind; the directory has no kind of their own.",
+        "The message bodies are proposed wording; operators adapt the first line and plural forms by hand, which the check does not read.",
+        "Whether the self-service artist policy row is active in production was not read."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Addresses, message rules and web landing are tested; no end-to-end sign-up, and hand-written wording beyond the structural rules is not checked."
+      }
+    },
+    {
+      "id": "CAMP-TEC-OUTREACH-001",
+      "title": "One invitation per profile, twenty profiles a day, inside the sending hours, never after a refusal",
+      "domain": "CAMP",
+      "statement": "Before sending an invitation an operator reserves the profile in a shared ledger. The ledger admits a reservation only inside 08:00-23:00 in Quito, only for a profile never invited, refused or opted out, only when no earlier attempt to it has an unknown outcome, and only while fewer than 20 profiles have been reached that local day by all operators together. The decision and the write are one transaction. After the invitation TDF writes to a profile only in reply.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Campaign operator",
+        "Other operators and sessions",
+        "Instagram (environment)"
+      ],
+      "preconditions": [
+        "Every operator uses the same ledger file",
+        "Operators report truthfully what the thread shows"
+      ],
+      "inputs": [
+        "Profile handle",
+        "Operator",
+        "Segment",
+        "Time",
+        "What the thread shows for an uncertain attempt"
+      ],
+      "state": {
+        "boundary": "invitations table of the outreach ledger (SQLite)",
+        "states": [
+          "new",
+          "reserved",
+          "sent",
+          "uncertain",
+          "refused",
+          "optout"
+        ]
+      },
+      "allowedTransitions": [
+        "new -> reserved (admitted)",
+        "reserved -> sent | refused | uncertain",
+        "uncertain -> sent | refused | new (after reading the thread)",
+        "sent -> optout | refused"
+      ],
+      "forbiddenTransitions": [
+        "reserved, sent, uncertain, refused or optout -> reserved",
+        "A twenty-first profile reached on one local day",
+        "A reservation outside the sending hours",
+        "refused or optout -> any other state",
+        "Two operators both taking the last place or the same profile"
+      ],
+      "effects": [
+        "A reservation that authorises one send",
+        "An append-only history of steps"
+      ],
+      "authorization": "Whoever can write the ledger file; the command requires an operator name.",
+      "privacy": "The ledger holds Instagram handles, the segment and timestamps; no message text.",
+      "concurrency": "BEGIN IMMEDIATE serialises the decision and the write across processes.",
+      "idempotency": "A repeated reservation of a reserved or sent profile is refused; confirm, refuse and lose apply once.",
+      "failure": "A refused step leaves the ledger unchanged and reports its reason.",
+      "recovery": "A reservation left from an earlier day reads as uncertain and must be reconciled against the thread.",
+      "observability": "status command: places used today, hours, profiles to reconcile; history table.",
+      "property": "Within the model bounds no profile receives the invitation twice, no day exceeds the limit, no refused or opted-out profile is contacted and no invitation starts outside the hours; the ledger code has exactly the reachable states and transitions of the model.",
+      "implementation": [
+        "ops/hetzner/tu_escena_outreach.py",
+        "ops/hetzner/tu_escena_offer.py"
+      ],
+      "tests": [
+        "ops/hetzner/test_tu_escena_offer.py",
+        "formal/campaign/outreach_refinement.py",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [
+        "formal/campaign/OutreachAdmission.tla",
+        "formal/campaign/OutreachAdmission.cfg",
+        "formal/campaign/OutreachAdmissionIgnoreHours.cfg",
+        "formal/campaign/OutreachAdmissionRepeatInvitation.cfg",
+        "formal/campaign/OutreachAdmissionRetryUncertain.cfg",
+        "formal/campaign/OutreachAdmissionIgnoreExclusion.cfg",
+        "formal/campaign/OutreachAdmissionNoQuota.cfg",
+        "formal/campaign/OutreachAdmissionPerOperatorCount.cfg",
+        "formal/campaign/OutreachAdmissionCheckThenWrite.cfg"
+      ],
+      "verification": "Bounded TLC model with seven single-guard controls; bounded state-graph equality between the model and the ledger code (25,908 states, 89,841 transitions) with five broken decision rules detected; unit tests including a four-thread race for the last place.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": true,
+      "confidence": "Model, graph comparison and tests run locally on 2026-12-13. The ledger is not installed anywhere and holds no past invitations.",
+      "ambiguity": [
+        "Operators send by hand; a message sent without consulting the ledger is invisible to it.",
+        "Invitations sent before the ledger exists must be loaded before the once-only rule can be relied on.",
+        "Where the shared ledger lives when operators work from different machines is undecided."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The ledger corresponds to the model within bounds, but its use by operators is procedural and it is not yet installed or loaded with past invitations."
+      }
+    },
+    {
+      "id": "CAMP-TEC-FOLLOWUP-001",
+      "title": "The automatic follow-up answers only an explicit registration or app question, once, in an invited thread",
+      "domain": "CAMP",
+      "statement": "The follow-up service reads the campaign account conversations and answers a person only when their unanswered messages amount to an explicit question in Spanish about registering or about the app, within 24 hours of the last one and inside the sending hours, in a thread that holds a campaign invitation from TDF, when no team member has answered, the person has not asked to stop, and no earlier answer to them has an unknown outcome. It answers once per message with the help of the invited segment; the app answer asks for help testing and offers no download. Everything else is noted for the team.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Invited person",
+        "Team member",
+        "Follow-up service",
+        "Meta messaging API (environment)"
+      ],
+      "preconditions": [
+        "The Meta account is the campaign account",
+        "No other automatic Instagram responder is enabled",
+        "The contact is a campaign contact in the CRM with a unique handle"
+      ],
+      "inputs": [
+        "Conversation messages",
+        "CRM notes of the contact",
+        "Local attempt ledger",
+        "Clock"
+      ],
+      "state": {
+        "boundary": "events table of the follow-up ledger (SQLite) and the contact notes",
+        "states": [
+          "sending",
+          "sent",
+          "uncertain",
+          "closed",
+          "verify",
+          "review",
+          "ack"
+        ]
+      },
+      "allowedTransitions": [
+        "unanswered explicit question -> sending -> sent",
+        "sending -> uncertain (failure, or a run that ended without a receipt)",
+        "request to stop -> closed",
+        "no invitation in the thread -> verify",
+        "other subject -> review",
+        "thanks -> ack"
+      ],
+      "forbiddenTransitions": [
+        "A second answer to the same message",
+        "An answer after a request to stop",
+        "An answer outside the reply window or the sending hours",
+        "An answer in a thread without the invitation",
+        "An answer after a team member answered",
+        "Any answer to a person with an uncertain earlier answer",
+        "An answer to a commercial or unclear message"
+      ],
+      "effects": [
+        "At most one help message to the person",
+        "A note in the CRM contact for every outcome"
+      ],
+      "authorization": "Runs on the production host with the messaging token of the API container; refuses to run beside another automatic responder.",
+      "privacy": "Logs never carry provider payloads, tokens, SQL arguments or message contents; notes go to the CRM contact only.",
+      "concurrency": "A file lock admits one run; the reservation is an INSERT OR IGNORE on the message key.",
+      "idempotency": "Keyed by account, participant and provider message id.",
+      "failure": "A failed or interrupted send becomes uncertain and stops the service for that person.",
+      "recovery": "The team reconciles the thread by hand; the service never retries an uncertain answer.",
+      "observability": "CRM notes tagged TEC-IG with the outcome; the run prints counts by outcome.",
+      "property": "Within the model bounds the eight rules hold on the model, and on the service code driven through every sequence of the model environment actions.",
+      "implementation": [
+        "ops/hetzner/tu_escena_followup.py",
+        "ops/hetzner/tu_escena_offer.py",
+        "ops/hetzner/tdf-tu-escena.service",
+        "ops/hetzner/tdf-tu-escena.timer"
+      ],
+      "tests": [
+        "ops/hetzner/test_tu_escena_followup.py",
+        "ops/hetzner/test_tu_escena_offer.py",
+        "formal/campaign/followup_conformance.py",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [
+        "formal/campaign/FollowUp.tla",
+        "formal/campaign/FollowUp.cfg",
+        "formal/campaign/FollowUpLateAnswer.cfg",
+        "formal/campaign/FollowUpNoInvitation.cfg",
+        "formal/campaign/FollowUpIgnoreStop.cfg",
+        "formal/campaign/FollowUpOverTeam.cfg",
+        "formal/campaign/FollowUpAnswerTwice.cfg",
+        "formal/campaign/FollowUpAfterUncertain.cfg",
+        "formal/campaign/FollowUpOffHours.cfg",
+        "formal/campaign/FollowUpAnyMessage.cfg"
+      ],
+      "verification": "Bounded TLC model with eight single-guard controls; bounded run of the service code against a stand-in provider and CRM over every sequence of the model environment actions (138,256 states) with eight broken guards detected; unit tests.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": true,
+      "confidence": "Model, bounded run and tests executed locally on 2026-12-13. The copy running on the production host predates this change and was not read or replaced.",
+      "ambiguity": [
+        "If the provider lists the service answer late and the person writes again, the same question can be answered for the new message.",
+        "The service starts runs until 22:45 while invitations may start until 23:00.",
+        "English questions go to the team."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Rules hold on the code within bounds against stand-ins; the real provider, the production CRM and the installed copy are outside this evidence."
+      }
+    },
+    {
+      "id": "CAMP-PLAN-001",
+      "title": "Paid plans are bought for fixed periods, approved by another administrator after payment, and end on their own",
+      "domain": "CAMP",
+      "statement": "A person asks for the Artist, Pro or Team plan of the campaign service for 1 to 12 periods of 30 days, pays by bank transfer with the code shown and submits the bank reference. An administrator other than the buyer approves or declines; a decision is final. Approval creates one grant: a further period of the same plan starts when the paid one ends, a higher plan applies at once. Limits follow the plan in force. When a grant ends the account is on the free plan (5 GB) again and nothing stored is removed. There is no automatic charge and no renewal. Plans are sold only where payment instructions are configured.",
+      "authority": "AUTHORITY-102; owner approval of the derived claims list and five decisions, 2026-12-13.",
+      "source": "formal/system/tu-escena-conectada-offer.md",
+      "contract": "formal/system/tu-escena-conectada-offer.md",
+      "actors": [
+        "Buyer",
+        "Administrator other than the buyer",
+        "Campaign service"
+      ],
+      "preconditions": [
+        "A canonical TDF session identifies the actor",
+        "PLAN_PAYMENT_INSTRUCTIONS is configured"
+      ],
+      "inputs": [
+        "Plan",
+        "Number of periods",
+        "Bank transfer reference",
+        "Decision and reason"
+      ],
+      "state": {
+        "boundary": "plan_requests and plan_grants (SQLite)",
+        "states": [
+          "requested",
+          "payment_claimed",
+          "approved",
+          "declined",
+          "cancelled"
+        ]
+      },
+      "allowedTransitions": [
+        "requested -> payment_claimed | cancelled",
+        "payment_claimed -> approved (one grant) | declined (with a reason)",
+        "requested -> declined (with a reason)"
+      ],
+      "forbiddenTransitions": [
+        "A decision by a person who is not an administrator",
+        "A decision on one's own request",
+        "Approval without a submitted payment reference",
+        "Any change to a decided or cancelled request",
+        "A second grant for one request",
+        "A second open request for one person",
+        "Space, campaigns or export time beyond the free plan after the grant ended",
+        "Removal of stored material because a plan ended"
+      ],
+      "effects": [
+        "A grant with a start and an end",
+        "A notice to the buyer",
+        "Audit records for each step"
+      ],
+      "authorization": "The buyer acts on their own requests; decisions and the review list require the Admin role of the core session and a different person; other people receive 404.",
+      "privacy": "The review list shows the buyer display name, plan, amount, code and reference to administrators only.",
+      "concurrency": "Each step is one immediate SQLite transaction; a unique index allows one open request per person and a unique column one grant per request.",
+      "idempotency": "A repeated decision is refused with 409.",
+      "failure": "Fail closed: no payment instructions, no sale; an invalid step changes nothing.",
+      "recovery": "A declined buyer may ask again. Refunds and corrections of an approved grant are manual and outside this flow.",
+      "observability": "Audit actions plan.request, plan.claim, plan.cancel, plan.approve, plan.decline; billing in the session response.",
+      "property": "Within the model bounds only an administrator other than the buyer decides, approval follows a payment reference, a decision is final and yields at most one grant, and space beyond the free allowance is taken only while a grant runs.",
+      "implementation": [
+        "services/campaign-platform/plans.py",
+        "services/campaign-platform/domain.py",
+        "services/campaign-platform/media.py",
+        "services/campaign-platform/schema.sql",
+        "services/campaign-platform/server.py",
+        "services/campaign-platform/ui/app.js",
+        "services/campaign-platform/ui/index.html"
+      ],
+      "tests": [
+        "services/campaign-platform/tests/test_plans.py",
+        "formal/campaign/plan_conformance.py",
+        "scripts/verify-event-operations-formal.sh"
+      ],
+      "formalModels": [
+        "formal/campaign/PlanGrant.tla",
+        "formal/campaign/PlanGrant.cfg",
+        "formal/campaign/PlanGrantAnyoneDecides.cfg",
+        "formal/campaign/PlanGrantSelfApproval.cfg",
+        "formal/campaign/PlanGrantApproveUnpaid.cfg",
+        "formal/campaign/PlanGrantDecideAgain.cfg",
+        "formal/campaign/PlanGrantNeverEnds.cfg"
+      ],
+      "verification": "Bounded TLC model with five single-guard controls; bounded run of the plan and quota code over every sequence of the model actions (1,552 states, the model count) with five removed source guards detected; unit and HTTP tests.",
+      "evidence": "formal/system/tu-escena-conectada-offer.md; formal/campaign/README.md",
+      "status": "specified and implemented",
+      "historicalStatus": "new",
+      "critical": true,
+      "confidence": "Model, bounded run and 150 service tests executed locally on 2026-12-13. Not deployed; no payment instructions configured; the screen was not opened in a browser.",
+      "ambiguity": [
+        "Whether a transfer arrived is the administrator judgement; the flow issues no invoice.",
+        "No refund, downgrade or early end of a grant.",
+        "Larger plans exceed the current host disk; the server refuses uploads it cannot hold.",
+        "The unified checkout of the main backend is not used: it routes no subscription on any provider."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Request, decision, grant and limits are implemented and checked within bounds; payment confirmation is manual, invoicing is outside, and nothing is deployed."
+      }
     }
   ]
 }

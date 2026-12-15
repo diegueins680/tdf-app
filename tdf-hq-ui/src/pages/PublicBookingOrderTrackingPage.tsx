@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { env } from '../utils/env';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -8,6 +9,7 @@ import {
   Chip,
   CircularProgress,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
@@ -20,6 +22,10 @@ import {
 import { useMetaTags } from '../hooks/useMetaTags';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
+
+import { bookingTrackingMethods, bookingTransferAction } from '../utils/bookingTransferAction';
+
+const PublicBookingPage = lazy(() => import('./PublicBookingPage'));
 
 const paidStatuses = new Set(['paid', 'partially_refunded', 'refunded']);
 
@@ -92,6 +98,11 @@ const statusCopy = (status: string): { title: string; detail: string; severity: 
 };
 
 export default function PublicBookingOrderTrackingPage() {
+  const location = useLocation();
+  return <BookingOrderTracking key={location.key} />;
+}
+
+function BookingOrderTracking() {
   useMetaTags({
     title: 'Estado de reserva',
     description: 'Consulta segura del pago y la prestación de una reserva TDF.',
@@ -110,6 +121,37 @@ export default function PublicBookingOrderTrackingPage() {
   const [error, setError] = useState<string | null>(null);
   const [hostedPaymentLocked, setHostedPaymentLocked] = useState(false);
 
+  const [reference, setReference] = useState('');
+  const [sending, setSending] = useState(false);
+  const inFlight = useRef(false);
+  const transferAction = order && !loading && !error && !hostedPaymentLocked
+    ? bookingTransferAction(order, Date.now()) : null;
+
+  async function handleTransfer() {
+    if (!order || !lookupToken || inFlight.current || !transferAction) return;
+    if (bookingTransferAction(order, Date.now()) !== transferAction) {
+      await refresh();
+      return;
+    }
+    const clean = reference.trim();
+    if (transferAction === 'submit' && (clean.length < 3 || clean.length > 120)) return;
+    inFlight.current = true;
+    setSending(true);
+    try {
+      const next = transferAction === 'select'
+        ? await Bookings.selectPublicManualPayment(bookingId, lookupToken)
+        : await Bookings.submitPublicManualEvidence(bookingId, clean, lookupToken);
+      if (next.booking.bookingId !== bookingId || next.checkoutId !== order.checkoutId) throw new Error('Unexpected order');
+      setOrder(next);
+      setReference('');
+    } catch {
+      setError('No pudimos verificar el resultado. Consulta la orden antes de volver a intentarlo.');
+    } finally {
+      inFlight.current = false;
+      setSending(false);
+    }
+  }
+
   const refresh = useCallback(async () => {
     if (!validBookingId || !lookupToken) {
       setError('No encontramos un acceso seguro para esta orden en este navegador.');
@@ -122,6 +164,7 @@ export default function PublicBookingOrderTrackingPage() {
       const next = resourcePath
         ? await Bookings.confirmPublicDatafastStatus(bookingId, resourcePath, lookupToken)
         : await Bookings.getPublicCheckout(bookingId, lookupToken);
+      if (next.booking.bookingId !== bookingId) throw new Error('Unexpected booking');
       setOrder(next);
     } catch {
       setError('No pudimos verificar esta orden. Revisa el enlace o vuelve a intentar; no se confirmó ningún pago.');
@@ -133,6 +176,15 @@ export default function PublicBookingOrderTrackingPage() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  const methods = order ? bookingTrackingMethods(order, Date.now(), Boolean(env.read('VITE_PAYPAL_CLIENT_ID'))) : [];
+  const canResumeOnline = !loading && !error && !sending && !hostedPaymentLocked
+    && (methods.includes('datafast') || methods.includes('paypal'));
+  if (order && lookupToken && canResumeOnline && new URLSearchParams(location.search).get('pago') === '1') {
+    return <Suspense fallback={<CircularProgress aria-label="Cargando métodos de pago" />}>
+      <PublicBookingPage recoveredOrder={{ ...order, paymentMethods: methods, lookupToken }} />
+    </Suspense>;
+  }
 
   const paymentCopy = order ? statusCopy(order.paymentStatus) : null;
   const holdLabel = order
@@ -195,8 +247,27 @@ export default function PublicBookingOrderTrackingPage() {
                 )}
                 {order.manualPayment?.status === 'rejected' && (
                   <Alert severity="warning" variant="outlined">
-                    La evidencia bancaria fue rechazada. Regresa al flujo de reserva o contacta a TDF para corregirla; no se confirmó ningún pago.
+                    La evidencia bancaria fue rechazada. Consulta si aún puedes corregirla en esta orden; no se confirmó ningún pago.
                   </Alert>
+                )}
+                {canResumeOnline && (
+                  <Button component={RouterLink} to={`/reservas/orden/${bookingId}?pago=1`} variant="outlined">
+                    Continuar con {[
+                      methods.includes('datafast') && 'Datafast',
+                      methods.includes('paypal') && 'PayPal',
+                    ].filter(Boolean).join(' o ')}
+                  </Button>
+                )}
+                {transferAction === 'submit' && (
+                  <TextField label="Referencia bancaria" value={reference} disabled={sending}
+                    onChange={(event) => setReference(event.target.value)} autoComplete="off"
+                    inputProps={{ maxLength: 120 }} helperText="Ingresa de 3 a 120 caracteres para revisión financiera." />
+                )}
+                {transferAction && (
+                  <Button variant="outlined" onClick={() => void handleTransfer()}
+                    disabled={sending || (transferAction === 'submit' && reference.trim().length < 3)}>
+                    {transferAction === 'select' ? 'Elegir transferencia bancaria' : 'Enviar referencia para revisión'}
+                  </Button>
                 )}
                 {lookupToken && (
                   <HostedProviderCheckout
@@ -205,12 +276,12 @@ export default function PublicBookingOrderTrackingPage() {
                       lookupToken,
                       returnPath: `/reservas/orden/${order.booking.bookingId}`,
                     }}
-                    offeredMethods={paidStatuses.has(order.paymentStatus) ? [] : order.paymentMethods}
-                    alternativeMethods={order.paymentMethods.filter((method) => method.startsWith('placetopay_') || method.startsWith('payphone_'))}
+                    offeredMethods={methods}
+                    alternativeMethods={methods}
                     availabilityUnknown={loading || Boolean(error)}
                     paymentFailure={!paidStatuses.has(order.paymentStatus) && (error || order.paymentStatus === 'failed')
                       ? { needsVerification: Boolean(error) || order.paymentStatus !== 'failed' } : null}
-                    disabled={loading || paidStatuses.has(order.paymentStatus)}
+                    disabled={loading || sending || Boolean(error) || paidStatuses.has(order.paymentStatus)}
                     onSafetyLockChange={setHostedPaymentLocked}
                     onPaymentConfirmed={refresh}
                   />
@@ -219,10 +290,10 @@ export default function PublicBookingOrderTrackingPage() {
             )}
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-              <Button variant="contained" onClick={() => void refresh()} disabled={loading || !lookupToken}>
+              <Button variant="contained" onClick={() => void refresh()} disabled={loading || sending || !lookupToken}>
                 Verificar de nuevo
               </Button>
-              <Button variant="outlined" component={RouterLink} to="/reservar" disabled={hostedPaymentLocked}>
+              <Button variant="outlined" component={RouterLink} to="/reservar" disabled={sending || hostedPaymentLocked}>
                 Nueva reserva
               </Button>
             </Stack>
