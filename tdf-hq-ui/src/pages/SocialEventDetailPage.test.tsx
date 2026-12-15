@@ -2,7 +2,7 @@ import { jest } from '@jest/globals';
 jest.unstable_mockModule('../features/interactions/InteractionPanel', () => ({ InteractionPanel: () => null }));
 jest.unstable_mockModule('../components/events/EventMemoryInvitations', () => ({ default: () => null }));
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { EventTicketSaleDTO, EventAdminAccessDTO, EventAdminRosterDTO, SocialEventDTO, SocialEventMomentDTO, SocialTicketTierDTO } from '../api/socialEvents';
 
@@ -486,6 +486,30 @@ describe('SocialEventDetailPage ticket sharing', () => {
     expect(screen.getByAltText('Exact moment').getAttribute('src')).toBe('https://example.test/moment.jpg');
     expect(scroll).toHaveBeenCalledTimes(1);
     expect(listMomentsMock).toHaveBeenCalledWith('121');
+    view.unmount();
+  });
+
+  it('browses adjacent moments from a shared link, including a moment without an ID', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: jest.fn() });
+    listMomentsMock.mockResolvedValue(['Ana', 'Luis', 'Sol'].map((name, index) => ({
+      emId: index === 2 ? null : String(index + 1), emAuthorName: name,
+      emMediaType: 'image', emMediaUrl: `/${name}.jpg`,
+    })));
+    const view = renderPage('/social/eventos/121?moment=2');
+    const middle = await screen.findByRole('region', { name: 'Publicación de Luis' });
+    const first = screen.getByRole('region', { name: 'Publicación de Ana' });
+    const last = screen.getByRole('region', { name: 'Publicación de Sol' });
+    expect(document.activeElement).toBe(middle);
+    expect(within(middle).getByText('2 de 3')).toBeTruthy();
+    const button = (region: HTMLElement, name: string) => within(region).getByRole<HTMLButtonElement>('button', { name });
+    fireEvent.click(button(middle, 'Siguiente'));
+    expect(document.activeElement).toBe(last);
+    expect(button(last, 'Siguiente').disabled).toBe(true);
+    fireEvent.click(button(last, 'Anterior'));
+    expect(document.activeElement).toBe(middle);
+    fireEvent.click(button(middle, 'Anterior'));
+    expect(document.activeElement).toBe(first);
+    expect(button(first, 'Anterior').disabled).toBe(true);
     view.unmount();
   });
 
