@@ -302,7 +302,7 @@ const toFriendlyBookingError = (error: unknown): string => {
   return message;
 };
 
-export default function PublicBookingPage() {
+export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?: PublicBookingCheckoutDTO } = {}) {
   useMetaTags({
     title: 'Reservar',
     description: 'Reserva una sesión de estudio, clase o servicio en TDF Records.',
@@ -371,8 +371,8 @@ export default function PublicBookingPage() {
   const userZoneLabel = useMemo(() => zoneLabel(userTimeZone, form.startsAt), [userTimeZone, form.startsAt]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<BookingDTO | null>(null);
-  const [checkoutSuccess, setCheckoutSuccess] = useState<PublicBookingCheckoutDTO | null>(null);
+  const [success, setSuccess] = useState<BookingDTO | null>(recoveredOrder?.booking ?? null);
+  const [checkoutSuccess, setCheckoutSuccess] = useState<PublicBookingCheckoutDTO | null>(recoveredOrder ?? null);
   const [authoritativeQuote, setAuthoritativeQuote] = useState<PublicBookingQuoteDTO | null>(null);
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [hostedPaymentLocked, setHostedPaymentLocked] = useState(false);
@@ -1582,7 +1582,13 @@ export default function PublicBookingPage() {
                       </Button>
                     )}
                     {/* While the deposit is unpaid, paying it is the one primary action. */}
-                    <Button variant={checkoutSuccess && !depositPaid ? 'text' : 'contained'} size="medium" onClick={resetForm}>
+                    <Button
+                      variant={checkoutSuccess && !depositPaid ? 'text' : 'contained'}
+                      size="medium"
+                      component={recoveredOrder ? RouterLink : 'button'}
+                      to={recoveredOrder ? '/reservar' : undefined}
+                      onClick={recoveredOrder ? undefined : resetForm}
+                    >
                       Crear otra reserva
                     </Button>
                     <Button
@@ -1842,7 +1848,7 @@ export default function PublicBookingPage() {
                   </Stack>
                 </Box>
               </Box>
-              {priceBanner && (
+              {activeStep === 0 && priceBanner && (
                 <Alert severity="info" variant="outlined">
                   {priceBanner}
                 </Alert>
@@ -2043,7 +2049,6 @@ export default function PublicBookingPage() {
                             <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
                               <Typography variant="body2" color="text.secondary">
                                 Servicio: <strong>{form.serviceType || 'Sin elegir'}</strong>
-                                {estimatePriceLabel ? ` · ${estimatePriceLabel}` : ''}
                               </Typography>
                               <Button size="small" variant="text" disabled={formDisabled} onClick={() => setActiveStep(0)}>
                                 Cambiar
@@ -2167,12 +2172,15 @@ export default function PublicBookingPage() {
                                 {[30, 60, 90, 120].map((value) => (
                                   <Chip
                                     key={value}
+                                    component="button"
+                                    type="button"
                                     label={`${value} min`}
                                     size="small"
                                     color={form.durationMinutes === value ? 'primary' : 'default'}
+                                    aria-pressed={form.durationMinutes === value}
                                     onClick={() => setForm((prev) => ({ ...prev, durationMinutes: value }))}
                                     sx={{ borderRadius: 999 }}
-                                    disabled={formDisabled}
+                                    disabled={formDisabled || (maxDurationUntilClose != null && value > maxDurationUntilClose)}
                                   />
                                 ))}
                               </Stack>
@@ -2351,23 +2359,14 @@ export default function PublicBookingPage() {
                                       />
                                     )}
                                     <Chip
-                                      label={formattedStart ? `Inicio: ${formattedStart}` : 'Elige fecha y hora'}
+                                      label={bookingWindow
+                                        ? `Horario en tu zona: ${bookingWindow.startLocal.until(bookingWindow.endLocal).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY)}`
+                                        : 'Elige fecha y hora'}
                                       size="small"
                                       variant="outlined"
                                     />
                                     <Chip
                                       label={`Duración: ${normalizeDurationMinutes(form.durationMinutes)} min`}
-                                      size="small"
-                                      variant="outlined"
-                                    />
-                                    <Chip
-                                      label={
-                                        authoritativeQuote
-                                          ? `Total: ${formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.totalMinor)}`
-                                          : selectedPrice
-                                            ? `Referencia: ${selectedPrice}`
-                                            : 'Precio se confirma contigo'
-                                      }
                                       size="small"
                                       variant="outlined"
                                     />
@@ -2379,9 +2378,11 @@ export default function PublicBookingPage() {
                                     {selectedServiceRequiresEngineer && (
                                       <Chip
                                         label={
-                                          form.engineerName.trim()
-                                            ? `Ingeniero: ${form.engineerName}`
-                                            : 'Selecciona ingeniero'
+                                          assignEngineerLater
+                                            ? 'Ingeniero: por asignar'
+                                            : form.engineerName.trim()
+                                              ? `Ingeniero: ${form.engineerName.trim()}`
+                                              : 'Selecciona ingeniero'
                                         }
                                         size="small"
                                         color={form.engineerName.trim() ? 'primary' : 'default'}
@@ -2390,16 +2391,17 @@ export default function PublicBookingPage() {
                                     )}
                                   </Stack>
                                   <Divider sx={{ my: 1 }} />
-                                  <Typography variant="body2" color="text.secondary">
-                                    Al enviar, recibirás un ID de reserva. Guarda ese ID y contáctanos si necesitas coordinar ajustes.
-                                  </Typography>
-                                  {estimatePriceLabel && (
-                                    <Typography variant="subtitle2" sx={{ mt: 1 }}>
-                                      {authoritativeQuote ? 'Precio autorizado' : 'Estimado'}: {estimatePriceLabel}
-                                    </Typography>
+                                  {authoritativeQuote ? (
+                                    <Stack spacing={0.5}>
+                                      <Typography variant="subtitle2">Total: {formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.totalMinor)}</Typography>
+                                      <Typography variant="body2">Depósito: {formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.depositMinor)}</Typography>
+                                      <Typography variant="body2">Saldo después del depósito: {formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.balanceMinor)}</Typography>
+                                    </Stack>
+                                  ) : (
+                                    <Typography variant="body2">{estimatePriceLabel ? `Estimado: ${estimatePriceLabel}` : 'El estudio confirmará el precio contigo.'}</Typography>
                                   )}
                                   {authoritativeQuote && (
-                                    <Stack direction="row" spacing={1} alignItems="flex-start">
+                                    <Stack component="label" direction="row" spacing={1} alignItems="flex-start">
                                       <Checkbox
                                         checked={termsAccepted}
                                         onChange={(event) => setTermsAccepted(event.target.checked)}
@@ -2407,12 +2409,8 @@ export default function PublicBookingPage() {
                                         disabled={formDisabled}
                                         inputProps={{ 'aria-label': 'Aceptar precio y política de reserva' }}
                                       />
-                                      <Typography variant="body2" color="text.secondary" sx={{ pt: 0.75 }}>
-                                        Acepto la política {authoritativeQuote.termsVersion}, el total de{' '}
-                                        <strong>{formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.totalMinor)}</strong>{' '}
-                                        y el depósito de{' '}
-                                        <strong>{formatMinorAmount(authoritativeQuote.currency, authoritativeQuote.depositMinor)}</strong>.
-                                        Crear la orden no significa que el depósito esté pagado.
+                                      <Typography component="span" variant="body2" color="text.secondary" sx={{ pt: 0.75 }}>
+                                        Acepto el total, el depósito y la política de reserva {authoritativeQuote.termsVersion}. El pago se realiza después de crear la orden.
                                       </Typography>
                                     </Stack>
                                   )}

@@ -168,6 +168,27 @@ def validate_response_status(policy, requirements, root=ROOT):
     return policy
 
 
+def api_operations(root=ROOT):
+    """Resolved OpenAPI operations. Reads only the OpenAPI source, so a job
+    without the Mobile checkout can derive them."""
+    api_source = root/'tdf-hq/docs/openapi/api.yaml'
+    api = load_yaml(api_source)
+    documents = {api_source.resolve(): api}
+    operations = []
+    for route, item in api['paths'].items():
+        item, item_source = resolve_reference(item, api_source, root, documents=documents)
+        for method, operation in item.items():
+            if method not in {'get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'}:
+                continue
+            operation, operation_source = resolve_reference(operation, item_source, root, documents=documents)
+            operations.append({'id': f'{method.upper()} {route}', 'operationId': operation.get('operationId'),
+                               'source': str(operation_source.relative_to(root)),
+                               'security': operation.get('security', api.get('security', [])),
+                               'responses': [str(code) for code in operation.get('responses', {})],
+                               'conformance': 'not-established-by-client-generation'})
+    return operations
+
+
 def generate(root=ROOT):
     inventory = json.loads((root/'formal/system/inventory.json').read_text())
     requirements = json.loads((root/'formal/system/requirements.json').read_text())['requirements']
@@ -222,21 +243,7 @@ def generate(root=ROOT):
                            'sourceSha256': sha(root/'formal/system/requirements.json'),
                            'definition': state,
                            'correspondence': 'Mapped requirement evidence required; enumeration alone is not conformance'})
-    api_source = root/'tdf-hq/docs/openapi/api.yaml'
-    api = load_yaml(api_source)
-    documents = {api_source.resolve(): api}
-    operations = []
-    for route, item in api['paths'].items():
-        item, item_source = resolve_reference(item, api_source, root, documents=documents)
-        for method, operation in item.items():
-            if method not in {'get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'}:
-                continue
-            operation, operation_source = resolve_reference(operation, item_source, root, documents=documents)
-            operations.append({'id': f'{method.upper()} {route}', 'operationId': operation.get('operationId'),
-                               'source': str(operation_source.relative_to(root)),
-                               'security': operation.get('security', api.get('security', [])),
-                               'responses': [str(code) for code in operation.get('responses', {})],
-                               'conformance': 'not-established-by-client-generation'})
+    operations = api_operations(root)
     registry = json.loads((root/'tdf-hq/assets/feature-registry.json').read_text())
     capabilities = []
     for feature in registry['features']:
@@ -273,7 +280,12 @@ def generate(root=ROOT):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--api-operations', action='store_true',
+                        help='Print only the resolved OpenAPI operations as JSON; writes nothing')
     args = parser.parse_args()
+    if args.api_operations:
+        print(json.dumps({'apiOperations': api_operations()}, ensure_ascii=False))
+        raise SystemExit(0)
     rendered = json.dumps(generate(), ensure_ascii=False, indent=2) + '\n'
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text() != rendered:
