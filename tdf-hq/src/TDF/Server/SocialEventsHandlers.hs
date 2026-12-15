@@ -183,7 +183,7 @@ import Data.Ord (Down (..))
 import qualified Data.Set as Set
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
-import Data.Time (UTCTime, diffUTCTime, getCurrentTime, utctDay)
+import Data.Time (UTCTime, addUTCTime, diffUTCTime, getCurrentTime, utctDay)
 import Data.Time.Format (defaultTimeLocale, formatTime)
 import Data.Time.Format.ISO8601 (iso8601ParseM)
 import qualified Data.UUID as UUID
@@ -230,11 +230,11 @@ import Database.Persist.SqlBackend
     )
 import Database.PostgreSQL.Simple (SqlError (..))
 
-import Data.Time.Clock (addUTCTime)
 import TDF.API.SocialEventsAPI
 import qualified TDF.Ticketing.Admission as Admission
 import TDF.Ticketing.Issuance (finalizePaidTicketOrder, issueMissingTicketsForOrder)
 import qualified TDF.Server.EventAdminDelegation as EventAdmin
+import TDF.Server.RecentEventMoments (recentMomentsServer)
 import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPublicEventCard)
 import qualified TDF.Server.EventTicketSale as EventTicketSale
 import TDF.Server.EventAdminDelegation (eventNotOrganizerError, eventWithoutOrganizerError, isEventManager, isTicketTierSaleOpen, requireEventManager)
@@ -245,6 +245,7 @@ import qualified TDF.Server.TicketPaymentReceipt as Receipt
 import qualified TDF.Server.TicketTaxDocuments as TaxDocuments
 import qualified TDF.Server.TicketRefunds as TicketRefunds
 import qualified TDF.Ticketing.Transfer as Transfer
+import qualified TDF.Ticketing.Wallet as Wallet
 import qualified TDF.Server.EventResearch as EventResearch
 import TDF.Auth (AuthedUser (..), hasStrictAdminAccess, moduleName, withCurrentAuthSession)
 import qualified TDF.Catalog.Models as Catalog
@@ -3945,7 +3946,6 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             throwError err409{errBody = "Event is not currently accepting RSVPs"}
         pure row
 
-    -- Invitations
     invitationsServer :: ServerT InvitationsRoutes AppM
     invitationsServer eventIdStr =
         listInvitations eventIdStr
@@ -3962,6 +3962,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> commentOnMoment
             :<|> editMoment
             :<|> deleteMoment
+            :<|> recentMomentsServer (Just (auPartyId user))
 
     liveBroadcastsServer :: ServerT LiveBroadcastsRoutes AppM
     liveBroadcastsServer =
@@ -4502,6 +4503,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> removeFromWaitlist
             -- QR Codes
             :<|> getTicketQR
+            :<|> listCurrentPartyTickets
 
     listTicketTiers :: T.Text -> AppM [TicketTierDTO]
     listTicketTiers eventIdStr = do
@@ -4642,28 +4644,18 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             (pure . ticketTierEntityToDTO eventKey)
             mUpdated
 
+    listCurrentPartyTickets :: AppM [TicketDTO]
+    listCurrentPartyTickets = do
+        Env{..} <- ask
+        rows <- liftIO $ runSqlPool (Wallet.heldTickets currentPartyId) envPool
+        pure (map ticketEntityToDTO rows)
+
     listCurrentPartyTicketOrders :: Maybe T.Text -> AppM [TicketOrderDTO]
     listCurrentPartyTicketOrders mStatus = do
         Env{..} <- ask
-        statusFilters <- case cleanMaybeText mStatus of
-            Nothing -> pure []
-            Just raw -> case parseTicketOrderStatus raw of
-                Nothing -> throwError err400{errBody = "Invalid ticket order status"}
-                Just statusVal -> pure [EventTicketOrderStatus ==. statusVal]
-        let filters =
-                [EventTicketOrderBuyerPartyId ==. Just currentPartyId]
-                    ++ statusFilters
-        rows <-
-            liftIO $
-                runSqlPool
-                    ( selectList
-                        filters
-                        [ Desc EventTicketOrderPurchasedAt
-                        , Desc EventTicketOrderId
-                        , LimitTo 500
-                        ]
-                    )
-                    envPool
+        status <- forM (cleanMaybeText mStatus) $ \raw ->
+            maybe (throwError err400{errBody = "Invalid ticket order status"}) pure (parseTicketOrderStatus raw)
+        rows <- liftIO $ runSqlPool (Wallet.buyerOrders currentPartyId status) envPool
         forM rows $ \orderEnt@(Entity orderKey orderRow) -> do
             _ <-
                 either

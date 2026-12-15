@@ -4843,6 +4843,7 @@
       ],
       "inputs": [
         "Authenticated actor",
+        "GET /social-events/tickets lists credentials across events for the signed-in current holder",
         "Event and ticket identifiers or opaque credential",
         "Inventory quantity",
         "Transfer invitation and current time",
@@ -4884,6 +4885,10 @@
       "property": "At-most-once admission, authorized-only and durable-audit in an eight-state design abstraction; not Haskell refinement; inclusive total equals advertised face less discount plus disclosed buyer fee and conserves integer tax/fee/liability components",
       "contract": "formal/ticket-admission/README.md",
       "implementation": [
+        "tdf-hq/src/TDF/Ticketing/Wallet.hs",
+        "tdf-mobile/app/tickets.tsx",
+        "tdf-mobile/src/components/tickets/TicketOrderCard.tsx",
+        "tdf-mobile/src/api/events.ts",
         "tdf-hq/src/TDF/Ticketing/Admission.hs",
         "tdf-hq/src/TDF/Ticketing/Inventory.hs",
         "tdf-hq/src/TDF/Ticketing/Transfer.hs",
@@ -4937,6 +4942,9 @@
         "tdf-mobile/src/lib/ticketCheckInScan.ts"
       ],
       "tests": [
+        "tdf-mobile/__tests__/MyTicketsScreen.test.tsx",
+        "tdf-mobile/__tests__/socialApiMapperSanitization.test.ts",
+        "scripts/test-booking-conformance.py",
         "tdf-hq/test/TicketAdmissionMain.hs",
         "scripts/test-ticket-admission.sh",
         "scripts/__tests__/ticket-admission-model.test.mjs",
@@ -4966,6 +4974,7 @@
         "tdf-mobile/__tests__/ticketCheckInScan.test.ts"
       ],
       "formalModels": [
+        "formal/ticket-admission/wallet_projection.py",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "formal/event-operations/TicketDoorRace.tla",
         "formal/event-operations/TicketDoorRollback.tla",
@@ -13698,7 +13707,10 @@
         "tdf-hq-ui/src/routes/publicRoutes.tsx",
         "tdf-hq-ui/src/routes/protectedRoutes.tsx",
         "tdf-hq-ui/src/components/PublicBranding.tsx",
-        "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx"
+        "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
+        "tdf-hq/src/TDF/Server/RecentEventMoments.hs",
+        "tdf-hq-ui/src/components/events/RecentEventMoments.tsx",
+        "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
@@ -13721,7 +13733,8 @@
         "scripts/__tests__/event-raci-browser-runner.test.mjs",
         ".github/workflows/event-raci-browser.yml",
         "scripts/__tests__/event-memory-http-password.test.mjs",
-        "scripts/test-event-memory-recovery-browser.mjs"
+        "scripts/test-event-memory-recovery-browser.mjs",
+        "tdf-hq-ui/src/components/events/RecentEventMoments.test.tsx"
       ],
       "formalModels": [],
       "verification": "Parser/signature/author-boundary tests, HTTP and browser journeys must be independently executed; no blanket completion claim."
@@ -27977,7 +27990,8 @@
         "tdf-hq-ui/src/pages/eventDiscoveryFilters.ts",
         ".github/workflows/ci.yml",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
-        "tdf-hq/Dockerfile"
+        "tdf-hq/Dockerfile",
+        "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
