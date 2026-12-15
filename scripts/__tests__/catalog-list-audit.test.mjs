@@ -6645,45 +6645,59 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
-// DIR-TDF-EVENTS: the TDF event designation migration is the newest append, after the
-// PayPhone artist tip. Earlier assertions compare the manifest and the decision chain that
-// precede it.
-const TDF_EVENTS_ENTRY = '2026-12-02_directory_tdf_events';
-const TDF_EVENTS_BATCH = 'directory-tdf-events-20261202';
-function beforeTdfEvents(manifest) {
-  assert.equal(manifest.migrations.at(-1).id, TDF_EVENTS_ENTRY);
-  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+// Combined migrations of 2026-12-15: five approved pull requests (#896, #898, #902, #905 and
+// #916) are the newest appends, after the PayPhone artist tip. Earlier assertions compare the
+// manifest and the decision chain that precede them.
+const COMBINED_BATCH = 'combined-migrations-20261215';
+const COMBINED_ENTRIES = [
+  ['2026-12-02_directory_tdf_events', '64d4ba635254896e2bb565d0ff1a54c0d63df94c'],
+  ['2026-12-02_music_neighborhood', 'dd8cfd8bb5af17fd5f71176b4c1bfc8305f7fd3d'],
+  ['2026-12-04_profile_photo_wall', 'a080e59c6330890a1c67286791357e577af6c930'],
+  ['2026-12-08_trial_request_follow_up', '5cbe9b957bba9d82f8391df496ad87cdbd8ceb0b'],
+  ['2026-12-10_social_block_follow_revocation', 'f7885f47d786dd14bd8b401db208aa4a5181587d'],
+].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
+function beforeCombinedMigrations(manifest) {
+  assert.deepEqual(manifest.migrations.slice(-COMBINED_ENTRIES.length), COMBINED_ENTRIES);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -COMBINED_ENTRIES.length) };
 }
-function tdfEventsDecision(decisions) {
+function combinedMigrationsDecision(decisions) {
   const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
     && row.evidence?.name === 'migrations');
-  assert.equal(tip.reviewBatch, TDF_EVENTS_BATCH);
+  assert.equal(tip.reviewBatch, COMBINED_BATCH);
   return tip;
 }
 
-test('TDF programming appends the original migration and preserves the protected catalog review', async () => {
+test('the combined migrations append their original SQL and preserve every catalog review', async () => {
   const file = 'scripts/production-migrations.json';
-  // Protected main when the branch was integrated, and the branch's own review of the same append.
-  const base = 'ca6c621b3ca9522e024cbb96a286290b1ed94617';
-  const branch = 'b3577b31ba24ddce9ffcdca93c5d431e962ba3eb';
+  // Protected main when the pull requests were combined, and the head of each reviewed branch.
+  const base = '377c4781028c8aa4b9e45f85fb9986593ff8802a';
+  const branches = {
+    'directory-tdf-events-20261202': '9f06e91be821b490db0558dca95a1f98697d574a',
+    'music-neighborhood-20261202': 'a0eb435e464bc436f714556b7af99251b1118026',
+    'personal-photo-wall-20261204': '88fd9bcd2f5ed31f5ce29de6981ab15de6a161e4',
+    'trial-request-follow-up-20261208': '55584f5ba3b7aeba7e129c81f971ffee42d1fd03',
+  };
   const parent = await integrationParent(base, file);
   const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
-  const added = { id: TDF_EVENTS_ENTRY, path: 'tdf-hq/sql/2026-12-02_directory_tdf_events.sql',
-    introducedBy: '64d4ba635254896e2bb565d0ff1a54c0d63df94c' };
-  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
-  assert.deepEqual(beforeTdfEvents(manifest), parent);
-  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
-  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
-  const readAt = ref => objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
-    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_ENTRIES] });
+  for (const added of COMBINED_ENTRIES) {
+    await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+    assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  }
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readAt(base));
-  const branchReview = expandAtRevision(await integrationParent(branch, DECISIONS_FILE), readAt(branch)).decisions.find(isManifest);
-  const current = tdfEventsDecision(readExpandedDecisions(integrationRoot).decisions);
+  const reviewAt = async ref => expandAtRevision(await integrationParent(ref, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = combinedMigrationsDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
-  assert.equal(branchReview.reviewBatch, TDF_EVENTS_BATCH);
-  assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
+  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  const reviews = [];
+  for (const [batch, head] of Object.entries(branches)) {
+    const review = await reviewAt(head);
+    assert.equal(review.reviewBatch, batch);
+    reviews.push(review);
+  }
+  assert.deepEqual(current.concurrentReviewHistory, reviews);
 });
 
 // COURSE-SIGNUP-STAFF-ALERT-001: the course notification types migration is the newest
@@ -6735,12 +6749,12 @@ test('the course notification types append their original SQL and keep the compl
 const TIP_PAYPHONE_ENTRY = '2026-12-01_artist_tip_payphone';
 const TIP_PAYPHONE_BATCH = 'artist-tip-payphone-20261201';
 function withoutTipPayPhoneEntry(manifest) {
-  const prefix = beforeTdfEvents(manifest);
+  const prefix = beforeCombinedMigrations(manifest);
   assert.equal(prefix.migrations.at(-1).id, TIP_PAYPHONE_ENTRY);
   return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
 }
 function decisionBeforeTipPayPhone(decisions) {
-  const tip = tdfEventsDecision(decisions).previousDecision;
+  const tip = combinedMigrationsDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, TIP_PAYPHONE_BATCH);
   return tip.previousDecision;
 }
@@ -6749,7 +6763,7 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   const file = 'scripts/production-migrations.json';
   const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
   const parent = await integrationParent(base, file);
-  const manifest = beforeTdfEvents(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeCombinedMigrations(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const added = {
     id: TIP_PAYPHONE_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_artist_tip_payphone.sql',
@@ -6763,7 +6777,7 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
     { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const current = tdfEventsDecision(readExpandedDecisions(integrationRoot).decisions).previousDecision;
+  const current = combinedMigrationsDecision(readExpandedDecisions(integrationRoot).decisions).previousDecision;
   assert.equal(current.reviewBatch, TIP_PAYPHONE_BATCH);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   // The squash commit preserves the reviewed branch snapshot in the catalog history.

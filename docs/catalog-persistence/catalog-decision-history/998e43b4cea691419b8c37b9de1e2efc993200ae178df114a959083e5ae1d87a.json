@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "e4cdb07a8ea83270fddb",
+  "reviewed": true,
+  "justification": "Preserve the protected artist tip migration and the original neighborhood review. Append only the reviewed neighborhood SQL.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "music-neighborhood-20261202",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 282,
+    "line": 3
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:c4629010af7ca865968424dbb19a394320efa23bfe1725aa00c04a5717843e69"
+    }
+  ]
+}
