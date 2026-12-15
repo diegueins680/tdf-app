@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+    "tdf-hq/tdf-hq.cabal": "13d288fb523b7500548f2df6b60ed4bd125d16b9c27095d92e4d1ba5c7789daa",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1294,6 +1294,15 @@
       "change": "Expose TDF.Ticketing.Wallet in the backend library.",
       "semanticReview": "The sole manifest addition registers the ticket holder and buyer read module. All other reviewed source digests match. The predicates and their translations retain the same bindings.",
       "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "48f388ceac561db2c55bccf3ffb0ce19684deb30",
+      "previousSha256": "bc92459b6201ba5f4d67bb5207649759e1bad5f977adff12ddad49405335e949",
+      "currentSha256": "13d288fb523b7500548f2df6b60ed4bd125d16b9c27095d92e4d1ba5c7789daa",
+      "change": "Register two new library modules for public event discovery, TDF.Server.PublicEventDiscovery and TDF.Server.RecentEventMoments. No other line changes.",
+      "semanticReview": "Removing exactly the two added exposed-module lines reproduces protected main Cabal bytes. No dependency, flag, extension, source path or existing registration changes. PublicEventDiscovery only composes Servant handlers; RecentEventMoments reads event moments with raw SQL and imports only the PartyId type from TDF.Models. Neither module imports or redefines an authorization predicate, RoleEnum, ingestion admission or recovery arithmetic. Every other source in this proof contract matches its recorded digest.",
+      "qualification": "Integration-agent review of the conditional solver source context, not an independent review; fresh source-bound solver execution remains required."
     }
   ]
 }
