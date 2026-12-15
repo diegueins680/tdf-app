@@ -10,6 +10,7 @@ import Test.QuickCheck
 
 import TDF.API.Types (maxArtistTipAmountCents)
 import TDF.Commerce.ArtistTip
+import TDF.Directory.Policy (AgreementPaymentSplit (..), ProcessingFeePayer (..))
 
 spec :: Spec
 spec = describe "TDF.Commerce.ArtistTip (PAY-TIP-001)" $ do
@@ -118,6 +119,52 @@ spec = describe "TDF.Commerce.ArtistTip (PAY-TIP-001)" $ do
         let fp = tipRequestFingerprint 1 n "usd" Nothing Nothing Nothing
             stored = (fp, fmap T.pack mIntent, T.pack status)
         in decideTipReplay fp (Just stored) =/= TipCreateNew
+  describe "artistTipPayPhoneSplit (ADR 0137)" $ do
+    it "keeps 10 % for TDF, the PayPhone fee from the artist part, and the rest for the artist" $
+      artistTipPayPhoneSplit FeePaidByProvider 575 0 "USD" 1000 `shouldBe`
+        Right AgreementPaymentSplit
+          { splitPlatformFeeMinor = 100, splitProcessingFeeMinor = 58, splitProviderAmountMinor = 842 }
+    it "takes the processor fee out of the TDF share when the platform bears it" $
+      artistTipPayPhoneSplit FeePaidByPlatform 575 0 "usd" 1000 `shouldBe`
+        Right AgreementPaymentSplit
+          { splitPlatformFeeMinor = 42, splitProcessingFeeMinor = 58, splitProviderAmountMinor = 900 }
+    it "leaves the artist something at the minimum amount" $
+      fmap splitProviderAmountMinor (artistTipPayPhoneSplit FeePaidByProvider 575 0 "USD" 100) `shouldBe` Right 84
+    it "rejects amounts outside USD 1 to USD 500 and other currencies" $ do
+      artistTipPayPhoneSplit FeePaidByProvider 575 0 "USD" 99 `shouldBe` Left TipAmountOutOfRange
+      artistTipPayPhoneSplit FeePaidByProvider 575 0 "USD" 50001 `shouldBe` Left TipAmountOutOfRange
+      artistTipPayPhoneSplit FeePaidByProvider 575 0 "EUR" 1000 `shouldBe` Left TipCurrencyNotSupported
+    it "rejects a tip the fees would swallow and an invalid fee rule" $ do
+      artistTipPayPhoneSplit FeePaidByProvider 575 90 "USD" 100 `shouldBe` Left TipNothingForArtist
+      artistTipPayPhoneSplit FeePaidByProvider 10001 0 "USD" 1000 `shouldBe` Left TipFeeRuleInvalid
+    it "always adds up to the amount and pays the artist something" $
+      property $ \(Positive raw) (NonNegative bps) (NonNegative fixed) platformPays ->
+        let amount = 100 + (raw `mod` 49901)
+            payer = if platformPays then FeePaidByPlatform else FeePaidByProvider
+        in case artistTipPayPhoneSplit payer (bps `mod` 10001) (fixed `mod` 200) "USD" amount of
+             Right parts ->
+               splitPlatformFeeMinor parts + splitProcessingFeeMinor parts + splitProviderAmountMinor parts === amount
+                 .&&. splitProviderAmountMinor parts > 0
+                 .&&. splitPlatformFeeMinor parts <= amount `div` 10
+             Left problem -> problem === TipNothingForArtist
+  describe "allowedTipChargeTransition (ADR 0137)" $ do
+    it "matches artist_tip_charge_transition_allowed" $ do
+      mapM_ (\(from, to) -> allowedTipChargeTransition from to `shouldBe` True)
+        [("pending","paid"),("pending","failed"),("pending","expired"),("expired","paid"),("paid","paid")]
+      mapM_ (\(from, to) -> allowedTipChargeTransition from to `shouldBe` False)
+        [("paid","pending"),("paid","expired"),("failed","paid"),("expired","pending"),("failed","pending")]
+  describe "artistTipLookupToken (ADR 0137)" $ do
+    it "is stable for a key, differs per artist and key, and is hashed like the executor" $ do
+      artistTipLookupToken 7 "key-1" `shouldBe` artistTipLookupToken 7 "key-1"
+      artistTipLookupToken 7 "key-1" `shouldNotBe` artistTipLookupToken 8 "key-1"
+      artistTipLookupToken 7 "key-1" `shouldNotBe` artistTipLookupToken 7 "key-2"
+      T.length (artistTipLookupToken 7 "key-1") `shouldBe` 64
+      artistTipLookupTokenHash "abc" `shouldBe`
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    it "reads an unpaid tip past its expiry as expired" $ do
+      artistTipEffectiveStatus True "pending" `shouldBe` "expired"
+      artistTipEffectiveStatus True "paid" `shouldBe` "paid"
+      artistTipEffectiveStatus False "pending" `shouldBe` "pending"
   where
     isConflict (TipReplayConflict _) = True
     isConflict _ = False

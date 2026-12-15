@@ -17,6 +17,8 @@ const directorySearch = {
   },
   "searchPurpose": "These filters describe what you are looking for, not who you are. Leave them empty to explore the results.",
   "welcomeImageCaption": "Music starts with people. Explore recording, production and learning at TDF.",
+  "pauseGallery": "Pause photos",
+  "playGallery": "Resume photos",
   "welcomeImageAlt": "A person beside a mixing console, instruments and audio equipment",
   "welcomeSearch": "Search artists and professionals",
   "welcomeWork": "Watch sessions and discover releases",

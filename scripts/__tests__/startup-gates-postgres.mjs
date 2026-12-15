@@ -20,7 +20,7 @@ const run = sql => spawnSync('psql', args, { input: sql, encoding: 'utf8' });
 const pass = (sql, label) => { const r = run(sql); assert.equal(r.status, 0, `${label}: ${r.stderr}`); return r.stdout.trim(); };
 
 // The policy, as the requirement states it (AUTHORITY-050 for the provider gates,
-// AUTHORITY-100 for course checkout).
+// AUTHORITY-100 for course checkout, AUTHORITY-101 for Payphone notifications).
 const policy = {
   'checkout.bank_transfer': { allowed: ['enabled'], message: /Manual settlement capability flags are missing or disabled/ },
   'checkout.cash': { allowed: ['enabled'], message: /Manual settlement capability flags are missing or disabled/ },
@@ -30,12 +30,12 @@ const policy = {
   'commerce.service_bookings': { allowed: ['disabled'], message: /service booking capability gate must exist disabled/ },
   'commerce.courses': { allowed: ['enabled', 'disabled'], message: /Production course checkout gate must exist/ },
   'commerce.course_recurring_billing': { allowed: ['disabled'], message: /Production course recurring billing gate must exist disabled/ },
-  'checkout.paypal.webhooks': { allowed: ['enabled', 'disabled'], message: /provider capability gates must exist; PlaceToPay and Payphone must remain staged/ },
-  'checkout.paypal.refunds': { allowed: ['enabled', 'disabled'], message: /provider capability gates must exist; PlaceToPay and Payphone must remain staged/ },
-  'checkout.datafast.webhooks': { allowed: ['enabled', 'disabled'], message: /provider capability gates must exist; PlaceToPay and Payphone must remain staged/ },
-  'checkout.datafast.refunds': { allowed: ['enabled', 'disabled'], message: /provider capability gates must exist; PlaceToPay and Payphone must remain staged/ },
-  'checkout.placetopay.webhooks': { allowed: ['disabled'], message: /provider capability gates must exist; PlaceToPay and Payphone must remain staged/ },
-  'checkout.payphone.notifications': { allowed: ['disabled'], message: /provider capability gates must exist; PlaceToPay and Payphone must remain staged/ },
+  'checkout.paypal.webhooks': { allowed: ['enabled', 'disabled'], message: /provider capability gates must exist; PlaceToPay must remain staged/ },
+  'checkout.paypal.refunds': { allowed: ['enabled', 'disabled'], message: /provider capability gates must exist; PlaceToPay must remain staged/ },
+  'checkout.datafast.webhooks': { allowed: ['enabled', 'disabled'], message: /provider capability gates must exist; PlaceToPay must remain staged/ },
+  'checkout.datafast.refunds': { allowed: ['enabled', 'disabled'], message: /provider capability gates must exist; PlaceToPay must remain staged/ },
+  'checkout.placetopay.webhooks': { allowed: ['disabled'], message: /provider capability gates must exist; PlaceToPay must remain staged/ },
+  'checkout.payphone.notifications': { allowed: ['enabled', 'disabled'], message: /provider capability gates must exist; PlaceToPay must remain staged/ },
 };
 const flags = Object.keys(policy);
 const states = ['missing', 'disabled', 'enabled'];

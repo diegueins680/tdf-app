@@ -10779,6 +10779,28 @@
   },
   "decisions": [
     {
+      "id": "b90b35ecc6f8815c60ef",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A change affects whether production checkout can initiate a payment.",
+      "justification": "These three values encode the outcome of evaluating an optional checkout qualification setting. Payment methods and verification evidence continue to come from the provider account and capability tables.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "payphone-private-ticket-qualification",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Commerce/ProviderCapabilityStore.hs",
+        "line": 41,
+        "kind": "haskell-sum-type",
+        "name": "PayPhoneTrialAdmission",
+        "valueCount": 3,
+        "consumerCount": 0,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
       "id": "c3d1e41b543e7cbdaf00",
       "classification": "dynamic-business-catalog",
       "disposition": "consumer-update",
@@ -29696,36 +29718,64 @@
       "reviewed": true
     },
     {
-      "id": "4a5404a4a008a8f296dd",
+      "id": "b6eec25bcfda02af2ca9",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-      "justification": "Typed Mobile API methods add uploadMomentMedia using the existing authenticated API client and canonical event-scoped image/media routes. This is transport dispatch, never a selectable business catalog.",
+      "justification": "Typed Mobile API methods add getAdminAccess (GET /social-events/events/{id}/admin-access) and checkInTicket (POST /social-events/events/{id}/tickets/check-in) for the door ticket scanner, using the existing authenticated API client; the server decides event administration and ticket admission. This is transport dispatch, never a selectable business catalog.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "event-memories-2026-10-25",
+      "reviewBatch": "mobile-door-ticket-scanner-20261201",
       "evidence": {
         "file": "tdf-mobile/src/api/events.ts",
-        "line": 436,
+        "line": 444,
         "kind": "object-registry",
         "name": "Events",
-        "valueCount": 31
+        "valueCount": 33
       },
       "previousDecision": {
-        "$historyRef": "sha256:39cd9738c36e7db3e6bf2ca1d4123583d5aeaa4eaf3b5f4951fee49398cd49c1"
-      },
-      "supersededReviews": [
-        {
-          "sourceRevision": "78fa351b469c1d2031df3232204dd722ac480e3b",
-          "sourceDecisionId": "a7561a719beb23884345",
-          "sourceDecisionSha256": "cfd754599e30a9eb31ad1565cb0b5416fd711f4e348c1021785274cd3f662ffe",
-          "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
-          "sourceFileSha256": "d06b1a80f63eaebe219b75ac0cf46bcc827faf9ce94b5f7d99904c4446f11a56",
-          "reason": "Exact protected-parent decision retained in immutable Git; active candidate reflects combined memory source and keeps server authority unchanged."
-        }
-      ]
+        "$historyRef": "sha256:5f1738a2c0779a7cd8eddc7c0fae78b683ce2af8e523b2f8582f1c15461d64b1"
+      }
+    },
+    {
+      "id": "3a19b44fc35d60ad1977",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A client value the server never sends would hide or show the door scanner wrongly; the server recomputes access on every request and remains authoritative.",
+      "justification": "Mobile TypeScript mirror of the access level the server computes for the caller on one event (owner, admin, none), read through getAdminAccess to decide whether the door ticket scanner is offered. It mirrors the reviewed web EventAdminAccessLevel response discriminator; it is not a role catalog: nothing selects, stores or administers these values, and they grant nothing on the client (ticket check-in is authorized by the server).",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "mobile-door-ticket-scanner-20261201",
+      "evidence": {
+        "file": "tdf-mobile/src/api/events.ts",
+        "line": 233,
+        "kind": "literal-union",
+        "name": "EventAdminAccess",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "aee7af5c53de933984f3",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing these values only alters the colour and emphasis of the door scanner result banner; admission is decided by the server.",
+      "justification": "Presentation severity (info, success, warning, error) of the door ticket scanner result banner, derived locally from the check-in request state and the server response. It is display mechanics, not selectable, persisted or business data, and it grants nothing.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "mobile-door-ticket-scanner-20261201",
+      "evidence": {
+        "file": "tdf-mobile/src/lib/ticketCheckInScan.ts",
+        "line": 95,
+        "kind": "literal-union",
+        "name": "ScanOutcomeSeverity",
+        "valueCount": 4
+      }
     },
     {
       "id": "027498d98521acdaf125",
@@ -30570,25 +30620,6 @@
         "kind": "array",
         "name": "paymentMethods",
         "valueCount": 2
-      }
-    },
-    {
-      "id": "4ae9e88f1aa2a44fc670",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "These are test-only provider responses; changing them can weaken coverage of availability and unresolved-payment handling. They do not activate production methods.",
-      "justification": "Bounded test-only response fixture for remaining methods on the original purchase or Stripe intent. Runtime availability is read from the original order/provider; this array is not a production payment catalog.",
-      "reviewed": true,
-      "reviewMethod": "source-review-2026-11-18",
-      "reviewBatch": "payment-failure-alternatives",
-      "evidence": {
-        "file": "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts",
-        "line": 42,
-        "kind": "array",
-        "name": "paymentMethods",
-        "valueCount": 4
       }
     },
     {
@@ -32301,9 +32332,9 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "a12b90974f5592d20ee9",
+      "id": "fa2d00618e1971a08500",
       "reviewed": true,
-      "justification": "Append the TDF event designation migration to the reviewed 280-entry deployment manifest. The migration records confirmed event IDs and only seeds rows matching their audited identity, leaving publication and sale authority intact.",
+      "justification": "Preserve the 281 reviewed migrations of protected main ca6c621b3ca9522e024cbb96a286290b1ed94617 in order, including 2026-12-01_artist_tip_payphone, and every applied SQL byte; append only the original TDF event designation migration 2026-12-02_directory_tdf_events, authored at 64d4ba635254896e2bb565d0ff1a54c0d63df94c, which records confirmed event IDs and only seeds rows matching their audited identity, leaving publication and sale authority intact. The protected-main review is kept unchanged as previousDecision; the branch review of the same append on its earlier parent is kept unchanged in concurrentReviewHistory.",
       "reviewMethod": "successor-of-reviewed-decisions",
       "reviewBatch": "directory-tdf-events-20261202",
       "evidence": {
@@ -32311,11 +32342,16 @@
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 281
+        "valueCount": 282
       },
       "previousDecision": {
-        "$historyRef": "sha256:db8c2c8871b6318e08b01924f62d49d0dc3d74dc0360c11bf2729a79c9798d25"
-      }
+        "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:5be6c4606ea858923ef77a38139153693d04d72730a5765d447b00d5231f75f5"
+        }
+      ]
     },
     {
       "id": "02f33c240b0c77ab47d1",
@@ -32657,6 +32693,109 @@
         "kind": "haskell-sum-type",
         "name": "Side",
         "valueCount": 2
+      }
+    },
+    {
+      "id": "be1798c0c86488d6b7be",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another value would leave the split without a party that bears the processor fee, and the executor would not know whose share it reduces.",
+      "justification": "The constraint closes artist_tip_charge.processing_fee_payer to provider and platform, the two payers of marketplace_payment_fee_rule that the frozen split (TDF.Commerce.ArtistTip.artistTipPayPhoneSplit) knows; the tip copies the rule's payer at creation.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 47,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "6095daa296a05a33c2dd",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Another status would escape the transition relation and the guard trigger, so a tip could be read as payable or paid outside the declared lifecycle.",
+      "justification": "The constraint closes artist_tip_charge.status to pending, paid, failed and expired, the states of artist_tip_charge_transition_allowed and TDF.Commerce.ArtistTip.allowedTipChargeTransition. It is a persistence invariant of the tip state machine.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-tip-payphone-20261201",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "line": 55,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "e0f302bb955e6f7641b1",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Broken venue agenda responses can disrupt the booking page.",
+      "justification": "This synthetic response exercises the three required fields in the public venue agenda contract and tests rejection of malformed payloads. Actual event records come from the directory API.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "venue-agenda-response-validation",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/directory.test.ts",
+        "line": 23,
+        "kind": "object-registry",
+        "name": "event",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "a32d0b04ce2eada7a082",
+      "classification": "governed-reference-data",
+      "disposition": "consumer-update",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P3-consumer",
+      "risk": "Standards drift, provider rejection, invalid external codes, or incompatible client caches.",
+      "justification": "Test data is retained only as a consumer/negative fixture and must follow the canonical persisted contract.",
+      "reviewed": true,
+      "reviewMethod": "deterministic-policy-v3",
+      "reviewBatch": "deterministic-policy-v3",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/checkoutPaymentAlternatives.test.ts",
+        "line": 42,
+        "kind": "array",
+        "name": "paymentMethods",
+        "valueCount": 5,
+        "consumerCount": 150,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
+      "id": "980a4f1763dec6adc5ab",
+      "classification": "governed-reference-data",
+      "disposition": "consumer-update",
+      "specializedModel": "commerce_provider_method, commerce_provider_method_capability",
+      "priority": "P1-cross-platform",
+      "risk": "A stale client executor can hide an offered method or send the customer to an incompatible payment flow.",
+      "justification": "The switch filters the ordered payment methods offered by the server for this booking. It dispatches supported client actions and grants no provider capability or payment authorization.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "booking-payment-recovery",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/bookingTransferAction.ts",
+        "line": 23,
+        "kind": "switch-cases",
+        "name": "method",
+        "valueCount": 8,
+        "consumerCount": 329,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": [
+          "8ce113fec3c2b206646b"
+        ]
       }
     }
   ],
@@ -33693,6 +33832,22 @@
     "decisions": [
       {
         "$historyRef": "sha256:a0ee61c142c17a9105bd75a41c74622e3e5189eba8d24af58f4742919d57042a"
+      }
+    ]
+  },
+  "bookingPaymentRecoveryReview": {
+    "preservedDecisions": 1556,
+    "reviewedByPolicy": 2,
+    "removedStaleDecisions": 1,
+    "reviewBatch": "booking-payment-recovery",
+    "sourceRemovalRetirements": [
+      {
+        "reason": "Catalog refresh deterministic-policy-v3: these candidates are no longer in the static list inventory. Their full reviewed decisions are preserved here as history; no catalog values are affected.",
+        "decisions": [
+          {
+            "$historyRef": "sha256:f51b46eeac1c316dcc99603258f03836d4de58bc09e3efd220c04cfb0534305a"
+          }
+        ]
       }
     ]
   }

@@ -40,9 +40,9 @@ serving Machine while the candidate starts.
 
 The schema verifier requires all six provider webhook/refund gates to exist.
 It accepts either configured state for PayPal webhooks, PayPal refunds, Datafast
-webhooks and Datafast refunds, which are approved production capabilities
-(AUTHORITY-050, 2026-10-06). PlaceToPay and Payphone remain staged and must stay
-disabled. The verifier never enables or alters a gate, so subsequent releases and
+webhooks and Datafast refunds (AUTHORITY-050, 2026-10-06) and for Payphone
+notifications (AUTHORITY-101, 2026-12-02), which are approved production
+capabilities. PlaceToPay remains staged and must stay disabled. The verifier never enables or alters a gate, so subsequent releases and
 restarts preserve the configured production state.
 
 ## Adding a migration

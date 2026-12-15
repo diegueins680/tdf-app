@@ -2924,6 +2924,9 @@ main = hspec $ do
             -- ADR 0136: agreement charges need the marketplace capabilities.
             PaymentRuntimeStore.productFlowForDomain "marketplace_agreement"
               `shouldBe` Just ProviderCapabilities.FlowMarketplace
+            -- ADR 0137: a PayPhone tip is split the same way.
+            PaymentRuntimeStore.productFlowForDomain "artist_tip"
+              `shouldBe` Just ProviderCapabilities.FlowMarketplace
             PaymentRuntimeStore.productFlowForDomain "unknown"
               `shouldBe` Nothing
 
@@ -8975,6 +8978,25 @@ main = hspec $ do
                 Wai.responseStatus response `shouldBe` HTTPTypes.status200
                 let allowed = fromMaybe "" (lookup "Access-Control-Allow-Headers" (Wai.responseHeaders response))
                 allowed `shouldSatisfy` BS.isInfixOf "idempotency-key"
+                pure ResponseReceived
+            pure ()
+
+    describe "CORS hosted checkout lookup token" $ do
+        it "permits the checkout lookup header used to start and recover provider payment sessions" $ do
+            middleware <- corsPolicy
+            let preflight = defaultRequest
+                    { requestMethod = "OPTIONS"
+                    , requestHeaders =
+                        [ ("Origin", "https://tdfui.pages.dev")
+                        , ("Access-Control-Request-Method", "POST")
+                        , ("Access-Control-Request-Headers", "content-type,idempotency-key,x-checkout-lookup-token")
+                        ]
+                    }
+                application _ respond = respond (Wai.responseLBS HTTPTypes.status200 [] "")
+            _ <- middleware application preflight $ \response -> do
+                Wai.responseStatus response `shouldBe` HTTPTypes.status200
+                let allowed = fromMaybe "" (lookup "Access-Control-Allow-Headers" (Wai.responseHeaders response))
+                allowed `shouldSatisfy` BS.isInfixOf "x-checkout-lookup-token"
                 pure ResponseReceived
             pure ()
 

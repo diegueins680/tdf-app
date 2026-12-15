@@ -2,7 +2,8 @@
 """Reject added or modified implementation/test surfaces without reviewed traceability.
 
 Unchanged unmapped debt stays visible; changed material source must acquire a mapping.
-Uses immutable Git trees, including both actual Mobile gitlinks.
+Reads the generated traceability of the checked-out candidate and verifies each
+changed row against immutable Git trees, including both actual Mobile gitlinks.
 """
 import argparse
 import hashlib
@@ -64,7 +65,15 @@ def validate_changed_paths(paths, trace, requirements, read_blob):
 def check(root, base, head):
     base, head = full_sha(base), full_sha(head)
     git(root, 'merge-base', '--is-ancestor', base, head)
-    trace = json.loads(git(root, 'show', head + ':formal/system/traceability.json'))
+    # The register is generated, not committed. It is read from the checkout, so
+    # the checkout must be the candidate; every row used below is then verified
+    # against committed blobs and the committed requirement register.
+    if git(root, 'rev-parse', 'HEAD').decode().strip() != head:
+        raise ValueError('Check out the candidate revision before checking its generated traceability')
+    trace_file = root/'formal/system/traceability.json'
+    if not trace_file.is_file():
+        raise ValueError('Generate the registers first: scripts/specification-inventory.py, then scripts/specification-conformance.py')
+    trace = json.loads(trace_file.read_text())
     register = json.loads(git(root, 'show', head + ':formal/system/requirements.json'))['requirements']
     paths = changed(root, base, head)
     old_mobile, new_mobile = mobile_pin(root, base), mobile_pin(root, head)

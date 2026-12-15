@@ -938,8 +938,8 @@ postPaymentLedger VerifiedPayment{..} = do
     , PersistText ("cash." <> paymentProviderText vpProvider)
     , PersistText (checkoutReferenceId vpCheckout)
     ]
-  if eventTicketCheckout
-    then rawExecute
+  case domainRows of
+    [Single "event_ticket_order"] -> rawExecute
       "INSERT INTO commerce_ledger_entry (\
       \ transaction_id, account_code, domain_type, domain_id, currency, amount_minor, memo\
       \) SELECT ?::uuid, 'revenue.event_ticket_order', checkout.domain_type,\
@@ -949,7 +949,22 @@ postPaymentLedger VerifiedPayment{..} = do
       \ JOIN event_ticket_checkout_runtime runtime ON runtime.checkout_id = checkout.id\
       \ WHERE checkout.id = ?::uuid AND runtime.platform_fee_minor > 0"
       [PersistText ledgerId, PersistText (checkoutReferenceId vpCheckout)]
-    else rawExecute
+    [Single "artist_tip"] -> rawExecute
+      "INSERT INTO commerce_ledger_entry (\
+      \ transaction_id, account_code, domain_type, domain_id, currency, amount_minor, memo\
+      \) SELECT ?::uuid, part.account_code, 'artist_tip', tip.id::text, tip.currency,\
+      \ -part.amount_minor, part.memo FROM artist_tip_charge tip\
+      \ JOIN commerce_checkout_session checkout ON checkout.id=tip.checkout_id\
+      \ CROSS JOIN LATERAL (VALUES\
+      \ ('revenue.artist_tip',tip.platform_fee_minor,'Platform share of verified tip'),\
+      \ ('liability.artist_payable',tip.artist_amount_minor,'Artist share of verified tip'),\
+      \ ('liability.processing_fee_payable',tip.processing_fee_minor,'Processor share of verified tip')\
+      \ ) AS part(account_code,amount_minor,memo)\
+      \ WHERE checkout.id=?::uuid AND checkout.domain_order_id=tip.id::text\
+      \ AND checkout.currency=tip.currency AND checkout.total_minor=tip.amount_minor\
+      \ AND tip.status='paid' AND part.amount_minor>0"
+      [PersistText ledgerId, PersistText (checkoutReferenceId vpCheckout)]
+    _ -> rawExecute
       "INSERT INTO commerce_ledger_entry (\
       \ transaction_id, account_code, domain_type, domain_id, currency, amount_minor, memo\
       \) SELECT ?::uuid, 'revenue.' || domain_type, domain_type, domain_order_id,\

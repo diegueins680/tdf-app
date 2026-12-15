@@ -42,6 +42,7 @@ import { formatDateForUser } from '../utils/formatters';
 import { getAnalyticsClient } from '../analytics/posthog';
 import { captureFirstValueOnce } from '../analytics/onboardingProgress';
 import { ArtistMerchStores } from '../components/merch/MerchReputationSummary';
+import ArtistTipCard from '../features/fans/ArtistTipCard';
 import { recordVideoConversion, videoAttribution } from '../services/videoAttribution';
 import { VideoCampaigns } from '../api/videoCampaigns';
 import { safeArtistId, buildArtistFollowAuthPath, isArtistFollowResume } from '../utils/artistFollowIntent';
@@ -654,6 +655,8 @@ export default function ArtistPublicPage() {
                 </Box>
               </>
             )}
+
+            <ArtistTipCard artistId={artist.apArtistId} artistName={artist.apDisplayName} />
 
             <Divider />
             <ArtistMerchStores artistPartyId={artist.apArtistId} />
