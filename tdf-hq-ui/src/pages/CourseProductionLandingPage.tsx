@@ -61,6 +61,7 @@ import { Courses } from '../api/courses';
 import type { DatafastCheckoutDTO } from '../api/types';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
 import PublicBrandBar from '../components/PublicBrandBar';
+import { useMetaTags } from '../hooks/useMetaTags';
 import { useCmsContent } from '../hooks/useCmsContent';
 import {
   COURSE_COHORTS,
@@ -769,6 +770,25 @@ export default function CourseProductionLandingPage() {
   const brandTagline = startDateLabel ? `${brandLabel} · ${startDateLabel}` : brandLabel;
   const isProductionCourse = isProductionRoute || isProductionCourseSlug(meta?.slug ?? selectedSlug);
   const courseTitle = cmsPayload?.hero?.title ?? meta?.title ?? 'el curso';
+  // The tab, a shared link and a search result name the course, not just the site.
+  const coursePageTitle = courseNotFound
+    ? 'Curso no disponible'
+    : cmsPayload?.hero?.title ?? meta?.title ?? 'Cursos TDF';
+  const coursePageDescription = courseNotFound
+    ? undefined
+    : cmsPayload?.hero?.subtitle ?? meta?.subtitle
+      ?? 'Programa presencial de TDF Records con cupos limitados, práctica guiada y seguimiento del instructor.';
+  // Shared links show what the page shows: the studio on the production course, the instructor elsewhere.
+  const shareImageUrl = isProductionCourse
+    ? `${typeof window === 'undefined' ? '' : window.location.origin}/assets/tdf-studio/maps-control-room-1280.webp`
+    : resolvePublicImageUrl(meta?.instructorAvatarUrl);
+  useMetaTags({
+    title: routeRegistrationId ? `Inscripción · ${coursePageTitle}` : coursePageTitle,
+    ...(coursePageDescription ? { description: coursePageDescription } : {}),
+    ...(meta && /^https:\/\//i.test(shareImageUrl) ? { ogImage: shareImageUrl } : {}),
+    // Order pages and missing courses are not listings.
+    ...(routeRegistrationId || courseNotFound ? { robots: 'noindex,follow' } : {}),
+  });
   const priceLabel = metaQuery.isLoading
     ? null
     : formatCurrencyForUser(meta?.price ?? 150, meta?.currency ?? resolveRuntimeCurrency());
@@ -1591,7 +1611,7 @@ function Hero({
           <Chip icon={<HeadsetIcon />} label={heroOverride?.badge2 ?? 'Mentorías incluidas'} sx={{ bgcolor: 'rgba(255,255,255,0.12)', color: '#e2e8f0' }} />
           <Chip icon={<CalendarTodayIcon />} label={badgeDate} sx={{ bgcolor: 'rgba(255,255,255,0.12)', color: '#e2e8f0' }} />
         </Stack>
-        <Typography variant="h3" fontWeight={700} sx={{ color: '#f8fafc' }}>
+        <Typography component="h1" variant="h3" fontWeight={700} sx={{ color: '#f8fafc' }}>
           {title}
         </Typography>
         <Typography variant="h6" sx={{ color: 'rgba(226,232,240,0.85)', maxWidth: 820 }}>

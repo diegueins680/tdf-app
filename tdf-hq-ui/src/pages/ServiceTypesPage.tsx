@@ -21,6 +21,7 @@ import {
   Select,
   Stack,
   Table,
+  TableContainer,
   TableBody,
   TableCell,
   TableHead,
@@ -364,7 +365,8 @@ export default function ServiceTypesPage() {
               items={services}
               pagination={{ itemLabel: 'servicios', initialRowsPerPage: 25 }}
               renderItems={(visibleServices) => (
-                <Table size="small" aria-label="Servicios canónicos">
+                <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small" aria-label="Servicios canónicos">
                   <TableHead><TableRow>
                     <TableCell>Servicio</TableCell><TableCell>Categoría</TableCell><TableCell>Precio</TableCell>
                     <TableCell>Duración</TableCell><TableCell>Ingeniería</TableCell><TableCell>Recursos</TableCell>
@@ -383,6 +385,7 @@ export default function ServiceTypesPage() {
                     </TableRow>
                   ))}</TableBody>
                 </Table>
+</TableContainer>
               )}
             />
           )}
@@ -395,7 +398,8 @@ export default function ServiceTypesPage() {
           {revisionsQuery.isLoading ? <CircularProgress size={18} aria-label={t('auditAccessibility.loadingServiceRevisions')} /> : (revisionsQuery.data?.length ?? 0) === 0 ? (
             <Typography variant="body2" color="text.secondary">No hay borradores ni revisiones recientes.</Typography>
           ) : (
-            <Table size="small" aria-label="Revisiones de servicios">
+            <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small" aria-label="Revisiones de servicios">
               <TableHead><TableRow><TableCell>Oferta</TableCell><TableCell>Estado</TableCell><TableCell>Notas de revisión</TableCell><TableCell align="right">Acciones</TableCell></TableRow></TableHead>
               <TableBody>{revisionsQuery.data?.map((revision) => {
                 const notes = reviewNotes[revision.id] ?? '';
@@ -413,6 +417,7 @@ export default function ServiceTypesPage() {
                 );
               })}</TableBody>
             </Table>
+</TableContainer>
           )}
         </CardContent>
       </Card>

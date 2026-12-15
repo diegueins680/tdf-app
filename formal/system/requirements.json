@@ -31552,6 +31552,105 @@
         "classification": "PARTIAL",
         "reason": "Request, decision, grant and limits are implemented and checked within bounds; payment confirmation is manual, invoicing is outside, and nothing is deployed."
       }
+    },
+    {
+      "id": "UX-AUDIT-001",
+      "title": "Dead ends, silent data loss and unclear confirmations found by the December 2026 UX/UI audit are closed",
+      "domain": "UX",
+      "statement": "A link to an unknown or non-public event or course serves the app shell, never a bare text body, and the app names what was not found and offers the list. Dialogs with unsaved input ask before discarding it. Fields a form cannot save are not editable. Confirmations for refunds, cancellations, deletions and payments name the object and state truthfully whether money moves. Errors shown through the shared error notice are plain Spanish, with the server text kept in the console. Access-denied screens and status chips use human names instead of internal codes. A signed-in account can change its password, language and appearance from \"Mi cuenta\". Signed-in ticket holders see an admission QR for each valid code. Published contact addresses use the tdfrecords.net domain. The mobile invitation is shown only where the visitor's platform has open access and never on error, purchase or ticket screens.",
+      "authority": "User request 2026-12-12: implement fixes and improvements for all the findings of the December 2026 UX/UI audit; the contact domain is tdfrecords.net.",
+      "source": "tdf-hq-ui shared components, public pages and Cloudflare Pages functions",
+      "contract": "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
+      "actors": [
+        "Visitor",
+        "Signed-in user",
+        "Staff"
+      ],
+      "preconditions": [],
+      "inputs": [],
+      "state": {
+        "dirty dialog": [
+          "clean",
+          "dirty",
+          "confirming discard"
+        ]
+      },
+      "allowedTransitions": [
+        "dirty -> confirming discard -> closed",
+        "dirty -> confirming discard -> dirty"
+      ],
+      "forbiddenTransitions": [
+        "dirty -> closed by backdrop click without confirmation",
+        "Refund confirmation implying that money is returned automatically"
+      ],
+      "effects": [
+        "Password changed through the existing endpoint; no other new writes"
+      ],
+      "authorization": "No access rule changes. Friendly labels never grant access; the password change uses the existing authenticated endpoint.",
+      "privacy": "Raw server error text is logged to the browser console only. Admission QR codes render only for the signed-in owner's own orders.",
+      "concurrency": "Not applicable beyond the existing mutations.",
+      "idempotency": "Confirmations do not change the idempotency of the underlying requests.",
+      "failure": "When a share-preview lookup fails the untouched app shell is served. When a QR cannot be drawn the code is shown as text.",
+      "recovery": "Declining a discard confirmation returns to the form with its input intact.",
+      "observability": "Raw API error text in the browser console.",
+      "property": "A dirty dialog never closes without an explicit discard; a missing event or course never yields a response without the app shell.",
+      "implementation": [
+        "functions/_shared/course-preview.mjs",
+        "functions/curso/[slug].js",
+        "tdf-hq-ui/src/api/errorMessage.ts",
+        "tdf-hq-ui/src/components/AccountDialog.tsx",
+        "tdf-hq-ui/src/components/ApiErrorNotice.tsx",
+        "tdf-hq-ui/src/components/ArtistClaimPanel.tsx",
+        "tdf-hq-ui/src/components/PageShell.tsx",
+        "tdf-hq-ui/src/components/PublicBrandBar.tsx",
+        "tdf-hq-ui/src/components/TicketCodeQR.tsx",
+        "tdf-hq-ui/src/components/useConfirm.tsx",
+        "tdf-hq-ui/src/components/useDiscardChangesGuard.tsx",
+        "tdf-hq-ui/src/mobile/SignupMobileInvitation.tsx",
+        "tdf-hq-ui/src/mobile/distribution.ts",
+        "tdf-hq-ui/src/pages/AboutPage.tsx",
+        "tdf-hq-ui/src/pages/DonationPage.tsx",
+        "tdf-hq-ui/src/pages/FeedbackPage.tsx",
+        "tdf-hq-ui/src/pages/InventoryScanPage.tsx",
+        "tdf-hq-ui/src/pages/OrdersPage.tsx",
+        "tdf-hq-ui/src/pages/ReportsPage.tsx",
+        "tdf-hq-ui/src/pages/SystemPage.tsx",
+        "tdf-hq-ui/src/theme/themeModeContext.ts",
+        "tdf-hq-ui/src/utils/accessLabels.ts",
+        "tdf-hq-ui/src/utils/publicShellQuiet.ts",
+        "tdf-hq-ui/src/utils/statusLabels.ts"
+      ],
+      "tests": [
+        "scripts/__tests__/course-preview.test.mjs",
+        "scripts/__tests__/event-missing-shell.test.mjs",
+        "tdf-hq-ui/src/api/errorMessage.test.ts",
+        "tdf-hq-ui/src/components/AccountDialog.test.tsx",
+        "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx",
+        "tdf-hq-ui/src/components/PageShell.test.tsx",
+        "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+        "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts",
+        "tdf-hq-ui/src/pages/DonationPage.test.tsx",
+        "tdf-hq-ui/src/pages/MerchDiscoveryPage.test.tsx",
+        "tdf-hq-ui/src/pages/PublicReputationRightsPage.test.tsx",
+        "tdf-hq-ui/src/theme/appTheme.test.ts",
+        "tdf-hq-ui/src/utils/accessLabels.test.ts",
+        "tdf-hq-ui/src/utils/statusLabels.test.ts",
+        "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "Client unit tests and Node tests for the Pages functions",
+      "evidence": "Local Jest and node --test execution",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "Medium: unit tests with mocked APIs; layout and touch-target changes not measured on production.",
+      "ambiguity": [
+        "Friendly error mapping covers the shared notice and the main staff pages, not every call site."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented with unit evidence; not deployed."
+      },
+      "historicalStatus": null
     }
   ]
 }
