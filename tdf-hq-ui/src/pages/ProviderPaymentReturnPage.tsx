@@ -5,7 +5,12 @@ import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { loadCheckoutPaymentAlternatives } from '../api/checkoutPaymentAlternatives';
 import PaymentAlternativesNotice from '../components/payments/PaymentAlternativesNotice';
 
-import { getProviderPaymentSession, safeProviderRedirect, submitPayPhoneButtonReturn } from '../api/providerPaymentSessions';
+import {
+  getProviderPaymentSession,
+  safeProviderRedirect,
+  submitPayPhoneButtonReturn,
+  type ProviderPaymentSession,
+} from '../api/providerPaymentSessions';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { env } from '../utils/env';
 import {
@@ -23,6 +28,50 @@ const POLLABLE_STATES = new Set([
   'processing',
   'ambiguous',
 ]);
+
+// Placetopay certification 7.3: the buyer sees reference, final status, date and
+// time, and amount with its ISO 4217 currency after returning from the provider.
+export const paymentStatusLabel = (state: ProviderPaymentSession['state'], english: boolean): string => {
+  switch (state) {
+    case 'succeeded': return english ? 'Approved' : 'Aprobada';
+    case 'confirmed_no_charge': return english ? 'Rejected' : 'Rechazada';
+    case 'failed': return english ? 'Failed' : 'Fallida';
+    default: return english ? 'Pending' : 'Pendiente';
+  }
+};
+
+const formatAmount = (amountMinor: number, currency: string, locale: string): string =>
+  `${currency} ${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    .format(amountMinor / 100)}`;
+
+function PaymentSummary({ session, english, locale }: {
+  session: ProviderPaymentSession;
+  english: boolean;
+  locale: string;
+}) {
+  const rows: [string, string][] = [];
+  if (session.reference) rows.push([english ? 'Reference' : 'Referencia', session.reference]);
+  rows.push([english ? 'Status' : 'Estado', paymentStatusLabel(session.state, english)]);
+  if (session.updatedAt) {
+    rows.push([english ? 'Date and time' : 'Fecha y hora', new Intl.DateTimeFormat(locale, {
+      dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Guayaquil',
+    }).format(new Date(session.updatedAt))]);
+  }
+  if (typeof session.amountMinor === 'number' && session.currency) {
+    rows.push([english ? 'Total' : 'Valor total', formatAmount(session.amountMinor, session.currency, locale)]);
+  }
+  return (
+    <Box component="dl" aria-label={english ? 'Payment summary' : 'Resumen del pago'}
+      sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 2, rowGap: 0.75, m: 0 }}>
+      {rows.map(([label, value]) => (
+        <Box key={label} sx={{ display: 'contents' }}>
+          <Typography component="dt" color="text.secondary">{label}</Typography>
+          <Typography component="dd" sx={{ m: 0, fontWeight: 700, wordBreak: 'break-all' }}>{value}</Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
 
 export default function ProviderPaymentReturnPage() {
   const { locale } = useLocalePreferences();
@@ -150,6 +199,7 @@ export default function ProviderPaymentReturnPage() {
                   </Button>
                 </>
               )}
+              {session && <PaymentSummary session={session} english={english} locale={english ? 'en-US' : 'es-EC'} />}
               {succeeded && (
                 <Alert severity="success">
                   {english

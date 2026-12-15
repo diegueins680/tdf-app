@@ -174,6 +174,12 @@ startPaymentSession checkoutId lookupHash idempotencyKey userAgent provider paym
         , cpNotificationUrl = rpaNotificationUrl runtime
         , cpBuyerPhone = T.strip <$> pscBuyerPhone request
         , cpBuyerCountryCode = T.strip <$> pscBuyerCountryCode request
+        , cpBuyer = PaymentBuyer
+            <$> (T.strip <$> pscBuyerGivenName request)
+            <*> Just (maybe "" T.strip (pscBuyerSurname request))
+            <*> (T.strip <$> pscBuyerEmail request)
+            <*> (T.strip <$> pscBuyerDocumentType request)
+            <*> (T.strip <$> pscBuyerDocument request)
         , cpIpAddress = clientIp
         , cpUserAgent = userAgent
         , cpTransfers = transfers
@@ -307,7 +313,18 @@ getPaymentSession rawCheckoutId rawAttemptId rawLookupToken = do
     (Store.loadAuthorizedCreateOperation checkoutId attemptId
       lookupHash encryptionKey) envPool
   operation <- either (const (throwError err404)) pure loaded
-  pure (operationToDTO checkoutId operation)
+  -- The return page shows reference, amount, currency and last change
+  -- (Placetopay certification 7.3); only this authorized read carries them.
+  receipt <- liftIO $ runSqlPool
+    (Store.loadOperationReceipt (Store.porReference operation)) envPool
+  pure $ case receipt of
+    Just (reference, amountMinor, currency, updatedAt) -> (operationToDTO checkoutId operation)
+      { pssReference = Just reference
+      , pssAmountMinor = Just amountMinor
+      , pssCurrency = Just currency
+      , pssUpdatedAt = Just updatedAt
+      }
+    Nothing -> operationToDTO checkoutId operation
 
 placeToPayNotification :: BL.ByteString -> AppM NoContent
 placeToPayNotification rawBody = do
@@ -452,6 +469,10 @@ operationToDTO checkoutId operation = PaymentSessionDTO
   , pssRedirectUrl = Store.porRedirectUrl operation
   , pssOutcomeCertainty = outcomeCertaintyText (Store.porOutcomeCertainty operation)
   , pssCanRetryOrFallback = hostedSessionCanRetry (Store.porStatus operation) (Store.porOutcomeCertainty operation)
+  , pssReference = Nothing
+  , pssAmountMinor = Nothing
+  , pssCurrency = Nothing
+  , pssUpdatedAt = Nothing
   }
 
 checkoutMoneyBreakdown :: Store.CheckoutExecution -> MoneyBreakdown

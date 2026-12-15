@@ -3968,6 +3968,7 @@ prepareReplayForMethod pool creation method = do
       country = if method == MethodPayPhoneWallet then Just "593" else Nothing
       request = PaymentSessionCreateDTO (Checkout.paymentProviderText provider)
         (if method == MethodPayPhoneWallet then "payphone_wallet" else "card") phone country
+        Nothing Nothing Nothing Nothing Nothing
       reference = providerReferenceFor provider method checkoutId
   runSqlPool (rawExecute
     "UPDATE commerce_checkout_session SET lookup_token_hash=? WHERE id=?::uuid"

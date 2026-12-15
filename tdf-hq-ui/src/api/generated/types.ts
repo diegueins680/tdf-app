@@ -13048,6 +13048,13 @@ export interface components {
             paymentMethod: "card" | "bank_redirect" | "deuna_qr" | "payphone_wallet";
             buyerPhone?: string;
             buyerCountryCode?: string;
+            buyerGivenName?: string;
+            buyerSurname?: string;
+            /** Format: email */
+            buyerEmail?: string;
+            /** @enum {string} */
+            buyerDocumentType?: "cedula" | "ruc" | "passport";
+            buyerDocument?: string;
         };
         PaymentSession: {
             /** Format: uuid */
@@ -13070,6 +13077,13 @@ export interface components {
             outcomeCertainty: "not_contacted" | "rejected_before_creation" | "confirmed_no_charge" | "ambiguous" | "succeeded";
             /** @description True only when the provider is known not to have created a charge. */
             canRetryOrFallback: boolean;
+            /** @description Merchant reference sent to the provider; present on the authorized status read. */
+            reference?: string | null;
+            /** Format: int64 */
+            amountMinor?: number | null;
+            currency?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
         };
         PayPhoneNotificationAck: {
             Response: boolean;

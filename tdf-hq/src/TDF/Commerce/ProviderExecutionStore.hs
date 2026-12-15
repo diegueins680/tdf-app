@@ -20,6 +20,7 @@ module TDF.Commerce.ProviderExecutionStore
   , recordCreateResult
   , recordAmbiguousOperation
   , authorizeCreateOperation
+  , loadOperationReceipt
   , loadAuthorizedCreateOperation
   , loadAuthorizedCreateReplay
   , providerCreateRequestFingerprint
@@ -1103,6 +1104,24 @@ reconciledOperationState result = case adapterResultState result of
   AdapterUnknown -> Right ("ambiguous", ProviderAmbiguous)
   AdapterAuthorized -> Left "Provider query returned an unsupported authorization state"
   AdapterReversed -> Left "Provider query returned an unsupported reversal state"
+
+-- | Merchant reference, attempt amount and currency, and the operation's last
+-- change, for a buyer-facing payment summary. Callers authorize first.
+loadOperationReceipt
+  :: ProviderOperationReference
+  -> SqlPersistT IO (Maybe (Text, Int64, Text, UTCTime))
+loadOperationReceipt operationRef = do
+  rows <- rawSql
+    "SELECT operation.provider_reference, attempt.amount_minor, attempt.currency, operation.updated_at\
+    \ FROM commerce_provider_operation operation\
+    \ JOIN commerce_payment_attempt attempt ON attempt.id = operation.payment_attempt_id\
+    \ WHERE operation.id = ?::uuid"
+    [PersistText (providerOperationReferenceId operationRef)]
+    :: SqlPersistT IO [(Single Text, Single Int64, Single Text, Single UTCTime)]
+  pure $ case rows of
+    [(Single reference, Single amount, Single currency, Single updatedAt)] ->
+      Just (reference, amount, currency, updatedAt)
+    _ -> Nothing
 
 loadOperationByPreparation
   :: ProviderOperationPreparation

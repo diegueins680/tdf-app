@@ -31550,6 +31550,97 @@
         "classification": "PARTIAL",
         "reason": "Request, decision, grant and limits are implemented and checked within bounds; payment confirmation is manual, invoicing is outside, and nothing is deployed."
       }
+    },
+    {
+      "id": "PAY-PLACETOPAY-CERT-001",
+      "title": "Placetopay sessions carry the buyer and the checkout meets the WebCheckout certification checklist",
+      "statement": "A Placetopay session is created only with a buyer structure (name, surname except for a RUC company, email, document type CI/RUC/PPN with a valid number, and mobile in international form) validated by the adapter before any attempt is recorded; the checkout shows the Placetopay logo from static.placetopay.com linked to its information page, the accepted card networks, and two explicit consents (terms and privacy) that must be checked before a new Placetopay start; the notification URL is at most 128 characters; the authorized status read returns the merchant reference, amount, currency and last change so the return page names the outcome Aprobada, Rechazada, Pendiente or Fallida with date, time and amount.",
+      "domain": "PAY",
+      "authority": "Placetopay WebCheckout certification checklist V3 and guide 1.7 (Evertec, March 2026), received 2026-12-14; PAY-HOSTED-SESSION-001; PAY-RECOVERY-001.",
+      "source": "Placetopay integration kit e-mail of 2026-12-14 (confidential documents kept outside the repository); docs/payments/operator-runbooks.md",
+      "property": "buildCreate(p) = Right r => r.body.buyer is complete and valid; buyer invalid or absent => Left before beginPaymentAttempt; new Placetopay start in the web client requires both consents; getPaymentSession returns reference, amountMinor, currency, updatedAt of the authorized attempt.",
+      "contract": "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
+      "actors": [
+        "Buyer",
+        "Provider executor",
+        "Placetopay"
+      ],
+      "preconditions": [
+        "Placetopay route and runtime configured for the checkout environment."
+      ],
+      "inputs": [
+        "PaymentSessionCreate with buyer fields",
+        "authorized status read"
+      ],
+      "state": {
+        "session": [
+          "prepared",
+          "requires_customer_action",
+          "processing",
+          "succeeded",
+          "confirmed_no_charge",
+          "failed",
+          "ambiguous"
+        ]
+      },
+      "allowedTransitions": [
+        "valid buyer -> session request",
+        "authorized read -> summary with receipt fields"
+      ],
+      "forbiddenTransitions": [
+        "Placetopay session request without a buyer",
+        "new Placetopay start without both consents",
+        "buyer identity stored in browser storage"
+      ],
+      "effects": [
+        "Buyer identity is sent to Placetopay only; it is not stored by TDF and is not part of the request fingerprint."
+      ],
+      "authorization": "Checkout lookup token, as PAY-HOSTED-SESSION-001.",
+      "privacy": "Buyer identity is transient request data; recovery replays never resend it.",
+      "concurrency": "Unchanged; one in-flight start per button (busy state).",
+      "idempotency": "Fingerprint format unchanged; replays reuse the original operation.",
+      "failure": "Adapter returns a Spanish field-specific AdapterError surfaced as 400 before any attempt.",
+      "recovery": "Recovery replays the original request without buyer fields; a prepared-but-uncontacted operation needs the form again.",
+      "observability": "AdapterError messages; payment summary on the return page.",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
+        "tdf-hq/src/TDF/API/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
+        "tdf-hq-ui/src/components/payments/PaymentAlternativesNotice.tsx",
+        "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
+        "tdf-hq-ui/public/payments/placetopay-franquicias.png",
+        "formal/payments/placetopay_query_admission.py",
+        "docs/payments/operator-runbooks.md"
+      ],
+      "verification": "hspec contract tests for the buyer structure and refusals; jest tests for logo, consents, single request and the return summary; the source-pinned Z3 query-admission proof re-run after re-pinning (query parser unchanged).",
+      "evidence": "tdf-hq-test provider adapter contracts; tdf-hq-ui HostedProviderCheckout and ProviderPaymentReturnPage suites.",
+      "status": "specified and implemented",
+      "historicalStatus": null,
+      "critical": true,
+      "tests": [
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
+        "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
+        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
+        "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx"
+      ],
+      "formalModels": [
+        "formal/payments/placetopay_query_admission.py"
+      ],
+      "confidence": "Medium: unit and component evidence only; Placetopay's sandbox has not exercised the new body.",
+      "ambiguity": [
+        "Placetopay's own document-type validation may differ from the local cédula/RUC checksum.",
+        "The FAQ section, tax breakdown on each caller and payment history (checklist items) are not covered here."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Sandbox certification run pending."
+      }
     }
   ]
 }

@@ -203,6 +203,16 @@ not backfilled by replay. Compare checkout and per-attempt succeeded-refund sums
 before rollout; preserve any discrepancy and escalate it for evidence-backed
 resolution. The provider GET recovery command remains unimplemented.
 
+### Placetopay reversals and refunds
+
+TDF does not call Placetopay's reverse or refund API; the adapter refuses both
+operations. For Placetopay certification (guide section 5) TDF declares that
+reversals and refunds are made by staff in the Placetopay administrative
+console, and the analyst is told so by email in the certification thread. A
+reversal is possible only before the day's reconciliation cut-off; after it, a
+refund is needed, subject to the card network's dates. Record the console
+action's reference against the order and follow steps 1, 4, 6 and 7 above.
+
 ## 7. Dispute and chargeback
 
 1. Ingest or manually register the provider dispute ID, kind, amount, currency, reason and due date.
