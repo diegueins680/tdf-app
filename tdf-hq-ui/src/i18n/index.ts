@@ -24,6 +24,10 @@ export function normalizeLocale(value: string | null | undefined): SupportedLoca
   return base && Object.prototype.hasOwnProperty.call(resources, base) ? base as SupportedLocale : null;
 }
 
+export function recoveryEmailLocale(value: unknown) {
+  return value === 'en' || value === 'es' ? value : null;
+}
+
 // The fr/de/pt bundles cover only a small part of the interface. Language selectors
 // offer the complete ones; the backend catalog still lists every deployment locale.
 const COMPLETE_LOCALE = /^(es|en)$/;
@@ -33,10 +37,9 @@ export function hasCompleteTranslations(value: string | null | undefined): boole
   return normalized !== null && COMPLETE_LOCALE.test(normalized);
 }
 
-export function requestedAuthLocale(): SupportedLocale | null {
+export function requestedAuthLocale() {
   if (typeof window === 'undefined' || !['/reset', '/login', '/app'].includes(window.location.pathname)) return null;
-  const value = new URLSearchParams(window.location.search).get('lang');
-  return value === 'en' || value === 'es' ? value : null;
+  return recoveryEmailLocale(new URLSearchParams(window.location.search).get('lang'));
 }
 
 function initialLocale(): SupportedLocale {
