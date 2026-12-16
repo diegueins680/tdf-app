@@ -20762,7 +20762,8 @@
         "tdf-hq-ui/src/components/TrialRequestStudent.tsx",
         "tdf-hq-ui/src/pages/TeacherPortalPage.tsx",
         "tdf-hq/sql/2026-12-08_trial_request_follow_up.sql",
-        "tdf-hq/docs/openapi/trials-identity.yaml"
+        "tdf-hq/docs/openapi/trials-identity.yaml",
+        "tdf-hq-ui/src/utils/notFoundError.ts"
       ],
       "tests": [
         "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
@@ -32316,7 +32317,8 @@
         "tdf-mobile/src/features/musicNeighborhood.ts",
         "tdf-mobile/src/features/generatedFeatureRegistry.ts",
         "tdf-mobile/src/api/generated/types.ts",
-        "tdf-mobile/src/api/musicNeighborhood.ts"
+        "tdf-mobile/src/api/musicNeighborhood.ts",
+        "tdf-hq-ui/src/utils/notFoundError.ts"
       ],
       "tests": [
         "scripts/social/music-neighborhood-test.sql",
@@ -32397,7 +32399,8 @@
         "tdf-hq/src/TDF/Server/ProfilePhotoWall.hs",
         "tdf-hq/sql/2026-12-04_profile_photo_wall.sql",
         "tdf-hq-ui/src/api/generated/types.ts",
-        "tdf-mobile/src/api/generated/types.ts"
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq-ui/src/utils/notFoundError.ts"
       ],
       "tests": [
         "tdf-hq/test/integration/profile_photo_wall.sql",
