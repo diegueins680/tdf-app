@@ -31648,7 +31648,8 @@
         "tdf-hq/src/TDF/MusicRelease/CredentialCache.hs",
         "tdf-mobile/src/api/generated/types.ts",
         "tdf-hq/assets/feature-registry.json",
-        "tdf-mobile/src/features/generatedFeatureRegistry.ts"
+        "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+        "tdf-hq-ui/src/utils/notFoundError.ts"
       ],
       "tests": [
         "formal/listener-charts/browser.py",
@@ -31658,7 +31659,8 @@
         "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs",
         "tdf-hq-ui/src/components/NotificationNavigation.test.tsx",
         "scripts/lib/listener_chart_conformance.py",
-        "scripts/test-booking-conformance.py"
+        "scripts/test-booking-conformance.py",
+        "tdf-hq-ui/src/features/listening/ProfileSongs.test.tsx"
       ],
       "formalModels": [
         "formal/listener-charts/verify.py"
