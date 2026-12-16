@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
 import { Trials, type TrialQueueItem } from '../api/trials';
+import TrialRequestStudent from './TrialRequestStudent';
 import { formatDateForUser } from '../utils/formatters';
 import { friendlyErrorMessage } from '../api/errorMessage';
 
@@ -36,7 +37,17 @@ export default function TrialRequestQueue() {
   const assignMutation = useMutation({
     mutationFn: ({ requestId, teacherId }: { requestId: number; teacherId: number }) =>
       Trials.assignRequest(requestId, { teacherId }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: trialRequestQueueKey }),
+    onSuccess: async (_, { requestId }) => {
+      setTeacherByRequest((current) => {
+        const next = { ...current };
+        delete next[requestId];
+        return next;
+      });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: trialRequestQueueKey }),
+        qc.invalidateQueries({ queryKey: ['teacher-trial-requests'] }),
+      ]);
+    },
   });
 
   if (requestsQuery.isError) {
@@ -69,7 +80,7 @@ export default function TrialRequestQueue() {
         {requests.map((request) => {
           const teachers = (teachersQuery.data ?? []).filter((teacher) =>
             teacher.subjects.some((subject) => subject.subjectId === request.subjectId));
-          const selected = teacherByRequest[request.requestId] ?? '';
+          const selected = teacherByRequest[request.requestId] ?? String(request.assignedTeacherId ?? '');
           const assigned = request.status === 'Assigned';
           return (
             <Paper
@@ -81,9 +92,7 @@ export default function TrialRequestQueue() {
               <Stack spacing={1}>
                 <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                   <Chip size="small" color={assigned ? 'info' : 'warning'} label={assigned ? 'Profesor asignado' : 'Sin asignar'} />
-                  <Typography fontWeight={700}>
-                    {request.studentName ?? (request.studentId ? `Persona #${request.studentId}` : 'Persona sin nombre')}
-                  </Typography>
+                  <TrialRequestStudent request={request} />
                   <Typography color="text.secondary">· {request.subjectName ?? `Materia #${request.subjectId}`}</Typography>
                 </Stack>
                 <Typography variant="body2">
@@ -114,7 +123,7 @@ export default function TrialRequestQueue() {
                   <Button
                     variant="contained"
                     size="small"
-                    disabled={!selected || assignMutation.isPending}
+                    disabled={!selected || Number(selected) === request.assignedTeacherId || assignMutation.isPending}
                     onClick={() => assignMutation.mutate({ requestId: request.requestId, teacherId: Number(selected) })}
                   >
                     {assigned ? 'Cambiar profesor' : 'Asignar profesor'}

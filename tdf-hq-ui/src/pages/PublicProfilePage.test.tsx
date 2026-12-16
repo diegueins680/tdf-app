@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 const getProfile = jest.fn(async () => ({
   sppPartyId: 248, sppDisplayName: 'Test member', sppAvatarUrl: 'https://example.test/portrait.jpg',
 }));
+jest.unstable_mockModule('../features/listening/ProfileSongs', () => ({ ListenerChart: () => null }));
 jest.unstable_mockModule('../api/social', () => ({
   SocialAPI: {
     getProfile,
@@ -15,7 +16,7 @@ jest.unstable_mockModule('../api/social', () => ({
   },
 }));
 jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: { getPresence: async () => null } }));
-jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session: null }) }));
+jest.unstable_mockModule('../session/SessionContext', () => ({ getStoredSessionToken: () => null, useSession: () => ({ session: null }) }));
 jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({ useLocalePreferences: () => ({ locale: 'es' }) }));
 jest.unstable_mockModule('../components/events/EventRsvpFeed', () => ({ default: () => null }));
 const { default: PublicProfilePage } = await import('./PublicProfilePage');

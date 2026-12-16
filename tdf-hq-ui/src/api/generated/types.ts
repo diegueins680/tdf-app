@@ -21,6 +21,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/social/profiles/{partyId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+            };
+            cookie?: never;
+        };
+        get: operations["listProfilePhotos"];
+        put?: never;
+        post: operations["createProfilePhotoPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/profiles/{partyId}/photos/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+                postId: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeProfilePhotoPost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assistant/chat": {
         parameters: {
             query?: never;
@@ -32,6 +69,70 @@ export interface paths {
         put?: never;
         /** Ask the Venice assistant using alternating user and assistant turns */
         post: operations["assistantChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/artists/{artistPartyId}/songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listArtistProfileSongs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/listeners/{partyId}/top-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSharedListenerChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/me/top-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyListenerChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/me/top-songs/published": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setMyListenerChartPublished"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -970,6 +1071,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trials/v1/trial-requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyAssignedTrialRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trials/v1/trial-requests/{id}/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get: operations["getTrialRequestContactDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trials/v1/trial-requests/{id}/follow-up/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveTrialRequestFollowUp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trials/v1/students": {
         parameters: {
             query?: never;
@@ -981,6 +1135,22 @@ export interface paths {
         put?: never;
         /** @description Requires school authorization. Creates a new student contact and applies the existing student policy. Retries are scoped to the authenticated actor; shared email cannot adopt another person. */
         post: operations["createSchoolStudent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/v2/neighborhood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMusicNeighborhood"];
+        put: operations["saveMusicNeighborhoodPreferences"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6910,6 +7080,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/directory/profiles/{profile}/feed/{resource}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public slug for reads or managed profile UUID for writes. */
+                profile: string;
+                /** @description Image ID for reads or client-generated post ID for writes. */
+                resource: string;
+            };
+            cookie?: never;
+        };
+        get: operations["readDirectoryFeedImage"];
+        put: operations["publishDirectoryFeedPost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["editDirectoryFeedPost"];
+        trace?: never;
+    };
     "/directory/profiles/{slug}": {
         parameters: {
             query?: never;
@@ -10115,6 +10306,17 @@ export interface components {
             /** Format: date-time */
             ticketUpdatedAt?: string | null;
         };
+        ProfilePhotoPost: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            authorId: number;
+            authorName: string;
+            caption: string;
+            /** Format: date-time */
+            createdAt: string;
+            photos: string[];
+        };
         ChatThreadReadRequest: {
             /** Format: int64 */
             lastMessageId: number;
@@ -11916,6 +12118,13 @@ export interface components {
             /** Format: date-time */
             salesEnd?: string | null;
             transfersAllowed: boolean;
+            /** @description Buying this tier requires accepting the storefront recordingConsent. Older API versions omit it and require none. */
+            recordingConsentRequired?: boolean;
+        };
+        PublicEventTicketRecordingConsent: {
+            consentVersion: string;
+            /** @description Exact wording the buyer accepts; consentVersion identifies it. */
+            consentText: string;
         };
         PublicEventTicketPolicy: {
             policyVersion: string;
@@ -11956,6 +12165,8 @@ export interface components {
             imageUrl?: string | null;
             tiers: components["schemas"]["PublicEventTicketTier"][];
             policy: components["schemas"]["PublicEventTicketPolicy"] | null;
+            /** @description Current recording consent wording, present when a listed tier requires it. */
+            recordingConsent?: components["schemas"]["PublicEventTicketRecordingConsent"] | null;
             checkoutAvailable: boolean;
             unavailableReason?: string | null;
         };
@@ -11977,6 +12188,8 @@ export interface components {
             billingIdType?: "consumidor_final" | "cedula" | "ruc" | "pasaporte";
             billingIdNumber?: string;
             billingName?: string;
+            /** @description consentVersion of the storefront recordingConsent the buyer ticked. Required for tiers with recordingConsentRequired; ignored for other tiers. */
+            recordingConsentVersion?: string;
         };
         PublicEventTicketQuote: {
             policyVersion: string;
@@ -16879,6 +17092,74 @@ export interface components {
              */
             token: string;
         };
+        MusicTrackSearchSource: {
+            /** Format: uuid */
+            assetId: string;
+            /** @enum {string} */
+            role: "stream_audio" | "preview_audio";
+            mediaType: string;
+            technicalMetadata: {
+                bitrate_kbps?: number;
+                loudness_lufs?: number;
+            };
+        };
+        ProfileSong: {
+            /** Format: uuid */
+            trackId: string;
+            /** Format: uuid */
+            recordingId: string;
+            /** Format: uuid */
+            releaseId: string;
+            /** Format: uuid */
+            releaseVersionId: string;
+            title: string;
+            displayArtist: string;
+            /** Format: int64 */
+            durationMs: number | null;
+            sources: components["schemas"]["MusicTrackSearchSource"][];
+        };
+        AssignedTrialRequest: {
+            requestId: number;
+            studentId: number | null;
+            studentName: string | null;
+            assignedTeacherId: number | null;
+            subjectId: number;
+            subjectName: string | null;
+            status: string;
+            /** Format: date-time */
+            createdAt: string | null;
+            notes: string | null;
+            preferred: {
+                /** Format: date-time */
+                startAt: string;
+                /** Format: date-time */
+                endAt: string;
+            }[];
+        };
+        MusicNeighborhoodPreferences: {
+            style: string;
+            offers: string;
+            seeks: string;
+            shareEdges: boolean;
+            /** @default false */
+            useListening: boolean;
+        };
+        MusicNeighborhoodNode: {
+            /** Format: int64 */
+            partyId: number;
+            displayName: string;
+            /** @description The center follows this account */
+            edge: boolean;
+            fit: number;
+            mutual: number;
+            genre: boolean;
+            listening: boolean;
+            skill: boolean;
+            /** @description The viewer follows this account */
+            following: boolean;
+            /** Format: int64 */
+            revision: number;
+        };
         SocialV2Me: {
             discoverable: boolean;
             personalized: boolean;
@@ -17264,6 +17545,12 @@ export interface components {
             kind: components["schemas"]["DirectoryProfileKind"];
             name: string;
             slug: string;
+            feed?: {
+                /** Format: uuid */
+                id: string;
+                caption: string;
+                images: string[];
+            }[];
             bio?: string | null;
             experience?: string | null;
             creditsSummary?: string | null;
@@ -18322,17 +18609,6 @@ export interface components {
             rating: number;
             body?: string | null;
         };
-        MusicTrackSearchSource: {
-            /** Format: uuid */
-            assetId: string;
-            /** @enum {string} */
-            role: "stream_audio" | "preview_audio";
-            mediaType: string;
-            technicalMetadata: {
-                bitrate_kbps?: number;
-                loudness_lufs?: number;
-            };
-        };
         MusicTrackSearchHit: {
             /** Format: uuid */
             trackId: string;
@@ -18368,6 +18644,22 @@ export interface components {
         };
     };
     responses: {
+        /** @description Current rolling top ten playable recordings for this viewer */
+        Chart: {
+            headers: {
+                /** @description private, no-store */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    published: boolean;
+                    songs: (components["schemas"]["ProfileSong"] & {
+                        playCount: number;
+                    })[];
+                };
+            };
+        };
         /** @description Not found or not publicly eligible */
         NotFound: {
             headers: {
@@ -18487,6 +18779,110 @@ export interface operations {
             };
         };
     };
+    listProfilePhotos: {
+        parameters: {
+            query?: {
+                before?: number;
+            };
+            header?: never;
+            path: {
+                partyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 20 visible photo albums, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilePhotoPost"][];
+                };
+            };
+        };
+    };
+    createProfilePhotoPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    caption: string;
+                    fileIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Created or replayed post ID */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            /** @description Invalid photos or caption */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable profile */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request ID already used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeProfilePhotoPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+                postId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed by its author or profile owner */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Post unavailable to this account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     assistantChat: {
         parameters: {
             query?: never;
@@ -18533,6 +18929,115 @@ export interface operations {
             };
             /** @description Venice could not answer */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listArtistProfileSongs: {
+        parameters: {
+            query?: {
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                artistPartyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Playable recordings in artist listening order */
+            200: {
+                headers: {
+                    /** @description private, no-store */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSong"][];
+                };
+            };
+            /** @description Invalid pagination or artist */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unlisted artist or public music unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSharedListenerChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Chart"];
+            /** @description No published chart */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyListenerChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Chart"];
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setMyListenerChartPublished: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": boolean;
+            };
+        };
+        responses: {
+            /** @description Visibility saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22445,6 +22950,133 @@ export interface operations {
             };
         };
     };
+    listMyAssignedTrialRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trial requests currently assigned to the signed-in teacher, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedTrialRequest"][];
+                };
+            };
+            /** @description School access required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTrialRequestContactDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Student contact information and notes for this request, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        contactEmail: string | null;
+                        contactPhone: string | null;
+                        followUp: {
+                            authorName: string;
+                            /** Format: date-time */
+                            recordedAt: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description School access required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown request or not assigned to the teacher. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveTrialRequestFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Note recorded or identical note already saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid note. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description School access required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown request or not assigned to the teacher. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Note key already used for different text. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     createSchoolStudent: {
         parameters: {
             query?: never;
@@ -22503,6 +23135,73 @@ export interface operations {
             };
             /** @description The accepted request has different details. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMusicNeighborhood: {
+        parameters: {
+            query?: {
+                center?: number;
+                mode?: "artist" | "collaborator";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible outgoing edges of the center and viewer-specific musical fit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        center: string;
+                        preferences: components["schemas"]["MusicNeighborhoodPreferences"] | null;
+                        items: components["schemas"]["MusicNeighborhoodNode"][];
+                    };
+                };
+            };
+            /** @description Unavailable center or disabled social service */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveMusicNeighborhoodPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MusicNeighborhoodPreferences"];
+            };
+        };
+        responses: {
+            /** @description Preferences saved for the authenticated account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                    };
+                };
+            };
+            /** @description Invalid preferences */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -35435,6 +36134,98 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TaxonomyFacets"];
                 };
+            };
+        };
+    };
+    readDirectoryFeedImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public slug for reads or managed profile UUID for writes. */
+                profile: string;
+                /** @description Image ID for reads or client-generated post ID for writes. */
+                resource: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Raster image data URL */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Image unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publishDirectoryFeedPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public slug for reads or managed profile UUID for writes. */
+                profile: string;
+                /** @description Image ID for reads or client-generated post ID for writes. */
+                resource: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    caption: string;
+                    images: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    editDirectoryFeedPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public slug for reads or managed profile UUID for writes. */
+                profile: string;
+                /** @description Image ID for reads or client-generated post ID for writes. */
+                resource: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    caption: string;
+                    published: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

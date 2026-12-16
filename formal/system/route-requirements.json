@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 561,
-    "named": 479,
+    "total": 568,
+    "named": 486,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 561
+    "covered": 568
   },
   "routes": [
     {
@@ -1352,6 +1352,22 @@
       ]
     },
     {
+      "method": "PATCH",
+      "path": "/directory/profiles/{profile}/feed/{post}",
+      "basis": "named",
+      "requirements": [
+        "DIR-STUDIO-FEED-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/directory/profiles/{profile}/feed/{post}",
+      "basis": "named",
+      "requirements": [
+        "DIR-STUDIO-FEED-001"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/directory/reports",
       "basis": "named",
@@ -2586,6 +2602,14 @@
       ]
     },
     {
+      "method": "PUT",
+      "path": "/music/me/top-songs/published",
+      "basis": "named",
+      "requirements": [
+        "MEDIA-LISTENER-CHART-001"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/music/media-health/{sourceKind}/{sourceId}/revalidate",
       "basis": "named",
@@ -3664,7 +3688,8 @@
       "path": "/social-events/event-sources",
       "basis": "named",
       "requirements": [
-        "EVT-RESEARCH-001"
+        "EVT-RESEARCH-001",
+        "EVT-VENUE-DISCOVERY-001"
       ]
     },
     {
@@ -4318,6 +4343,30 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/social/profiles/{partyId}/photos",
+      "basis": "named",
+      "requirements": [
+        "SOC-PHOTO-WALL-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/social/profiles/{partyId}/photos/{postId}",
+      "basis": "named",
+      "requirements": [
+        "SOC-PHOTO-WALL-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/social/v2/neighborhood",
+      "basis": "named",
+      "requirements": [
+        "SOCIAL-MUSIC-NEIGHBORHOOD-001"
+      ]
+    },
+    {
       "method": "PUT",
       "path": "/social/v2/preferences",
       "basis": "named",
@@ -4512,6 +4561,14 @@
     {
       "method": "POST",
       "path": "/trials/v1/trial-requests/{id}/assign",
+      "basis": "named",
+      "requirements": [
+        "SCHOOL-TRIAL-SCHEDULING-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/trials/v1/trial-requests/{id}/follow-up/{key}",
       "basis": "named",
       "requirements": [
         "SCHOOL-TRIAL-SCHEDULING-001"

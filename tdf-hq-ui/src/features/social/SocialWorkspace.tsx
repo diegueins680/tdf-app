@@ -1,3 +1,4 @@
+import MusicNeighborhood from './MusicNeighborhood';
 import { buildArtistPublicPath } from '../../utils/artistIdentity';
 import UserProfileLink from '../../components/UserProfileLink';
 import MarkdownText from '../../components/MarkdownText';
@@ -9,6 +10,7 @@ import { SocialAPI } from '../../api/social';
 import { NETWORK_SUGGESTION_REASON, suggestionReasonLabel } from './suggestionReason';
 import { SocialV2, type SocialOperation, type SocialRelationship } from '../../api/socialV2';
 import { useSession } from '../../session/SessionContext';
+import { isNotFoundError, retryUnlessNotFound } from '../../utils/notFoundError';
 
 function RelationshipActions({ partyId, displayName, initial }: {
   partyId: number; displayName: string; initial: SocialRelationship;
@@ -59,6 +61,10 @@ export default function SocialWorkspace() {
   const feed = useInfiniteQuery({ queryKey: [...root, 'following'],
     queryFn: ({ pageParam }) => SocialV2.following(pageParam), initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined, enabled: enabled && tab === 0 });
+  // The map is offered only once the API answers for it.
+  const map = useQuery({ queryKey: [...root, 'neighborhood-available'],
+    queryFn: () => SocialV2.neighborhood('artist').then(() => true), enabled, retry: retryUnlessNotFound, staleTime: Infinity });
+  const mapAvailable = !map.isPending && !isNotFoundError(map.error);
   const discover = useQuery({ queryKey: [...root, 'discover'], queryFn: SocialV2.discover,
     enabled: enabled && tab === 1 });
   const canRank = enabled && tab === 1 && discover.isSuccess && discover.data.personalized
@@ -98,11 +104,13 @@ export default function SocialWorkspace() {
           personalized, discoverable: profile.data.discoverable })} />} />
       <Button component={Link} to="/fans">Editar mis intereses musicales</Button>
     </Stack>}
-    <Tabs value={tab} onChange={(_, value: number) => setTab(value)} aria-label="Contenido social">
+    <Tabs value={tab === 3 && !mapAvailable ? 0 : tab} onChange={(_, value: number) => setTab(value)} aria-label="Contenido social">
       <Tab id="social-following-tab" aria-controls="social-following-panel" label="Siguiendo" />
       <Tab id="social-discover-tab" aria-controls="social-discover-panel" label="Descubrir" />
       <Tab id="social-connections-tab" aria-controls="social-connections-panel" label="Conexiones" />
+      {mapAvailable && <Tab label="Red 3D" />}
     </Tabs>
+    {tab === 3 && session?.partyId && <MusicNeighborhood actor={Number(session.partyId)} />}
     {tab === 0 && <Stack role="tabpanel" id="social-following-panel" aria-labelledby="social-following-tab" spacing={2}>
       <Typography>Publicaciones de los clubes y personas que sigues, de más recientes a más antiguas.</Typography>
       <Button onClick={() => { qc.removeQueries({ queryKey: [...root, 'following'] }); void feed.refetch(); }}>Actualizar publicaciones</Button>
