@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T01:57:15.591Z",
+  "generatedAt": "2026-12-16T23:20:27.848Z",
   "repositoryRoot": ".",
-  "filesScanned": 3117,
+  "filesScanned": 3120,
   "candidateCount": 1579,
   "byClassification": {
     "dynamic-business-catalog": 1043,
@@ -7083,7 +7083,7 @@
       "lines": [
         80
       ],
-      "consumerCount": 1042,
+      "consumerCount": 1043,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -7371,7 +7371,7 @@
       "lines": [
         106
       ],
-      "consumerCount": 1042,
+      "consumerCount": 1043,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -7853,7 +7853,7 @@
       "lines": [
         119
       ],
-      "consumerCount": 393,
+      "consumerCount": 394,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -7886,6 +7886,7 @@
         "tdf-hq/sql/2026-09-30_interaction_report_content_version.sql",
         "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
         "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+        "tdf-hq/sql/2026-12-16_jam_event_type.sql",
         "tdf-hq/src/TDF/API/Catalog.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
@@ -7903,8 +7904,7 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/ServerFanClub.hs",
         "tdf-hq/src/TDF/Services/EventDiscovery.hs",
-        "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/TDF/ServerExtraSpec.hs"
+        "tdf-hq/test/Spec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DatafastReturnPage.test.tsx",
@@ -8142,7 +8142,7 @@
       "lines": [
         41
       ],
-      "consumerCount": 254,
+      "consumerCount": 255,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-07-12_ticketing_runtime_schema.sql",
@@ -8361,7 +8361,7 @@
       "lines": [
         42
       ],
-      "consumerCount": 247,
+      "consumerCount": 249,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -8758,7 +8758,7 @@
       "lines": [
         33
       ],
-      "consumerCount": 815,
+      "consumerCount": 817,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -9163,7 +9163,7 @@
       "lines": [
         442
       ],
-      "consumerCount": 227,
+      "consumerCount": 230,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -9200,8 +9200,10 @@
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoRefundStore.hs",
         "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
         "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/DDEX/Detect.hs",
@@ -9212,9 +9214,7 @@
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
         "tdf-hq/src/TDF/Server/DDEX.hs",
-        "tdf-hq/src/TDF/Server/Directory.hs",
-        "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
-        "tdf-hq/src/TDF/Server/DomoRefunds.hs"
+        "tdf-hq/src/TDF/Server/Directory.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DatafastReturnPage.test.tsx",
@@ -9393,7 +9393,7 @@
       "lines": [
         563
       ],
-      "consumerCount": 376,
+      "consumerCount": 377,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -10283,7 +10283,7 @@
       "lines": [
         601
       ],
-      "consumerCount": 1848,
+      "consumerCount": 1852,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -16788,7 +16788,7 @@
       "similarCandidateIds": []
     },
     {
-      "id": "9b62a01eece76ca7cece",
+      "id": "bfa87890b77cb5d6d0e5",
       "file": "scripts/production-migrations.json",
       "sourceKind": "production",
       "surface": "automation",
@@ -17082,9 +17082,10 @@
         "{id=2026-12-02_music_neighborhood}",
         "{id=2026-12-04_profile_photo_wall}",
         "{id=2026-12-08_trial_request_follow_up}",
-        "{id=2026-12-10_social_block_follow_revocation}"
+        "{id=2026-12-10_social_block_follow_revocation}",
+        "{id=2026-12-16_jam_event_type}"
       ],
-      "valueCount": 286,
+      "valueCount": 287,
       "recommendedClassification": "security-system-registry",
       "lines": [
         3
@@ -17182,7 +17183,7 @@
       "specializedModel": "production migration manifest and applied migration ledger",
       "priority": "",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "justification": "Preserve the 281 reviewed migrations of protected main in order and every applied SQL byte; append, in date order, the original SQL of five approved pull requests: 2026-12-02_directory_tdf_events (#896), 2026-12-02_music_neighborhood (#898), 2026-12-04_profile_photo_wall (#902), 2026-12-08_trial_request_follow_up (#905) and 2026-12-10_social_block_follow_revocation (#916). The protected-main review is kept unchanged as previousDecision; the four branch reviews are kept unchanged in concurrentReviewHistory. #916 had no branch review.",
+      "justification": "Preserve the 286 reviewed migrations of protected main in order and every applied SQL byte; append only 2026-12-16_jam_event_type, authored at 409562196f1932493386ce761602bf49b6914685, which inserts the Jam event type into the published event-types catalog when no row with that code exists and then bumps that catalog's cache revision. It changes no existing row and no publication or sale authority. The protected-main review is kept unchanged as previousDecision.",
       "exactDuplicateIds": [],
       "similarCandidateIds": []
     },
@@ -17454,7 +17455,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1058,
+      "consumerCount": 1059,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -18249,7 +18250,7 @@
       "lines": [
         172
       ],
-      "consumerCount": 1051,
+      "consumerCount": 1052,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -18540,7 +18541,7 @@
       "lines": [
         108
       ],
-      "consumerCount": 1051,
+      "consumerCount": 1052,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -20210,7 +20211,7 @@
       "lines": [
         809
       ],
-      "consumerCount": 849,
+      "consumerCount": 851,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -20824,7 +20825,7 @@
       "lines": [
         4
       ],
-      "consumerCount": 316,
+      "consumerCount": 317,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -22810,7 +22811,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1279,
+      "consumerCount": 1282,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -26956,7 +26957,7 @@
       "lines": [
         112
       ],
-      "consumerCount": 329,
+      "consumerCount": 330,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -27902,7 +27903,7 @@
       "lines": [
         3
       ],
-      "consumerCount": 248,
+      "consumerCount": 249,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -28920,7 +28921,7 @@
       "lines": [
         702
       ],
-      "consumerCount": 76,
+      "consumerCount": 78,
       "backendConsumers": [
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
@@ -29414,7 +29415,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 1131,
+      "consumerCount": 1132,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -29871,7 +29872,7 @@
       "lines": [
         15
       ],
-      "consumerCount": 267,
+      "consumerCount": 268,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -31291,7 +31292,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 900,
+      "consumerCount": 902,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -32146,7 +32147,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 879,
+      "consumerCount": 881,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -33014,7 +33015,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1229,
+      "consumerCount": 1232,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -33312,7 +33313,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 1229,
+      "consumerCount": 1232,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -33948,7 +33949,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 295,
+      "consumerCount": 296,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -34428,7 +34429,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 1229,
+      "consumerCount": 1232,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -35802,7 +35803,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 853,
+      "consumerCount": 855,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -36991,7 +36992,7 @@
       "lines": [
         113
       ],
-      "consumerCount": 130,
+      "consumerCount": 132,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -38192,7 +38193,7 @@
       "lines": [
         1552
       ],
-      "consumerCount": 1305,
+      "consumerCount": 1306,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -38622,7 +38623,7 @@
       "lines": [
         3
       ],
-      "consumerCount": 340,
+      "consumerCount": 341,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -39235,7 +39236,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 57,
+      "consumerCount": 59,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -39260,6 +39261,7 @@
         "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
@@ -39269,6 +39271,7 @@
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/ServerExtra.hs",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/integration/catalog_backfill_postgres.sql"
       ],
@@ -39626,7 +39629,7 @@
       "lines": [
         47
       ],
-      "consumerCount": 100,
+      "consumerCount": 102,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -39658,6 +39661,7 @@
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/Http.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/DDEX/Detect.hs",
         "tdf-hq/src/TDF/DDEX/Models.hs",
         "tdf-hq/src/TDF/DDEX/Types.hs",
@@ -39676,8 +39680,7 @@
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/ServerAuth.hs",
         "tdf-hq/src/TDF/ServerExtra.hs",
-        "tdf-hq/src/TDF/Services/LlmChat.hs",
-        "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs"
+        "tdf-hq/src/TDF/Services/LlmChat.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
@@ -39838,7 +39841,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 853,
+      "consumerCount": 855,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -44073,7 +44076,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 853,
+      "consumerCount": 855,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -49858,7 +49861,7 @@
       "lines": [
         3
       ],
-      "consumerCount": 317,
+      "consumerCount": 318,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -52883,7 +52886,7 @@
       "lines": [
         53
       ],
-      "consumerCount": 316,
+      "consumerCount": 317,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -57001,7 +57004,7 @@
       "lines": [
         75
       ],
-      "consumerCount": 1164,
+      "consumerCount": 1165,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -57446,7 +57449,7 @@
       "lines": [
         231
       ],
-      "consumerCount": 284,
+      "consumerCount": 285,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -58672,7 +58675,7 @@
       "domain": "events-ticketing",
       "kind": "array",
       "name": "states",
-      "line": 25,
+      "line": 26,
       "values": [
         "{id=planning, active=true, capabilities, transitions}",
         "{id=announced, active=true, capabilities, transitions, sortOrder=2}"
@@ -58680,9 +58683,9 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        25
+        26
       ],
-      "consumerCount": 122,
+      "consumerCount": 123,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-07-12_ticketing_runtime_schema.sql",
@@ -58711,6 +58714,7 @@
         "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
         "tdf-hq/src/TDF/SocialEventLifecycle.hs",
         "tdf-hq/src/TDF/Ticketing/Admission.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
@@ -58882,7 +58886,7 @@
       "domain": "events-ticketing",
       "kind": "jsx-option-values",
       "name": "JSX value attributes",
-      "line": 739,
+      "line": 769,
       "values": [
         "editor",
         "viewer"
@@ -58890,7 +58894,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        739
+        769
       ],
       "consumerCount": 16,
       "backendConsumers": [
@@ -64909,7 +64913,7 @@
       "domain": "events-ticketing",
       "kind": "object-registry",
       "name": "event",
-      "line": 439,
+      "line": 440,
       "values": [
         "id",
         "title",
@@ -64924,9 +64928,9 @@
       "valueCount": 9,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        439
+        440
       ],
-      "consumerCount": 1282,
+      "consumerCount": 1285,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -66249,7 +66253,7 @@
       "lines": [
         272
       ],
-      "consumerCount": 48,
+      "consumerCount": 49,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_versioned_revenue_products.sql",
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
@@ -66282,6 +66286,7 @@
         "tdf-hq-ui/src/components/ProfilePhotoWall.test.tsx",
         "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
         "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
+        "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx",
         "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx"
       ],
       "mobileConsumers": [
@@ -67863,7 +67868,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 892,
+      "consumerCount": 894,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -68315,7 +68320,7 @@
       "lines": [
         99
       ],
-      "consumerCount": 1164,
+      "consumerCount": 1165,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -68850,7 +68855,7 @@
       "lines": [
         30
       ],
-      "consumerCount": 278,
+      "consumerCount": 279,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -69083,7 +69088,7 @@
       "lines": [
         31
       ],
-      "consumerCount": 268,
+      "consumerCount": 269,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -71034,7 +71039,7 @@
       "lines": [
         61
       ],
-      "consumerCount": 264,
+      "consumerCount": 265,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -74367,7 +74372,7 @@
       "lines": [
         1068
       ],
-      "consumerCount": 415,
+      "consumerCount": 417,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -74413,12 +74418,12 @@
         "tdf-hq/sql/2026-11-07_studio_gallery.sql",
         "tdf-hq/sql/2026-11-21_location_genre_filters.sql",
         "tdf-hq/sql/2026-11-24_venue_coordinate_constraint.sql",
+        "tdf-hq/sql/2026-12-16_jam_event_type.sql",
         "tdf-hq/sql/init_schema.sql",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/Directory.hs",
         "tdf-hq/src/TDF/API/LiveSessions.hs",
-        "tdf-hq/src/TDF/API/Merch.hs",
-        "tdf-hq/src/TDF/API/Types.hs"
+        "tdf-hq/src/TDF/API/Merch.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplacePage.test.tsx",
@@ -74951,7 +74956,7 @@
       "lines": [
         137
       ],
-      "consumerCount": 293,
+      "consumerCount": 294,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -77280,7 +77285,7 @@
       "lines": [
         61
       ],
-      "consumerCount": 122,
+      "consumerCount": 123,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -77450,7 +77455,7 @@
       "lines": [
         64
       ],
-      "consumerCount": 102,
+      "consumerCount": 103,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -77494,14 +77499,14 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/ServerFeedback.hs",
         "tdf-hq/src/TDF/ServerInternAudit.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/src/TDF/Trials/Server.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "tdf-hq/test/TicketAdmissionMain.hs",
-        "tdf-hq/test/integration/event_raci_reassignment_assertions.sql"
+        "tdf-hq/test/TicketAdmissionMain.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/eventOperations.ts",
@@ -79375,7 +79380,7 @@
       "lines": [
         92
       ],
-      "consumerCount": 1164,
+      "consumerCount": 1165,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -79675,7 +79680,7 @@
       "lines": [
         102
       ],
-      "consumerCount": 1164,
+      "consumerCount": 1165,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -79974,7 +79979,7 @@
       "lines": [
         99
       ],
-      "consumerCount": 248,
+      "consumerCount": 249,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -81594,7 +81599,7 @@
       "lines": [
         143
       ],
-      "consumerCount": 1164,
+      "consumerCount": 1165,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -82158,7 +82163,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 1229,
+      "consumerCount": 1232,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -82458,7 +82463,7 @@
       "lines": [
         61
       ],
-      "consumerCount": 1229,
+      "consumerCount": 1232,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -83411,7 +83416,7 @@
       "lines": [
         101
       ],
-      "consumerCount": 671,
+      "consumerCount": 672,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -85772,7 +85777,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 900,
+      "consumerCount": 902,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -86064,7 +86069,7 @@
       "lines": [
         68
       ],
-      "consumerCount": 341,
+      "consumerCount": 343,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -86314,7 +86319,7 @@
       "lines": [
         183
       ],
-      "consumerCount": 265,
+      "consumerCount": 267,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -87487,7 +87492,7 @@
       "lines": [
         787
       ],
-      "consumerCount": 1305,
+      "consumerCount": 1306,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -88265,7 +88270,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 853,
+      "consumerCount": 855,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -88790,7 +88795,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 1075,
+      "consumerCount": 1076,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -94110,7 +94115,7 @@
       "lines": [
         3
       ],
-      "consumerCount": 69,
+      "consumerCount": 70,
       "backendConsumers": [
         "tdf-hq/sql/2026-11-06_music_media_health.sql",
         "tdf-hq/sql/2026-11-21_music_audio_measurement.sql",
@@ -94119,6 +94124,7 @@
         "tdf-hq/src/TDF/MusicRelease/Loudness.hs",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
         "tdf-hq/src/TDF/Social/SuggestionStore.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/TDF/Social/SuggestionStoreSpec.hs",
         "tdf-hq/test/TDF/StartupResponseSpec.hs"
@@ -94228,7 +94234,7 @@
       "lines": [
         15
       ],
-      "consumerCount": 90,
+      "consumerCount": 91,
       "backendConsumers": [
         "tdf-hq/sql/2026-11-06_music_media_health.sql",
         "tdf-hq/sql/2026-11-21_music_audio_measurement.sql",
@@ -94237,6 +94243,7 @@
         "tdf-hq/src/TDF/MusicRelease/Loudness.hs",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
         "tdf-hq/src/TDF/Social/SuggestionStore.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/TDF/Social/SuggestionStoreSpec.hs",
         "tdf-hq/test/TDF/StartupResponseSpec.hs"
@@ -95999,7 +96006,7 @@
       "lines": [
         138
       ],
-      "consumerCount": 824,
+      "consumerCount": 826,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -98225,7 +98232,7 @@
       "lines": [
         118
       ],
-      "consumerCount": 517,
+      "consumerCount": 519,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -99343,7 +99350,7 @@
       "lines": [
         74
       ],
-      "consumerCount": 282,
+      "consumerCount": 283,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -99570,7 +99577,7 @@
       "lines": [
         81
       ],
-      "consumerCount": 287,
+      "consumerCount": 288,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -100556,7 +100563,7 @@
       "lines": [
         94
       ],
-      "consumerCount": 111,
+      "consumerCount": 112,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
@@ -100588,6 +100595,7 @@
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
         "tdf-hq/src/TDF/Routes/DomoQuotes.hs",
@@ -100606,8 +100614,7 @@
         "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
         "tdf-hq/test/TDF/Commerce/DomoCancellationSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs",
-        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-        "tdf-hq/test/TDF/Commerce/RefundRecoverySpec.hs"
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -100707,7 +100714,7 @@
       "lines": [
         118
       ],
-      "consumerCount": 255,
+      "consumerCount": 256,
       "backendConsumers": [
         "tdf-hq/.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -100926,7 +100933,7 @@
       "lines": [
         34
       ],
-      "consumerCount": 54,
+      "consumerCount": 57,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-09-09_canonical_payment_lifecycle.sql",
@@ -100951,7 +100958,10 @@
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq/src/TDF/Server/PayPhoneArtistTips.hs",
         "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/src/TDF/Server/TicketRefunds.hs",
         "tdf-hq/src/TDF/ServerExtra.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs"
       ],
@@ -101348,7 +101358,7 @@
       "lines": [
         11
       ],
-      "consumerCount": 78,
+      "consumerCount": 79,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -101372,6 +101382,7 @@
         "tdf-hq/src/TDF/Commerce/EventTickets.hs",
         "tdf-hq/src/TDF/Commerce/MarketplaceRentals.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
@@ -101481,7 +101492,7 @@
       "lines": [
         19
       ],
-      "consumerCount": 110,
+      "consumerCount": 111,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -101512,6 +101523,7 @@
         "tdf-hq/src/TDF/Commerce/EventTickets.hs",
         "tdf-hq/src/TDF/Commerce/MarketplaceRentals.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
@@ -101531,8 +101543,7 @@
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-        "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs",
-        "tdf-hq/test/TDF/MusicPurchaseSpec.hs"
+        "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -101633,7 +101644,7 @@
       "lines": [
         28
       ],
-      "consumerCount": 287,
+      "consumerCount": 288,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -105450,7 +105461,7 @@
       "lines": [
         11818
       ],
-      "consumerCount": 336,
+      "consumerCount": 337,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -105781,7 +105792,7 @@
       "lines": [
         11893
       ],
-      "consumerCount": 1191,
+      "consumerCount": 1194,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -106589,7 +106600,7 @@
       "lines": [
         12540
       ],
-      "consumerCount": 169,
+      "consumerCount": 170,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -106787,7 +106798,7 @@
       "lines": [
         12595
       ],
-      "consumerCount": 318,
+      "consumerCount": 320,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -107021,7 +107032,7 @@
       "lines": [
         12682
       ],
-      "consumerCount": 242,
+      "consumerCount": 243,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -108067,7 +108078,7 @@
       "lines": [
         13053
       ],
-      "consumerCount": 287,
+      "consumerCount": 288,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -110233,7 +110244,7 @@
       "lines": [
         15566
       ],
-      "consumerCount": 465,
+      "consumerCount": 466,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/user-roles.yaml",
@@ -113204,7 +113215,7 @@
       "lines": [
         18131
       ],
-      "consumerCount": 55,
+      "consumerCount": 56,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
@@ -113229,6 +113240,7 @@
         "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
         "tdf-hq/src/TDF/Server/Merch.hs",
         "tdf-hq/src/TDF/Ticketing/Issuance.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
         "tdf-hq/test/integration/ticket_order_quantity_limit.sql"
@@ -113668,7 +113680,7 @@
       "lines": [
         19034
       ],
-      "consumerCount": 316,
+      "consumerCount": 317,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -113899,7 +113911,7 @@
       "lines": [
         19154
       ],
-      "consumerCount": 404,
+      "consumerCount": 405,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/interactions.yaml",
@@ -114159,7 +114171,7 @@
       "lines": [
         19206
       ],
-      "consumerCount": 125,
+      "consumerCount": 126,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -115127,12 +115139,13 @@
       "lines": [
         19671
       ],
-      "consumerCount": 39,
+      "consumerCount": 40,
       "backendConsumers": [
         "tdf-hq/sql/2026-11-06_music_media_health.sql",
         "tdf-hq/sql/2026-11-21_music_audio_measurement.sql",
         "tdf-hq/src/TDF/MusicRelease/Loudness.hs",
-        "tdf-hq/src/TDF/Services/LlmChat.hs"
+        "tdf-hq/src/TDF/Services/LlmChat.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/analytics/partySelectorTelemetry.test.ts",
@@ -115214,7 +115227,7 @@
       "lines": [
         19693
       ],
-      "consumerCount": 1184,
+      "consumerCount": 1187,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -116381,7 +116394,7 @@
       "lines": [
         257
       ],
-      "consumerCount": 66,
+      "consumerCount": 67,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-07_marketplace_stripe_checkout.sql",
         "tdf-hq/sql/2026-07-12_ticket_checkout_idempotency.sql",
@@ -116417,6 +116430,7 @@
         "tdf-hq/src/TDF/Server/TicketManualPayments.hs",
         "tdf-hq/src/TDF/Server/TicketRefunds.hs",
         "tdf-hq/src/TDF/Server/TicketTaxDocuments.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/PaymentIntentExpiryProbe.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
@@ -117253,7 +117267,7 @@
       "lines": [
         58
       ],
-      "consumerCount": 286,
+      "consumerCount": 287,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -118272,7 +118286,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 249,
+      "consumerCount": 250,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -120365,7 +120379,7 @@
       "lines": [
         203
       ],
-      "consumerCount": 48,
+      "consumerCount": 49,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -120389,6 +120403,7 @@
         "tdf-hq/src/TDF/Server/CommerceOperations.hs",
         "tdf-hq/src/TDF/Server/Merch.hs",
         "tdf-hq/src/TDF/Server/MusicRelease.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
@@ -120854,7 +120869,7 @@
       "lines": [
         137
       ],
-      "consumerCount": 272,
+      "consumerCount": 273,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -121399,7 +121414,7 @@
       "lines": [
         214
       ],
-      "consumerCount": 272,
+      "consumerCount": 273,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -121901,7 +121916,7 @@
       "lines": [
         21
       ],
-      "consumerCount": 316,
+      "consumerCount": 317,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -122471,7 +122486,7 @@
       "lines": [
         184
       ],
-      "consumerCount": 123,
+      "consumerCount": 124,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -123304,7 +123319,7 @@
       "lines": [
         327
       ],
-      "consumerCount": 69,
+      "consumerCount": 70,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -123341,6 +123356,7 @@
         "tdf-hq/src/TDF/Server/CommerceOperations.hs",
         "tdf-hq/src/TDF/Server/Merch.hs",
         "tdf-hq/src/TDF/Server/MusicRelease.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
@@ -123599,7 +123615,7 @@
       "lines": [
         390
       ],
-      "consumerCount": 316,
+      "consumerCount": 317,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -127028,7 +127044,7 @@
       "lines": [
         290
       ],
-      "consumerCount": 291,
+      "consumerCount": 292,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -127244,7 +127260,7 @@
       "lines": [
         301
       ],
-      "consumerCount": 285,
+      "consumerCount": 286,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -127463,7 +127479,7 @@
       "lines": [
         19
       ],
-      "consumerCount": 272,
+      "consumerCount": 273,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -127695,7 +127711,7 @@
       "lines": [
         25
       ],
-      "consumerCount": 265,
+      "consumerCount": 266,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -128841,7 +128857,7 @@
       "lines": [
         110
       ],
-      "consumerCount": 244,
+      "consumerCount": 245,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -129242,7 +129258,7 @@
       "lines": [
         165
       ],
-      "consumerCount": 318,
+      "consumerCount": 320,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -129555,7 +129571,7 @@
       "lines": [
         210
       ],
-      "consumerCount": 286,
+      "consumerCount": 287,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -130223,7 +130239,7 @@
       "lines": [
         335
       ],
-      "consumerCount": 58,
+      "consumerCount": 59,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -130251,6 +130267,7 @@
         "tdf-hq/src/TDF/Server/CommerceOperations.hs",
         "tdf-hq/src/TDF/Server/Merch.hs",
         "tdf-hq/src/TDF/Server/MusicRelease.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/src/TDF/Trials/Server.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
@@ -130663,7 +130680,7 @@
       "lines": [
         43
       ],
-      "consumerCount": 272,
+      "consumerCount": 273,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -130885,7 +130902,7 @@
       "lines": [
         49
       ],
-      "consumerCount": 265,
+      "consumerCount": 266,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -131258,7 +131275,7 @@
       "lines": [
         91
       ],
-      "consumerCount": 59,
+      "consumerCount": 61,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -131281,6 +131298,7 @@
         "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
@@ -131290,6 +131308,7 @@
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/ServerInternAudit.hs",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/integration/catalog_backfill_postgres.sql"
       ],
@@ -133682,7 +133701,7 @@
       "lines": [
         428
       ],
-      "consumerCount": 298,
+      "consumerCount": 299,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -134454,7 +134473,7 @@
       "lines": [
         565
       ],
-      "consumerCount": 281,
+      "consumerCount": 282,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -136478,7 +136497,7 @@
       "lines": [
         817
       ],
-      "consumerCount": 300,
+      "consumerCount": 301,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -138832,7 +138851,7 @@
       "lines": [
         135
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -139212,7 +139231,7 @@
       "lines": [
         54
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -140305,7 +140324,7 @@
       "lines": [
         29
       ],
-      "consumerCount": 224,
+      "consumerCount": 225,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -141197,7 +141216,7 @@
       "lines": [
         133
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -141432,7 +141451,7 @@
       "lines": [
         24
       ],
-      "consumerCount": 224,
+      "consumerCount": 225,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -141641,7 +141660,7 @@
       "lines": [
         67
       ],
-      "consumerCount": 127,
+      "consumerCount": 128,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -142199,7 +142218,7 @@
       "lines": [
         111
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -142505,7 +142524,7 @@
       "lines": [
         31
       ],
-      "consumerCount": 282,
+      "consumerCount": 283,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -142732,7 +142751,7 @@
       "lines": [
         68
       ],
-      "consumerCount": 96,
+      "consumerCount": 98,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -142762,6 +142781,7 @@
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/FeatureRegistry.hs",
         "tdf-hq/src/TDF/Models.hs",
         "tdf-hq/src/TDF/Operations/Worker.hs",
@@ -142775,14 +142795,14 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/ServerAdmin.hs",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/TDF/Catalog/SecuritySpec.hs",
         "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
         "tdf-hq/test/TDF/ServerAdminSpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
-        "tdf-hq/test/integration/catalog_backfill_postgres.sql"
+        "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -143818,7 +143838,7 @@
       "lines": [
         109
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -143994,7 +144014,7 @@
       "lines": [
         20
       ],
-      "consumerCount": 224,
+      "consumerCount": 225,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -144556,7 +144576,7 @@
       "lines": [
         111
       ],
-      "consumerCount": 141,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -145014,7 +145034,7 @@
       "lines": [
         27
       ],
-      "consumerCount": 66,
+      "consumerCount": 67,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-07_marketplace_stripe_checkout.sql",
         "tdf-hq/sql/2026-07-12_ticket_checkout_idempotency.sql",
@@ -145049,6 +145069,7 @@
         "tdf-hq/src/TDF/Server/TicketManualPayments.hs",
         "tdf-hq/src/TDF/Server/TicketRefunds.hs",
         "tdf-hq/src/TDF/Server/TicketTaxDocuments.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/PaymentIntentExpiryProbe.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
@@ -148404,7 +148425,7 @@
       "lines": [
         104
       ],
-      "consumerCount": 152,
+      "consumerCount": 154,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -148447,6 +148468,7 @@
         "tdf-hq/src/TDF/Commerce/DomoRefundStore.hs",
         "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/EventOperations/Types.hs",
@@ -148454,8 +148476,7 @@
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/DDEX.hs",
         "tdf-hq/src/TDF/Server/DirectoryAgreementText.hs",
-        "tdf-hq/src/TDF/Server/DomoRefunds.hs",
-        "tdf-hq/src/TDF/Server/EventResearch.hs"
+        "tdf-hq/src/TDF/Server/DomoRefunds.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -148575,7 +148596,7 @@
       "lines": [
         116
       ],
-      "consumerCount": 92,
+      "consumerCount": 94,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_dry_run.sql",
@@ -148603,6 +148624,7 @@
         "tdf-hq/src/TDF/Commerce/DomoRefundStore.hs",
         "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/Invoice/Datil.hs",
@@ -148622,11 +148644,10 @@
         "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/Commerce/RefundRecoverySpec.hs",
+        "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs",
         "tdf-hq/test/TDF/MarketplaceIdentitySpec.hs",
         "tdf-hq/test/TDF/TicketManualReviewSpec.hs",
-        "tdf-hq/test/TicketManualReviewMain.hs",
-        "tdf-hq/test/integration/DatafastCart.hs",
-        "tdf-hq/test/integration/artist_merch_runtime_fixture.sql"
+        "tdf-hq/test/TicketManualReviewMain.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -149350,7 +149371,7 @@
       "lines": [
         46
       ],
-      "consumerCount": 304,
+      "consumerCount": 306,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -151828,7 +151849,7 @@
       "lines": [
         378
       ],
-      "consumerCount": 349,
+      "consumerCount": 351,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -152139,7 +152160,7 @@
       "lines": [
         380
       ],
-      "consumerCount": 295,
+      "consumerCount": 296,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -152894,7 +152915,7 @@
       "lines": [
         489
       ],
-      "consumerCount": 70,
+      "consumerCount": 72,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -152919,6 +152940,7 @@
         "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
@@ -152930,6 +152952,7 @@
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/Server/TicketManualPayments.hs",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
@@ -153170,7 +153193,7 @@
       "lines": [
         491
       ],
-      "consumerCount": 169,
+      "consumerCount": 170,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -153366,7 +153389,7 @@
       "lines": [
         495
       ],
-      "consumerCount": 166,
+      "consumerCount": 167,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -153561,7 +153584,7 @@
       "lines": [
         542
       ],
-      "consumerCount": 242,
+      "consumerCount": 243,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -153768,7 +153791,7 @@
       "lines": [
         543
       ],
-      "consumerCount": 217,
+      "consumerCount": 218,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -154651,7 +154674,7 @@
       "lines": [
         664
       ],
-      "consumerCount": 109,
+      "consumerCount": 110,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -156182,7 +156205,7 @@
       "lines": [
         483
       ],
-      "consumerCount": 284,
+      "consumerCount": 285,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -158896,7 +158919,7 @@
       "lines": [
         1325
       ],
-      "consumerCount": 104,
+      "consumerCount": 105,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -158938,6 +158961,7 @@
         "tdf-hq/src/TDF/ServerExtra.hs",
         "tdf-hq/src/TDF/ServerFeedback.hs",
         "tdf-hq/src/TDF/ServerInternAudit.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
@@ -160625,7 +160649,7 @@
       "lines": [
         35
       ],
-      "consumerCount": 279,
+      "consumerCount": 280,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -161926,7 +161950,7 @@
       "lines": [
         145
       ],
-      "consumerCount": 108,
+      "consumerCount": 110,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_dry_run.sql",
@@ -161962,6 +161986,7 @@
         "tdf-hq/src/TDF/Commerce/DomoRefundStore.hs",
         "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/Invoice/Datil.hs",
@@ -161976,8 +162001,7 @@
         "tdf-hq/src/TDF/Server/StripeTicketCapture.hs",
         "tdf-hq/src/TDF/Server/TicketManualPayments.hs",
         "tdf-hq/src/TDF/Server/TicketRefunds.hs",
-        "tdf-hq/src/TDF/Ticketing/Refund.hs",
-        "tdf-hq/test/Spec.hs"
+        "tdf-hq/src/TDF/Ticketing/Refund.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -162072,7 +162096,7 @@
       "lines": [
         160
       ],
-      "consumerCount": 92,
+      "consumerCount": 94,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_dry_run.sql",
@@ -162100,6 +162124,7 @@
         "tdf-hq/src/TDF/Commerce/DomoRefundStore.hs",
         "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/Invoice/Datil.hs",
@@ -162119,11 +162144,10 @@
         "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/Commerce/RefundRecoverySpec.hs",
+        "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs",
         "tdf-hq/test/TDF/MarketplaceIdentitySpec.hs",
         "tdf-hq/test/TDF/TicketManualReviewSpec.hs",
-        "tdf-hq/test/TicketManualReviewMain.hs",
-        "tdf-hq/test/integration/DatafastCart.hs",
-        "tdf-hq/test/integration/artist_merch_runtime_fixture.sql"
+        "tdf-hq/test/TicketManualReviewMain.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -162212,7 +162236,7 @@
       "lines": [
         176
       ],
-      "consumerCount": 140,
+      "consumerCount": 141,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -163084,7 +163108,7 @@
       "lines": [
         299
       ],
-      "consumerCount": 260,
+      "consumerCount": 261,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -163290,7 +163314,7 @@
       "lines": [
         313
       ],
-      "consumerCount": 248,
+      "consumerCount": 249,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -165241,7 +165265,7 @@
       "lines": [
         141
       ],
-      "consumerCount": 255,
+      "consumerCount": 256,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -166965,7 +166989,7 @@
       "lines": [
         372
       ],
-      "consumerCount": 179,
+      "consumerCount": 180,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -167489,7 +167513,7 @@
       "lines": [
         434
       ],
-      "consumerCount": 46,
+      "consumerCount": 47,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -167513,6 +167537,7 @@
         "tdf-hq/src/TDF/Server/CommerceOperations.hs",
         "tdf-hq/src/TDF/Server/Merch.hs",
         "tdf-hq/src/TDF/Server/MusicRelease.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
@@ -169249,7 +169274,7 @@
       "lines": [
         72
       ],
-      "consumerCount": 169,
+      "consumerCount": 170,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -169298,9 +169323,9 @@
         "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs",
         "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
-        "tdf-hq/src/TDF/Commerce/RefundStore.hs",
-        "tdf-hq/src/TDF/Invoice/Datil.hs"
+        "tdf-hq/src/TDF/Commerce/RefundStore.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -169432,7 +169457,7 @@
       "lines": [
         76
       ],
-      "consumerCount": 124,
+      "consumerCount": 126,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -169483,7 +169508,7 @@
         "tdf-hq/src/TDF/Commerce/PaypalWebhook.hs",
         "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
-        "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs"
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -169580,7 +169605,7 @@
       "lines": [
         88
       ],
-      "consumerCount": 164,
+      "consumerCount": 165,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-12_ddex_operational_cutover_apply.sql",
@@ -169629,9 +169654,9 @@
         "tdf-hq/src/TDF/Commerce/ProviderCapabilities.hs",
         "tdf-hq/src/TDF/Commerce/ProviderEventStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
-        "tdf-hq/src/TDF/Commerce/RefundStore.hs",
-        "tdf-hq/src/TDF/Invoice/Datil.hs"
+        "tdf-hq/src/TDF/Commerce/RefundStore.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -169770,7 +169795,7 @@
         16,
         76
       ],
-      "consumerCount": 333,
+      "consumerCount": 334,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -173678,7 +173703,7 @@
       "lines": [
         39
       ],
-      "consumerCount": 85,
+      "consumerCount": 86,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -173723,13 +173748,13 @@
         "tdf-hq/src/TDF/Server/Merch.hs",
         "tdf-hq/src/TDF/Server/MusicRelease.hs",
         "tdf-hq/src/TDF/Server/SocialDiscovery.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
         "tdf-hq/test/TicketAdmissionMain.hs",
-        "tdf-hq/test/integration/event_memory_source_moderation.sql",
-        "tdf-hq/test/integration/event_memory_source_null_organizer.sql"
+        "tdf-hq/test/integration/event_memory_source_moderation.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
@@ -174418,7 +174443,7 @@
       "lines": [
         15
       ],
-      "consumerCount": 224,
+      "consumerCount": 225,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -174686,7 +174711,7 @@
       "lines": [
         16
       ],
-      "consumerCount": 300,
+      "consumerCount": 301,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -174922,7 +174947,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 300,
+      "consumerCount": 301,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -175365,13 +175390,14 @@
       "lines": [
         30
       ],
-      "consumerCount": 46,
+      "consumerCount": 47,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
         "tdf-hq/sql/2026-08-14_checkout_event_refund_runtime.sql",
         "tdf-hq/sql/2026-09-07_artist_merch_storefronts.sql",
         "tdf-hq/sql/2026-09-14_social_v2_foundation.sql",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/Server/EventTicketSale.hs",
@@ -177545,7 +177571,7 @@
         22,
         89
       ],
-      "consumerCount": 116,
+      "consumerCount": 118,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -177593,10 +177619,10 @@
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/Server/StripeTicketCapture.hs",
+        "tdf-hq/src/TDF/Server/TicketRefunds.hs",
         "tdf-hq/src/TDF/ServerExtra.hs",
-        "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/TDF/Commerce/DomoCancellationRuntimeSpec.hs",
-        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
+        "tdf-hq/test/Spec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DatafastReturnPage.test.tsx",
@@ -177722,7 +177748,7 @@
         24,
         91
       ],
-      "consumerCount": 87,
+      "consumerCount": 88,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_records_cms_backfill_source.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -177771,9 +177797,9 @@
         "tdf-hq/src/TDF/ServerFeedback.hs",
         "tdf-hq/src/TDF/ServerInternAudit.hs",
         "tdf-hq/src/TDF/Ticketing/Issuance.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-        "tdf-hq/test/TDF/Directory/SemanticSearchPostgresSpec.hs"
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/analytics/ticketFunnel.ts",
@@ -177857,7 +177883,7 @@
       "lines": [
         49
       ],
-      "consumerCount": 75,
+      "consumerCount": 77,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -177896,7 +177922,9 @@
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/Server/StripeTicketCapture.hs",
+        "tdf-hq/src/TDF/Server/TicketRefunds.hs",
         "tdf-hq/src/TDF/ServerExtra.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
@@ -179541,7 +179569,7 @@
       "lines": [
         283
       ],
-      "consumerCount": 268,
+      "consumerCount": 269,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -179845,11 +179873,12 @@
       "lines": [
         21
       ],
-      "consumerCount": 37,
+      "consumerCount": 38,
       "backendConsumers": [
         "tdf-hq/sql/2026-11-06_music_media_health.sql",
         "tdf-hq/src/TDF/MusicRelease/Loudness.hs",
-        "tdf-hq/src/TDF/Services/LlmChat.hs"
+        "tdf-hq/src/TDF/Services/LlmChat.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/analytics/partySelectorTelemetry.test.ts",
@@ -180458,7 +180487,7 @@
       "lines": [
         47
       ],
-      "consumerCount": 87,
+      "consumerCount": 88,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_records_cms_backfill_source.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -180507,9 +180536,9 @@
         "tdf-hq/src/TDF/ServerFeedback.hs",
         "tdf-hq/src/TDF/ServerInternAudit.hs",
         "tdf-hq/src/TDF/Ticketing/Issuance.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-        "tdf-hq/test/TDF/Directory/SemanticSearchPostgresSpec.hs"
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/analytics/ticketFunnel.ts",
@@ -181122,7 +181151,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-list",
       "name": "automaticMigrationPlans",
-      "line": 308,
+      "line": 309,
       "values": [
         "core",
         "cms",
@@ -181138,7 +181167,7 @@
       "valueCount": 10,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        308
+        309
       ],
       "consumerCount": 27,
       "backendConsumers": [
@@ -182864,7 +182893,7 @@
       "lines": [
         148
       ],
-      "consumerCount": 165,
+      "consumerCount": 166,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -183255,7 +183284,7 @@
       "lines": [
         269
       ],
-      "consumerCount": 91,
+      "consumerCount": 92,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_course_registration_stripe_pi.sql",
         "tdf-hq/sql/2026-05-28_course_subscriptions.sql",
@@ -183303,10 +183332,10 @@
         "tdf-hq/src/TDF/Server/TicketManualPayments.hs",
         "tdf-hq/src/TDF/Server/TicketRefunds.hs",
         "tdf-hq/src/TDF/Server/TicketTaxDocuments.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/PaymentIntentExpiryProbe.hs",
         "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-        "tdf-hq/test/TDF/InvoiceWorkerSpec.hs"
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
@@ -183480,7 +183509,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "QueryFailure",
-      "line": 175,
+      "line": 182,
       "values": [
         "QueryUnsupported",
         "QueryUnavailable",
@@ -183490,7 +183519,7 @@
       "valueCount": 4,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        175
+        182
       ],
       "consumerCount": 0,
       "backendConsumers": [],
@@ -185821,11 +185850,12 @@
       "lines": [
         68
       ],
-      "consumerCount": 17,
+      "consumerCount": 18,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
         "tdf-hq/sql/init_schema.sql",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
         "tdf-hq/src/TDF/ServerExtra.hs",
         "tdf-hq/src/TDF/Trials/Server.hs",
         "tdf-hq/test/Spec.hs",
@@ -186143,10 +186173,11 @@
       "lines": [
         138
       ],
-      "consumerCount": 14,
+      "consumerCount": 15,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
         "tdf-hq/src/TDF/Trials/Server.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
@@ -187806,7 +187837,7 @@
       "lines": [
         226
       ],
-      "consumerCount": 447,
+      "consumerCount": 448,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -188056,7 +188087,7 @@
       "lines": [
         1185
       ],
-      "consumerCount": 168,
+      "consumerCount": 169,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -188254,7 +188285,7 @@
       "lines": [
         1225
       ],
-      "consumerCount": 317,
+      "consumerCount": 319,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -188488,7 +188519,7 @@
       "lines": [
         1709
       ],
-      "consumerCount": 241,
+      "consumerCount": 242,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -190875,7 +190906,7 @@
       "lines": [
         55
       ],
-      "consumerCount": 264,
+      "consumerCount": 265,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -191533,7 +191564,7 @@
       "lines": [
         30
       ],
-      "consumerCount": 182,
+      "consumerCount": 183,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-11_social_event_workflow_cutover_apply.sql",
@@ -191619,6 +191650,7 @@
         "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
         "tdf-hq-ui/src/pages/EventTaskPage.test.tsx",
         "tdf-hq-ui/src/pages/InventoryScanPage.test.tsx",
+        "tdf-hq-ui/src/pages/JamCircuitPage.test.tsx",
         "tdf-hq-ui/src/pages/MobileAppPage.tsx",
         "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx",
         "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
@@ -191929,7 +191961,7 @@
       "lines": [
         212
       ],
-      "consumerCount": 316,
+      "consumerCount": 317,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -192785,7 +192817,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 369,
+      "consumerCount": 370,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -193223,7 +193255,7 @@
       "lines": [
         48
       ],
-      "consumerCount": 745,
+      "consumerCount": 746,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -193537,7 +193569,7 @@
       "lines": [
         166
       ],
-      "consumerCount": 1164,
+      "consumerCount": 1165,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -194053,7 +194085,7 @@
       "lines": [
         37
       ],
-      "consumerCount": 163,
+      "consumerCount": 164,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-07-12_marketplace_active_stripe_payment.sql",
@@ -194431,7 +194463,7 @@
       "lines": [
         4
       ],
-      "consumerCount": 316,
+      "consumerCount": 317,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -195381,7 +195413,7 @@
       "lines": [
         444
       ],
-      "consumerCount": 336,
+      "consumerCount": 338,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -196305,7 +196337,7 @@
       "lines": [
         44
       ],
-      "consumerCount": 82,
+      "consumerCount": 83,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -196329,6 +196361,7 @@
         "tdf-hq/src/TDF/Commerce/EventTickets.hs",
         "tdf-hq/src/TDF/Commerce/MarketplaceRentals.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
@@ -197417,17 +197450,17 @@
       "recommendedClassification": "security-system-registry",
       "lines": [
         2711,
-        5279,
-        5288,
-        5297,
-        5306,
-        5315,
-        8846,
-        8855,
-        8864,
-        8873,
-        8882,
-        8891
+        5280,
+        5289,
+        5298,
+        5307,
+        5316,
+        8847,
+        8856,
+        8865,
+        8874,
+        8883,
+        8892
       ],
       "consumerCount": 52,
       "backendConsumers": [
@@ -197749,7 +197782,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 3249,
+      "line": 3250,
       "values": [
         "Admin",
         "Manager",
@@ -197758,35 +197791,35 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        3249,
-        3683,
-        3775,
-        3785,
-        3874,
-        3950,
-        3957,
-        3964,
-        4053,
-        4421,
-        4517,
-        4524,
-        4925,
-        4947,
-        4957,
-        5063,
-        5085,
-        5555,
-        6264,
-        6517,
-        6541,
-        6552,
-        10182,
-        10192,
-        10202,
-        11646,
-        11658,
-        11670,
-        11682
+        3250,
+        3684,
+        3776,
+        3786,
+        3875,
+        3951,
+        3958,
+        3965,
+        4054,
+        4422,
+        4518,
+        4525,
+        4926,
+        4948,
+        4958,
+        5064,
+        5086,
+        5556,
+        6265,
+        6518,
+        6542,
+        6553,
+        10183,
+        10193,
+        10203,
+        11647,
+        11659,
+        11671,
+        11683
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -197881,7 +197914,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modulesAny",
-      "line": 3254,
+      "line": 3255,
       "values": [
         "Admin",
         "Ops"
@@ -197889,31 +197922,31 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        3254,
-        6344,
-        6357,
-        6370,
-        6383,
-        6393,
-        6406,
-        6419,
-        6498,
-        6511,
-        6522,
-        6535,
-        6546,
-        6557,
-        6570,
-        6647,
-        6660,
-        6673,
-        6686,
-        9481,
-        9494,
-        9507,
-        9584,
-        9597,
-        9610
+        3255,
+        6345,
+        6358,
+        6371,
+        6384,
+        6394,
+        6407,
+        6420,
+        6499,
+        6512,
+        6523,
+        6536,
+        6547,
+        6558,
+        6571,
+        6648,
+        6661,
+        6674,
+        6687,
+        9482,
+        9495,
+        9508,
+        9585,
+        9598,
+        9611
       ],
       "consumerCount": 49,
       "backendConsumers": [
@@ -197997,7 +198030,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 3404,
+      "line": 3405,
       "values": [
         "Admin",
         "Manager"
@@ -198005,8 +198038,8 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        3404,
-        6389
+        3405,
+        6390
       ],
       "consumerCount": 52,
       "backendConsumers": [
@@ -198101,7 +198134,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4222,
+      "line": 4223,
       "values": [
         "Admin",
         "Manager",
@@ -198110,7 +198143,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4222
+        4223
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -198204,7 +198237,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 4361,
+      "line": 4362,
       "values": [
         "Teacher",
         "Admin",
@@ -198215,7 +198248,7 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4361
+        4362
       ],
       "consumerCount": 63,
       "backendConsumers": [
@@ -198320,7 +198353,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4373,
+      "line": 4374,
       "values": [
         "Teacher",
         "Admin",
@@ -198331,9 +198364,9 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4373,
-        4385,
-        4408
+        4374,
+        4386,
+        4409
       ],
       "consumerCount": 61,
       "backendConsumers": [
@@ -198436,7 +198469,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4397,
+      "line": 4398,
       "values": [
         "Admin",
         "Manager",
@@ -198446,20 +198479,20 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4397,
-        4495,
-        4506,
-        4598,
-        4609,
-        4620,
-        4628,
-        4703,
-        4714,
-        4725,
-        4733,
-        4807,
-        4818,
-        4829
+        4398,
+        4496,
+        4507,
+        4599,
+        4610,
+        4621,
+        4629,
+        4704,
+        4715,
+        4726,
+        4734,
+        4808,
+        4819,
+        4830
       ],
       "consumerCount": 57,
       "backendConsumers": [
@@ -198563,7 +198596,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 4484,
+      "line": 4485,
       "values": [
         "Admin",
         "Manager",
@@ -198573,10 +198606,10 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4484,
-        4587,
-        4692,
-        4796
+        4485,
+        4588,
+        4693,
+        4797
       ],
       "consumerCount": 59,
       "backendConsumers": [
@@ -198682,7 +198715,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 4891,
+      "line": 4892,
       "values": [
         "Intern",
         "Admin",
@@ -198692,9 +198725,9 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4891,
-        5029,
-        10125
+        4892,
+        5030,
+        10126
       ],
       "consumerCount": 64,
       "backendConsumers": [
@@ -198800,7 +198833,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4902,
+      "line": 4903,
       "values": [
         "Intern",
         "Admin",
@@ -198810,16 +198843,16 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4902,
-        4913,
-        4935,
-        5040,
-        5051,
-        5073,
-        10136,
-        10147,
-        10159,
-        10170
+        4903,
+        4914,
+        4936,
+        5041,
+        5052,
+        5074,
+        10137,
+        10148,
+        10160,
+        10171
       ],
       "consumerCount": 62,
       "backendConsumers": [
@@ -198923,7 +198956,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5149,
+      "line": 5150,
       "values": [
         "Admin",
         "StudioManager",
@@ -198932,7 +198965,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5149
+        5150
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -199025,7 +199058,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5159,
+      "line": 5160,
       "values": [
         "Admin",
         "StudioManager",
@@ -199034,8 +199067,8 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5159,
-        5169
+        5160,
+        5170
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -199126,7 +199159,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5179,
+      "line": 5180,
       "values": [
         "Admin",
         "StudioManager"
@@ -199134,17 +199167,17 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5179,
-        5188,
-        5197,
-        5206,
-        5391,
-        5400,
-        5409,
-        5418,
-        5428,
-        5437,
-        5446
+        5180,
+        5189,
+        5198,
+        5207,
+        5392,
+        5401,
+        5410,
+        5419,
+        5429,
+        5438,
+        5447
       ],
       "consumerCount": 50,
       "backendConsumers": [
@@ -199232,7 +199265,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5270,
+      "line": 5271,
       "values": [
         "Admin",
         "Webmaster"
@@ -199240,8 +199273,8 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5270,
-        8837
+        5271,
+        8838
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -199333,7 +199366,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5382,
+      "line": 5383,
       "values": [
         "Admin",
         "StudioManager"
@@ -199341,7 +199374,7 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5382
+        5383
       ],
       "consumerCount": 52,
       "backendConsumers": [
@@ -199431,7 +199464,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5523,
+      "line": 5524,
       "values": [
         "Admin",
         "Manager",
@@ -199442,12 +199475,12 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5523,
-        6327,
-        6481,
-        6630,
-        9464,
-        9567
+        5524,
+        6328,
+        6482,
+        6631,
+        9465,
+        9568
       ],
       "consumerCount": 56,
       "backendConsumers": [
@@ -199541,7 +199574,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5618,
+      "line": 5619,
       "values": [
         "Artist",
         "Artista",
@@ -199550,8 +199583,8 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5618,
-        13176
+        5619,
+        13177
       ],
       "consumerCount": 97,
       "backendConsumers": [
@@ -199684,7 +199717,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5626,
+      "line": 5627,
       "values": [
         "Artist",
         "Artista",
@@ -199693,16 +199726,16 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5626,
-        5633,
-        5641,
-        5649,
-        5657,
-        13184,
-        13192,
-        13200,
-        13208,
-        13216
+        5627,
+        5634,
+        5642,
+        5650,
+        5658,
+        13185,
+        13193,
+        13201,
+        13209,
+        13217
       ],
       "consumerCount": 95,
       "backendConsumers": [
@@ -199833,7 +199866,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5742,
+      "line": 5743,
       "values": [
         "Admin",
         "Manager",
@@ -199844,12 +199877,12 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5742,
-        5759,
-        5923,
-        5935,
-        5947,
-        5959
+        5743,
+        5760,
+        5924,
+        5936,
+        5948,
+        5960
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -199940,7 +199973,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5911,
+      "line": 5912,
       "values": [
         "Admin",
         "Manager",
@@ -199951,7 +199984,7 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5911
+        5912
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -200044,7 +200077,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 6027,
+      "line": 6028,
       "values": [
         "Admin",
         "StudioManager",
@@ -200054,7 +200087,7 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6027
+        6028
       ],
       "consumerCount": 52,
       "backendConsumers": [
@@ -200141,7 +200174,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6038,
+      "line": 6039,
       "values": [
         "Admin",
         "StudioManager",
@@ -200151,12 +200184,12 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6038,
-        6049,
-        6060,
-        6071,
-        6082,
-        6093
+        6039,
+        6050,
+        6061,
+        6072,
+        6083,
+        6094
       ],
       "consumerCount": 50,
       "backendConsumers": [
@@ -200241,7 +200274,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 6162,
+      "line": 6163,
       "values": [
         "Admin",
         "Manager",
@@ -200259,7 +200292,7 @@
       "valueCount": 12,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6162
+        6163
       ],
       "consumerCount": 63,
       "backendConsumers": [
@@ -200360,7 +200393,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6179,
+      "line": 6180,
       "values": [
         "Admin",
         "Manager",
@@ -200378,8 +200411,8 @@
       "valueCount": 12,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6179,
-        6195
+        6180,
+        6196
       ],
       "consumerCount": 61,
       "backendConsumers": [
@@ -200478,7 +200511,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6212,
+      "line": 6213,
       "values": [
         "Admin",
         "Manager",
@@ -200495,8 +200528,8 @@
       "valueCount": 11,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6212,
-        6227
+        6213,
+        6228
       ],
       "consumerCount": 61,
       "backendConsumers": [
@@ -200594,7 +200627,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6243,
+      "line": 6244,
       "values": [
         "Admin",
         "Manager",
@@ -200609,7 +200642,7 @@
       "valueCount": 9,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6243
+        6244
       ],
       "consumerCount": 57,
       "backendConsumers": [
@@ -200702,7 +200735,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6256,
+      "line": 6257,
       "values": [
         "Admin",
         "Manager",
@@ -200712,7 +200745,7 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6256
+        6257
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -200805,7 +200838,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6337,
+      "line": 6338,
       "values": [
         "Admin",
         "Manager",
@@ -200816,26 +200849,26 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6337,
-        6350,
-        6363,
-        6376,
-        6399,
-        6412,
-        6491,
-        6504,
-        6528,
-        6563,
-        6640,
-        6653,
-        6666,
-        6679,
-        9474,
-        9487,
-        9500,
-        9577,
-        9590,
-        9603
+        6338,
+        6351,
+        6364,
+        6377,
+        6400,
+        6413,
+        6492,
+        6505,
+        6529,
+        6564,
+        6641,
+        6654,
+        6667,
+        6680,
+        9475,
+        9488,
+        9501,
+        9578,
+        9591,
+        9604
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -200927,7 +200960,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 10602,
+      "line": 10603,
       "values": [
         "Admin",
         "Manager",
@@ -200940,11 +200973,11 @@
       "valueCount": 7,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10602,
-        10618,
-        10764,
-        10780,
-        10796
+        10603,
+        10619,
+        10765,
+        10781,
+        10797
       ],
       "consumerCount": 59,
       "backendConsumers": [
@@ -201044,7 +201077,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modulesAny",
-      "line": 10611,
+      "line": 10612,
       "values": [
         "Admin",
         "CRM",
@@ -201053,11 +201086,11 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10611,
-        10627,
-        10773,
-        10789,
-        10805
+        10612,
+        10628,
+        10774,
+        10790,
+        10806
       ],
       "consumerCount": 58,
       "backendConsumers": [
@@ -201159,7 +201192,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 10752,
+      "line": 10753,
       "values": [
         "Admin",
         "Manager",
@@ -201172,7 +201205,7 @@
       "valueCount": 7,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10752
+        10753
       ],
       "consumerCount": 61,
       "backendConsumers": [
@@ -201274,7 +201307,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 10867,
+      "line": 10868,
       "values": [
         "Admin",
         "Artist",
@@ -201283,7 +201316,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10867
+        10868
       ],
       "consumerCount": 97,
       "backendConsumers": [
@@ -201416,7 +201449,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 10875,
+      "line": 10876,
       "values": [
         "Admin",
         "Artist",
@@ -201425,9 +201458,9 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10875,
-        10882,
-        10890
+        10876,
+        10883,
+        10891
       ],
       "consumerCount": 95,
       "backendConsumers": [
@@ -201558,7 +201591,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 11227,
+      "line": 11228,
       "values": [
         "Admin",
         "Manager",
@@ -201569,8 +201602,8 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11227,
-        11319
+        11228,
+        11320
       ],
       "consumerCount": 98,
       "backendConsumers": [
@@ -201703,7 +201736,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 11237,
+      "line": 11238,
       "values": [
         "Admin",
         "Manager",
@@ -201714,11 +201747,11 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11237,
-        11246,
-        11255,
-        11329,
-        11338
+        11238,
+        11247,
+        11256,
+        11330,
+        11339
       ],
       "consumerCount": 96,
       "backendConsumers": [
@@ -201849,7 +201882,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 11638,
+      "line": 11639,
       "values": [
         "Admin",
         "Manager",
@@ -201858,7 +201891,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11638
+        11639
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -201955,7 +201988,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modulesAny",
-      "line": 11651,
+      "line": 11652,
       "values": [
         "Admin",
         "Ops",
@@ -201964,10 +201997,10 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11651,
-        11663,
-        11675,
-        11687
+        11652,
+        11664,
+        11676,
+        11688
       ],
       "consumerCount": 51,
       "backendConsumers": [
@@ -203049,7 +203082,7 @@
       "lines": [
         86
       ],
-      "consumerCount": 122,
+      "consumerCount": 123,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-07-12_ticketing_runtime_schema.sql",
@@ -203078,6 +203111,7 @@
         "tdf-hq/src/TDF/Social/DiscoverAffinity.hs",
         "tdf-hq/src/TDF/SocialEventLifecycle.hs",
         "tdf-hq/src/TDF/Ticketing/Admission.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
@@ -203506,7 +203540,7 @@
       "lines": [
         409
       ],
-      "consumerCount": 517,
+      "consumerCount": 519,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -204057,7 +204091,7 @@
       "lines": [
         104
       ],
-      "consumerCount": 82,
+      "consumerCount": 83,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -204081,6 +204115,7 @@
         "tdf-hq/src/TDF/Commerce/EventTickets.hs",
         "tdf-hq/src/TDF/Commerce/MarketplaceRentals.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
@@ -204194,7 +204229,7 @@
       "lines": [
         120
       ],
-      "consumerCount": 114,
+      "consumerCount": 115,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -204225,6 +204260,7 @@
         "tdf-hq/src/TDF/Commerce/EventTickets.hs",
         "tdf-hq/src/TDF/Commerce/MarketplaceRentals.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
         "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
         "tdf-hq/src/TDF/Commerce/RefundStore.hs",
         "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
@@ -204244,8 +204280,7 @@
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderAdapterBindingSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-        "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs",
-        "tdf-hq/test/TDF/MusicPurchaseSpec.hs"
+        "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -204518,7 +204553,7 @@
       "lines": [
         16
       ],
-      "consumerCount": 59,
+      "consumerCount": 61,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -204542,6 +204577,7 @@
         "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/Server/Catalog.hs",
@@ -204551,6 +204587,7 @@
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/ServerInternAudit.hs",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/integration/catalog_backfill_postgres.sql"
       ],
