@@ -11,6 +11,7 @@ import Network.Wai (defaultRequest, requestHeaders)
 import Servant (errHTTPCode)
 import Servant.Server.Experimental.Auth (unAuthHandler)
 import Servant.Server.Internal.Handler (runHandler)
+import TDF.API.EventWatch (ImportRequest, TokenRequest)
 import TDF.Server.EventWatch
 import TDF.Auth (isAuthenticatableApiTokenLabel)
 
