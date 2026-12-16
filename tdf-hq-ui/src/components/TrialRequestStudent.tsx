@@ -83,6 +83,8 @@ function TrialContactDialog({ request, name, close }: { request: TrialQueueItem;
 export default function TrialRequestStudent({ request }: { request: TrialQueueItem }) {
   const [open, setOpen] = useState(false);
   const name = request.studentName ?? (request.studentId ? `Persona #${request.studentId}` : 'Persona sin nombre');
+  // An API that predates the contact record omits this field; there is nothing to open yet.
+  if (request.assignedTeacherId === undefined) return <Typography fontWeight={700}>{name}</Typography>;
   return <>
     <Link component="button" type="button" onClick={() => setOpen(true)} fontWeight={700} textAlign="left">
       {name}

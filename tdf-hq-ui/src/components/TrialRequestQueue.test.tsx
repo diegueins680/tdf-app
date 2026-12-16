@@ -81,6 +81,13 @@ describe('TrialRequestQueue', () => {
     container.remove();
   });
 
+  it('shows a plain name while the API does not offer the contact record', async () => {
+    listRequestsMock.mockImplementation((params) => Promise.resolve(params?.status === 'Requested' ? [request] : []));
+    await render();
+    expect(container.textContent).toContain('Ana Pérez');
+    expect([...container.querySelectorAll('button')].some((button) => button.textContent === 'Ana Pérez')).toBe(false);
+  });
+
   it('shows nothing when no request is waiting', async () => {
     listRequestsMock.mockResolvedValue([]);
     await render();

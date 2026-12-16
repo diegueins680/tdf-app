@@ -6,6 +6,7 @@ import { del, get, post } from '../api/client';
 import { uploadToDrive } from '../api/drive';
 import { newUploadKey } from '../api/uploadFailure';
 import { getAuthSessionEpoch } from '../auth/authEvents';
+import { isNotFoundError } from '../utils/notFoundError';
 
 import type { components } from '../api/generated/types';
 
@@ -22,6 +23,7 @@ export default function ProfilePhotoWall({ profileId, viewerId }: { profileId: n
     initialPageParam: 0,
     queryFn: ({ pageParam }) => get<WallPost[]>(path + (pageParam ? `?before=${pageParam}` : '')),
     getNextPageParam: (page) => page.length === 20 ? page[page.length - 1]?.id : undefined,
+    retry: false,
   });
   const [caption, setCaption] = useState('');
   const [files, setFiles] = useState<SelectedPhoto[]>([]);
@@ -82,6 +84,7 @@ export default function ProfilePhotoWall({ profileId, viewerId }: { profileId: n
     } catch { setError('No se pudo retirar la publicación.'); }
     finally { setBusy(false); }
   };
+  if (isNotFoundError(feed.error)) return null;
   return <Stack component="section" spacing={2} aria-label="Muro de fotos">
     <Typography variant="h5">Muro de fotos</Typography>
     {feed.isSuccess && <>
