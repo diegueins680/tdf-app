@@ -1,3 +1,4 @@
+export const jamCircuitPath = '/jams';
 export const jamRegistrationPath = '/social/eventos/nuevo?circuito=jams';
 export const jamCircuitName = 'Circuito de Jams';
 
