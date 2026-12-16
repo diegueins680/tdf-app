@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T05:00:08.583Z",
+  "generatedAt": "2026-12-16T15:03:56.768Z",
   "repositoryRoot": ".",
-  "filesScanned": 3137,
+  "filesScanned": 3139,
   "candidateCount": 1589,
   "byClassification": {
     "dynamic-business-catalog": 1052,
@@ -5663,12 +5663,13 @@
       "lines": [
         6654
       ],
-      "consumerCount": 1,
+      "consumerCount": 2,
       "backendConsumers": [],
       "webConsumers": [],
       "mobileConsumers": [],
       "automationConsumers": [
-        "scripts/production-migrations.json"
+        "scripts/production-migrations.json",
+        "scripts/test-event-memory-source-moderation.sh"
       ],
       "apiAndIntegrationConsumers": [],
       "decision": "genuine-technical-constant",
@@ -8901,7 +8902,7 @@
       "lines": [
         33
       ],
-      "consumerCount": 822,
+      "consumerCount": 824,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -10426,7 +10427,7 @@
       "lines": [
         601
       ],
-      "consumerCount": 1864,
+      "consumerCount": 1865,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -20359,7 +20360,7 @@
       "lines": [
         919
       ],
-      "consumerCount": 856,
+      "consumerCount": 858,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -22964,7 +22965,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1287,
+      "consumerCount": 1289,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -29086,7 +29087,7 @@
       "lines": [
         706
       ],
-      "consumerCount": 76,
+      "consumerCount": 78,
       "backendConsumers": [
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
@@ -31458,7 +31459,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 907,
+      "consumerCount": 909,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -32313,7 +32314,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 886,
+      "consumerCount": 888,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -33479,7 +33480,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1237,
+      "consumerCount": 1239,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -33777,7 +33778,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 1237,
+      "consumerCount": 1239,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -34893,7 +34894,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 1237,
+      "consumerCount": 1239,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -36314,7 +36315,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 860,
+      "consumerCount": 862,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -40650,7 +40651,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 860,
+      "consumerCount": 862,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -44887,7 +44888,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 860,
+      "consumerCount": 862,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -65739,7 +65740,7 @@
       "domain": "events-ticketing",
       "kind": "object-registry",
       "name": "event",
-      "line": 446,
+      "line": 447,
       "values": [
         "id",
         "title",
@@ -65754,9 +65755,9 @@
       "valueCount": 9,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        446
+        447
       ],
-      "consumerCount": 1290,
+      "consumerCount": 1292,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -68695,7 +68696,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 899,
+      "consumerCount": 901,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -75199,7 +75200,7 @@
       "lines": [
         1068
       ],
-      "consumerCount": 416,
+      "consumerCount": 417,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -83296,7 +83297,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 1237,
+      "consumerCount": 1239,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -83596,7 +83597,7 @@
       "lines": [
         61
       ],
-      "consumerCount": 1237,
+      "consumerCount": 1239,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -84549,7 +84550,7 @@
       "lines": [
         101
       ],
-      "consumerCount": 673,
+      "consumerCount": 674,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -86913,7 +86914,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 907,
+      "consumerCount": 909,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -89416,7 +89417,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 860,
+      "consumerCount": 862,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -97152,7 +97153,7 @@
       "lines": [
         138
       ],
-      "consumerCount": 831,
+      "consumerCount": 833,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -99379,7 +99380,7 @@
       "lines": [
         118
       ],
-      "consumerCount": 520,
+      "consumerCount": 522,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -106941,7 +106942,7 @@
       "lines": [
         11902
       ],
-      "consumerCount": 1198,
+      "consumerCount": 1199,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -111399,7 +111400,7 @@
       "lines": [
         15604
       ],
-      "consumerCount": 467,
+      "consumerCount": 468,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/user-roles.yaml",
@@ -116383,7 +116384,7 @@
       "lines": [
         19731
       ],
-      "consumerCount": 1191,
+      "consumerCount": 1192,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -192883,7 +192884,7 @@
       "lines": [
         30
       ],
-      "consumerCount": 183,
+      "consumerCount": 184,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-11_social_event_workflow_cutover_apply.sql",
@@ -192969,6 +192970,7 @@
         "tdf-hq-ui/src/pages/DirectorySearchPage.test.tsx",
         "tdf-hq-ui/src/pages/EventTaskPage.test.tsx",
         "tdf-hq-ui/src/pages/InventoryScanPage.test.tsx",
+        "tdf-hq-ui/src/pages/JamCircuitPage.test.tsx",
         "tdf-hq-ui/src/pages/MobileAppPage.tsx",
         "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx",
         "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
@@ -196732,7 +196734,7 @@
       "lines": [
         444
       ],
-      "consumerCount": 337,
+      "consumerCount": 339,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -198772,17 +198774,17 @@
       "recommendedClassification": "security-system-registry",
       "lines": [
         2773,
-        5341,
-        5350,
-        5359,
-        5368,
-        5377,
-        8908,
-        8917,
-        8926,
-        8935,
-        8944,
-        8953
+        5342,
+        5351,
+        5360,
+        5369,
+        5378,
+        8909,
+        8918,
+        8927,
+        8936,
+        8945,
+        8954
       ],
       "consumerCount": 52,
       "backendConsumers": [
@@ -199104,7 +199106,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 3311,
+      "line": 3312,
       "values": [
         "Admin",
         "Manager",
@@ -199113,35 +199115,35 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        3311,
-        3745,
-        3837,
-        3847,
-        3936,
-        4012,
-        4019,
-        4026,
-        4115,
-        4483,
-        4579,
-        4586,
-        4987,
-        5009,
-        5019,
-        5125,
-        5147,
-        5617,
-        6326,
-        6579,
-        6603,
-        6614,
-        10244,
-        10254,
-        10264,
-        11708,
-        11720,
-        11732,
-        11744
+        3312,
+        3746,
+        3838,
+        3848,
+        3937,
+        4013,
+        4020,
+        4027,
+        4116,
+        4484,
+        4580,
+        4587,
+        4988,
+        5010,
+        5020,
+        5126,
+        5148,
+        5618,
+        6327,
+        6580,
+        6604,
+        6615,
+        10245,
+        10255,
+        10265,
+        11709,
+        11721,
+        11733,
+        11745
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -199236,7 +199238,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modulesAny",
-      "line": 3316,
+      "line": 3317,
       "values": [
         "Admin",
         "Ops"
@@ -199244,31 +199246,31 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        3316,
-        6406,
-        6419,
-        6432,
-        6445,
-        6455,
-        6468,
-        6481,
-        6560,
-        6573,
-        6584,
-        6597,
-        6608,
-        6619,
-        6632,
-        6709,
-        6722,
-        6735,
-        6748,
-        9543,
-        9556,
-        9569,
-        9646,
-        9659,
-        9672
+        3317,
+        6407,
+        6420,
+        6433,
+        6446,
+        6456,
+        6469,
+        6482,
+        6561,
+        6574,
+        6585,
+        6598,
+        6609,
+        6620,
+        6633,
+        6710,
+        6723,
+        6736,
+        6749,
+        9544,
+        9557,
+        9570,
+        9647,
+        9660,
+        9673
       ],
       "consumerCount": 49,
       "backendConsumers": [
@@ -199352,7 +199354,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 3466,
+      "line": 3467,
       "values": [
         "Admin",
         "Manager"
@@ -199360,8 +199362,8 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        3466,
-        6451
+        3467,
+        6452
       ],
       "consumerCount": 52,
       "backendConsumers": [
@@ -199456,7 +199458,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4284,
+      "line": 4285,
       "values": [
         "Admin",
         "Manager",
@@ -199465,7 +199467,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4284
+        4285
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -199559,7 +199561,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 4423,
+      "line": 4424,
       "values": [
         "Teacher",
         "Admin",
@@ -199570,7 +199572,7 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4423
+        4424
       ],
       "consumerCount": 63,
       "backendConsumers": [
@@ -199675,7 +199677,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4435,
+      "line": 4436,
       "values": [
         "Teacher",
         "Admin",
@@ -199686,9 +199688,9 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4435,
-        4447,
-        4470
+        4436,
+        4448,
+        4471
       ],
       "consumerCount": 61,
       "backendConsumers": [
@@ -199791,7 +199793,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4459,
+      "line": 4460,
       "values": [
         "Admin",
         "Manager",
@@ -199801,20 +199803,20 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4459,
-        4557,
-        4568,
-        4660,
-        4671,
-        4682,
-        4690,
-        4765,
-        4776,
-        4787,
-        4795,
-        4869,
-        4880,
-        4891
+        4460,
+        4558,
+        4569,
+        4661,
+        4672,
+        4683,
+        4691,
+        4766,
+        4777,
+        4788,
+        4796,
+        4870,
+        4881,
+        4892
       ],
       "consumerCount": 57,
       "backendConsumers": [
@@ -199918,7 +199920,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 4546,
+      "line": 4547,
       "values": [
         "Admin",
         "Manager",
@@ -199928,10 +199930,10 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4546,
-        4649,
-        4754,
-        4858
+        4547,
+        4650,
+        4755,
+        4859
       ],
       "consumerCount": 59,
       "backendConsumers": [
@@ -200037,7 +200039,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 4953,
+      "line": 4954,
       "values": [
         "Intern",
         "Admin",
@@ -200047,9 +200049,9 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4953,
-        5091,
-        10187
+        4954,
+        5092,
+        10188
       ],
       "consumerCount": 64,
       "backendConsumers": [
@@ -200155,7 +200157,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4964,
+      "line": 4965,
       "values": [
         "Intern",
         "Admin",
@@ -200165,16 +200167,16 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4964,
-        4975,
-        4997,
-        5102,
-        5113,
-        5135,
-        10198,
-        10209,
-        10221,
-        10232
+        4965,
+        4976,
+        4998,
+        5103,
+        5114,
+        5136,
+        10199,
+        10210,
+        10222,
+        10233
       ],
       "consumerCount": 62,
       "backendConsumers": [
@@ -200278,7 +200280,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5211,
+      "line": 5212,
       "values": [
         "Admin",
         "StudioManager",
@@ -200287,7 +200289,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5211
+        5212
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -200380,7 +200382,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5221,
+      "line": 5222,
       "values": [
         "Admin",
         "StudioManager",
@@ -200389,8 +200391,8 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5221,
-        5231
+        5222,
+        5232
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -200481,7 +200483,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5241,
+      "line": 5242,
       "values": [
         "Admin",
         "StudioManager"
@@ -200489,17 +200491,17 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5241,
-        5250,
-        5259,
-        5268,
-        5453,
-        5462,
-        5471,
-        5480,
-        5490,
-        5499,
-        5508
+        5242,
+        5251,
+        5260,
+        5269,
+        5454,
+        5463,
+        5472,
+        5481,
+        5491,
+        5500,
+        5509
       ],
       "consumerCount": 50,
       "backendConsumers": [
@@ -200587,7 +200589,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5332,
+      "line": 5333,
       "values": [
         "Admin",
         "Webmaster"
@@ -200595,8 +200597,8 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5332,
-        8899
+        5333,
+        8900
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -200688,7 +200690,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5444,
+      "line": 5445,
       "values": [
         "Admin",
         "StudioManager"
@@ -200696,7 +200698,7 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5444
+        5445
       ],
       "consumerCount": 52,
       "backendConsumers": [
@@ -200786,7 +200788,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5585,
+      "line": 5586,
       "values": [
         "Admin",
         "Manager",
@@ -200797,12 +200799,12 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5585,
-        6389,
-        6543,
-        6692,
-        9526,
-        9629
+        5586,
+        6390,
+        6544,
+        6693,
+        9527,
+        9630
       ],
       "consumerCount": 56,
       "backendConsumers": [
@@ -200896,7 +200898,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5680,
+      "line": 5681,
       "values": [
         "Artist",
         "Artista",
@@ -200905,8 +200907,8 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5680,
-        13238
+        5681,
+        13239
       ],
       "consumerCount": 97,
       "backendConsumers": [
@@ -201039,7 +201041,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5688,
+      "line": 5689,
       "values": [
         "Artist",
         "Artista",
@@ -201048,16 +201050,16 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5688,
-        5695,
-        5703,
-        5711,
-        5719,
-        13246,
-        13254,
-        13262,
-        13270,
-        13278
+        5689,
+        5696,
+        5704,
+        5712,
+        5720,
+        13247,
+        13255,
+        13263,
+        13271,
+        13279
       ],
       "consumerCount": 95,
       "backendConsumers": [
@@ -201188,7 +201190,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5804,
+      "line": 5805,
       "values": [
         "Admin",
         "Manager",
@@ -201199,12 +201201,12 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5804,
-        5821,
-        5985,
-        5997,
-        6009,
-        6021
+        5805,
+        5822,
+        5986,
+        5998,
+        6010,
+        6022
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -201295,7 +201297,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5973,
+      "line": 5974,
       "values": [
         "Admin",
         "Manager",
@@ -201306,7 +201308,7 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5973
+        5974
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -201399,7 +201401,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 6089,
+      "line": 6090,
       "values": [
         "Admin",
         "StudioManager",
@@ -201409,7 +201411,7 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6089
+        6090
       ],
       "consumerCount": 52,
       "backendConsumers": [
@@ -201496,7 +201498,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6100,
+      "line": 6101,
       "values": [
         "Admin",
         "StudioManager",
@@ -201506,12 +201508,12 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6100,
-        6111,
-        6122,
-        6133,
-        6144,
-        6155
+        6101,
+        6112,
+        6123,
+        6134,
+        6145,
+        6156
       ],
       "consumerCount": 50,
       "backendConsumers": [
@@ -201596,7 +201598,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 6224,
+      "line": 6225,
       "values": [
         "Admin",
         "Manager",
@@ -201614,7 +201616,7 @@
       "valueCount": 12,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6224
+        6225
       ],
       "consumerCount": 63,
       "backendConsumers": [
@@ -201715,7 +201717,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6241,
+      "line": 6242,
       "values": [
         "Admin",
         "Manager",
@@ -201733,8 +201735,8 @@
       "valueCount": 12,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6241,
-        6257
+        6242,
+        6258
       ],
       "consumerCount": 61,
       "backendConsumers": [
@@ -201833,7 +201835,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6274,
+      "line": 6275,
       "values": [
         "Admin",
         "Manager",
@@ -201850,8 +201852,8 @@
       "valueCount": 11,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6274,
-        6289
+        6275,
+        6290
       ],
       "consumerCount": 61,
       "backendConsumers": [
@@ -201949,7 +201951,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6305,
+      "line": 6306,
       "values": [
         "Admin",
         "Manager",
@@ -201964,7 +201966,7 @@
       "valueCount": 9,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6305
+        6306
       ],
       "consumerCount": 57,
       "backendConsumers": [
@@ -202057,7 +202059,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6318,
+      "line": 6319,
       "values": [
         "Admin",
         "Manager",
@@ -202067,7 +202069,7 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6318
+        6319
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -202160,7 +202162,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6399,
+      "line": 6400,
       "values": [
         "Admin",
         "Manager",
@@ -202171,26 +202173,26 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6399,
-        6412,
-        6425,
-        6438,
-        6461,
-        6474,
-        6553,
-        6566,
-        6590,
-        6625,
-        6702,
-        6715,
-        6728,
-        6741,
-        9536,
-        9549,
-        9562,
-        9639,
-        9652,
-        9665
+        6400,
+        6413,
+        6426,
+        6439,
+        6462,
+        6475,
+        6554,
+        6567,
+        6591,
+        6626,
+        6703,
+        6716,
+        6729,
+        6742,
+        9537,
+        9550,
+        9563,
+        9640,
+        9653,
+        9666
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -202282,7 +202284,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 10664,
+      "line": 10665,
       "values": [
         "Admin",
         "Manager",
@@ -202295,11 +202297,11 @@
       "valueCount": 7,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10664,
-        10680,
-        10826,
-        10842,
-        10858
+        10665,
+        10681,
+        10827,
+        10843,
+        10859
       ],
       "consumerCount": 59,
       "backendConsumers": [
@@ -202399,7 +202401,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modulesAny",
-      "line": 10673,
+      "line": 10674,
       "values": [
         "Admin",
         "CRM",
@@ -202408,11 +202410,11 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10673,
-        10689,
-        10835,
-        10851,
-        10867
+        10674,
+        10690,
+        10836,
+        10852,
+        10868
       ],
       "consumerCount": 58,
       "backendConsumers": [
@@ -202514,7 +202516,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 10814,
+      "line": 10815,
       "values": [
         "Admin",
         "Manager",
@@ -202527,7 +202529,7 @@
       "valueCount": 7,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10814
+        10815
       ],
       "consumerCount": 61,
       "backendConsumers": [
@@ -202629,7 +202631,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 10929,
+      "line": 10930,
       "values": [
         "Admin",
         "Artist",
@@ -202638,7 +202640,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10929
+        10930
       ],
       "consumerCount": 97,
       "backendConsumers": [
@@ -202771,7 +202773,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 10937,
+      "line": 10938,
       "values": [
         "Admin",
         "Artist",
@@ -202780,9 +202782,9 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10937,
-        10944,
-        10952
+        10938,
+        10945,
+        10953
       ],
       "consumerCount": 95,
       "backendConsumers": [
@@ -202913,7 +202915,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 11289,
+      "line": 11290,
       "values": [
         "Admin",
         "Manager",
@@ -202924,8 +202926,8 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11289,
-        11381
+        11290,
+        11382
       ],
       "consumerCount": 98,
       "backendConsumers": [
@@ -203058,7 +203060,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 11299,
+      "line": 11300,
       "values": [
         "Admin",
         "Manager",
@@ -203069,11 +203071,11 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11299,
-        11308,
-        11317,
-        11391,
-        11400
+        11300,
+        11309,
+        11318,
+        11392,
+        11401
       ],
       "consumerCount": 96,
       "backendConsumers": [
@@ -203204,7 +203206,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 11700,
+      "line": 11701,
       "values": [
         "Admin",
         "Manager",
@@ -203213,7 +203215,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11700
+        11701
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -203310,7 +203312,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modulesAny",
-      "line": 11713,
+      "line": 11714,
       "values": [
         "Admin",
         "Ops",
@@ -203319,10 +203321,10 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11713,
-        11725,
-        11737,
-        11749
+        11714,
+        11726,
+        11738,
+        11750
       ],
       "consumerCount": 51,
       "backendConsumers": [
@@ -204865,7 +204867,7 @@
       "lines": [
         409
       ],
-      "consumerCount": 520,
+      "consumerCount": 522,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",

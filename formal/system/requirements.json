@@ -28873,13 +28873,14 @@
     {
       "id": "EVT-CREATE-ENTRY-001",
       "title": "Event creation and management on the signed-in home, art first, artists by name",
-      "statement": "A confirmed session reaches event creation and management from the top of its home; creation starts with the event art, and a lineup may name an artist who is not on the platform, who is then created with the event.",
+      "statement": "A confirmed session reaches event creation and management from the top of its home; creation starts with the event art, and a lineup may name an artist who is not on the platform, who is then created with the event. A public page lists the upcoming public jams of the Circuito de Jams and leads to jam registration.",
       "domain": "EVT",
       "critical": false,
       "actors": [
         "Event organizer",
         "Artist",
-        "Signed-in member"
+        "Signed-in member",
+        "Visitor"
       ],
       "preconditions": [
         "An authenticated session confirmed by the server; existing event authorization remains authoritative.",
@@ -28896,7 +28897,8 @@
       "allowedTransitions": [
         "Signed-in home to event creation or event management",
         "Create event, then save named artists, then upload art; each later step is retryable",
-        "Named artist to the single stored profile with that name, or to a new profile without an owning party"
+        "Named artist to the single stored profile with that name, or to a new profile without an owning party",
+        "Public circuit page to jam registration, through sign-in for a guest"
       ],
       "forbiddenTransitions": [
         "Show the panel to a guest or before session hydration completes",
@@ -28904,7 +28906,8 @@
         "Guess between several stored artists with the same name",
         "Create artists or an event when the lineup is refused",
         "Lose a created event because art or named artists were refused",
-        "Grant organizer permissions through this change"
+        "Grant organizer permissions through this change",
+        "List a private or unpublished jam, or an event that does not name the circuit, on the circuit page"
       ],
       "effects": [
         "Preview up to three upcoming events organized by the viewer",
@@ -28918,7 +28921,7 @@
       "failure": "Invalid art is refused before creation. A refused upload or lineup keeps the event and reports the reason. A failed event list keeps both home actions.",
       "recovery": "Retry the art or the named artists from the created-event screen, or complete them later from the event.",
       "observability": "Created-event screen states art and artist outcomes; the home panel distinguishes loading, empty, failed and listed states.",
-      "source": "Owner request 2026-11-10: event creation and management as a main feature of the artists' and other users' home; art file picker first when creating an event; create an artist by writing the name when not on the platform.",
+      "source": "Owner request 2026-11-10: event creation and management as a main feature of the artists' and other users' home; art file picker first when creating an event; create an artist by writing the name when not on the platform. Owner request 2026-12-16: a public circuit page with upcoming jams and a jam registration button.",
       "contract": "formal/system/event-creation-entry.md",
       "implementation": [
         "tdf-hq-ui/src/components/events/MyEventsPanel.tsx",
@@ -28931,7 +28934,10 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq-ui/src/utils/eventLineup.ts",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-        "tdf-hq-ui/src/utils/jamCircuit.ts"
+        "tdf-hq-ui/src/utils/jamCircuit.ts",
+        "tdf-hq-ui/src/pages/JamCircuitPage.tsx",
+        "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx"
       ],
       "tests": [
         "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx",
@@ -28944,7 +28950,8 @@
         "tdf-hq-ui/src/pages/FanHubPage.profileSafety.test.tsx",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx"
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
+        "tdf-hq-ui/src/pages/JamCircuitPage.test.tsx"
       ],
       "formalModels": [],
       "status": "specified and implemented",
@@ -28961,7 +28968,7 @@
       "authority": "approved",
       "property": "Home actions never depend on data; no lineup entry is dropped or guessed; a refused lineup writes nothing; a created event survives refused art or names.",
       "verification": "React regressions against the real components; Haskell tests of validation and of plan/materialize over SQLite, including the ambiguous-name refusal with no writes.",
-      "evidence": "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx; tdf-hq-ui/src/components/events/EventLineupPicker.test.tsx; tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx; tdf-hq-ui/src/pages/collaborativeEventCreation.test.ts; tdf-hq-ui/src/pages/FanHubPage.onboarding.test.tsx; tdf-hq/test/Spec.hs; tdf-hq/test/TDF/ServerSpec.hs"
+      "evidence": "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx; tdf-hq-ui/src/components/events/EventLineupPicker.test.tsx; tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx; tdf-hq-ui/src/pages/collaborativeEventCreation.test.ts; tdf-hq-ui/src/pages/FanHubPage.onboarding.test.tsx; tdf-hq/test/Spec.hs; tdf-hq/test/TDF/ServerSpec.hs; tdf-hq-ui/src/pages/JamCircuitPage.test.tsx"
     },
     {
       "id": "UX-FORM-ACTIONS-001",
