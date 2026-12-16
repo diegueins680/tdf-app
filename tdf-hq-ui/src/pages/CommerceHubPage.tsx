@@ -30,6 +30,12 @@ const offers: readonly {
   availability: Availability;
 }[] = [
   {
+    title: { es: 'TDF Technologies', en: 'TDF Technologies' },
+    description: { es: 'Software empresarial a medida, integraciones y automatización. Solicita una consulta inicial.', en: 'Custom business software, integrations and automation. Request an initial consultation.' },
+    route: '/tecnologia',
+    availability: 'request',
+  },
+  {
     title: { es: 'Mezcla y mastering', en: 'Mixing and mastering' },
     description: { es: 'Pedido con precio y cantidad validados por el servidor; seguimiento específico del servicio.', en: 'Server-validated package and quantity with service-specific tracking.' },
     route: '/mezcla-mastering',
