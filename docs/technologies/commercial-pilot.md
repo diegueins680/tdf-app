@@ -33,14 +33,6 @@ Use one contact per person. Multiple opportunities for one customer require a fu
 
 For external customers, require data isolation, authorization and tenant-bound tests, documented hosting and recovery, payment reconciliation, dependency/security review, IP/license review (this repository is public), operational ownership and human review. Do not imply existing code is a certified multi-tenant product.
 
-## First 30 days
-
-Target 50 qualified organizations (20 event venues/hospitality, 15 academies, 10 agencies, 5 other established businesses). Start with existing relationships; use public business contact channels only where appropriate. Record source and specific pain evidence; do not invent prospects or contact data.
-
-Targets, not forecasts: 10 discovery calls, 3 proposals, 1 paid pilot. Track contacts, qualified opportunities, meetings, proposals, contracts and verified cash separately. Measure baseline operational effort and compare after delivery. No fabricated savings or case study metrics.
-
-Suggested discovery agenda: current tools, repetitive tasks, frequency, business impact, budget, decision maker, permissions/data sensitivity, integration dependencies, acceptance criteria and next action.
-
 ## Follow-up engineering backlog
 
 1. Dedicated authenticated opportunity records (owner, stage, next action, value, company/contact, consent basis, history).
@@ -52,7 +44,3 @@ Suggested discovery agenda: current tools, repetitive tasks, frequency, business
 ## Review before release
 
 Run frontend typecheck, lint and focused tests; verify both languages, navigation, mobile layout, mail client handoff, real mailbox ownership and manual CRM intake. No production changes or real messages were made by the patch author. Publishing requires review of provisional brand, indicative prices, and sales ownership.
-
-## International selling
-
-Start with Ecuador direct clients, Spain and Miami creative-agency partners, and Colombia regional agency partners. Owner handles discovery, scope and approval. Research organization-level contacts from official websites; an observed workflow is a sales hypothesis, not evidence of pain, budget or consent. Keep prospect details in private working files or authorized CRM, not in this repository. No automated cold outreach, no invented references or ROI, and no promises of delivery before capacity and scope review. For international contracts clarify currency, taxes, IP, data processing, acceptance, support hours, security and third-party costs.
