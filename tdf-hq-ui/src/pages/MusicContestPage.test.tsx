@@ -9,6 +9,7 @@ jest.unstable_mockModule('../api/client', () => ({ get, post: jest.fn() }));
 jest.unstable_mockModule('../api/fans', () => ({ Fans: { listFollows: async () => [] } }));
 jest.unstable_mockModule('../api/drive', () => ({ uploadToDrive: jest.fn() }));
 jest.unstable_mockModule('../api/records', () => ({ Records: { getFeed: jest.fn() } }));
+jest.unstable_mockModule('../features/contests/ProductionStudio', () => ({ default: () => null }));
 jest.unstable_mockModule('../config/apiBase', () => ({ resolveApiBase: () => 'https://api.test' }));
 jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session }) }));
 const { default: MusicContestPage } = await import('./MusicContestPage');
