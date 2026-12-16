@@ -28840,7 +28840,9 @@
         "tdf-hq-ui/src/pages/JamCircuitPage.tsx",
         "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx",
         "tdf-hq-ui/src/routes/publicRoutes.tsx",
-        "tdf-hq/src/TDF/Catalog/Seed.hs"
+        "tdf-hq/src/TDF/Catalog/Seed.hs",
+        "tdf-hq/sql/2026-12-16_jam_event_type.sql",
+        "scripts/production-migrations.json"
       ],
       "tests": [
         "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx",

@@ -39,6 +39,11 @@ the catalog offers it, until the organiser picks a type; that choice is kept wit
 the draft, so a reload does not undo it. Where the catalog has no Jam, the form
 keeps the catalog default.
 
+Production starts with migrations disabled, so the boot seed never runs there.
+The production migration `2026-12-16_jam_event_type` inserts the type into the
+published event-types catalog only when no `jam` row exists, and then moves that
+catalog's cache revision. The boot seed keeps fresh databases in step.
+
 ## Art first
 
 The creator opens on the event art picker, ahead of every other field. The
