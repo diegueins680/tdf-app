@@ -33278,6 +33278,24 @@
         "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data.",
         "reviewed": true
       }
+    },
+    {
+      "id": "eee5b0e5cd3f01d6df5f",
+      "classification": "security-system-registry",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "content storage raster signatures",
+      "priority": "P3-retain",
+      "risk": "An unsupported image type could be selected and rejected during publication.",
+      "justification": "The profile editor accepts the four raster MIME types validated by managedImageExtension in TDF.ContentStorage.",
+      "reviewed": true,
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/directory/StudioFeed.tsx",
+        "line": 10,
+        "kind": "array",
+        "name": "types",
+        "valueCount": 4
+      },
+      "reviewBatch": "studio-feed-20261125"
     }
   ],
   "sourceContextHistory": [

@@ -262,6 +262,7 @@ library
     TDF.Server.Directory
     TDF.Server.DirectoryStore
     TDF.Server.PayPhoneArtistTips
+    TDF.Server.DirectoryFeed
     TDF.Server.Taxonomy
     TDF.Taxonomy.Filter
     TDF.Taxonomy.GenreSuggestion

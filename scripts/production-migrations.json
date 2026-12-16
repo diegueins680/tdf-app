@@ -1466,6 +1466,11 @@
       "id": "2026-11-14_latam_venue_discovery_sources",
       "path": "tdf-hq/sql/2026-11-14_latam_venue_discovery_sources.sql",
       "introducedBy": "c8a55bb726b7627bd63154bc4cf703f80b97c179"
+    },
+    {
+      "id": "2026-11-25_directory_studio_feed",
+      "path": "tdf-hq/sql/2026-11-25_directory_studio_feed.sql",
+      "introducedBy": "a3bdfca09a9b08a7e8a71d71ccefd8b6f64e294a"
     }
   ]
 }
