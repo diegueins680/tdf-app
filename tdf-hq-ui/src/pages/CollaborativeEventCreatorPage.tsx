@@ -48,7 +48,7 @@ import EventPublishControl from '../components/events/EventPublishControl';
 import TicketPricePreview from '../components/events/TicketPricePreview';
 import { UserSelector } from '../components/party-selector/PartySelector';
 import { useSession } from '../session/SessionContext';
-import { jamCircuitName, mentionsJamCircuit } from '../utils/jamCircuit';
+import { jamCircuitName, jamEventTypeCode, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canAccessPath } from '../utils/accessControl';
 import { useLocalePreferences, wasTimezoneChosenOnThisDevice } from '../contexts/LocalePreferencesContext';
 import { friendlyErrorMessage } from '../api/errorMessage';
@@ -88,6 +88,19 @@ const loadCopiedPlace = (draftKey: string, publicAddress: string | undefined): s
     return stored && stored === (publicAddress ?? '').trim() ? stored : '';
   } catch {
     return '';
+  }
+};
+
+// Whether the organiser picked the event type, kept beside the draft so a jam
+// draft starts as a Jam without overriding a type chosen before a reload.
+const typeChosenKey = (draftKey: string) => `${draftKey}:type-chosen`;
+
+const loadTypeChosen = (draftKey: string): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(typeChosenKey(draftKey)) === '1';
+  } catch {
+    return false;
   }
 };
 
@@ -233,16 +246,29 @@ function EventCreator({ jam }: { jam: boolean }) {
     setDraft((current) => current.eventTypeId ? current : { ...current, eventTypeId: defaultEventTypeId });
   }, [defaultEventTypeId, draft.eventTypeId]);
 
+  // A circuit jam starts as a Jam once the catalog offers that type, until the
+  // organiser picks a type themselves.
+  const [typeChosen, setTypeChosen] = useState(() => loadTypeChosen(draftKey));
+  const jamEventTypeId = jam
+    ? eventTypeOptions.find((item) => item.code === jamEventTypeCode)?.id
+    : undefined;
+  useEffect(() => {
+    if (!jamEventTypeId || typeChosen) return;
+    setDraft((current) => current.eventTypeId === jamEventTypeId ? current : { ...current, eventTypeId: jamEventTypeId });
+  }, [jamEventTypeId, typeChosen]);
+
   useEffect(() => {
     if (typeof window === 'undefined' || creationResult) return;
     try {
       window.localStorage.setItem(draftKey, JSON.stringify(draft));
       if (placeKeptAsAddress) window.localStorage.setItem(copiedPlaceKey(draftKey), placeKeptAsAddress);
       else window.localStorage.removeItem(copiedPlaceKey(draftKey));
+      if (typeChosen) window.localStorage.setItem(typeChosenKey(draftKey), '1');
+      else window.localStorage.removeItem(typeChosenKey(draftKey));
     } catch {
       // Draft persistence is a convenience; storage restrictions must not block creation.
     }
-  }, [creationResult, draft, draftKey, placeKeptAsAddress]);
+  }, [creationResult, draft, draftKey, placeKeptAsAddress, typeChosen]);
 
   const eventDraft = jam && !mentionsJamCircuit(draft.description)
     ? { ...draft, description: [draft.description.trim(), jamCircuitName].filter(Boolean).join('\n\n') }
@@ -263,6 +289,7 @@ function EventCreator({ jam }: { jam: boolean }) {
       try {
         window.localStorage.removeItem(draftKey);
         window.localStorage.removeItem(copiedPlaceKey(draftKey));
+        window.localStorage.removeItem(typeChosenKey(draftKey));
       } catch {
         // Ignore storage restrictions after the server has accepted the event.
       }
@@ -394,6 +421,7 @@ function EventCreator({ jam }: { jam: boolean }) {
     setArtProblem('');
     setVenueInput('');
     setPlaceKeptAsAddress('');
+    setTypeChosen(false);
     setCreationResult(null);
   };
 
@@ -691,7 +719,9 @@ function EventCreator({ jam }: { jam: boolean }) {
                     value={draft.eventTypeId}
                     exclusive
                     onChange={(_, value: string | null) => {
-                      if (value) updateDraft('eventTypeId', value);
+                      if (!value) return;
+                      setTypeChosen(true);
+                      updateDraft('eventTypeId', value);
                     }}
                     size="small"
                     sx={{ flexWrap: 'wrap', gap: 0.5 }}

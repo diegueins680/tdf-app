@@ -34,6 +34,11 @@ so a private or unpublished jam never appears. There is no separate membership o
 approval. A failed list keeps registration available and offers a retry. The
 public page of a circuit event links to this page.
 
+The event types include Jam (code `jam`). The jam form starts with that type once
+the catalog offers it, until the organiser picks a type; that choice is kept with
+the draft, so a reload does not undo it. Where the catalog has no Jam, the form
+keeps the catalog default.
+
 ## Art first
 
 The creator opens on the event art picker, ahead of every other field. The

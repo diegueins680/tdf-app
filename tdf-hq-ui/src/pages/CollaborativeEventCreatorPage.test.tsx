@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { SocialArtistDTO, SocialEventDTO } from '../api/socialEvents';
 
 const EVENT_TYPE_ID = '41000000-0000-4000-8000-000000000001';
+const JAM_TYPE_ID = '41000000-0000-4000-8000-000000000002';
 const createEvent = jest.fn<(payload: SocialEventDTO) => Promise<SocialEventDTO>>();
 const getEvent = jest.fn<(eventId: string) => Promise<SocialEventDTO>>();
 const updateEvent = jest.fn<(eventId: string, payload: SocialEventDTO) => Promise<SocialEventDTO>>();
@@ -30,7 +31,7 @@ jest.unstable_mockModule('../api/catalogs', () => ({
     listPublicBatch: async () => ({
       catalogs: [{
         catalog: { code: 'event-types' },
-        items: [{ id: EVENT_TYPE_ID, name: 'Concierto' }],
+        items: [{ id: EVENT_TYPE_ID, code: 'concert', name: 'Concierto' }, { id: JAM_TYPE_ID, code: 'jam', name: 'Jam' }],
         defaults: [{ scopeKind: 'social-event', scopeId: 'global', entityId: EVENT_TYPE_ID }],
       }],
     }),
@@ -94,11 +95,32 @@ describe('CollaborativeEventCreatorPage', () => {
     renderPage('/social/eventos/nuevo?circuito=jams');
     expect(screen.getByRole('heading', { name: 'Registrar una jam' })).toBeTruthy();
     fireEvent.change(screen.getByRole('textbox', { name: /Nombre del evento/ }), { target: { value: 'Jam del café' } });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Crear evento' }));
     await keepPlanning();
-    expect(createEvent.mock.calls[0]?.[0]).toMatchObject({ eventTitle: 'Jam del café', eventDescription: 'Circuito de Jams' });
+    expect(createEvent.mock.calls[0]?.[0]).toMatchObject({
+      eventTitle: 'Jam del café', eventDescription: 'Circuito de Jams', eventTypeId: JAM_TYPE_ID,
+    });
     expect(localStorage.getItem(key)).toBe(saved);
+  });
+
+  it('keeps the catalog default for an ordinary event', async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lets a jam organiser choose another type and keeps that choice after a reload', async () => {
+    const view = renderPage('/social/eventos/nuevo?circuito=jams');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.click(screen.getByRole('button', { name: 'Concierto' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    view.unmount();
+    renderPage('/social/eventos/nuevo?circuito=jams');
+    await screen.findByRole('button', { name: 'Jam' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('keeps a typed place that is not a listed venue as the public address', async () => {
@@ -222,7 +244,8 @@ describe('CollaborativeEventCreatorPage', () => {
     const lineup = screen.getByRole('combobox', { name: 'Artistas que se presentan' });
     fireEvent.change(lineup, { target: { value: 'Banda Invitada' } });
     fireEvent.keyDown(lineup, { key: 'Enter' });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    const expectedType = entry.includes('circuito=jams') ? 'Jam' : 'Concierto';
+    await waitFor(() => expect(screen.getByRole('button', { name: expectedType }).getAttribute('aria-pressed')).toBe('true'));
     fireEvent.click(screen.getByRole('button', { name: 'Crear evento' }));
 
     const dialog = await publishDialog();

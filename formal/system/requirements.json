@@ -28774,7 +28774,7 @@
     {
       "id": "EVT-CREATE-ENTRY-001",
       "title": "Event creation and management on the signed-in home, art first, artists by name",
-      "statement": "A confirmed session reaches event creation and management from the top of its home; creation starts with the event art, and a lineup may name an artist who is not on the platform, who is then created with the event. A public page lists the upcoming public jams of the Circuito de Jams and leads to jam registration.",
+      "statement": "A confirmed session reaches event creation and management from the top of its home; creation starts with the event art, and a lineup may name an artist who is not on the platform, who is then created with the event. A public page lists the upcoming public jams of the Circuito de Jams and leads to jam registration. A circuit jam starts with the Jam event type until the organiser picks another.",
       "domain": "EVT",
       "critical": false,
       "actors": [
@@ -28808,7 +28808,8 @@
         "Create artists or an event when the lineup is refused",
         "Lose a created event because art or named artists were refused",
         "Grant organizer permissions through this change",
-        "List a private or unpublished jam, or an event that does not name the circuit, on the circuit page"
+        "List a private or unpublished jam, or an event that does not name the circuit, on the circuit page",
+        "Override an event type the organiser picked for a circuit jam"
       ],
       "effects": [
         "Preview up to three upcoming events organized by the viewer",
@@ -28822,7 +28823,7 @@
       "failure": "Invalid art is refused before creation. A refused upload or lineup keeps the event and reports the reason. A failed event list keeps both home actions.",
       "recovery": "Retry the art or the named artists from the created-event screen, or complete them later from the event.",
       "observability": "Created-event screen states art and artist outcomes; the home panel distinguishes loading, empty, failed and listed states.",
-      "source": "Owner request 2026-11-10: event creation and management as a main feature of the artists' and other users' home; art file picker first when creating an event; create an artist by writing the name when not on the platform. Owner request 2026-12-16: a public circuit page with upcoming jams and a jam registration button.",
+      "source": "Owner request 2026-11-10: event creation and management as a main feature of the artists' and other users' home; art file picker first when creating an event; create an artist by writing the name when not on the platform. Owner request 2026-12-16: a public circuit page with upcoming jams and a jam registration button. Owner request 2026-12-16: a Jam event type, chosen by default in jam registration.",
       "contract": "formal/system/event-creation-entry.md",
       "implementation": [
         "tdf-hq-ui/src/components/events/MyEventsPanel.tsx",
@@ -28838,7 +28839,8 @@
         "tdf-hq-ui/src/utils/jamCircuit.ts",
         "tdf-hq-ui/src/pages/JamCircuitPage.tsx",
         "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx",
-        "tdf-hq-ui/src/routes/publicRoutes.tsx"
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq/src/TDF/Catalog/Seed.hs"
       ],
       "tests": [
         "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx",
