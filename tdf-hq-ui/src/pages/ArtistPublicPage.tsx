@@ -10,6 +10,7 @@ import { InteractionPanel } from '../features/interactions/InteractionPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMetaTags } from '../hooks/useMetaTags';
+import { artistProfilePath } from '../utils/artistProfilePath';
 import {
   Alert,
   Box,
@@ -351,9 +352,12 @@ export default function ArtistPublicPage() {
   useQuietPublicShell(Boolean(segment) && artistQuery.isError);
 
   useMetaTags({
+    pending: artistQuery.isLoading,
     title: artist?.apDisplayName ?? (artistQuery.isError ? 'Artista no encontrado' : 'Artista'),
     ...(artistQuery.isError ? { robots: 'noindex,follow' } : {}),
-    description: artist?.apBio?.slice(0, 160),
+    description: artist ? (artist.apBio?.trim() ? artist.apBio.trim().slice(0, 160) : `Música, videos y eventos de ${artist.apDisplayName} en TDF Records.`) : undefined,
+    // One address per artist: /artista/590, /a/590 and /artista/skanka are the same page.
+    canonical: artist ? `${window.location.origin}${artistProfilePath(artist.apArtistId, artist.apSlug)}` : undefined,
     ogImage: artist?.apHeroImageUrl ?? undefined,
     ogType: 'profile',
   });
