@@ -1,0 +1,20 @@
+{
+  "id": "bba806074fcdb9bc0601",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
+  "justification": "Reviewed all 90 transport method keys: the four additions (getEventOrganizerClaim, submitEventOrganizerClaim, listEventOrganizerClaims, decideEventOrganizerClaim) call the four authenticated organizer-claim routes of EVT-ORGANIZER-CLAIM-001. The keys are typed HTTP dispatch, not a selectable or business catalog; persisted event_organizer_claim rows and the server checks (strict administrator, reviewer distinct from claimant, event row lock) remain authoritative. The prior 86-method review is retained as previousDecision.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "event-organizer-claim-20261113",
+  "evidence": {
+    "file": "tdf-hq-ui/src/api/socialEvents.ts",
+    "line": 688,
+    "valueCount": 90
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:cf7a34b682a2a356a011442838242cfa344fe4f73f8daee7f88b401d030079e5"
+  }
+}

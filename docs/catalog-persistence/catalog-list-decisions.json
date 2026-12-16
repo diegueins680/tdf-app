@@ -12856,390 +12856,11 @@
         "valueCount": 95
       },
       "previousDecision": {
-        "id": "13247ba3870e17863b67",
-        "classification": "genuine-technical-constant",
-        "disposition": "retain-in-code",
-        "specializedModel": "technical_constant_allowlist",
-        "priority": "P3-retain",
-        "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-        "justification": "The 91 typed web methods retain the previous 90 and add listRecentMoments for the public artwork and authenticated media feeds. The server checks moment visibility before ranking and counting.",
-        "reviewed": true,
-        "reviewMethod": "successor-of-reviewed-decision",
-        "reviewBatch": "recent-event-moments",
-        "evidence": {
-          "file": "tdf-hq-ui/src/api/socialEvents.ts",
-          "line": 702,
-          "valueCount": 91
-        },
-        "previousDecision": {
-          "$historyRef": "sha256:15779dcd30815fb1c53207562c462b301db319d942863f0226b27dbbe13145a2"
-        }
+        "$historyRef": "sha256:2e47b1928514abc912a6ead8f5a27857fcba8a39e6dbbbabccc8170e5a22140b"
       },
       "concurrentReviewHistory": [
         {
-          "id": "bba806074fcdb9bc0601",
-          "classification": "genuine-technical-constant",
-          "disposition": "retain-in-code",
-          "specializedModel": "technical_constant_allowlist",
-          "priority": "P3-retain",
-          "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-          "justification": "Reviewed all 90 transport method keys: the four additions (getEventOrganizerClaim, submitEventOrganizerClaim, listEventOrganizerClaims, decideEventOrganizerClaim) call the four authenticated organizer-claim routes of EVT-ORGANIZER-CLAIM-001. The keys are typed HTTP dispatch, not a selectable or business catalog; persisted event_organizer_claim rows and the server checks (strict administrator, reviewer distinct from claimant, event row lock) remain authoritative. The prior 86-method review is retained as previousDecision.",
-          "reviewed": true,
-          "reviewMethod": "successor-of-reviewed-decision",
-          "reviewBatch": "event-organizer-claim-20261113",
-          "evidence": {
-            "file": "tdf-hq-ui/src/api/socialEvents.ts",
-            "line": 688,
-            "valueCount": 90
-          },
-          "previousDecision": {
-            "id": "083bd1a66e9f23f02866",
-            "classification": "genuine-technical-constant",
-            "disposition": "retain-in-code",
-            "specializedModel": "technical_constant_allowlist",
-            "priority": "P3-retain",
-            "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-            "justification": "Reviewed all 86 transport method keys: the eight additions (getEventAdminAccess, listEventAdmins, createEventAdminInvitation, revokeEventAdminInvitation, removeEventAdmin, previewEventAdminInvitation, acceptEventAdminInvitation, issueCourtesyTickets) call the eight authenticated delegated event-administration and courtesy-ticket routes of EVT-ADMIN-DELEGATION-001. The keys are typed HTTP dispatch, not a selectable or business catalog; persisted event_admin_invitation, event_admin_member and ticket order rows and the server checks remain authoritative. The prior 78-method review is retained as previousDecision.",
-            "reviewed": true,
-            "reviewMethod": "successor-of-reviewed-decision",
-            "reviewBatch": "event-admin-delegation-20261111",
-            "evidence": {
-              "file": "tdf-hq-ui/src/api/socialEvents.ts",
-              "line": 651,
-              "valueCount": 86
-            },
-            "previousDecision": {
-              "id": "2511cbba2fc7279bc28a",
-              "classification": "genuine-technical-constant",
-              "disposition": "retain-in-code",
-              "specializedModel": "technical_constant_allowlist",
-              "priority": "P3-retain",
-              "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-              "justification": "Reviewed all 78 transport method keys: getVenue reads the existing GET /social-events/venues/{id} endpoint so the events page can name venues referenced by loaded events that fall outside the bounded venue list page. The key is typed HTTP dispatch, not a selectable venue or business catalog; persisted Venue rows remain authoritative. The prior 77-method review is retained as previousDecision.",
-              "reviewed": true,
-              "reviewMethod": "successor-of-reviewed-decision",
-              "reviewBatch": "event-discovery-filtering-2026-11-04",
-              "evidence": {
-                "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                "line": 598,
-                "valueCount": 78
-              },
-              "previousDecision": {
-                "id": "afc970c544841f583bdc",
-                "classification": "genuine-technical-constant",
-                "disposition": "retain-in-code",
-                "specializedModel": "technical_constant_allowlist",
-                "priority": "P3-retain",
-                "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-                "justification": "Reviewed all 77 existing transport method keys: the two additions read existing authenticated social artist list/detail endpoints for canonical-ID autocomplete. These keys are typed HTTP dispatch, not selectable artist or business data. Persisted ArtistProfile and EventArtist rows remain authoritative. The complete prior 75-method review and its provenance are retained as previousDecision.",
-                "reviewed": true,
-                "reviewMethod": "successor-of-reviewed-decision",
-                "reviewBatch": "event-discovery-filtering-2026-11-04",
-                "evidence": {
-                  "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                  "line": 598,
-                  "valueCount": 77
-                },
-                "previousDecisions": [
-                  {
-                    "id": "561cffe910e93eef6dca",
-                    "classification": "genuine-technical-constant",
-                    "disposition": "retain-in-code",
-                    "specializedModel": "technical_constant_allowlist",
-                    "priority": "P3-retain",
-                    "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                    "justification": "Typed API-client methods add author memory edits/deletion and public media upload; method names are transport mechanics and no selectable business catalog.",
-                    "reviewed": true,
-                    "reviewMethod": "successor-of-reviewed-decision",
-                    "reviewBatch": "event-memories-2026-10-25",
-                    "evidence": {
-                      "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                      "line": 581
-                    },
-                    "mergedDecision": {
-                      "id": "c69afb90768a2e78770a",
-                      "classification": "genuine-technical-constant",
-                      "disposition": "retain-in-code",
-                      "specializedModel": "technical_constant_allowlist",
-                      "priority": "P3-retain",
-                      "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                      "justification": "Typed API-client method names are implementation mechanics; adding staff invoice list and resend calls does not create a selectable or reportable domain value.",
-                      "reviewed": true,
-                      "reviewMethod": "successor-of-reviewed-decision",
-                      "reviewBatch": "ticket-tax-invoices-2026-10-06",
-                      "evidence": {
-                        "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                        "line": 576
-                      }
-                    },
-                    "previousDecision": {
-                      "id": "620eb81ffe787eca6636",
-                      "classification": "genuine-technical-constant",
-                      "disposition": "retain-in-code",
-                      "specializedModel": "technical_constant_allowlist",
-                      "priority": "P3-retain",
-                      "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                      "justification": "Typed API-client method names are implementation mechanics; adding the bank-transfer refund completion call does not create a selectable or reportable domain value.",
-                      "reviewed": true,
-                      "reviewMethod": "successor-of-reviewed-decision",
-                      "reviewBatch": "ticket-credit-notes-2026-10-06",
-                      "evidence": {
-                        "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                        "line": 577
-                      },
-                      "mergedDecision": {
-                        "id": "c69afb90768a2e78770a",
-                        "classification": "genuine-technical-constant",
-                        "disposition": "retain-in-code",
-                        "specializedModel": "technical_constant_allowlist",
-                        "priority": "P3-retain",
-                        "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                        "justification": "Typed API-client method names are implementation mechanics; adding staff invoice list and resend calls does not create a selectable or reportable domain value.",
-                        "reviewed": true,
-                        "reviewMethod": "successor-of-reviewed-decision",
-                        "reviewBatch": "ticket-tax-invoices-2026-10-06",
-                        "evidence": {
-                          "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                          "line": 576
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "id": "48cbf22770303d844cdc",
-                    "classification": "genuine-technical-constant",
-                    "disposition": "retain-in-code",
-                    "specializedModel": "technical_constant_allowlist",
-                    "priority": "P3-retain",
-                    "risk": "Changing authenticated method dispatch can redirect commands or expose private transfer evidence; server event ownership and authorization remain authoritative.",
-                    "justification": "SocialEventsAPI contains 72 typed transport methods after adding getManualPaymentReceipt for the existing event/order-scoped authenticated receipt read. The 71 previously reviewed method names are preserved. These keys dispatch implementation endpoints; they are not editable product choices, payment states or a persisted business catalog.",
-                    "reviewed": true,
-                    "reviewMethod": "successor-of-reviewed-decision",
-                    "reviewBatch": "ticket-receipt-preview-2026-10-24",
-                    "evidence": {
-                      "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                      "line": 580
-                    },
-                    "mergedDecision": {
-                      "id": "c69afb90768a2e78770a",
-                      "classification": "genuine-technical-constant",
-                      "disposition": "retain-in-code",
-                      "specializedModel": "technical_constant_allowlist",
-                      "priority": "P3-retain",
-                      "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                      "justification": "Typed API-client method names are implementation mechanics; adding staff invoice list and resend calls does not create a selectable or reportable domain value.",
-                      "reviewed": true,
-                      "reviewMethod": "successor-of-reviewed-decision",
-                      "reviewBatch": "ticket-tax-invoices-2026-10-06",
-                      "evidence": {
-                        "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                        "line": 576
-                      }
-                    },
-                    "previousDecision": {
-                      "id": "620eb81ffe787eca6636",
-                      "classification": "genuine-technical-constant",
-                      "disposition": "retain-in-code",
-                      "specializedModel": "technical_constant_allowlist",
-                      "priority": "P3-retain",
-                      "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                      "justification": "Typed API-client method names are implementation mechanics; adding the bank-transfer refund completion call does not create a selectable or reportable domain value.",
-                      "reviewed": true,
-                      "reviewMethod": "successor-of-reviewed-decision",
-                      "reviewBatch": "ticket-credit-notes-2026-10-06",
-                      "evidence": {
-                        "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                        "line": 577
-                      },
-                      "mergedDecision": {
-                        "id": "c69afb90768a2e78770a",
-                        "classification": "genuine-technical-constant",
-                        "disposition": "retain-in-code",
-                        "specializedModel": "technical_constant_allowlist",
-                        "priority": "P3-retain",
-                        "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                        "justification": "Typed API-client method names are implementation mechanics; adding staff invoice list and resend calls does not create a selectable or reportable domain value.",
-                        "reviewed": true,
-                        "reviewMethod": "successor-of-reviewed-decision",
-                        "reviewBatch": "ticket-tax-invoices-2026-10-06",
-                        "evidence": {
-                          "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                          "line": 576
-                        }
-                      }
-                    }
-                  }
-                ],
-                "supersededReviews": [
-                  {
-                    "sourceRevision": "78fa351b469c1d2031df3232204dd722ac480e3b",
-                    "sourceDecisionId": "48cbf22770303d844cdc",
-                    "sourceDecisionSha256": "d0122e0027c1c7297c180b0448c75e7e36f9624693c402eba70a6e38d5625114",
-                    "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
-                    "sourceFileSha256": "d06b1a80f63eaebe219b75ac0cf46bcc827faf9ce94b5f7d99904c4446f11a56",
-                    "reason": "Exact protected-parent decision retained in immutable Git; active candidate reflects combined memory source and keeps server authority unchanged."
-                  }
-                ],
-                "previousDecision": {
-                  "id": "34210b76e81fd04cffae",
-                  "classification": "genuine-technical-constant",
-                  "disposition": "retain-in-code",
-                  "specializedModel": "technical_constant_allowlist",
-                  "priority": "P3-retain",
-                  "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-                  "justification": "Reviewed the combined 75 transport methods: main adds the event/order-scoped receipt read, while memories add author edit/delete and event media upload. Both parent registries are preserved; method keys are implementation dispatch, not selectable business catalogs.",
-                  "reviewed": true,
-                  "reviewMethod": "combined-reviewed-parent-successor",
-                  "reviewBatch": "event-memories-main-integration-2026-10-25",
-                  "evidence": {
-                    "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                    "line": 582,
-                    "valueCount": 75
-                  },
-                  "previousDecisions": [
-                    {
-                      "id": "561cffe910e93eef6dca",
-                      "classification": "genuine-technical-constant",
-                      "disposition": "retain-in-code",
-                      "specializedModel": "technical_constant_allowlist",
-                      "priority": "P3-retain",
-                      "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                      "justification": "Typed API-client methods add author memory edits/deletion and public media upload; method names are transport mechanics and no selectable business catalog.",
-                      "reviewed": true,
-                      "reviewMethod": "successor-of-reviewed-decision",
-                      "reviewBatch": "event-memories-2026-10-25",
-                      "evidence": {
-                        "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                        "line": 581
-                      },
-                      "mergedDecision": {
-                        "id": "c69afb90768a2e78770a",
-                        "classification": "genuine-technical-constant",
-                        "disposition": "retain-in-code",
-                        "specializedModel": "technical_constant_allowlist",
-                        "priority": "P3-retain",
-                        "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                        "justification": "Typed API-client method names are implementation mechanics; adding staff invoice list and resend calls does not create a selectable or reportable domain value.",
-                        "reviewed": true,
-                        "reviewMethod": "successor-of-reviewed-decision",
-                        "reviewBatch": "ticket-tax-invoices-2026-10-06",
-                        "evidence": {
-                          "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                          "line": 576
-                        }
-                      },
-                      "previousDecision": {
-                        "id": "620eb81ffe787eca6636",
-                        "classification": "genuine-technical-constant",
-                        "disposition": "retain-in-code",
-                        "specializedModel": "technical_constant_allowlist",
-                        "priority": "P3-retain",
-                        "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                        "justification": "Typed API-client method names are implementation mechanics; adding the bank-transfer refund completion call does not create a selectable or reportable domain value.",
-                        "reviewed": true,
-                        "reviewMethod": "successor-of-reviewed-decision",
-                        "reviewBatch": "ticket-credit-notes-2026-10-06",
-                        "evidence": {
-                          "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                          "line": 577
-                        },
-                        "mergedDecision": {
-                          "id": "c69afb90768a2e78770a",
-                          "classification": "genuine-technical-constant",
-                          "disposition": "retain-in-code",
-                          "specializedModel": "technical_constant_allowlist",
-                          "priority": "P3-retain",
-                          "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                          "justification": "Typed API-client method names are implementation mechanics; adding staff invoice list and resend calls does not create a selectable or reportable domain value.",
-                          "reviewed": true,
-                          "reviewMethod": "successor-of-reviewed-decision",
-                          "reviewBatch": "ticket-tax-invoices-2026-10-06",
-                          "evidence": {
-                            "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                            "line": 576
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "id": "48cbf22770303d844cdc",
-                      "classification": "genuine-technical-constant",
-                      "disposition": "retain-in-code",
-                      "specializedModel": "technical_constant_allowlist",
-                      "priority": "P3-retain",
-                      "risk": "Changing authenticated method dispatch can redirect commands or expose private transfer evidence; server event ownership and authorization remain authoritative.",
-                      "justification": "SocialEventsAPI contains 72 typed transport methods after adding getManualPaymentReceipt for the existing event/order-scoped authenticated receipt read. The 71 previously reviewed method names are preserved. These keys dispatch implementation endpoints; they are not editable product choices, payment states or a persisted business catalog.",
-                      "reviewed": true,
-                      "reviewMethod": "successor-of-reviewed-decision",
-                      "reviewBatch": "ticket-receipt-preview-2026-10-24",
-                      "evidence": {
-                        "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                        "line": 580
-                      },
-                      "mergedDecision": {
-                        "id": "c69afb90768a2e78770a",
-                        "classification": "genuine-technical-constant",
-                        "disposition": "retain-in-code",
-                        "specializedModel": "technical_constant_allowlist",
-                        "priority": "P3-retain",
-                        "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                        "justification": "Typed API-client method names are implementation mechanics; adding staff invoice list and resend calls does not create a selectable or reportable domain value.",
-                        "reviewed": true,
-                        "reviewMethod": "successor-of-reviewed-decision",
-                        "reviewBatch": "ticket-tax-invoices-2026-10-06",
-                        "evidence": {
-                          "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                          "line": 576
-                        }
-                      },
-                      "previousDecision": {
-                        "id": "620eb81ffe787eca6636",
-                        "classification": "genuine-technical-constant",
-                        "disposition": "retain-in-code",
-                        "specializedModel": "technical_constant_allowlist",
-                        "priority": "P3-retain",
-                        "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                        "justification": "Typed API-client method names are implementation mechanics; adding the bank-transfer refund completion call does not create a selectable or reportable domain value.",
-                        "reviewed": true,
-                        "reviewMethod": "successor-of-reviewed-decision",
-                        "reviewBatch": "ticket-credit-notes-2026-10-06",
-                        "evidence": {
-                          "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                          "line": 577
-                        },
-                        "mergedDecision": {
-                          "id": "c69afb90768a2e78770a",
-                          "classification": "genuine-technical-constant",
-                          "disposition": "retain-in-code",
-                          "specializedModel": "technical_constant_allowlist",
-                          "priority": "P3-retain",
-                          "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
-                          "justification": "Typed API-client method names are implementation mechanics; adding staff invoice list and resend calls does not create a selectable or reportable domain value.",
-                          "reviewed": true,
-                          "reviewMethod": "successor-of-reviewed-decision",
-                          "reviewBatch": "ticket-tax-invoices-2026-10-06",
-                          "evidence": {
-                            "file": "tdf-hq-ui/src/api/socialEvents.ts",
-                            "line": 576
-                          }
-                        }
-                      }
-                    }
-                  ],
-                  "supersededReviews": [
-                    {
-                      "sourceRevision": "78fa351b469c1d2031df3232204dd722ac480e3b",
-                      "sourceDecisionId": "48cbf22770303d844cdc",
-                      "sourceDecisionSha256": "d0122e0027c1c7297c180b0448c75e7e36f9624693c402eba70a6e38d5625114",
-                      "sourceFile": "docs/catalog-persistence/catalog-list-decisions.json",
-                      "sourceFileSha256": "d06b1a80f63eaebe219b75ac0cf46bcc827faf9ce94b5f7d99904c4446f11a56",
-                      "reason": "Exact protected-parent decision retained in immutable Git; active candidate reflects combined memory source and keeps server authority unchanged."
-                    }
-                  ]
-                }
-              }
-            }
-          }
+          "$historyRef": "sha256:58deba741e530031c60a820f97c3a7af70041f99fd2da94028480c5cc32ebe7d"
         }
       ]
     },
@@ -32588,33 +32209,27 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "85f51944e76508dc6a75",
+      "id": "072b6a2896c96e20d161",
       "reviewed": true,
-      "justification": "Preserve the 286 reviewed migrations of the first combined batch in order and every applied SQL byte; append, in date order, the original SQL of 4 approved pull requests: 2026-11-14_latam_venue_discovery_sources (#760), 2026-11-25_directory_studio_feed (#837), 2026-12-01_ticket_tier_recording_consent (#889), 2026-12-02_listener_charts (#897). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+      "justification": "Preserve the 290 reviewed migrations of the second combined batch in order and every applied SQL byte; append, in date order, the original SQL of three accepted changes: 2026-11-13_event_organizer_claim (#745), 2026-11-30_community_referrals (#875), 2026-12-07_chat_self_messages (saved chat messages). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-features-20261215",
+      "reviewBatch": "combined-events-20261215",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 290
+        "valueCount": 293
       },
       "previousDecision": {
-        "$historyRef": "sha256:f1921d088fb77c563dfc76a745cd0a601666506139abdc0918953143fd7d088e"
+        "$historyRef": "sha256:9ac98d452b0d6c699b754627f626e753e0b54164d05f917423b2a2d5b785f21d"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:6b71cd056af1daad9b39c854c8cf49d2029a43da1e6ffd7016b54544839beba8"
+          "$historyRef": "sha256:056ed4e5b87fbe43d148e98120707567b170d002701b686ec01b0751ead1abbf"
         },
         {
-          "$historyRef": "sha256:1d697280264369ccc6609f52f991c1f346def3d5c29d7b5bd33af939398d0a24"
-        },
-        {
-          "$historyRef": "sha256:e7ea4e9d3d489b0d05ab0dce8a51cabc5d8a6aa7106f5ce703a85a2f032400cb"
-        },
-        {
-          "$historyRef": "sha256:c5db2fd2337ae5b728151baa4856103f27ae3b190b96a5c2635868afd72b2b59"
+          "$historyRef": "sha256:5b6387d41c3b26d1354a4f1fb5d2569d5dd700bd9a2a85812f430f77086ff9cc"
         }
       ]
     },
@@ -33777,14 +33392,7 @@
         "valueCount": 4
       },
       "previousDecision": {
-        "id": "6b318faff0b928fb747e",
-        "classification": "dynamic-business-catalog",
-        "disposition": "retain-in-code",
-        "specializedModel": "navigation_item",
-        "priority": "P3-retain",
-        "risk": "Changing UI constants could break rendering or user experience.",
-        "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data.",
-        "reviewed": true
+        "$historyRef": "sha256:48aa14029c815a7d63cffeeea535a569074bf3ae4611e4147e4c4817f9e684e4"
       }
     },
     {
