@@ -69,6 +69,31 @@ main = do
           results <- mapConcurrently (\tier -> runSqlPool
             (reserveTicketInventory (toSqlKey 1) (toSqlKey tier) 1 now) pool) [1,2,1,2,1,2,1,2]
           length (filter id results) `shouldBe` 2
+        -- The seeded tier has one sale. Each other tier fits BIGINT by itself.
+        forM_ [ ("allows an exact event fill", Just maxBound, maxBound - 2, True)
+              , ("rejects the next sale at capacity", Just maxBound, maxBound - 1, False)
+              , ("rejects an over-capacity sum beyond BIGINT", Just maxBound, maxBound, False)
+              , ("allows uncapped sales with a sum beyond BIGINT", Nothing, maxBound, True)
+              ] $ \(label, capacity, otherSold, allowed) -> it label $ do
+          runSqlPool (do
+            update (toSqlKey 1) [M.SocialEventCapacity =. capacity]
+            rawExecute "INSERT INTO event_ticket_tier(id,event_id,code,name,price_cents,currency,quantity_total,quantity_sold,is_active,created_at,updated_at) VALUES (2,1,'SECOND','Second',2000,'USD',?,?,true,now(),now())"
+              [toPersistValue (otherSold :: Int), toPersistValue otherSold]
+            ) pool
+          now <- getCurrentTime
+          runSqlPool (reserveTicketInventory (toSqlKey 1) (toSqlKey 1) 1 now) pool
+            `shouldReturn` allowed
+          runSqlPool (fmap (fmap M.eventTicketTierQuantitySold) (get (toSqlKey 1))) pool
+            `shouldReturn` Just (if allowed then 2 else 1)
+        it "fills a tier to the BIGINT limit and refuses the next request" $ do
+          runSqlPool (update (toSqlKey 1)
+            [M.EventTicketTierQuantityTotal =. maxBound, M.EventTicketTierQuantitySold =. (maxBound - 100)]) pool
+          now <- getCurrentTime
+          let reserve quantity = runSqlPool (reserveTicketInventory (toSqlKey 1) (toSqlKey 1) quantity now) pool
+          reserve 100 `shouldReturn` True
+          reserve 1 `shouldReturn` False
+          runSqlPool (fmap (fmap M.eventTicketTierQuantitySold) (get (toSqlKey 1))) pool
+            `shouldReturn` Just maxBound
         it "rolls inventory back when order creation fails" $ do
           now <- getCurrentTime
           result <- try $ runSqlPool (do
