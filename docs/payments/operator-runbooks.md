@@ -213,6 +213,62 @@ reversal is possible only before the day's reconciliation cut-off; after it, a
 refund is needed, subject to the card network's dates. Record the console
 action's reference against the order and follow steps 1, 4, 6 and 7 above.
 
+### PayPhone ticket reversal ("Anular")
+
+PayPhone sends no notification when a charge is reversed, whether the owner
+uses **Anular** in PayPhone Business or TDF calls the reverse API. PayPhone
+allows a reversal only for the whole charge and only on the day of the
+transaction ([reverse](https://docs.payphone.app/reversar-pago)). Every
+switch below is off by default.
+
+TDF never invents a refund from provider evidence alone. An external PayPal
+refund is handled the same way. Every refund needs two different
+authenticated parties: one requests it and another approves it. TDF does not
+fake either party.
+
+- **Detection** (`COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED=true`, plus
+  `checkout.provider_query_recovery` with a ready PayPhone account). Once a
+  minute, a worker checks one PayPhone ticket checkout paid in the last two
+  days. Each checkout is checked at most once every ten minutes. The check is
+  `GET /api/Sale/client/{clientTransactionId}`
+  ([status lookup](https://docs.payphone.app/api-sale)).
+  - If PayPhone reports the charge reversed and a whole-order refund is
+    already `processing`, the worker completes that refund.
+  - Otherwise the worker opens an `external_reversal_detected` exception,
+    keyed by order ID and sale binding. The exception blocks admission at once.
+- **Recording a reversal** (`COMMERCE_PAYPHONE_TICKET_REFUNDS_ENABLED=true`).
+  The buyer or organizer requests a refund of the whole order in the existing
+  ticket refund flow. A different organizer or strict admin approves it.
+  Approval first reads the same status lookup. If the charge is reversed, the
+  approval records it and sends no reverse request. While the reversal
+  exception is open, the request may include tickets that staff already
+  cancelled by hand.
+- **TDF-initiated reverse** (`COMMERCE_PAYPHONE_TICKET_REVERSE_ENABLED=true`
+  as well). If the lookup still shows the charge as approved, approval commits
+  a `processing` refund first. It then sends one same-day
+  `POST /api/Reverse/Client`. A `true` answer completes the refund. Any other
+  answer leaves the refund `processing` and its tickets reserved. Approving
+  again reads PayPhone again and sends no second reverse request.
+
+The worker records a reversal only when the lookup lists exactly one
+transaction for the reference, with the stored amount and currency, status
+code 2, and label `Canceled` when a label is present. PayPhone does not
+document how a reversal appears in this lookup. Treating code 2 on a sale that
+was approved as a reversal is an inference. Confirm it against order 13, the
+first real reversal, before enabling detection in production.
+
+A recorded reversal uses the canonical refund path, in one transaction.
+- Money and records: the refund, intent, checkout, ledger, credit note and
+  audit records are updated.
+- Tickets and order: the runtime moves to `refunded/refunded` and every ticket
+  becomes `refunded`. Seats return to inventory and the order becomes
+  `refunded`.
+- Exception: the order's open reversal exception is resolved.
+
+A replay finds the same evidence ID, `payphone-reversal-<reference>`, and
+changes nothing. Audit event types are `provider_reversal_check`,
+`provider_reversal_recorded` and `provider_reversal_review`.
+
 ## 7. Dispute and chargeback
 
 1. Ingest or manually register the provider dispute ID, kind, amount, currency, reason and due date.

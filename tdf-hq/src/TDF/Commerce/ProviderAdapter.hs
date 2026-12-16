@@ -250,6 +250,10 @@ data ProviderAdapter = ProviderAdapter
   , adapterBuildVoid          :: AdapterContext -> PaymentLocator -> Either AdapterError AdapterRequest
   , adapterBuildRefund        :: AdapterContext -> PaymentMutation -> Either AdapterError AdapterRequest
   , adapterBuildSameDayReverse :: AdapterContext -> PaymentMutation -> Either AdapterError AdapterRequest
+    -- | Post-capture status check of an already verified charge, keyed only
+    -- by the immutable merchant reference. It detects a provider-side
+    -- reversal that no notification announces; it is never capture evidence.
+  , adapterBuildSettledStatusQuery :: AdapterContext -> PaymentLocator -> Either AdapterError ProviderStatusQuery
   , adapterParseResponse      :: AdapterOperation -> PaymentLocator -> Value -> Either AdapterError AdapterResult
   , adapterAssessNotification :: Value -> Either AdapterError NotificationAssessment
   }

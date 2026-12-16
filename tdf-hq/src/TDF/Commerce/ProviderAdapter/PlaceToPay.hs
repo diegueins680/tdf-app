@@ -67,6 +67,7 @@ placeToPayAdapter config = do
     , adapterBuildVoid = \_ _ -> unsupportedOperation
     , adapterBuildRefund = \_ _ -> unsupportedOperation
     , adapterBuildSameDayReverse = \_ _ -> unsupportedOperation
+    , adapterBuildSettledStatusQuery = \_ _ -> unsupportedOperation
     , adapterParseResponse = parseResponse config
     , adapterAssessNotification = verifyPlaceToPayNotification config
     }
