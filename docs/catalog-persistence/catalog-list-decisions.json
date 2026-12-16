@@ -33489,6 +33489,63 @@
         "name": "state",
         "valueCount": 3
       }
+    },
+    {
+      "id": "f2a5bfb2d4760786e5bf",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-11-13_event_organizer_claim) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-events-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6651,
+        "kind": "array",
+        "name": "COMBINED_EVENT_ENTRIES",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "54db7c988a535563624b",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-11-30_community_referrals) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-events-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6652,
+        "kind": "array",
+        "name": "COMBINED_EVENT_ENTRIES",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "21a171772a67c02e58a0",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-12-07_chat_self_messages) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-events-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6653,
+        "kind": "array",
+        "name": "COMBINED_EVENT_ENTRIES",
+        "valueCount": 2
+      }
     }
   ],
   "sourceContextHistory": [
