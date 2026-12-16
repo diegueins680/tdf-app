@@ -392,6 +392,12 @@ jobs:
           --binary "$BACKEND_BINARY_OUT"
           --output tmp/specification/public-event-card-tickets
 
+      - name: Verify the flag-gated rankings through the actual API with their flags on
+        run: >-
+          python3 scripts/test-ranking-flags-http.py
+          --binary "$BACKEND_BINARY_OUT"
+          --output tmp/specification/ranking-flags
+
       - name: Verify authorized music catalog recording search
         env:
           TDF_MUSIC_WORKER_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_music_search_test
@@ -414,6 +420,15 @@ jobs:
 
       - name: Verify bounded SSRF-safe media probes
         run: python3 scripts/test-music-media-health.py
+
+      - name: Verify the loudness measurement the handler reads on PostgreSQL
+        env:
+          TDF_MUSIC_WORKER_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_music_loudness_test
+        run: node scripts/test-music-loudness-query.mjs
+
+      - name: Verify the loudness wrapper against EBU Tech 3341 signals and malformed input
+        timeout-minutes: 10
+        run: node scripts/test-music-loudness-wrapper.mjs
 
       - name: Verify authorized recording search and metadata boundaries
         env:

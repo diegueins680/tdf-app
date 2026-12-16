@@ -22,6 +22,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { buildDefaultConfig, extractTidalCode, tidalAgentRequest } from '../services/tidalAgent';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface HistoryItem {
   prompt: string;
@@ -81,7 +82,7 @@ export default function TidalAgentPage() {
         setHistory((prev) => [{ prompt: prompt.trim(), code: extracted }, ...prev].slice(0, 5));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo generar código.');
+      setError(friendlyErrorMessage(err, 'No se pudo generar código.'));
     } finally {
       setLoading(false);
     }

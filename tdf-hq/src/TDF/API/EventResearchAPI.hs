@@ -48,3 +48,7 @@ type EventResearchRoutes =
             :> QueryParam "run_id" Text
             :> QueryParam "limit" Int
             :> Get '[JSON] [EventResearchChangeDTO]
+        :<|> "event-research" :> "editorial" :> Capture "eventId" Text :> "preview" :> Get '[JSON] Bool
+        :<|> "event-research" :> "editorial" :> Capture "eventId" Text :> "publish" :> Post '[JSON] Bool
+        :<|> "event-research" :> "editorial" :> Capture "eventId" Text :> "grant" :> Capture "reviewer" Text :> ReqBody '[JSON] Text :> Post '[JSON] Bool
+        :<|> "event-research" :> "editorial" :> Capture "eventId" Text :> "revoke" :> Capture "reviewer" Text :> ReqBody '[JSON] Text :> Post '[JSON] Bool

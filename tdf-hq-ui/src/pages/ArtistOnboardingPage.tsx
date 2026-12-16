@@ -13,6 +13,7 @@ import { get } from '../api/client';
 import type { SessionResponseDTO } from '../api/session';
 import ArtistClaimPanel from '../components/ArtistClaimPanel';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const buildArtistSignupLink = (claimArtistId: number | null) => {
   const params = new URLSearchParams();
@@ -81,7 +82,7 @@ export default function ArtistOnboardingPage() {
       });
       navigate('/mi-artista');
     } catch (error) {
-      if (isCurrent()) setActivationError(error instanceof Error ? error.message : 'No pudimos crear tu perfil. Inténtalo de nuevo.');
+      if (isCurrent()) setActivationError(friendlyErrorMessage(error, 'No pudimos crear tu perfil. Inténtalo de nuevo.'));
     } finally {
       if (flight.current === generation) flight.current = null;
       if (isCurrent()) setActivating(false);

@@ -35,6 +35,7 @@ import ClearIcon from '@mui/icons-material/Clear';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { PartyDTO, PartyCreate, PartyUpdate } from '../api/types';
 import { Parties } from '../api/parties';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import PartyRelatedPopover from '../components/PartyRelatedPopover';
 import PageShell, { SkeletonCards, EmptyState } from '../components/PageShell';
 import LazyPaginatedList from '../components/LazyPaginatedList';
@@ -102,7 +103,7 @@ function LeadCreateDialog({ open, onClose }: LeadCreateDialogProps) {
       void qc.invalidateQueries({ queryKey: ['parties'] });
       onClose();
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyErrorMessage(err)),
     onSettled: () => { creationPending.current = false; },
   });
 
@@ -201,7 +202,7 @@ function LeadEditDialog({ lead, open, onClose }: LeadEditDialogProps) {
       void qc.invalidateQueries({ queryKey: ['parties'] });
       onClose();
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyErrorMessage(err)),
   });
 
   const handleSave = () => {
@@ -339,7 +340,7 @@ export default function LeadsPage() {
             />
           )}
 
-          {isError && <Alert severity="error">{error?.message ?? 'No se pudieron cargar los leads'}</Alert>}
+          {isError && <Alert severity="error">{friendlyErrorMessage(error, 'No se pudieron cargar los leads')}</Alert>}
           {showInitialLoadingState ? (
             <SkeletonCards
               count={3}

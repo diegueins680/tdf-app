@@ -4,6 +4,7 @@ import { Alert, Box, Button, Card, CardContent, Divider, Stack, TextField, Typog
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
 import { CARDANO_ADDRESS } from '../config/appConfig';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 export default function DonationPage() {
   useMetaTags({
@@ -25,7 +26,7 @@ export default function DonationPage() {
       const url = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(CARDANO_ADDRESS)}`;
       setQrDataUrl(url);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'No pudimos generar el QR.';
+      const message = friendlyErrorMessage(err, 'No pudimos generar el QR.');
       setQrError(message);
     }
   }, []);

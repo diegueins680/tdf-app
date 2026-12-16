@@ -1202,10 +1202,10 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
-      "reviewedAgainst": "377c4781028c8aa4b9e45f85fb9986593ff8802a",
+      "reviewedAgainst": "b369dcae59ded7daa74e074f6c3bf76bbaec5988",
       "previousSha256": "037aa3beed449a69def4358d8221dde4900879dd7ff2d545dc8de945817f5b0e",
       "currentSha256": "8836ce3718808a1d3367489c500f37e2fe7409c2df07267ad89f526ca9069d14",
-      "change": "Reconcile protected main 377c47810 with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
+      "change": "Reconcile protected main b369dcae5 with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
       "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the lesson slot suggestion module, oracle executable and route): TDF.Trials.SlotSuggestions; executable tdf-slot-suggestions-oracle; main-is:          SlotSuggestionsOracle.hs; hs-source-dirs:   app; default-language: Haskell2010; ghc-options:      -Wall -Wcompat -Wincomplete-uni-patterns -Wincomplete-record-updates -Wredundant-constraints; build-depends:; base                 >=4.14 && <5; , tdf-hq; , aeson; , bytestring; , text; , time; ; TDF.Trials.SlotSuggestionsSpec. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
       "qualification": "This review covers the conditional solver source context."
     }

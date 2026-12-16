@@ -31,6 +31,7 @@ import { Trials } from '../api/trials';
 import { resolveTeacherClasses } from './teachersPageLogic';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatDateForUser } from '../utils/formatters';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type ClassStatus = 'programada' | 'por-confirmar' | 'cancelada' | 'realizada' | 'reprogramada';
 const CLASS_STATUS_OPTIONS: readonly ClassStatus[] = ['programada', 'por-confirmar', 'cancelada', 'realizada', 'reprogramada'];
@@ -544,9 +545,7 @@ export default function TeachersPage() {
                         </Stack>
                         {updateSubjectsMutation.isError && (
                           <Alert severity="error">
-                            {updateSubjectsMutation.error instanceof Error
-                              ? updateSubjectsMutation.error.message
-                              : 'No se pudo actualizar las materias.'}
+                            {friendlyErrorMessage(updateSubjectsMutation.error, 'No se pudo actualizar las materias.')}
                           </Alert>
                         )}
                         {updateSubjectsMutation.isSuccess && <Alert severity="success">Materias actualizadas.</Alert>}

@@ -52,6 +52,7 @@ import { buildPublicContentUrl } from '../services/googleDrive';
 import { useToast } from '../contexts/ToastContext';
 import { useSession } from '../session/SessionContext';
 import { buildAccessibleModuleSet } from '../utils/accessControl';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface AssetFormState {
   name: string;
@@ -276,7 +277,7 @@ export default function LabelAssetsPage() {
       setFeedback('Equipo marcado como check-out.');
       setDialogOpen(null);
     },
-    onError: (err) => setFeedback(err instanceof Error ? err.message : 'No se pudo registrar el check-out.'),
+    onError: (err) => setFeedback(friendlyErrorMessage(err, 'No se pudo registrar el check-out.')),
   });
 
   const checkinMutation = useMutation({
@@ -287,7 +288,7 @@ export default function LabelAssetsPage() {
       setFeedback('Equipo marcado como devuelto.');
       setDialogOpen(null);
     },
-    onError: (err) => setFeedback(err instanceof Error ? err.message : 'No se pudo registrar el check-in.'),
+    onError: (err) => setFeedback(friendlyErrorMessage(err, 'No se pudo registrar el check-in.')),
   });
 
   const createMutation = useMutation({
@@ -314,7 +315,7 @@ export default function LabelAssetsPage() {
       setEditingAsset(null);
       setFeedback('Asset creado.');
     },
-    onError: (err) => setAssetFormError(err instanceof Error ? err.message : 'No se pudo crear el asset.'),
+    onError: (err) => setAssetFormError(friendlyErrorMessage(err, 'No se pudo crear el asset.')),
   });
 
   const updateMutation = useMutation({
@@ -334,7 +335,7 @@ export default function LabelAssetsPage() {
       setEditingAsset(null);
       setFeedback('Asset actualizado.');
     },
-    onError: (err) => setAssetFormError(err instanceof Error ? err.message : 'No se pudo actualizar el asset.'),
+    onError: (err) => setAssetFormError(friendlyErrorMessage(err, 'No se pudo actualizar el asset.')),
   });
 
   const deleteMutation = useMutation({
@@ -355,7 +356,7 @@ export default function LabelAssetsPage() {
       }
       deletedAssetRef.current = null;
     },
-    onError: (err) => setFeedback(err instanceof Error ? err.message : 'No se pudo eliminar el asset.'),
+    onError: (err) => setFeedback(friendlyErrorMessage(err, 'No se pudo eliminar el asset.')),
   });
 
   const openCheckout = (asset: AssetDTO) => {

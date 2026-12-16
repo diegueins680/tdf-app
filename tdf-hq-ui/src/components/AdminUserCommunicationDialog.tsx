@@ -20,6 +20,7 @@ import {
 } from '@mui/material';
 import { Admin, type AdminUser, type UserCommunicationHistory, type WhatsAppMessageAdmin } from '../api/admin';
 import LazyPaginatedList from './LazyPaginatedList';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface AdminUserCommunicationDialogProps {
   open: boolean;
@@ -176,7 +177,7 @@ function HistoryLoadingNotice(props: { loading: boolean }) {
 
 function HistoryErrorNotice(props: { error: unknown }) {
   if (!props.error) return null;
-  const message = props.error instanceof Error ? props.error.message : COPY.fallbackHistoryError;
+  const message = friendlyErrorMessage(props.error, COPY.fallbackHistoryError);
 
   return <Alert severity="error">{message}</Alert>;
 }
@@ -684,7 +685,7 @@ export default function AdminUserCommunicationDialog({
       await qc.invalidateQueries({ queryKey: ['admin', 'user-communications', user?.userId ?? 'none'] });
     },
     onError: (error: Error) => {
-      setFeedback({ kind: 'error', message: error.message });
+      setFeedback({ kind: 'error', message: friendlyErrorMessage(error) });
     },
   });
 
@@ -698,7 +699,7 @@ export default function AdminUserCommunicationDialog({
       await qc.invalidateQueries({ queryKey: ['admin', 'user-communications', user?.userId ?? 'none'] });
     },
     onError: (error: Error) => {
-      setFeedback({ kind: 'error', message: error.message });
+      setFeedback({ kind: 'error', message: friendlyErrorMessage(error) });
     },
   });
 

@@ -23,6 +23,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Parties } from '../api/parties';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import type { PartySelectorOption } from '../api/partySelector';
 import { PartySelector } from '../components/party-selector/PartySelector';
 import { submitLiveSessionIntake } from '../api/liveSessions';
@@ -374,7 +375,7 @@ export function LiveSessionIntakeForm({ variant = 'internal', accessCode, draftO
 
       {mutation.isError && submissionGeneration.current === authority.current.generation && (
         <Alert severity="error">
-          {mutation.error instanceof Error ? mutation.error.message : 'Ocurrió un error inesperado.'}
+          {friendlyErrorMessage(mutation.error, 'Ocurrió un error inesperado.')}
         </Alert>
       )}
 
