@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 575,
+    "total": 579,
     "named": 491,
     "path-named": 0,
-    "reviewed": 84,
+    "reviewed": 88,
     "unspecified": 0,
-    "covered": 575
+    "covered": 579
   },
   "routes": [
     {
@@ -1455,6 +1455,42 @@
       "requirements": [
         "MEDIA-STORAGE-WRITES-001"
       ]
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/email/confirm",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/email/request",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/events/{eventId}/commands",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/invitations",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
     },
     {
       "method": "POST",

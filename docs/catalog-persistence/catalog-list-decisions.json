@@ -33605,6 +33605,253 @@
         "name": "CHECK IN",
         "valueCount": 3
       }
+    },
+    {
+      "id": "c47796915993bb153508",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "These Spanish CSV parser aliases translate the explicitly specified event CRM stages into canonical persisted stage codes. They create neither workflow states nor payment evidence; the server derives reserved and paid from existing canonical orders.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventCrm.ts",
+        "line": 109,
+        "kind": "object-registry",
+        "name": "stages",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "c18bbf4cf5e600a6ad14",
+      "classification": "security-system-registry",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
+      "priority": "P1-security",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventCrmPage.tsx",
+        "line": 8,
+        "kind": "object-registry",
+        "name": "roleNames",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "e722a8aabfa8fea9cfc0",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_lead.stage and canonical order projection",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The five user-specified stages are persisted per canonical event/contact in event_crm_lead and audited in event_crm_audit. These client decoders and localized labels project that persisted contract. Reserved/paid require existing order and payment evidence; adding a label grants no transition authority.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventCrm.ts",
+        "line": 4,
+        "kind": "array",
+        "name": "crmStages",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "aac23ded6b1018d3ce61",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_lead.stage and canonical order projection",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The five user-specified stages are persisted per canonical event/contact in event_crm_lead and audited in event_crm_audit. These client decoders and localized labels project that persisted contract. Reserved/paid require existing order and payment evidence; adding a label grants no transition authority.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
+        "line": 75,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "b9edbd241f2d53063e0c",
+      "classification": "security-system-registry",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
+      "priority": "P1-security",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventCrmPage.tsx",
+        "line": 31,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 8
+      }
+    },
+    {
+      "id": "a6c3327fa6106f8db5b3",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_transport_slot",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "Trip existence, schedule, location, confirmed capacity and evidence live in event_crm_transport_slot. The direction discriminator distinguishes the two required legs; no schedules or capacities are hard-coded in production. Joint transport checkout remains disabled.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
+        "line": 125,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "6b6431eb9b0d1c8918cd",
+      "classification": "security-system-registry",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
+      "priority": "P1-security",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTeamInvitationPage.tsx",
+        "line": 9,
+        "kind": "object-registry",
+        "name": "permissions",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "f577e9654d0e4cbc0cd2",
+      "classification": "security-system-registry",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
+      "priority": "P1-security",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
+        "line": 18,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "519622e45b0fbe40f619",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_lead.stage and canonical order projection",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The five user-specified stages are persisted per canonical event/contact in event_crm_lead and audited in event_crm_audit. These client decoders and localized labels project that persisted contract. Reserved/paid require existing order and payment evidence; adding a label grants no transition authority.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventCrm.ts",
+        "line": 6,
+        "kind": "object-registry",
+        "name": "stageLabels",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "55b96c95deaa4c70a01f",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The immutable audit provenance discriminator distinguishes authenticated human changes from canonical order projections. It is a fixed attribution protocol and cannot confer permissions or replace the financial verifier audit.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
+        "line": 95,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "49d8703aff2bf3ca66c3",
+      "classification": "security-system-registry",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
+      "priority": "P1-security",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTeamInvitationPage.tsx",
+        "line": 8,
+        "kind": "object-registry",
+        "name": "roles",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "8c1cdb19c8a4449c99e5",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "Synthetic authenticated-session and permissions fixtures exercise invitation preview without creating real users or granting production authority. The test literals define expected protocol responses only.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTeamInvitationPage.test.tsx",
+        "line": 17,
+        "kind": "array",
+        "name": "permissions",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "b889f826397bf9e63e46",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "Synthetic authenticated-session and permissions fixtures exercise invitation preview without creating real users or granting production authority. The test literals define expected protocol responses only.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTeamInvitationPage.test.tsx",
+        "line": 6,
+        "kind": "object-registry",
+        "name": "session",
+        "valueCount": 2
+      }
     }
   ],
   "sourceContextHistory": [
