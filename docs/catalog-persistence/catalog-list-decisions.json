@@ -32214,33 +32214,33 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "9b62a01eece76ca7cece",
+      "id": "85f51944e76508dc6a75",
       "reviewed": true,
-      "justification": "Preserve the 281 reviewed migrations of protected main in order and every applied SQL byte; append, in date order, the original SQL of five approved pull requests: 2026-12-02_directory_tdf_events (#896), 2026-12-02_music_neighborhood (#898), 2026-12-04_profile_photo_wall (#902), 2026-12-08_trial_request_follow_up (#905) and 2026-12-10_social_block_follow_revocation (#916). The protected-main review is kept unchanged as previousDecision; the four branch reviews are kept unchanged in concurrentReviewHistory. #916 had no branch review.",
+      "justification": "Preserve the 286 reviewed migrations of the first combined batch in order and every applied SQL byte; append, in date order, the original SQL of 4 approved pull requests: 2026-11-14_latam_venue_discovery_sources (#760), 2026-11-25_directory_studio_feed (#837), 2026-12-01_ticket_tier_recording_consent (#889), 2026-12-02_listener_charts (#897). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-migrations-20261215",
+      "reviewBatch": "combined-features-20261215",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 286
+        "valueCount": 290
       },
       "previousDecision": {
-        "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
+        "$historyRef": "sha256:f1921d088fb77c563dfc76a745cd0a601666506139abdc0918953143fd7d088e"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:20a5400cfee7486e220a7dc3d2e00616798ad681630bf9a7008e790937246165"
+          "$historyRef": "sha256:6b71cd056af1daad9b39c854c8cf49d2029a43da1e6ffd7016b54544839beba8"
         },
         {
-          "$historyRef": "sha256:998e43b4cea691419b8c37b9de1e2efc993200ae178df114a959083e5ae1d87a"
+          "$historyRef": "sha256:1d697280264369ccc6609f52f991c1f346def3d5c29d7b5bd33af939398d0a24"
         },
         {
-          "$historyRef": "sha256:a5e063db2793880047b06a1aa2ec01cc3ca816c3ca4cb6405fe44a8300b25352"
+          "$historyRef": "sha256:e7ea4e9d3d489b0d05ab0dce8a51cabc5d8a6aa7106f5ce703a85a2f032400cb"
         },
         {
-          "$historyRef": "sha256:b91c5dffa23f5203f95c01e96be0d123e5578e20b75621ba10db736f15032076"
+          "$historyRef": "sha256:c5db2fd2337ae5b728151baa4856103f27ae3b190b96a5c2635868afd72b2b59"
         }
       ]
     },
@@ -33165,14 +33165,7 @@
         "similarCandidateIds": []
       },
       "previousDecision": {
-        "id": "17ba38f46aff91a21784",
-        "classification": "dynamic-business-catalog",
-        "disposition": "retain-in-code",
-        "specializedModel": "navigation_item",
-        "priority": "P3-retain",
-        "risk": "Changing UI constants could break rendering or user experience.",
-        "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data.",
-        "reviewed": true
+        "$historyRef": "sha256:e510067599153e882d57667a34ec6c401a6100ab5c22bc84da1ad05929187eac"
       }
     },
     {
@@ -33231,14 +33224,7 @@
         ]
       },
       "previousDecision": {
-        "id": "51b43e3c0476c26bf606",
-        "classification": "dynamic-business-catalog",
-        "disposition": "retain-in-code",
-        "specializedModel": "navigation_item",
-        "priority": "P3-retain",
-        "risk": "Changing UI constants could break rendering or user experience.",
-        "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data.",
-        "reviewed": true
+        "$historyRef": "sha256:e263c4cdc0ce42525fd9c3e12cba8ffbd1411c9d1af4d5de8df954ab840ff869"
       }
     },
     {
