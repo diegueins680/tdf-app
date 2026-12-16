@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "3215b68a678150921d38a5507eacf6378efea8542e5bc445be16a85198c5ffa6"
+    "tdf-hq/tdf-hq.cabal": "dda1cc909e7d39d9c99bd2b0d3347020359dcacd779d838456ed24e2cc8a755e"
   },
   "obligations": [
     {
@@ -1332,6 +1332,15 @@
       "previousSha256": "e306b280cb30bd2f757b741bd10517a204663d139a70bda9f9a1f9baa1a4541a",
       "currentSha256": "3215b68a678150921d38a5507eacf6378efea8542e5bc445be16a85198c5ffa6",
       "change": "Register the event CRM library modules (#728).",
+      "semanticReview": "The combined file differs from the reviewed previous batch only by those module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "b1e4d3c8c",
+      "previousSha256": "3215b68a678150921d38a5507eacf6378efea8542e5bc445be16a85198c5ffa6",
+      "currentSha256": "dda1cc909e7d39d9c99bd2b0d3347020359dcacd779d838456ed24e2cc8a755e",
+      "change": "Register the event agreement library and test modules (#700).",
       "semanticReview": "The combined file differs from the reviewed previous batch only by those module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }

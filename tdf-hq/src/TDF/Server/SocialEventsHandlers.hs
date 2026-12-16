@@ -254,6 +254,7 @@ import qualified TDF.Catalog.Models as Catalog
 import TDF.Config (AppConfig (..), EmailConfig, assetsRootDir, resolveConfiguredAssetsBase)
 import TDF.Internationalization (normalizeCurrencyCode)
 import TDF.DB (Env (..))
+import TDF.Contracts.EventWorkspace (eventWorkspaceServer)
 import TDF.FeatureRegistry (findRegistryFeature, registryFeatureAllows)
 import TDF.Venues.Search (VenueSearchFields (..), VenueSearchQuery (..), loadVenueSearch, venueSearchSpec, venueSqlSearchEnabled, venueSqlSearchEnvironment)
 import TDF.DTO.SocialEventsDTO (
@@ -2266,6 +2267,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         :<|> EventClaim.eventOrganizerClaimsServer currentPartyId (hasStrictAdminAccess user)
             (EventClaim.EventOrganizerClaimDeps parseVisibleEventKey lockSocialEventForMutation assignMissingEventOrganizer)
         :<|> memoryInvitationsServer
+        :<|> eventWorkspaceServer user
         :<|> EventTicketSale.eventTicketSaleServer user currentPartyId
             (EventTicketSale.EventTicketSaleDeps parseVisibleEventKey lockSocialEventForMutation)
   where

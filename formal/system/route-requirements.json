@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 579,
+    "total": 580,
     "named": 491,
     "path-named": 0,
     "reviewed": 88,
-    "unspecified": 0,
+    "unspecified": 1,
     "covered": 579
   },
   "routes": [
@@ -4293,6 +4293,12 @@
       "requirements": [
         "EVT-WAITLIST-001"
       ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/workspace",
+      "basis": "unspecified",
+      "requirements": []
     },
     {
       "method": "DELETE",
