@@ -746,19 +746,28 @@ payPhoneReversalTickWith fetch Env{envPool} = do
 -- | Recently paid PayPhone ticket charges that still count as paid, least
 -- recently checked first. A charge under review, or checked in the last ten
 -- minutes, is skipped. PayPhone allows a reversal only on the day of the
--- charge, so two days of history covers it.
+-- charge, so two days of history covers it. Only accounts that may be queried
+-- now are considered, and a charge whose binding no longer loads is audited as
+-- checked: neither can stay first and starve the rest.
 claimReversalCandidate
   :: Checkout.CheckoutEnvironment -> Text
   -> SqlPersistT IO (Maybe Execution.BoundProviderPayment)
 claimReversalCandidate environment correlation = do
   rows <- rawSql
-    "SELECT attempt.merchant_account_ref,binding.provider_resource_id,binding.merchant_reference\
+    ("SELECT checkout.id::text,attempt.merchant_account_ref,binding.provider_resource_id,\
+    \ binding.merchant_reference\
     \ FROM commerce_checkout_session checkout\
     \ JOIN commerce_payment_attempt attempt ON attempt.checkout_id=checkout.id\
     \ JOIN commerce_provider_binding binding ON binding.payment_attempt_id=attempt.id\
     \ AND binding.provider=attempt.provider AND binding.environment=attempt.environment\
     \ AND binding.merchant_account_ref=attempt.merchant_account_ref AND binding.resource_type='sale'\
-    \ WHERE checkout.domain_type='event_ticket_order' AND checkout.status='paid'\
+    \ JOIN commerce_provider_account account ON account.provider=attempt.provider\
+    \ AND account.environment=attempt.environment\
+    \ AND account.merchant_account_ref=attempt.merchant_account_ref\
+    \ JOIN revenue_feature_flag flag ON flag.environment=account.environment\
+    \ AND flag.flag_key='checkout.provider_query_recovery'\
+    \ WHERE " <> Execution.queryAuthorityPredicate <>
+     " AND checkout.domain_type='event_ticket_order' AND checkout.status='paid'\
     \ AND checkout.refunded_minor=0 AND checkout.paid_at>=clock_timestamp()-INTERVAL '2 days'\
     \ AND attempt.status='succeeded' AND attempt.provider='payphone' AND attempt.environment=?\
     \ AND NOT EXISTS (SELECT 1 FROM commerce_reconciliation_exception exception\
@@ -771,11 +780,11 @@ claimReversalCandidate environment correlation = do
     \ AND audit.created_at>clock_timestamp()-INTERVAL '10 minutes')\
     \ ORDER BY (SELECT max(audit.created_at) FROM commerce_checkout_audit_event audit\
     \ WHERE audit.checkout_id=checkout.id AND audit.event_type='provider_reversal_check') NULLS FIRST,\
-    \ checkout.paid_at,checkout.id LIMIT 1 FOR UPDATE OF checkout SKIP LOCKED"
+    \ checkout.paid_at,checkout.id LIMIT 1 FOR UPDATE OF checkout SKIP LOCKED")
     [PersistText (Checkout.checkoutEnvironmentText environment)]
-    :: SqlPersistT IO [(Single Text, Single Text, Single Text)]
+    :: SqlPersistT IO [(Single Text, Single Text, Single Text, Single Text)]
   case rows of
-    [(Single merchantRef, Single resource, Single reference)] -> do
+    [(Single checkoutId, Single merchantRef, Single resource, Single reference)] -> do
       ready <- Execution.queryRecoveryReady Checkout.ProviderPayPhone environment merchantRef
       bound <- Execution.loadBoundProviderPayment Checkout.ProviderPayPhone environment
         merchantRef resource (Just reference)
@@ -785,6 +794,9 @@ claimReversalCandidate environment correlation = do
           if not granted then pure Nothing else do
             reversalCheckAudit payment correlation "requested"
             pure (Just payment)
+        Left _ | ready -> do
+          reversalCheckAuditFor (Checkout.CheckoutReference checkoutId) correlation "binding_unavailable"
+          pure Nothing
         _ -> pure Nothing
     _ -> pure Nothing
 
@@ -825,11 +837,14 @@ applyReversalCheck payment outcome enabled correlation now = do
           TicketRefund.ReversalNeedsReview _ -> "reversal_needs_review"
 
 reversalCheckAudit :: Execution.BoundProviderPayment -> Text -> Text -> SqlPersistT IO ()
-reversalCheckAudit payment correlation outcome = rawExecute
+reversalCheckAudit = reversalCheckAuditFor . Execution.bppCheckout
+
+reversalCheckAuditFor :: Checkout.CheckoutReference -> Text -> Text -> SqlPersistT IO ()
+reversalCheckAuditFor checkout correlation outcome = rawExecute
   "INSERT INTO commerce_checkout_audit_event\
   \ (checkout_id,event_type,actor_type,correlation_id,metadata)\
   \ VALUES (?::uuid,'provider_reversal_check','system',?,\
   \ jsonb_build_object('provider','payphone','outcome',?::text))"
-  [ PersistText (Checkout.checkoutReferenceId (Execution.bppCheckout payment))
+  [ PersistText (Checkout.checkoutReferenceId checkout)
   , PersistText correlation, PersistText outcome
   ]
