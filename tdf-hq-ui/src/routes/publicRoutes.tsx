@@ -33,6 +33,7 @@ const GoogleDriveCallbackPage = lazy(() => import('../pages/GoogleDriveCallbackP
 const InscripcionPage = lazy(() => import('../pages/inscripcion/InscripcionPage'));
 const InstagramCallbackPage = lazy(() => import('../pages/InstagramCallbackPage'));
 const InventoryScanPage = lazy(() => import('../pages/InventoryScanPage'));
+const JamCircuitPage = lazy(() => import('../pages/JamCircuitPage'));
 const LiveSessionPublicPage = lazy(() => import('../pages/LiveSessionPublicPage'));
 const LoginPage = lazy(() => import('../pages/LoginPage'));
 const MarketplaceOrderTrackingPage = lazy(() => import('../pages/MarketplaceOrderTrackingPage'));
@@ -119,6 +120,7 @@ export function renderPublicRoutes() {
       </Route>
       <Route path="/eventos/:eventId/entradas" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
       <Route path="/eventos/:eventId/orden/:orderId" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
+      <Route path="/jams" element={<PublicBranding><JamCircuitPage /></PublicBranding>} />
       <Route path="/mis-entradas" element={<PublicBranding><MyTicketsPage /></PublicBranding>} />
       <Route path="/pagos/retorno" element={<PublicBranding><ProviderPaymentReturnPage /></PublicBranding>} />
       <Route path="/venues/:venueId" element={<PublicBranding><DirectoryPublicDetailPage kind="venue" /></PublicBranding>} />
