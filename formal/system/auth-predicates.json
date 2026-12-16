@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "3b11c56ff437ccaeb0b58b2643bd8e251e62dfaf0b9bdf779c136dc2ed5a491e"
+    "tdf-hq/tdf-hq.cabal": "f62176546c5ad68bb6af356c4930582a4edb443c4c7c0fc8c775076e2b791c6c"
   },
   "obligations": [
     {
@@ -1231,9 +1231,9 @@
       "source": "tdf-hq/tdf-hq.cabal",
       "reviewedAgainst": "91b389f69e0276f00d1b8a548584913aa6997299",
       "previousSha256": "14db9d136f15755ceeb421b77f4fcb63fb223f0f92465699f77317159c0ecc96",
-      "currentSha256": "3b11c56ff437ccaeb0b58b2643bd8e251e62dfaf0b9bdf779c136dc2ed5a491e",
-      "change": "Reconcile protected main 91b389f69 with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
-      "semanticReview": "The merged file is protected main's version plus exactly the lines this branch added and reviewed above (the lesson slot suggestion module, oracle executable and route): TDF.Trials.SlotSuggestions; executable tdf-slot-suggestions-oracle; main-is:          SlotSuggestionsOracle.hs; hs-source-dirs:   app; default-language: Haskell2010; ghc-options:      -Wall -Wcompat -Wincomplete-uni-patterns -Wincomplete-record-updates -Wredundant-constraints; build-depends:; base                 >=4.14 && <5; , tdf-hq; , aeson; , bytestring; , text; , time; ; TDF.Trials.SlotSuggestionsSpec. Git merged them without conflicts and the branch removes no line of protected main's version, so those reviews describe every difference from protected main and the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "currentSha256": "f62176546c5ad68bb6af356c4930582a4edb443c4c7c0fc8c775076e2b791c6c",
+      "change": "Reconcile protected main 91b389f69 with this branch's reviewed tdf-hq/tdf-hq.cabal changes and register the TDF.Trials.SlotSuggestionsHandler library module.",
+      "semanticReview": "The merged file is protected main's version plus sixteen added lines and no removed line. Fifteen are the lines this branch added and reviewed above: the TDF.Trials.SlotSuggestions library module, the TDF.Trials.SlotSuggestionsSpec test module and the tdf-slot-suggestions-oracle executable stanza. The sixteenth, new in this reconciliation, is the TDF.Trials.SlotSuggestionsHandler entry in the library's other-modules: that module holds the lesson slot suggestions route handler and the schedule-conflict error mapping, moved out of TDF.Trials.Server so that module stays within its size limit. It adds no dependency, flag or build option, and it is imported only by TDF.Trials.Server, so the conditional authentication and recovery import, binding and translation context is unchanged.",
       "qualification": "This review covers the conditional solver source context."
     }
   ]

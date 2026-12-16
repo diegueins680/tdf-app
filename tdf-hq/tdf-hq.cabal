@@ -295,6 +295,7 @@ library
     TDF.Trials.Seed
     TDF.Trials.Server
     TDF.Trials.SlotSuggestions
+    TDF.Trials.SlotSuggestionsHandler
     TDF.Calendar.Models
     TDF.Calendar.TokenCipher
     TDF.Auth.Throttle

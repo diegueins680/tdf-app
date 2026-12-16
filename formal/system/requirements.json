@@ -32634,6 +32634,7 @@
       "observability": "HTTP status and computedAt only.",
       "implementation": [
         "tdf-hq/src/TDF/Trials/SlotSuggestions.hs",
+        "tdf-hq/src/TDF/Trials/SlotSuggestionsHandler.hs",
         "tdf-hq/src/TDF/Trials/Server.hs",
         "tdf-hq/src/TDF/Trials/API.hs",
         "tdf-hq/src/TDF/Trials/DTO.hs",
