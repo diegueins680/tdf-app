@@ -28,7 +28,7 @@ import TDF.Social.Session
 socialV2Server
   :: (MonadReader Env m, MonadIO m, MonadError ServerError m)
   => AuthedUser -> ServerT SocialV2API m
-socialV2Server user = me :<|> relationship :<|> mutate :<|> preferences :<|> following :<|> discover
+socialV2Server user = me :<|> relationship :<|> mutate :<|> preferences :<|> following :<|> discover :<|> neighborhood :<|> saveMusic
   where
     actor = PersistInt64 (fromSqlKey (auPartyId user))
     gate = do
@@ -95,3 +95,7 @@ socialV2Server user = me :<|> relationship :<|> mutate :<|> preferences :<|> fol
       -- SOCIAL-DISCOVER-AFFINITY-001: gate off runs the previous statement only.
       affinity <- asks (socialDiscoverAffinityEnabled . envConfig)
       runRows ReadSession (discoverRows affinity actor size)
+    neighborhood center mode = query "SELECT music_neighborhood(?,?,?)::text"
+      [actor,maybe actor PersistInt64 center,PersistText (fromMaybe "artist" mode)]
+    saveMusic (MusicPreferences style offers seeks share listen) = queryWith (WriteSession Nothing)
+      "SELECT music_neighborhood_save(?,?,?,?,?,?)::text" [actor,PersistText style,PersistText offers,PersistText seeks,PersistBool share,PersistBool listen]

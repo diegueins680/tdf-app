@@ -13,7 +13,7 @@ import TDF.API.NotificationDelivery (NotificationDeliveryAPI)
 import TDF.VideoCampaigns (VideoCampaignAPI)
 import TDF.API.FanFollowing (FollowArtistAPI, UnfollowArtistAPI)
 import TDF.API.SocialRelationships (FollowersAPI, FollowingAPI, FriendsAPI, SuggestionsAPI, AddFriendAPI, RemoveFriendAPI, VCardAPI)
-import TDF.API.SocialProfiles (ProfileListAPI, ProfileGetAPI)
+import TDF.API.SocialProfiles (ProfileListAPI, ProfileGetAPI, PhotoWallAPI)
 import TDF.Social.API (SocialV2API)
 import TDF.Interactions.API (InteractionsAPI, PublicInteractionsAPI)
 import           Control.Applicative ((<|>))
@@ -189,6 +189,7 @@ type SocialAPI =
   :<|> RemoveFriendAPI
   :<|> ProfileListAPI
   :<|> ProfileGetAPI
+  :<|> PhotoWallAPI
   :<|> SuggestionsAPI
   :<|> SocialV2API
 
