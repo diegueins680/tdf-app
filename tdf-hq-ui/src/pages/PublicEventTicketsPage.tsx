@@ -26,7 +26,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import RemoveIcon from '@mui/icons-material/Remove';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -137,6 +137,8 @@ export default function PublicEventTicketsPage() {
   const [billingIdNumber, setBillingIdNumber] = useState('');
   const [billingName, setBillingName] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
+  // Separate, unticked consent for tiers that require it (a jam's musician ticket).
+  const [recordingConsentAccepted, setRecordingConsentAccepted] = useState(false);
   const [checkout, setCheckout] = useState<PublicEventTicketCheckout | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [paymentBusy, setPaymentBusy] = useState(false);
@@ -173,6 +175,7 @@ export default function PublicEventTicketsPage() {
   const [paypalButtonContainer, setPaypalButtonContainer] = useState<HTMLDivElement | null>(null);
   const paypalClientId = env.read('VITE_PAYPAL_CLIENT_ID') ?? '';
 
+  const queryClient = useQueryClient();
   const storefront = useQuery({
     queryKey: ['public-event-ticket-storefront', eventId],
     queryFn: () => EventTickets.getStorefront(eventId),
@@ -186,6 +189,12 @@ export default function PublicEventTicketsPage() {
     const firstTier = storefront.data?.tiers[0];
     if (firstTier) setTierId(String(firstTier.tierId));
   }, [storefront.data?.tiers, tierId]);
+
+  // Consent belongs to the tier and wording it was given for; ask again if either changes.
+  const recordingConsentVersion = storefront.data?.recordingConsent?.consentVersion;
+  useEffect(() => {
+    setRecordingConsentAccepted(false);
+  }, [tierId, recordingConsentVersion]);
 
   useEffect(() => {
     const selected = storefront.data?.tiers.find((tier) => String(tier.tierId) === tierId);
@@ -324,6 +333,14 @@ export default function PublicEventTicketsPage() {
       setQuantityError(english ? 'There are not enough tickets left. Choose a smaller quantity.' : 'No quedan suficientes entradas. Elige una cantidad menor.');
       return;
     }
+    const consentRequired = chosenTier.recordingConsentRequired === true;
+    const consent = storefront.data.recordingConsent;
+    if (consentRequired && (!consent || !recordingConsentAccepted)) {
+      setMessage(english
+        ? 'Accept the recording authorization to buy this ticket.'
+        : 'Acepta la autorización de grabación para comprar esta entrada.');
+      return;
+    }
     setQuantityError(null);
     const errors: typeof fieldErrors = {};
     if (!buyerName.trim()) errors.name = english ? 'Enter your full name.' : 'Ingresa tu nombre completo.';
@@ -344,6 +361,7 @@ export default function PublicEventTicketsPage() {
       ...(buyerPhone.trim() ? { buyerPhone: buyerPhone.trim() } : {}),
       ...(promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
       termsAccepted,
+      ...(consentRequired && consent ? { recordingConsentVersion: consent.consentVersion } : {}),
       ...(storefront.data.policy?.taxInvoiceIssued
         ? {
           billingIdType,
@@ -373,6 +391,21 @@ export default function PublicEventTicketsPage() {
       setCheckout(response);
       navigate(`/eventos/${response.eventId}/orden/${response.orderId}`, { replace: false });
     } catch {
+      // The organizer can start requiring the recording authorization, or change
+      // its wording, while this page is open. Reload the ticket details so the
+      // buyer can review the current text instead of retrying the same request.
+      // A failed reload keeps the form and everything the buyer typed.
+      const latest = await EventTickets.getStorefront(eventId).catch(() => null);
+      if (latest) queryClient.setQueryData(['public-event-ticket-storefront', eventId], latest);
+      const latestTier = latest?.tiers.find((tier) => tier.tierId === selectedTierId);
+      if (latestTier?.recordingConsentRequired === true
+          && latest?.recordingConsent?.consentVersion !== payload.recordingConsentVersion) {
+        setRecordingConsentAccepted(false);
+        setMessage(english
+          ? 'This ticket now requires a recording authorization. You have not been charged. Review it and accept it to continue.'
+          : 'Esta entrada ahora requiere una autorización de grabación. No se te cobró nada. Revísala y acéptala para continuar.');
+        return;
+      }
       setMessage(english
         ? 'We could not reserve these tickets. You have not been charged. Try again.'
         : 'No pudimos reservar estas entradas. No se te cobró nada. Inténtalo de nuevo.');
@@ -588,6 +621,8 @@ export default function PublicEventTicketsPage() {
   }
 
   const selectedTier = storefront.data?.tiers.find((tier) => String(tier.tierId) === tierId);
+  const selectedTierNeedsConsent = selectedTier?.recordingConsentRequired === true;
+  const recordingConsent = storefront.data?.recordingConsent ?? null;
   const quantityLimit = Math.min(storefront.data?.policy?.maxTicketsPerOrder ?? 100, selectedTier?.remaining ?? 1);
   const stepQuantity = (delta: number) => {
     const current = Number(quantity);
@@ -856,8 +891,21 @@ export default function PublicEventTicketsPage() {
                   <FormControlLabel control={<Checkbox disabled={!storefront.data.policy} checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} inputProps={{ 'aria-describedby': storefront.data.policy ? 'ticket-terms-button ticket-refund-policy-button' : undefined }} />} label={english
                     ? 'I accept the ticket terms, fees, and refund policy.'
                     : 'Acepto los términos, las tarifas y la política de reembolso.'} />
+                  {selectedTierNeedsConsent && (recordingConsent ? (
+                    <FormControlLabel
+                      sx={{ alignItems: 'flex-start' }}
+                      control={<Checkbox required checked={recordingConsentAccepted} onChange={(event) => setRecordingConsentAccepted(event.target.checked)} inputProps={{ 'aria-label': english ? 'Recording authorization (required)' : 'Autorización de grabación (obligatoria)' }} />}
+                      label={<Typography variant="body2" sx={{ pt: 1 }}>{recordingConsent.consentText}</Typography>}
+                    />
+                  ) : (
+                    <Alert severity="warning">
+                      {english
+                        ? 'The recording authorization for this ticket is not available, so checkout cannot continue.'
+                        : 'La autorización de grabación de esta entrada no está disponible, por lo que el checkout no puede continuar.'}
+                    </Alert>
+                  ))}
                   {message && <Alert severity="warning">{message}</Alert>}
-                  <Button type="submit" variant="contained" size="large" disabled={!storefront.data.checkoutAvailable || !termsAccepted || submitting || !selectedTier || selectedTier.remaining <= 0}>
+                  <Button type="submit" variant="contained" size="large" disabled={!storefront.data.checkoutAvailable || !termsAccepted || (selectedTierNeedsConsent && (!recordingConsent || !recordingConsentAccepted)) || submitting || !selectedTier || selectedTier.remaining <= 0}>
                     {submitting ? <CircularProgress size={22} color="inherit" /> : (english ? 'Continue to payment' : 'Continuar al pago')}
                   </Button>
                 </Stack>
