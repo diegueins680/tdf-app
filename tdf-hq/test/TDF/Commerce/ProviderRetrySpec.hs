@@ -23,6 +23,7 @@ import qualified Data.ByteString.Char8 as BS
 import qualified Data.ByteString.Lazy as BL
 import           Data.Either (isLeft, isRight, rights)
 import           Data.Int (Int64)
+import           Data.Maybe (fromMaybe)
 import           Data.IORef (newIORef, readIORef, atomicModifyIORef', modifyIORef')
 import           Data.Pool (destroyAllResources)
 import           Data.Text (Text)
@@ -3693,6 +3694,24 @@ payPhoneReversalSpec = describe "PayPhone whole-charge reversal" $ do
     either (const True) (const False) result `shouldBe` True
     assertUntouched pool payment
 
+  it "checks the current account's charges past older ones of a retired account" $ \pool -> do
+    (retired,_,_,_) <- ticketAllocationFixtureWithResource Checkout.ProviderPayPhone "payment" True pool
+    withQueryRecovery pool Checkout.ProviderPayPhone $ \merchant ->
+      bracket (lookupEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED")
+        (maybe (unsetEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED")
+          (setEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED")) $ \_ -> do
+        setEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED" "true"
+        (current,_,_,_) <- ticketAllocationFixtureForMerchant (Just merchant) False Checkout.ProviderPayPhone "payment" True pool
+        let requested :: Checkout.VerifiedPayment -> IO [Single Int64]
+            requested payment = runSqlPool (rawSql
+              "SELECT count(*) FROM commerce_checkout_audit_event WHERE checkout_id=?::uuid\
+              \ AND event_type='provider_reversal_check' AND metadata->>'outcome'='requested'"
+              [checkoutParameter payment]) pool
+        Reconciliation.payPhoneReversalTickWith (const (pure (Right A.Null))) (queryEnv pool) `shouldReturn` 1
+        requested current `shouldReturn` [Single 1]
+        requested retired `shouldReturn` [Single 0]
+        assertUntouched pool current
+
 -- The disposable production account has sandbox evidence only. The normal
 -- capability reader must never offer those rows to public production callers.
 payPhoneTrialAttemptSpec :: SpecWith ConnectionPool
@@ -6856,7 +6875,11 @@ ticketAllocationFixtureWithResource = ticketAllocationFixtureWithLegacyPaid Fals
 
 ticketAllocationFixtureWithLegacyPaid :: Bool -> Checkout.PaymentProvider -> Text -> Bool -> ConnectionPool
   -> IO (Checkout.VerifiedPayment,TM.SocialEventId,TM.EventTicketOrderId,[TM.EventTicketId])
-ticketAllocationFixtureWithLegacyPaid legacyPaid provider resourceType verified pool = do
+ticketAllocationFixtureWithLegacyPaid = ticketAllocationFixtureForMerchant Nothing
+
+ticketAllocationFixtureForMerchant :: Maybe Text -> Bool -> Checkout.PaymentProvider -> Text -> Bool -> ConnectionPool
+  -> IO (Checkout.VerifiedPayment,TM.SocialEventId,TM.EventTicketOrderId,[TM.EventTicketId])
+ticketAllocationFixtureForMerchant merchant legacyPaid provider resourceType verified pool = do
   (eventKey,tierKey,orderKey) <- runSqlPool (do
     [Single orderKey] <- rawSql "SELECT payment_test.ticket_order(3)" []
     -- Historical legacy paid state is permitted only before runtime creation;
@@ -6868,8 +6891,10 @@ ticketAllocationFixtureWithLegacyPaid legacyPaid provider resourceType verified 
       "SELECT event_id,tier_id FROM event_ticket_order WHERE id=?"
       [PersistInt64 (fromSqlKey orderKey)]
     pure (eventKey,tierKey,orderKey)) pool
-  payment <- captureFixtureForDomainWithOrder "event_ticket_order" resourceType Checkout.AttemptProcessing [12515]
-    (Just (T.pack (show (fromSqlKey orderKey)))) pool provider
+  seed <- newCheckoutWithOrder "event_ticket_order" [12515] (Just (T.pack (show (fromSqlKey orderKey)))) pool
+  payment <- captureFixtureFromCheckout
+    seed { Checkout.pacMerchantRef = fromMaybe (Checkout.pacMerchantRef seed) merchant }
+    resourceType Checkout.AttemptProcessing pool provider
   when (resourceType == "capture") $ do
     _ <- runSqlPool (Checkout.bindProviderResource (captureBinding payment)
       { Checkout.pbcResourceType="order",Checkout.pbcProviderResource="order-" <> Checkout.checkoutReferenceId (Checkout.vpCheckout payment) }) pool >>= requireRight

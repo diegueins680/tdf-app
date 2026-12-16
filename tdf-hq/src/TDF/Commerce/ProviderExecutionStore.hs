@@ -37,6 +37,7 @@ module TDF.Commerce.ProviderExecutionStore
   , loadQueryClaimPayment
   , lockLiveProviderQuery
   , queryRecoveryReady
+  , queryAuthorityPredicate
   , finishProviderQuery
   , providerQueryRetryDelaySeconds
   , providerQueryOperationTerminal
@@ -239,6 +240,7 @@ queryRecoveryReady provider environment merchantRef = do
     :: SqlPersistT IO [Single Text]
   pure (rows == [Single merchantRef])
 
+-- | Expects the tables aliased as @account@ and @flag@.
 queryAuthorityPredicate :: Text
 queryAuthorityPredicate =
   "flag.enabled AND account.enabled AND account.status='ready'\
