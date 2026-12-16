@@ -82,7 +82,7 @@ describe('TrialRequestQueue', () => {
   });
 
   it('shows a plain name while the API does not offer the contact record', async () => {
-    listRequestsMock.mockImplementation((params) => Promise.resolve(params?.status === 'Requested' ? [request] : []));
+    listRequestsMock.mockImplementation((params) => Promise.resolve(params?.status === 'requested' ? [request] : []));
     await render();
     expect(container.textContent).toContain('Ana Pérez');
     expect([...container.querySelectorAll('button')].some((button) => button.textContent === 'Ana Pérez')).toBe(false);
