@@ -23,6 +23,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import { get } from '../api/client';
 import type { operations } from '../api/generated/types';
 import { Admin, type UserActivity } from '../api/admin';
+import { isNotFoundError, retryUnlessNotFound } from '../utils/notFoundError';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { EmptyState } from '../components/PageShell';
 import HistoryIcon from '@mui/icons-material/History';
@@ -118,6 +119,7 @@ export default function UserActivityPage() {
       '/community-referrals/summary',
     ),
     enabled: showGrowth,
+    retry: retryUnlessNotFound,
   });
 
   const activities = useMemo(() => activityQuery.data ?? [], [activityQuery.data]);
@@ -126,7 +128,7 @@ export default function UserActivityPage() {
 
   return (
     <Stack spacing={3}>
-      {showGrowth && <Paper component="section" sx={{ p: 2 }}>
+      {showGrowth && !isNotFoundError(referralSummary.error) && <Paper component="section" sx={{ p: 2 }}>
         <Typography variant="h6">Referidos de la comunidad</Typography>
         {referralSummary.isError ? <Alert severity="warning">No se pudieron cargar los totales de referidos.</Alert>
           : referralSummary.data ? <Typography>
