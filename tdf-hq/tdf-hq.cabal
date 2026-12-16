@@ -106,7 +106,8 @@ library
     TDF.Artists.Enrichment
     TDF.Auth
     TDF.AppleSignIn
-    TDF.EventWatch
+    TDF.API.EventWatch
+    TDF.Server.EventWatch
     TDF.VideoCampaigns
     TDF.Auth.AccountName
     TDF.Auth.SessionUser
@@ -203,8 +204,8 @@ library
     TDF.FeatureRegistry
     TDF.EventOperations.API
     TDF.EventOperations.CrmAPI
-    TDF.EventOperations.CrmPayments
-    TDF.EventOperations.CrmServer
+    TDF.Server.EventCrm
+    TDF.Server.EventCrmPayments
     TDF.EventOperations.DatabaseBoundary
     TDF.EventOperations.Server
     TDF.EventOperations.Types

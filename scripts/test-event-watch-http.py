@@ -56,7 +56,7 @@ def main():
               'externalProviderCalls': 0, 'liveCredentialsUsed': False}
     manifest = json.loads((root / 'scripts/production-migrations.json').read_text())
     paths = ['scripts/test-event-watch-http.py', 'scripts/production-migrations.json',
-             'tdf-hq/src/TDF/EventWatch.hs', 'tdf-hq/src/TDF/Auth.hs',
+             'tdf-hq/src/TDF/API/EventWatch.hs', 'tdf-hq/src/TDF/Server/EventWatch.hs', 'tdf-hq/src/TDF/Auth.hs',
              'tdf-hq/src/TDF/API.hs', 'tdf-hq/src/TDF/Server.hs',
              'tdf-hq/src/TDF/Server/EventResearch.hs', 'tdf-hq/tdf-hq.cabal',
              'tdf-hq/test/sql/event_watch_service_auth.sql',

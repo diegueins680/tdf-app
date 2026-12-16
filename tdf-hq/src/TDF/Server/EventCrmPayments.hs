@@ -1,5 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
-module TDF.EventOperations.CrmPayments (manualCrmCommand) where
+module TDF.Server.EventCrmPayments (manualCrmCommand) where
 
 import Control.Monad (void,when)
 import Control.Monad.IO.Class (liftIO)

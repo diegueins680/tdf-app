@@ -1,6 +1,6 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
-module TDF.EventOperations.CrmServer (eventCrmServer) where
+module TDF.Server.EventCrm (eventCrmServer) where
 
 import Control.Exception.Safe (tryAny)
 import Control.Exception (fromException)
@@ -27,7 +27,7 @@ import TDF.Config (AppConfig(..))
 import TDF.DB (Env(..))
 import qualified TDF.Email as Email
 import TDF.EventOperations.CrmAPI
-import TDF.EventOperations.CrmPayments (manualCrmCommand)
+import TDF.Server.EventCrmPayments (manualCrmCommand)
 import qualified TDF.Models as M
 
 type AppM = ReaderT Env Handler

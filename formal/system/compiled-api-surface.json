@@ -2393,7 +2393,7 @@
             ],
             "type": {
               "args": [],
-              "module": "TDF.EventWatch",
+              "module": "TDF.API.EventWatch",
               "name": "TokenRequest"
             }
           }
@@ -2516,7 +2516,7 @@
             },
             {
               "args": [],
-              "module": "TDF.EventWatch",
+              "module": "TDF.API.EventWatch",
               "name": "TokenResponse"
             }
           ],
@@ -2690,7 +2690,7 @@
             ],
             "type": {
               "args": [],
-              "module": "TDF.EventWatch",
+              "module": "TDF.API.EventWatch",
               "name": "ImportRequest"
             }
           }
@@ -2815,7 +2815,7 @@
             },
             {
               "args": [],
-              "module": "TDF.EventWatch",
+              "module": "TDF.API.EventWatch",
               "name": "ImportResponse"
             }
           ],

@@ -116,7 +116,8 @@ import           TDF.API.Types (maxMarketplaceCartItemQuantity)
 import qualified TDF.API.Types as APITypes
 import           TDF.API.WhatsApp (validateHookVerifyRequest)
 import qualified TDF.API      as Api
-import qualified TDF.EventWatch as EventWatch
+import TDF.API.EventWatch (EventWatchPrincipal)
+import qualified TDF.Server.EventWatch as EventWatch
 import           TDF.API.Marketplace (MarketplaceAPI, MarketplaceAdminAPI)
 import           TDF.Server.Production (productionServer)
 import           TDF.API.Label (LabelAPI)
@@ -154,7 +155,7 @@ import           TDF.DB
 import qualified TDF.CampaignAutomation as CampaignAutomation
 import qualified TDF.Operations.Server as OperationsServer
 import qualified TDF.EventOperations.Server as EventOperationsServer
-import qualified TDF.EventOperations.CrmServer as EventCrmServer
+import qualified TDF.Server.EventCrm as EventCrmServer
 import qualified TDF.Invoice.SRI as Sri
 import qualified TDF.Invoice.SessionIssue as SessionIssue
 import           TDF.Invoice.Receipt (validateReceiptSnapshot)
@@ -747,7 +748,7 @@ mkApp :: Env -> Application
 mkApp env =
   let apiProxy = Proxy :: Proxy API
       combinedProxy = Proxy :: Proxy CombinedAPI
-      ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request EventWatch.EventWatchPrincipal,
+      ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request EventWatchPrincipal,
                                   AuthHandler Wai.Request AuthedUser]
       ctx      = EventWatch.authHandler env :. authContext env
       trials   = TrialsServer.trialsServer (PublicBookingNotifications.notifyPublicTrialRequest env) (envPool env)

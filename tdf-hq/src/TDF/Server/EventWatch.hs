@@ -1,5 +1,4 @@
 {-# LANGUAGE DataKinds #-}
-{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE OverloadedRecordDot #-}
@@ -8,9 +7,8 @@
 {-# LANGUAGE TypeOperators #-}
 
 -- Deliberately separate from interactive sessions and the general protected API.
-module TDF.EventWatch
-  ( EventWatchAPI, EventWatchPrincipal, authHandler, eventWatchServer
-  , TokenRequest(..), TokenResponse(..), ImportRequest(..), ImportResponse(..)
+module TDF.Server.EventWatch
+  ( authHandler, eventWatchServer
   , secretDigest, validClientId, sessionValid, tokenTTL
   ) where
 
@@ -21,7 +19,6 @@ import Control.Monad.Trans.Class (lift)
 import Control.Exception.Safe (tryAny)
 import Crypto.Hash (Digest, SHA256, hash)
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (FromJSON(..), ToJSON, defaultOptions, genericParseJSON, rejectUnknownFields)
 import Data.ByteArray (constEq)
 import Data.ByteArray.Encoding (Base(Base16), convertToBase)
 import Data.ByteString (ByteString)
@@ -32,11 +29,11 @@ import Data.Int (Int64)
 import Database.Persist (Entity(..), PersistValue(..), SelectOpt(..), getJust, selectList, (==.))
 import Database.Persist.Sql (Single(..), SqlPersistT, fromSqlKey, rawExecute, rawSql,
                              runSqlPool, transactionUndo)
-import GHC.Generics (Generic)
 import Network.Wai (Request, requestHeaders)
 import Servant
-import Servant.Server.Experimental.Auth (AuthHandler, AuthServerData, mkAuthHandler)
+import Servant.Server.Experimental.Auth (AuthHandler, mkAuthHandler)
 
+import TDF.API.EventWatch
 import TDF.Auth (parseBearerAuthorizationHeader)
 import TDF.DB (Env(..))
 import TDF.DTO.EventResearchDTO
@@ -47,46 +44,6 @@ import TDF.DTO.EventResearchDTO
   )
 import TDF.Models.SocialEventsModels
 import qualified TDF.Server.EventResearch as Research
-
-type NoStore a = Headers '[Header "Cache-Control" T.Text, Header "Pragma" T.Text] a
-type EventWatchAPI = "integrations" :> "event-watch" :>
-  ( "token" :> ReqBody '[JSON] TokenRequest :> Post '[JSON] (NoStore TokenResponse)
-    :<|> AuthProtect "event-watch" :>
-      ( "candidates" :> Get '[JSON] (NoStore [EventResearchCandidateDTO])
-        :<|> "import" :> ReqBody '[JSON] ImportRequest
-          :> Put '[JSON] (NoStore ImportResponse)
-      )
-  )
-
-data TokenRequest = TokenRequest
-  { grant_type :: T.Text, client_id :: T.Text, client_secret :: T.Text }
-  deriving (Generic)
-instance FromJSON TokenRequest where
-  parseJSON = genericParseJSON defaultOptions{rejectUnknownFields=True}
-
-data TokenResponse = TokenResponse
-  { access_token :: T.Text, token_type :: T.Text, expires_in :: Int, scope :: T.Text }
-  deriving (Generic)
-instance ToJSON TokenResponse
-
-data ImportRequest = ImportRequest
-  { runKey :: T.Text
-  , candidate :: EventResearchCandidateWriteDTO
-  , materialize :: Bool
-  , publish :: Bool
-  } deriving (Generic)
-instance FromJSON ImportRequest where
-  parseJSON = genericParseJSON defaultOptions{rejectUnknownFields=True}
-
-data ImportResponse = ImportResponse
-  { candidateRecord :: EventResearchCandidateDTO
-  , eventLink :: Maybe EventResearchMaterializationDTO
-  } deriving (Generic)
-instance ToJSON ImportResponse
-
--- Hash only; neither the raw token nor the client secret enters a principal/log.
-newtype EventWatchPrincipal = EventWatchPrincipal T.Text
-type instance AuthServerData (AuthProtect "event-watch") = EventWatchPrincipal
 
 data Client = Client T.Text T.Text Bool UTCTime -- id, audit Party, publication, expiry
 

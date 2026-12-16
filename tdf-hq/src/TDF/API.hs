@@ -11,7 +11,7 @@ import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import qualified TDF.API.Chat as Chat
 import TDF.API.NotificationDelivery (NotificationDeliveryAPI)
-import TDF.EventWatch (EventWatchAPI)
+import TDF.API.EventWatch (EventWatchAPI)
 import TDF.VideoCampaigns (VideoCampaignAPI)
 import TDF.API.FanFollowing (FollowArtistAPI, UnfollowArtistAPI)
 import TDF.API.SocialRelationships (FollowersAPI, FollowingAPI, FriendsAPI, SuggestionsAPI, AddFriendAPI, RemoveFriendAPI, VCardAPI)

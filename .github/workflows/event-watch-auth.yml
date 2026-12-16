@@ -2,7 +2,8 @@ name: Event watch service authentication
 on:
   pull_request:
     paths:
-      - 'tdf-hq/src/TDF/EventWatch.hs'
+      - 'tdf-hq/src/TDF/API/EventWatch.hs'
+      - 'tdf-hq/src/TDF/Server/EventWatch.hs'
       - 'tdf-hq/sql/2026-10-21_event_watch_service_auth.sql'
       - 'tdf-hq/test/sql/event_watch_service_auth.sql'
       - 'scripts/event-watch-*.mjs'

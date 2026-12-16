@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "0014ef5faaf7db9780389f3751802b8201d5fe0a89d5a2afc5898449e317ac50",
+    "tdf-hq/tdf-hq.cabal": "78203430ec44564421c6dce0c8dd6c118edeb4e44af885c2d5ef2bedcd335ad4",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1490,6 +1490,15 @@
       "previousSha256": "dda1cc909e7d39d9c99bd2b0d3347020359dcacd779d838456ed24e2cc8a755e",
       "currentSha256": "0014ef5faaf7db9780389f3751802b8201d5fe0a89d5a2afc5898449e317ac50",
       "change": "Register the music production API and server modules (#784).",
+      "semanticReview": "The combined file differs from the reviewed previous batch only by those module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "9c4322aa2",
+      "previousSha256": "0014ef5faaf7db9780389f3751802b8201d5fe0a89d5a2afc5898449e317ac50",
+      "currentSha256": "78203430ec44564421c6dce0c8dd6c118edeb4e44af885c2d5ef2bedcd335ad4",
+      "change": "Move the event watch and event CRM handlers into the server layer (#601, #728).",
       "semanticReview": "The combined file differs from the reviewed previous batch only by those module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
