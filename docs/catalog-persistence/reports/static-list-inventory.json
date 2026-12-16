@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T03:47:08.100Z",
+  "generatedAt": "2026-12-16T04:36:10.009Z",
   "repositoryRoot": ".",
-  "filesScanned": 3169,
+  "filesScanned": 3173,
   "candidateCount": 1597,
   "byClassification": {
     "dynamic-business-catalog": 1061,
@@ -4843,7 +4843,7 @@
       "lines": [
         131
       ],
-      "consumerCount": 429,
+      "consumerCount": 431,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -5555,7 +5555,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_EVENT_ENTRIES",
-      "line": 6699,
+      "line": 6744,
       "values": [
         "2026-11-13_event_organizer_claim",
         "3accdff1e33a2808f6791b75cce52bb8d49d461e"
@@ -5563,7 +5563,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        6699
+        6744
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5590,7 +5590,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_EVENT_ENTRIES",
-      "line": 6700,
+      "line": 6745,
       "values": [
         "2026-11-30_community_referrals",
         "e67d8cfbc06f7d47ada1cea99eaeccadcdaa3aaf"
@@ -5598,7 +5598,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        6700
+        6745
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5625,7 +5625,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_EVENT_ENTRIES",
-      "line": 6701,
+      "line": 6746,
       "values": [
         "2026-12-07_chat_self_messages",
         "20c26fd6d8d6ab56629a007609c331a431b2c6aa"
@@ -5633,7 +5633,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        6701
+        6746
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5660,7 +5660,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_FEATURE_ENTRIES",
-      "line": 6748,
+      "line": 6793,
       "values": [
         "2026-11-14_latam_venue_discovery_sources",
         "c8a55bb726b7627bd63154bc4cf703f80b97c179"
@@ -5668,7 +5668,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        6748
+        6793
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5695,7 +5695,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_FEATURE_ENTRIES",
-      "line": 6749,
+      "line": 6794,
       "values": [
         "2026-11-25_directory_studio_feed",
         "a3bdfca09a9b08a7e8a71d71ccefd8b6f64e294a"
@@ -5703,7 +5703,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        6749
+        6794
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5730,7 +5730,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_FEATURE_ENTRIES",
-      "line": 6750,
+      "line": 6795,
       "values": [
         "2026-12-01_ticket_tier_recording_consent",
         "287eca5d9ec1e383bc71652058a17fb09879d035"
@@ -5738,7 +5738,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        6750
+        6795
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5765,7 +5765,7 @@
       "domain": "music-catalog-cms",
       "kind": "array",
       "name": "COMBINED_FEATURE_ENTRIES",
-      "line": 6751,
+      "line": 6796,
       "values": [
         "2026-12-02_listener_charts",
         "2d741c8c57e4f6572a8f8863585c89f286faf61f"
@@ -5773,7 +5773,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        6751
+        6796
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -5810,7 +5810,7 @@
       "lines": [
         326
       ],
-      "consumerCount": 1407,
+      "consumerCount": 1411,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -6098,7 +6098,7 @@
       "lines": [
         803
       ],
-      "consumerCount": 1406,
+      "consumerCount": 1410,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -7918,7 +7918,7 @@
       "lines": [
         238
       ],
-      "consumerCount": 151,
+      "consumerCount": 152,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -7983,6 +7983,7 @@
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
         "tdf-hq-ui/src/features/campaigns/tdfDomoCampaign.test.ts",
         "tdf-hq-ui/src/features/campaigns/tdfDomoCampaign.ts",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
         "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
         "tdf-hq-ui/src/features/contests/kitImport.ts",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
@@ -9018,7 +9019,7 @@
       "lines": [
         33
       ],
-      "consumerCount": 830,
+      "consumerCount": 831,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -9893,7 +9894,7 @@
       "lines": [
         106
       ],
-      "consumerCount": 1406,
+      "consumerCount": 1410,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -10546,7 +10547,7 @@
       "lines": [
         601
       ],
-      "consumerCount": 1887,
+      "consumerCount": 1891,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -11420,7 +11421,7 @@
       "lines": [
         56
       ],
-      "consumerCount": 236,
+      "consumerCount": 237,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -11443,6 +11444,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/preflight_security_emergency_readiness.sql",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/CommerceOperations.hs",
@@ -11470,8 +11472,7 @@
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq/src/TDF/Server/EventAdminDelegation.hs",
         "tdf-hq/src/TDF/Server/EventResearch.hs",
-        "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
-        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs"
+        "tdf-hq/src/TDF/Server/ServiceStorefront.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -13326,7 +13327,7 @@
       "lines": [
         11
       ],
-      "consumerCount": 408,
+      "consumerCount": 409,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -16604,7 +16605,7 @@
       "lines": [
         175
       ],
-      "consumerCount": 94,
+      "consumerCount": 95,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
@@ -16620,6 +16621,7 @@
         "tdf-hq/sql/2026-11-04_domo_quote_deposit_policy_validator.sql",
         "tdf-hq/sql/2026-11-04_domo_quote_deposit_policy_validator_rollback.sql",
         "tdf-hq/sql/2026-11-28_event_tournament.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
         "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
         "tdf-hq/src/TDF/Commerce/Merch.hs",
@@ -16654,8 +16656,7 @@
         "tdf-hq/test/TDF/LedgerPostingSpec.hs",
         "tdf-hq/test/TDF/MusicPublicationSpec.hs",
         "tdf-hq/test/TDF/MusicPurchaseSpec.hs",
-        "tdf-hq/test/TDF/MusicRelease/DomainSpec.hs",
-        "tdf-hq/test/TDF/Social/AccountOwnershipSpec.hs"
+        "tdf-hq/test/TDF/MusicRelease/DomainSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/publicBookingRooms.test.ts",
@@ -17084,7 +17085,7 @@
       "similarCandidateIds": []
     },
     {
-      "id": "bed5ac82783ebf72c32a",
+      "id": "236213bb3be0a726dfd4",
       "file": "scripts/production-migrations.json",
       "sourceKind": "production",
       "surface": "automation",
@@ -17387,9 +17388,10 @@
         "{id=2026-11-30_community_referrals}",
         "{id=2026-12-07_chat_self_messages}",
         "{id=2026-12-01_music_contest}",
-        "{id=2026-12-02_event_production_studio}"
+        "{id=2026-12-02_event_production_studio}",
+        "{id=2026-12-15_music_contest_open_call}"
       ],
-      "valueCount": 295,
+      "valueCount": 296,
       "recommendedClassification": "security-system-registry",
       "lines": [
         3
@@ -17487,7 +17489,7 @@
       "specializedModel": "production migration manifest and applied migration ledger",
       "priority": "",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "justification": "Preserve the 293 reviewed migrations of the third combined batch in order and every applied SQL byte; append, in date order, the original SQL of two accepted pull requests (the second with attachment locks added while combining): 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+      "justification": "Preserve the 295 reviewed migrations of the fourth combined batch in order and every applied SQL byte; append, in date order, the original SQL of one change: 2026-12-15_music_contest_open_call (free open-call contests). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
       "exactDuplicateIds": [],
       "similarCandidateIds": []
     },
@@ -20523,7 +20525,7 @@
       "lines": [
         919
       ],
-      "consumerCount": 864,
+      "consumerCount": 865,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -23136,7 +23138,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1312,
+      "consumerCount": 1316,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -24416,7 +24418,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 27,
+      "consumerCount": 30,
       "backendConsumers": [
         "tdf-hq/sql/2026-10-20_video_campaigns.sql",
         "tdf-hq/sql/2026-11-28_event_tournament.sql",
@@ -24427,13 +24429,16 @@
         "tdf-hq/src/TDF/Server/EventTournament.hs",
         "tdf-hq/src/TDF/VideoCampaigns.hs",
         "tdf-hq/test/TDF/EventTournamentSpec.hs",
-        "tdf-hq/test/TDF/ServerSpec.hs"
+        "tdf-hq/test/TDF/ServerSpec.hs",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-hq-ui/src/api/videoCampaigns.ts",
         "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
         "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
         "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx",
@@ -25329,7 +25334,7 @@
       "lines": [
         2
       ],
-      "consumerCount": 567,
+      "consumerCount": 568,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogMigration.hs",
         "tdf-hq/app/GenMigration.hs",
@@ -25364,6 +25369,7 @@
         "tdf-hq/sql/2026-10-25_event_memory_source_moderation.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/preflight_security_emergency_readiness.sql",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/Admin.hs",
@@ -25379,8 +25385,7 @@
         "tdf-hq/src/TDF/App/Boot.hs",
         "tdf-hq/src/TDF/Artists/Enrichment.hs",
         "tdf-hq/src/TDF/Artists/Promotion.hs",
-        "tdf-hq/src/TDF/Auth.hs",
-        "tdf-hq/src/TDF/CMS/Models.hs"
+        "tdf-hq/src/TDF/Auth.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplacePage.test.tsx",
@@ -28769,7 +28774,7 @@
       "lines": [
         153
       ],
-      "consumerCount": 104,
+      "consumerCount": 107,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -28791,6 +28796,7 @@
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
@@ -28819,8 +28825,7 @@
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
         "tdf-hq/test/TicketConfirmationMain.hs",
         "tdf-hq/test/TicketConfirmationSmtpMain.hs",
-        "tdf-hq/test/integration/artist_merch_runtime_fixture.sql",
-        "tdf-hq/test/integration/event_memory_invitation_concurrency.sql"
+        "tdf-hq/test/integration/artist_merch_runtime_fixture.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
@@ -28837,6 +28842,7 @@
         "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -29012,14 +29018,17 @@
       "lines": [
         315
       ],
-      "consumerCount": 6,
+      "consumerCount": 9,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Cron.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
-        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs"
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx"
       ],
       "mobileConsumers": [],
@@ -29306,7 +29315,7 @@
       "lines": [
         572
       ],
-      "consumerCount": 186,
+      "consumerCount": 189,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -29356,8 +29365,8 @@
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
         "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
-        "tdf-hq/src/TDF/Chat/Delivery.hs",
-        "tdf-hq/src/TDF/Commerce/ArtistTip.hs"
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
+        "tdf-hq/src/TDF/Chat/Delivery.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx",
@@ -29380,6 +29389,7 @@
         "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
         "tdf-hq-ui/src/features/fans/artistTip.test.ts",
@@ -32424,7 +32434,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 916,
+      "consumerCount": 917,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -33279,7 +33289,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 895,
+      "consumerCount": 896,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -34256,7 +34266,7 @@
       "lines": [
         11
       ],
-      "consumerCount": 190,
+      "consumerCount": 193,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -34306,8 +34316,8 @@
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
         "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
-        "tdf-hq/src/TDF/Chat/Delivery.hs",
-        "tdf-hq/src/TDF/Commerce/ArtistTip.hs"
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
+        "tdf-hq/src/TDF/Chat/Delivery.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx",
@@ -34332,6 +34342,7 @@
         "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
         "tdf-hq-ui/src/features/fans/artistTip.test.ts",
@@ -34358,8 +34369,7 @@
         "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx",
         "tdf-hq-ui/src/pages/ReservasEquipoPage.tsx",
         "tdf-hq-ui/src/utils/deviceTicketOrders.test.ts",
-        "tdf-hq-ui/src/utils/eventRsvpIntent.test.ts",
-        "tdf-hq-ui/src/utils/eventRsvpIntent.ts"
+        "tdf-hq-ui/src/utils/eventRsvpIntent.test.ts"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -34447,7 +34457,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1262,
+      "consumerCount": 1266,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -34745,7 +34755,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 1262,
+      "consumerCount": 1266,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -36102,7 +36112,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 1262,
+      "consumerCount": 1266,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -37481,7 +37491,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 868,
+      "consumerCount": 869,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -39885,7 +39895,7 @@
       "lines": [
         1552
       ],
-      "consumerCount": 1329,
+      "consumerCount": 1332,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -40655,7 +40665,7 @@
       "lines": [
         27
       ],
-      "consumerCount": 384,
+      "consumerCount": 386,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -41044,7 +41054,7 @@
       "lines": [
         24
       ],
-      "consumerCount": 865,
+      "consumerCount": 867,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/config/default.env.example",
@@ -41537,7 +41547,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 868,
+      "consumerCount": 869,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -45301,7 +45311,7 @@
       "lines": [
         46
       ],
-      "consumerCount": 142,
+      "consumerCount": 144,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -45326,6 +45336,7 @@
         "tdf-hq/sql/2026-11-24_preserve_selected_genre_ids.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/init_schema.sql",
         "tdf-hq/src/TDF/API/Directory.hs",
         "tdf-hq/src/TDF/API/MusicRelease.hs",
@@ -45351,8 +45362,7 @@
         "tdf-hq/src/TDF/Taxonomy/Filter.hs",
         "tdf-hq/src/TDF/Taxonomy/GenreSuggestion.hs",
         "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs",
-        "tdf-hq/test/TDF/Profiles/ArtistSpec.hs"
+        "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/catalogs.test.ts",
@@ -45368,6 +45378,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/TaxonomyFilterBar.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/taxonomyFilterModel.ts",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
@@ -45484,7 +45495,7 @@
       "lines": [
         99
       ],
-      "consumerCount": 142,
+      "consumerCount": 144,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -45509,6 +45520,7 @@
         "tdf-hq/sql/2026-11-24_preserve_selected_genre_ids.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/init_schema.sql",
         "tdf-hq/src/TDF/API/Directory.hs",
         "tdf-hq/src/TDF/API/MusicRelease.hs",
@@ -45534,8 +45546,7 @@
         "tdf-hq/src/TDF/Taxonomy/Filter.hs",
         "tdf-hq/src/TDF/Taxonomy/GenreSuggestion.hs",
         "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs",
-        "tdf-hq/test/TDF/Profiles/ArtistSpec.hs"
+        "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/catalogs.test.ts",
@@ -45551,6 +45562,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/TaxonomyFilterBar.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/taxonomyFilterModel.ts",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
@@ -45790,7 +45802,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 868,
+      "consumerCount": 869,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -49181,7 +49193,7 @@
       "lines": [
         15
       ],
-      "consumerCount": 142,
+      "consumerCount": 144,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -49206,6 +49218,7 @@
         "tdf-hq/sql/2026-11-24_preserve_selected_genre_ids.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/init_schema.sql",
         "tdf-hq/src/TDF/API/Directory.hs",
         "tdf-hq/src/TDF/API/MusicRelease.hs",
@@ -49231,8 +49244,7 @@
         "tdf-hq/src/TDF/Taxonomy/Filter.hs",
         "tdf-hq/src/TDF/Taxonomy/GenreSuggestion.hs",
         "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs",
-        "tdf-hq/test/TDF/Profiles/ArtistSpec.hs"
+        "tdf-hq/test/TDF/Artists/EnrichmentSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/catalogs.test.ts",
@@ -49249,6 +49261,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/taxonomyFilterModel.test.ts",
         "tdf-hq-ui/src/components/taxonomyFilters/taxonomyFilterModel.ts",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
@@ -49400,7 +49413,7 @@
       "lines": [
         121
       ],
-      "consumerCount": 149,
+      "consumerCount": 150,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -49423,6 +49436,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -49450,8 +49464,7 @@
         "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
         "tdf-hq/test/TDF/VideoCampaignsSpec.hs",
         "tdf-hq/test/integration/artist_self_service_fixture.sql",
-        "tdf-hq/test/integration/directory_artist_derived_listings_postgres.sql",
-        "tdf-hq/test/integration/directory_saved_search_parity_postgres.sql"
+        "tdf-hq/test/integration/directory_artist_derived_listings_postgres.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -51243,7 +51256,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 87,
+      "consumerCount": 89,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
@@ -51263,6 +51276,7 @@
         "tdf-hq/sql/2026-11-08_marketplace_offers.sql",
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
         "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
         "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs",
@@ -51285,6 +51299,7 @@
         "tdf-hq/test/TDF/TicketManualReviewSpec.hs",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
         "tdf-hq/test/TicketManualReviewMain.hs",
+        "tdf-hq/test/integration/music_contest_open_call.sql",
         "tdf-hq/test/integration/ticket_manual_bank_transfer.sql",
         "tdf-hq/test/integration/ticket_tax_invoices.sql"
       ],
@@ -51375,7 +51390,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 98,
+      "consumerCount": 101,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-29_campaign_automation.sql",
@@ -51398,6 +51413,7 @@
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/CampaignAutomation.hs",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
@@ -51425,8 +51441,7 @@
         "tdf-hq/test/integration/artist_merch_runtime_fixture.sql",
         "tdf-hq/test/integration/event_memory_invitation_concurrency.sql",
         "tdf-hq/test/integration/event_memory_invitations.sql",
-        "tdf-hq/test/integration/interactions/entity-properties.sql",
-        "tdf-hq/test/integration/ticket_confirmation_delivery.sql"
+        "tdf-hq/test/integration/interactions/entity-properties.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/campaignAutomations.test.ts",
@@ -51443,6 +51458,7 @@
         "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -51600,7 +51616,7 @@
       "lines": [
         124
       ],
-      "consumerCount": 158,
+      "consumerCount": 161,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -51634,6 +51650,7 @@
         "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
@@ -51650,8 +51667,7 @@
         "tdf-hq/src/TDF/Server/EventAttendees.hs",
         "tdf-hq/src/TDF/Server/EventOrganizerClaim.hs",
         "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
-        "tdf-hq/src/TDF/Server/Merch.hs",
-        "tdf-hq/src/TDF/Server/MerchReputation.hs"
+        "tdf-hq/src/TDF/Server/Merch.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx",
@@ -51680,6 +51696,7 @@
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -51777,7 +51794,7 @@
       "lines": [
         3
       ],
-      "consumerCount": 326,
+      "consumerCount": 327,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -51859,6 +51876,7 @@
         "tdf-hq-ui/src/components/SessionVideoPreview.tsx",
         "tdf-hq-ui/src/components/payments/ProviderQueryRecoveryPanel.tsx",
         "tdf-hq-ui/src/features/contests/ContestPremiere.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/discovery/MusicSearchResults.test.tsx",
         "tdf-hq-ui/src/features/records/RecordThumbnail.test.tsx",
         "tdf-hq-ui/src/features/records/RecordThumbnail.tsx",
@@ -51879,8 +51897,7 @@
         "tdf-hq-ui/src/pages/DomoQuoteCheckoutPage.tsx",
         "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx",
         "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
-        "tdf-hq-ui/src/pages/FanHubPage.tsx",
-        "tdf-hq-ui/src/pages/LabelAssetsPage.tsx"
+        "tdf-hq-ui/src/pages/FanHubPage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/directory.tsx",
@@ -60915,7 +60932,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 243,
+      "consumerCount": 244,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -61009,6 +61026,7 @@
         "tdf-hq-ui/src/contexts/LocalePreferencesContext.test.ts",
         "tdf-hq-ui/src/contexts/LocalePreferencesContext.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/ddex/DdexDocumentPage.tsx",
         "tdf-hq-ui/src/features/ddex/DdexInboxPage.tsx",
@@ -61017,8 +61035,7 @@
         "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
         "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
-        "tdf-hq-ui/src/i18n/index.ts",
-        "tdf-hq-ui/src/i18n/requestedAuthLocale.test.ts"
+        "tdf-hq-ui/src/i18n/index.ts"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/directory.tsx",
@@ -62275,7 +62292,7 @@
       "lines": [
         66
       ],
-      "consumerCount": 420,
+      "consumerCount": 424,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_course_subscriptions.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -63341,8 +63358,10 @@
       "lines": [
         852
       ],
-      "consumerCount": 4,
-      "backendConsumers": [],
+      "consumerCount": 5,
+      "backendConsumers": [
+        "tdf-hq/test/integration/music_contest_open_call.sql"
+      ],
       "webConsumers": [
         "tdf-hq-ui/src/pages/AdminUsersPage.tsx",
         "tdf-hq-ui/src/pages/FanClubPage.recovery.test.tsx",
@@ -63774,7 +63793,7 @@
       "lines": [
         1133
       ],
-      "consumerCount": 160,
+      "consumerCount": 163,
       "backendConsumers": [
         "tdf-hq/sql/002_party_booking_enhancements.sql",
         "tdf-hq/sql/2025-11-16_leads_whatsapp.sql",
@@ -63852,6 +63871,8 @@
         "tdf-hq-ui/src/components/events/EventRsvpControls.tsx",
         "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
         "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
         "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
@@ -63875,9 +63896,7 @@
         "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
         "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx",
         "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
-        "tdf-hq-ui/src/pages/InventoryScanPage.tsx",
-        "tdf-hq-ui/src/pages/LeadsPage.tsx",
-        "tdf-hq-ui/src/pages/LiveSessionIntakePage.tsx"
+        "tdf-hq-ui/src/pages/InventoryScanPage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/auth.tsx",
@@ -64012,7 +64031,7 @@
       "lines": [
         4493
       ],
-      "consumerCount": 420,
+      "consumerCount": 424,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_course_subscriptions.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -64424,7 +64443,7 @@
       "lines": [
         122
       ],
-      "consumerCount": 369,
+      "consumerCount": 370,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -64673,7 +64692,7 @@
       "lines": [
         122
       ],
-      "consumerCount": 373,
+      "consumerCount": 374,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -64922,7 +64941,7 @@
       "lines": [
         122
       ],
-      "consumerCount": 455,
+      "consumerCount": 456,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -65181,7 +65200,7 @@
       "lines": [
         123
       ],
-      "consumerCount": 351,
+      "consumerCount": 352,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -65434,7 +65453,7 @@
       "lines": [
         123
       ],
-      "consumerCount": 334,
+      "consumerCount": 335,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -65681,7 +65700,7 @@
       "lines": [
         123
       ],
-      "consumerCount": 356,
+      "consumerCount": 357,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -65928,7 +65947,7 @@
       "lines": [
         123
       ],
-      "consumerCount": 346,
+      "consumerCount": 347,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -66175,7 +66194,7 @@
       "lines": [
         123
       ],
-      "consumerCount": 336,
+      "consumerCount": 337,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -66426,7 +66445,7 @@
       "lines": [
         157
       ],
-      "consumerCount": 1433,
+      "consumerCount": 1437,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -66900,7 +66919,7 @@
       "lines": [
         446
       ],
-      "consumerCount": 1315,
+      "consumerCount": 1319,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -67642,7 +67661,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 243,
+      "consumerCount": 244,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -67736,6 +67755,7 @@
         "tdf-hq-ui/src/contexts/LocalePreferencesContext.test.ts",
         "tdf-hq-ui/src/contexts/LocalePreferencesContext.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/ddex/DdexDocumentPage.tsx",
         "tdf-hq-ui/src/features/ddex/DdexInboxPage.tsx",
@@ -67744,8 +67764,7 @@
         "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
         "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
-        "tdf-hq-ui/src/i18n/index.ts",
-        "tdf-hq-ui/src/i18n/requestedAuthLocale.test.ts"
+        "tdf-hq-ui/src/i18n/index.ts"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/directory.tsx",
@@ -68801,7 +68820,7 @@
       "lines": [
         132
       ],
-      "consumerCount": 45,
+      "consumerCount": 48,
       "backendConsumers": [
         "tdf-hq/sql/2026-10-20_video_campaigns.sql",
         "tdf-hq/sql/2026-11-28_event_tournament.sql",
@@ -68813,7 +68832,8 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/VideoCampaigns.hs",
         "tdf-hq/test/TDF/EventTournamentSpec.hs",
-        "tdf-hq/test/TDF/ServerSpec.hs"
+        "tdf-hq/test/TDF/ServerSpec.hs",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/client.ts",
@@ -68825,6 +68845,8 @@
         "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
         "tdf-hq-ui/src/components/payments/ProviderQueryRecoveryPanel.tsx",
         "tdf-hq-ui/src/components/payments/ReconciliationEvidencePanel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/i18n/locales/en.ts",
         "tdf-hq-ui/src/i18n/locales/es.ts",
@@ -68932,7 +68954,7 @@
       "lines": [
         419
       ],
-      "consumerCount": 1409,
+      "consumerCount": 1413,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -69847,7 +69869,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 908,
+      "consumerCount": 909,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -73370,7 +73392,7 @@
       "lines": [
         51
       ],
-      "consumerCount": 180,
+      "consumerCount": 181,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2025-11-04_academy.sql",
@@ -73395,6 +73417,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Catalog.hs",
         "tdf-hq/src/TDF/API/DDEX.hs",
         "tdf-hq/src/TDF/API/InternAudit.hs",
@@ -73420,8 +73443,7 @@
         "tdf-hq/src/TDF/Server/Merch.hs",
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-        "tdf-hq/src/TDF/ServerAdmin.hs",
-        "tdf-hq/src/TDF/ServerAuth.hs"
+        "tdf-hq/src/TDF/ServerAdmin.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
@@ -73585,7 +73607,7 @@
       "lines": [
         52
       ],
-      "consumerCount": 135,
+      "consumerCount": 136,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -73609,6 +73631,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -73635,8 +73658,7 @@
         "tdf-hq/test/TDF/VideoCampaignsSpec.hs",
         "tdf-hq/test/integration/artist_self_service_fixture.sql",
         "tdf-hq/test/integration/directory_artist_derived_listings_postgres.sql",
-        "tdf-hq/test/integration/directory_saved_search_parity_postgres.sql",
-        "tdf-hq/test/integration/event_memory_source_moderation.sql"
+        "tdf-hq/test/integration/directory_saved_search_parity_postgres.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -73771,7 +73793,7 @@
       "lines": [
         306
       ],
-      "consumerCount": 142,
+      "consumerCount": 143,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -73795,6 +73817,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/init_schema.sql",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
         "tdf-hq/src/TDF/API/Types.hs",
@@ -73821,8 +73844,7 @@
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/TDF/Services/YouTubeSpec.hs",
         "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
-        "tdf-hq/test/TDF/VideoCampaignsSpec.hs",
-        "tdf-hq/test/integration/artist_self_service_fixture.sql"
+        "tdf-hq/test/TDF/VideoCampaignsSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -74448,7 +74470,7 @@
       "lines": [
         485
       ],
-      "consumerCount": 336,
+      "consumerCount": 337,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -74485,6 +74507,7 @@
         "tdf-hq/sql/2026-11-02_domo_quote_cancellation.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/preflight_security_emergency_readiness.sql",
         "tdf-hq/src/TDF/API/Admin.hs",
         "tdf-hq/src/TDF/API/Catalog.hs",
@@ -74498,8 +74521,7 @@
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs",
         "tdf-hq/src/TDF/Commerce/RefundReconciliation.hs",
-        "tdf-hq/src/TDF/DTO.hs",
-        "tdf-hq/src/TDF/FeatureRegistry.hs"
+        "tdf-hq/src/TDF/DTO.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -77921,7 +77943,7 @@
       "lines": [
         126
       ],
-      "consumerCount": 139,
+      "consumerCount": 142,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -77940,6 +77962,7 @@
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-01_ticket_tier_recording_consent.sql",
         "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/ServiceStorefrontTypes.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
@@ -77971,8 +77994,7 @@
         "tdf-hq/test/TDF/EventTicketSaleSpec.hs",
         "tdf-hq/test/TDF/InvoiceWorkerSpec.hs",
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
-        "tdf-hq/test/TDF/TicketManualReviewSpec.hs",
-        "tdf-hq/test/TDF/TicketPaymentGateSpec.hs"
+        "tdf-hq/test/TDF/TicketManualReviewSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx",
@@ -78000,6 +78022,7 @@
         "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.tsx",
         "tdf-hq-ui/src/components/events/useSaveTicketTier.ts",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/contests/scenarios.ts",
         "tdf-hq-ui/src/i18n/locales/de.ts",
@@ -78435,7 +78458,7 @@
       "lines": [
         166
       ],
-      "consumerCount": 240,
+      "consumerCount": 243,
       "backendConsumers": [
         "tdf-hq/db/init.sh",
         "tdf-hq/sql/001_multi_role_migration.sql",
@@ -78510,6 +78533,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
         "tdf-hq-ui/src/features/contests/KitImportForm.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
         "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
         "tdf-hq-ui/src/features/releases/ReleaseFeed.tsx",
@@ -80915,7 +80939,7 @@
       "lines": [
         40
       ],
-      "consumerCount": 1426,
+      "consumerCount": 1430,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -82706,7 +82730,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1418,
+      "consumerCount": 1422,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -84116,18 +84140,20 @@
       "lines": [
         372
       ],
-      "consumerCount": 45,
+      "consumerCount": 47,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Admin.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
         "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/integration/music_contest.sql"
+        "tdf-hq/test/integration/music_contest.sql",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
@@ -84210,7 +84236,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 1262,
+      "consumerCount": 1266,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -84510,7 +84536,7 @@
       "lines": [
         61
       ],
-      "consumerCount": 1262,
+      "consumerCount": 1266,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -85469,7 +85495,7 @@
       "lines": [
         101
       ],
-      "consumerCount": 679,
+      "consumerCount": 680,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -86491,7 +86517,7 @@
       "lines": [
         155
       ],
-      "consumerCount": 117,
+      "consumerCount": 120,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -86525,6 +86551,7 @@
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_event_production_studio.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/Directory.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
@@ -86541,8 +86568,7 @@
         "tdf-hq/src/TDF/Services/EventDiscovery.hs",
         "tdf-hq/src/TDF/VideoCampaigns.hs",
         "tdf-hq/src/TDF/WhatsApp/History.hs",
-        "tdf-hq/test/Spec.hs",
-        "tdf-hq/test/TDF/APITypesSpec.hs"
+        "tdf-hq/test/Spec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/analytics/errorReporting.test.ts",
@@ -86553,6 +86579,7 @@
         "tdf-hq-ui/src/api/eventMemoryModeration.ts",
         "tdf-hq-ui/src/components/ArtistProfileImage.test.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
         "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
         "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
@@ -87840,7 +87867,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 916,
+      "consumerCount": 917,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -88132,7 +88159,7 @@
       "lines": [
         68
       ],
-      "consumerCount": 350,
+      "consumerCount": 352,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -89560,7 +89587,7 @@
       "lines": [
         791
       ],
-      "consumerCount": 1329,
+      "consumerCount": 1332,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogIntegrity.hs",
         "tdf-hq/app/GenCatalogMigration.hs",
@@ -90354,7 +90381,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 868,
+      "consumerCount": 869,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -95142,7 +95169,7 @@
       "lines": [
         29
       ],
-      "consumerCount": 117,
+      "consumerCount": 118,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -95161,6 +95188,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -96753,7 +96781,7 @@
       "lines": [
         3
       ],
-      "consumerCount": 138,
+      "consumerCount": 140,
       "backendConsumers": [
         "tdf-hq/sql/002_party_booking_enhancements.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -96765,6 +96793,7 @@
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_event_production_studio.sql",
         "tdf-hq/sql/2026-12-07_chat_self_messages.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/Admin.hs",
         "tdf-hq/src/TDF/API/LiveSessions.hs",
@@ -96803,8 +96832,7 @@
         "tdf-hq/test/TDF/Auth/GoogleProfileNameSpec.hs",
         "tdf-hq/test/TDF/ChatDeliverySpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
-        "tdf-hq/test/TDF/Contracts/StoreSpec.hs",
-        "tdf-hq/test/TDF/Directory/PolicySpec.hs"
+        "tdf-hq/test/TDF/Contracts/StoreSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplacePage.test.tsx",
@@ -98138,7 +98166,7 @@
       "lines": [
         138
       ],
-      "consumerCount": 839,
+      "consumerCount": 840,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -99578,7 +99606,7 @@
       "lines": [
         45
       ],
-      "consumerCount": 233,
+      "consumerCount": 234,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -99601,6 +99629,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/preflight_security_emergency_readiness.sql",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/CommerceOperations.hs",
@@ -99628,8 +99657,7 @@
         "tdf-hq/src/TDF/Server/EventResearch.hs",
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
-        "tdf-hq/src/TDF/ServerAuth.hs",
-        "tdf-hq/src/TDF/ServerFuture.hs"
+        "tdf-hq/src/TDF/ServerAuth.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -100197,7 +100225,7 @@
       "lines": [
         48
       ],
-      "consumerCount": 128,
+      "consumerCount": 129,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -100216,6 +100244,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -100375,7 +100404,7 @@
       "lines": [
         118
       ],
-      "consumerCount": 526,
+      "consumerCount": 527,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -102224,7 +102253,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 136,
+      "consumerCount": 137,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/sql/2025-11-04_academy.sql",
@@ -102247,6 +102276,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -102274,8 +102304,7 @@
         "tdf-hq/test/TDF/Trials/PublicLeadSpec.hs",
         "tdf-hq/test/TDF/VideoCampaignsSpec.hs",
         "tdf-hq/test/integration/artist_self_service_fixture.sql",
-        "tdf-hq/test/integration/directory_artist_derived_listings_postgres.sql",
-        "tdf-hq/test/integration/directory_saved_search_parity_postgres.sql"
+        "tdf-hq/test/integration/directory_artist_derived_listings_postgres.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -102714,7 +102743,7 @@
       "lines": [
         94
       ],
-      "consumerCount": 114,
+      "consumerCount": 115,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
@@ -102866,7 +102895,7 @@
       "lines": [
         118
       ],
-      "consumerCount": 260,
+      "consumerCount": 261,
       "backendConsumers": [
         "tdf-hq/.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -104975,7 +105004,7 @@
       "lines": [
         1
       ],
-      "consumerCount": 410,
+      "consumerCount": 411,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-12_ticketing_runtime_schema.sql",
         "tdf-hq/sql/2026-08-07_label_project_notes_backfill_apply.sql",
@@ -106289,7 +106318,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "schema",
-      "line": 2988,
+      "line": 2999,
       "values": [
         "esteban-munoz",
         "david-celaya",
@@ -106298,9 +106327,9 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        2988
+        2999
       ],
-      "consumerCount": 406,
+      "consumerCount": 407,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -106557,7 +106586,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "schema",
-      "line": 3517,
+      "line": 3528,
       "values": [
         "incoming",
         "outgoing",
@@ -106566,11 +106595,11 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        3517,
-        3706,
-        3808
+        3528,
+        3717,
+        3819
       ],
-      "consumerCount": 425,
+      "consumerCount": 426,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -106823,7 +106852,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "platform",
-      "line": 3740,
+      "line": 3751,
       "values": [
         "all",
         "instagram",
@@ -106832,7 +106861,7 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        3740
+        3751
       ],
       "consumerCount": 335,
       "backendConsumers": [
@@ -107078,7 +107107,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "schema",
-      "line": 8624,
+      "line": 8635,
       "values": [
         "pending",
         "processing",
@@ -107090,9 +107119,9 @@
       "valueCount": 6,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        8624
+        8635
       ],
-      "consumerCount": 543,
+      "consumerCount": 544,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -107355,7 +107384,7 @@
       "domain": "security-authorization",
       "kind": "openapi-enum",
       "name": "PaymentCapabilityName",
-      "line": 11756,
+      "line": 11767,
       "values": [
         "one_time",
         "recurring",
@@ -107379,7 +107408,7 @@
       "valueCount": 18,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11756
+        11767
       ],
       "consumerCount": 25,
       "backendConsumers": [
@@ -107440,7 +107469,7 @@
       "domain": "events-ticketing",
       "kind": "openapi-enum",
       "name": "EventTaskStatus",
-      "line": 11838,
+      "line": 11849,
       "values": [
         "planned",
         "confirmed",
@@ -107451,7 +107480,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        11838
+        11849
       ],
       "consumerCount": 114,
       "backendConsumers": [
@@ -107600,7 +107629,7 @@
       "domain": "events-ticketing",
       "kind": "openapi-enum",
       "name": "EventLifecycleState",
-      "line": 11974,
+      "line": 11985,
       "values": [
         "draft",
         "planning",
@@ -107620,7 +107649,7 @@
       "valueCount": 14,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        11974
+        11985
       ],
       "consumerCount": 347,
       "backendConsumers": [
@@ -107845,7 +107874,7 @@
       "domain": "security-authorization",
       "kind": "openapi-enum",
       "name": "authorityCode",
-      "line": 12040,
+      "line": 12051,
       "values": [
         "owner",
         "event_approver",
@@ -107855,7 +107884,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12040
+        12051
       ],
       "consumerCount": 37,
       "backendConsumers": [
@@ -107930,7 +107959,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "code",
-      "line": 12049,
+      "line": 12060,
       "values": [
         "feature_disabled",
         "not_found",
@@ -107954,9 +107983,9 @@
       "valueCount": 18,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12049
+        12060
       ],
-      "consumerCount": 1217,
+      "consumerCount": 1219,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -108234,7 +108263,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "reportReason",
-      "line": 12213,
+      "line": 12224,
       "values": [
         "offensive",
         "personal_information",
@@ -108249,7 +108278,7 @@
       "valueCount": 9,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        12213
+        12224
       ],
       "consumerCount": 24,
       "backendConsumers": [
@@ -108317,7 +108346,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "moderationReasonCode",
-      "line": 12224,
+      "line": 12235,
       "values": [
         "legitimate_negative_opinion",
         "offensive",
@@ -108333,7 +108362,7 @@
       "valueCount": 10,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12224
+        12235
       ],
       "consumerCount": 7,
       "backendConsumers": [
@@ -108378,7 +108407,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchProductCategory",
-      "line": 12350,
+      "line": 12361,
       "values": [
         "apparel",
         "vinyl",
@@ -108393,7 +108422,7 @@
       "valueCount": 9,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12350
+        12361
       ],
       "consumerCount": 17,
       "backendConsumers": [
@@ -108451,7 +108480,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchProductStatus",
-      "line": 12353,
+      "line": 12364,
       "values": [
         "draft",
         "pending_review",
@@ -108464,7 +108493,7 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12353
+        12364
       ],
       "consumerCount": 212,
       "backendConsumers": [
@@ -108654,7 +108683,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchFulfillmentStatus",
-      "line": 12356,
+      "line": 12367,
       "values": [
         "pending",
         "preparing",
@@ -108669,7 +108698,7 @@
       "valueCount": 9,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12356
+        12367
       ],
       "consumerCount": 44,
       "backendConsumers": [
@@ -108751,7 +108780,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchIssueStatus",
-      "line": 12696,
+      "line": 12707,
       "values": [
         "open",
         "seller_review",
@@ -108764,7 +108793,7 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12696
+        12707
       ],
       "consumerCount": 176,
       "backendConsumers": [
@@ -108950,7 +108979,7 @@
       "domain": "payments-finance",
       "kind": "openapi-enum",
       "name": "MerchRefundStatus",
-      "line": 12751,
+      "line": 12762,
       "values": [
         "requested",
         "approved",
@@ -108962,7 +108991,7 @@
       "valueCount": 6,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12751
+        12762
       ],
       "consumerCount": 328,
       "backendConsumers": [
@@ -109185,7 +109214,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchSettlementStatus",
-      "line": 12838,
+      "line": 12849,
       "values": [
         "draft",
         "under_review",
@@ -109197,7 +109226,7 @@
       "valueCount": 6,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12838
+        12849
       ],
       "consumerCount": 251,
       "backendConsumers": [
@@ -109398,7 +109427,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "quoteStatus",
-      "line": 13005,
+      "line": 13016,
       "values": [
         "draft",
         "sent",
@@ -109415,9 +109444,9 @@
       "valueCount": 11,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13005
+        13016
       ],
-      "consumerCount": 150,
+      "consumerCount": 153,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
@@ -109448,6 +109477,7 @@
         "tdf-hq/sql/2026-11-12_marketplace_agreements.sql",
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DatafastRecovery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
@@ -109467,8 +109497,7 @@
         "tdf-hq/src/TDF/Server/EventAttendees.hs",
         "tdf-hq/src/TDF/Server/Merch.hs",
         "tdf-hq/src/TDF/Server/MerchReputation.hs",
-        "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
-        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs"
+        "tdf-hq/src/TDF/Server/ServiceStorefront.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -109490,6 +109519,7 @@
         "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
@@ -109585,7 +109615,7 @@
       "domain": "payments-finance",
       "kind": "openapi-enum",
       "name": "paymentStatus",
-      "line": 13008,
+      "line": 13019,
       "values": [
         "holding",
         "awaiting_payment",
@@ -109602,8 +109632,8 @@
       "valueCount": 11,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        13008,
-        13200
+        13019,
+        13211
       ],
       "consumerCount": 285,
       "backendConsumers": [
@@ -109806,7 +109836,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fulfillmentStatus",
-      "line": 13011,
+      "line": 13022,
       "values": [
         "date_held",
         "date_reserved",
@@ -109819,7 +109849,7 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13011
+        13022
       ],
       "consumerCount": 179,
       "backendConsumers": [
@@ -110000,7 +110030,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "billingIdType",
-      "line": 13146,
+      "line": 13157,
       "values": [
         "consumidor_final",
         "cedula",
@@ -110010,7 +110040,7 @@
       "valueCount": 4,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        13146
+        13157
       ],
       "consumerCount": 17,
       "backendConsumers": [
@@ -110063,7 +110093,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fulfillmentStatus",
-      "line": 13203,
+      "line": 13214,
       "values": [
         "seat_held",
         "issued",
@@ -110077,7 +110107,7 @@
       "valueCount": 8,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13203
+        13214
       ],
       "consumerCount": 131,
       "backendConsumers": [
@@ -110235,7 +110265,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "evidenceStatus",
-      "line": 13229,
+      "line": 13240,
       "values": [
         "awaiting_evidence",
         "submitted",
@@ -110246,7 +110276,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13229
+        13240
       ],
       "consumerCount": 298,
       "backendConsumers": [
@@ -110470,7 +110500,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "moFulfillmentStatus",
-      "line": 13618,
+      "line": 13629,
       "values": [
         "on_hold",
         "ready_to_fulfill",
@@ -110490,7 +110520,7 @@
       "valueCount": 14,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13618
+        13629
       ],
       "consumerCount": 66,
       "backendConsumers": [
@@ -110600,7 +110630,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "moDepositStatus",
-      "line": 13633,
+      "line": 13644,
       "values": [
         "awaiting_payment",
         "collected",
@@ -110616,7 +110646,7 @@
       "valueCount": 10,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        13633
+        13644
       ],
       "consumerCount": 94,
       "backendConsumers": [
@@ -110747,7 +110777,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mcrsRequestType",
-      "line": 13665,
+      "line": 13676,
       "values": [
         "sale_cancellation",
         "sale_return",
@@ -110758,7 +110788,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13665
+        13676
       ],
       "consumerCount": 13,
       "backendConsumers": [
@@ -110815,7 +110845,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mcrRequestType",
-      "line": 13685,
+      "line": 13696,
       "values": [
         "sale_cancellation",
         "sale_return",
@@ -110826,7 +110856,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13685
+        13696
       ],
       "consumerCount": 13,
       "backendConsumers": [
@@ -110883,7 +110913,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mfuStatus",
-      "line": 13776,
+      "line": 13787,
       "values": [
         "on_hold",
         "ready_to_fulfill",
@@ -110903,7 +110933,7 @@
       "valueCount": 14,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13776
+        13787
       ],
       "consumerCount": 66,
       "backendConsumers": [
@@ -111013,7 +111043,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mruStatus",
-      "line": 13788,
+      "line": 13799,
       "values": [
         "on_hold",
         "confirmed",
@@ -111034,7 +111064,7 @@
       "valueCount": 15,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13788
+        13799
       ],
       "consumerCount": 90,
       "backendConsumers": [
@@ -111168,7 +111198,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "creProvider",
-      "line": 14191,
+      "line": 14202,
       "values": [
         "datafast",
         "paypal",
@@ -111181,7 +111211,7 @@
       "valueCount": 7,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        14191
+        14202
       ],
       "consumerCount": 170,
       "backendConsumers": [
@@ -111361,7 +111391,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "creReason",
-      "line": 14196,
+      "line": 14207,
       "values": [
         "closed_checkout_approval",
         "scheduled_query_review",
@@ -111373,7 +111403,7 @@
       "valueCount": 6,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        14196
+        14207
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -111417,7 +111447,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "cpqLastOutcome",
-      "line": 14252,
+      "line": 14263,
       "values": [
         "retry_exhausted",
         "process_switch_disabled",
@@ -111437,7 +111467,7 @@
       "valueCount": 14,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        14252
+        14263
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -111482,7 +111512,7 @@
       "domain": "events-ticketing",
       "kind": "openapi-enum",
       "name": "EventRsvpStatus",
-      "line": 15162,
+      "line": 15173,
       "values": [
         "accepted",
         "maybe",
@@ -111491,9 +111521,9 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15162
+        15173
       ],
-      "consumerCount": 105,
+      "consumerCount": 108,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -111515,6 +111545,7 @@
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
@@ -111543,8 +111574,7 @@
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
         "tdf-hq/test/TicketConfirmationMain.hs",
         "tdf-hq/test/TicketConfirmationSmtpMain.hs",
-        "tdf-hq/test/integration/artist_merch_runtime_fixture.sql",
-        "tdf-hq/test/integration/event_memory_invitation_concurrency.sql"
+        "tdf-hq/test/integration/artist_merch_runtime_fixture.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
@@ -111562,6 +111592,7 @@
         "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -111635,7 +111666,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 15355,
+      "line": 15366,
       "values": [
         "ok",
         "degraded",
@@ -111644,9 +111675,9 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15355
+        15366
       ],
-      "consumerCount": 1407,
+      "consumerCount": 1411,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -111926,7 +111957,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "db",
-      "line": 15359,
+      "line": 15370,
       "values": [
         "ok",
         "unavailable",
@@ -111935,7 +111966,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15359
+        15370
       ],
       "consumerCount": 144,
       "backendConsumers": [
@@ -112095,7 +112126,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OnboardingIntent",
-      "line": 15529,
+      "line": 15540,
       "values": [
         "events",
         "follow_artists",
@@ -112107,7 +112138,7 @@
       "valueCount": 6,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15529
+        15540
       ],
       "consumerCount": 121,
       "backendConsumers": [
@@ -112279,7 +112310,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "firstValue",
-      "line": 15544,
+      "line": 15555,
       "values": [
         "artist_followed",
         "access_requested",
@@ -112289,8 +112320,8 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        15544,
-        15568
+        15555,
+        15579
       ],
       "consumerCount": 51,
       "backendConsumers": [
@@ -112382,7 +112413,7 @@
       "domain": "security-authorization",
       "kind": "openapi-enum",
       "name": "Role",
-      "line": 15742,
+      "line": 15753,
       "values": [
         "Admin",
         "Manager",
@@ -112419,9 +112450,9 @@
       "valueCount": 31,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        15742
+        15753
       ],
-      "consumerCount": 472,
+      "consumerCount": 473,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/user-roles.yaml",
@@ -112693,7 +112724,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 15799,
+      "line": 15810,
       "values": [
         "Active",
         "Inactive"
@@ -112701,9 +112732,9 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15799
+        15810
       ],
-      "consumerCount": 1407,
+      "consumerCount": 1411,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -112987,7 +113018,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "sdrSelectionMode",
-      "line": 16534,
+      "line": 16545,
       "values": [
         "all",
         "first-available"
@@ -112995,7 +113026,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16534
+        16545
       ],
       "consumerCount": 16,
       "backendConsumers": [
@@ -113044,7 +113075,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "kind",
-      "line": 16753,
+      "line": 16764,
       "values": [
         "artist",
         "group",
@@ -113054,9 +113085,9 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16753
+        16764
       ],
-      "consumerCount": 679,
+      "consumerCount": 680,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-03_create_contracts.sql",
@@ -113328,7 +113359,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "kind",
-      "line": 16768,
+      "line": 16779,
       "values": [
         "audio-track",
         "video",
@@ -113338,7 +113369,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16768
+        16779
       ],
       "consumerCount": 631,
       "backendConsumers": [
@@ -113601,7 +113632,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "availability",
-      "line": 16784,
+      "line": 16795,
       "values": [
         "available",
         "unavailable"
@@ -113609,9 +113640,9 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16784
+        16795
       ],
-      "consumerCount": 319,
+      "consumerCount": 322,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -113697,6 +113728,7 @@
         "tdf-hq-ui/src/components/payments/PaymentAlternativesNotice.tsx",
         "tdf-hq-ui/src/components/payments/PaymentMethodChoices.tsx",
         "tdf-hq-ui/src/components/payments/StripePaymentAlternativesNotice.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -113713,8 +113745,7 @@
         "tdf-hq-ui/src/i18n/locales/en.ts",
         "tdf-hq-ui/src/i18n/locales/marketplace.en.ts",
         "tdf-hq-ui/src/i18n/locales/marketplace.es.ts",
-        "tdf-hq-ui/src/i18n/locales/mobileApp.en.ts",
-        "tdf-hq-ui/src/i18n/locales/mobileApp.es.ts"
+        "tdf-hq-ui/src/i18n/locales/mobileApp.en.ts"
       ],
       "mobileConsumers": [
         "tdf-mobile/.env.example",
@@ -113831,7 +113862,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "kind",
-      "line": 16814,
+      "line": 16825,
       "values": [
         "release",
         "recording",
@@ -113840,7 +113871,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16814
+        16825
       ],
       "consumerCount": 657,
       "backendConsumers": [
@@ -114105,7 +114136,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "approvalMode",
-      "line": 17028,
+      "line": 17039,
       "values": [
         "normal",
         "emergency",
@@ -114115,7 +114146,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17028
+        17039
       ],
       "consumerCount": 89,
       "backendConsumers": [
@@ -114238,7 +114269,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "changeKind",
-      "line": 17123,
+      "line": 17134,
       "values": [
         "party-role",
         "role-permission"
@@ -114246,7 +114277,7 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        17123
+        17134
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -114288,7 +114319,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "apReviewStatus",
-      "line": 17692,
+      "line": 17703,
       "values": [
         "unverified",
         "pending",
@@ -114299,7 +114330,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17692
+        17703
       ],
       "consumerCount": 220,
       "backendConsumers": [
@@ -114486,7 +114517,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "aerrMode",
-      "line": 17706,
+      "line": 17717,
       "values": [
         "dry_run",
         "production"
@@ -114494,7 +114525,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17706
+        17717
       ],
       "consumerCount": 159,
       "backendConsumers": [
@@ -114652,7 +114683,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "aeruStatus",
-      "line": 17716,
+      "line": 17727,
       "values": [
         "running",
         "completed",
@@ -114663,7 +114694,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17716
+        17727
       ],
       "consumerCount": 105,
       "backendConsumers": [
@@ -114814,7 +114845,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "arecReason",
-      "line": 18136,
+      "line": 18147,
       "values": [
         "similar_fans",
         "popular"
@@ -114822,7 +114853,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        18136
+        18147
       ],
       "consumerCount": 13,
       "backendConsumers": [
@@ -114872,7 +114903,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 18280,
+      "line": 18291,
       "values": [
         "pending_payment",
         "paid",
@@ -114881,10 +114912,10 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        18280,
-        18332
+        18291,
+        18343
       ],
-      "consumerCount": 1406,
+      "consumerCount": 1410,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -115162,7 +115193,7 @@
       "domain": "payments-finance",
       "kind": "openapi-enum",
       "name": "paymentStatus",
-      "line": 18304,
+      "line": 18315,
       "values": [
         "not_started",
         "awaiting_payment",
@@ -115179,7 +115210,7 @@
       "valueCount": 11,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        18304
+        18315
       ],
       "consumerCount": 282,
       "backendConsumers": [
@@ -115381,7 +115412,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fulfillmentStatus",
-      "line": 18307,
+      "line": 18318,
       "values": [
         "lead_received",
         "seat_held",
@@ -115396,7 +115427,7 @@
       "valueCount": 9,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        18307
+        18318
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -115487,7 +115518,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "InternalReportState",
-      "line": 18371,
+      "line": 18382,
       "values": [
         "draft",
         "submitted",
@@ -115505,7 +115536,7 @@
       "valueCount": 12,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        18371
+        18382
       ],
       "consumerCount": 181,
       "backendConsumers": [
@@ -115701,7 +115732,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "InternalReportType",
-      "line": 18374,
+      "line": 18385,
       "values": [
         "error",
         "suggestion",
@@ -115715,7 +115746,7 @@
       "valueCount": 8,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        18374
+        18385
       ],
       "consumerCount": 29,
       "backendConsumers": [
@@ -115794,7 +115825,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "iapuStatus",
-      "line": 18609,
+      "line": 18620,
       "values": [
         "draft",
         "completed",
@@ -115803,7 +115834,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        18609
+        18620
       ],
       "consumerCount": 8,
       "backendConsumers": [
@@ -115850,7 +115881,7 @@
       "domain": "product-navigation",
       "kind": "openapi-enum",
       "name": "FeatureAccessRequestStatus",
-      "line": 19210,
+      "line": 19221,
       "values": [
         "pending",
         "approved",
@@ -115861,7 +115892,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19210
+        19221
       ],
       "consumerCount": 328,
       "backendConsumers": [
@@ -116086,7 +116117,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "decision",
-      "line": 19330,
+      "line": 19341,
       "values": [
         "approved",
         "rejected"
@@ -116094,7 +116125,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19330
+        19341
       ],
       "consumerCount": 417,
       "backendConsumers": [
@@ -116345,7 +116376,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OperationsStatus",
-      "line": 19382,
+      "line": 19393,
       "values": [
         "new",
         "seen",
@@ -116358,7 +116389,7 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19382
+        19393
       ],
       "consumerCount": 125,
       "backendConsumers": [
@@ -116522,7 +116553,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OperationsPriority",
-      "line": 19385,
+      "line": 19396,
       "values": [
         "urgent",
         "high",
@@ -116532,7 +116563,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19385
+        19396
       ],
       "consumerCount": 60,
       "backendConsumers": [
@@ -116638,7 +116669,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OperationsSlaState",
-      "line": 19388,
+      "line": 19399,
       "values": [
         "on_track",
         "at_risk",
@@ -116649,7 +116680,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19388
+        19399
       ],
       "consumerCount": 59,
       "backendConsumers": [
@@ -116744,7 +116775,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 19833,
+      "line": 19844,
       "values": [
         "pass",
         "warn",
@@ -116755,9 +116786,9 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19833
+        19844
       ],
-      "consumerCount": 1406,
+      "consumerCount": 1410,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -117039,7 +117070,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "items",
-      "line": 19841,
+      "line": 19852,
       "values": [
         "too_loud",
         "too_quiet",
@@ -117048,7 +117079,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19841
+        19852
       ],
       "consumerCount": 413,
       "backendConsumers": [
@@ -117312,7 +117343,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "failureReason",
-      "line": 19847,
+      "line": 19858,
       "values": [
         "timeout",
         "decode_error",
@@ -117327,7 +117358,7 @@
       "valueCount": 9,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        19847
+        19858
       ],
       "consumerCount": 39,
       "backendConsumers": [
@@ -117404,7 +117435,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "code",
-      "line": 19869,
+      "line": 19880,
       "values": [
         "correction_resource_graph_invalid",
         "correction_recording_reference_invalid",
@@ -117414,9 +117445,9 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19869
+        19880
       ],
-      "consumerCount": 1209,
+      "consumerCount": 1211,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -117694,7 +117725,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fieldPath",
-      "line": 19872,
+      "line": 19883,
       "values": [
         "assets",
         "assets.recordingId",
@@ -117703,7 +117734,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19872
+        19883
       ],
       "consumerCount": 46,
       "backendConsumers": [
@@ -117789,7 +117820,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 19912,
+      "line": 19923,
       "values": [
         "active",
         "redeemed",
@@ -117799,9 +117830,9 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19912
+        19923
       ],
-      "consumerCount": 1419,
+      "consumerCount": 1423,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -118108,7 +118139,7 @@
       "lines": [
         837
       ],
-      "consumerCount": 187,
+      "consumerCount": 188,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
@@ -118144,6 +118175,7 @@
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_event_production_studio.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -118158,8 +118190,7 @@
         "tdf-hq/src/TDF/Server/EventResearch.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/ServerAuth.hs",
-        "tdf-hq/src/TDF/Services/EventDiscovery.hs",
-        "tdf-hq/src/TDF/Social/FanEffects.hs"
+        "tdf-hq/src/TDF/Services/EventDiscovery.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -119231,7 +119262,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 128,
+      "consumerCount": 129,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_dry_run.sql",
@@ -119250,6 +119281,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -119688,7 +119720,7 @@
       "lines": [
         84
       ],
-      "consumerCount": 179,
+      "consumerCount": 182,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -119735,11 +119767,11 @@
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
         "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
         "tdf-hq/src/TDF/Commerce/CheckoutStore.hs",
-        "tdf-hq/src/TDF/Commerce/CourseCheckout.hs",
-        "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs"
+        "tdf-hq/src/TDF/Commerce/CourseCheckout.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx",
@@ -119762,6 +119794,7 @@
         "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
         "tdf-hq-ui/src/features/fans/artistTip.test.ts",
@@ -120946,14 +120979,17 @@
       "lines": [
         67
       ],
-      "consumerCount": 7,
+      "consumerCount": 10,
       "backendConsumers": [
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Cron.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
-        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs"
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/socialEvents.ts",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx"
       ],
       "mobileConsumers": [],
@@ -127889,7 +127925,7 @@
       "lines": [
         182
       ],
-      "consumerCount": 213,
+      "consumerCount": 216,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -127934,13 +127970,13 @@
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
         "tdf-hq/sql/2026-11-21_location_genre_filters.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Artists/Enrichment.hs",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
-        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs",
-        "tdf-hq/src/TDF/Commerce/Merch.hs"
+        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx",
@@ -127976,6 +128012,7 @@
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.test.tsx",
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -127991,8 +128028,7 @@
         "tdf-hq-ui/src/pages/BookingsPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts",
-        "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-        "tdf-hq-ui/src/pages/FeedbackCatalogPage.tsx"
+        "tdf-hq-ui/src/pages/DirectoryManagePage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/events.tsx",
@@ -128092,7 +128128,7 @@
       "lines": [
         197
       ],
-      "consumerCount": 213,
+      "consumerCount": 216,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -128137,13 +128173,13 @@
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
         "tdf-hq/sql/2026-11-21_location_genre_filters.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Artists/Enrichment.hs",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
-        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs",
-        "tdf-hq/src/TDF/Commerce/Merch.hs"
+        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx",
@@ -128179,6 +128215,7 @@
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.test.tsx",
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -128194,8 +128231,7 @@
         "tdf-hq-ui/src/pages/BookingsPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts",
-        "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-        "tdf-hq-ui/src/pages/FeedbackCatalogPage.tsx"
+        "tdf-hq-ui/src/pages/DirectoryManagePage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/events.tsx",
@@ -130202,7 +130238,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 198,
+      "consumerCount": 201,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
@@ -130277,6 +130313,7 @@
         "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
         "tdf-hq-ui/src/features/fans/artistTip.test.ts",
@@ -133670,7 +133707,7 @@
       "lines": [
         119
       ],
-      "consumerCount": 136,
+      "consumerCount": 137,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -133689,6 +133726,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -134448,7 +134486,7 @@
       "lines": [
         275
       ],
-      "consumerCount": 187,
+      "consumerCount": 188,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
@@ -134483,6 +134521,7 @@
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_event_production_studio.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -134498,8 +134537,7 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/ServerAuth.hs",
         "tdf-hq/src/TDF/Services/EventDiscovery.hs",
-        "tdf-hq/src/TDF/Social/FanEffects.hs",
-        "tdf-hq/src/TDF/Social/Server.hs"
+        "tdf-hq/src/TDF/Social/FanEffects.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
@@ -134829,7 +134867,7 @@
       "lines": [
         277
       ],
-      "consumerCount": 241,
+      "consumerCount": 244,
       "backendConsumers": [
         "tdf-hq/db/init.sh",
         "tdf-hq/sql/001_multi_role_migration.sql",
@@ -134904,6 +134942,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
         "tdf-hq-ui/src/features/contests/KitImportForm.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
         "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
         "tdf-hq-ui/src/features/releases/ReleaseFeed.tsx",
@@ -135223,7 +135262,7 @@
       "lines": [
         279
       ],
-      "consumerCount": 167,
+      "consumerCount": 170,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
@@ -135270,11 +135309,11 @@
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
         "tdf-hq/sql/2026-12-07_chat_self_messages.sql",
         "tdf-hq/sql/2026-12-10_social_block_follow_revocation.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Directory.hs",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
         "tdf-hq/src/TDF/Cron.hs",
-        "tdf-hq/src/TDF/EventOperations/DatabaseBoundary.hs",
-        "tdf-hq/src/TDF/Interactions/Server.hs"
+        "tdf-hq/src/TDF/EventOperations/DatabaseBoundary.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
@@ -135291,6 +135330,7 @@
         "tdf-hq-ui/src/components/events/EventRaciEditor.tsx",
         "tdf-hq-ui/src/components/merch/MerchReputationSummary.test.tsx",
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/records/RecordThumbnail.test.tsx",
         "tdf-hq-ui/src/features/records/RecordThumbnail.tsx",
@@ -137044,7 +137084,7 @@
       "lines": [
         621
       ],
-      "consumerCount": 301,
+      "consumerCount": 302,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-29_campaign_automation.sql",
@@ -137638,7 +137678,7 @@
       "lines": [
         710
       ],
-      "consumerCount": 263,
+      "consumerCount": 266,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -137732,6 +137772,7 @@
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.test.tsx",
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -137740,8 +137781,7 @@
         "tdf-hq-ui/src/i18n/locales/bookingOrder.en.ts",
         "tdf-hq-ui/src/i18n/locales/bookingOrder.es.ts",
         "tdf-hq-ui/src/mobile/MobileApp.test.tsx",
-        "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
-        "tdf-hq-ui/src/pages/AccessRequestsPage.tsx"
+        "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/events.tsx",
@@ -137861,7 +137901,7 @@
       "lines": [
         736
       ],
-      "consumerCount": 276,
+      "consumerCount": 279,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -137945,6 +137985,7 @@
         "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
         "tdf-hq-ui/src/features/fans/artistTip.test.ts",
@@ -137963,8 +138004,7 @@
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts",
-        "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-        "tdf-hq-ui/src/pages/DomoQuoteCheckoutPage.tsx"
+        "tdf-hq-ui/src/pages/DirectoryManagePage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -138820,7 +138860,7 @@
       "lines": [
         817
       ],
-      "consumerCount": 311,
+      "consumerCount": 312,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -145589,7 +145629,7 @@
       "lines": [
         48
       ],
-      "consumerCount": 148,
+      "consumerCount": 151,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
@@ -145619,6 +145659,7 @@
         "tdf-hq/sql/2026-11-12_marketplace_agreements.sql",
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DatafastRecovery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
@@ -145639,8 +145680,7 @@
         "tdf-hq/src/TDF/Server/ServiceStorefront.hs",
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/ServerFeedback.hs",
-        "tdf-hq/src/TDF/ServerInternAudit.hs",
-        "tdf-hq/src/TDF/Ticketing/Confirmation.hs"
+        "tdf-hq/src/TDF/ServerInternAudit.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -145662,6 +145702,7 @@
         "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/AgreementCard.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
@@ -149881,7 +149922,7 @@
       "lines": [
         116
       ],
-      "consumerCount": 55,
+      "consumerCount": 56,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
@@ -149897,6 +149938,7 @@
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_event_production_studio.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
         "tdf-hq/src/TDF/Commerce/Merch.hs",
@@ -151745,7 +151787,7 @@
       "lines": [
         46
       ],
-      "consumerCount": 315,
+      "consumerCount": 316,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -152228,7 +152270,7 @@
       "lines": [
         92
       ],
-      "consumerCount": 193,
+      "consumerCount": 196,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-06_feature_access_requests.sql",
@@ -152277,9 +152319,9 @@
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
         "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
-        "tdf-hq/src/TDF/Commerce/ArtistTip.hs",
-        "tdf-hq/src/TDF/Commerce/CheckoutStore.hs"
+        "tdf-hq/src/TDF/Commerce/ArtistTip.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicBookingOrderTrackingPage.test.tsx",
@@ -152306,6 +152348,7 @@
         "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.test.tsx",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
         "tdf-hq-ui/src/features/fans/artistTip.test.ts",
@@ -152330,8 +152373,7 @@
         "tdf-hq-ui/src/pages/MarketplaceOrdersPage.tsx",
         "tdf-hq-ui/src/pages/MusicContestPage.tsx",
         "tdf-hq-ui/src/pages/PublicBookingOrderTrackingPage.tsx",
-        "tdf-hq-ui/src/utils/deviceTicketOrders.test.ts",
-        "tdf-hq-ui/src/utils/eventRsvpIntent.test.ts"
+        "tdf-hq-ui/src/utils/deviceTicketOrders.test.ts"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -152820,7 +152862,7 @@
       "lines": [
         206
       ],
-      "consumerCount": 310,
+      "consumerCount": 313,
       "backendConsumers": [
         "tdf-hq/db/init.sh",
         "tdf-hq/sql/001_multi_role_migration.sql",
@@ -152910,6 +152952,7 @@
         "tdf-hq-ui/src/components/reputation/ContextualRankingPrototype.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
         "tdf-hq-ui/src/features/interactions/DiscussionControls.tsx",
         "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
@@ -152922,8 +152965,7 @@
         "tdf-hq-ui/src/pages/ArtistOnboardingPage.tsx",
         "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
         "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
-        "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx",
-        "tdf-hq-ui/src/pages/DirectorySearchPage.tsx"
+        "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/inventory.tsx",
@@ -155321,7 +155363,7 @@
       "lines": [
         489
       ],
-      "consumerCount": 70,
+      "consumerCount": 71,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -155338,6 +155380,7 @@
         "tdf-hq/sql/2026-09-09_canonical_payment_lifecycle.sql",
         "tdf-hq/sql/2026-10-05_operations_scoped_projection.sql",
         "tdf-hq/sql/2026-11-02_domo_refund_lifecycle.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
         "tdf-hq/src/TDF/API/Merch.hs",
         "tdf-hq/src/TDF/API/MerchReputation.hs",
@@ -157085,7 +157128,7 @@
       "lines": [
         664
       ],
-      "consumerCount": 109,
+      "consumerCount": 110,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -157111,6 +157154,7 @@
         "tdf-hq/sql/2026-11-02_domo_refund_lifecycle.sql",
         "tdf-hq/sql/2026-11-12_marketplace_agreement_payments.sql",
         "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
         "tdf-hq/src/TDF/API/Directory.hs",
         "tdf-hq/src/TDF/API/EventResearchAPI.hs",
@@ -157135,8 +157179,7 @@
         "tdf-hq/src/TDF/Server/DomoQuoteCheckout.hs",
         "tdf-hq/src/TDF/Server/DomoRefunds.hs",
         "tdf-hq/src/TDF/Server/EventResearch.hs",
-        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
-        "tdf-hq/src/TDF/Server/Merch.hs"
+        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/analytics/posthog.ts",
@@ -157648,7 +157691,7 @@
       "lines": [
         120
       ],
-      "consumerCount": 105,
+      "consumerCount": 108,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -157669,6 +157712,7 @@
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
@@ -157698,8 +157742,7 @@
         "tdf-hq/test/TicketConfirmationMain.hs",
         "tdf-hq/test/TicketConfirmationSmtpMain.hs",
         "tdf-hq/test/integration/artist_merch_runtime_fixture.sql",
-        "tdf-hq/test/integration/event_memory_invitation_concurrency.sql",
-        "tdf-hq/test/integration/event_memory_invitations.sql"
+        "tdf-hq/test/integration/event_memory_invitation_concurrency.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
@@ -157717,6 +157760,7 @@
         "tdf-hq-ui/src/components/events/EventTicketSaleRequestsQueue.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -160611,7 +160655,7 @@
       "lines": [
         1181
       ],
-      "consumerCount": 123,
+      "consumerCount": 124,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-13_unified_checkout_core.sql",
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
@@ -160643,6 +160687,7 @@
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
         "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
         "tdf-hq/sql/2026-11-28_event_tournament.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs",
         "tdf-hq/src/TDF/Directory/Policy.hs",
         "tdf-hq/src/TDF/Invoice/Datil.hs",
@@ -160661,8 +160706,7 @@
         "tdf-hq/test/TDF/EventOrganizerClaimSpec.hs",
         "tdf-hq/test/TDF/EventTournamentSpec.hs",
         "tdf-hq/test/TDF/InvoiceWorkerSpec.hs",
-        "tdf-hq/test/TDF/MusicPublicationSpec.hs",
-        "tdf-hq/test/TDF/ServerSpec.hs"
+        "tdf-hq/test/TDF/MusicPublicationSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx",
@@ -164694,7 +164738,7 @@
       "lines": [
         176
       ],
-      "consumerCount": 140,
+      "consumerCount": 141,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-04_service_storefront.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -164724,6 +164768,7 @@
         "tdf-hq/sql/2026-11-02_domo_refund_lifecycle.sql",
         "tdf-hq/sql/2026-11-12_marketplace_agreement_payments.sql",
         "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/benchmark_admin_operations_control_center.sql",
         "tdf-hq/src/TDF/API/Admin.hs",
         "tdf-hq/src/TDF/API/Directory.hs",
@@ -164744,8 +164789,7 @@
         "tdf-hq/src/TDF/Operations/Server.hs",
         "tdf-hq/src/TDF/Operations/Worker.hs",
         "tdf-hq/src/TDF/Seed.hs",
-        "tdf-hq/src/TDF/Server.hs",
-        "tdf-hq/src/TDF/Server/Catalog.hs"
+        "tdf-hq/src/TDF/Server.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -166778,7 +166822,7 @@
       "lines": [
         12
       ],
-      "consumerCount": 60,
+      "consumerCount": 61,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
         "tdf-hq/sql/2026-09-07_artist_merch_storefronts.sql",
@@ -166800,6 +166844,7 @@
         "tdf-hq/sql/2026-11-08_marketplace_offers.sql",
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
         "tdf-hq/sql/2026-11-28_event_tournament.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Directory/Policy.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
         "tdf-hq/src/TDF/Server/EventTournament.hs",
@@ -167737,7 +167782,7 @@
       "lines": [
         141
       ],
-      "consumerCount": 264,
+      "consumerCount": 265,
       "backendConsumers": [
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -171050,7 +171095,7 @@
       "lines": [
         562
       ],
-      "consumerCount": 241,
+      "consumerCount": 244,
       "backendConsumers": [
         "tdf-hq/db/init.sh",
         "tdf-hq/sql/001_multi_role_migration.sql",
@@ -171125,6 +171170,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
         "tdf-hq-ui/src/features/contests/KitImportForm.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
         "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
         "tdf-hq-ui/src/features/releases/ReleaseFeed.tsx",
@@ -172918,7 +172964,7 @@
       "lines": [
         261
       ],
-      "consumerCount": 222,
+      "consumerCount": 225,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -172963,13 +173009,13 @@
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
         "tdf-hq/sql/2026-11-21_location_genre_filters.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Artists/Enrichment.hs",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
-        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs",
-        "tdf-hq/src/TDF/Commerce/Merch.hs"
+        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx",
@@ -173009,6 +173055,7 @@
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.test.tsx",
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -173020,8 +173067,7 @@
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.tsx",
         "tdf-hq-ui/src/pages/AppearanceModeCatalogPage.tsx",
-        "tdf-hq-ui/src/pages/ArtistEnrichmentReviewPage.tsx",
-        "tdf-hq-ui/src/pages/BookingsPage.tsx"
+        "tdf-hq-ui/src/pages/ArtistEnrichmentReviewPage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/events.tsx",
@@ -173117,7 +173163,7 @@
       "lines": [
         282
       ],
-      "consumerCount": 224,
+      "consumerCount": 227,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -173162,13 +173208,13 @@
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
         "tdf-hq/sql/2026-11-21_location_genre_filters.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Artists/Enrichment.hs",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
-        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs",
-        "tdf-hq/src/TDF/Commerce/Merch.hs"
+        "tdf-hq/src/TDF/Commerce/MarketplaceOperations.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx",
@@ -173208,6 +173254,7 @@
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.test.tsx",
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -173219,8 +173266,7 @@
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.tsx",
         "tdf-hq-ui/src/pages/AppearanceModeCatalogPage.tsx",
-        "tdf-hq-ui/src/pages/ArtistEnrichmentReviewPage.tsx",
-        "tdf-hq-ui/src/pages/BookingsPage.tsx"
+        "tdf-hq-ui/src/pages/ArtistEnrichmentReviewPage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/events.tsx",
@@ -173357,7 +173403,7 @@
       "lines": [
         335
       ],
-      "consumerCount": 249,
+      "consumerCount": 252,
       "backendConsumers": [
         "tdf-hq/db/init.sh",
         "tdf-hq/sql/001_multi_role_migration.sql",
@@ -173432,6 +173478,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
         "tdf-hq-ui/src/features/contests/KitImportForm.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
         "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
         "tdf-hq-ui/src/features/releases/ReleaseFeed.tsx",
@@ -174357,7 +174404,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 165,
+      "consumerCount": 168,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
@@ -174403,12 +174450,12 @@
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
         "tdf-hq/sql/2026-12-07_chat_self_messages.sql",
         "tdf-hq/sql/2026-12-10_social_block_follow_revocation.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Directory.hs",
         "tdf-hq/src/TDF/Catalog/Seed.hs",
         "tdf-hq/src/TDF/Cron.hs",
         "tdf-hq/src/TDF/EventOperations/DatabaseBoundary.hs",
-        "tdf-hq/src/TDF/Interactions/Server.hs",
-        "tdf-hq/src/TDF/Server.hs"
+        "tdf-hq/src/TDF/Interactions/Server.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
@@ -174424,6 +174471,7 @@
         "tdf-hq-ui/src/components/events/EventOrganizerClaimCard.test.tsx",
         "tdf-hq-ui/src/components/events/EventRaciEditor.tsx",
         "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/records/RecordThumbnail.test.tsx",
         "tdf-hq-ui/src/features/records/RecordThumbnail.tsx",
@@ -175424,7 +175472,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 209,
+      "consumerCount": 212,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -175474,8 +175522,8 @@
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
-        "tdf-hq/src/TDF/Catalog/Seed.hs",
-        "tdf-hq/src/TDF/Chat/Delivery.hs"
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
+        "tdf-hq/src/TDF/Catalog/Seed.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/DomoQuoteCheckoutPage.test.tsx",
@@ -175504,6 +175552,7 @@
         "tdf-hq-ui/src/components/payments/ProviderQueryRecoveryPanel.test.tsx",
         "tdf-hq-ui/src/components/payments/ProviderQueryRecoveryPanel.tsx",
         "tdf-hq-ui/src/components/payments/StripePaymentAlternativesNotice.test.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -175526,8 +175575,7 @@
         "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
         "tdf-hq-ui/src/utils/deviceTicketOrders.test.ts",
         "tdf-hq-ui/src/utils/eventRsvpIntent.test.ts",
-        "tdf-hq-ui/src/utils/eventRsvpIntent.ts",
-        "tdf-hq-ui/src/utils/eventSharing.test.ts"
+        "tdf-hq-ui/src/utils/eventRsvpIntent.ts"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -176491,7 +176539,7 @@
       "lines": [
         20
       ],
-      "consumerCount": 50,
+      "consumerCount": 53,
       "backendConsumers": [
         "tdf-hq/sql/2026-09-14_social_v2_foundation.sql",
         "tdf-hq/sql/2026-09-18_notification_navigation.sql",
@@ -176509,6 +176557,7 @@
         "tdf-hq/test/TDF/EventTournamentSpec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq/test/integration/interactions/social-block-follow-properties.sql",
+        "tdf-hq/test/integration/music_contest_open_call.sql",
         "tdf-hq/test/sql/identity_reconciliation.sql"
       ],
       "webConsumers": [
@@ -176518,6 +176567,8 @@
         "tdf-hq-ui/src/api/socialV2.ts",
         "tdf-hq-ui/src/api/videoCampaigns.ts",
         "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/social/MusicNeighborhood.test.tsx",
         "tdf-hq-ui/src/features/social/MusicNeighborhood.tsx",
@@ -177235,7 +177286,7 @@
       "lines": [
         16
       ],
-      "consumerCount": 311,
+      "consumerCount": 312,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -177472,7 +177523,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 311,
+      "consumerCount": 312,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-07-15_social_discovery_reviews.sql",
@@ -178245,7 +178296,7 @@
       "lines": [
         17
       ],
-      "consumerCount": 241,
+      "consumerCount": 244,
       "backendConsumers": [
         "tdf-hq/db/init.sh",
         "tdf-hq/sql/001_multi_role_migration.sql",
@@ -178320,6 +178371,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
         "tdf-hq-ui/src/features/contests/KitImportForm.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
         "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
         "tdf-hq-ui/src/features/releases/ReleaseFeed.tsx",
@@ -179299,7 +179351,7 @@
       "lines": [
         84
       ],
-      "consumerCount": 263,
+      "consumerCount": 266,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-05_artist_enrichment.sql",
@@ -179393,6 +179445,7 @@
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.test.tsx",
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -179401,8 +179454,7 @@
         "tdf-hq-ui/src/i18n/locales/bookingOrder.en.ts",
         "tdf-hq-ui/src/i18n/locales/bookingOrder.es.ts",
         "tdf-hq-ui/src/mobile/MobileApp.test.tsx",
-        "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
-        "tdf-hq-ui/src/pages/AccessRequestsPage.tsx"
+        "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/events.tsx",
@@ -179649,7 +179701,7 @@
       "lines": [
         109
       ],
-      "consumerCount": 159,
+      "consumerCount": 162,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -179682,6 +179734,7 @@
         "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
         "tdf-hq/sql/2026-11-20_chat_external_delivery.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
@@ -179699,8 +179752,7 @@
         "tdf-hq/src/TDF/Server/EventOrganizerClaim.hs",
         "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
         "tdf-hq/src/TDF/Server/Merch.hs",
-        "tdf-hq/src/TDF/Server/MerchReputation.hs",
-        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs"
+        "tdf-hq/src/TDF/Server/MerchReputation.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplaceOrderTrackingPage.test.tsx",
@@ -179729,6 +179781,7 @@
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
         "tdf-hq-ui/src/components/payments/TicketBankTransferPanel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -182122,7 +182175,7 @@
       "lines": [
         60
       ],
-      "consumerCount": 110,
+      "consumerCount": 113,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -182145,6 +182198,7 @@
         "tdf-hq/sql/2026-11-08_marketplace_offers.sql",
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
         "tdf-hq/sql/2026-11-21_artist_similarity.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Chat/Delivery.hs",
         "tdf-hq/src/TDF/Commerce/DomoCancellationStore.hs",
         "tdf-hq/src/TDF/Commerce/DomoQuotes.hs",
@@ -182172,8 +182226,7 @@
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
         "tdf-hq/test/TicketConfirmationMain.hs",
         "tdf-hq/test/TicketConfirmationSmtpMain.hs",
-        "tdf-hq/test/integration/artist_merch_runtime_fixture.sql",
-        "tdf-hq/test/integration/event_memory_invitation_concurrency.sql"
+        "tdf-hq/test/integration/artist_merch_runtime_fixture.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
@@ -182188,6 +182241,7 @@
         "tdf-hq-ui/src/components/events/EventRsvpFeed.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/marketplace/MyOffersPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.test.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
@@ -182548,7 +182602,7 @@
       "lines": [
         231
       ],
-      "consumerCount": 56,
+      "consumerCount": 59,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -182566,6 +182620,7 @@
         "tdf-hq/sql/2026-11-06_video_campaign_identity_references_rollback.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
         "tdf-hq/src/TDF/Artists/Enrichment.hs",
@@ -182583,11 +182638,13 @@
         "tdf-hq/test/integration/catalog_backfill_postgres.sql",
         "tdf-hq/test/integration/directory_artist_derived_listings_postgres.sql",
         "tdf-hq/test/integration/directory_event_search_alias_sync.sql",
-        "tdf-hq/test/integration/music_contest.sql"
+        "tdf-hq/test/integration/music_contest.sql",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/generated/types.ts",
         "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
         "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
         "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
@@ -183169,7 +183226,7 @@
       "lines": [
         40
       ],
-      "consumerCount": 28,
+      "consumerCount": 31,
       "backendConsumers": [
         "tdf-hq/sql/2026-10-20_video_campaigns.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
@@ -183179,7 +183236,8 @@
         "tdf-hq/src/TDF/Server/EventTournament.hs",
         "tdf-hq/src/TDF/VideoCampaigns.hs",
         "tdf-hq/test/TDF/EventTournamentSpec.hs",
-        "tdf-hq/test/TDF/ServerSpec.hs"
+        "tdf-hq/test/TDF/ServerSpec.hs",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/eventTournament.ts",
@@ -183187,6 +183245,8 @@
         "tdf-hq-ui/src/api/videoCampaigns.ts",
         "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
         "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
         "tdf-hq-ui/src/pages/CourseRegistrationsAdminPage.tsx",
@@ -183284,7 +183344,7 @@
       "lines": [
         65
       ],
-      "consumerCount": 53,
+      "consumerCount": 54,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
         "tdf-hq/sql/2026-09-07_artist_merch_storefronts.sql",
@@ -183305,6 +183365,7 @@
         "tdf-hq/sql/2026-11-02_directory_claim_revocation_rollback.sql",
         "tdf-hq/sql/2026-11-08_marketplace_offers.sql",
         "tdf-hq/sql/2026-11-08_marketplace_offers_rollback.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Directory/Policy.hs",
         "tdf-hq/src/TDF/Models/EventTournament.hs",
         "tdf-hq/src/TDF/Server/Directory.hs",
@@ -183381,7 +183442,7 @@
       "lines": [
         66
       ],
-      "consumerCount": 215,
+      "consumerCount": 218,
       "backendConsumers": [
         "tdf-hq/db/init.sh",
         "tdf-hq/sql/001_multi_role_migration.sql",
@@ -183452,6 +183513,7 @@
         "tdf-hq-ui/src/components/events/EventAdminInvitationAcceptPanel.tsx",
         "tdf-hq-ui/src/components/taxonomyFilters/GenreSuggestionDialog.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/listening/ProfileSongs.tsx",
         "tdf-hq-ui/src/features/releases/ReleaseFeed.tsx",
         "tdf-hq-ui/src/mobile/MobileApp.test.tsx",
@@ -184030,11 +184092,12 @@
       "lines": [
         57
       ],
-      "consumerCount": 43,
+      "consumerCount": 45,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-11_pipeline_workflow_cutover_apply.sql",
         "tdf-hq/sql/2026-09-11_music_release_platform.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Inventory.hs",
         "tdf-hq/src/TDF/API/MusicRelease.hs",
         "tdf-hq/src/TDF/Routes/Courses.hs",
@@ -184045,7 +184108,8 @@
         "tdf-hq/test/TDF/APITypesSpec.hs",
         "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
         "tdf-hq/test/TDF/MusicCredentialCacheSpec.hs",
-        "tdf-hq/test/integration/music_contest.sql"
+        "tdf-hq/test/integration/music_contest.sql",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/analytics/growthAttribution.ts",
@@ -184114,7 +184178,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 118,
+      "consumerCount": 119,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -184132,6 +184196,7 @@
         "tdf-hq/sql/2026-10-07_directory_artist_derived_listings.sql",
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -190159,7 +190224,7 @@
       "lines": [
         156
       ],
-      "consumerCount": 127,
+      "consumerCount": 128,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -190179,6 +190244,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/API/Types.hs",
         "tdf-hq/src/TDF/Catalog/Integrity.hs",
         "tdf-hq/src/TDF/Catalog/Security.hs",
@@ -190669,7 +190735,7 @@
       "lines": [
         6026
       ],
-      "consumerCount": 160,
+      "consumerCount": 163,
       "backendConsumers": [
         "tdf-hq/sql/002_party_booking_enhancements.sql",
         "tdf-hq/sql/2025-11-16_leads_whatsapp.sql",
@@ -190747,6 +190813,8 @@
         "tdf-hq-ui/src/components/events/EventRsvpControls.tsx",
         "tdf-hq-ui/src/components/events/EventTournamentSection.test.tsx",
         "tdf-hq-ui/src/components/events/EventTournamentSection.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/fans/ArtistTipCard.tsx",
         "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
@@ -190770,9 +190838,7 @@
         "tdf-hq-ui/src/pages/DomoVenuePage.test.tsx",
         "tdf-hq-ui/src/pages/DomoVenuePage.tsx",
         "tdf-hq-ui/src/pages/EventTournamentAdminPage.test.tsx",
-        "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx",
-        "tdf-hq-ui/src/pages/InventoryScanPage.tsx",
-        "tdf-hq-ui/src/pages/LeadsPage.tsx"
+        "tdf-hq-ui/src/pages/EventTournamentAdminPage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/auth.tsx",
@@ -191205,7 +191271,7 @@
       "lines": [
         226
       ],
-      "consumerCount": 456,
+      "consumerCount": 458,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -192569,7 +192635,7 @@
       "lines": [
         1789
       ],
-      "consumerCount": 56,
+      "consumerCount": 57,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-29_campaign_automation.sql",
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
@@ -192607,7 +192673,8 @@
         "tdf-hq/test/integration/directory_artist_derived_listings_postgres.sql",
         "tdf-hq/test/integration/event_memory_invitations.sql",
         "tdf-hq/test/integration/event_raci_reassignment_assertions.sql",
-        "tdf-hq/test/integration/event_task_completion_assertions.sql"
+        "tdf-hq/test/integration/event_task_completion_assertions.sql",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/campaignAutomations.ts",
@@ -195992,12 +196059,13 @@
       "lines": [
         44
       ],
-      "consumerCount": 10,
+      "consumerCount": 11,
       "backendConsumers": [
         "tdf-hq/sql/2026-09-01_contextual_reputation.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_event_production_studio.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/src/TDF/Server.hs",
         "tdf-hq/src/TDF/ServerInternAudit.hs"
       ],
@@ -196657,7 +196725,7 @@
       "lines": [
         48
       ],
-      "consumerCount": 758,
+      "consumerCount": 759,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -199060,7 +199128,7 @@
       "lines": [
         1258
       ],
-      "consumerCount": 1406,
+      "consumerCount": 1410,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -205547,7 +205615,7 @@
       "lines": [
         2
       ],
-      "consumerCount": 567,
+      "consumerCount": 568,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogMigration.hs",
         "tdf-hq/app/GenMigration.hs",
@@ -205582,6 +205650,7 @@
         "tdf-hq/sql/2026-10-25_event_memory_source_moderation.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/preflight_security_emergency_readiness.sql",
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/Admin.hs",
@@ -205597,8 +205666,7 @@
         "tdf-hq/src/TDF/App/Boot.hs",
         "tdf-hq/src/TDF/Artists/Enrichment.hs",
         "tdf-hq/src/TDF/Artists/Promotion.hs",
-        "tdf-hq/src/TDF/Auth.hs",
-        "tdf-hq/src/TDF/CMS/Models.hs"
+        "tdf-hq/src/TDF/Auth.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/MarketplacePage.test.tsx",
@@ -206157,7 +206225,7 @@
       "lines": [
         4
       ],
-      "consumerCount": 243,
+      "consumerCount": 244,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -206251,6 +206319,7 @@
         "tdf-hq-ui/src/contexts/LocalePreferencesContext.test.ts",
         "tdf-hq-ui/src/contexts/LocalePreferencesContext.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/ddex/DdexDocumentPage.tsx",
         "tdf-hq-ui/src/features/ddex/DdexInboxPage.tsx",
@@ -206259,8 +206328,7 @@
         "tdf-hq-ui/src/features/interactions/InteractionPanel.tsx",
         "tdf-hq-ui/src/features/marketplace/OfferCard.tsx",
         "tdf-hq-ui/src/features/social/SocialWorkspace.tsx",
-        "tdf-hq-ui/src/i18n/index.ts",
-        "tdf-hq-ui/src/i18n/requestedAuthLocale.test.ts"
+        "tdf-hq-ui/src/i18n/index.ts"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/directory.tsx",
@@ -206992,7 +207060,7 @@
       "lines": [
         409
       ],
-      "consumerCount": 526,
+      "consumerCount": 527,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -207419,7 +207487,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 78,
+      "consumerCount": 81,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
         "tdf-hq/sql/2026-08-18_music_directory_profile_images.sql",
@@ -207432,6 +207500,7 @@
         "tdf-hq/sql/2026-10-25_directory_saved_search_parity.sql",
         "tdf-hq/sql/2026-12-01_music_contest.sql",
         "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
         "tdf-hq/sql/init_schema.sql",
         "tdf-hq/src/TDF/API/Directory.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
@@ -207449,7 +207518,8 @@
         "tdf-hq/test/TDF/Services/YouTubeSpec.hs",
         "tdf-hq/test/integration/directory_artist_derived_listings_postgres.sql",
         "tdf-hq/test/integration/directory_saved_search_parity_postgres.sql",
-        "tdf-hq/test/integration/interactions/records-publication-properties.sql"
+        "tdf-hq/test/integration/interactions/records-publication-properties.sql",
+        "tdf-hq/test/integration/music_contest_open_call.sql"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/api/artistCatalog.test.ts",
@@ -207460,6 +207530,7 @@
         "tdf-hq-ui/src/components/PublicBranding.test.tsx",
         "tdf-hq-ui/src/components/RadioWidget.tsx",
         "tdf-hq-ui/src/components/events/UpcomingEventsCarousel.test.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/features/records/resolveRecordThumbnail.metadata.test.ts",
         "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
