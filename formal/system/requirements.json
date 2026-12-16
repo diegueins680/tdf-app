@@ -9895,7 +9895,8 @@
         "scripts/__tests__/seo-previews.test.mjs",
         "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
         "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
-        "tdf-hq-ui/src/pages/CityEventsPage.test.tsx"
+        "tdf-hq-ui/src/pages/CityEventsPage.test.tsx",
+        "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx"
       ],
       "formalModels": [],
       "verification": "Node tests of the edge functions; React tests of the city page and metadata hook; the production build served locally with the Cloudflare runtime against public data.",
