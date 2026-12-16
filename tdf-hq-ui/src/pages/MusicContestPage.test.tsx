@@ -5,10 +5,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const get = jest.fn<(path: string) => Promise<unknown>>();
 let session: { partyId: number; username: string; roles: string[] } | null = null;
-jest.unstable_mockModule('../api/client', () => ({ get, post: jest.fn() }));
+jest.unstable_mockModule('../api/client', () => ({ get, post: jest.fn(), put: jest.fn(), patch: jest.fn(), del: jest.fn(), postForm: jest.fn() }));
 jest.unstable_mockModule('../api/fans', () => ({ Fans: { listFollows: async () => [] } }));
 jest.unstable_mockModule('../api/drive', () => ({ uploadToDrive: jest.fn() }));
-jest.unstable_mockModule('../api/records', () => ({ Records: { getFeed: jest.fn() } }));
+jest.unstable_mockModule('../api/records', () => ({ Records: { getFeed: jest.fn() }, nativeSessionMedia: jest.fn() }));
 jest.unstable_mockModule('../features/contests/ProductionStudio', () => ({ default: () => null }));
 jest.unstable_mockModule('../config/apiBase', () => ({ resolveApiBase: () => 'https://api.test' }));
 jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session }) }));
@@ -26,12 +26,17 @@ it('says the edition is not available yet while the API does not offer it', asyn
   expect(screen.queryByText('Producción del concurso')).toBeNull();
 });
 
-it('lets an administrator configure an edition that does not exist yet', async () => {
+it('offers contest management once the production studio has the edition', async () => {
   session = { partyId: 8, username: 'equipo', roles: ['Admin'] };
-  get.mockRejectedValue(Object.assign(new Error('Not Found'), { status: 404 }));
+  get.mockImplementation(async (path) => {
+    if (!path.endsWith('/desk')) throw Object.assign(new Error('Not Found'), { status: 404 });
+    return { entries: [], supported: [], cohorts: [], observations: [],
+      studio: { production: true, edition: { title: 'Edición nueva', contest: true } } };
+  });
   show();
   expect(await screen.findByText('Producción del concurso')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Guardar y programar', hidden: true })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Edición nueva' })).toBeTruthy();
+  expect(screen.queryByText('Esta edición todavía no está disponible. Vuelve pronto.')).toBeNull();
 });
 
 it('shows a draft edition without taking entries or payments', async () => {
