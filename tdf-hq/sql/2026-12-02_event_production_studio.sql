@@ -199,7 +199,9 @@ BEGIN
     IF op='studio-sign' THEN
       doc:=(b->>'asset')::uuid;
       IF sp.signed AND sp.agreement=doc THEN RETURN '{"saved":true}'; END IF;
-      IF sp.signed OR NOT EXISTS(SELECT 1 FROM content_storage_upload WHERE id=doc AND owner_party_id=actor_id AND visibility='private' AND destination='tdf' AND status='completed' AND deleted_at IS NULL) THEN RAISE EXCEPTION 'Adjunta el contrato privado firmado.'; END IF;
+      -- Hold the file until this commits, so a concurrent deletion sees the contract or makes it unavailable here.
+      PERFORM 1 FROM content_storage_upload WHERE id=doc AND owner_party_id=actor_id AND visibility='private' AND destination='tdf' AND status='completed' AND deleted_at IS NULL FOR SHARE;
+      IF NOT FOUND OR sp.signed THEN RAISE EXCEPTION 'Adjunta el contrato privado firmado.'; END IF;
       UPDATE event_production_sponsor SET signed=true,agreement=doc WHERE id=sp.id;
     ELSE
       amount:=(b->>'minor')::bigint;
@@ -222,7 +224,10 @@ BEGIN
     IF kind IN ('rights','terms') AND NOT director THEN RAISE EXCEPTION 'Se requiere aprobación de dirección.'; END IF;
     IF kind='jury' AND NOT director AND NOT coalesce(juror AND item.responsible=actor_id::text AND b->>'responsible'=actor_id::text AND item.candidate=(b->>'candidate')::bigint,false) THEN RAISE EXCEPTION 'Se requiere asignación personal de jurado.'; END IF;
     IF NOT (prod OR fin OR director OR (juror AND kind='jury')) THEN RAISE EXCEPTION 'Se requiere acceso a esta edición.'; END IF;
-    IF doc IS NOT NULL AND (item.asset IS DISTINCT FROM doc OR item.asset IS NULL) AND NOT EXISTS(SELECT 1 FROM content_storage_upload WHERE id=doc AND owner_party_id=actor_id AND destination='tdf' AND visibility='private' AND status='completed' AND deleted_at IS NULL) THEN RAISE EXCEPTION 'Se necesita un archivo privado de tu cuenta.'; END IF;
+    IF doc IS NOT NULL AND (item.asset IS DISTINCT FROM doc OR item.asset IS NULL) THEN
+      PERFORM 1 FROM content_storage_upload WHERE id=doc AND owner_party_id=actor_id AND destination='tdf' AND visibility='private' AND status='completed' AND deleted_at IS NULL FOR SHARE;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Se necesita un archivo privado de tu cuenta.'; END IF;
+    END IF;
     target:=nullif(b->>'candidate','')::bigint;
     IF target IS NOT NULL AND NOT EXISTS(SELECT 1 FROM music_contest_entry WHERE id=target AND edition=k) THEN RAISE EXCEPTION 'Candidatura ajena a la edición.'; END IF;
     IF kind='rights' AND (target IS NULL OR doc IS NULL OR length(trim(coalesce(b->>'detail','')))<10) THEN RAISE EXCEPTION 'Se necesitan candidatura, autorización adjunta y usos concedidos.'; END IF;
