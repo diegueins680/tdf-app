@@ -250,7 +250,7 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
         case found of
           [(Single sharing,Single mime,Single False)] -> do
             references <- rawSql
-              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND (" <> liveReferenceSql <> " OR EXISTS(SELECT 1 FROM directory_feed_image image WHERE image.file_id=file.id))")
+              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND (" <> liveReferenceSql <> " OR EXISTS(SELECT 1 FROM directory_feed_image image WHERE image.file_id=file.id) OR EXISTS(SELECT 1 FROM music_contest_entry entry WHERE entry.media=file.id))")
               [PersistText identifier] :: SqlPersistT IO [Single Int64]
             if not (null references) then pure (Left (storageError err409 "storage_file_in_use")) else do
               -- Persist intent before bytes; an uncertain deletion retains quota.

@@ -6,6 +6,7 @@
 
 module TDF.API where
 
+import TDF.MusicContest (MusicContestAPI)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import qualified TDF.API.Chat as Chat
@@ -701,6 +702,7 @@ type ProtectedAPI =
 
 type API =
        VersionAPI
+  :<|> MusicContestAPI
   :<|> "health" :> HealthAPI
   :<|> "mcp" :> McpAPI
   :<|> SessionAPI
