@@ -234,6 +234,7 @@ library
     TDF.Server.EventTicketCheckout
     TDF.ServerAuth
     TDF.ServerAdmin
+    TDF.Server.ProfilePhotoWall
     TDF.Server.SocialDiscovery
     TDF.Server.SocialSync
     TDF.ServerExtra
@@ -475,6 +476,7 @@ test-suite tdf-hq-test
     TDF.WhatsAppRedeliverySpec
     TDF.CourseIdentitySpec
     TDF.TicketPaymentGateSpec
+    TDF.TrialFollowUpSpec
     TDF.TrialIdentitySpec
     TDF.MarketplaceIdentitySpec
     TDF.Commerce.WorkerLoggingSpec

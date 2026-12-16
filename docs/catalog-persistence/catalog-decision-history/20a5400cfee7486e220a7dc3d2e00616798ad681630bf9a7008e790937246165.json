@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "fa2d00618e1971a08500",
+  "reviewed": true,
+  "justification": "Preserve the 281 reviewed migrations of protected main ca6c621b3ca9522e024cbb96a286290b1ed94617 in order, including 2026-12-01_artist_tip_payphone, and every applied SQL byte; append only the original TDF event designation migration 2026-12-02_directory_tdf_events, authored at 64d4ba635254896e2bb565d0ff1a54c0d63df94c, which records confirmed event IDs and only seeds rows matching their audited identity, leaving publication and sale authority intact. The protected-main review is kept unchanged as previousDecision; the branch review of the same append on its earlier parent is kept unchanged in concurrentReviewHistory.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "directory-tdf-events-20261202",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 282
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:5be6c4606ea858923ef77a38139153693d04d72730a5765d447b00d5231f75f5"
+    }
+  ]
+}

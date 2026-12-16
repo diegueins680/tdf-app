@@ -1433,6 +1433,31 @@
       "introducedBy": "1c10dd282ef31494f4b29756535baf529c57d689"
     },
     {
+      "id": "2026-12-02_directory_tdf_events",
+      "path": "tdf-hq/sql/2026-12-02_directory_tdf_events.sql",
+      "introducedBy": "64d4ba635254896e2bb565d0ff1a54c0d63df94c"
+    },
+    {
+      "id": "2026-12-02_music_neighborhood",
+      "path": "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+      "introducedBy": "dd8cfd8bb5af17fd5f71176b4c1bfc8305f7fd3d"
+    },
+    {
+      "id": "2026-12-04_profile_photo_wall",
+      "path": "tdf-hq/sql/2026-12-04_profile_photo_wall.sql",
+      "introducedBy": "a080e59c6330890a1c67286791357e577af6c930"
+    },
+    {
+      "id": "2026-12-08_trial_request_follow_up",
+      "path": "tdf-hq/sql/2026-12-08_trial_request_follow_up.sql",
+      "introducedBy": "5cbe9b957bba9d82f8391df496ad87cdbd8ceb0b"
+    },
+    {
+      "id": "2026-12-10_social_block_follow_revocation",
+      "path": "tdf-hq/sql/2026-12-10_social_block_follow_revocation.sql",
+      "introducedBy": "f7885f47d786dd14bd8b401db208aa4a5181587d"
+    },
+    {
       "id": "2026-11-21_school_schedule_occupancy",
       "path": "tdf-hq/sql/2026-11-21_school_schedule_occupancy.sql",
       "introducedBy": "c97018569ad80d494695b58e7c79f74b26c41025"
