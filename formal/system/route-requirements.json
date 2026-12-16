@@ -5,9 +5,9 @@
     "total": 580,
     "named": 491,
     "path-named": 0,
-    "reviewed": 88,
-    "unspecified": 1,
-    "covered": 579
+    "reviewed": 89,
+    "unspecified": 0,
+    "covered": 580
   },
   "routes": [
     {
@@ -4297,8 +4297,11 @@
     {
       "method": "POST",
       "path": "/social-events/events/{eventId}/workspace",
-      "basis": "unspecified",
-      "requirements": []
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-AGREEMENT-001"
+      ],
+      "note": "EVT-AGREEMENT-001 specifies the organizer and recipient commands, version checks and recipient-only acceptance."
     },
     {
       "method": "DELETE",
