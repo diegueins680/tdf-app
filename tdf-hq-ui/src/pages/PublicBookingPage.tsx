@@ -65,6 +65,7 @@ import { formatCurrencyForUser, formatNumberForUser, resolveRuntimeCurrency } fr
 import { buildLoginRedirectPath } from '../utils/loginRouting';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 appI18n.addResourceBundle('en', 'publicBooking', en);
 appI18n.addResourceBundle('es', 'publicBooking', es);
@@ -295,7 +296,11 @@ const buildIcsDataUrl = (title: string, startIso: string, durationMinutes: numbe
   return `data:text/calendar;charset=utf8,${encodeURIComponent(ics)}`;
 };
 
-const toFriendlyBookingError = (error: unknown, t: (key: 'createFailed' | 'connectionFailed') => string): string => {
+const toFriendlyBookingError = (
+  error: unknown,
+  t: (key: 'createFailed' | 'connectionFailed') => string,
+  locale: 'es' | 'en',
+): string => {
   if (!(error instanceof Error)) return t('createFailed');
   const message = error.message.trim();
   if (message === '') return t('createFailed');
@@ -311,7 +316,8 @@ const toFriendlyBookingError = (error: unknown, t: (key: 'createFailed' | 'conne
   ) {
     return t('connectionFailed');
   }
-  return message;
+  // friendlyErrorMessage only writes Spanish.
+  return locale === 'es' ? friendlyErrorMessage(error, t('createFailed')) : message;
 };
 
 export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?: PublicBookingCheckoutDTO } = {}) {
@@ -820,7 +826,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
         setSuccess(dto);
       }
     } catch (err) {
-      setError(toFriendlyBookingError(err, t));
+      setError(toFriendlyBookingError(err, t, locale));
     } finally {
       setSubmitting(false);
     }

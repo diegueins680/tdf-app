@@ -1120,6 +1120,44 @@ describe('PublicBookingPage', () => {
     document.body.removeChild(container);
   });
 
+  it.each([
+    ['es', 'Tuvimos un problema. Inténtalo de nuevo en unos minutos.', 'The booking service is unavailable.'],
+    ['en', 'The booking service is unavailable.', 'Tuvimos un problema'],
+  ] as const)('explains a failed booking in the page language (%s)', async (language, shown, absent) => {
+    const { default: appI18n } = await import('../i18n');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container);
+    try {
+      await act(async () => {
+        setInputValue(getInputByLabel(container, 'Nombre completo'), 'Test User');
+        setInputValue(getInputByLabel(container, 'Correo'), 'test@example.com');
+        submitBookingForm(container);
+        await flushPromises();
+      });
+      const start = DateTime.fromISO('2030-01-01T12:00', { zone: 'America/Guayaquil' })
+        .setZone(Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC');
+      await act(async () => {
+        setInputValue(getInputByLabel(container, 'Fecha y hora'), start.toFormat("yyyy-MM-dd'T'HH:mm"));
+        clickCheckboxNearText(container, 'Asignar ingeniero después');
+        await flushPromises();
+      });
+      await act(async () => { await appI18n.changeLanguage(language); });
+      createPublicMock.mockRejectedValueOnce(Object.assign(new Error('The booking service is unavailable.'), { status: 503 }));
+      await act(async () => {
+        submitBookingForm(container);
+        await flushPromises();
+      });
+      expect(createPublicMock).toHaveBeenCalledTimes(1);
+      expect(container.textContent).toContain(shown);
+      expect(container.textContent).not.toContain(absent);
+    } finally {
+      await cleanup();
+      document.body.removeChild(container);
+      await appI18n.changeLanguage('es');
+    }
+  });
+
   it('does not auto-bind an ambiguous engineer id when duplicate names exist', async () => {
     const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     listPublicEngineersMock.mockResolvedValueOnce([

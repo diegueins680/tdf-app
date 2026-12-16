@@ -23,6 +23,7 @@ import ClearIcon from '@mui/icons-material/Clear';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { Admin } from '../api/admin';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import type { DropdownOptionDTO, DropdownOptionUpdate } from '../api/types';
 
 const DEFAULT_CATEGORIES = ['asset-category', 'band-genre', 'band-role'];
@@ -177,7 +178,7 @@ export default function UxOptionsPage() {
       setShowCreateForm(false);
       void qc.invalidateQueries({ queryKey: ['dropdowns', category] });
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'No se pudo crear la opción.'),
+    onError: (err) => setError(friendlyErrorMessage(err, 'No se pudo crear la opción.')),
   });
 
   const updateMutation = useMutation({
@@ -187,7 +188,7 @@ export default function UxOptionsPage() {
       setError(null);
       void qc.invalidateQueries({ queryKey: ['dropdowns', category] });
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'No se pudo actualizar la opción.'),
+    onError: (err) => setError(friendlyErrorMessage(err, 'No se pudo actualizar la opción.')),
   });
 
   const savingId = (updateMutation.variables as { optionId?: string } | undefined)?.optionId ?? null;

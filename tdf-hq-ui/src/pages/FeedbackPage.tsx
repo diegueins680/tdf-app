@@ -17,6 +17,7 @@ import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { submitFeedback } from '../api/feedback';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { Catalogs, type CatalogItem, type CatalogPage } from '../api/catalogs';
 import { useSession } from '../session/SessionContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -126,7 +127,7 @@ export default function FeedbackPage() {
 
       {mutation.isError && (
         <Alert severity="error">
-          {mutation.error instanceof Error ? mutation.error.message : 'No se pudo enviar tu feedback.'}
+          {friendlyErrorMessage(mutation.error, 'No se pudo enviar tu feedback.')}
         </Alert>
       )}
       {mutation.isSuccess && <Alert severity="success">Recibido. ¡Gracias!</Alert>}

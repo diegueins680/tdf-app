@@ -19,6 +19,7 @@ import { Inventory } from '../api/inventory';
 import { Rooms } from '../api/rooms';
 import { buildInventoryScanUrl } from '../config/appConfig';
 import LazyPaginatedList from '../components/LazyPaginatedList';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   formatCheckoutPaymentSummary,
   formatCheckoutTargetDisplay,
@@ -80,7 +81,7 @@ export default function ReservasEquipoPage() {
       await navigator.clipboard.writeText(url);
       setFeedback(`Enlace público copiado para ${asset.name}.`);
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'No se pudo copiar el enlace público.');
+      setFeedback(friendlyErrorMessage(error, 'No se pudo copiar el enlace público.'));
     }
   };
 
@@ -89,7 +90,7 @@ export default function ReservasEquipoPage() {
       const url = await ensureShareUrl(asset);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'No se pudo abrir el enlace público.');
+      setFeedback(friendlyErrorMessage(error, 'No se pudo abrir el enlace público.'));
     }
   };
 

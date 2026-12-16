@@ -7,6 +7,7 @@ import { SocialEventsAPI, type SocialEventDTO } from '../../api/socialEvents';
 import { captureGrowthEvent } from '../../analytics/growthAttribution';
 import { getAnalyticsClient } from '../../analytics/posthog';
 import { getAuthSessionEpoch } from '../../auth/authEvents';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 
 const PUBLIC_LISTABLE = 'public-listable';
 
@@ -31,7 +32,7 @@ export function resolvePublishTarget(
   const target = current.transitions
     .filter((transition) => transition.directExecutionAllowed && !transition.requiresReview && inEffect(transition))
     .flatMap((transition) => states.filter((state) => state.id === transition.toStateId))
-    .filter((state) => state.active && state.capabilities.includes(PUBLIC_LISTABLE))
+    .filter((state) => state.active && state.code !== 'editorially_announced' && state.capabilities.includes(PUBLIC_LISTABLE))
     .sort((a, b) => a.sortOrder - b.sortOrder)[0];
   return target ? { workflowStateId: target.id } : null;
 }
@@ -163,7 +164,7 @@ export default function EventPublishControl({ event, promptAfterSave = false, ar
             )}
             {statesQuery.isSuccess && !target && <Alert severity="info">La publicación no está disponible para el estado actual del evento.</Alert>}
             {mutation.isError && (
-              <Alert severity="error">{mutation.error instanceof Error ? mutation.error.message : 'No se pudo publicar. Inténtalo de nuevo.'}</Alert>
+              <Alert severity="error">{friendlyErrorMessage(mutation.error, 'No se pudo publicar. Inténtalo de nuevo.')}</Alert>
             )}
           </Stack>
         </DialogContent>

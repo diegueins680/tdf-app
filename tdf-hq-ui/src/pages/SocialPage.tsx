@@ -1,5 +1,6 @@
 import UserProfileLink from '../components/UserProfileLink';
 import { useTranslation } from 'react-i18next';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import SocialWorkspace from '../features/social/SocialWorkspace';
 import { logger } from '../utils/logger';
 import { useEffect, useMemo, useState } from 'react';
@@ -255,7 +256,7 @@ function LegacySocialPage() {
       if (context?.previousFriends !== undefined) qc.setQueryData(['social-friends', session?.partyId], context.previousFriends);
       if (context?.previousFollowing !== undefined) qc.setQueryData(['social-following', session?.partyId], context.previousFollowing);
       if (context?.previousSuggestions !== undefined) qc.setQueryData(['social-suggestions', session?.partyId], context.previousSuggestions);
-      setFeedback({ kind: 'error', message: err.message });
+      setFeedback({ kind: 'error', message: friendlyErrorMessage(err) });
     },
     onSettled: () => {
       invalidateAll();
@@ -290,7 +291,7 @@ function LegacySocialPage() {
       if (context?.previousFriends !== undefined) qc.setQueryData(['social-friends', session?.partyId], context.previousFriends);
       if (context?.previousFollowing !== undefined) qc.setQueryData(['social-following', session?.partyId], context.previousFollowing);
       if (context?.previousFollowers !== undefined) qc.setQueryData(['social-followers', session?.partyId], context.previousFollowers);
-      setFeedback({ kind: 'error', message: err.message });
+      setFeedback({ kind: 'error', message: friendlyErrorMessage(err) });
     },
     onSettled: () => {
       invalidateAll();
@@ -308,7 +309,7 @@ function LegacySocialPage() {
       invalidateAll();
       setFeedback({ kind: 'success', message: 'Intercambio registrado.' });
     },
-    onError: (err) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
   });
 
   const tabData: Record<TabKey, { data?: PartyFollowDTO[]; empty: string }> = {
@@ -382,7 +383,7 @@ function LegacySocialPage() {
         </Stack>
         {(addMutation.error ?? feedback) && (
           <Alert severity={feedback?.kind === 'error' || addMutation.error ? 'error' : 'success'}>
-            {addMutation.error?.message ?? feedback?.message}
+            {addMutation.error ? friendlyErrorMessage(addMutation.error) : feedback?.message}
           </Alert>
         )}
       </Stack>
@@ -541,7 +542,7 @@ function LegacySocialPage() {
               >
                 {exchangeMutation.status === 'pending' ? 'Enviando...' : 'Registrar intercambio'}
               </Button>
-              {exchangeMutation.error && <Alert severity="error">{exchangeMutation.error.message}</Alert>}
+              {exchangeMutation.error && <Alert severity="error">{friendlyErrorMessage(exchangeMutation.error)}</Alert>}
             </Stack>
           </CardContent>
         </Card>

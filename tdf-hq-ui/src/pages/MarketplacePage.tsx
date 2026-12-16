@@ -104,6 +104,7 @@ import {
   readSessionPersonalData,
   writeSessionPersonalData,
 } from '../utils/sessionPersonalData';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const API_BASE = resolveApiBase();
 const normalizeGoogleDriveUrl = (url: string): string | null => {
@@ -975,7 +976,7 @@ export default function MarketplacePage() {
       void qc.invalidateQueries({ queryKey: ['marketplace-listings'] });
     },
     onError: (err) => {
-      setPhotoError(err instanceof Error ? err.message : 'No se pudo actualizar la foto.');
+      setPhotoError(friendlyErrorMessage(err, 'No se pudo actualizar la foto.'));
       setPendingPhotoUrl(null);
     },
   });
@@ -3106,7 +3107,7 @@ export default function MarketplacePage() {
             />
             {updateRentalTermsMutation.isError && (
               <Alert severity="error">
-                {updateRentalTermsMutation.error?.message ?? 'No se pudieron guardar los términos.'}
+                {updateRentalTermsMutation.error ? friendlyErrorMessage(updateRentalTermsMutation.error, 'No se pudieron guardar los términos.') : 'No se pudieron guardar los términos.'}
               </Alert>
             )}
           </Stack>

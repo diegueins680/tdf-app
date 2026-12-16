@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Checkbox, FormControlLabel, Stack, TextField, Typography } from '@mui/material';
 import { uploadToDrive } from '../api/drive';
 import { newUploadKey, UploadFailure, uploadFailureMessage } from '../api/uploadFailure';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { isStudioImageUrl, STUDIO_GALLERY_LIMIT, type StudioGalleryPayload, type StudioPhoto } from '../utils/studioGallery';
 
 interface Props {
@@ -58,7 +59,7 @@ export default function StudioGalleryEditor({ value, onChange, onBusyChange, dis
       add(result.publicUrl, file.name.replace(/\.[^.]+$/, ''));
       uploadAttempt.current = null;
     } catch (reason) {
-      if (!controller.signal.aborted) setError(reason instanceof UploadFailure ? uploadFailureMessage(reason) : reason instanceof Error ? reason.message : 'No se pudo subir la foto. Reintenta.');
+      if (!controller.signal.aborted) setError(reason instanceof UploadFailure ? uploadFailureMessage(reason) : friendlyErrorMessage(reason, 'No se pudo subir la foto. Reintenta.'));
     } finally {
       if (!controller.signal.aborted) { setUploading(false); latest.current.onBusyChange(false); }
     }

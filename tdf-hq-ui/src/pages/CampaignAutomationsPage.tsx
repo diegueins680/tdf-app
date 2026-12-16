@@ -56,6 +56,7 @@ import {
 import type { PartySelectorOption } from '../api/partySelector';
 import { PartyMultiSelector } from '../components/party-selector/PartySelector';
 import PageShell from '../components/PageShell';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { formatDateTimeForUser, formatNumberForUser, resolveRuntimeFormatOptions } from '../utils/formatters';
 
 interface Notice {
@@ -350,7 +351,7 @@ export default function CampaignAutomationsPage() {
       });
     },
     onError: (error: Error) => {
-      setNotice({ severity: 'error', message: error.message });
+      setNotice({ severity: 'error', message: friendlyErrorMessage(error) });
     },
   });
 
@@ -377,7 +378,7 @@ export default function CampaignAutomationsPage() {
       });
     },
     onError: (error) => {
-      setNotice({ severity: 'error', message: error.message });
+      setNotice({ severity: 'error', message: friendlyErrorMessage(error) });
     },
   });
 
@@ -404,7 +405,7 @@ export default function CampaignAutomationsPage() {
       });
     },
     onError: (error: Error) => {
-      setNotice({ severity: 'error', message: error.message });
+      setNotice({ severity: 'error', message: friendlyErrorMessage(error) });
     },
   });
 
@@ -428,7 +429,7 @@ export default function CampaignAutomationsPage() {
       await refreshCampaignData(variables.automationId);
     },
     onError: (error: Error) => {
-      setNotice({ severity: 'error', message: error.message });
+      setNotice({ severity: 'error', message: friendlyErrorMessage(error) });
     },
   });
 
@@ -446,7 +447,7 @@ export default function CampaignAutomationsPage() {
     } catch (error) {
       setNotice({
         severity: 'error',
-        message: error instanceof Error ? error.message : 'No se pudo cargar la vista previa.',
+        message: friendlyErrorMessage(error, 'No se pudo cargar la vista previa.'),
       });
     } finally {
       setPreviewLoading(false);
@@ -480,10 +481,7 @@ export default function CampaignAutomationsPage() {
       } catch (error) {
         setNotice({
           severity: 'error',
-          message:
-            error instanceof Error
-              ? error.message
-              : `No se pudo crear ${template.name}.`,
+          message: friendlyErrorMessage(error, `No se pudo crear ${template.name}.`),
         });
         return;
       }
@@ -526,9 +524,7 @@ export default function CampaignAutomationsPage() {
         )}
         {loadError && (
           <Alert severity="error">
-            {loadError instanceof Error
-              ? loadError.message
-              : 'No se pudieron cargar las campañas.'}
+            {friendlyErrorMessage(loadError, 'No se pudieron cargar las campañas.')}
           </Alert>
         )}
 
@@ -742,7 +738,7 @@ export default function CampaignAutomationsPage() {
             </Stack>
           ) : recipientsQuery.error ? (
             <Alert severity="error" sx={{ mt: 1 }}>
-              {recipientsQuery.error.message}
+              {friendlyErrorMessage(recipientsQuery.error)}
             </Alert>
           ) : (
             <TableContainer component={Paper} variant="outlined" sx={{ mt: 1 }}>

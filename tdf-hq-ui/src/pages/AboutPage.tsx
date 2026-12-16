@@ -19,6 +19,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Meta } from '../api/meta';
 import { API_BASE_URL } from '../api/client';
 import { formatDateTimeForUser } from '../utils/formatters';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const RESOURCE_LINKS = [
   { label: 'Documentación (Redoc)', href: '/docs' },
@@ -117,8 +118,8 @@ export default function AboutPage() {
 
       {hasMetaError && (
         <Alert severity="error">
-          {versionError instanceof Error ? versionError.message : ''}
-          {healthError instanceof Error ? ` · ${healthError.message}` : ''}
+          {versionError instanceof Error ? friendlyErrorMessage(versionError) : ''}
+          {healthError instanceof Error ? ` · ${friendlyErrorMessage(healthError)}` : ''}
         </Alert>
       )}
 

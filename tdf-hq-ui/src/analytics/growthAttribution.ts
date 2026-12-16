@@ -1,4 +1,5 @@
 import type { AnalyticsClient } from './posthog';
+import { cleanReferralLabel } from './referralLabel';
 
 const STORAGE_KEY = 'tdf:growth-attribution:v1';
 const MAX_VALUE_LENGTH = 160;
@@ -76,7 +77,7 @@ const parseStoredAttribution = (
       campaign: cleanLabel(parsed.campaign ?? null),
       content: cleanLabel(parsed.content ?? null),
       term: cleanLabel(parsed.term ?? null),
-      referralCode: cleanValue(parsed.referralCode ?? null),
+      referralCode: cleanReferralLabel(parsed.referralCode),
       landingPath: safePath(parsed.landingPath),
       capturedAt: parsed.capturedAt,
     };
@@ -96,7 +97,7 @@ export function captureGrowthAttribution({
   const incoming: Partial<GrowthAttribution> = {};
 
   Object.entries(ATTRIBUTION_PARAM_MAP).forEach(([queryParam, property]) => {
-    const value = LABEL_PROPERTIES.has(property) ? cleanLabel(params.get(queryParam)) : cleanValue(params.get(queryParam));
+    const value = LABEL_PROPERTIES.has(property) ? cleanLabel(params.get(queryParam)) : cleanReferralLabel(params.get(queryParam));
     if (value) (incoming as Record<string, string>)[property] = value;
   });
 
@@ -126,13 +127,14 @@ export function growthAttributionProperties(
   attribution: GrowthAttribution | null = getGrowthAttribution(),
 ): Record<string, string> {
   if (!attribution) return {};
+  const referralCode = cleanReferralLabel(attribution.referralCode);
   return {
     ...(attribution.source ? { attribution_source: attribution.source } : {}),
     ...(attribution.medium ? { attribution_medium: attribution.medium } : {}),
     ...(attribution.campaign ? { attribution_campaign: attribution.campaign } : {}),
     ...(attribution.content ? { attribution_content: attribution.content } : {}),
     ...(attribution.term ? { attribution_term: attribution.term } : {}),
-    ...(attribution.referralCode ? { referral_code: attribution.referralCode } : {}),
+    ...(referralCode ? { referral_code: referralCode } : {}),
     attribution_landing_path: attribution.landingPath,
     attribution_captured_at: attribution.capturedAt,
   };

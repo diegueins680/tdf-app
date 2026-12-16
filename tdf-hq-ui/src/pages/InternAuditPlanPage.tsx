@@ -42,6 +42,7 @@ import {
   executionEvidenceRequired,
   formatGeneratedSnapshot,
 } from './internAuditPlanLogic';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const STATUS_LABELS: Record<InternExecutionStatus, string> = {
   pending: 'Pendiente',
@@ -70,7 +71,7 @@ const TERMINAL_STATUSES: InternExecutionStatus[] = [
 ];
 
 const errorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error && error.message.trim() ? error.message : fallback;
+  friendlyErrorMessage(error, fallback);
 
 const emptyExecution: InternTestExecutionCreate = {
   itecStatus: 'in_progress',
