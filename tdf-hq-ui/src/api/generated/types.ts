@@ -21,6 +21,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/social/profiles/{partyId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+            };
+            cookie?: never;
+        };
+        get: operations["listProfilePhotos"];
+        put?: never;
+        post: operations["createProfilePhotoPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/profiles/{partyId}/photos/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+                postId: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeProfilePhotoPost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assistant/chat": {
         parameters: {
             query?: never;
@@ -970,6 +1007,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trials/v1/trial-requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyAssignedTrialRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trials/v1/trial-requests/{id}/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get: operations["getTrialRequestContactDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trials/v1/trial-requests/{id}/follow-up/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveTrialRequestFollowUp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trials/v1/students": {
         parameters: {
             query?: never;
@@ -981,6 +1071,22 @@ export interface paths {
         put?: never;
         /** @description Requires school authorization. Creates a new student contact and applies the existing student policy. Retries are scoped to the authenticated actor; shared email cannot adopt another person. */
         post: operations["createSchoolStudent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social/v2/neighborhood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMusicNeighborhood"];
+        put: operations["saveMusicNeighborhoodPreferences"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10115,6 +10221,17 @@ export interface components {
             /** Format: date-time */
             ticketUpdatedAt?: string | null;
         };
+        ProfilePhotoPost: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            authorId: number;
+            authorName: string;
+            caption: string;
+            /** Format: date-time */
+            createdAt: string;
+            photos: string[];
+        };
         ChatThreadReadRequest: {
             /** Format: int64 */
             lastMessageId: number;
@@ -16865,6 +16982,48 @@ export interface components {
              */
             token: string;
         };
+        AssignedTrialRequest: {
+            requestId: number;
+            studentId: number | null;
+            studentName: string | null;
+            assignedTeacherId: number | null;
+            subjectId: number;
+            subjectName: string | null;
+            status: string;
+            /** Format: date-time */
+            createdAt: string | null;
+            notes: string | null;
+            preferred: {
+                /** Format: date-time */
+                startAt: string;
+                /** Format: date-time */
+                endAt: string;
+            }[];
+        };
+        MusicNeighborhoodPreferences: {
+            style: string;
+            offers: string;
+            seeks: string;
+            shareEdges: boolean;
+            /** @default false */
+            useListening: boolean;
+        };
+        MusicNeighborhoodNode: {
+            /** Format: int64 */
+            partyId: number;
+            displayName: string;
+            /** @description The center follows this account */
+            edge: boolean;
+            fit: number;
+            mutual: number;
+            genre: boolean;
+            listening: boolean;
+            skill: boolean;
+            /** @description The viewer follows this account */
+            following: boolean;
+            /** Format: int64 */
+            revision: number;
+        };
         SocialV2Me: {
             discoverable: boolean;
             personalized: boolean;
@@ -18466,6 +18625,110 @@ export interface operations {
             };
             /** @description Authentication required */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listProfilePhotos: {
+        parameters: {
+            query?: {
+                before?: number;
+            };
+            header?: never;
+            path: {
+                partyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 20 visible photo albums, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilePhotoPost"][];
+                };
+            };
+        };
+    };
+    createProfilePhotoPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    caption: string;
+                    fileIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Created or replayed post ID */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            /** @description Invalid photos or caption */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable profile */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request ID already used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeProfilePhotoPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+                postId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed by its author or profile owner */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Post unavailable to this account */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22431,6 +22694,133 @@ export interface operations {
             };
         };
     };
+    listMyAssignedTrialRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trial requests currently assigned to the signed-in teacher, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedTrialRequest"][];
+                };
+            };
+            /** @description School access required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTrialRequestContactDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Student contact information and notes for this request, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        contactEmail: string | null;
+                        contactPhone: string | null;
+                        followUp: {
+                            authorName: string;
+                            /** Format: date-time */
+                            recordedAt: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description School access required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown request or not assigned to the teacher. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveTrialRequestFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Note recorded or identical note already saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid note. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description School access required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown request or not assigned to the teacher. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Note key already used for different text. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     createSchoolStudent: {
         parameters: {
             query?: never;
@@ -22489,6 +22879,73 @@ export interface operations {
             };
             /** @description The accepted request has different details. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMusicNeighborhood: {
+        parameters: {
+            query?: {
+                center?: number;
+                mode?: "artist" | "collaborator";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible outgoing edges of the center and viewer-specific musical fit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        center: string;
+                        preferences: components["schemas"]["MusicNeighborhoodPreferences"] | null;
+                        items: components["schemas"]["MusicNeighborhoodNode"][];
+                    };
+                };
+            };
+            /** @description Unavailable center or disabled social service */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveMusicNeighborhoodPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MusicNeighborhoodPreferences"];
+            };
+        };
+        responses: {
+            /** @description Preferences saved for the authenticated account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                    };
+                };
+            };
+            /** @description Invalid preferences */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

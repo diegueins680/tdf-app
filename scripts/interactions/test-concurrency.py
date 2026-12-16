@@ -272,3 +272,65 @@ for kind, membership, key in [('recording','collection_recording','recording_id'
                 sql(f"UPDATE editorial_collection SET active=true WHERE id IN (SELECT collection_id FROM {membership} WHERE {key}={literal(source)});")
         assert sql(f"SELECT interaction_register('{kind}',{literal(source)},930000001)={literal(publication)}::uuid;") == 't'
 print('PASS recording/session/release membership and collection withdrawal serialize with comments and preserve engagement')
+
+# Canonical social-v2 block and the lock/eligibility boundary used by FanEffects.
+# The synthetic SQL follow writer models the admitted database operation, not HTTP.
+sql("""
+INSERT INTO party(id,display_name,is_org,created_at)
+SELECT n,'Social block race '||n,false,now() FROM generate_series(930000005,930000008) n;
+INSERT INTO user_credential(party_id,username,password_hash,active)
+SELECT n,'social-block-race-'||n,'not-a-login-hash',true FROM generate_series(930000005,930000008) n;
+UPDATE social_v2_runtime SET enabled=true WHERE singleton;
+""")
+
+def social_follow_transaction(fan, artist):
+    return f"""
+SELECT id FROM party WHERE id IN ({fan},{artist}) ORDER BY id FOR UPDATE;
+SELECT id FROM user_credential WHERE party_id IN ({fan},{artist}) ORDER BY id FOR UPDATE;
+INSERT INTO fan_follow(fan_party_id,artist_party_id,created_at)
+SELECT {fan},{artist},now() WHERE EXISTS
+(SELECT 1 FROM social_v2_profile_eligible({fan},ARRAY[{artist}::bigint]));
+"""
+
+for follow_first, fan, artist in [(True,930000005,930000006),(False,930000007,930000008)]:
+    blocking = f"SELECT social_v2_mutate({artist},{fan},'block',0,'race-{fan}');"
+    following = social_follow_transaction(fan,artist)
+    first, second = (following,blocking) if follow_first else (blocking,following)
+    writer = subprocess.Popen(['psql','-X','-qAt','-v','ON_ERROR_STOP=1','-d',DB],
+                              stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    app = f'tdf-social-block-race-{fan}'
+    try:
+        writer.stdin.write("SET statement_timeout='15s'; BEGIN;\n"+first+"\nSELECT 'social-race-locked';\n")
+        writer.stdin.flush()
+        while True:
+            marker = writer.stdout.readline()
+            assert marker, 'First transaction exited before barrier'
+            if marker.strip() == 'social-race-locked':
+                break
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            waiter = pool.submit(sql, f"SET application_name='{app}'; SET statement_timeout='10s'; BEGIN; {second} COMMIT;")
+            try:
+                for _ in range(60):
+                    if sql(f"SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND application_name='{app}' AND wait_event_type='Lock');") == 't':
+                        break
+                    assert not waiter.done(), 'Concurrent operation bypassed account locks'
+                    time.sleep(.05)
+                else:
+                    raise AssertionError('Concurrent operation did not reach observed lock')
+                writer.stdin.write('COMMIT;\n\\q\n')
+                writer.stdin.flush()
+                assert writer.wait(timeout=10) == 0
+                output = waiter.result(timeout=12)
+                if follow_first:
+                    assert json.loads(output)['blocked'] is True
+            finally:
+                if writer.poll() is None:
+                    writer.kill()
+                    writer.wait(timeout=5)
+        assert sql(f"SELECT interaction_blocked({fan},{artist});") == 't'
+        assert sql(f"SELECT count(*)=0 FROM fan_follow WHERE fan_party_id={fan} AND artist_party_id={artist};") == 't'
+    finally:
+        if writer.poll() is None:
+            writer.kill()
+            writer.wait(timeout=5)
+print('PASS canonical block/follow lock interleavings: no surviving subscription')

@@ -26,6 +26,7 @@ import qualified TDF.Fans.ArtistSimilarity as ArtistSimilarity
 import qualified TDF.Social.RelationshipReads as SocialReads
 import qualified TDF.Social.SuggestionStore as SocialSuggestions
 import qualified TDF.Social.RelationshipWrites as SocialWrites
+import qualified TDF.Server.ProfilePhotoWall as ProfilePhotoWall
 import qualified TDF.Social.Profiles as SocialProfiles
 import TDF.Social.Server (socialV2Server)
 import qualified TDF.Interactions.Legacy as InteractionLegacy
@@ -196,9 +197,7 @@ import           TDF.Server.SocialEventsHandlers
   , parseStripePaymentIntentResponse
   )
 import qualified TDF.Services.Stripe as Stripe
-import           TDF.DTO.SocialEventsDTO
-  ( StripePaymentIntentDTO(..)
-  )
+import           TDF.DTO.SocialEventsDTO (StripePaymentIntentDTO(..))
 import           TDF.ServerExtra (bandsServer, facebookServer, facebookWebhookServer, instagramServer, instagramWebhookServer, inventoryPublicServer, inventoryServer, loadBandForParty, paymentsServer, pipelinesServer, roomsPublicServer, roomsServer, serviceCatalogPublicServer, serviceCatalogServer, sessionsServer)
 import qualified TDF.ServerExtra as ServerExtra
 import qualified TDF.ServerAuth as AuthServer
@@ -3283,8 +3282,8 @@ socialServer user =
   :<|> socialRemoveFriend user
   :<|> SocialProfiles.profileList user (socialListProfiles user)
   :<|> SocialProfiles.profileGet user (socialGetProfile user)
-  :<|> SocialSuggestions.suggestions user
-         (SocialReads.suggestions user (socialListSuggestedFriends user))
+  :<|> ProfilePhotoWall.photoWall user
+  :<|> SocialSuggestions.suggestions user (SocialReads.suggestions user (socialListSuggestedFriends user))
   :<|> socialV2Server user
 
 chatServer :: AuthedUser -> ServerT ChatAPI AppM

@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "faa8e2c290dcc3f04b8d",
+  "reviewed": true,
+  "justification": "Append the request follow-up table after the reviewed manifest. The table preserves dated notes by request, teacher and entry key across reassignment.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "trial-request-follow-up-20261208",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 282
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
+  }
+}
