@@ -121,6 +121,52 @@ spec = describe "refund-safety money invariants" $ do
                  , State.paymentRefundedMinor = fromInteger total
                  }
 
+  describe "whole-charge provider reversal plan" $ do
+    let reversalId = TicketRefund.providerReversalReference Checkout.ProviderPayPhone "TDFC-order-13"
+        paid = TicketRefund.ReversalSnapshot
+          { TicketRefund.rsCheckoutStatus = "paid", TicketRefund.rsPaidMinor = 100
+          , TicketRefund.rsRefundedMinor = 0, TicketRefund.rsReversalMinor = 100
+          , TicketRefund.rsRefunds = []
+          }
+        refund status amount providerId allocated = TicketRefund.ReversalRefundView
+          (Refund.RefundReference "00000000-0000-4000-8000-000000000001") status amount providerId allocated
+        isReview plan = case plan of
+          TicketRefund.PlanReview _ -> True
+          _ -> False
+    it "never invents a refund for a reversal nobody requested and approved" $
+      TicketRefund.planTicketReversal reversalId paid
+        `shouldBe` TicketRefund.PlanReview "awaiting_two_party_refund"
+    it "waits for the second party when the refund is only requested" $
+      TicketRefund.planTicketReversal reversalId paid { TicketRefund.rsRefunds = [refund "requested" 100 Nothing True] }
+        `shouldBe` TicketRefund.PlanReview "refund_awaiting_approval"
+    it "completes the whole refund two parties approved" $ do
+      let own = refund "processing" 100 Nothing True
+      TicketRefund.planTicketReversal reversalId paid { TicketRefund.rsRefunds = [own] }
+        `shouldBe` TicketRefund.PlanCompleteExisting (TicketRefund.rrvReference own)
+      TicketRefund.planTicketReversal reversalId paid
+        { TicketRefund.rsRefunds = [own { TicketRefund.rrvProviderRefundId = Just reversalId }] }
+        `shouldBe` TicketRefund.PlanCompleteExisting (TicketRefund.rrvReference own)
+    it "is idempotent once the same reversal evidence is recorded" $
+      TicketRefund.planTicketReversal reversalId paid
+        { TicketRefund.rsCheckoutStatus = "refunded", TicketRefund.rsRefundedMinor = 100
+        , TicketRefund.rsRefunds = [refund "succeeded" 100 (Just reversalId) True] }
+        `shouldBe` TicketRefund.PlanAlreadyRecorded
+    it "sends every ambiguous state to review instead of moving money" $
+      forM_
+        [ paid { TicketRefund.rsReversalMinor = 50 }
+        , paid { TicketRefund.rsRefunds = [refund "succeeded" 40 (Just "R-1") True], TicketRefund.rsRefundedMinor = 40 }
+        , paid { TicketRefund.rsRefunds = [refund "processing" 40 Nothing True] }
+        , paid { TicketRefund.rsRefunds = [refund "processing" 100 Nothing False] }
+        , paid { TicketRefund.rsRefunds = [refund "processing" 100 (Just "R-other") True] }
+        , paid { TicketRefund.rsCheckoutStatus = "disputed", TicketRefund.rsRefunds = [refund "processing" 100 Nothing True] }
+        , paid { TicketRefund.rsCheckoutStatus = "refunded", TicketRefund.rsRefundedMinor = 100
+               , TicketRefund.rsRefunds = [refund "succeeded" 100 (Just "R-other") True] }
+        , paid { TicketRefund.rsCheckoutStatus = "paid"
+               , TicketRefund.rsRefunds = [refund "succeeded" 100 (Just reversalId) True] }
+        ] $ \snapshot -> isReview (TicketRefund.planTicketReversal reversalId snapshot) `shouldBe` True
+    it "derives one stable evidence ID per charge" $
+      reversalId `shouldBe` "payphone-reversal-TDFC-order-13"
+
 databaseSpec
   :: (ConnectionPool -> Checkout.PaymentProvider -> [Int64] -> IO Checkout.VerifiedPayment)
   -> SpecWith ConnectionPool

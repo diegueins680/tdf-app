@@ -16,6 +16,10 @@ module TDF.Commerce.ProviderReconciliation
   , startProviderQueryWorker
   , providerQueryWorkerTickWith
   , providerQueryWorkerIterationWith
+  , startPayPhoneReversalWorker
+  , payPhoneReversalTickWith
+  , ReversalCheckOutcome(..)
+  , classifyReversalCheck
   ) where
 
 import           Control.Concurrent (forkIO, threadDelay)
@@ -26,6 +30,8 @@ import           Data.Int (Int64)
 import           Data.Text (Text)
 import qualified Data.Text as T
 import           Data.Time (UTCTime, getCurrentTime)
+import           Data.UUID (toText)
+import           Data.UUID.V4 (nextRandom)
 import           Database.Persist (PersistValue(..))
 import           Database.Persist.Sql
   ( Single(..), SqlPersistT, rawExecute, rawSql, runSqlPool, toSqlKey )
@@ -48,6 +54,7 @@ import           TDF.Commerce.ProviderRuntimeConfig
 import           TDF.Commerce.StateMachine (PaymentEvent(..))
 import           TDF.DB (Env(..))
 import qualified TDF.Ticketing.Issuance as Issuance
+import qualified TDF.Ticketing.Refund as TicketRefund
 
 data ReconciliationDisposition
   = ReconciliationProcessed
@@ -637,3 +644,207 @@ deadLetter summary payment =
 
 correlationId :: Text -> Text
 correlationId eventId = "provider-event:" <> T.take 220 eventId
+
+-- | Outcome of one post-capture PayPhone status check.
+data ReversalCheckOutcome
+  = ReversalCheckStillApproved
+  | ReversalCheckReversed
+  | ReversalCheckUnknown
+  | ReversalCheckMismatch
+  | ReversalCheckUnavailable
+  deriving (Eq, Show)
+
+-- | Only an authenticated answer that matches the immutable binding and
+-- reports the charge reversed may change money. Everything else is a no-op.
+classifyReversalCheck
+  :: Execution.BoundProviderPayment
+  -> Either AdapterTransportError A.Value
+  -> (A.Value -> Either AdapterError AdapterResult)
+  -> ReversalCheckOutcome
+classifyReversalCheck payment response parse = case response of
+  Left _ -> ReversalCheckUnavailable
+  Right value -> case parse value of
+    Left _ -> ReversalCheckMismatch
+    Right result
+      | adapterResultAmountMinor result /= Just (Execution.bppAmountMinor payment)
+          || adapterResultCurrency result /= Just (Execution.bppCurrency payment) ->
+          ReversalCheckMismatch
+      | adapterResultState result == AdapterSucceeded
+          && adapterResultCertainty result == ProviderSucceeded -> ReversalCheckStillApproved
+      | adapterResultState result == AdapterReversed
+          && adapterResultCertainty result == ProviderSucceeded -> ReversalCheckReversed
+      | otherwise -> ReversalCheckUnknown
+
+-- | Reversal reconciliation for verified PayPhone ticket charges (an "Anular"
+-- in PayPhone Business, or a TDF same-day reverse whose answer was lost).
+-- Off unless COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED is exactly
+-- "true"; it also needs the checkout.provider_query_recovery flag with a ready
+-- PayPhone account. One charge is checked per minute. A detected reversal
+-- completes a refund two parties already approved; otherwise it opens the
+-- external_reversal_detected review, which fences admission, and invents no
+-- refund (the same rule as an external PayPal refund).
+startPayPhoneReversalWorker :: Env -> IO ()
+startPayPhoneReversalWorker env = do
+  enabled <- reversalWorkerEnabled
+  when enabled $ void $ forkIO $ forever $ do
+    providerQueryWorkerIterationWith
+      (payPhoneReversalTickWith (executeAdapterRequest sharedProviderManager) env)
+      (hPutStrLn stderr)
+    threadDelay (60 * 1000000)
+
+reversalWorkerEnabled :: IO Bool
+reversalWorkerEnabled =
+  (== Just "true") <$> lookupEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED"
+
+-- | One check per tick. The claim commits an audit row before the HTTP call,
+-- so a crash cannot make the same charge starve the rest; the application
+-- rechecks every gate and the binding after the call.
+payPhoneReversalTickWith
+  :: (AdapterRequest -> IO (Either AdapterTransportError A.Value)) -> Env -> IO Int
+payPhoneReversalTickWith fetch Env{envPool} = do
+  enabled <- reversalWorkerEnabled
+  configuredEnvironment <- loadConfiguredCheckoutEnvironment
+  case (enabled, configuredEnvironment) of
+    (True, Right environment) -> do
+      runtime <- loadRuntimeProviderAdapter environment Checkout.ProviderPayPhone
+      case runtime of
+        Left _ -> pure 0
+        Right RuntimeProviderAdapter{rpaAdapter} -> do
+          installed <- runSqlPool Execution.providerQueryRecoveryInstalled envPool
+          correlation <- ("payphone-reversal-check:" <>) . toText <$> nextRandom
+          claimed <- if not installed then pure Nothing
+            else runSqlPool (claimReversalCandidate environment correlation) envPool
+          case claimed of
+            Nothing -> pure 0
+            Just payment -> do
+              now <- getCurrentTime
+              nonce <- getEntropy 32
+              let locator = PaymentLocator
+                    { plExternalId = Execution.bppProviderResourceId payment
+                    , plExpected = ExpectedPayment
+                        { epReference = Execution.bppProviderReference payment
+                        , epAmountMinor = Execution.bppAmountMinor payment
+                        , epCurrency = Execution.bppCurrency payment
+                        }
+                    }
+              case adapterBuildSettledStatusQuery rpaAdapter (AdapterContext now nonce) locator of
+                Left _ -> runSqlPool (reversalCheckAudit payment correlation "query_unsupported") envPool
+                Right query -> do
+                  response <- fetch (statusRequest query)
+                  let outcome = classifyReversalCheck payment response (parseStatusResponse query)
+                  observedAt <- getCurrentTime
+                  stillEnabled <- reversalWorkerEnabled
+                  applied <- tryAny $ runSqlPool
+                    (applyReversalCheck payment outcome stillEnabled correlation observedAt)
+                    envPool
+                  case applied of
+                    Right () -> pure ()
+                    Left _ -> runSqlPool (reversalCheckAudit payment correlation "application_failed") envPool
+              pure 1
+    _ -> pure 0
+
+-- | Recently paid PayPhone ticket charges that still count as paid, least
+-- recently checked first. A charge under review, or checked in the last ten
+-- minutes, is skipped. PayPhone allows a reversal only on the day of the
+-- charge, so two days of history covers it. Only accounts that may be queried
+-- now are considered, and a charge whose binding no longer loads is audited as
+-- checked: neither can stay first and starve the rest.
+claimReversalCandidate
+  :: Checkout.CheckoutEnvironment -> Text
+  -> SqlPersistT IO (Maybe Execution.BoundProviderPayment)
+claimReversalCandidate environment correlation = do
+  rows <- rawSql
+    ("SELECT checkout.id::text,attempt.merchant_account_ref,binding.provider_resource_id,\
+    \ binding.merchant_reference\
+    \ FROM commerce_checkout_session checkout\
+    \ JOIN commerce_payment_attempt attempt ON attempt.checkout_id=checkout.id\
+    \ JOIN commerce_provider_binding binding ON binding.payment_attempt_id=attempt.id\
+    \ AND binding.provider=attempt.provider AND binding.environment=attempt.environment\
+    \ AND binding.merchant_account_ref=attempt.merchant_account_ref AND binding.resource_type='sale'\
+    \ JOIN commerce_provider_account account ON account.provider=attempt.provider\
+    \ AND account.environment=attempt.environment\
+    \ AND account.merchant_account_ref=attempt.merchant_account_ref\
+    \ JOIN revenue_feature_flag flag ON flag.environment=account.environment\
+    \ AND flag.flag_key='checkout.provider_query_recovery'\
+    \ WHERE " <> Execution.queryAuthorityPredicate <>
+     " AND checkout.domain_type='event_ticket_order' AND checkout.status='paid'\
+    \ AND checkout.refunded_minor=0 AND checkout.paid_at>=clock_timestamp()-INTERVAL '2 days'\
+    \ AND attempt.status='succeeded' AND attempt.provider='payphone' AND attempt.environment=?\
+    \ AND NOT EXISTS (SELECT 1 FROM commerce_reconciliation_exception exception\
+    \ WHERE exception.provider='payphone' AND exception.environment=attempt.environment\
+    \ AND exception.merchant_account_ref=attempt.merchant_account_ref\
+    \ AND exception.provider_reference=binding.provider_resource_id\
+    \ AND exception.exception_type='external_reversal_detected' AND exception.status='open')\
+    \ AND NOT EXISTS (SELECT 1 FROM commerce_checkout_audit_event audit\
+    \ WHERE audit.checkout_id=checkout.id AND audit.event_type='provider_reversal_check'\
+    \ AND audit.created_at>clock_timestamp()-INTERVAL '10 minutes')\
+    \ ORDER BY (SELECT max(audit.created_at) FROM commerce_checkout_audit_event audit\
+    \ WHERE audit.checkout_id=checkout.id AND audit.event_type='provider_reversal_check') NULLS FIRST,\
+    \ checkout.paid_at,checkout.id LIMIT 1 FOR UPDATE OF checkout SKIP LOCKED")
+    [PersistText (Checkout.checkoutEnvironmentText environment)]
+    :: SqlPersistT IO [(Single Text, Single Text, Single Text, Single Text)]
+  case rows of
+    [(Single checkoutId, Single merchantRef, Single resource, Single reference)] -> do
+      ready <- Execution.queryRecoveryReady Checkout.ProviderPayPhone environment merchantRef
+      bound <- Execution.loadBoundProviderPayment Checkout.ProviderPayPhone environment
+        merchantRef resource (Just reference)
+      case bound of
+        Right payment | ready -> do
+          granted <- Execution.reserveProviderQueryBudget Checkout.ProviderPayPhone environment
+          if not granted then pure Nothing else do
+            reversalCheckAudit payment correlation "requested"
+            pure (Just payment)
+        Left _ | ready -> do
+          reversalCheckAuditFor (Checkout.CheckoutReference checkoutId) correlation "binding_unavailable"
+          pure Nothing
+        _ -> pure Nothing
+    _ -> pure Nothing
+
+applyReversalCheck
+  :: Execution.BoundProviderPayment -> ReversalCheckOutcome -> Bool
+  -> Text -> UTCTime -> SqlPersistT IO ()
+applyReversalCheck payment outcome enabled correlation now = do
+  ready <- Execution.queryRecoveryReady (Execution.bppProvider payment)
+    (Execution.bppEnvironment payment) (Execution.bppMerchantRef payment)
+  rebound <- Execution.loadBoundProviderPayment
+    (Execution.bppProvider payment) (Execution.bppEnvironment payment)
+    (Execution.bppMerchantRef payment) (Execution.bppProviderResourceId payment)
+    (Just (Execution.bppProviderReference payment))
+  if not enabled || not ready || rebound /= Right payment
+    then reversalCheckAudit payment correlation "authority_changed"
+    else case outcome of
+      ReversalCheckStillApproved -> reversalCheckAudit payment correlation "still_approved"
+      ReversalCheckUnknown -> reversalCheckAudit payment correlation "status_unknown"
+      ReversalCheckMismatch -> reversalCheckAudit payment correlation "query_mismatch"
+      ReversalCheckUnavailable -> reversalCheckAudit payment correlation "query_unavailable"
+      ReversalCheckReversed -> do
+        recorded <- TicketRefund.recordTicketReversal TicketRefund.TicketReversal
+          { TicketRefund.trCheckout = Execution.bppCheckout payment
+          , TicketRefund.trAttempt = Execution.bppAttempt payment
+          , TicketRefund.trProvider = Execution.bppProvider payment
+          , TicketRefund.trEnvironment = Execution.bppEnvironment payment
+          , TicketRefund.trMerchantRef = Execution.bppMerchantRef payment
+          , TicketRefund.trProviderResource = Execution.bppProviderResourceId payment
+          , TicketRefund.trMerchantReference = Execution.bppProviderReference payment
+          , TicketRefund.trAmountMinor = Execution.bppAmountMinor payment
+          , TicketRefund.trCurrency = Execution.bppCurrency payment
+          , TicketRefund.trCorrelationId = correlation
+          , TicketRefund.trOccurredAt = now
+          }
+        reversalCheckAudit payment correlation $ case recorded of
+          TicketRefund.ReversalRecorded _ -> "reversal_recorded"
+          TicketRefund.ReversalAlreadyRecorded -> "reversal_already_recorded"
+          TicketRefund.ReversalNeedsReview _ -> "reversal_needs_review"
+
+reversalCheckAudit :: Execution.BoundProviderPayment -> Text -> Text -> SqlPersistT IO ()
+reversalCheckAudit = reversalCheckAuditFor . Execution.bppCheckout
+
+reversalCheckAuditFor :: Checkout.CheckoutReference -> Text -> Text -> SqlPersistT IO ()
+reversalCheckAuditFor checkout correlation outcome = rawExecute
+  "INSERT INTO commerce_checkout_audit_event\
+  \ (checkout_id,event_type,actor_type,correlation_id,metadata)\
+  \ VALUES (?::uuid,'provider_reversal_check','system',?,\
+  \ jsonb_build_object('provider','payphone','outcome',?::text))"
+  [ PersistText (Checkout.checkoutReferenceId checkout)
+  , PersistText correlation, PersistText outcome
+  ]

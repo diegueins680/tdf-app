@@ -23,6 +23,7 @@ import qualified Data.ByteString.Char8 as BS
 import qualified Data.ByteString.Lazy as BL
 import           Data.Either (isLeft, isRight, rights)
 import           Data.Int (Int64)
+import           Data.Maybe (fromMaybe)
 import           Data.IORef (newIORef, readIORef, atomicModifyIORef', modifyIORef')
 import           Data.Pool (destroyAllResources)
 import           Data.Text (Text)
@@ -430,6 +431,7 @@ spec = do
   notificationMinimizationSpec
   notificationIdentitySpec
   payPhoneTrialAdmissionSpec
+  payPhoneReversalCheckSpec
   RefundSafety.spec
   RefundRecovery.spec
   DomoCancellationRuntime.spec
@@ -460,6 +462,7 @@ spec = do
         paymentSnapshotRestoreSpec
         datafastRecoveryWorkerSpec
         ticketAllocationSpec
+        payPhoneReversalSpec
         legacyStripeRefundSpec
         ticketTierCapacitySpec
         ticketPurchaseEligibilitySpec
@@ -3536,6 +3539,165 @@ payPhoneTrialAdmissionSpec = describe "PayPhone private ticket trial" $ do
     Trial.payPhoneTrialAdmission Nothing selected request `shouldBe` Trial.NormalAdmission
     admit request { Capabilities.prEnvironment = Checkout.CheckoutSandbox }
       `shouldBe` Trial.NormalAdmission
+
+-- A post-capture PayPhone check moves money only for an authenticated answer
+-- that matches the binding and reports the charge reversed.
+payPhoneReversalCheckSpec :: Spec
+payPhoneReversalCheckSpec = describe "PayPhone reversal check classification" $ do
+  let payment = Execution.BoundProviderPayment
+        { Execution.bppCheckout = Checkout.CheckoutReference "beef0000-0000-4000-8000-000000000013"
+        , Execution.bppDomainOrderId = "13"
+        , Execution.bppAttempt = Checkout.PaymentAttemptReference "beef0000-0000-4000-8000-000000000014"
+        , Execution.bppPaymentIntentId = "beef0000-0000-4000-8000-000000000015"
+        , Execution.bppProvider = Checkout.ProviderPayPhone
+        , Execution.bppEnvironment = Checkout.CheckoutProduction
+        , Execution.bppMerchantRef = "payphone-store"
+        , Execution.bppResourceType = "sale"
+        , Execution.bppProviderResourceId = "prep-13"
+        , Execution.bppProviderResourcePath = Nothing
+        , Execution.bppProviderReference = "TDFC-order-13"
+        , Execution.bppAmountMinor = 100
+        , Execution.bppCurrency = "USD"
+        }
+      answer state certainty amount = Right Adapter.AdapterResult
+        { Adapter.adapterResultState = state, Adapter.adapterResultExternalId = "prep-13"
+        , Adapter.adapterResultRedirectUrl = Nothing, Adapter.adapterResultAmountMinor = Just amount
+        , Adapter.adapterResultCurrency = Just "USD", Adapter.adapterResultCertainty = certainty }
+      classify parsed = Reconciliation.classifyReversalCheck payment (Right A.Null) (const parsed)
+  it "leaves a still-approved sale untouched" $
+    classify (answer Adapter.AdapterSucceeded ProviderSucceeded 100)
+      `shouldBe` Reconciliation.ReversalCheckStillApproved
+  it "reports a reversal only with exact money" $ do
+    classify (answer Adapter.AdapterReversed ProviderSucceeded 100)
+      `shouldBe` Reconciliation.ReversalCheckReversed
+    classify (answer Adapter.AdapterReversed ProviderSucceeded 99)
+      `shouldBe` Reconciliation.ReversalCheckMismatch
+  it "treats unknown, unparsable and unavailable answers as no-ops" $ do
+    classify (answer Adapter.AdapterUnknown ProviderAmbiguous 100)
+      `shouldBe` Reconciliation.ReversalCheckUnknown
+    classify (answer Adapter.AdapterReversed ProviderAmbiguous 100)
+      `shouldBe` Reconciliation.ReversalCheckUnknown
+    classify (Left (Adapter.AdapterError "mismatch")) `shouldBe` Reconciliation.ReversalCheckMismatch
+    Reconciliation.classifyReversalCheck payment
+      (Left (ProviderHttp.AdapterTransportError "timeout")) (const (answer Adapter.AdapterReversed ProviderSucceeded 100))
+      `shouldBe` Reconciliation.ReversalCheckUnavailable
+
+-- A whole-charge PayPhone reversal never invents a refund: it fences
+-- admission until two parties record it, then moves the canonical refund,
+-- intent, checkout, runtime, tickets, inventory and order together, once.
+payPhoneReversalSpec :: SpecWith ConnectionPool
+payPhoneReversalSpec = describe "PayPhone whole-charge reversal" $ do
+  let reversalFor payment = TicketRefund.TicketReversal
+        { TicketRefund.trCheckout = Checkout.vpCheckout payment
+        , TicketRefund.trAttempt = Checkout.vpAttempt payment
+        , TicketRefund.trProvider = Checkout.ProviderPayPhone
+        , TicketRefund.trEnvironment = Checkout.CheckoutSandbox
+        , TicketRefund.trMerchantRef = Checkout.vpMerchantRef payment
+        , TicketRefund.trProviderResource = Checkout.vpProviderResource payment
+        , TicketRefund.trMerchantReference = Checkout.vpProviderReference payment
+        , TicketRefund.trAmountMinor = 12515
+        , TicketRefund.trCurrency = "USD"
+        , TicketRefund.trCorrelationId = "payphone-reversal-test"
+        , TicketRefund.trOccurredAt = Checkout.vpOccurredAt payment
+        }
+      orderParameter :: TM.EventTicketOrderId -> PersistValue
+      orderParameter orderKey = PersistInt64 (fromSqlKey orderKey)
+      checkoutParameter payment = PersistText (Checkout.checkoutReferenceId (Checkout.vpCheckout payment))
+      openReviews
+        :: ConnectionPool -> Checkout.VerifiedPayment -> TM.EventTicketOrderId -> Text -> IO [Single Int64]
+      openReviews pool payment orderKey status = runSqlPool (rawSql
+        "SELECT count(*) FROM commerce_reconciliation_exception WHERE provider='payphone'\
+        \ AND exception_type='external_reversal_detected' AND internal_reference=? AND provider_reference=? AND status=?"
+        [PersistText (T.pack (show (fromSqlKey orderKey))),PersistText (Checkout.vpProviderResource payment),
+         PersistText status]) pool
+      assertUntouched :: ConnectionPool -> Checkout.VerifiedPayment -> IO ()
+      assertUntouched pool payment =
+        runSqlPool (rawSql "SELECT status,refunded_minor FROM commerce_checkout_session WHERE id=?::uuid"
+          [checkoutParameter payment]) pool `shouldReturn` [(Single ("paid" :: Text),Single (0 :: Int64))]
+      assertRetired
+        :: ConnectionPool -> Checkout.VerifiedPayment -> TM.SocialEventId -> TM.EventTicketOrderId -> IO ()
+      assertRetired pool payment eventKey orderKey = do
+        runSqlPool (rawSql "SELECT status,paid_minor,refunded_minor FROM commerce_checkout_session WHERE id=?::uuid"
+          [checkoutParameter payment]) pool
+          `shouldReturn` [(Single ("refunded" :: Text),Single (12515 :: Int64),Single (12515 :: Int64))]
+        runSqlPool (rawSql "SELECT payment_status,fulfillment_status FROM event_ticket_checkout_runtime WHERE order_id=?"
+          [orderParameter orderKey]) pool
+          `shouldReturn` [(Single ("refunded" :: Text),Single ("refunded" :: Text))]
+        runSqlPool (rawSql "SELECT count(*) FROM event_ticket WHERE order_ref_id=? AND status='refunded'"
+          [orderParameter orderKey]) pool `shouldReturn` [Single (3 :: Int64)]
+        runSqlPool (rawSql "SELECT status FROM event_ticket_order WHERE id=?"
+          [orderParameter orderKey]) pool `shouldReturn` [Single ("refunded" :: Text)]
+        runSqlPool (rawSql "SELECT quantity_sold FROM event_ticket_tier WHERE event_id=?"
+          [PersistInt64 (fromSqlKey eventKey)]) pool `shouldReturn` [Single (0 :: Int64)]
+        runSqlPool (rawSql "SELECT count(*) FROM commerce_payment_intent WHERE checkout_id=?::uuid\
+          \ AND (refunded_minor<>captured_minor OR status<>'refunded')" [checkoutParameter payment]) pool
+          `shouldReturn` [Single (0 :: Int64)]
+        runSqlPool (rawSql "SELECT status,provider_refund_id FROM commerce_refund WHERE checkout_id=?::uuid"
+          [checkoutParameter payment]) pool
+          `shouldReturn` [(Single ("succeeded" :: Text),Single (Just (TicketRefund.providerReversalReference
+            Checkout.ProviderPayPhone (Checkout.vpProviderReference payment))))]
+
+  it "fences admission for an unrequested reversal and invents no refund" $ \pool -> do
+    (payment,eventKey,orderKey,(ticket:_)) <- ticketAllocationFixtureWithResource Checkout.ProviderPayPhone "payment" True pool
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalNeedsReview "awaiting_two_party_refund"
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalNeedsReview "awaiting_two_party_refund"
+    assertUntouched pool payment
+    runSqlPool (rawSql "SELECT count(*) FROM commerce_refund WHERE checkout_id=?::uuid"
+      [checkoutParameter payment]) pool `shouldReturn` [Single (0 :: Int64)]
+    openReviews pool payment orderKey "open" `shouldReturn` [Single 1]
+    -- The fence matches PayPhone's sale binding, not only PayPal captures.
+    admitted <- runSqlPool (Admission.admitTicket "1" eventKey (Admission.AdmissionById ticket)
+      (Checkout.vpOccurredAt payment)) pool
+    fmap (TM.eventTicketStatus . entityVal) admitted `shouldBe` Left Admission.AdmissionPaymentReview
+
+  it "records the reversal once two parties approve, including a ticket staff cancelled" $ \pool -> do
+    (payment,eventKey,orderKey,(cancelled:_)) <- ticketAllocationFixtureWithResource Checkout.ProviderPayPhone "payment" True pool
+    let now = Checkout.vpOccurredAt payment
+    _ <- runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+    runSqlPool (rawExecute "UPDATE event_ticket SET status='cancelled' WHERE id=?"
+      [PersistInt64 (fromSqlKey cancelled)]) pool
+    request <- runSqlPool (TicketRefund.requestTicketRefundForOrder "1" eventKey orderKey (Just 12515) Nothing now) pool
+    Just ref <- runSqlPool (TicketRefund.loadTicketRefundReference (entityKey request)) pool
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalNeedsReview "refund_awaiting_approval"
+    _ <- runSqlPool (Refund.approveRefundForProcessing ref 2 now) pool >>= requireRight
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalRecorded ref
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalAlreadyRecorded
+    assertRetired pool payment eventKey orderKey
+    openReviews pool payment orderKey "open" `shouldReturn` [Single 0]
+    openReviews pool payment orderKey "resolved" `shouldReturn` [Single 1]
+
+  it "refuses a cancelled ticket when no verified reversal is open" $ \pool -> do
+    (payment,eventKey,orderKey,(cancelled:_)) <- ticketAllocationFixtureWithResource Checkout.ProviderPayPhone "payment" True pool
+    runSqlPool (rawExecute "UPDATE event_ticket SET status='cancelled' WHERE id=?"
+      [PersistInt64 (fromSqlKey cancelled)]) pool
+    result <- try (runSqlPool (TicketRefund.requestTicketRefundForOrder "1" eventKey orderKey
+      (Just 12515) Nothing (Checkout.vpOccurredAt payment)) pool)
+      :: IO (Either IOException (Entity TM.TicketRefundRequest))
+    either (const True) (const False) result `shouldBe` True
+    assertUntouched pool payment
+
+  it "checks the current account's charges past older ones of a retired account" $ \pool -> do
+    (retired,_,_,_) <- ticketAllocationFixtureWithResource Checkout.ProviderPayPhone "payment" True pool
+    withQueryRecovery pool Checkout.ProviderPayPhone $ \merchant ->
+      bracket (lookupEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED")
+        (maybe (unsetEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED")
+          (setEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED")) $ \_ -> do
+        setEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED" "true"
+        (current,_,_,_) <- ticketAllocationFixtureForMerchant (Just merchant) False Checkout.ProviderPayPhone "payment" True pool
+        let requested :: Checkout.VerifiedPayment -> IO [Single Int64]
+            requested payment = runSqlPool (rawSql
+              "SELECT count(*) FROM commerce_checkout_audit_event WHERE checkout_id=?::uuid\
+              \ AND event_type='provider_reversal_check' AND metadata->>'outcome'='requested'"
+              [checkoutParameter payment]) pool
+        Reconciliation.payPhoneReversalTickWith (const (pure (Right A.Null))) (queryEnv pool) `shouldReturn` 1
+        requested current `shouldReturn` [Single 1]
+        requested retired `shouldReturn` [Single 0]
+        assertUntouched pool current
 
 -- The disposable production account has sandbox evidence only. The normal
 -- capability reader must never offer those rows to public production callers.
@@ -6699,7 +6861,11 @@ ticketAllocationFixtureWithResource = ticketAllocationFixtureWithLegacyPaid Fals
 
 ticketAllocationFixtureWithLegacyPaid :: Bool -> Checkout.PaymentProvider -> Text -> Bool -> ConnectionPool
   -> IO (Checkout.VerifiedPayment,TM.SocialEventId,TM.EventTicketOrderId,[TM.EventTicketId])
-ticketAllocationFixtureWithLegacyPaid legacyPaid provider resourceType verified pool = do
+ticketAllocationFixtureWithLegacyPaid = ticketAllocationFixtureForMerchant Nothing
+
+ticketAllocationFixtureForMerchant :: Maybe Text -> Bool -> Checkout.PaymentProvider -> Text -> Bool -> ConnectionPool
+  -> IO (Checkout.VerifiedPayment,TM.SocialEventId,TM.EventTicketOrderId,[TM.EventTicketId])
+ticketAllocationFixtureForMerchant merchant legacyPaid provider resourceType verified pool = do
   (eventKey,tierKey,orderKey) <- runSqlPool (do
     [Single orderKey] <- rawSql "SELECT payment_test.ticket_order(3)" []
     -- Historical legacy paid state is permitted only before runtime creation;
@@ -6711,8 +6877,10 @@ ticketAllocationFixtureWithLegacyPaid legacyPaid provider resourceType verified 
       "SELECT event_id,tier_id FROM event_ticket_order WHERE id=?"
       [PersistInt64 (fromSqlKey orderKey)]
     pure (eventKey,tierKey,orderKey)) pool
-  payment <- captureFixtureForDomainWithOrder "event_ticket_order" resourceType Checkout.AttemptProcessing [12515]
-    (Just (T.pack (show (fromSqlKey orderKey)))) pool provider
+  seed <- newCheckoutWithOrder "event_ticket_order" [12515] (Just (T.pack (show (fromSqlKey orderKey)))) pool
+  payment <- captureFixtureFromCheckout
+    seed { Checkout.pacMerchantRef = fromMaybe (Checkout.pacMerchantRef seed) merchant }
+    resourceType Checkout.AttemptProcessing pool provider
   when (resourceType == "capture") $ do
     _ <- runSqlPool (Checkout.bindProviderResource (captureBinding payment)
       { Checkout.pbcResourceType="order",Checkout.pbcProviderResource="order-" <> Checkout.checkoutReferenceId (Checkout.vpCheckout payment) }) pool >>= requireRight
