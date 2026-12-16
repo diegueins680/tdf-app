@@ -118,6 +118,7 @@ import           TDF.API.WhatsApp (validateHookVerifyRequest)
 import qualified TDF.API      as Api
 import qualified TDF.EventWatch as EventWatch
 import           TDF.API.Marketplace (MarketplaceAPI, MarketplaceAdminAPI)
+import           TDF.Server.Production (productionServer)
 import           TDF.API.Label (LabelAPI)
 import           TDF.API.Drive (DriveAPI, DriveUploadForm(..))
 import           TDF.Contracts.API (ContractsAPI)
@@ -4025,6 +4026,7 @@ protectedServer user =
   :<|> adsAdminServer user
   :<|> academyAccountServer user
   :<|> coursesAdminServer user
+  :<|> productionServer hasStudioBookingAccess user
   :<|> labelServer user
   :<|> calendarServer user
   :<|> cmsAdminServer user

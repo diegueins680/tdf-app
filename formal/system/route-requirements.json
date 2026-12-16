@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 580,
-    "named": 491,
+    "total": 582,
+    "named": 493,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 580
+    "covered": 582
   },
   "routes": [
     {
@@ -3123,6 +3123,22 @@
       "basis": "named",
       "requirements": [
         "PIPELINE-CARDS-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/productions",
+      "basis": "named",
+      "requirements": [
+        "MUSIC-PRODUCTION-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/productions/{project}/actions",
+      "basis": "named",
+      "requirements": [
+        "MUSIC-PRODUCTION-001"
       ]
     },
     {

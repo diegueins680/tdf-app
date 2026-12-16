@@ -69,6 +69,8 @@ library
     TDF.API.Label
     TDF.API.Drive
     TDF.API.ContentStorage
+    TDF.API.Production
+    TDF.Server.Production
     TDF.ContentStorage
     TDF.StorageVault
     TDF.DriveOAuthClient
