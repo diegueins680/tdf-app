@@ -6645,6 +6645,46 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
+// EVT-CREATE-ENTRY-001: the Jam event type migration is the newest append, after the
+// combined migrations of 2026-12-15. Earlier assertions compare the manifest and the
+// decision chain that precede it.
+const JAM_EVENT_TYPE_BATCH = 'jam-event-type-20261216';
+const JAM_EVENT_TYPE_ID = '2026-12-16_jam_event_type';
+const JAM_EVENT_TYPE_COMMIT = '409562196f1932493386ce761602bf49b6914685';
+const JAM_EVENT_TYPE_ENTRY = Object.freeze({
+  id: JAM_EVENT_TYPE_ID, path: `tdf-hq/sql/${JAM_EVENT_TYPE_ID}.sql`, introducedBy: JAM_EVENT_TYPE_COMMIT,
+});
+function beforeJamEventType(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), JAM_EVENT_TYPE_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function jamEventTypeDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, JAM_EVENT_TYPE_BATCH);
+  return tip;
+}
+
+test('the Jam event type appends its original SQL and keeps the protected manifest review', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the branch was prepared.
+  const base = '3b6b0b429bb3882a6b14c0485dc7c188fee8fa0e';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, JAM_EVENT_TYPE_ENTRY] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', JAM_EVENT_TYPE_ENTRY.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, JAM_EVENT_TYPE_ENTRY.path), 'utf8'),
+    await integrationSource(JAM_EVENT_TYPE_ENTRY.introducedBy, JAM_EVENT_TYPE_ENTRY.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = jamEventTypeDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+  assert.equal(current.concurrentReviewHistory, undefined);
+});
+
 // Combined migrations of 2026-12-15: five approved pull requests (#896, #898, #902, #905 and
 // #916) are the newest appends, after the PayPhone artist tip. Earlier assertions compare the
 // manifest and the decision chain that precede them.
@@ -6656,13 +6696,13 @@ const COMBINED_ENTRIES = [
   ['2026-12-08_trial_request_follow_up', '5cbe9b957bba9d82f8391df496ad87cdbd8ceb0b'],
   ['2026-12-10_social_block_follow_revocation', 'f7885f47d786dd14bd8b401db208aa4a5181587d'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
-function beforeCombinedMigrations(manifest) {
+function beforeCombinedMigrations(current) {
+  const manifest = beforeJamEventType(current);
   assert.deepEqual(manifest.migrations.slice(-COMBINED_ENTRIES.length), COMBINED_ENTRIES);
   return { ...manifest, migrations: manifest.migrations.slice(0, -COMBINED_ENTRIES.length) };
 }
 function combinedMigrationsDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = jamEventTypeDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, COMBINED_BATCH);
   return tip;
 }
@@ -6678,7 +6718,7 @@ test('the combined migrations append their original SQL and preserve every catal
     'trial-request-follow-up-20261208': '55584f5ba3b7aeba7e129c81f971ffee42d1fd03',
   };
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeJamEventType(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_ENTRIES] });
   for (const added of COMBINED_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
