@@ -257,6 +257,11 @@
   },
   {
    "method": "GET",
+   "path": "/directory/profiles/{slug}/feed/{file}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/directory/profiles/{slug}/reviews",
    "boundary": "public-read"
   },
