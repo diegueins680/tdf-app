@@ -252,7 +252,7 @@ import           TDF.App.Readiness (databaseReady)
 import qualified TDF.Handlers.InputList as InputList
 import qualified TDF.Email as Email
 import qualified TDF.Email.Service as EmailSvc
-import           TDF.Profiles.Artist ( fetchArtistProfileMap
+import           TDF.Profiles.Artist ( fetchArtistProfileMap, replacePlaceholderPartyName
                                      , fetchPartyNameMap
                                      , loadAllArtistProfilesDTO
                                      , loadArtistProfileBySlugDTO
@@ -7941,6 +7941,7 @@ fanUpdateProfile user rawUpdate = do
             , fanProfileGenreMembershipSortOrder = position
             , fanProfileGenreMembershipCreatedAt = now
             }
+        forM_ fpuDisplayName (replacePlaceholderPartyName fanId)
         Right <$> loadFanProfileDTO fanId
   either throwBadRequest pure result
 

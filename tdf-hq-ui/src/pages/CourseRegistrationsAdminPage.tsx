@@ -60,6 +60,7 @@ import type { DriveFileInfo } from '../services/googleDrive';
 import { formatTimestampForDisplay, parseTimestamp } from '../utils/dateTime';
 import { buildRegistrationFollowUpCalendarEntry } from '../utils/followUpCalendar';
 import FollowUpCalendarActions from '../components/FollowUpCalendarActions';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type StatusFilter = 'all' | 'pending_payment' | 'paid' | 'cancelled';
 type RegistrationSortKey = 'default' | 'name' | 'createdAt' | 'updatedAt' | 'course' | 'status' | 'source';
@@ -6839,7 +6840,7 @@ export default function CourseRegistrationsAdminPage() {
         });
       })
       .catch((err: Error) => {
-        setPageFlash({ severity: 'error', message: err.message });
+        setPageFlash({ severity: 'error', message: friendlyErrorMessage(err) });
       });
   };
 
@@ -6911,7 +6912,7 @@ export default function CourseRegistrationsAdminPage() {
       })
       .catch((err: Error) => {
         if (!ownsNotes()) return;
-        setDossierFlash({ severity: 'error', message: err.message });
+        setDossierFlash({ severity: 'error', message: friendlyErrorMessage(err) });
       });
   };
 
@@ -7006,7 +7007,7 @@ export default function CourseRegistrationsAdminPage() {
       })
       .catch((err: Error) => {
         if (!ownsComposer()) return;
-        setDossierFlash({ severity: 'error', message: err.message });
+        setDossierFlash({ severity: 'error', message: friendlyErrorMessage(err) });
       });
   };
 
@@ -7050,7 +7051,7 @@ export default function CourseRegistrationsAdminPage() {
         setDossierFlash({ severity: 'success', message: 'Comprobante eliminado.' });
       })
       .catch((err: Error) => {
-        setDossierFlash({ severity: 'error', message: err.message });
+        setDossierFlash({ severity: 'error', message: friendlyErrorMessage(err) });
       })
       .finally(() => {
         setDeleteReceiptConfirmOpen(false);
@@ -7100,7 +7101,7 @@ export default function CourseRegistrationsAdminPage() {
       })
       .catch((err: Error) => {
         if (!ownsComposer()) return;
-        setDossierFlash({ severity: 'error', message: err.message });
+        setDossierFlash({ severity: 'error', message: friendlyErrorMessage(err) });
       });
   };
 
@@ -7149,7 +7150,7 @@ export default function CourseRegistrationsAdminPage() {
         setDossierFlash({ severity: 'success', message: 'Seguimiento eliminado.' });
       })
       .catch((err: Error) => {
-        setDossierFlash({ severity: 'error', message: err.message });
+        setDossierFlash({ severity: 'error', message: friendlyErrorMessage(err) });
       })
       .finally(() => {
         setDeleteFollowUpConfirmOpen(false);
@@ -7171,7 +7172,7 @@ export default function CourseRegistrationsAdminPage() {
         setDossierFlash({ severity: 'success', message: markPaidSuccessMessage });
       })
       .catch((err: Error) => {
-        setDossierFlash({ severity: 'error', message: err.message });
+        setDossierFlash({ severity: 'error', message: friendlyErrorMessage(err) });
       });
   };
 
@@ -8567,7 +8568,7 @@ export default function CourseRegistrationsAdminPage() {
                 </Stack>
               ) : undefined}
             >
-              No se pudieron cargar las inscripciones: {regsQuery.error instanceof Error ? regsQuery.error.message : 'Error'}
+              No se pudieron cargar las inscripciones. {friendlyErrorMessage(regsQuery.error)}
             </Alert>
           )}
           {regsQuery.isLoading && <Typography>{initialRegistrationLoadingMessage}</Typography>}
@@ -9187,7 +9188,7 @@ export default function CourseRegistrationsAdminPage() {
                 </Button>
               )}
             >
-              No se pudo cargar el expediente: {dossierQuery.error instanceof Error ? dossierQuery.error.message : 'Error'}
+              No se pudo cargar el expediente. {friendlyErrorMessage(dossierQuery.error)}
             </Alert>
           )}
 
@@ -9340,7 +9341,7 @@ export default function CourseRegistrationsAdminPage() {
                             </Button>
                           )}
                         >
-                          No se pudo cargar el historial: {emailEventsQuery.error instanceof Error ? emailEventsQuery.error.message : 'Error'}
+                          No se pudo cargar el historial. {friendlyErrorMessage(emailEventsQuery.error)}
                         </Alert>
                       )}
 

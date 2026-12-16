@@ -5,6 +5,7 @@ import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import { SocialEventsAPI, type SocialTicketDTO } from '../../api/socialEvents';
 import TicketCheckInScanner, { type QrFrameDecoder } from './TicketCheckInScanner';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 
 interface Props {
   eventId: string;
@@ -32,7 +33,7 @@ export default function EventTicketCheckIn({ eventId, onCheckedIn, onError, crea
     }
     checkIn.mutate(typed, {
       onSuccess: () => setCode(''),
-      onError: (err) => onError(err.message),
+      onError: (err) => onError(friendlyErrorMessage(err, 'No se pudo registrar el ingreso.')),
     });
   };
 

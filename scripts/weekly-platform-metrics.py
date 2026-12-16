@@ -88,15 +88,102 @@ def summarize(data, value):
     }
 
 
+
+# Separate opt-in schema: the existing weekly export and downstream consumers stay compatible.
+COHORT_COUNTS = ('recorded_signups', 'recorded_first_values_within_7d')
+
+
+def cohort_query(value):
+    end = cutoff(value)
+    # Every signup has a complete seven-day observation window before cutoff.
+    # Current mature cohort: [cutoff-14d, cutoff-7d); prior: [cutoff-21d, cutoff-14d).
+    def literal(dt):
+        return "TIMESTAMPTZ '" + dt.isoformat() + "'"
+    current = end - timedelta(days=7)
+    previous = end - timedelta(days=14)
+    oldest = end - timedelta(days=21)
+    return f"""BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SET LOCAL statement_timeout = '15s';
+SET LOCAL lock_timeout = '2s';
+SET LOCAL search_path = pg_catalog, public;
+WITH windows AS (
+  SELECT 'current' AS period, {literal(previous)} AS start_at, {literal(current)} AS end_at
+  UNION ALL SELECT 'previous', {literal(oldest)}, {literal(previous)}
+), counts AS (
+  SELECT period, jsonb_build_object(
+    'recorded_signups', count(p.party_id),
+    'recorded_first_values_within_7d', count(p.party_id) FILTER (
+      WHERE p.first_value IS NOT NULL
+        AND p.first_value_completed_at >= p.signup_completed_at
+        AND p.first_value_completed_at < p.signup_completed_at + interval '168 hours'
+    )
+  ) AS values
+  FROM windows LEFT JOIN public.user_onboarding_progress p
+    ON p.signup_completed_at >= start_at AND p.signup_completed_at < end_at
+  GROUP BY period
+)
+SELECT jsonb_build_object('schema_version', 2, 'cutoff_utc', '{end.isoformat()}',
+  'collected_at', CURRENT_TIMESTAMP, 'source', 'postgresql-read-only-aggregate',
+  'periods', (SELECT jsonb_object_agg(period, values) FROM counts));
+COMMIT;
+"""
+
+
+def summarize_cohorts(data, value):
+    end = cutoff(value)
+    if set(data) != {'schema_version', 'cutoff_utc', 'collected_at', 'source', 'periods'}:
+        raise ValueError('Unexpected export fields; provide only the aggregate query result')
+    if type(data['schema_version']) is not int or data['schema_version'] != 2 or data['source'] != 'postgresql-read-only-aggregate':
+        raise ValueError('Unsupported cohort aggregate source or schema')
+    if cutoff(data['cutoff_utc']) != end or cutoff(data['collected_at']) < end:
+        raise ValueError('Export cutoff mismatch or collection before the requested cutoff')
+    if set(data['periods']) != {'current', 'previous'}:
+        raise ValueError('Both mature cohorts are required')
+    cohorts = {}
+    for label, offset in (('current', 14), ('previous', 21)):
+        period = data['periods'][label]
+        if set(period) != set(COHORT_COUNTS) or any(type(v) is not int or v < 0 for v in period.values()):
+            raise ValueError('Every cohort count must be a nonnegative integer')
+        signups = period['recorded_signups']
+        values = period['recorded_first_values_within_7d']
+        if values > signups:
+            raise ValueError('First-value count exceeds cohort size')
+        start = end - timedelta(days=offset)
+        cohorts[label] = {
+            'start_utc': start.isoformat(), 'end_utc': (start + timedelta(days=7)).isoformat(),
+            'recorded_signups': signups, 'recorded_first_values_within_7d': values,
+            'activation_percent': None if signups == 0 else round(100 * values / signups, 2),
+        }
+    curr, prev = (cohorts[p] for p in ('current', 'previous'))
+    delta = None if not curr['recorded_signups'] or not prev['recorded_signups'] else round(
+        100 * (curr['recorded_first_values_within_7d'] / curr['recorded_signups']
+               - prev['recorded_first_values_within_7d'] / prev['recorded_signups']), 2)
+    return {
+        'schema_version': 2, 'cutoff_utc': end.isoformat(), 'collected_at': data['collected_at'],
+        'source': data['source'], 'evidence': 'supplied aggregate export; not independently verified',
+        'cohorts': cohorts, 'activation_change_percentage_points': delta,
+        'unavailable': {name: None for name in ('verified_human_signups', 'D7_retention',
+            'verified_referral_coefficient', 'campaign_attributed_conversions', 'weekly_active_users')},
+        'limitations': [
+            'Only stored onboarding first-value milestones are measured, not every possible first valuable action.',
+            'Deleted records, synthetic accounts and paths without signup timestamps remain coverage limitations.',
+            'Mature cohorts have equal observation windows; this is descriptive, not causal evidence.',
+            'A first value within seven days is activation, not seven-day retention.',
+        ],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cutoff', required=True)
     parser.add_argument('--input', type=Path)
+    parser.add_argument('--cohorts', action='store_true', help='Use schema v2 mature seven-day activation cohorts')
     args = parser.parse_args()
     if args.input:
-        print(json.dumps(summarize(json.loads(args.input.read_text()), args.cutoff), indent=2, ensure_ascii=False))
+        summarizer = summarize_cohorts if args.cohorts else summarize
+        print(json.dumps(summarizer(json.loads(args.input.read_text()), args.cutoff), indent=2, ensure_ascii=False))
     else:
-        print(query(args.cutoff), end='')
+        print((cohort_query if args.cohorts else query)(args.cutoff), end='')
 
 
 if __name__ == '__main__':

@@ -24,6 +24,7 @@ import TDF.Models
 import TDF.Profiles.Artist (
     loadArtistProfileBySlugDTO,
     loadOrCreateArtistProfileDTO,
+    replacePlaceholderPartyName,
     searchArtistProfilesDTO,
     upsertArtistProfileRecord,
     validateArtistProfileUpsert,
@@ -31,6 +32,18 @@ import TDF.Profiles.Artist (
 
 spec :: Spec
 spec = do
+    describe "replacePlaceholderPartyName" $
+        it "names only the caller's account, and only while it has the placeholder" $ do
+            names <- runInMemory $ do
+                unnamed <- insertParty "Cuenta TDF"
+                otherUnnamed <- insertParty "Cuenta TDF"
+                named <- insertParty "Cuenta TDF Sessions"
+                replacePlaceholderPartyName unnamed "María José"
+                replacePlaceholderPartyName unnamed "Otro nombre"
+                replacePlaceholderPartyName named "Otro nombre"
+                mapM (fmap (fmap partyDisplayName) . get) [unnamed, otherUnnamed, named]
+            names `shouldBe` [Just "María José", Just "Cuenta TDF", Just "Cuenta TDF Sessions"]
+
     describe "ArtistProfileUpsert FromJSON" $ do
         it "accepts canonical artist profile write payloads" $
             case A.eitherDecode

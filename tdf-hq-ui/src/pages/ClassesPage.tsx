@@ -39,6 +39,7 @@ import { Rooms } from '../api/rooms';
 import { useLocation } from 'react-router-dom';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { formatDateForUser } from '../utils/formatters';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type StatusKey = 'programada' | 'por-confirmar' | 'cancelada' | 'realizada' | 'reprogramada';
 const STATUS_OPTIONS: readonly StatusKey[] = ['programada', 'por-confirmar', 'cancelada', 'realizada', 'reprogramada'];
@@ -377,7 +378,7 @@ export default function ClassesPage() {
       }
       setDialogOpen(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'No se pudo guardar la clase.';
+      const message = friendlyErrorMessage(error, 'No se pudo guardar la clase.');
       setFormError(message);
     }
   };
@@ -508,7 +509,7 @@ export default function ClassesPage() {
           {loading && <LinearProgress />}
           {classesQuery.error && (
             <Alert severity="error">
-              {classesQuery.error instanceof Error ? classesQuery.error.message : 'Error al cargar clases.'}
+              {friendlyErrorMessage(classesQuery.error, 'Error al cargar clases.')}
             </Alert>
           )}
           {data.length === 0 && !loading && (
@@ -720,7 +721,7 @@ export default function ClassesPage() {
             />
             {studentMutation.isError && (
               <Alert severity="error">
-                {studentMutation.error instanceof Error ? studentMutation.error.message : 'No se pudo crear el alumno.'}
+                {friendlyErrorMessage(studentMutation.error, 'No se pudo crear el alumno.')}
               </Alert>
             )}
           </Stack>

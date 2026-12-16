@@ -43,6 +43,7 @@ import { Services } from '../api/services';
 import { PUBLIC_BASE } from '../config/appConfig';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { makeDomoQuoteIdempotencyKey, saveDomoQuoteLookupToken } from '../utils/domoQuoteAccess';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const DOMO_VENUE_ID = '7';
 const DOMO_TIMEZONE = (import.meta.env as Record<string, string | undefined> | undefined)?.['VITE_DOMO_TIMEZONE']
@@ -505,7 +506,7 @@ export default function DomoVenuePage() {
         severity: 'error',
         message: authoritativeQuotesAvailable
           ? 'No pudimos crear ni retener la cotización. No asumimos disponibilidad ni pago.'
-          : (err instanceof Error ? err.message : 'No pudimos enviar la solicitud. Intenta nuevamente.'),
+          : friendlyErrorMessage(err, 'No pudimos enviar la solicitud. Intenta nuevamente.'),
       });
     } finally {
       setSubmitting(false);

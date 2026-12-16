@@ -19,6 +19,7 @@ import {
   type ArtistInvitationLinkStatus,
 } from '../api/artistInvitations';
 import { buildArtistInvitationLink } from '../utils/loginRouting';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const DEFAULT_CAMPAIGN = 'tu_escena_conectada_piloto';
 const PUBLIC_ORIGIN = 'https://www.tdfrecords.net';
@@ -114,7 +115,7 @@ export default function ArtistInvitationLinksPanel() {
           Crear enlace
         </Button>
       </Stack>
-      {createMutation.isError ? <Alert severity="error">{createMutation.error.message}</Alert> : null}
+      {createMutation.isError ? <Alert severity="error">{friendlyErrorMessage(createMutation.error)}</Alert> : null}
       {issuedLink ? (
         <Alert
           severity="success"
@@ -136,8 +137,8 @@ export default function ArtistInvitationLinksPanel() {
           </Typography>
         </Stack>
       ) : null}
-      {listQuery.isError ? <Alert severity="error">{listQuery.error.message}</Alert> : null}
-      {revokeMutation.isError ? <Alert severity="error">{revokeMutation.error.message}</Alert> : null}
+      {listQuery.isError ? <Alert severity="error">{friendlyErrorMessage(listQuery.error)}</Alert> : null}
+      {revokeMutation.isError ? <Alert severity="error">{friendlyErrorMessage(revokeMutation.error)}</Alert> : null}
       <Stack spacing={1} aria-live="polite">
         {listQuery.data?.map((invitation) => (
           <Card key={invitation.id} variant="outlined">

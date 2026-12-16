@@ -51,6 +51,7 @@ import { useSession } from '../session/SessionContext';
 import { jamCircuitName, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canAccessPath } from '../utils/accessControl';
 import { useLocalePreferences, wasTimezoneChosenOnThisDevice } from '../contexts/LocalePreferencesContext';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   EVENT_ART_ACCEPT,
   buildInitialCollaborativeEventDraft,
@@ -297,9 +298,7 @@ function EventCreator({ jam }: { jam: boolean }) {
         } else {
           stillFailed.push({
             collaborator: previous.collaborator,
-            reason: result.reason instanceof Error
-              ? result.reason.message
-              : 'No se pudo conceder acceso.',
+            reason: friendlyErrorMessage(result.reason, 'No se pudo conceder acceso.'),
           });
         }
       });
@@ -329,7 +328,7 @@ function EventCreator({ jam }: { jam: boolean }) {
       void qc.invalidateQueries({ queryKey: ['public-event-ticket-storefront', Number(eventId)] });
     },
     onError: (reason, { eventId }) => setCreationResult((current) => current?.event.eventId === eventId
-      ? { ...current, artError: reason instanceof Error ? reason.message : 'No se pudo subir el arte.' }
+      ? { ...current, artError: friendlyErrorMessage(reason, 'No se pudo subir el arte.') }
       : current),
   });
 
@@ -345,7 +344,7 @@ function EventCreator({ jam }: { jam: boolean }) {
     },
     onError: (reason) => setCreationResult((current) => current && {
       ...current,
-      lineupError: reason instanceof Error ? reason.message : 'No se pudo guardar a los artistas nuevos.',
+      lineupError: friendlyErrorMessage(reason, 'No se pudo guardar a los artistas nuevos.'),
     }),
   });
 
@@ -582,11 +581,9 @@ function EventCreator({ jam }: { jam: boolean }) {
     );
   }
 
-  const mutationError = creationMutation.error instanceof Error
-    ? creationMutation.error.message
-    : creationMutation.error
-      ? 'No se pudo crear el evento.'
-      : '';
+  const mutationError = creationMutation.error
+    ? friendlyErrorMessage(creationMutation.error, 'No se pudo crear el evento.')
+    : '';
 
   return (
     <PageShell

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
 import { Trials, type TrialQueueItem } from '../api/trials';
 import { formatDateForUser } from '../utils/formatters';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 export const trialRequestQueueKey = ['trial-requests', 'open'] as const;
 
@@ -62,7 +63,7 @@ export default function TrialRequestQueue() {
         </Typography>
         {assignMutation.isError && (
           <Alert severity="error">
-            {assignMutation.error instanceof Error ? assignMutation.error.message : 'No pudimos asignar el profesor.'}
+            {friendlyErrorMessage(assignMutation.error, 'No pudimos asignar el profesor.')}
           </Alert>
         )}
         {requests.map((request) => {
