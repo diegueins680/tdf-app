@@ -17,4 +17,5 @@
 .contest-terms { white-space:pre-wrap; padding:.75rem 0; }
 .contest-steps { padding-left:1.25rem; line-height:1.6; }
 .contest-note { margin:0; font-size:.9rem; opacity:.8; }
-.contest-primary { display:inline-block; padding:.8rem 1.25rem; border:2px solid currentColor; border-radius:.45rem; font-weight:600; }
+.music-contest .contest-primary { display:inline-block; padding:.8rem 1.25rem; border-radius:.45rem; background:#6d28d9; color:white; font-weight:600; text-decoration:none; }
+.contest-cover-studio { background:linear-gradient(135deg,#10151a,#4c1d95); }
