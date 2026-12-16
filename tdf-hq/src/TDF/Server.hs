@@ -200,6 +200,7 @@ import qualified TDF.Services.Stripe as Stripe
 import           TDF.DTO.SocialEventsDTO (StripePaymentIntentDTO(..))
 import           TDF.ServerExtra (bandsServer, facebookServer, facebookWebhookServer, instagramServer, instagramWebhookServer, inventoryPublicServer, inventoryServer, loadBandForParty, paymentsServer, pipelinesServer, roomsPublicServer, roomsServer, serviceCatalogPublicServer, serviceCatalogServer, sessionsServer)
 import qualified TDF.ServerExtra as ServerExtra
+import TDF.Server.CommunityReferrals (communityReferralsServer)
 import qualified TDF.ServerAuth as AuthServer
 import           TDF.ServerInstagramOAuth (instagramOAuthServer)
 import           TDF.ServerInternships (internshipsServer)
@@ -4029,6 +4030,7 @@ protectedServer user =
   :<|> CatalogServer.catalogServer user
   :<|> serviceStorefrontAdminServer user
   :<|> accessRequestsServer user
+  :<|> communityReferralsServer user
   :<|> AuthServer.artistInvitationsServer user
   :<|> navigationPreferencesServer user
   :<|> DirectoryServer.directoryProtectedServer user
