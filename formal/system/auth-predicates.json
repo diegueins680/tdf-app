@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8"
+    "tdf-hq/tdf-hq.cabal": "dbcc6ddd1829f99ae47952efa435b44a8cfc7c40be957affe3508f5a7c985bca"
   },
   "obligations": [
     {
@@ -1234,6 +1234,24 @@
       "currentSha256": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8",
       "change": "Register the library modules TDF.Services.EventDiscoveryLinkedData (#760) and TDF.Server.DirectoryFeed (#837).",
       "semanticReview": "The combined file differs from the reviewed first batch only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "reviewedAgainst": "65317ec2e4febf920292ecace7df466153ae5046",
+      "source": "tdf-hq/tdf-hq.cabal",
+      "previousSha256": "609af91c348659abaecb1eaca910dbc2c02e512fc4d1b9f6ac63222c88cb7e5f",
+      "currentSha256": "db18c3fa3fb30510cabcdda1b4a08fb760e356732497d4fc07ea670c160bc8d0",
+      "change": "Register the library module TDF.Server.EventOrganizerClaim in exposed-modules and the test module TDF.EventOrganizerClaimSpec in the tdf-hq-test other-modules list for EVT-ORGANIZER-CLAIM-001.",
+      "semanticReview": "Removing exactly those two module lines reproduces protected main Cabal bytes. Every other reviewed source byte and hash matches protected main. No dependency, flag, resolver, lock, source-path, authorization predicate or recovery expression is changed; the added library module holds event organizer-claim handlers only, calls hasStrictAdminAccess through its caller without redefining it, and is not imported by any reviewed source.",
+      "qualification": "Source-context correspondence only. Fresh source-bound solver/replay/control execution, hosted checks and independent protected review remain required. No production, provider certification or activation claim."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "1776243e9f8ff0e384918a56edddd70f6ee3e70f",
+      "previousSha256": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8",
+      "currentSha256": "dbcc6ddd1829f99ae47952efa435b44a8cfc7c40be957affe3508f5a7c985bca",
+      "change": "Register the library module TDF.Server.EventOrganizerClaim and the test module TDF.EventOrganizerClaimSpec (#745).",
+      "semanticReview": "The combined file differs from the reviewed previous batch only by those module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]

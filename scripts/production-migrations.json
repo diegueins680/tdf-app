@@ -1476,6 +1476,11 @@
       "id": "2026-12-02_listener_charts",
       "path": "tdf-hq/sql/2026-12-02_listener_charts.sql",
       "introducedBy": "2d741c8c57e4f6572a8f8863585c89f286faf61f"
+    },
+    {
+      "id": "2026-11-13_event_organizer_claim",
+      "path": "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
+      "introducedBy": "3accdff1e33a2808f6791b75cce52bb8d49d461e"
     }
   ]
 }
