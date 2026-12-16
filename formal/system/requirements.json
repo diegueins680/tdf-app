@@ -33142,6 +33142,90 @@
       ]
     },
     {
+      "id": "EVENT-OPEN-CALL-001",
+      "title": "Free open-call contest applications and shortlist",
+      "statement": "Artists apply once and free of charge to an open call with original music, and staff shortlist at most the edition's limit from the versions they reviewed.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Artist account",
+        "Strict administrator",
+        "Event director"
+      ],
+      "preconditions": [
+        "The director opened the edition by confirming the exact terms on file"
+      ],
+      "inputs": [
+        "Authenticated identity, song upload, lineup, contact data and declarations",
+        "GET /contests/{edition}",
+        "GET /contests/{edition}/desk",
+        "POST /contests/{edition}/{action} with an open-* action"
+      ],
+      "state": {
+        "edition": "draft, upcoming, registration, admission, voting, closed",
+        "application": "submitted or withdrawn, shortlisted or not"
+      },
+      "allowedTransitions": [
+        "The director opens a draft edition once",
+        "An applicant submits, edits or withdraws before the deadline",
+        "Staff mark or unmark the version on screen until the fan competition starts"
+      ],
+      "forbiddenTransitions": [
+        "Change terms after opening",
+        "Apply outside the registration window or without every declaration",
+        "Shortlist more than the limit, a withdrawn application or an unseen edit",
+        "Run a paid-edition action on an open call, or the reverse"
+      ],
+      "effects": [
+        "Application and contact records, shortlist marks and a review log"
+      ],
+      "authorization": "Servant authenticates each private operation and the transaction rechecks the session. Staff actions need strict administrator authority or the configured director; opening needs the director.",
+      "privacy": "The public response lists no applicant and hides unapproved terms. Applicants read only their own application, without review marks. Contact data is limited to the applicant and staff.",
+      "concurrency": "Applications share the edition row and reviews take it exclusively; both read the clock after the lock. A unique edition and artist key keeps one application.",
+      "idempotency": "Repeating an opening changes nothing. Repeating an application updates the same record.",
+      "failure": "A refused action rolls back completely and explains what to correct.",
+      "recovery": "An applicant can resubmit after withdrawing. Staff can unmark or review again after an edit.",
+      "observability": "Review log with actor, action and time; applicant receipt number.",
+      "source": "formal/contests/README.md",
+      "implementation": [
+        "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
+        "scripts/production-migrations.json",
+        "scripts/lib/production-release.mjs",
+        "scripts/verify-event-operations-formal.sh",
+        ".github/workflows/ci.yml",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.css",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/music_contest_open_call.sql",
+        "tdf-hq-ui/src/features/contests/OpenCall.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [
+        "formal/contests/OpenCall.tla"
+      ],
+      "status": "specified and implemented",
+      "confidence": "The local PostgreSQL fixture exercises the score and financial eligibility transitions. External banking and a deployed end-to-end purchase need separate qualification.",
+      "ambiguity": [
+        "Eligibility, festival schedule, signed sponsorship and rights agreements require organizer review per edition."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "PostgreSQL rehearsal uses fixture orders. Publication, real settlements and 30-day observations require the actual event."
+      },
+      "contract": "formal/contests/README.md",
+      "property": "Only the director opens; no application is accepted after the deadline; the shortlist stays within its limit and holds only active applications in the version reviewed.",
+      "verification": "Run scripts/verify-event-operations-formal.sh for the bounded model and its five controls, and the transactional fixture on PostgreSQL.",
+      "evidence": "formal/contests/README.md; tdf-hq/test/integration/music_contest_open_call.sql",
+      "critical": true
+    },
+    {
       "id": "EVENT-MUSIC-CONTEST-001",
       "title": "Music contest registration and engagement ranking",
       "statement": "Rank original performances by retained new followers and unique reactions within each genre and publish the adjudicated recording.",
