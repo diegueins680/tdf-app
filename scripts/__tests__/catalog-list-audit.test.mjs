@@ -6663,7 +6663,7 @@ function decisionBeforeOccupancy(decisions) {
 test('school schedule occupancy appends its original SQL after the protected manifest and keeps its decision', async () => {
   const file = 'scripts/production-migrations.json';
   const main = '91b389f69e0276f00d1b8a548584913aa6997299';
-  const current = await manifestWithoutOccupancy(file);
+  const current = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
   assert.deepEqual({ ...current, migrations: current.migrations.slice(0, -1) }, await integrationParent(main, file));
   assert.deepEqual(await manifestWithoutOccupancy(file), await integrationParent(main, file));
   const entry = current.migrations.at(-1);
