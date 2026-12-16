@@ -33288,6 +33288,82 @@
       "previousDecision": {
         "$historyRef": "sha256:9d122b0ae09da678b517cc7c126283718f23947949b8d0565d450ecf96d2bcd6"
       }
+    },
+    {
+      "id": "600e26a6980da353c9f0",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-11-14_latam_venue_discovery_sources) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-features-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6651,
+        "kind": "array",
+        "name": "COMBINED_FEATURE_ENTRIES",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "4406851b4fa0685662e6",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-11-25_directory_studio_feed) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-features-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6652,
+        "kind": "array",
+        "name": "COMBINED_FEATURE_ENTRIES",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "548b3e8738cc47c30c99",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-12-01_ticket_tier_recording_consent) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-features-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6653,
+        "kind": "array",
+        "name": "COMBINED_FEATURE_ENTRIES",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "2f2ee01bfbc8efeacf2b",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-12-02_listener_charts) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-features-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6654,
+        "kind": "array",
+        "name": "COMBINED_FEATURE_ENTRIES",
+        "valueCount": 2
+      }
     }
   ],
   "sourceContextHistory": [
