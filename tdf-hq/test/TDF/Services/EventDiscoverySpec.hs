@@ -12,7 +12,7 @@ import Control.Monad.Logger (runNoLoggingT)
 import Data.Pool (destroyAllResources)
 import Data.Time (UTCTime(..), addUTCTime, fromGregorian, secondsToDiffTime, utctDay)
 import Database.Persist (Entity(..), Filter, count, get, getBy, toPersistValue, update, (=.))
-import Database.Persist.Sql (SqlPersistT, rawExecute, runSqlPool)
+import Database.Persist.Sql (ConnectionPool, SqlPersistT, rawExecute, runSqlPool)
 import Database.Persist.Sqlite (createSqlitePool)
 import Test.Hspec
 import System.IO (hClose)
@@ -372,6 +372,7 @@ spec = do
           page performances =
             normalize config (Just guayaquil) True "https://www.teatrocentrodearte.org/eventos/temporada"
               (block ("[" <> T.intercalate "," performances <> "]"))
+          titleAt :: ConnectionPool -> T.Text -> IO (Maybe T.Text)
           titleAt pool identity = flip runSqlPool pool $ do
             ref <- getBy (Social.UniqueExternalEventRef "source" identity)
             stored <- traverse (get . Social.externalEventRefEventId . entityVal) ref
