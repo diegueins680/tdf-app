@@ -102,6 +102,7 @@ library
     TDF.Artists.Enrichment
     TDF.Auth
     TDF.AppleSignIn
+    TDF.EventWatch
     TDF.VideoCampaigns
     TDF.Auth.AccountName
     TDF.Auth.SessionUser
@@ -545,6 +546,7 @@ test-suite tdf-hq-test
     TDF.Services.YouTubeSpec
     TDF.Services.RecordsIngestionSpec
     TDF.Server.EventResearchSpec
+    TDF.EventWatchSpec
     TDF.Trials.PublicLeadSpec
     TDF.DDEX.ERN.V432.ParseSpec
     TDF.DDEX.ERN.V432.BusinessRulesSpec

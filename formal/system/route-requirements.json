@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 573,
+    "total": 575,
     "named": 491,
     "path-named": 0,
-    "reviewed": 82,
+    "reviewed": 84,
     "unspecified": 0,
-    "covered": 573
+    "covered": 575
   },
   "routes": [
     {
@@ -1877,6 +1877,24 @@
         "AUTH-WEBHOOK-001"
       ],
       "note": "AUTH-WEBHOOK-001 specifies the Meta signature check before any effect (503 unconfigured, 401 invalid); MSG-WHATSAPP-REDELIVERY-001 and MSG-META-REDELIVERY-001 specify store-once redelivery and PRIV-WEBHOOK-001 the logging."
+    },
+    {
+      "method": "PUT",
+      "path": "/integrations/event-watch/import",
+      "basis": "reviewed",
+      "requirements": [
+        "AUTH-EVENT-WATCH-001"
+      ],
+      "note": "AUTH-EVENT-WATCH-001 specifies the client namespace, the publication grant and the current session check inside the import transaction."
+    },
+    {
+      "method": "POST",
+      "path": "/integrations/event-watch/token",
+      "basis": "reviewed",
+      "requirements": [
+        "AUTH-EVENT-WATCH-001"
+      ],
+      "note": "AUTH-EVENT-WATCH-001 specifies the exchange of an active client secret for a 15-minute, purpose-limited session."
     },
     {
       "method": "PUT",

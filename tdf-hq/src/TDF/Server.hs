@@ -116,6 +116,7 @@ import           TDF.API.Types (maxMarketplaceCartItemQuantity)
 import qualified TDF.API.Types as APITypes
 import           TDF.API.WhatsApp (validateHookVerifyRequest)
 import qualified TDF.API      as Api
+import qualified TDF.EventWatch as EventWatch
 import           TDF.API.Marketplace (MarketplaceAPI, MarketplaceAdminAPI)
 import           TDF.API.Label (LabelAPI)
 import           TDF.API.Drive (DriveAPI, DriveUploadForm(..))
@@ -744,8 +745,9 @@ mkApp :: Env -> Application
 mkApp env =
   let apiProxy = Proxy :: Proxy API
       combinedProxy = Proxy :: Proxy CombinedAPI
-      ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request AuthedUser]
-      ctx      = authContext env
+      ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request EventWatch.EventWatchPrincipal,
+                                  AuthHandler Wai.Request AuthedUser]
+      ctx      = EventWatch.authHandler env :. authContext env
       trials   = TrialsServer.trialsServer (PublicBookingNotifications.notifyPublicTrialRequest env) (envPool env)
       apiSrv   = hoistServerWithContext apiProxy ctxProxy (nt env) (server env)
   in musicCredentialCache $ serveWithContext combinedProxy ctx (trials :<|> apiSrv)
@@ -761,6 +763,7 @@ server env@Env{envConfig} =
   :<|> Contest.musicContestServer
   :<|> health
   :<|> mcpServer
+  :<|> EventWatch.eventWatchServer
   :<|> AuthServer.sessionServer
   :<|> AuthServer.login
   :<|> AuthServer.googleLogin
