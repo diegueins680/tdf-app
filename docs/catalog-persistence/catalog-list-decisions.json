@@ -13433,23 +13433,31 @@
       }
     },
     {
-      "id": "f4792aec45df7f71d7c4",
+      "id": "b340caaf41a8c8517e6b",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Existing generated notification destination registry adds course_registration: a positive registration ID opens the fixed staff route /configuracion/inscripciones-curso with that ID, plus the course slug only when it matches a lowercase slug pattern (public_course_registration and course_follow_up_reminder). No arbitrary URL, permission or recipient entitlement is placed in the path; the registrations page keeps its own authorization.",
+      "justification": "Adds only the event_agreement destination reviewed in #700 to the registry that already includes course_registration: a positive event ID opens /social/eventos/{id}/acuerdos, with an agreement key only when it is a UUID. Every earlier destination is unchanged, and the page keeps its own authorization.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-hq-ui/src/components/notificationTarget.ts",
-        "line": 14
+        "line": 14,
+        "kind": "switch-cases",
+        "name": "notification.nTargetType",
+        "valueCount": 18
       },
-      "reviewBatch": "course-registration-notification-destination-20261201",
-      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "combined-workspaces-20261215",
+      "reviewMethod": "successor-of-reviewed-decisions",
       "previousDecision": {
-        "$historyRef": "sha256:5ab24e2057e0b78de143e83224ed0c11f3cde30ee768483adaa250390242a6ef"
-      }
+        "$historyRef": "sha256:bfc21ca5171b88a088883e4d4173a5f2a9ca093ba15775b0c51c6c6e06d2480c"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:6c47589b3d1466800fd3aa5210622b124a37c2ff0c9b5dd882248da77741cc97"
+        }
+      ]
     },
     {
       "id": "e2824f018603453c9246",
@@ -13705,23 +13713,31 @@
       }
     },
     {
-      "id": "a00fcee87036af5dfa95",
+      "id": "6560fb5fbc6a2969ca2e",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "navigation_item, navigation_item_permission",
       "priority": "P1-cross-platform",
       "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The social sidebar group renames the /social/eventos entry from 'Eventos sociales' to 'Eventos' so events have one navigation label. Routes and access are unchanged; persisting navigation remains the reviewed migration target. Successor reviewed for the October 25 feature menu request: additive concrete navigation links or the session feature-flag test fixture. Existing catalog classification, persistence target and priority remain unchanged.",
+      "justification": "Adds only the 'Producciones musicales' link reviewed in #784 to the sidebar array; every other label and route is unchanged, and access stays enforced by the server.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-hq-ui/src/components/SidebarNav.tsx",
-        "line": 166
+        "line": 169,
+        "kind": "array",
+        "name": "items",
+        "valueCount": 19
       },
-      "reviewBatch": "feature-menu-coverage-2026-10-25",
-      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "combined-workspaces-20261215",
+      "reviewMethod": "successor-of-reviewed-decisions",
       "previousDecision": {
-        "$historyRef": "sha256:850669539844145e5c22766378f96315a393667dafe43d9d862dafdb729cca5e"
-      }
+        "$historyRef": "sha256:0ebab1a95050a4ba9eed3ab624d16565633a9203fe226b0e9cfe7b131afa61fe"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:49ba767d7e862c1f1bad54ab2dd0503efe51401a67ad8f897e231ba3ec66030c"
+        }
+      ]
     },
     {
       "id": "ce1e609baf902df58b08",
@@ -30404,23 +30420,34 @@
       "reviewed": true
     },
     {
-      "id": "54fba28961e312d6fae5",
+      "id": "dbc4c82928e194bd4a13",
       "classification": "security-system-registry",
       "disposition": "canonical-contract",
       "specializedModel": "notification_destination_registry",
       "priority": "P1-integrity",
       "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Generated copy of the web notification destination registry adds course_registration: a positive registration ID resolves to the fixed staff route /configuracion/inscripciones-curso with that ID, plus the course slug only when it matches a lowercase slug pattern (public_course_registration and course_follow_up_reminder). No arbitrary URL, permission or recipient entitlement is placed in the path.",
+      "justification": "Generated copy of the web destinations: adds only event_agreement, reviewed in #700, to the registry that already includes course_registration. A positive event ID opens the agreements page, with an agreement key only when it is a UUID. Every earlier destination is unchanged.",
       "reviewed": true,
       "evidence": {
         "file": "tdf-mobile/src/navigation/notificationTarget.ts",
-        "line": 15
+        "line": 15,
+        "kind": "switch-cases",
+        "name": "notification.nTargetType",
+        "valueCount": 18
       },
-      "reviewBatch": "course-registration-notification-destination-20261201",
-      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "combined-workspaces-20261215",
+      "reviewMethod": "successor-of-reviewed-decisions",
       "previousDecision": {
-        "$historyRef": "sha256:ffacc779e3fa6fdc214435e1b98cfd050a09dd96d95195e06075e4a85d9ce404"
-      }
+        "$historyRef": "sha256:9aaca5933d178c6ecfd349cf8a40f9325aa00fd6b7649e585111ea03837ee55b"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:6c3488a647faa27716b8bb21417e1ccb1220edaabf8e694b8ca4e4c7d16185a5"
+        },
+        {
+          "$historyRef": "sha256:ac6e23757a88afce4cf62cfe2c5abf119edf7f1f3792c81ef9c708688c7ef5a0"
+        }
+      ]
     },
     {
       "id": "5531b94c0e2171c68477",
@@ -32209,27 +32236,33 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "bed5ac82783ebf72c32a",
+      "id": "de586823578eb54b4683",
       "reviewed": true,
-      "justification": "Preserve the 293 reviewed migrations of the third combined batch in order and every applied SQL byte; append, in date order, the original SQL of two accepted pull requests (the second with attachment locks added while combining): 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+      "justification": "Preserve the 295 reviewed migrations of the fourth combined batch in order and every applied SQL byte; append, in date order, the original SQL of four accepted pull requests (#728 with a privacy correction added while combining): 2026-10-21_event_watch_service_auth (#601), 2026-11-03_event_agreements (#700), 2026-11-07_event_agreement_identity_guards (#700), 2026-11-07_event_crm (#728), 2026-11-07_event_watch_archived_actor_guard (#601), 2026-11-18_production_workspace (#784). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-contests-20261215",
+      "reviewBatch": "combined-workspaces-20261215",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 295
+        "valueCount": 301
       },
       "previousDecision": {
-        "$historyRef": "sha256:f8c32e84531920483a0baed7314f712c319cd68a09cdc0fb76e5d5557e24d733"
+        "$historyRef": "sha256:b3cbc596ea4572d820538be241040b21ab408d7d74b1f52a5823f9e66655d52d"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:2c13739c44d1a2a8748ff981aa010bbf7e4dcda6976d8a8684586ef1aad5e3d6"
+          "$historyRef": "sha256:def79e67b2019c75888fd2dd4f46d951da00c7e7a62fea5ee320dc89ce7d1f66"
         },
         {
-          "$historyRef": "sha256:c3b51f5cfce4bbfc7568b901215b167a462e31ab60444e3107b0b23f5cf82960"
+          "$historyRef": "sha256:4218f5bfcce4854c2da91e860627fc11eab87e4cd42adda8921476de6d7ecb43"
+        },
+        {
+          "$historyRef": "sha256:445f3dc26cb4afe1b7cced2d3bed3cd443ed9c89ca72fb7371fdf6a74f4081e3"
+        },
+        {
+          "$historyRef": "sha256:8e661d4a13bec09214c0850ccbfc91f7c3bf455ae90ca70f9ed56baa6cbebfbe"
         }
       ]
     },
@@ -33257,29 +33290,35 @@
       }
     },
     {
-      "id": "de6bc66e20e07d80472c",
+      "id": "de0817281e8aafc4721d",
       "classification": "security-system-registry",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "navigation_item, navigation_item_permission",
       "priority": "P0-security",
       "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
-      "justification": "Compared the generated mirror with the 167-entry listener chart revision: the only addition is the public contest page reviewed in #890. All other entries and permissions are identical, and database authorization remains independent of navigation. Both prior reviews are kept unchanged.",
+      "justification": "Compared the generated mirror with the 168-entry contest revision: the only additions are the event team invitation and CRM pages (#728), the event agreements page (#700) and the music production page (#784). All other entries are identical, and server authorization remains independent of navigation.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-contests-20261215",
+      "reviewBatch": "combined-workspaces-20261215",
       "evidence": {
         "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
         "line": 55,
         "kind": "array",
         "name": "mobileFeatureRegistry",
-        "valueCount": 168
+        "valueCount": 172
       },
       "previousDecision": {
-        "$historyRef": "sha256:4e055fe5c11c9af4d5cf3e8c2cbd7cdbab3fd2c2463499f4644b91639d70d01e"
+        "$historyRef": "sha256:a67666ce85a3c7dd2f95094c0fad90dae72fcbb0ba008232e46351efb604df07"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:a1ca1fa1481434c8b05d6dc670c8338721c4036befcd185ea1a42831e918b1f2"
+          "$historyRef": "sha256:dc960654a42134b8d9fb80325d5c12ea7d27d8f20689f1e45a1c1f4c3d30b59d"
+        },
+        {
+          "$historyRef": "sha256:6f7c667d5e5b8e06d7643f74cc2afaca7d43f92ddb7f9357bf59fbf017db7b2e"
+        },
+        {
+          "$historyRef": "sha256:169dfb6ecb1d23d159d06bc7f7fc409162e49d013ee1e2586ddd413c10add937"
         }
       ]
     },
@@ -33871,6 +33910,235 @@
         "name": "options",
         "valueCount": 2,
         "sourceFileSha256": "1145f1974d5f79a792ca4ac6593cef113d05cf57320fc407845a637a7523ea28"
+      }
+    },
+    {
+      "id": "2b4caba9e22f62c920c8",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
+      "justification": "Synthetic isolated test fixture with document field names and fabricated actors only. It is consumed by API and account-switch regressions, never selectable production catalog data or an actual agreement.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventWorkspace.fixture.ts",
+        "line": 5,
+        "kind": "object-registry",
+        "name": "plan"
+      }
+    },
+    {
+      "id": "f4be444b13582f3086d8",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
+      "justification": "Closed wire-protocol states exactly mirror the SQL CHECK and transition guards; changes require coordinated server, codec and client revisions. This union is not a user-maintained category list.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventWorkspace.ts",
+        "line": 19,
+        "kind": "literal-union",
+        "name": "AgreementState"
+      }
+    },
+    {
+      "id": "0b56e6ee7d6dc787dd7f",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
+      "justification": "Authenticated HTTP adapter method names bind the workspace read, command and protected-document operations to the server contract. No user-selectable business catalog or authorization grant is encoded.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventWorkspace.ts",
+        "line": 79,
+        "kind": "object-registry",
+        "name": "EventWorkspaceAPI"
+      }
+    },
+    {
+      "id": "95f4af1daaf6cf1c8db3",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
+      "justification": "Empty structured form defaults mirror the required plan schema. The initial budget and pending arrays are empty, cap unknown, and the actual business content is entered and persisted by the authorized organizer.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventAgreementsPage.tsx",
+        "line": 19,
+        "kind": "object-registry",
+        "name": "emptyPlan"
+      }
+    },
+    {
+      "id": "4a686510f308c8e34c98",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
+      "justification": "Spanish presentation labels for the closed persisted acceptance protocol, with all six SQL states handled. Labels cannot create transitions or grant acceptance and are not configurable business categories.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventAgreementsPage.tsx",
+        "line": 21,
+        "kind": "object-registry",
+        "name": "states"
+      }
+    },
+    {
+      "id": "fcddf805e688ed32ae26",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
+      "justification": "Two local workspace tab identities select the plan or agreement panel. They are presentation routing constants, not business data or a persisted selectable catalog.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventAgreementsPage.tsx",
+        "line": 112,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes"
+      }
+    },
+    {
+      "id": "e90725d348a4d5f5eb52",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P1-contract",
+      "risk": "Changing states independently of the SQL commands, response codec and clients can admit stale acceptance or mutate frozen evidence.",
+      "justification": "The six SQL CHECK states are the closed transition protocol for account acceptance, independently guarded by SQL commands, typed response validation and the bounded model. They are not user-configurable categories or an administrator-maintained business catalog. Adding a state requires coordinated code, contract and negative tests.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-03_event_agreements.sql",
+        "line": 24,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "b2e587a4db45dafa2a4e",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-with-justification",
+      "specializedModel": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Editable starting stages supplied by the project brief. Each production stores its own task stages and durations.",
+      "reviewed": true,
+      "reviewBatch": "music-production-workspace",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+        "line": 41,
+        "kind": "array",
+        "name": "defaultStages"
+      }
+    },
+    {
+      "id": "16f18fa0f0f72da70388",
+      "classification": "security-system-registry",
+      "disposition": "retain-as-database-authoritative-state-machine",
+      "specializedModel": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Role choices mirror the project-scoped membership constraints enforced at every API transition.",
+      "reviewed": true,
+      "reviewBatch": "music-production-workspace",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
+        "line": 55,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes"
+      }
+    },
+    {
+      "id": "f8d0e346ad4accebd9d9",
+      "classification": "governed-reference-data",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "The project format is limited to the three release formats required by the production workflow.",
+      "reviewed": true,
+      "reviewBatch": "music-production-workspace",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+        "line": 7,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "a5d14038ea0bfaf220b8",
+      "classification": "security-system-registry",
+      "disposition": "retain-as-database-authoritative-state-machine",
+      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Project grants select between producer plan control, engineer work and a client version grant.",
+      "reviewed": true,
+      "reviewBatch": "music-production-workspace",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+        "line": 13,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "55566c0e1105e8479bea",
+      "classification": "governed-reference-data",
+      "disposition": "retain-as-database-authoritative-state-machine",
+      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "The five named work states drive review and action ownership. Blockage is independent.",
+      "reviewed": true,
+      "reviewBatch": "music-production-workspace",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+        "line": 29,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "56deb78efea67a292eee",
+      "classification": "governed-reference-data",
+      "disposition": "retain-as-database-authoritative-state-machine",
+      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Feedback kinds control exact-version decision uniqueness, permission and completion.",
+      "reviewed": true,
+      "reviewBatch": "music-production-workspace",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+        "line": 63,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
       }
     }
   ],

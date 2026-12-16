@@ -6645,6 +6645,60 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
+// Fifth combined batch of 2026-12-15: #601, #700, #728 and #784 are the newest appends, after the fourth combined batch.
+// Earlier assertions compare what precedes them.
+const COMBINED_WORKSPACE_ENTRIES = [
+  ['2026-10-21_event_watch_service_auth', '1cb1dada1ec2bfdd1abc3d4d4053979ba482f287'],
+  ['2026-11-03_event_agreements', '4c83907ef8a5d3d474514942543f70225ddc9b54'],
+  ['2026-11-07_event_agreement_identity_guards', '903c032752e3882add1cec353b4c6d90888cc362'],
+  ['2026-11-07_event_crm', '1e85e3002342a53cd74ebaa336577f2fca3c8569'],
+  ['2026-11-07_event_watch_archived_actor_guard', '06d425070c47b1668c9136d5258656d98a9eb158'],
+  ['2026-11-18_production_workspace', '0a3d2e57686f8f165f0ca48b0756f905f73fbfdb'],
+].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
+function beforeCombinedWorkspaces(manifest) {
+  assert.deepEqual(manifest.migrations.slice(-COMBINED_WORKSPACE_ENTRIES.length), COMBINED_WORKSPACE_ENTRIES);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -COMBINED_WORKSPACE_ENTRIES.length) };
+}
+function combinedWorkspacesDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'combined-workspaces-20261215');
+  return tip;
+}
+
+test('the fifth combined batch appends its SQL and preserves every catalog review', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision the pull requests were combined on, and the head of each reviewed branch.
+  const base = '79f4c9e673553a4c7cf7ec2e82a191529d0f0030';
+  const branches = {
+    'event-watch-apple-main-b8c1f94-20261110': '78c44d6ea51b1bc8c86ad554d68251ebbaf918ae',
+    'event-crm-current-main-20261110': 'a08a7b63713dd75d84c601559af6611bf0a7db08',
+    'event-agreements-main-resync-20261121': 'ce005f2c6ffc42fcbe725a9a913d091ae4b6b5f8',
+    'production-workspace-refund-integration': 'f5751776c21c2747578b8d0163210c321d962102',
+  };
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_WORKSPACE_ENTRIES] });
+  for (const added of COMBINED_WORKSPACE_ENTRIES) {
+    await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+    assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  }
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const reviewAt = async ref => expandAtRevision(await integrationParent(ref, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = combinedWorkspacesDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  const reviews = [];
+  for (const [batch, head] of Object.entries(branches)) {
+    const review = await reviewAt(head);
+    assert.equal(review.reviewBatch, batch);
+    reviews.push(review);
+  }
+  assert.deepEqual(current.concurrentReviewHistory, reviews);
+});
+
 // Fourth combined batch of 2026-12-15: #890 and #892 are the newest appends, after the third combined batch.
 // Earlier assertions compare what precedes them.
 const COMBINED_CONTEST_ENTRIES = [
@@ -6652,12 +6706,12 @@ const COMBINED_CONTEST_ENTRIES = [
   ['2026-12-02_event_production_studio', '069abfbfa7a2735e0be7811d414587dcde296c21'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforeCombinedContests(manifest) {
-  assert.deepEqual(manifest.migrations.slice(-COMBINED_CONTEST_ENTRIES.length), COMBINED_CONTEST_ENTRIES);
-  return { ...manifest, migrations: manifest.migrations.slice(0, -COMBINED_CONTEST_ENTRIES.length) };
+  const prefix = beforeCombinedWorkspaces(manifest);
+  assert.deepEqual(prefix.migrations.slice(-COMBINED_CONTEST_ENTRIES.length), COMBINED_CONTEST_ENTRIES);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -COMBINED_CONTEST_ENTRIES.length) };
 }
 function combinedContestsDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = combinedWorkspacesDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'combined-contests-20261215');
   return tip;
 }
@@ -6671,7 +6725,7 @@ test('the fourth combined batch appends its SQL and preserves every catalog revi
     'event-production-studio-20261202': '84d8017c359f29af920b29a3c933cf419a5c0c2d',
   };
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeCombinedWorkspaces(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_CONTEST_ENTRIES] });
   for (const added of COMBINED_CONTEST_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
