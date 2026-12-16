@@ -35,6 +35,7 @@ import type {
 } from '../api/generated/client';
 import { apiClient } from '../api/generated/client';
 import LazyPaginatedList from './LazyPaginatedList';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type RoleValue = string;
 
@@ -422,7 +423,7 @@ export default function UserRoleManagement() {
       setUsers(dedupeNormalizedUsers(normalized));
       setSecurityRoles(persistedRoles.filter((role) => role.active));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron cargar los usuarios');
+      setError(friendlyErrorMessage(err, 'No se pudieron cargar los usuarios'));
     } finally {
       setLoading(false);
     }
@@ -443,7 +444,7 @@ export default function UserRoleManagement() {
       setLoadingAssignments(true);
       setRoleAssignments(await apiClient.getPartyRoleAssignments(user.partyId));
     } catch (err) {
-      setDialogError(err instanceof Error ? err.message : 'No se pudieron cargar las asignaciones versionadas');
+      setDialogError(friendlyErrorMessage(err, 'No se pudieron cargar las asignaciones versionadas'));
     } finally {
       setLoadingAssignments(false);
     }
@@ -510,7 +511,7 @@ export default function UserRoleManagement() {
       );
       handleCloseDialog();
     } catch (err) {
-      setDialogError(err instanceof Error ? err.message : 'No se pudieron enviar los cambios de roles a revisión');
+      setDialogError(friendlyErrorMessage(err, 'No se pudieron enviar los cambios de roles a revisión'));
     } finally {
       setSaving(false);
     }

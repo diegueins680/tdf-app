@@ -19,6 +19,7 @@ import { useState } from 'react';
 
 import { Directory } from '../api/directory';
 import AgreementDisputesPanel from '../features/marketplace/AgreementDisputesPanel';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type ReviewRecord = Record<string, unknown>;
 type QueueKind = 'claims' | 'verifications' | 'moderation';
@@ -80,7 +81,7 @@ function ProfileMergePanel() {
           <TextField label="UUID del perfil duplicado (fuente)" value={sourceProfileId} onChange={(event) => setSourceProfileId(event.target.value)} />
           <TextField label="UUID del perfil canónico (destino)" value={targetProfileId} onChange={(event) => setTargetProfileId(event.target.value)} />
           <TextField label="Razón y evidencia revisada" value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2} inputProps={{ minLength: 10, maxLength: 2000 }} />
-          {merge.error && <Alert severity="error">{merge.error.message}</Alert>}
+          {merge.error && <Alert severity="error">{friendlyErrorMessage(merge.error)}</Alert>}
           {merge.isSuccess && <Alert severity="success">Fusión ejecutada. Verifica ambos slugs públicos y los conteos registrados.</Alert>}
         </Stack>
       </CardContent>
@@ -133,7 +134,7 @@ function ReviewCard({ kind, record }: { kind: QueueKind; record: ReviewRecord })
             </Box>
           </Box>}
           <TextField label="Notas de revisión" value={notes} onChange={(event) => setNotes(event.target.value)} multiline minRows={2} inputProps={{ minLength: 10, maxLength: 5000 }} />
-          {decide.error && <Alert severity="error">{decide.error.message}</Alert>}
+          {decide.error && <Alert severity="error">{friendlyErrorMessage(decide.error)}</Alert>}
         </Stack>
       </CardContent>
       <CardActions sx={{ flexWrap: 'wrap', px: 2, pb: 2 }}>

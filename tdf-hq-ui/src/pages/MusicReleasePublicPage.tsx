@@ -39,6 +39,7 @@ import { PLAYER_LOAD_TRACK_EVENT, type PlayerTrack } from '../player/types';
 import { publicMusicTrack } from '../player/publicMusicTrack';
 import { useSession } from '../session/SessionContext';
 import { buildLoginRedirectPath } from '../utils/loginRouting';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type PublicOffer = MusicPublicRelease['availability'][number];
 
@@ -159,7 +160,7 @@ export default function MusicReleasePublicPage() {
           openAuthorizedDownload(access.url);
           setSelectedOffer(null); setPaypalPurchase(null); setPurchaseTermsAccepted(false);
         } catch (reason) {
-          setPlayError(reason instanceof Error ? reason.message : 'El servidor no pudo verificar el pago.');
+          setPlayError(friendlyErrorMessage(reason, 'El servidor no pudo verificar el pago.'));
         } finally { setPurchaseBusy(false); }
       },
       onCancel: () => setPlayError('Cancelaste PayPal; la orden permanece sin pago confirmado.'),
@@ -194,7 +195,7 @@ export default function MusicReleasePublicPage() {
       if (favoriteIds.has(recordingId)) await musicReleases.unfavorite(recordingId);
       else await musicReleases.favorite(recordingId);
       await favorites.refetch({ throwOnError: true });
-    } catch (reason) { setPlayError(reason instanceof Error ? reason.message : 'No se pudo guardar el favorito.'); }
+    } catch (reason) { setPlayError(friendlyErrorMessage(reason, 'No se pudo guardar el favorito.')); }
     finally { setFavoriteBusy(false); }
   };
 
@@ -205,7 +206,7 @@ export default function MusicReleasePublicPage() {
       const access = await musicReleases.freeDownload(offer.ruleId, crypto.randomUUID());
       openAuthorizedDownload(access.url);
     } catch (reason) {
-      setPlayError(reason instanceof Error ? reason.message : 'No se pudo autorizar la descarga.');
+      setPlayError(friendlyErrorMessage(reason, 'No se pudo autorizar la descarga.'));
     } finally { setPurchaseBusy(false); }
   };
 
@@ -217,7 +218,7 @@ export default function MusicReleasePublicPage() {
     try {
       await musicReleases.addPlaylistItem(playlistId, playlistTrack.recordingId, playlist.items.length);
       await playlists.refetch(); setPlaylistTrack(null);
-    } catch (reason) { setPlayError(reason instanceof Error ? reason.message : 'No se pudo añadir la pista.'); }
+    } catch (reason) { setPlayError(friendlyErrorMessage(reason, 'No se pudo añadir la pista.')); }
     finally { setPurchaseBusy(false); }
   };
 
@@ -232,7 +233,7 @@ export default function MusicReleasePublicPage() {
       const provider = await musicReleases.createPaypalOrder(purchase.id, crypto.randomUUID());
       setPaypalPurchase({ purchaseId: purchase.id, orderId: provider.paypalOrderId });
     } catch (reason) {
-      setPlayError(reason instanceof Error ? reason.message : 'No se pudo iniciar la compra.');
+      setPlayError(friendlyErrorMessage(reason, 'No se pudo iniciar la compra.'));
     } finally { setPurchaseBusy(false); }
   };
 
@@ -243,7 +244,7 @@ export default function MusicReleasePublicPage() {
     try {
       await musicReleases.reportInfringement(release.data.id, reportReason, reportDescription.trim(), crypto.randomUUID());
       setReportOpen(false); setReportDescription('');
-    } catch (reason) { setPlayError(reason instanceof Error ? reason.message : 'No se pudo registrar el reporte.'); }
+    } catch (reason) { setPlayError(friendlyErrorMessage(reason, 'No se pudo registrar el reporte.')); }
     finally { setPurchaseBusy(false); }
   };
 

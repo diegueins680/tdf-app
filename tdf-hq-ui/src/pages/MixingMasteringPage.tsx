@@ -58,6 +58,7 @@ import {
 } from '../api/serviceStorefront';
 import { formatPriceCentsInput } from '../utils/priceInput';
 import { loadAvailableCheckoutMethods } from '../api/paymentCapabilities';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { useSession } from '../session/SessionContext';
 import { sessionContactDefaults } from '../session/sessionContactDefaults';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
@@ -286,7 +287,7 @@ export default function MixingMasteringPage() {
   }, [selectedPackage, formData]);
 
   const paymentError = useCallback((error: unknown) => {
-    const message = error instanceof Error ? error.message : 'No se pudo iniciar el pago. No se confirmó ningún cobro.';
+    const message = friendlyErrorMessage(error, 'No se pudo iniciar el pago. No se confirmó ningún cobro.');
     setSnackbar({ open: true, message, severity: 'error' });
   }, []);
 
@@ -417,7 +418,7 @@ export default function MixingMasteringPage() {
             severity: updated.ssoStatus === 'paid' ? 'success' : 'info',
           });
         } catch (error) {
-          setPaypalError(error instanceof Error ? error.message : 'No se pudo verificar el pago con PayPal.');
+          setPaypalError(friendlyErrorMessage(error, 'No se pudo verificar el pago con PayPal.'));
         }
       },
       onCancel: () => setPaypalError('Cancelaste PayPal. El pedido continúa sin pago.'),

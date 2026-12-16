@@ -1,4 +1,4 @@
-import { get, post, put } from './client';
+import { get, post, postEmpty, put } from './client';
 
 export type EventResearchConfidence = 'high' | 'medium' | 'low';
 export type EventResearchReviewState = 'draft' | 'review' | 'discarded';
@@ -138,4 +138,10 @@ export const EventResearchAPI = {
       run_id: filters.runId,
       limit: filters.limit,
     })}`),
+};
+
+
+export const editorialPublication = {
+  preview: (id: string) => get<boolean>(`/social-events/event-research/editorial/${encodeURIComponent(id)}/preview`),
+  publish: (id: string) => postEmpty<boolean>(`/social-events/event-research/editorial/${encodeURIComponent(id)}/publish`),
 };

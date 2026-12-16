@@ -32,6 +32,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { PLAYER_LOAD_TRACK_EVENT, type PlayerTrack } from '../player/types';
 import { musicSourceQuality } from '../player/sourceMetadata';
 import { useSession } from '../session/SessionContext';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const loudnessFor = (metadata: Record<string, unknown>): number | null =>
   typeof metadata['loudness_lufs'] === 'number' ? metadata['loudness_lufs'] : null;
@@ -92,7 +93,7 @@ export default function MusicLibraryPage() {
       window.dispatchEvent(new CustomEvent(PLAYER_LOAD_TRACK_EVENT, {
         detail: { track: selected, queue, autoplay: true, startPositionMs },
       }));
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo cargar la colección.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo cargar la colección.')); }
   };
 
   const createPlaylist = async () => {
@@ -101,7 +102,7 @@ export default function MusicLibraryPage() {
     try {
       await musicReleases.createPlaylist(name.trim(), visibility);
       setName(''); await refreshLibrary();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo crear la playlist.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo crear la playlist.')); }
     finally { setBusy(false); }
   };
 
@@ -110,14 +111,14 @@ export default function MusicLibraryPage() {
     if (position < 0 || position >= playlist.items.length) return;
     setBusy(true); setError(null);
     try { await musicReleases.movePlaylistItem(playlist.id, item.id, position); await refreshLibrary(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo reordenar la playlist.'); }
+    catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo reordenar la playlist.')); }
     finally { setBusy(false); }
   };
 
   const removeItem = async (playlistId: string, itemId: string) => {
     setBusy(true); setError(null);
     try { await musicReleases.removePlaylistItem(playlistId, itemId); await refreshLibrary(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo quitar la pista.'); }
+    catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo quitar la pista.')); }
     finally { setBusy(false); }
   };
 
@@ -131,7 +132,7 @@ export default function MusicLibraryPage() {
     }))) return;
     setBusy(true); setError(null);
     try { await musicReleases.deletePlaylist(playlist.id); await refreshLibrary(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo eliminar la playlist.'); }
+    catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo eliminar la playlist.')); }
     finally { setBusy(false); }
   };
 

@@ -5,6 +5,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { SocialEventsAPI, type SocialEventDTO } from '../../api/socialEvents';
 import { useOwnedSessionDraft } from '../../session/useOwnedSessionDraft';
 import EventPublishControl from './EventPublishControl';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 
 interface PosterAttempt { file: File; isCurrentOwner: () => boolean }
 
@@ -86,7 +87,7 @@ export default function EventPreparationPanel({ event, ownerId, canPlanLogistics
         }} style={{ display: 'block', marginTop: 8, maxWidth: '100%' }} />
         <Typography variant="caption" color="text.secondary">JPG, PNG o WebP · máximo 10 MB. Se conserva la imagen actual hasta guardar.</Typography>
       </Box>
-      {mutation.error && <Alert severity="error">{mutation.error instanceof Error ? mutation.error.message : 'No se pudo guardar. Reintenta con la imagen seleccionada.'}</Alert>}
+      {mutation.error && <Alert severity="error">{friendlyErrorMessage(mutation.error, 'No se pudo guardar. Reintenta con la imagen seleccionada.')}</Alert>}
       {feedback && <Alert severity="success" role="status">{feedback}</Alert>}
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
         <Button variant="contained" disabled={!draft.ready || !draft.draft || mutation.isPending} onClick={() => {

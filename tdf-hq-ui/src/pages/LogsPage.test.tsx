@@ -280,7 +280,7 @@ describe('LogsPage', () => {
 
     try {
       await waitForExpectation(() => {
-        expect(container.textContent).toContain('No se pudieron cargar los logs: logs unavailable');
+        expect(container.textContent).toContain('No se pudieron cargar los logs. logs unavailable');
         expect(container.textContent).not.toContain('Actualización automática cada 5 segundos.');
         expect(container.querySelector('[data-testid="server-logs-empty-state"]')).toBeNull();
         expect(container.textContent).toContain('Límite');

@@ -25,6 +25,7 @@ import {
 } from '../utils/formatters';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { bookingStatusLabel } from '../utils/bookingStatusLabel';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type CurrencyTotals = Record<string, number>;
 
@@ -367,7 +368,7 @@ export default function ReportsPage() {
       {summaryLoading && <LinearProgress aria-label={t('auditAccessibility.loadingReports')} />}
       {summaryError && (
         <Alert severity="error">
-          {summaryError instanceof Error ? summaryError.message : 'No se pudieron cargar los datos.'}
+          {friendlyErrorMessage(summaryError, 'No se pudieron cargar los datos.')}
         </Alert>
       )}
 
