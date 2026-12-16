@@ -48,6 +48,7 @@ import LazyPaginatedList from '../components/LazyPaginatedList';
 import { useSession } from '../session/SessionContext';
 import { formatDateForUser } from '../utils/formatters';
 import { bookingStatusLabel } from '../utils/bookingStatusLabel';
+import { isNotFoundError, retryUnlessNotFound } from '../utils/notFoundError';
 
 type PortalTab = 'agenda' | 'students' | 'subjects' | 'availability';
 type ScheduleView = 'today' | 'next24h' | 'week' | 'all';
@@ -541,7 +542,9 @@ export default function TeacherPortalPage() {
     queryKey: ['teacher-trial-requests', teacherId],
     queryFn: Trials.listMyRequests,
     enabled: Boolean(teacherId) && tab === 'students',
+    retry: retryUnlessNotFound,
   });
+  const requestsAvailable = !isNotFoundError(trialRequests.error);
   const [agendaView, setAgendaView] = useState('week' as ScheduleView);
   const [availabilityView, setAvailabilityView] = useState('week' as ScheduleView);
 
@@ -1316,9 +1319,9 @@ export default function TeacherPortalPage() {
             </Stack>
 
             <Stack spacing={1} sx={{ mt: 2 }}>
-              <Typography variant="subtitle1" fontWeight={700}>Solicitudes de prueba asignadas</Typography>
+              {requestsAvailable && <Typography variant="subtitle1" fontWeight={700}>Solicitudes de prueba asignadas</Typography>}
               {trialRequests.isPending && <LinearProgress aria-label="Cargando solicitudes" />}
-              {trialRequests.isError && <Alert severity="error" action={
+              {trialRequests.isError && requestsAvailable && <Alert severity="error" action={
                 <Button color="inherit" onClick={() => void trialRequests.refetch()}>Reintentar</Button>
               }>No pudimos cargar tus solicitudes.</Alert>}
               {trialRequests.isSuccess && (trialRequests.data.length === 0

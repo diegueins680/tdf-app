@@ -9,6 +9,7 @@ import { usePlayer } from '../../player/PlayerProvider';
 import { publicMusicTrack } from '../../player/publicMusicTrack';
 import { PLAYER_LOAD_TRACK_EVENT, type LoadPlayerTrackDetail } from '../../player/types';
 import { useSession } from '../../session/SessionContext';
+import { isNotFoundError } from '../../utils/notFoundError';
 
 type Song = Omit<MusicPublicTrackSearchHit, 'releaseTitle' | 'releaseSlug'> & { playCount?: number };
 interface Chart { published: boolean; songs: Song[] }
@@ -58,6 +59,7 @@ export function ArtistSongs({ artistId, name }: { artistId: number; name: string
     retry: false,
   });
   const items = [...new Map((songs.data?.pages.flat() ?? []).map(song => [song.recordingId, song])).values()];
+  if (isNotFoundError(songs.error)) return null;
   return <Stack spacing={1}>
     {items.length > 0 && <SongList songs={items} artist={name} />}
     {songs.isPending && <Typography role="status">Cargando canciones…</Typography>}
@@ -88,8 +90,7 @@ export function ListenerChart({ partyId, standalone = false }: { partyId: number
     mutationFn: (published: boolean) => put('/music/me/top-songs/published', published),
     onSuccess: () => client.invalidateQueries({ queryKey: ['listener-chart', partyId] }),
   });
-  const missing = chart.error && 'status' in chart.error && chart.error.status === 404;
-  if (missing) return standalone ? <Typography>Esta lista no está disponible.</Typography> : null;
+  if (isNotFoundError(chart.error)) return standalone ? <Typography>Esta lista no está disponible.</Typography> : null;
   if (chart.isError) return <Button onClick={() => void chart.refetch()}>Reintentar carga de canciones más escuchadas</Button>;
   if (!chart.data || loading) return standalone ? <Typography role="status">Cargando lista…</Typography> : null;
   return <Stack component="section" spacing={1.5} sx={{ p: 2 }}>

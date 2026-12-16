@@ -52,3 +52,13 @@ it('unlocks the composer after a definitive rejection and starts a new request',
   expect(requestIds[1]).not.toBe(requestIds[0]);
   client.clear();
 });
+
+it('stays hidden while the API does not offer photo walls', async () => {
+  get.mockClear();
+  get.mockRejectedValueOnce(Object.assign(new Error('Not Found'), { status: 404 }));
+  const client = new QueryClient();
+  const { container } = render(<QueryClientProvider client={client}><MemoryRouter><Wall viewerId={12} profileId={137} /></MemoryRouter></QueryClientProvider>);
+  await waitFor(() => expect(container.textContent).toBe(''));
+  expect(get).toHaveBeenCalledTimes(1);
+  client.clear();
+});
