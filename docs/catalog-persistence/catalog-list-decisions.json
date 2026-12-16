@@ -33852,6 +33852,26 @@
         "name": "session",
         "valueCount": 2
       }
+    },
+    {
+      "id": "f93459f0bbd07e8366d6",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-test-fixture",
+      "risk": "Changing child-process encoding or the isolated mock environment can invalidate provisioning privacy and filesystem-permission controls.",
+      "justification": "This exact object is test-only spawnSync options: UTF8 encoding plus the private temporary PATH/SQL-capture environment for a mocked psql executable. The values encoding/env are Node process mechanics, not selectable event/provider/role catalog values; lexical consumers of those generic words do not establish shared business authority. The original immutable source test remains byte-exact4408 and executed in the eight passing Node provisioning/model controls; no real database credential is provisioned.",
+      "reviewed": true,
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-watch-current-main-20261107",
+      "evidence": {
+        "file": "scripts/event-watch-client.test.mjs",
+        "line": 43,
+        "kind": "object-registry",
+        "name": "options",
+        "valueCount": 2,
+        "sourceFileSha256": "1145f1974d5f79a792ca4ac6593cef113d05cf57320fc407845a637a7523ea28"
+      }
     }
   ],
   "sourceContextHistory": [
