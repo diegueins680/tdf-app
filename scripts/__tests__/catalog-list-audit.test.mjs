@@ -7556,10 +7556,15 @@ test('current mobile chart mirror matches its generator and rejects the prior ma
     assert.equal(selected.length, ids.size);
     const current = selected.find(row => row.evidence?.name === 'mobileFeatureRegistry');
     assert.ok(current);
+    // The team workspaces (#601, #700, #728 and #784) follow the contest revision.
+    assert.equal(current.id, 'de0817281e8aafc4721d');
+    assert.deepEqual(current.concurrentReviewHistory.map(row => row.id),
+      ['ec2d69fb10a7f2751902', 'ec2d69fb10a7f2751902', 'f6729c58105785579bd9']);
     // The contest page (#890) joins the listener chart review; both stay whole.
-    assert.equal(current.id, 'de6bc66e20e07d80472c');
-    assert.deepEqual(current.concurrentReviewHistory.map(row => row.id), ['7b7480e7aa65b42d86ec']);
-    const charts = current.previousDecision;
+    const contest = current.previousDecision;
+    assert.equal(contest.id, 'de6bc66e20e07d80472c');
+    assert.deepEqual(contest.concurrentReviewHistory.map(row => row.id), ['7b7480e7aa65b42d86ec']);
+    const charts = contest.previousDecision;
     assert.equal(charts.id, '3baa702d1eb216383091');
     const taxonomy = charts.previousDecision;
     assert.equal(taxonomy.id, 'd2149b0cbd417238e171');
