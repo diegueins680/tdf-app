@@ -1471,6 +1471,11 @@
       "id": "2026-11-25_directory_studio_feed",
       "path": "tdf-hq/sql/2026-11-25_directory_studio_feed.sql",
       "introducedBy": "a3bdfca09a9b08a7e8a71d71ccefd8b6f64e294a"
+    },
+    {
+      "id": "2026-12-02_listener_charts",
+      "path": "tdf-hq/sql/2026-12-02_listener_charts.sql",
+      "introducedBy": "2d741c8c57e4f6572a8f8863585c89f286faf61f"
     }
   ]
 }

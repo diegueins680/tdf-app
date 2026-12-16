@@ -26,6 +26,7 @@ const EventAdminInvitationAcceptPanel = lazy(() => import('../components/events/
 const EventCommunityEntry = lazy(() => import('./EventCommunityEntry'));
 const SocialEventWorkspacePage = lazy(() => import('../pages/SocialEventWorkspacePage'));
 const FanClubPage = lazy(() => import('../pages/FanClubPage'));
+const SharedChartPage = lazy(() => import('../features/listening/ProfileSongs'));
 const FanHubPage = lazy(() => import('../pages/FanHubPage'));
 const FeedbackPage = lazy(() => import('../pages/FeedbackPage'));
 const GoogleDriveCallbackPage = lazy(() => import('../pages/GoogleDriveCallbackPage'));
@@ -99,6 +100,7 @@ export function renderPublicRoutes() {
   return (
     <>
       <Route path="/" element={<RootLandingRedirect />} />
+      <Route path="/perfil/:partyId/canciones" element={<PublicBranding><SharedChartPage /></PublicBranding>} />
       <Route path="/instagram" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/ig" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/tdf" element={<PublicBranding><TdfPlatformPage /></PublicBranding>} />

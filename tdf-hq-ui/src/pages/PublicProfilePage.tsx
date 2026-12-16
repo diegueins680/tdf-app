@@ -1,4 +1,5 @@
 import ProfilePhotoWall from '../components/ProfilePhotoWall';
+import { ListenerChart } from '../features/listening/ProfileSongs';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -265,6 +266,7 @@ export default function PublicProfilePage() {
       {session?.partyId && parsedId && <ProfilePhotoWall key={`${session.partyId}:${parsedId}`} viewerId={session.partyId} profileId={parsedId} />}
       <Box component="section" aria-labelledby="profile-activity-title">
         <Typography id="profile-activity-title" variant="h5" fontWeight={850} mb={1.5}>Actividad</Typography>
+        <ListenerChart key={parsedId} partyId={parsedId} />
         <EventRsvpFeed partyId={String(parsedId)} isSelf={isSelf} viewerId={session?.partyId} locale={locale} />
       </Box>
       </Stack>
