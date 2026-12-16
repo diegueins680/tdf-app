@@ -2560,7 +2560,9 @@
       },
       "aliases": [
         "/social/events/*",
-        "/jams"
+        "/jams",
+        "/conciertos",
+        "/conciertos/:city"
       ],
       "apiScopes": [
         {
