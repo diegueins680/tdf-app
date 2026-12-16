@@ -11691,7 +11691,7 @@
       },
       "id": "MSG-NOTIFY-001",
       "title": "Atomic recipient inbox notifications and multi-message conversations",
-      "statement": "Every newly committed direct message must have one minimized notice for the other participant, and a conversation must support subsequent messages and replies. Inbox reads apply current chat visibility and links select only an authorized existing thread.",
+      "statement": "Every newly committed direct message must have one minimized notice for the other participant, and a conversation must support subsequent messages and replies. Inbox reads apply current chat visibility and links select only an authorized existing thread. An account may also keep a personal thread with itself, readable only by that account; its messages create no notice and no external delivery.",
       "property": "Accepted message and recipient notice commit together; a rejected or rolled-back send leaves neither. Current chat read authority (including canonical block, revoked consent and inactive-account rules) and message deletion govern notice visibility.",
       "preconditions": [
         "Governed production migration installed; existing chat session/consent authority remains in force."
@@ -11731,7 +11731,8 @@
         "scripts/production-migrations.json",
         ".github/workflows/ci.yml",
         "tdf-mobile/src/navigation/notificationTarget.ts",
-        "tdf-hq-ui/src/components/NotificationBell.tsx"
+        "tdf-hq-ui/src/components/NotificationBell.tsx",
+        "tdf-hq/sql/2026-12-07_chat_self_messages.sql"
       ],
       "tests": [
         "scripts/test-chat-notifications.sh",
@@ -11741,7 +11742,8 @@
         "tdf-mobile/src/navigation/notificationResponses.test.ts",
         "tdf-hq/test/integration/interactions/notification-properties.sql",
         "e2e/web/chat-notification-navigation.spec.mjs",
-        "e2e/web/chat-mobile-follow.spec.mjs"
+        "e2e/web/chat-mobile-follow.spec.mjs",
+        "scripts/social/ChatSpec.hs"
       ],
       "formalModels": [
         "formal/event-operations/ChatNotificationAuthorization.tla",

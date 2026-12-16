@@ -1481,6 +1481,11 @@
       "id": "2026-11-13_event_organizer_claim",
       "path": "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
       "introducedBy": "3accdff1e33a2808f6791b75cce52bb8d49d461e"
+    },
+    {
+      "id": "2026-12-07_chat_self_messages",
+      "path": "tdf-hq/sql/2026-12-07_chat_self_messages.sql",
+      "introducedBy": "20c26fd6d8d6ab56629a007609c331a431b2c6aa"
     }
   ]
 }
