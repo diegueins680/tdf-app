@@ -1,0 +1,29 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "bed5ac82783ebf72c32a",
+  "reviewed": true,
+  "justification": "Preserve the 293 reviewed migrations of the third combined batch in order and every applied SQL byte; append, in date order, the original SQL of two accepted pull requests (the second with attachment locks added while combining): 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "combined-contests-20261215",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 295
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:f8c32e84531920483a0baed7314f712c319cd68a09cdc0fb76e5d5557e24d733"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:2c13739c44d1a2a8748ff981aa010bbf7e4dcda6976d8a8684586ef1aad5e3d6"
+    },
+    {
+      "$historyRef": "sha256:c3b51f5cfce4bbfc7568b901215b167a462e31ab60444e3107b0b23f5cf82960"
+    }
+  ]
+}
