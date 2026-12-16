@@ -1461,6 +1461,11 @@
       "id": "2026-12-01_ticket_tier_recording_consent",
       "path": "tdf-hq/sql/2026-12-01_ticket_tier_recording_consent.sql",
       "introducedBy": "287eca5d9ec1e383bc71652058a17fb09879d035"
+    },
+    {
+      "id": "2026-11-14_latam_venue_discovery_sources",
+      "path": "tdf-hq/sql/2026-11-14_latam_venue_discovery_sources.sql",
+      "introducedBy": "c8a55bb726b7627bd63154bc4cf703f80b97c179"
     }
   ]
 }

@@ -12333,16 +12333,6 @@
       }
     },
     {
-      "id": "51b43e3c0476c26bf606",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-in-code",
-      "specializedModel": "navigation_item",
-      "priority": "P3-retain",
-      "risk": "Changing UI constants could break rendering or user experience.",
-      "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data.",
-      "reviewed": true
-    },
-    {
       "id": "a30cbaf1466712b99f32",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -16264,16 +16254,6 @@
       "priority": "P1-cross-platform",
       "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
       "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
-    },
-    {
-      "id": "17ba38f46aff91a21784",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-in-code",
-      "specializedModel": "navigation_item",
-      "priority": "P3-retain",
-      "risk": "Changing UI constants could break rendering or user experience.",
-      "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data.",
       "reviewed": true
     },
     {
@@ -33199,6 +33179,104 @@
         "name": "CHECK IN",
         "valueCount": 2,
         "line": 14
+      }
+    },
+    {
+      "id": "6257a5d5234a30c49185",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-in-code",
+      "specializedModel": "navigation_item",
+      "priority": "P3-retain",
+      "risk": "Changing UI constants could break rendering or user experience.",
+      "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data. EVT-VENUE-DISCOVERY-001 adds the jsonld option to the same administrator source type options; the five reviewed options remain and the exact prior review is preserved as previousDecision.",
+      "reviewed": true,
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "latam-venue-discovery-20261114",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventDiscoverySourcesPage.tsx",
+        "line": 35,
+        "kind": "array",
+        "name": "sourceTypes",
+        "valueCount": 6,
+        "consumerCount": 2,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      },
+      "previousDecision": {
+        "id": "17ba38f46aff91a21784",
+        "classification": "dynamic-business-catalog",
+        "disposition": "retain-in-code",
+        "specializedModel": "navigation_item",
+        "priority": "P3-retain",
+        "risk": "Changing UI constants could break rendering or user experience.",
+        "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data.",
+        "reviewed": true
+      }
+    },
+    {
+      "id": "cc53e292fd806a3a73aa",
+      "classification": "dynamic-business-catalog",
+      "disposition": "historical-evidence-replaced-by-forward-migration",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P1-cross-platform",
+      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
+      "justification": "Historical migration evidence is immutable; a forward migration removes string authority and adds canonical foreign keys.",
+      "reviewed": true,
+      "reviewMethod": "deterministic-policy-v3",
+      "reviewBatch": "deterministic-policy-v3",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-14_latam_venue_discovery_sources.sql",
+        "line": 14,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 6,
+        "consumerCount": 19,
+        "exactDuplicateIds": [
+          "a72c8ad948739d7af29c"
+        ],
+        "similarCandidateIds": [
+          "a72c8ad948739d7af29c",
+          "cd168824dbabcf3e70ac",
+          "0bd65c3e920d79f4244e"
+        ]
+      }
+    },
+    {
+      "id": "a72c8ad948739d7af29c",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-in-code",
+      "specializedModel": "navigation_item",
+      "priority": "P3-retain",
+      "risk": "Changing UI constants could break rendering or user experience.",
+      "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data. EVT-VENUE-DISCOVERY-001 adds jsonld (schema.org linked-data sources) to the same typed-client source type union; the five reviewed values remain and the exact prior review is preserved as previousDecision.",
+      "reviewed": true,
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "latam-venue-discovery-20261114",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventDiscoverySources.ts",
+        "line": 3,
+        "kind": "literal-union",
+        "name": "EventDiscoverySourceType",
+        "valueCount": 6,
+        "consumerCount": 19,
+        "exactDuplicateIds": [
+          "cc53e292fd806a3a73aa"
+        ],
+        "similarCandidateIds": [
+          "cc53e292fd806a3a73aa",
+          "cd168824dbabcf3e70ac",
+          "0bd65c3e920d79f4244e"
+        ]
+      },
+      "previousDecision": {
+        "id": "51b43e3c0476c26bf606",
+        "classification": "dynamic-business-catalog",
+        "disposition": "retain-in-code",
+        "specializedModel": "navigation_item",
+        "priority": "P3-retain",
+        "risk": "Changing UI constants could break rendering or user experience.",
+        "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data.",
+        "reviewed": true
       }
     }
   ],
