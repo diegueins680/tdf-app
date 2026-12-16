@@ -48,7 +48,7 @@ export interface paths {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review";
             };
             cookie?: never;
         };
@@ -18883,7 +18883,18 @@ export interface operations {
                         /** @enum {string} */
                         phase: "draft" | "upcoming" | "registration" | "admission" | "voting" | "closed";
                         terms: string;
+                        /** @description Zero for a free open call */
                         feeMinor: number;
+                        /** @description Present only for free open-call editions */
+                        openCall?: {
+                            /** Format: date */
+                            announcement: string;
+                            /** Format: date */
+                            recordingStarts: string;
+                            /** Format: date */
+                            recordingEnds: string;
+                            finalistLimit: number;
+                        } | null;
                         eventId?: number | null;
                         tierId?: number | null;
                         ranking: {
@@ -18945,6 +18956,10 @@ export interface operations {
                         studio?: {
                             [key: string]: unknown;
                         } | null;
+                        /** @description Own application to a free open call or the organizer's review desk */
+                        openCall?: {
+                            [key: string]: unknown;
+                        } | null;
                         cohorts?: {
                             [key: string]: unknown;
                         }[];
@@ -18966,7 +18981,7 @@ export interface operations {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review";
             };
             cookie?: never;
         };

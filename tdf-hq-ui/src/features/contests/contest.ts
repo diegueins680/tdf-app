@@ -13,13 +13,20 @@ export interface Contest {
   title: string; venue: string; showDate: string; genres: string[]; opens: string; closes: string;
   feeMinor: number; asOf: string; terms: string; eventId: number | null; tierId: number | null;
   registrationStarts: string; registrationEnds: string;
+  openCall?: { announcement: string; recordingStarts: string; recordingEnds: string; finalistLimit: number } | null;
   ranking: Ranked[]; phase: 'draft' | 'registration' | 'admission' | 'upcoming' | 'voting' | 'closed';
 }
 export interface Entry extends Recording {
   checkoutKey:string|null; approved: boolean; name: string; credits: string; payment: string | null;
   verified: boolean; orderId: number | null; members: number[];
 }
+export interface Application extends Recording {
+  mine: boolean; name: string; credits: string; withdrawn: boolean; contactName: string; contactPhone: string; city: string;
+  links: string[]; lineup: string[]; hasMinors: boolean; updatedAt: string; shortlisted?: boolean; reviewNote?: string;
+}
+export interface OpenCallDesk { staff: boolean; director: boolean; draftTerms: string | null; applications: Application[] }
 export interface Desk {
+  openCall?: OpenCallDesk | null;
   studio?: ProductionDesk | null;
   entries: Entry[]; supported: number[];
   cohorts: {id:number; song:string; acquired:number; retained:number|null; returned:number|null; listened:number|null}[];

@@ -649,6 +649,15 @@ run_negative_tlc PlanGrantDecideAgain.cfg plan-grant-decide-again 'Invariant Dec
 run_negative_tlc PlanGrantNeverEnds.cfg plan-grant-never-ends 'Invariant PaidSpaceNeedsRunningPlan is violated' PlanGrant.tla
 "${PYTHON_BIN}" plan_conformance.py
 "${PYTHON_BIN}" -m unittest discover -s "${REPO_DIR}/ops/hetzner" -p 'test_tu_escena_*.py'
+
+# Batalla de Bandas: free applications and the finalist shortlist.
+cd "${REPO_DIR}/formal/contests"
+run_tlc OpenCall.tla OpenCall.cfg open-call
+run_negative_tlc OpenCallAnyoneOpens.cfg open-call-anyone-opens 'Invariant OpenedByDirector is violated' OpenCall.tla
+run_negative_tlc OpenCallLateWrite.cfg open-call-late-write 'Invariant NoLateApplication is violated' OpenCall.tla
+run_negative_tlc OpenCallUnlockedReview.cfg open-call-unlocked-review 'Invariant WithinLimit is violated' OpenCall.tla
+run_negative_tlc OpenCallStaleReview.cfg open-call-stale-review 'Invariant ListedWasReviewed is violated' OpenCall.tla
+run_negative_tlc OpenCallUnseenEdit.cfg open-call-unseen-edit 'Invariant ListedWasReviewed is violated' OpenCall.tla
 cd "${MODEL_DIR}"
 
 

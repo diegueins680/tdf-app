@@ -15,3 +15,6 @@
 .contest-entry video,.contest-entry audio { width:100%; max-height:25rem; }
 .contest-actions { display:flex; gap:.6rem; flex-wrap:wrap; }
 .contest-terms { white-space:pre-wrap; padding:.75rem 0; }
+.contest-steps { padding-left:1.25rem; line-height:1.6; }
+.contest-note { margin:0; font-size:.9rem; opacity:.8; }
+.contest-primary { display:inline-block; padding:.8rem 1.25rem; border:2px solid currentColor; border-radius:.45rem; font-weight:600; }
