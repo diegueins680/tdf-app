@@ -19,8 +19,12 @@ docker run --rm -d \
   -e POSTGRES_DB="$test_database" \
   postgres:16-alpine >/dev/null
 
+# Wait over TCP. While the image initialises, it runs a temporary server that
+# listens on the Unix socket only and is then shut down; a socket probe can
+# succeed against it and the next command meets "the database system is
+# shutting down". Only the final server accepts loopback TCP connections.
 attempt=0
-until docker exec "$test_container" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$test_database" -qAtc 'SELECT 1' >/dev/null 2>&1; do
+until docker exec -e PGPASSWORD=event-operations-test "$test_container" psql -h 127.0.0.1 -X -v ON_ERROR_STOP=1 -U postgres -d "$test_database" -qAtc 'SELECT 1' >/dev/null 2>&1; do
   attempt=$((attempt + 1))
   if [ "$attempt" -ge 30 ]; then
     docker logs "$test_container" >&2

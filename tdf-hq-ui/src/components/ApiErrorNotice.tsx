@@ -3,6 +3,7 @@ import { Alert, AlertTitle, Button, CircularProgress, Stack, Typography } from '
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '../api/client';
+import { friendlyErrorMessage, rawErrorMessage } from '../api/errorMessage';
 
 interface Props {
   error: unknown;
@@ -107,10 +108,19 @@ export default function ApiErrorNotice({ error, title, onRetry, helper, showCors
   const retryInFlightRef = useRef(false);
   const isMountedRef = useRef(true);
   const [isRetrying, setIsRetrying] = useState(false);
+  const friendlyMessage = friendlyErrorMessage(error, 'Error desconocido.');
+  const rawMessage = rawErrorMessage(error);
 
   useEffect(() => () => {
     isMountedRef.current = false;
   }, []);
+
+  // The person reads the friendly sentence; staff still find the server text in the console.
+  useEffect(() => {
+    if (rawMessage !== '' && rawMessage !== friendlyMessage) {
+      logger.warn('API error detail', { detail: rawMessage });
+    }
+  }, [friendlyMessage, rawMessage]);
 
   const focusNotice = () => {
     if (noticeRef.current?.isConnected) {
@@ -173,7 +183,7 @@ export default function ApiErrorNotice({ error, title, onRetry, helper, showCors
     >
       <Stack spacing={0.5}>
         {title && <AlertTitle sx={{ mb: 0 }}>{title}</AlertTitle>}
-        <Typography variant="body2">{describeError(error)}</Typography>
+        <Typography variant="body2">{friendlyMessage}</Typography>
         {helper}
         {corsHint && (
           <Typography variant="caption" color="text.secondary">

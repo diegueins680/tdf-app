@@ -51,6 +51,7 @@ import { useSession } from '../session/SessionContext';
 import { jamCircuitName, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canAccessPath } from '../utils/accessControl';
 import { useLocalePreferences, wasTimezoneChosenOnThisDevice } from '../contexts/LocalePreferencesContext';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   EVENT_ART_ACCEPT,
   buildInitialCollaborativeEventDraft,
@@ -75,6 +76,20 @@ const DURATION_OPTIONS = [
   { value: 360, label: '6 horas' },
   { value: 480, label: '8 horas' },
 ];
+
+// The unlisted place copied into the public address is kept beside the draft,
+// so a later correction still replaces that copy after a reload.
+const copiedPlaceKey = (draftKey: string) => `${draftKey}:copied-place`;
+
+const loadCopiedPlace = (draftKey: string, publicAddress: string | undefined): string => {
+  if (typeof window === 'undefined') return '';
+  try {
+    const stored = window.localStorage.getItem(copiedPlaceKey(draftKey)) ?? '';
+    return stored && stored === (publicAddress ?? '').trim() ? stored : '';
+  } catch {
+    return '';
+  }
+};
 
 const loadDraft = (timezone: string, draftKey: string): CollaborativeEventDraft => {
   const initial = buildInitialCollaborativeEventDraft(DateTime.now().setZone(timezone));
@@ -189,6 +204,13 @@ function EventCreator({ jam }: { jam: boolean }) {
     queryFn: () => Catalogs.listPublicBatch(['event-types'], { locale, page: 1, pageSize: 200 }),
     staleTime: 5 * 60 * 1000,
   });
+  // A place typed that is not in the venue list would otherwise be dropped on
+  // blur. It is kept as the event's public address, where the organiser can see
+  // and edit it, unless they already wrote an address.
+  const [placeKeptAsAddress, setPlaceKeptAsAddress] = useState(
+    () => loadCopiedPlace(draftKey, draft.publicAddress),
+  );
+  const [venueInput, setVenueInput] = useState(placeKeptAsAddress);
   const selectedVenue = useMemo(
     () => (venuesQuery.data ?? []).find(
       (venue) => String(venue.venueId ?? '') === draft.venueId,
@@ -215,10 +237,12 @@ function EventCreator({ jam }: { jam: boolean }) {
     if (typeof window === 'undefined' || creationResult) return;
     try {
       window.localStorage.setItem(draftKey, JSON.stringify(draft));
+      if (placeKeptAsAddress) window.localStorage.setItem(copiedPlaceKey(draftKey), placeKeptAsAddress);
+      else window.localStorage.removeItem(copiedPlaceKey(draftKey));
     } catch {
       // Draft persistence is a convenience; storage restrictions must not block creation.
     }
-  }, [creationResult, draft, draftKey]);
+  }, [creationResult, draft, draftKey, placeKeptAsAddress]);
 
   const eventDraft = jam && !mentionsJamCircuit(draft.description)
     ? { ...draft, description: [draft.description.trim(), jamCircuitName].filter(Boolean).join('\n\n') }
@@ -238,6 +262,7 @@ function EventCreator({ jam }: { jam: boolean }) {
       setCreationResult(result);
       try {
         window.localStorage.removeItem(draftKey);
+        window.localStorage.removeItem(copiedPlaceKey(draftKey));
       } catch {
         // Ignore storage restrictions after the server has accepted the event.
       }
@@ -273,9 +298,7 @@ function EventCreator({ jam }: { jam: boolean }) {
         } else {
           stillFailed.push({
             collaborator: previous.collaborator,
-            reason: result.reason instanceof Error
-              ? result.reason.message
-              : 'No se pudo conceder acceso.',
+            reason: friendlyErrorMessage(result.reason, 'No se pudo conceder acceso.'),
           });
         }
       });
@@ -305,7 +328,7 @@ function EventCreator({ jam }: { jam: boolean }) {
       void qc.invalidateQueries({ queryKey: ['public-event-ticket-storefront', Number(eventId)] });
     },
     onError: (reason, { eventId }) => setCreationResult((current) => current?.event.eventId === eventId
-      ? { ...current, artError: reason instanceof Error ? reason.message : 'No se pudo subir el arte.' }
+      ? { ...current, artError: friendlyErrorMessage(reason, 'No se pudo subir el arte.') }
       : current),
   });
 
@@ -321,7 +344,7 @@ function EventCreator({ jam }: { jam: boolean }) {
     },
     onError: (reason) => setCreationResult((current) => current && {
       ...current,
-      lineupError: reason instanceof Error ? reason.message : 'No se pudo guardar a los artistas nuevos.',
+      lineupError: friendlyErrorMessage(reason, 'No se pudo guardar a los artistas nuevos.'),
     }),
   });
 
@@ -369,6 +392,8 @@ function EventCreator({ jam }: { jam: boolean }) {
     setDraft(buildInitialCollaborativeEventDraft(DateTime.now().setZone(timezone)));
     setArtFile(null);
     setArtProblem('');
+    setVenueInput('');
+    setPlaceKeptAsAddress('');
     setCreationResult(null);
   };
 
@@ -556,11 +581,9 @@ function EventCreator({ jam }: { jam: boolean }) {
     );
   }
 
-  const mutationError = creationMutation.error instanceof Error
-    ? creationMutation.error.message
-    : creationMutation.error
-      ? 'No se pudo crear el evento.'
-      : '';
+  const mutationError = creationMutation.error
+    ? friendlyErrorMessage(creationMutation.error, 'No se pudo crear el evento.')
+    : '';
 
   return (
     <PageShell
@@ -732,10 +755,35 @@ function EventCreator({ jam }: { jam: boolean }) {
                     options={venuesQuery.data ?? []}
                     loading={venuesQuery.isLoading}
                     value={selectedVenue}
-                    onChange={(_, venue) => updateDraft(
-                      'venueId',
-                      String(venue?.venueId ?? ''),
-                    )}
+                    onChange={(_, venue) => {
+                      updateDraft('venueId', String(venue?.venueId ?? ''));
+                      if (venue && placeKeptAsAddress) {
+                        if ((draft.publicAddress ?? '').trim() === placeKeptAsAddress) {
+                          updateDraft('publicAddress', '');
+                        }
+                        setPlaceKeptAsAddress('');
+                      }
+                    }}
+                    inputValue={venueInput}
+                    onInputChange={(_, value) => setVenueInput(value)}
+                    onBlur={() => {
+                      if (selectedVenue) return;
+                      const typed = venueInput.trim();
+                      const currentAddress = (draft.publicAddress ?? '').trim();
+                      // Only overwrite an address we copied ourselves, never one
+                      // the organiser typed under «Detalles opcionales».
+                      const addressIsOurs = !currentAddress || currentAddress === placeKeptAsAddress;
+                      if (!typed) {
+                        if (placeKeptAsAddress && addressIsOurs) updateDraft('publicAddress', '');
+                        setPlaceKeptAsAddress('');
+                        return;
+                      }
+                      if (addressIsOurs) {
+                        updateDraft('publicAddress', typed);
+                        setPlaceKeptAsAddress(typed);
+                      }
+                    }}
+                    clearOnBlur={false}
                     getOptionLabel={(venue) =>
                       `${venue.venueName}${venue.venueCity ? ` · ${venue.venueCity}` : ''}`
                     }
@@ -747,10 +795,12 @@ function EventCreator({ jam }: { jam: boolean }) {
                         {...params}
                         label="Lugar (opcional)"
                         placeholder="Busca un venue"
-                        helperText="Puedes definirlo o cambiarlo más tarde."
+                        helperText={placeKeptAsAddress
+                          ? `«${placeKeptAsAddress}» no está en la lista de lugares; lo guardamos como dirección pública en «Detalles opcionales».`
+                          : 'Puedes definirlo o cambiarlo más tarde.'}
                       />
                     )}
-                    noOptionsText="No hay venues disponibles"
+                    noOptionsText="No está en la lista. Escríbelo igual y lo guardamos como dirección pública."
                   />
                 </Stack>
               </CardContent>

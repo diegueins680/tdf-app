@@ -20,6 +20,7 @@ module TDF.Commerce.ProviderAdapter.PayPhone
   , payPhoneButtonReferencePrefix
   , encryptPayPhoneTransfers
   , safePayPhoneRedirect
+  , payPhoneSettledStatus
   ) where
 
 import           Control.Monad (forM_, unless, when)
@@ -75,6 +76,7 @@ payPhoneAdapter config = do
     , adapterBuildVoid = \_ _ -> unsupportedOperation
     , adapterBuildRefund = \_ _ -> unsupportedOperation
     , adapterBuildSameDayReverse = buildSameDayReverse config
+    , adapterBuildSettledStatusQuery = buildSettledStatusQuery config
     , adapterParseResponse = parseResponse
     , adapterAssessNotification = assessCallback config
     }
@@ -289,6 +291,59 @@ buildQuery config _ locator notice = do
             }
         _ -> Left (AdapterError "PayPhone callback needs a positive transaction ID.")
 
+-- | Post-capture status check used to detect a reversal ("Anular" in
+-- PayPhone Business, or an API reverse) of a charge TDF already verified.
+-- PayPhone sends no notification for either. The lookup by merchant
+-- reference (GET /api/Sale/client/{clientTransactionId},
+-- https://docs.payphone.app/api-sale) answers for API Sale and Button charges
+-- alike; the 2026-11-24 merchant check recorded HTTP 200 and status code 3
+-- for a paid Button ticket. The answer must name exactly one transaction that
+-- matches the stored reference, amount and currency.
+buildSettledStatusQuery
+  :: PayPhoneConfig -> AdapterContext -> PaymentLocator
+  -> Either AdapterError ProviderStatusQuery
+buildSettledStatusQuery config _ locator = do
+  validateClientReference reference
+  pure ProviderStatusQuery
+    { statusRequest = AdapterRequest
+        { arProvider = ProviderPayPhone, arOperation = AdapterQuery, arMethod = AdapterGet
+        , arUrl = payPhoneBaseUrl <> "/api/Sale/client/" <> reference
+        , arHeaders = payPhoneHeaders config, arBody = Nothing, arRetryPolicy = SafeReadRetry
+        }
+    , parseStatusResponse = parsePayPhoneValue (parseSettledTransaction locator)
+    }
+  where
+    reference = epReference (plExpected locator)
+
+parseSettledTransaction :: PaymentLocator -> Value -> Parser AdapterResult
+parseSettledTransaction locator value = case value of
+  A.Array transactions ->
+    case filter (isTransactionFor locator) (foldr (:) [] transactions) of
+      [single] -> settled single
+      _ -> fail "PayPhone query must list exactly one transaction for this reference"
+  _ -> settled value
+  where
+    settled transaction = do
+      (_, base) <- parseTransactionObject locator transaction
+      (statusCode, label) <- A.withObject "PayPhone settled transaction" (\object -> (,)
+        <$> (object .: "statusCode" :: Parser Int)
+        <*> (object .:? "transactionStatus" :: Parser (Maybe Text))) transaction
+      let (state, certainty) = payPhoneSettledStatus statusCode label
+      pure base { adapterResultState = state, adapterResultCertainty = certainty }
+
+-- | Status of a charge TDF has already verified as approved. PayPhone
+-- documents status code 3 ("Approved") and 2 ("Canceled") but does not
+-- document how a reversal is shown. A verified sale that the same lookup now
+-- reports as code 2 (label Canceled, when present) is read as reversed. Any
+-- other combination is unknown and changes nothing.
+payPhoneSettledStatus :: Int -> Maybe Text -> (AdapterResultState, ProviderOutcomeCertainty)
+payPhoneSettledStatus statusCode label = case statusCode of
+  3 | labelIn ["approved"] -> (AdapterSucceeded, ProviderSucceeded)
+  2 | labelIn ["canceled", "cancelled"] -> (AdapterReversed, ProviderSucceeded)
+  _ -> (AdapterUnknown, ProviderAmbiguous)
+  where
+    labelIn accepted = maybe True ((`elem` accepted) . T.toLower . T.strip) label
+
 buildCancel
   :: PayPhoneConfig
   -> AdapterContext
@@ -401,9 +456,12 @@ parseTransaction locator value = case value of
       _ -> fail "PayPhone query must list exactly one transaction for this reference"
   _ -> parseTransactionObject locator value
   where
-    forThisReference transaction =
-      parseMaybe (A.withObject "PayPhone transaction" (.: "clientTransactionId")) transaction
-        == Just (epReference (plExpected locator))
+    forThisReference = isTransactionFor locator
+
+isTransactionFor :: PaymentLocator -> Value -> Bool
+isTransactionFor locator transaction =
+  parseMaybe (A.withObject "PayPhone transaction" (.: "clientTransactionId")) transaction
+    == Just (epReference (plExpected locator))
 
 parseTransactionObject :: PaymentLocator -> Value -> Parser (Int64, AdapterResult)
 parseTransactionObject locator = A.withObject "PayPhone query response" $ \object -> do

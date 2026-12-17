@@ -1,4 +1,5 @@
 import MarkdownText from '../components/MarkdownText';
+import { useConfirm } from '../components/useConfirm';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -38,6 +39,7 @@ import { Rooms } from '../api/rooms';
 import { useLocation } from 'react-router-dom';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { formatDateForUser } from '../utils/formatters';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type StatusKey = 'programada' | 'por-confirmar' | 'cancelada' | 'realizada' | 'reprogramada';
 const STATUS_OPTIONS: readonly StatusKey[] = ['programada', 'por-confirmar', 'cancelada', 'realizada', 'reprogramada'];
@@ -309,13 +311,20 @@ export default function ClassesPage() {
     setStudentForm({ fullName: '', email: '', phone: '', notes: '' });
     setStudentDialogOpen(true);
   };
-  const closeStudentDialog = () => {
+  const { confirm, confirmDialog } = useConfirm();
+  const closeStudentDialogAfterConfirm = async () => {
     if (identityRequestPending.current || studentMutation.isPending) return;
-    if (identityRequestKey.current && !window.confirm('Una solicitud anterior podría haberse guardado. Comprueba su estado antes de crear otra. ¿Descartar este formulario e iniciar otra solicitud?')) return;
+    if (identityRequestKey.current && !(await confirm({
+      title: '¿Descartar esta solicitud de alumno?',
+      description: 'Una solicitud anterior podría haberse guardado. Comprueba su estado antes de crear otra. Si continúas, se descartará este formulario y se iniciará otra solicitud.',
+      confirmLabel: 'Descartar e iniciar otra',
+      cancelLabel: 'Volver al formulario',
+    }))) return;
     identityRequestKey.current = null;
     studentMutation.reset();
     setStudentDialogOpen(false);
   };
+  const closeStudentDialog = () => { void closeStudentDialogAfterConfirm(); };
 
   const handleDateChange = (value: string, minutesFallback: number) => {
     const iso = value ? toIsoOrNull(value) : null;
@@ -369,7 +378,7 @@ export default function ClassesPage() {
       }
       setDialogOpen(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'No se pudo guardar la clase.';
+      const message = friendlyErrorMessage(error, 'No se pudo guardar la clase.');
       setFormError(message);
     }
   };
@@ -500,7 +509,7 @@ export default function ClassesPage() {
           {loading && <LinearProgress />}
           {classesQuery.error && (
             <Alert severity="error">
-              {classesQuery.error instanceof Error ? classesQuery.error.message : 'Error al cargar clases.'}
+              {friendlyErrorMessage(classesQuery.error, 'Error al cargar clases.')}
             </Alert>
           )}
           {data.length === 0 && !loading && (
@@ -712,12 +721,13 @@ export default function ClassesPage() {
             />
             {studentMutation.isError && (
               <Alert severity="error">
-                {studentMutation.error instanceof Error ? studentMutation.error.message : 'No se pudo crear el alumno.'}
+                {friendlyErrorMessage(studentMutation.error, 'No se pudo crear el alumno.')}
               </Alert>
             )}
           </Stack>
         </DialogContent>
         <DialogActions>
+          {confirmDialog}
           <Button onClick={closeStudentDialog} disabled={studentMutation.isPending}>Cancelar</Button>
           <Button
             variant="contained"

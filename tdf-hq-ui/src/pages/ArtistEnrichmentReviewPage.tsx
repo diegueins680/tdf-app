@@ -35,6 +35,7 @@ import {
   type ArtistEnrichmentDecision,
   type ArtistEnrichmentSuggestion,
 } from '../api/artistEnrichment';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type ReviewTab = 'profiles' | 'suggestions' | 'identities' | 'audit';
 type VerificationFilter = 'all' | 'never' | 'stale';
@@ -207,7 +208,7 @@ export default function ArtistEnrichmentReviewPage() {
       <Stack spacing={3}>
         {(overviewQuery.isLoading || overviewQuery.isFetching || runMutation.isPending) && <LinearProgress aria-label="Cargando revisión de artistas" />}
         {overviewQuery.error && <Alert severity="error">No se pudo cargar la cola de enriquecimiento.</Alert>}
-        {mutationError && <Alert severity="error">{mutationError instanceof Error ? mutationError.message : 'La operación falló.'}</Alert>}
+        {mutationError && <Alert severity="error">{friendlyErrorMessage(mutationError, 'La operación falló.')}</Alert>}
         {notice && <Alert severity="success" onClose={() => setNotice(null)}>{notice}</Alert>}
         <Alert severity="info">
           <AlertTitle>Cómo verificar un artista</AlertTitle>

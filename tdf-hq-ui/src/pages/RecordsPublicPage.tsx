@@ -1,3 +1,4 @@
+import MediaFrame from '../components/MediaFrame';
 import RecordDescription from '../features/records/RecordDescription';
 import SessionVideoPreview from '../components/SessionVideoPreview';
 import { PublicationAnchor, usePublicationSelection, type PublicationSelection } from '../features/interactions/PublicationSelection';
@@ -43,6 +44,7 @@ import {
   type RecordsSessionDTO,
 } from '../api/records';
 import { Bookings } from '../api/bookings';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { Rooms } from '../api/rooms';
 import { Admin } from '../api/admin';
 import { Services } from '../api/services';
@@ -53,6 +55,7 @@ import { canAccessPath } from '../utils/accessControl';
 import { STUDIO_WHATSAPP_URL } from '../config/appConfig';
 import EditIcon from '@mui/icons-material/Edit';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const BOOKING_ZONE = 'America/Bogota';
 const DEFAULT_DURATION = 120;
@@ -299,7 +302,7 @@ function _BookingRequestDialog({
       void qc.invalidateQueries({ queryKey: ['bookings'] });
     },
     onError: (err) => {
-      setFormError(err instanceof Error ? err.message : 'No se pudo reservar la sesión.');
+      setFormError(friendlyErrorMessage(err, 'No se pudo reservar la sesión.'));
     },
   });
 
@@ -946,8 +949,7 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
             }}
           >
             <Box sx={{ position: 'relative', pt: '56.25%', backgroundColor: '#0f1117' }}>
-              {video.embedUrl ? <Box
-                component="iframe"
+              {video.embedUrl ? <MediaFrame
                 src={video.embedUrl}
                 title={video.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -998,6 +1000,7 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
 );
 
 export default function RecordsPublicPage() {
+  useDocumentTitle('Lanzamientos y sesiones');
   const { t } = useTranslation();
   const recordsFeedQuery = useQuery({
     queryKey: ['records-feed', 'es'],
@@ -1095,7 +1098,7 @@ export default function RecordsPublicPage() {
                 </Tooltip>
               </Stack>
             )}
-            <Typography variant="h2" sx={{ fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.05 }}>
+            <Typography component="h1" variant="h2" sx={{ fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.05 }}>
               {heroTitle}
             </Typography>
             <Typography variant="h6" sx={{ color: 'rgba(226,232,240,0.82)', maxWidth: 640 }}>

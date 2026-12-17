@@ -2,14 +2,14 @@ import { jest } from '@jest/globals';
 jest.unstable_mockModule('../features/interactions/InteractionPanel', () => ({ InteractionPanel: () => null }));
 jest.unstable_mockModule('../components/events/EventMemoryInvitations', () => ({ default: () => null }));
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { EventTicketSaleDTO, EventAdminAccessDTO, EventAdminRosterDTO, SocialEventDTO, SocialEventMomentDTO, SocialTicketTierDTO } from '../api/socialEvents';
+import type { EventTicketSaleDTO, EventAdminAccessDTO, EventAdminRosterDTO, EventOrganizerClaimStateDTO, SocialEventDTO, SocialEventMomentDTO, SocialTicketTierDTO } from '../api/socialEvents';
 
 const preferenceMock = jest.fn(async () => ({ inApp: false, supportsExtendedMoments: true }));
 const uploadMomentMediaMock = jest.fn<(eventId: string, file: File) => Promise<{ eiuPublicUrl: string }>>();
 const createMomentMock = jest.fn<(eventId: string, body: unknown) => Promise<SocialEventMomentDTO>>();
-let activeSession: { partyId: number; modules?: string[] } | null = null;
+let activeSession: { partyId: number; roles?: string[]; modules?: string[] } | null = null;
 jest.unstable_mockModule('../api/eventMemoryInvitations', () => ({ EventMemoryInvitations: { preferences: preferenceMock } }));
 const getEventMock = jest.fn<(eventId: string) => Promise<SocialEventDTO>>();
 const listMomentsMock = jest.fn<(eventId: string) => Promise<SocialEventMomentDTO[]>>();
@@ -19,6 +19,7 @@ const updateTicketTierMock = jest.fn<(eventId: string, tierId: string, payload: 
 const listTicketTiersMock = jest.fn<(eventId: string) => Promise<SocialTicketTierDTO[]>>();
 const getEventAdminAccessMock = jest.fn<(eventId: string) => Promise<EventAdminAccessDTO>>();
 const listEventAdminsMock = jest.fn<(eventId: string) => Promise<EventAdminRosterDTO>>();
+const getEventOrganizerClaimMock = jest.fn<(eventId: string) => Promise<EventOrganizerClaimStateDTO>>();
 const getStorefrontMock = jest.fn<(eventId: number) => Promise<{ checkoutAvailable: boolean }>>();
 
 jest.unstable_mockModule('../api/socialEvents', () => ({
@@ -34,6 +35,8 @@ jest.unstable_mockModule('../api/socialEvents', () => ({
     getTicketSale: getTicketSaleMock,
     getEventAdminAccess: (eventId: string) => getEventAdminAccessMock(eventId),
     listEventAdmins: (eventId: string) => listEventAdminsMock(eventId),
+    getEventOrganizerClaim: (eventId: string) => getEventOrganizerClaimMock(eventId),
+    submitEventOrganizerClaim: jest.fn(),
     listArtists: jest.fn(async () => []),
   },
 }));
@@ -64,6 +67,10 @@ jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({
 jest.unstable_mockModule('../components/reviews/ExperienceReviews', () => ({
   default: () => null,
 }));
+
+const previewEditorial = jest.fn<(id: string) => Promise<boolean>>();
+const publishEditorial = jest.fn<(id: string) => Promise<boolean>>();
+jest.unstable_mockModule('../api/eventResearch', () => ({ editorialPublication: { preview: previewEditorial, publish: publishEditorial } }));
 
 const { default: SocialEventDetailPage } = await import('./SocialEventDetailPage');
 const { ApiError } = await import('../api/client');
@@ -143,8 +150,32 @@ describe('SocialEventDetailPage ticket sharing', () => {
     getStorefrontMock.mockReset().mockResolvedValue({ checkoutAvailable: true });
     getEventAdminAccessMock.mockReset().mockResolvedValue({ eaaEventId: '121', eaaAccess: 'none' });
     listEventAdminsMock.mockReset().mockResolvedValue({ earAccess: 'admin', earAdmins: [], earInvitations: [] });
+    getEventOrganizerClaimMock.mockReset().mockResolvedValue({ eocsEventId: '121', eocsClaimable: true, eocsClaim: null });
     Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+  });
+
+  it('confirms the original imported event from its own detail page', async () => {
+    activeSession = { partyId: 5, roles: ['admin'], modules: ['admin'] };
+    getEventMock.mockResolvedValue({ ...eventFixture, eventOrganizerPartyId: 'system:event-discovery', eventIsPublic: false });
+    previewEditorial.mockResolvedValue(true);
+    publishEditorial.mockResolvedValue(true);
+    const view = renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar en la agenda' }));
+    expect(publishEditorial).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar publicación' }));
+    await waitFor(() => expect(publishEditorial).toHaveBeenCalledWith('121'));
+    view.unmount();
+  });
+
+  it('hides editorial publication when server denies this admin the record', async () => {
+    activeSession = { partyId: 5, roles: ['admin'], modules: ['admin'] };
+    getEventMock.mockResolvedValue({ ...eventFixture, eventOrganizerPartyId: 'system:event-discovery', eventIsPublic: false });
+    previewEditorial.mockReset().mockResolvedValue(false);
+    const view = renderPage();
+    await waitFor(() => expect(previewEditorial).toHaveBeenCalledWith('121'));
+    expect(screen.queryByRole('button', { name: 'Publicar en la agenda' })).toBeNull();
+    view.unmount();
   });
 
   it('enables the sale request after creating the first paid tier without reloading', async () => {
@@ -210,6 +241,27 @@ describe('SocialEventDetailPage ticket sharing', () => {
     view.unmount();
   });
 
+  it('lets the organizer require recording consent on a tier and shows the stored setting when editing', async () => {
+    activeSession = { partyId: 7 };
+    getEventAdminAccessMock.mockResolvedValue({ eaaEventId: '121', eaaAccess: 'owner' });
+    const originalTier = { ...tierFixture, ticketTierRequiresRecordingConsent: true };
+    listTicketTiersMock.mockImplementation(async () => [originalTier]);
+    getTicketSaleMock.mockImplementation(async () => saleEligibility(true));
+    updateTicketTierMock.mockImplementation(async (_, __, payload) => ({ ...originalTier, ...payload }));
+    const view = renderPage();
+    await screen.findByRole('button', { name: 'Editar General' });
+    const consentSwitch = screen.getByRole<HTMLInputElement>('checkbox', { name: /Requiere autorización de grabación/ });
+    expect(consentSwitch.checked).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar General' }));
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /Requiere autorización de grabación/ }).checked).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Requiere autorización de grabación/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(updateTicketTierMock).toHaveBeenCalledWith('121', 'tier-general',
+      expect.objectContaining({ ticketTierRequiresRecordingConsent: false })));
+    view.unmount();
+  });
+
   it('disables the sale request after deactivating the last paid tier', async () => {
     activeSession = { partyId: 7 };
     getEventAdminAccessMock.mockResolvedValue({ eaaEventId: '121', eaaAccess: 'owner' });
@@ -231,7 +283,7 @@ describe('SocialEventDetailPage ticket sharing', () => {
 
     await waitFor(() => expect(request.hasAttribute('disabled')).toBe(true));
     expect(updateTicketTierMock).toHaveBeenCalledWith('121', 'tier-general', {
-      ...originalTier, ticketTierActive: false,
+      ...originalTier, ticketTierActive: false, ticketTierRequiresRecordingConsent: false,
     });
     expect(getTicketSaleMock).toHaveBeenCalledTimes(2);
     view.unmount();
@@ -264,6 +316,9 @@ describe('SocialEventDetailPage ticket sharing', () => {
 
     await screen.findByRole('heading', { name: eventFixture.eventTitle });
     expect(screen.getByRole('link', { name: 'Logística' }).getAttribute('href')).toBe('/social/eventos/121/logistica');
+    expect(screen.queryByRole('link', { name: 'Torneo por parejas' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Extras del evento|Event extras/i }));
+    expect((await screen.findByRole('link', { name: 'Torneo por parejas' })).getAttribute('href')).toBe('/social/eventos/121?torneo=1');
     view.unmount();
   });
 
@@ -280,6 +335,7 @@ describe('SocialEventDetailPage ticket sharing', () => {
     expect(screen.getByText('Todavía no hay publicaciones')).toBeTruthy();
     // A signed-in visitor who neither manages the event nor has scheduling access is not offered planning.
     expect(screen.queryByRole('link', { name: 'Logística' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Extras del evento|Event extras/i })).toBeNull();
     expect(listMomentsMock).toHaveBeenCalledWith('121');
     view.unmount();
   });
@@ -524,6 +580,30 @@ describe('SocialEventDetailPage ticket sharing', () => {
     view.unmount();
   });
 
+  it('browses adjacent moments from a shared link, including a moment without an ID', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: jest.fn() });
+    listMomentsMock.mockResolvedValue(['Ana', 'Luis', 'Sol'].map((name, index) => ({
+      emId: index === 2 ? null : String(index + 1), emAuthorName: name,
+      emMediaType: 'image', emMediaUrl: `/${name}.jpg`,
+    })));
+    const view = renderPage('/social/eventos/121?moment=2');
+    const middle = await screen.findByRole('region', { name: 'Publicación de Luis' });
+    const first = screen.getByRole('region', { name: 'Publicación de Ana' });
+    const last = screen.getByRole('region', { name: 'Publicación de Sol' });
+    expect(document.activeElement).toBe(middle);
+    expect(within(middle).getByText('2 de 3')).toBeTruthy();
+    const button = (region: HTMLElement, name: string) => within(region).getByRole<HTMLButtonElement>('button', { name });
+    fireEvent.click(button(middle, 'Siguiente'));
+    expect(document.activeElement).toBe(last);
+    expect(button(last, 'Siguiente').disabled).toBe(true);
+    fireEvent.click(button(last, 'Anterior'));
+    expect(document.activeElement).toBe(middle);
+    fireEvent.click(button(middle, 'Anterior'));
+    expect(document.activeElement).toBe(first);
+    expect(button(first, 'Anterior').disabled).toBe(true);
+    view.unmount();
+  });
+
   it('explains unavailable moment links without focusing unrelated media', async () => {
     const view = renderPage('/social/eventos/121?moment=987');
     expect(await screen.findByText('Esta publicación ya no está disponible o no tienes acceso.')).toBeTruthy();
@@ -575,6 +655,34 @@ describe('SocialEventDetailPage ticket sharing', () => {
     const guestView = renderPage();
     expect(await screen.findByText('General')).toBeTruthy();
     expect(getEventAdminAccessMock).toHaveBeenCalledTimes(2);
+    guestView.unmount();
+  });
+
+  it('offers the organizer claim only to a signed-in account on an event without an organizer', async () => {
+    activeSession = { partyId: 9 };
+    const organizedView = renderPage();
+    expect(await screen.findByText('General')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Este evento no tiene quien lo administre' })).toBeNull();
+    expect(getEventOrganizerClaimMock).not.toHaveBeenCalled();
+    organizedView.unmount();
+
+    getEventMock.mockResolvedValue({ ...eventFixture, eventOrganizerPartyId: '   ' });
+    const ownerlessView = renderPage();
+    expect(await screen.findByRole('heading', { name: 'Este evento no tiene quien lo administre' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Solicitar administración del evento' })).toBeTruthy();
+    expect(getEventOrganizerClaimMock).toHaveBeenCalledWith('121');
+    // A claim form grants nothing: no management tool appears with it.
+    expect(screen.queryByRole('heading', { name: 'Preparar evento' })).toBeNull();
+    expect(screen.queryByText('Crear tipo de ticket')).toBeNull();
+    ownerlessView.unmount();
+
+    activeSession = null;
+    getEventOrganizerClaimMock.mockClear();
+    getEventMock.mockResolvedValue({ ...eventFixture, eventOrganizerPartyId: null });
+    const guestView = renderPage();
+    expect(await screen.findByText('General')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Este evento no tiene quien lo administre' })).toBeNull();
+    expect(getEventOrganizerClaimMock).not.toHaveBeenCalled();
     guestView.unmount();
   });
 

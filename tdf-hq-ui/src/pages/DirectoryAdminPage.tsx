@@ -18,10 +18,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Directory } from '../api/directory';
+import EventOrganizerClaimsQueue from '../components/events/EventOrganizerClaimsQueue';
 import AgreementDisputesPanel from '../features/marketplace/AgreementDisputesPanel';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type ReviewRecord = Record<string, unknown>;
 type QueueKind = 'claims' | 'verifications' | 'moderation';
+// Event claims have their own typed queue and reviewer rule (strict administrator).
+type TabKind = QueueKind | 'event-claims';
 const moderationDecisionValues = ['dismiss', 'warn', 'pause', 'remove', 'suspend', 'close'] as const;
 type ModerationDecision = typeof moderationDecisionValues[number];
 
@@ -30,8 +34,9 @@ const isModerationDecision = (value: string): value is ModerationDecision =>
   (moderationDecisionValues as readonly string[]).includes(value);
 
 export default function DirectoryAdminPage() {
-  const [queue, setQueue] = useState<QueueKind>('claims');
-  const claims = useQuery({ queryKey: ['directory', 'admin', 'claims'], queryFn: Directory.adminClaims, enabled: queue === 'claims' });
+  const [tab, setTab] = useState<TabKind>('claims');
+  const queue: QueueKind = tab === 'event-claims' ? 'claims' : tab;
+  const claims = useQuery({ queryKey: ['directory', 'admin', 'claims'], queryFn: Directory.adminClaims, enabled: tab === 'claims' });
   const verifications = useQuery({ queryKey: ['directory', 'admin', 'verifications'], queryFn: Directory.adminVerifications, enabled: queue === 'verifications' });
   const moderation = useQuery({ queryKey: ['directory', 'admin', 'moderation'], queryFn: Directory.moderationQueue, enabled: queue === 'moderation' });
   const selected = queue === 'claims' ? claims : queue === 'verifications' ? verifications : moderation;
@@ -44,17 +49,20 @@ export default function DirectoryAdminPage() {
           <Typography color="text.secondary" mt={1}>Las decisiones requieren el rol y el módulo Admin, quedan auditadas y nunca convierten una profesión pública en permiso interno.</Typography>
         </Box>
         <Alert severity="warning">No apruebes identidad, propiedad, créditos ni consentimiento sin revisar la evidencia y la política operativa vigente. La fusión de duplicados permanece fuera de esta acción genérica.</Alert>
-        <Tabs value={queue} onChange={(_, value: unknown) => { if (value === 'claims' || value === 'verifications' || value === 'moderation') setQueue(value); }} aria-label="Colas administrativas del directorio">
+        <Tabs value={tab} onChange={(_, value: unknown) => { if (value === 'claims' || value === 'verifications' || value === 'moderation' || value === 'event-claims') setTab(value); }} aria-label="Colas administrativas del directorio" variant="scrollable" allowScrollButtonsMobile>
           <Tab value="claims" label="Reclamos" />
           <Tab value="verifications" label="Verificaciones" />
           <Tab value="moderation" label="Moderación" />
+          <Tab value="event-claims" label="Eventos sin organizador" />
         </Tabs>
-        {selected.isLoading && <CircularProgress />}
-        {selected.isError && <Alert severity="error">No tienes acceso a esta cola o no se pudo cargar.</Alert>}
-        {!selected.isLoading && !selected.isError && (selected.data?.length ?? 0) === 0 && <Alert severity="info">La cola está vacía.</Alert>}
-        <Stack spacing={2}>
-          {(selected.data ?? []).map((record) => <ReviewCard key={stringValue(record['id'])} kind={queue} record={record} />)}
-        </Stack>
+        {tab === 'event-claims' ? <EventOrganizerClaimsQueue /> : <>
+          {selected.isLoading && <CircularProgress />}
+          {selected.isError && <Alert severity="error">No tienes acceso a esta cola o no se pudo cargar.</Alert>}
+          {!selected.isLoading && !selected.isError && (selected.data?.length ?? 0) === 0 && <Alert severity="info">La cola está vacía.</Alert>}
+          <Stack spacing={2}>
+            {(selected.data ?? []).map((record) => <ReviewCard key={stringValue(record['id'])} kind={queue} record={record} />)}
+          </Stack>
+        </>}
         <AgreementDisputesPanel />
         <ProfileMergePanel />
       </Stack>
@@ -80,7 +88,7 @@ function ProfileMergePanel() {
           <TextField label="UUID del perfil duplicado (fuente)" value={sourceProfileId} onChange={(event) => setSourceProfileId(event.target.value)} />
           <TextField label="UUID del perfil canónico (destino)" value={targetProfileId} onChange={(event) => setTargetProfileId(event.target.value)} />
           <TextField label="Razón y evidencia revisada" value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2} inputProps={{ minLength: 10, maxLength: 2000 }} />
-          {merge.error && <Alert severity="error">{merge.error.message}</Alert>}
+          {merge.error && <Alert severity="error">{friendlyErrorMessage(merge.error)}</Alert>}
           {merge.isSuccess && <Alert severity="success">Fusión ejecutada. Verifica ambos slugs públicos y los conteos registrados.</Alert>}
         </Stack>
       </CardContent>
@@ -133,7 +141,7 @@ function ReviewCard({ kind, record }: { kind: QueueKind; record: ReviewRecord })
             </Box>
           </Box>}
           <TextField label="Notas de revisión" value={notes} onChange={(event) => setNotes(event.target.value)} multiline minRows={2} inputProps={{ minLength: 10, maxLength: 5000 }} />
-          {decide.error && <Alert severity="error">{decide.error.message}</Alert>}
+          {decide.error && <Alert severity="error">{friendlyErrorMessage(decide.error)}</Alert>}
         </Stack>
       </CardContent>
       <CardActions sx={{ flexWrap: 'wrap', px: 2, pb: 2 }}>

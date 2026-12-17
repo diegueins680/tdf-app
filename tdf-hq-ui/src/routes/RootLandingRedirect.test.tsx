@@ -3,9 +3,12 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-const sessionState: { session: { username: string } | null; loading: boolean } = { session: null, loading: true };
+const sessionState: { session: { username: string; roles?: string[]; modules?: string[] } | null; loading: boolean } = { session: null, loading: true };
 jest.unstable_mockModule('../session/SessionContext', () => ({
   useSession: () => sessionState,
+  getStoredSessionToken: () => null,
+  isSessionRemembered: () => true,
+  getActiveSession: () => sessionState.session,
 }));
 
 // The shell carousel reaches the API client, which this routing test does not exercise.
@@ -84,6 +87,24 @@ describe('RootLandingRedirect', () => {
       expect(view.container.querySelector('[data-testid="location"]')?.textContent).toBe('/inicio');
     } finally {
       await view.cleanup();
+    }
+  });
+
+  it('lands a fan account on Comunidad and a team account on its workspace', async () => {
+    sessionState.session = { username: 'fan@example.com', roles: ['fan'] };
+    sessionState.loading = false;
+    const fan = await renderRoot();
+    try {
+      expect(fan.container.querySelector('[data-testid="location"]')?.textContent).toBe('/fans');
+    } finally {
+      await fan.cleanup();
+    }
+    sessionState.session = { username: 'staff@example.com', roles: ['manager'], modules: ['scheduling', 'crm'] };
+    const staff = await renderRoot();
+    try {
+      expect(staff.container.querySelector('[data-testid="location"]')?.textContent).toBe('/estudio/calendario');
+    } finally {
+      await staff.cleanup();
     }
   });
 

@@ -1,4 +1,5 @@
 import MarkdownText from '../components/MarkdownText';
+import { useConfirm } from '../components/useConfirm';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -28,9 +29,10 @@ import SchoolIcon from '@mui/icons-material/School';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import PeopleIcon from '@mui/icons-material/People';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import type { RoomDTO } from '../api/types';
 import { Rooms } from '../api/rooms';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   Trials,
   type ClassSessionDTO,
@@ -41,10 +43,12 @@ import {
   type TrialAvailabilityUpsert,
   type TrialSubject,
 } from '../api/trials';
+import TrialRequestStudent from '../components/TrialRequestStudent';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { useSession } from '../session/SessionContext';
 import { formatDateForUser } from '../utils/formatters';
 import { bookingStatusLabel } from '../utils/bookingStatusLabel';
+import { isNotFoundError, retryUnlessNotFound } from '../utils/notFoundError';
 
 type PortalTab = 'agenda' | 'students' | 'subjects' | 'availability';
 type ScheduleView = 'today' | 'next24h' | 'week' | 'all';
@@ -310,7 +314,9 @@ function StudentCard(props: StudentCardProps) {
     <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} justifyContent="space-between" alignItems={{ xs: 'flex-start', md: 'center' }}>
         <Box>
-          <Typography fontWeight={800}>{student.displayName}</Typography>
+          <Button variant="text" onClick={studentFocusActions.edit} sx={{ p: 0, fontWeight: 800, textTransform: 'none' }}>
+            {student.displayName}
+          </Button>
           <Typography variant="body2" color="text.secondary">
             {[student.email, student.phone].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
           </Typography>
@@ -505,9 +511,10 @@ export default function TeacherPortalPage() {
   const qc = useQueryClient();
   const { session } = useSession();
   const teacherId = session?.partyId ?? null;
+  const { confirm, confirmDialog } = useConfirm();
 
   const getErrorMessage = (error: unknown, fallback: string) =>
-    error instanceof Error ? error.message : fallback;
+    friendlyErrorMessage(error, fallback);
 
   const [toast, setToast] = useState(null as {
     message: string;
@@ -521,7 +528,23 @@ export default function TeacherPortalPage() {
     setToast({ message, severity });
   };
 
-  const [tab, setTab] = useState('agenda' as PortalTab);
+  const [search, setSearch] = useSearchParams();
+  const tabParam = search.get('tab');
+  const tab: PortalTab = tabParam === 'alumnos' ? 'students'
+    : tabParam === 'subjects' || tabParam === 'availability' ? tabParam : 'agenda';
+  const setTab = (next: PortalTab) => setSearch((current) => {
+    const params = new URLSearchParams(current);
+    if (next === 'agenda') params.delete('tab');
+    else params.set('tab', next === 'students' ? 'alumnos' : next);
+    return params;
+  });
+  const trialRequests = useQuery({
+    queryKey: ['teacher-trial-requests', teacherId],
+    queryFn: Trials.listMyRequests,
+    enabled: Boolean(teacherId) && tab === 'students',
+    retry: retryUnlessNotFound,
+  });
+  const requestsAvailable = !isNotFoundError(trialRequests.error);
   const [agendaView, setAgendaView] = useState('week' as ScheduleView);
   const [availabilityView, setAvailabilityView] = useState('week' as ScheduleView);
 
@@ -860,13 +883,19 @@ export default function TeacherPortalPage() {
     );
   }
 
-  const closeStudentDialog = () => {
+  const closeStudentDialogAfterConfirm = async () => {
     if (identityRequestPending.current || createStudentMutation.isPending) return;
-    if (identityRequestKey.current && !window.confirm('Una solicitud anterior podría haberse guardado. Comprueba su estado antes de crear otra. ¿Descartar este formulario e iniciar otra solicitud?')) return;
+    if (identityRequestKey.current && !(await confirm({
+      title: '¿Descartar esta solicitud de alumno?',
+      description: 'Una solicitud anterior podría haberse guardado. Comprueba su estado antes de crear otra. Si continúas, se descartará este formulario y se iniciará otra solicitud.',
+      confirmLabel: 'Descartar e iniciar otra',
+      cancelLabel: 'Volver al formulario',
+    }))) return;
     identityRequestKey.current = null;
     createStudentMutation.reset();
     setStudentDialogOpen(false);
   };
+  const closeStudentDialog = () => { void closeStudentDialogAfterConfirm(); };
 
   const openCreateStudent = () => {
     setStudentDialogError(null);
@@ -1126,7 +1155,7 @@ export default function TeacherPortalPage() {
           </Box>
           <Stack direction="row" spacing={1} alignItems="center">
             <TabPill active={tab === 'agenda'} label={`${myClasses.length} clases`} />
-            <TabPill active={tab === 'students'} label={`${myStudents.length} alumnos`} />
+            <TabPill active={tab === 'students'} label={`${myStudents.length} alumnos de clases`} />
             <TabPill active={tab === 'subjects'} label={`${selectedSubjectIds.length} materias`} />
             <TabPill active={tab === 'availability'} label={`${myAvailability.length} slots`} />
           </Stack>
@@ -1289,6 +1318,25 @@ export default function TeacherPortalPage() {
               </Button>
             </Stack>
 
+            <Stack spacing={1} sx={{ mt: 2 }}>
+              {requestsAvailable && <Typography variant="subtitle1" fontWeight={700}>Solicitudes de prueba asignadas</Typography>}
+              {trialRequests.isPending && <LinearProgress aria-label="Cargando solicitudes" />}
+              {trialRequests.isError && requestsAvailable && <Alert severity="error" action={
+                <Button color="inherit" onClick={() => void trialRequests.refetch()}>Reintentar</Button>
+              }>No pudimos cargar tus solicitudes.</Alert>}
+              {trialRequests.isSuccess && (trialRequests.data.length === 0
+                ? <Typography color="text.secondary">Todavía no tienes solicitudes asignadas.</Typography>
+                : trialRequests.data.map((request) => (
+                  <Paper key={request.requestId} variant="outlined" sx={{ p: 1.5 }}>
+                    <Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
+                      <TrialRequestStudent request={request} />
+                      <Typography>{request.subjectName ?? `Materia #${request.subjectId}`}</Typography>
+                      <Chip size="small" label={request.status === 'Scheduled' ? 'Programada' : 'Asignada'} />
+                    </Stack>
+                  </Paper>
+                )))}
+              <Typography variant="subtitle1" fontWeight={700}>Alumnos de clases</Typography>
+            </Stack>
             {studentsError && (
               <Alert severity="warning" sx={{ mt: 2 }}>
                 {getErrorMessage(studentsError, 'No pudimos cargar o guardar alumnos.')}
@@ -1298,7 +1346,7 @@ export default function TeacherPortalPage() {
             <Stack spacing={1.5} sx={{ mt: 2 }}>
               {myStudents.length === 0 && (
                 <Alert severity="info" action={<Button color="inherit" size="small" onClick={openCreateStudent}>Crear alumno</Button>}>
-                  Todavía no tienes alumnos.
+                  Todavía no tienes alumnos vinculados a clases.
                 </Alert>
               )}
               {myStudents.length > 0 && (
@@ -1487,6 +1535,7 @@ export default function TeacherPortalPage() {
           </Stack>
         </DialogContent>
         <DialogActions>
+          {confirmDialog}
           <Button onClick={closeStudentDialog} disabled={createStudentMutation.isPending}>Cancelar</Button>
           <Button
             variant="contained"

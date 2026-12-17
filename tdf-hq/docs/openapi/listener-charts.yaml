@@ -1,0 +1,82 @@
+openapi: 3.0.0
+info: { title: TDF profile listening, version: 1.0.0 }
+paths:
+  /music/artists/{artistPartyId}/songs:
+    get:
+      operationId: listArtistProfileSongs
+      security: []
+      parameters:
+        - { name: artistPartyId, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0, minimum: 0, maximum: 2147483647 } }
+      responses:
+        '200':
+          description: Playable recordings in artist listening order
+          headers: { Cache-Control: { schema: { type: string }, description: 'private, no-store' } }
+          content:
+            application/json:
+              schema: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/ProfileSong' } }
+        '400': { description: Invalid pagination or artist }
+        '404': { description: Unlisted artist or public music unavailable }
+  /music/listeners/{partyId}/top-songs:
+    get:
+      operationId: getSharedListenerChart
+      security: []
+      parameters:
+        - { name: partyId, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+      responses:
+        '200': { $ref: '#/components/responses/Chart' }
+        '404': { description: No published chart }
+  /music/me/top-songs:
+    get:
+      operationId: getMyListenerChart
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Chart' }
+        '401': { description: Authentication required }
+  /music/me/top-songs/published:
+    put:
+      operationId: setMyListenerChartPublished
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: boolean } } }
+      responses:
+        '200': { description: Visibility saved }
+        '401': { description: Authentication required }
+components:
+  responses:
+    Chart:
+      description: Current rolling top ten playable recordings for this viewer
+      headers: { Cache-Control: { schema: { type: string }, description: 'private, no-store' } }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [published, songs]
+            properties:
+              published: { type: boolean }
+              songs:
+                type: array
+                maxItems: 10
+                items:
+                  allOf:
+                    - { $ref: '#/components/schemas/ProfileSong' }
+                    - type: object
+                      required: [playCount]
+                      properties: { playCount: { type: integer, minimum: 1 } }
+  schemas:
+    ProfileSong:
+      type: object
+      required: [trackId, recordingId, releaseId, releaseVersionId, title, displayArtist, durationMs, sources]
+      properties:
+        trackId: { type: string, format: uuid }
+        recordingId: { type: string, format: uuid }
+        releaseId: { type: string, format: uuid }
+        releaseVersionId: { type: string, format: uuid }
+        title: { type: string }
+        displayArtist: { type: string }
+        durationMs: { type: integer, format: int64, nullable: true }
+        sources:
+          type: array
+          minItems: 1
+          items: { $ref: './music-search.yaml#/components/schemas/MusicTrackSearchSource' }

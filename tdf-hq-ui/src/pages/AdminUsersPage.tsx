@@ -23,6 +23,7 @@ import { Admin, type AdminUser } from '../api/admin';
 import AdminUserCommunicationDialog from '../components/AdminUserCommunicationDialog';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const CONTACT_PLACEHOLDER_VALUE_KEYS = new Set([
   '-',
@@ -1383,7 +1384,7 @@ export default function AdminUsersPage() {
     ? 'Vista actual: solo usuarios activos.'
     : '';
   const showNoInactiveScopeSummary = hasConfirmedNoInactiveUsers;
-  const usersErrorMessage = usersQuery.error instanceof Error ? usersQuery.error.message : '';
+  const usersErrorMessage = usersQuery.error ? friendlyErrorMessage(usersQuery.error) : '';
   const inactiveFilterLabel = hasActiveSearch
     ? includeInactive
       ? INACTIVE_SEARCH_FILTER_ACTIVE_LABEL
@@ -1750,7 +1751,7 @@ export default function AdminUsersPage() {
             {usersQuery.error && (
               <Stack spacing={1} alignItems="flex-start">
                 <Typography color="error">
-                  No se pudieron cargar los usuarios{usersErrorMessage ? `: ${usersErrorMessage}` : ''}.
+                  No se pudieron cargar los usuarios.{usersErrorMessage ? ` ${usersErrorMessage}` : ''}
                 </Typography>
                 {showInlineErrorRetryAction && (
                   <Button size="small" variant="outlined" onClick={handleRefresh} disabled={usersQuery.isFetching}>

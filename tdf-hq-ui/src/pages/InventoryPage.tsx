@@ -16,6 +16,7 @@ import {
   MenuItem,
   Stack,
   Table,
+  TableContainer,
   TableBody,
   TableCell,
   TableHead,
@@ -41,6 +42,7 @@ import LazyPaginatedList from '../components/LazyPaginatedList';
 import { LegalDisclosure } from '../components/legal/LegalDisclosure';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { firstNonEmptyString } from '../utils/stringValues';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   formatCheckoutPaymentSummary,
   formatCheckoutTargetDisplay,
@@ -600,7 +602,7 @@ export default function InventoryPage() {
       setFeedback('Equipo marcado como check-out.');
       setDialogOpen(null);
     },
-    onError: (err) => setFeedback(err instanceof Error ? err.message : 'No se pudo registrar el check-out.'),
+    onError: (err) => setFeedback(friendlyErrorMessage(err, 'No se pudo registrar el check-out.')),
   });
 
   const checkinMutation = useMutation({
@@ -611,7 +613,7 @@ export default function InventoryPage() {
       setFeedback('Equipo marcado como devuelto.');
       setDialogOpen(null);
     },
-    onError: (err) => setFeedback(err instanceof Error ? err.message : 'No se pudo registrar el check-in.'),
+    onError: (err) => setFeedback(friendlyErrorMessage(err, 'No se pudo registrar el check-in.')),
   });
 
   const openCheckout = (asset: AssetDTO) => {
@@ -708,7 +710,7 @@ export default function InventoryPage() {
         coPhotoUrl: firstNonEmptyString(uploaded.publicUrl, uploaded.webContentLink, uploaded.id),
       }));
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'No se pudo subir la foto de salida.');
+      setFeedback(friendlyErrorMessage(error, 'No se pudo subir la foto de salida.'));
     } finally {
       setCheckoutPhotoUploading(false);
     }
@@ -723,7 +725,7 @@ export default function InventoryPage() {
         ciPhotoUrl: firstNonEmptyString(uploaded.publicUrl, uploaded.webContentLink, uploaded.id),
       }));
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'No se pudo subir la foto de retorno.');
+      setFeedback(friendlyErrorMessage(error, 'No se pudo subir la foto de retorno.'));
     } finally {
       setCheckinPhotoUploading(false);
     }
@@ -975,7 +977,8 @@ export default function InventoryPage() {
                 items={grouped}
                 pagination={{ itemLabel: 'equipos', initialRowsPerPage: 25, resetKey: normalizedInventorySearch }}
                 renderItems={(visibleAssets) => (
-                  <Table size="small">
+                  <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
                     <TableHead>
                       <TableRow>
                         <TableCell>Equipo</TableCell>
@@ -1102,6 +1105,7 @@ export default function InventoryPage() {
                       })}
                     </TableBody>
                   </Table>
+</TableContainer>
                 )}
               />
             </Stack>
@@ -1215,7 +1219,8 @@ export default function InventoryPage() {
                 Cargando historial…
               </Typography>
             ) : history.length > 0 ? (
-              <Table size="small">
+              <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
                 <TableHead>
                   <TableRow>
                     <TableCell>Tipo</TableCell>
@@ -1308,6 +1313,7 @@ export default function InventoryPage() {
                   ))}
                 </TableBody>
               </Table>
+</TableContainer>
             ) : (
               <Alert severity="info">
                 Todavía no hay movimientos registrados para este equipo. Cuando ocurra el primero, aquí verás salida,

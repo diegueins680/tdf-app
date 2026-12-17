@@ -19,6 +19,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { Link as RouterLink } from 'react-router-dom';
 import { loginRequest } from '../api/auth';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { useSession } from '../session/SessionContext';
 import { hasStrictAdminAccess } from '../utils/accessControl';
 
@@ -84,7 +85,7 @@ export default function AdminTokenPage() {
     } catch (err) {
       setToken(null);
       setDetails(null);
-      setError(err instanceof Error ? err.message : 'No se pudo generar el token.');
+      setError(friendlyErrorMessage(err, 'No se pudo generar el token.'));
     } finally {
       setLoading(false);
     }

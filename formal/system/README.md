@@ -15,6 +15,8 @@ Historical green results are not current-candidate evidence.
 
 - [event-organizer-assignment.md](event-organizer-assignment.md): events without an organizer are never taken by the first caller; single conditional assignment to a strict administrator, bounded model, three negative controls and PostgreSQL concurrency tests.
 
+- [event-organizer-claim.md](event-organizer-claim.md): an event without an organizer is claimed with evidence, like an artist profile without an account; only a strict administrator other than the claimant approves, and approval assigns the claimant through the single conditional assignment (EVT-ORGANIZER-CLAIM-001); PostgreSQL tests, no model, owner confirmation of the limits pending.
+
 - [event-planning-ux.md](event-planning-ux.md): explicit event clocks, standard ticket fee estimates and bounded poster retry/session checks; delegated management is specified separately below.
 
 - [event-admin-delegation.md](event-admin-delegation.md): organizer-issued single-use links that make one account administrator of one event, what that administrator can and cannot do, and courtesy tickets (EVT-ADMIN-DELEGATION-001); PostgreSQL tests, no model, owner confirmation of the limits pending.
@@ -31,6 +33,7 @@ Historical green results are not current-candidate evidence.
 - [follow-response-recovery.md](follow-response-recovery.md): reconcile ambiguous follow/unfollow responses with current account-scoped server truth and no automatic write replay.
 
 - [campaign-server.md](campaign-server.md): scoped multiuser campaign authority, durable execution, real-media drafts and explicit external provider/backup limitations.
+- [tu-escena-conectada-offer.md](tu-escena-conectada-offer.md): what the Tu Escena Conectada campaign offers each segment, how invitations are sent and answered, and what is charged; bounded models and code checks in `formal/campaign/`.
 
 ## Executable gates
 
@@ -38,7 +41,7 @@ These checks make drift fail CI; run them before changing a mapped surface.
 
 | Gate | Enforces |
 |---|---|
-| `scripts/specification-inventory.py --check`, `scripts/specification-conformance.py --check` | Source discovery, requirement register, traceability and fingerprints are current |
+| `scripts/specification-inventory.py`, `scripts/specification-conformance.py` | Source discovery, requirement register and traceability are valid and regenerate from the candidate source; the two outputs are not committed |
 | `scripts/check-new-specification-surfaces.py --base SHA` | Every changed material file maps to a requirement |
 | `node scripts/inspect-compiled-api.mjs` (CI, after build) | Served Servant routes equal `compiled-api-surface.json` |
 | `scripts/check-public-routes.py` | Every unauthenticated compiled route has a reviewed boundary (AUTH-PUBLIC-001) |
@@ -105,10 +108,10 @@ These checks make drift fail CI; run them before changing a mapped surface.
 - [requirements.json](requirements.json): stable normative obligations, contracts,
   actors, guards, effects, failure/recovery boundaries, implementation, tests,
   models, confidence and unresolved questions. Historical status is separate.
-- [inventory.json](inventory.json): generated source discovery, candidate clauses,
+- `inventory.json` (generated, not committed; `python3 scripts/specification-inventory.py`): source discovery, candidate clauses,
   model configurations, exact Mobile pin and implementation fingerprints.
   Discovery does not make a clause an approved product requirement.
-- [traceability.json](traceability.json): generated bidirectional mappings,
+- `traceability.json` (generated, not committed; `python3 scripts/specification-conformance.py`, after the inventory): bidirectional mappings,
   unmapped implementation, untested requirements, critical formal gaps, domain
   state machines, resolved OpenAPI operations and feature capability predicates.
 - [authority-decisions.json](authority-decisions.json): competing sources and their
@@ -145,6 +148,7 @@ These checks make drift fail CI; run them before changing a mapped surface.
 - [music-payment-outcome.md](music-payment-outcome.md): separate money and fulfillment outcomes, locked failed-retry quarantine, closed-order reconciliation, SQL mutations and a bounded outcome model; provider recovery and activation remain open.
 - [manual-bank-transfer.md](manual-bank-transfer.md): staff-verified ticket transfer review on the production schema, approval and ticket issuance in one transaction, bounded model with eight mutation controls and explicit bank exclusions.
 - [feed-affinity-ranking.md](feed-affinity-ranking.md): personal hot order of the fan-club feed behind `FAN_FEED_AFFINITY_ENABLED` (`COMMUNITY-FEED-AFFINITY-001`). Permutation, exclusion, refinement of the previous order, determinism and a displacement bound are proved on a small model by an Apalache inductive invariant and over exact arithmetic by Z3, with bounded TLC runs and negative controls; the Haskell sort, `Double` arithmetic, SQL and handler wiring are tested, not proved.
+- [social-discover-affinity.md](social-discover-affinity.md): people the actor reacted or replied to lead `GET /social/v2/discover`, at most half a page, behind `SOCIAL_DISCOVER_AFFINITY_ENABLED` (`SOCIAL-DISCOVER-AFFINITY-001`). Same candidates, previous order as fallback, own usable evidence only and the displacement bound are proved on a small model by an Apalache inductive invariant and the order key and units by Z3, with bounded TLC runs and negative controls; the SQL is tested on PostgreSQL against the previous function.
 - [payment-retry.md](payment-retry.md): serialized retry admission, immutable evidence, bounded mutation controls and retirement of the conflicting non-runtime checkout table.
 - [operations-failure-replay.md](operations-failure-replay.md): a manager's retry of a dead-lettered Operations projection re-queues it; the failure follows the projection to resolved or back to dead letter.
 - [ticket-manual-review.md](ticket-manual-review.md): staff review of a ticket bank transfer keeps its row locks to commit; bounded model, three negative controls and PostgreSQL race tests.
@@ -355,8 +359,8 @@ git submodule update --init --checkout --recursive
 python3 -m pip install -r formal/system/requirements-verification.txt
 python3 scripts/specification-inventory.py
 python3 scripts/specification-conformance.py
-python3 scripts/specification-inventory.py --check
-python3 scripts/specification-conformance.py --check
+python3 scripts/specification-inventory.py
+python3 scripts/specification-conformance.py
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-specification-inventory.py
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-specification-conformance.py
 npm run generate:api

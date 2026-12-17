@@ -2,12 +2,21 @@
 
 module TDF.Commerce.ProviderCapabilityStore
   ( loadProviderActivations
+  , loadCheckoutProviderActivations
+  , PayPhoneTrialAdmission(..)
+  , payPhoneTrialAdmission
+  , configuredPayPhoneTrial
   ) where
 
+import           Control.Monad.IO.Class (liftIO)
 import           Data.Maybe (mapMaybe)
 import           Data.Text (Text)
+import qualified Data.Text as T
+import qualified Data.UUID as UUID
 import           Database.Persist (PersistValue(..))
 import           Database.Persist.Sql (Single(..), SqlPersistT, rawSql)
+
+import           System.Environment (lookupEnv)
 
 import           TDF.Commerce.CheckoutStore
   ( CheckoutEnvironment(..)
@@ -17,7 +26,7 @@ import           TDF.Commerce.CheckoutStore
 import           TDF.Commerce.ProviderCapabilities
   ( ProviderActivation(..)
   , PaymentCapability
-  , PaymentMethod
+  , PaymentMethod(..), PaymentRouteRequest(..), ProductFlow(..)
   , paymentCapabilityFromText
   , paymentMethodFromText
   )
@@ -25,7 +34,36 @@ import           TDF.Commerce.ProviderCapabilities
 loadProviderActivations
   :: CheckoutEnvironment
   -> SqlPersistT IO [ProviderActivation]
-loadProviderActivations environment = do
+loadProviderActivations environment = loadActivations NormalAdmission environment
+
+-- Only a token-authorized order view or create supplies the checkout UUID.
+-- An empty or malformed setting closes PayPhone card admission in production.
+data PayPhoneTrialAdmission = NormalAdmission | HideTrialCard | AdmitTrialCard
+  deriving (Eq, Show)
+
+payPhoneTrialAdmission :: Maybe Text -> Maybe Text -> PaymentRouteRequest -> PayPhoneTrialAdmission
+payPhoneTrialAdmission (Just configured) checkout request
+  | prEnvironment request == CheckoutProduction =
+      case UUID.fromText configured of
+        Just uuid | Just (UUID.toText uuid) == checkout
+                  , UUID.toText uuid == configured
+                  , prMethod request == MethodCard
+                  , prFlow request == FlowEventTicket
+                  , prAmountMinor request == 100
+                  , prCurrency request == "USD" -> AdmitTrialCard
+        _ -> HideTrialCard
+payPhoneTrialAdmission _ _ _ = NormalAdmission
+
+configuredPayPhoneTrial :: IO (Maybe Text)
+configuredPayPhoneTrial = fmap T.pack <$> lookupEnv "PAYPHONE_CARD_TRIAL_CHECKOUT_ID"
+
+loadCheckoutProviderActivations :: Maybe Text -> PaymentRouteRequest -> SqlPersistT IO [ProviderActivation]
+loadCheckoutProviderActivations checkout request = do
+  configured <- liftIO configuredPayPhoneTrial
+  loadActivations (payPhoneTrialAdmission configured checkout request) (prEnvironment request)
+
+loadActivations :: PayPhoneTrialAdmission -> CheckoutEnvironment -> SqlPersistT IO [ProviderActivation]
+loadActivations admission environment = do
   accountRows <- (rawSql
     "SELECT account.provider, account.enabled, account.credential_status,\
     \ account.contract_status, COALESCE(flag.enabled, FALSE), account.merchant_account_ref\
@@ -44,9 +82,18 @@ loadProviderActivations environment = do
     \ JOIN commerce_provider_capability capability\
     \   ON capability.provider_account_id = account.id\
     \ WHERE account.environment = ?\
-    \ AND capability.verification_status = ?\
+    \ AND CASE WHEN ? AND account.provider='payphone' AND capability.payment_method='card'\
+    \ THEN ? AND capability.capability IN ('one_time','server_verification')\
+    \ AND capability.verification_status IN ('sandbox_verified','production_verified')\
+    \ AND EXISTS (SELECT 1 FROM commerce_provider_capability confirmation\
+    \   WHERE confirmation.provider_account_id = account.id AND confirmation.payment_method = 'card'\
+    \   AND confirmation.capability = 'server_verification'\
+    \   AND confirmation.verification_status IN ('sandbox_verified','production_verified'))\
+    \ ELSE capability.verification_status = ? END\
     \ ORDER BY account.provider, capability.payment_method, capability.capability"
     [ PersistText (checkoutEnvironmentText environment)
+    , PersistBool (admission /= NormalAdmission)
+    , PersistBool (admission == AdmitTrialCard)
     , PersistText (case environment of
         CheckoutSandbox -> "sandbox_verified"
         CheckoutProduction -> "production_verified")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Actual API and durable media checks; only an owned disposable PostgreSQL DB."""
 import argparse, base64, concurrent.futures, errno, hashlib, io, json, os, pathlib, pty, signal, subprocess, threading, time, urllib.error, urllib.request, uuid, wave
-p=argparse.ArgumentParser();p.add_argument('--binary',required=True);p.add_argument('--output',required=True);p.add_argument('--source-moderation',action='store_true');p.add_argument('--browser',action='store_true');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--binary',required=True);p.add_argument('--output',required=True);p.add_argument('--editorial-review',action='store_true');p.add_argument('--source-moderation',action='store_true');p.add_argument('--browser',action='store_true');a=p.parse_args()
 assert not a.browser or a.source_moderation,'The integrated browser lane requires source moderation'
 root=pathlib.Path(__file__).resolve().parent.parent
 binary=pathlib.Path(a.binary).resolve();assert binary.is_file()
@@ -25,6 +25,8 @@ opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 runtime_paths=['tdf-hq/src/TDF/API/SocialEventsAPI.hs','tdf-hq/src/TDF/DTO/SocialEventsDTO.hs',
  'tdf-hq/src/TDF/Server/SocialEventsHandlers.hs','tdf-hq/src/TDF/Interactions/Notifications.hs',
  'tdf-hq/sql/2026-10-25_event_memory_invitations.sql','scripts/test-event-memories-http.py']
+if a.editorial_review:
+ runtime_paths+=['review/agenda-editorial/publication.sql','review/agenda-editorial/http_fixture.py','tdf-hq/src/TDF/Server/EventResearch.hs','tdf-hq/src/TDF/API/EventResearchAPI.hs','tdf-hq/src/TDF/Services/EventDiscovery.hs','tdf-hq/src/TDF/Server/EventTicketCheckout.hs','tdf-hq/src/TDF/SocialEventLifecycle.hs','tdf-hq/src/TDF/Auth.hs']
 if a.source_moderation:runtime_paths+=['tdf-hq/src/TDF/Interactions/API.hs','tdf-hq/src/TDF/Interactions/Server.hs','tdf-hq/sql/2026-10-25_event_memory_source_moderation.sql','tdf-hq/sql/2026-10-25_event_memory_source_authorization.sql','tdf-hq/sql/2026-10-25_event_memory_source_permission_locks.sql']
 if a.browser:runtime_paths+=['scripts/test-event-memory-source-browser.mjs','tdf-hq-ui/src/components/events/EventMemoryModeration.tsx','tdf-hq-ui/src/api/eventMemoryModeration.ts','tdf-hq-ui/src/pages/SocialEventDetailPage.tsx']
 if a.browser:runtime_paths+=['tdf-hq-ui/src/api/socialEvents.ts','tdf-hq-ui/src/api/client.ts','tdf-hq-ui/src/api/eventMemoryInvitations.ts']
@@ -56,8 +58,8 @@ def run(args,stdin=None):
 def sql(command):return run(['psql',*routing,'-d',db,'-XqAt','-v','ON_ERROR_STOP=1','-c',command]).decode().strip()
 def apply(path):run(['psql',*routing,'-d',db,'-Xq','-v','ON_ERROR_STOP=1','-f',str(path)])
 def record(label):report['assertions'].append(label)
-def request(path,token=None,body=None,method='GET',expected=200,raw=None,content_type=None):
- headers={}
+def request(path,token=None,body=None,method='GET',expected=200,raw=None,content_type=None,extra_headers=None):
+ headers=dict(extra_headers or {})
  if token:headers['Authorization']='Bearer '+token
  if body is not None:raw=json.dumps(body).encode();content_type='application/json'
  if content_type:headers['Content-Type']=content_type
@@ -272,6 +274,10 @@ try:
  (owner,owner_token),(participant,participant_token)=accounts
  sql(f"INSERT INTO party_security_role(party_id,role_id,approval_mode,active,created_at,version) SELECT {owner},id,'bootstrap',true,now(),1 FROM security_role WHERE code='admin' ON CONFLICT DO NOTHING")
  sql(f"INSERT INTO party_security_role(party_id,role_id,approval_mode,active,created_at,version) SELECT {participant},id,'bootstrap',true,now(),1 FROM security_role WHERE code='customer' ON CONFLICT DO NOTHING")
+ if a.editorial_review:
+  import runpy
+  runpy.run_path(str(root/'review/agenda-editorial/http_fixture.py'))['verify'](apply,root,sql,request,owner,owner_token,participant,participant_token)
+  record('Audited editorial listing of the original, strict operator, mandate, stale/revoked/held denials, public seller and poster, native checkout denied')
  sql(f"INSERT INTO social_event(id,organizer_party_id,title,start_time,end_time,event_type_id,workflow_state_id,metadata) SELECT 919143001,'{owner}','HTTP synthetic memories',now()-interval '2 days',now()-interval '1 day',id,'00000000-0000-4000-8000-000000000238','{{\"isPublic\":true}}' FROM event_type WHERE code='concert'")
  sql(f"INSERT INTO social_event(id,organizer_party_id,title,start_time,end_time,event_type_id,workflow_state_id,metadata) SELECT 919143002,'{owner}','Private HTTP fixture',now()-interval '2 days',now()-interval '1 day',id,'00000000-0000-4000-8000-000000000238','{{\"isPublic\":false}}' FROM event_type WHERE code='concert'")
  sql(f"INSERT INTO social_event(id,organizer_party_id,title,start_time,end_time,event_type_id,workflow_state_id,metadata) SELECT 919143003,'{owner}','Suppressed HTTP fixture',now()-interval '2 days',now()-interval '1 day',id,'00000000-0000-4000-8000-000000000238','{{\"isPublic\":true}}' FROM event_type WHERE code='concert'")

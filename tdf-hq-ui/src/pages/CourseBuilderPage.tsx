@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { DateTime } from 'luxon';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Card,
@@ -23,6 +24,8 @@ import { resolveRuntimeCurrency } from '../utils/formatters';
 import { useAutoSave } from '../hooks/useAutoSave';
 import { formatPriceCentsInput, parseOptionalPriceCents } from '../utils/priceInput';
 import { formatCourseMetadataPriceInput } from '../utils/coursePriceInput';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 // Draft-only editor state must never be sent as a course API payload.
 type CourseBuilderDraft = Omit<CourseUpsert, 'priceCents'> & {
@@ -331,6 +334,18 @@ export default function CourseBuilderPage() {
       }
     },
   });
+  const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
+  const [missingRequired, setMissingRequired] = useState<string | null>(null);
+  const requestPublish = () => {
+    // Título and Precio are the fields the server requires; say which one is missing before asking to confirm.
+    const missing = `${title.trim() === '' ? 'Título. ' : ''}${priceValue.cents === null ? 'Precio. ' : ''}`.trim();
+    if (missing !== '') {
+      setMissingRequired(`Completa los campos obligatorios: ${missing}`);
+      return;
+    }
+    setMissingRequired(null);
+    setPublishConfirmOpen(true);
+  };
   const courseSaved = createMutation.isSuccess && createMutation.data?.revision === editRevision.current;
 
   const handleSessionChange = (idx: number, field: keyof SessionInput, value: string) => {
@@ -379,6 +394,13 @@ export default function CourseBuilderPage() {
     ? `Editaste la URL. Slug sugerido: ${slug}.`
     : `Slug sugerido: ${slug}.`;
   const existingCourseLoaderOpen = showExistingCourseLoader || Boolean(loadError);
+  const existingCoursesQuery = useQuery({
+    queryKey: ['course-builder', 'existing-courses'],
+    queryFn: () => Courses.listCohorts(),
+    enabled: existingCourseLoaderOpen,
+    staleTime: 5 * 60 * 1000,
+  });
+  const existingCourseOptions = existingCoursesQuery.data ?? [];
 
   useEffect(() => {
     if (draftLoadedRef.current) return;
@@ -485,7 +507,7 @@ export default function CourseBuilderPage() {
   const loadCourseMutation = useMutation({
     mutationFn: async ({ slug: targetSlug }: { slug: string; source: 'auto' | 'manual' }) => {
       const target = targetSlug.trim();
-      if (!target) throw new Error('Ingresa un slug.');
+      if (!target) throw new Error('Elige un curso de la lista o escribe su identificador.');
       return Courses.getMetadata(target);
     },
     onSuccess: (meta, variables) => {
@@ -499,7 +521,7 @@ export default function CourseBuilderPage() {
       }
     },
     onError: (error) => {
-      setLoadError(error instanceof Error ? error.message : 'No pudimos cargar ese curso.');
+      setLoadError(friendlyErrorMessage(error, 'No pudimos cargar ese curso.'));
       setShowExistingCourseLoader(true);
     },
   });
@@ -513,7 +535,7 @@ export default function CourseBuilderPage() {
   const handleReloadFromServer = () => {
     const target = (loadSlug.trim() || slug.trim() || COURSE_DEFAULTS.slug || '').trim();
     if (!target) {
-      setLoadError('Ingresa un slug.');
+      setLoadError('Elige un curso de la lista o escribe su identificador.');
       return;
     }
     hasLocalEditsRef.current = false;
@@ -591,15 +613,31 @@ export default function CourseBuilderPage() {
                 Usa esto solo para editar un curso ya publicado. Para crear uno nuevo, sigue con Detalles.
               </Typography>
               <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ xs: 'stretch', md: 'center' }}>
-                <TextField
-                  label="Cargar curso existente (slug)"
+                <Autocomplete
+                  freeSolo
+                  options={existingCourseOptions}
+                  getOptionLabel={(option) => (typeof option === 'string' ? option : option.ccSlug)}
+                  renderOption={(props, option) => (
+                    <li {...props} key={option.ccSlug}>
+                      {option.ccTitle ? `${option.ccTitle} · ${option.ccSlug}` : option.ccSlug}
+                    </li>
+                  )}
                   value={loadSlug}
-                  onChange={(e) => {
-                    setLoadSlug(e.target.value);
-                    markDirty();
+                  onChange={(_, value) => setLoadSlug(typeof value === 'string' ? value : value?.ccSlug ?? '')}
+                  inputValue={loadSlug}
+                  onInputChange={(_, value, reason) => {
+                    setLoadSlug(value);
+                    if (reason === 'input') markDirty();
                   }}
                   size="small"
-                  sx={{ minWidth: { md: 260 } }}
+                  sx={{ minWidth: { md: 320 } }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Curso existente"
+                      helperText="Elige un curso de la lista o escribe su identificador (la parte final de su enlace)."
+                    />
+                  )}
                 />
                 <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                   <Button
@@ -628,7 +666,7 @@ export default function CourseBuilderPage() {
           action={
             <Stack direction="row" spacing={1}>
               <Button size="small" onClick={handleReloadFromServer} disabled={loadCourseMutation.isPending}>
-                Recargar servidor
+                Recargar
               </Button>
               <Button size="small" onClick={handleClearDraft}>
                 Descartar borrador
@@ -636,7 +674,7 @@ export default function CourseBuilderPage() {
             </Stack>
           }
         >
-          Hay un borrador local guardado. Puedes recargar los datos del servidor o descartarlo.
+          Hay un borrador local guardado. Puedes recargar los datos publicados o descartarlo.
         </Alert>
       )}
 
@@ -646,15 +684,18 @@ export default function CourseBuilderPage() {
         </Alert>
       )}
       {createMutation.isError && (
-        <Alert severity="error">No pudimos guardar el curso. Revisa los campos obligatorios.</Alert>
+        <Alert severity="error">
+          No pudimos publicar el curso. {friendlyErrorMessage(createMutation.error, 'Revisa los campos marcados como obligatorios (*) e inténtalo de nuevo.')}
+        </Alert>
       )}
+      {missingRequired && <Alert severity="warning">{missingRequired}</Alert>}
 
       <Card variant="outlined" id="detalles">
         <CardContent>
           <Grid container spacing={2}>
             <Grid item xs={12} md={6}>
               <TextField
-                label="Landing URL"
+                label="Enlace de la página del curso"
                 fullWidth
                 value={landingUrl}
                 onChange={(e) => handleLandingUrlChange(e.target.value)}
@@ -672,6 +713,8 @@ export default function CourseBuilderPage() {
               <TextField
                 label="Título"
                 fullWidth
+                required
+                error={Boolean(missingRequired) && title.trim() === ''}
                 value={title}
                 onChange={(e) => {
                   setTitle(e.target.value);
@@ -835,7 +878,7 @@ export default function CourseBuilderPage() {
             </Grid>
             <Grid item xs={12} md={6}>
               <TextField
-                label="WhatsApp CTA"
+                label="Botón de WhatsApp"
                 fullWidth
                 value={whatsappCtaUrl}
                 onChange={(e) => {
@@ -995,7 +1038,7 @@ export default function CourseBuilderPage() {
             </Box>
             <Stack spacing={1} alignItems="flex-start">
               <Typography variant="body2" color="text.secondary">
-                Publica desde este resumen. Abre el payload técnico solo si necesitas revisar el JSON que se enviará al servidor.
+                Publica desde este resumen. Abre los datos técnicos solo si necesitas revisar exactamente lo que se enviará.
               </Typography>
               <Button
                 size="small"
@@ -1004,13 +1047,13 @@ export default function CourseBuilderPage() {
                 aria-controls="course-builder-payload-preview"
                 onClick={() => setShowPayloadPreview((value) => !value)}
               >
-                {showPayloadPreview ? 'Ocultar payload técnico' : 'Ver payload técnico'}
+                {showPayloadPreview ? 'Ocultar datos técnicos' : 'Ver datos técnicos'}
               </Button>
             </Stack>
             {showPayloadPreview && (
               <TextField
                 id="course-builder-payload-preview"
-                label="Payload técnico"
+                label="Datos técnicos"
                 multiline
                 minRows={8}
                 value={payloadPreview}
@@ -1019,11 +1062,24 @@ export default function CourseBuilderPage() {
             )}
             <Button
               variant="contained"
-              onClick={() => createMutation.mutate()}
+              onClick={requestPublish}
               disabled={createMutation.isPending || Boolean(priceValue.error)}
             >
               {createMutation.isPending ? 'Guardando...' : 'Publicar curso'}
             </Button>
+            <ConfirmDialog
+              open={publishConfirmOpen}
+              severity="info"
+              title="¿Publicar este curso?"
+              description={`Se publicará la página del curso «${title.trim()}» en ${landingUrl || `${COURSE_PATH_BASE}/${slug}`} con los datos de este formulario. Las personas podrán verla e inscribirse de inmediato.`}
+              confirmLabel="Sí, publicar"
+              cancelLabel="Seguir editando"
+              onClose={() => setPublishConfirmOpen(false)}
+              onConfirm={() => {
+                setPublishConfirmOpen(false);
+                createMutation.mutate();
+              }}
+            />
           </Stack>
         </CardContent>
       </Card>

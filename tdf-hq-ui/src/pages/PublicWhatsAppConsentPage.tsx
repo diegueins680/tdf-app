@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { WhatsAppConsentPublicAPI } from '../api/whatsappConsentPublic';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 // Public consent is a double opt-in request: the number itself confirms by
 // replying SI. Responses intentionally never reveal a number's consent state.
@@ -49,7 +50,7 @@ export default function PublicWhatsAppConsentPage() {
       });
       navigate('/whatsapp/ok');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error inesperado');
+      setError(friendlyErrorMessage(err, 'Error inesperado'));
     } finally {
       setLoading(false);
     }
@@ -69,7 +70,7 @@ export default function PublicWhatsAppConsentPage() {
       });
       setNotice(res.message ?? 'Solicitud de baja registrada.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error inesperado');
+      setError(friendlyErrorMessage(err, 'Error inesperado'));
     } finally {
       setLoading(false);
     }

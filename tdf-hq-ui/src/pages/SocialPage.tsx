@@ -1,5 +1,6 @@
 import UserProfileLink from '../components/UserProfileLink';
 import { useTranslation } from 'react-i18next';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import SocialWorkspace from '../features/social/SocialWorkspace';
 import { logger } from '../utils/logger';
 import { useEffect, useMemo, useState } from 'react';
@@ -40,6 +41,7 @@ import { UserSelector } from '../components/party-selector/PartySelector';
 import { useSession } from '../session/SessionContext';
 import { buildVCardSharePayload, parseVCardPayload } from '../utils/vcard';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 type TabKey = 'friends' | 'following' | 'followers';
 
@@ -65,7 +67,7 @@ export default function SocialPage() {
 
 function LegacySocialPage() {
   const { t } = useTranslation();
-  useDocumentTitle('Social');
+  useDocumentTitle('Conexiones');
   const qc = useQueryClient();
   const { session } = useSession();
   const [activeTab, setActiveTab] = useState<TabKey>('friends');
@@ -254,13 +256,14 @@ function LegacySocialPage() {
       if (context?.previousFriends !== undefined) qc.setQueryData(['social-friends', session?.partyId], context.previousFriends);
       if (context?.previousFollowing !== undefined) qc.setQueryData(['social-following', session?.partyId], context.previousFollowing);
       if (context?.previousSuggestions !== undefined) qc.setQueryData(['social-suggestions', session?.partyId], context.previousSuggestions);
-      setFeedback({ kind: 'error', message: err.message });
+      setFeedback({ kind: 'error', message: friendlyErrorMessage(err) });
     },
     onSettled: () => {
       invalidateAll();
     },
   });
 
+  const [pendingRemoval, setPendingRemoval] = useState<{ targetId: number; label: string; isFriend: boolean } | null>(null);
   const removeMutation = useMutation({
     mutationFn: (targetId: number) => SocialAPI.removeFriend(targetId),
     onMutate: async (targetId) => {
@@ -288,7 +291,7 @@ function LegacySocialPage() {
       if (context?.previousFriends !== undefined) qc.setQueryData(['social-friends', session?.partyId], context.previousFriends);
       if (context?.previousFollowing !== undefined) qc.setQueryData(['social-following', session?.partyId], context.previousFollowing);
       if (context?.previousFollowers !== undefined) qc.setQueryData(['social-followers', session?.partyId], context.previousFollowers);
-      setFeedback({ kind: 'error', message: err.message });
+      setFeedback({ kind: 'error', message: friendlyErrorMessage(err) });
     },
     onSettled: () => {
       invalidateAll();
@@ -306,7 +309,7 @@ function LegacySocialPage() {
       invalidateAll();
       setFeedback({ kind: 'success', message: 'Intercambio registrado.' });
     },
-    onError: (err) => setFeedback({ kind: 'error', message: err.message }),
+    onError: (err) => setFeedback({ kind: 'error', message: friendlyErrorMessage(err) }),
   });
 
   const tabData: Record<TabKey, { data?: PartyFollowDTO[]; empty: string }> = {
@@ -380,7 +383,7 @@ function LegacySocialPage() {
         </Stack>
         {(addMutation.error ?? feedback) && (
           <Alert severity={feedback?.kind === 'error' || addMutation.error ? 'error' : 'success'}>
-            {addMutation.error?.message ?? feedback?.message}
+            {addMutation.error ? friendlyErrorMessage(addMutation.error) : feedback?.message}
           </Alert>
         )}
       </Stack>
@@ -539,7 +542,7 @@ function LegacySocialPage() {
               >
                 {exchangeMutation.status === 'pending' ? 'Enviando...' : 'Registrar intercambio'}
               </Button>
-              {exchangeMutation.error && <Alert severity="error">{exchangeMutation.error.message}</Alert>}
+              {exchangeMutation.error && <Alert severity="error">{friendlyErrorMessage(exchangeMutation.error)}</Alert>}
             </Stack>
           </CardContent>
         </Card>
@@ -675,7 +678,7 @@ function LegacySocialPage() {
                               variant="outlined"
                               size="small"
                               startIcon={<PersonOffIcon />}
-                              onClick={() => removeMutation.mutate(targetId)}
+                              onClick={() => setPendingRemoval({ targetId, label, isFriend })}
                               disabled={removeMutation.status === 'pending'}
                             >
                               {isFriend ? 'Eliminar amigo' : 'Dejar de seguir'}
@@ -702,6 +705,21 @@ function LegacySocialPage() {
           )}
         </CardContent>
       </Card>
+      <ConfirmDialog
+        open={Boolean(pendingRemoval)}
+        severity="danger"
+        title={pendingRemoval?.isFriend ? '¿Eliminar de tus amigos?' : '¿Dejar de seguir?'}
+        description={pendingRemoval?.isFriend
+          ? `${pendingRemoval.label} dejará de estar entre tus amigos y ya no podrán chatear. Puedes volver a seguirle después.`
+          : `Dejarás de seguir a ${pendingRemoval?.label ?? 'este contacto'}. Puedes volver a seguirle después.`}
+        confirmLabel={pendingRemoval?.isFriend ? 'Eliminar amigo' : 'Dejar de seguir'}
+        cancelLabel="Volver"
+        onClose={() => setPendingRemoval(null)}
+        onConfirm={() => {
+          if (pendingRemoval) removeMutation.mutate(pendingRemoval.targetId);
+          setPendingRemoval(null);
+        }}
+      />
     </Box>
   );
 }

@@ -261,22 +261,26 @@ loadAmbiguousProductionSlugs = do
   rows <- rawSql "SELECT slug FROM course" [] :: SqlPersistT IO [Single Text]
   pure (CoursePublic.ambiguousProductionCourseSlugs [slug | Single slug <- rows])
 
--- Mirror the shared HTTP identity/lead policy before either selection limit.
+-- Mirror the shared HTTP identity/schedule policy before either selection limit.
 -- Rendering rechecks the current earliest session after the ranking query.
 publicCourseEligibilitySql :: Text
 publicCourseEligibilitySql =
   "course.slug COLLATE \"C\" ~ '^[a-z0-9-]{1,96}$'\
   \ AND course.slug COLLATE \"C\" ~ '[a-z0-9]' AND (\
   \ (course.slug LIKE 'produccion-musical-%' AND\
-  \ (SELECT min(session.date) FROM course_session_model session\
-  \ WHERE session.course_id = course.id) >= ?) OR\
+  \ (SELECT min(session.date) >= ?::date AND min(session.date) >= ?::date\
+  \ AND (min(session.date) - ?::date) % ? = 0\
+  \ FROM course_session_model session WHERE session.course_id = course.id)) OR\
   \ (course.slug NOT LIKE 'produccion-musical-%'\
   \ AND course.slug <> 'produccion-musical' AND course.slug <> ?))\
   \ AND NOT (course.slug = ANY (?::text[]))"
 
 publicCourseEligibilityParams :: AppConfig -> Day -> [Text] -> [PersistValue]
 publicCourseEligibilityParams cfg today ambiguous =
-  [ PersistDay (ProductionCourse.minimumProductionStartDate today)
+  [ PersistDay (ProductionCourse.earliestOpenProductionCourseStart today)
+  , PersistDay ProductionCourse.productionCourseScheduleAnchor
+  , PersistDay ProductionCourse.productionCourseScheduleAnchor
+  , PersistInt64 (fromIntegral ProductionCourse.productionCourseCadenceDays)
   , PersistText (courseSlugFallback cfg)
   , PersistArray (map PersistText ambiguous)
   ]

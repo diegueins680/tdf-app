@@ -1,7 +1,10 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 module TDF.Courses.Production (
-    productionCourseMinimumLeadDays,
+    productionCourseScheduleAnchor,
+    productionCourseCadenceDays,
+    productionCourseOfferSwitchDays,
+    productionCourseEnrollmentCloseDays,
     productionCourseTitle,
     productionCourseFormat,
     productionCourseDuration,
@@ -15,8 +18,10 @@ module TDF.Courses.Production (
     productionCourseDaws,
     productionCourseIncludes,
     productionCourseSyllabus,
-    minimumProductionStartDate,
-    nextProductionCourseStartDate,
+    isScheduledProductionCourseStart,
+    offeredProductionCourseStartDate,
+    productionCourseEnrollmentOpen,
+    earliestOpenProductionCourseStart,
     productionCourseSessionDates,
     productionCourseSessions,
     productionCourseSlugForStartDate,
@@ -28,11 +33,27 @@ module TDF.Courses.Production (
 
 import Data.Text (Text)
 import qualified Data.Text as T
-import Data.Time.Calendar (Day, addDays, toGregorian)
+import Data.Time.Calendar (Day, addDays, diffDays, fromGregorian, toGregorian)
 import Data.Time.Calendar.WeekDate (toWeekDate)
 
-productionCourseMinimumLeadDays :: Integer
-productionCourseMinimumLeadDays = 28
+-- The published schedule. A course's start date never moves once announced:
+-- the course that starts on the anchor is followed by one every four weeks,
+-- each beginning the Saturday after the previous course's last session.
+productionCourseScheduleAnchor :: Day
+productionCourseScheduleAnchor = fromGregorian 2026 12 19
+
+productionCourseCadenceDays :: Integer
+productionCourseCadenceDays = 28
+
+-- The main course page moves on to the next course this many days before a
+-- course starts.
+productionCourseOfferSwitchDays :: Integer
+productionCourseOfferSwitchDays = 7
+
+-- A course stays open for enrolment through its own link until this many days
+-- before it starts.
+productionCourseEnrollmentCloseDays :: Integer
+productionCourseEnrollmentCloseDays = 3
 
 productionCourseTitle :: Text
 productionCourseTitle = "Curso de Producción Musical"
@@ -84,11 +105,30 @@ productionCourseSyllabus =
     , ("Masterización y publicación", ["Mastering", "Distribución digital"])
     ]
 
-minimumProductionStartDate :: Day -> Day
-minimumProductionStartDate today = addDays productionCourseMinimumLeadDays today
+isScheduledProductionCourseStart :: Day -> Bool
+isScheduledProductionCourseStart startDate =
+    let offset = diffDays startDate productionCourseScheduleAnchor
+     in offset >= 0 && offset `mod` productionCourseCadenceDays == 0
 
-nextProductionCourseStartDate :: Day -> Day
-nextProductionCourseStartDate today = nextSaturdayOnOrAfter (minimumProductionStartDate today)
+-- The course the main page offers on a given day: the first scheduled course
+-- that is still more than a week away.
+offeredProductionCourseStartDate :: Day -> Day
+offeredProductionCourseStartDate today =
+    scheduledStartOnOrAfter (addDays (productionCourseOfferSwitchDays + 1) today)
+
+productionCourseEnrollmentOpen :: Day -> Day -> Bool
+productionCourseEnrollmentOpen today startDate =
+    startDate >= earliestOpenProductionCourseStart today
+
+-- The earliest start date whose enrolment has not closed yet.
+earliestOpenProductionCourseStart :: Day -> Day
+earliestOpenProductionCourseStart = addDays productionCourseEnrollmentCloseDays
+
+scheduledStartOnOrAfter :: Day -> Day
+scheduledStartOnOrAfter day =
+    let offset = diffDays day productionCourseScheduleAnchor
+        periods = max 0 ((offset + productionCourseCadenceDays - 1) `div` productionCourseCadenceDays)
+     in addDays (periods * productionCourseCadenceDays) productionCourseScheduleAnchor
 
 productionCourseSessionDates :: Day -> [Day]
 productionCourseSessionDates startDate =
@@ -122,12 +162,6 @@ productionCourseSubtitleForStartDate :: Day -> Text
 productionCourseSubtitleForStartDate startDate =
     "Presencial · Cuatro sábados · 16 horas en total · Próximo inicio: "
         <> dayLabelForLocale "es" startDate
-
-nextSaturdayOnOrAfter :: Day -> Day
-nextSaturdayOnOrAfter day =
-    let (_, _, weekDay) = toWeekDate day
-        offset = (6 - weekDay) `mod` 7
-     in addDays (fromIntegral offset) day
 
 dayLabelForLocale :: Text -> Day -> Text
 dayLabelForLocale rawLocale day =

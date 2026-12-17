@@ -75,3 +75,18 @@ it('opens a public booking request notification in the studio calendar', () => {
   expect(notificationTargetPath(notification({ nType: 'public_booking_request', nTargetType: 'booking', nTargetId: 0 }))).toBeNull();
   expect(notificationFallbackPath(notification({ nTargetType: 'booking' }))).toBe('/estudio/calendario');
 });
+
+it('opens a public trial request notification in the trial lessons workspace', () => {
+  expect(notificationTargetPath(notification({ nType: 'public_trial_request', nTargetType: 'trial_request', nTargetId: 7 }))).toBe('/escuela/trial-lessons');
+  expect(notificationTargetPath(notification({ nType: 'public_trial_request', nTargetType: 'trial_request', nTargetId: 0 }))).toBeNull();
+  expect(notificationFallbackPath(notification({ nTargetType: 'trial_request' }))).toBe('/escuela/trial-lessons');
+});
+
+it('opens course sign-up and follow-up notifications in the registration dossier', () => {
+  expect(notificationTargetPath(notification({ nType: 'public_course_registration', nTargetType: 'course_registration', nTargetId: 25, nTargetKey: 'produccion-musical-dic-19-2026' })))
+    .toBe('/configuracion/inscripciones-curso?registration=25&slug=produccion-musical-dic-19-2026');
+  expect(notificationTargetPath(notification({ nType: 'course_follow_up_reminder', nTargetType: 'course_registration', nTargetId: 25, nTargetKey: 'https://evil.example' })))
+    .toBe('/configuracion/inscripciones-curso?registration=25');
+  expect(notificationTargetPath(notification({ nType: 'public_course_registration', nTargetType: 'course_registration', nTargetId: 0 }))).toBeNull();
+  expect(notificationFallbackPath(notification({ nTargetType: 'course_registration' }))).toBe('/configuracion/inscripciones-curso');
+});

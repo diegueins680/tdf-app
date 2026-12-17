@@ -1,5 +1,5 @@
 import { lazyWithReload as lazy } from '../utils/lazyWithReload';
-import { Navigate, Outlet, Route } from 'react-router-dom';
+import { Navigate, Outlet, Route, useSearchParams } from 'react-router-dom';
 
 const Shell = lazy(() => import('./AppShell').then((module) => ({ default: module.Shell })));
 const ConfigurationIndexRedirect = lazy(() => import('./AppShell').then((module) => ({
@@ -33,6 +33,17 @@ const DirectoryManagePage = lazy(() => import('../pages/DirectoryManagePage'));
 const DirectoryAdminPage = lazy(() => import('../pages/DirectoryAdminPage'));
 const GenreSuggestionsAdminPage = lazy(() => import('../pages/GenreSuggestionsAdminPage'));
 const EstebanMunozReportPage = lazy(() => import('../pages/EstebanMunozReportPage'));
+const AccountStatement = lazy(() => import('../pages/EstebanMunozReportPage').then(({ AccountStatement }) => ({
+  default: AccountStatement,
+})));
+
+function AccountReportRoute() {
+  const [params] = useSearchParams();
+  return params.get('reporte') === 'emanuele-pilo-pais'
+    ? <AccountStatement statement="emanuele-pilo-pais" />
+    : <WorkAccountReportBuilderPage />;
+}
+
 const RecordsIngestionPage = lazy(() => import('../pages/RecordsIngestionPage'));
 const EventDiscoverySourcesPage = lazy(() => import('../pages/EventDiscoverySourcesPage'));
 const DavidCelayaReportPage = lazy(() => import('../pages/DavidCelayaReportPage'));
@@ -81,9 +92,8 @@ const RadioAutoStopCatalogPage = lazy(() => import('../pages/RadioAutoStopCatalo
 const ReactionTypesCatalogPage = lazy(() => import('../pages/ReactionTypesCatalogPage'));
 const ReservasEquipoPage = lazy(() => import('../pages/ReservasEquipoPage'));
 const RoomsPage = lazy(() => import('../pages/RoomsPage'));
-const SecurityPage = lazy(() => import('../pages/SecurityPage'));
 const ServiceTypesPage = lazy(() => import('../pages/ServiceTypesPage'));
-const SocialEventsPage = lazy(() => import('../pages/SocialEventsPage'));
+const SocialEventsRoute = lazy(() => import('../pages/SocialEventsRoute'));
 const CollaborativeEventCreatorPage = lazy(() => import('../pages/CollaborativeEventCreatorPage'));
 const EventLogisticsPage = lazy(() => import('../pages/EventLogisticsPage'));
 const RecentlyDiscoveredEventsPage = lazy(() => import('../pages/RecentlyDiscoveredEventsPage'));
@@ -139,7 +149,7 @@ export function renderProtectedRoutes() {
         <Route path="/social/campanas" element={<MusicCampaignsPage />} />
         <Route path="/social/instagram" element={<InstagramConnectPage />} />
         <Route path="/social/inbox" element={<SocialInboxPage />} />
-        <Route path="/social/eventos" element={<SocialEventsPage />} />
+        <Route path="/social/eventos" element={<SocialEventsRoute />} />
         <Route path="/social/eventos/nuevo" element={<CollaborativeEventCreatorPage />} />
         <Route path="/social/eventos/:eventId/logistica" element={<EventLogisticsPage />} />
         <Route path="/social/eventos-descubiertos" element={<RecentlyDiscoveredEventsPage />} />
@@ -147,7 +157,6 @@ export function renderProtectedRoutes() {
         <Route path="/docs" element={<DocsPage />} />
         <Route path="/manual" element={<ManualPage />} />
         <Route path="/acerca" element={<AboutPage />} />
-        <Route path="/seguridad" element={<SecurityPage />} />
         <Route path="/solicitudes-acceso" element={<AccessRequestsPage />} />
         <Route path="/solicitudes-acceso/nueva" element={<NewAccessRequestPage />} />
         <Route path="/solicitudes-acceso/revision" element={<AccessRequestReviewPage />} />
@@ -170,7 +179,8 @@ export function renderProtectedRoutes() {
         <Route path="/crm" element={<Outlet />}>
           <Route path="contactos" element={<PartiesPage />} />
           <Route path="empresas" element={<CompaniesPage />} />
-          <Route path="leads" element={<LeadsPage />} />
+          <Route path="leads" element={<LeadsPage key="general" />} />
+          <Route path="tecnologia" element={<LeadsPage key="technology" technology />} />
           <Route index element={<Navigate to="contactos" replace />} />
         </Route>
 
@@ -211,7 +221,7 @@ export function renderProtectedRoutes() {
 
         <Route path="/finanzas" element={<Outlet />}>
           <Route path="pagos" element={<PaymentsPage />} />
-          <Route path="creador-reporte-cuenta" element={<WorkAccountReportBuilderPage />} />
+          <Route path="creador-reporte-cuenta" element={<AccountReportRoute />} />
           <Route path="reporte-esteban-munoz" element={<EstebanMunozReportPage />} />
           <Route path="reporte-david-celaya" element={<DavidCelayaReportPage />} />
           <Route index element={<Navigate to="pagos" replace />} />

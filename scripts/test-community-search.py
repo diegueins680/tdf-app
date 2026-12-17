@@ -36,7 +36,7 @@ def expression(name):
     start = name + (' sponsoredOnly' if name == 'searchSql' else '') + ' ='
     block = source.split(start, 1)[1].split('\n\n', 1)[0]
     block = block.replace('(if sponsoredOnly then "TRUE " else "FALSE ")', '"FALSE "')
-    tokens = re.findall(r'"(?:[^"\\]|\\.)*"|\b(?:searchDocumentsSql|directoryVisibleEventDocumentClause|directoryDerivedListingDedupClause|directorySourceProfileSql|directoryFilterClause|directoryTaxonomyClause|directoryTaxonomyFacetsSql|directoryEntityTypeClause|directorySearchInputSql)\b', block)
+    tokens = re.findall(r'"(?:[^"\\]|\\.)*"|\b(?:searchDocumentsSql|directoryVisibleEventDocumentClause|directoryDerivedListingDedupClause|directorySourceProfileSql|directoryFilterClause|directoryTaxonomyClause|directoryTaxonomyFacetsSql|directoryEntityTypeClause|directorySearchInputSql|directoryPageOrder)\b', block)
     return ''.join(json.loads(token) if token.startswith('"') else expression(token) for token in tokens)
 
 sql = expression('searchSql')

@@ -183,7 +183,7 @@ import Data.Ord (Down (..))
 import qualified Data.Set as Set
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
-import Data.Time (UTCTime, diffUTCTime, getCurrentTime, utctDay)
+import Data.Time (UTCTime, addUTCTime, diffUTCTime, getCurrentTime, utctDay)
 import Data.Time.Format (defaultTimeLocale, formatTime)
 import Data.Time.Format.ISO8601 (iso8601ParseM)
 import qualified Data.UUID as UUID
@@ -230,22 +230,26 @@ import Database.Persist.SqlBackend
     )
 import Database.PostgreSQL.Simple (SqlError (..))
 
-import Data.Time.Clock (addUTCTime)
 import TDF.API.SocialEventsAPI
 import qualified TDF.Ticketing.Admission as Admission
 import TDF.Ticketing.Issuance (finalizePaidTicketOrder, issueMissingTicketsForOrder)
 import TDF.Ticketing.ParticipantArtist (tierCodeWithoutImplicitParticipant)
 import qualified TDF.Server.EventAdminDelegation as EventAdmin
+import TDF.Server.RecentEventMoments (recentMomentsServer)
 import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPublicEventCard)
 import qualified TDF.Server.EventTicketSale as EventTicketSale
-import TDF.Server.EventAdminDelegation (eventNotOrganizerError, eventWithoutOrganizerError, isEventManager, isTicketTierSaleOpen, requireEventManager)
+import TDF.Server.EventAdminDelegation (eventNotOrganizerError, eventWithoutOrganizerError, isEventManager, isTicketTierSaleOpen, requireEventManager, ticketTierEntityToDTO)
+import qualified TDF.Server.EventOrganizerClaim as EventClaim
 import qualified TDF.Ticketing.Inventory as TicketInventory
+import qualified TDF.Commerce.EventTickets as TicketDomain
 import qualified TDF.Ticketing.Refund as TicketRefund
 import qualified TDF.Server.TicketManualPayments as ManualPayments
 import qualified TDF.Server.TicketPaymentReceipt as Receipt
 import qualified TDF.Server.TicketTaxDocuments as TaxDocuments
 import qualified TDF.Server.TicketRefunds as TicketRefunds
+import TDF.Server.TicketRefunds (refundEntityToDTO)
 import qualified TDF.Ticketing.Transfer as Transfer
+import qualified TDF.Ticketing.Wallet as Wallet
 import qualified TDF.Server.EventResearch as EventResearch
 import TDF.Auth (AuthedUser (..), hasStrictAdminAccess, moduleName, withCurrentAuthSession)
 import qualified TDF.Catalog.Models as Catalog
@@ -297,6 +301,7 @@ import TDF.DTO.SocialEventsDTO (
     PaymentSheetParamsDTO (..),
     PromoCodeDTO (..),
     RefundDTO (..),
+    RefundQueueItemDTO (..),
     RefundRequestDTO (..),
     RejectionReasonDTO (..),
     TicketManualPaymentDTO (..),
@@ -1161,17 +1166,17 @@ ticketPlatformFeeBreakdown faceValue =
             , ticketCheckoutTotalCents = faceValue + buyerFee
             }
 
-encodeTicketCheckoutMetadata :: Maybe T.Text -> Maybe T.Text -> Maybe T.Text -> TicketPlatformFeeBreakdown -> Maybe T.Text
-encodeTicketCheckoutMetadata mIdempotencyKey mPromoCode mAcceptedTermsVersion TicketPlatformFeeBreakdown{..} =
+encodeTicketCheckoutMetadata :: Maybe T.Text -> Maybe T.Text -> Maybe T.Text -> Maybe (T.Text, UTCTime) -> TicketPlatformFeeBreakdown -> Maybe T.Text
+encodeTicketCheckoutMetadata mIdempotencyKey mPromoCode mAcceptedTermsVersion mRecordingConsent TicketPlatformFeeBreakdown{..} =
     Just . TE.decodeUtf8 . BL.toStrict . Aeson.encode $
         Aeson.object
-            [ "checkout_idempotency_key" Aeson..= mIdempotencyKey
+            ([ "checkout_idempotency_key" Aeson..= mIdempotencyKey
             , "promo_code" Aeson..= mPromoCode
             , "accepted_terms_version" Aeson..= mAcceptedTermsVersion
             , "face_value_cents" Aeson..= ticketFaceValueCents
             , "buyer_platform_fee_cents" Aeson..= ticketBuyerPlatformFeeCents
             , "organizer_platform_fee_cents" Aeson..= ticketOrganizerPlatformFeeCents
-            ]
+            ] <> TicketDomain.recordingConsentMetadata mRecordingConsent)
 
 decodeTicketCheckoutMetadata :: Maybe T.Text -> Maybe (T.Text, Maybe T.Text)
 decodeTicketCheckoutMetadata mRawMetadata = do
@@ -2125,8 +2130,8 @@ validateDiscoverySourceWrite DiscoverySourceWriteDTO{..} = do
         )
         "source name must be a safe value between 1 and 160 characters"
     unlessEither
-        (sourceType `elem` ["ticketmaster", "buenplan", "ical", "json", "web"])
-        "source type must be one of: ticketmaster, buenplan, ical, json, web"
+        (sourceType `elem` ["ticketmaster", "buenplan", "ical", "json", "jsonld", "web"])
+        "source type must be one of: ticketmaster, buenplan, ical, json, jsonld, web"
     unlessEither
         (discoverySourceWritePriority >= 0 && discoverySourceWritePriority <= 10000)
         "source priority must be between 0 and 10000"
@@ -2167,7 +2172,9 @@ validateDiscoverySourceWrite DiscoverySourceWriteDTO{..} = do
                     && TrialsServer.isValidHttpUrl url
                 )
                 "Venue feed URL must be a valid HTTPS URL"
-            unlessEither (isJust cityKey) "Venue feeds require an event city"
+            unlessEither
+                (isJust cityKey || sourceType == "jsonld")
+                "Venue feeds require an event city"
     pure
         ( sourceKey
         , sourceName
@@ -2259,6 +2266,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             ( EventAdmin.EventAdminDeps parseVisibleEventKey (parseKeyOr400 "administrator invitation") (parseKeyOr400 "ticket tier")
                 lockSocialEventForMutation isImportedEventHidden validateTicketPurchaseBuyerName validateTicketPurchaseBuyerEmail
                 issueMissingTicketsForOrder ticketOrderEntityToDTO sendTicketConfirmationForOrder )
+        :<|> EventClaim.eventOrganizerClaimsServer currentPartyId (hasStrictAdminAccess user)
+            (EventClaim.EventOrganizerClaimDeps parseVisibleEventKey lockSocialEventForMutation assignMissingEventOrganizer)
         :<|> memoryInvitationsServer
         :<|> EventTicketSale.eventTicketSaleServer user currentPartyId
             (EventTicketSale.EventTicketSaleDeps parseVisibleEventKey lockSocialEventForMutation)
@@ -3113,7 +3122,9 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                 | eventTicketTierEventId tier == eventKey
                 , eventTicketTierPriceCents tier == eventTicketTierPriceCents quotedTier
                 , T.toUpper (eventTicketTierCurrency tier)
-                    == T.toUpper (eventTicketTierCurrency quotedTier) -> Right ()
+                    == T.toUpper (eventTicketTierCurrency quotedTier)
+                , eventTicketTierRequiresRecordingConsent tier
+                    <= eventTicketTierRequiresRecordingConsent quotedTier -> Right ()
             _ -> Left err409{errBody = "Ticket tier pricing changed; reload before buying"}
 
     lockTicketPurchasePromo :: Maybe (Entity PromoCode) -> SqlPersistT IO (Either ServerError ())
@@ -3946,7 +3957,6 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             throwError err409{errBody = "Event is not currently accepting RSVPs"}
         pure row
 
-    -- Invitations
     invitationsServer :: ServerT InvitationsRoutes AppM
     invitationsServer eventIdStr =
         listInvitations eventIdStr
@@ -3963,6 +3973,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> commentOnMoment
             :<|> editMoment
             :<|> deleteMoment
+            :<|> recentMomentsServer (Just (auPartyId user))
 
     liveBroadcastsServer :: ServerT LiveBroadcastsRoutes AppM
     liveBroadcastsServer =
@@ -4483,6 +4494,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> listRefunds
             :<|> approveRefund
             :<|> rejectRefund
+            :<|> listRefundQueue
             -- Manual bank transfer review
             :<|> listManualPayments
             :<|> reviewManualPayment
@@ -4503,6 +4515,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> removeFromWaitlist
             -- QR Codes
             :<|> getTicketQR
+            :<|> listCurrentPartyTickets
 
     listTicketTiers :: T.Text -> AppM [TicketTierDTO]
     listTicketTiers eventIdStr = do
@@ -4566,6 +4579,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                             , eventTicketTierAllowTransfers = True
                             , eventTicketTierRefundPolicy = "full"
                             , eventTicketTierRefundDeadline = Nothing
+                            , eventTicketTierRequiresRecordingConsent = ticketTierRequiresRecordingConsent dto == Just True
                             , eventTicketTierCreatedAt = now
                             , eventTicketTierUpdatedAt = now
                             }
@@ -4623,7 +4637,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     , EventTicketTierEventId ==. eventKey
                     , EventTicketTierQuantitySold <=. ticketTierQuantityTotal dto
                     ]
-                    [ EventTicketTierCode =. tierCode
+                    ([ EventTicketTierCode =. tierCode
                     , EventTicketTierName =. tierName
                     , EventTicketTierDescription =. cleanMaybeText (ticketTierDescription dto)
                     , EventTicketTierPriceCents =. ticketTierPriceCents dto
@@ -4635,6 +4649,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     , EventTicketTierPosition =. ticketTierPosition dto
                     , EventTicketTierUpdatedAt =. now
                     ]
+                    <> [EventTicketTierRequiresRecordingConsent =. v | Just v <- [ticketTierRequiresRecordingConsent dto]])
                   if changed == 1 then getEntity tierKey else pure Nothing
                 )
                 envPool
@@ -4643,28 +4658,18 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             (pure . ticketTierEntityToDTO eventKey)
             mUpdated
 
+    listCurrentPartyTickets :: AppM [TicketDTO]
+    listCurrentPartyTickets = do
+        Env{..} <- ask
+        rows <- liftIO $ runSqlPool (Wallet.heldTickets currentPartyId) envPool
+        pure (map ticketEntityToDTO rows)
+
     listCurrentPartyTicketOrders :: Maybe T.Text -> AppM [TicketOrderDTO]
     listCurrentPartyTicketOrders mStatus = do
         Env{..} <- ask
-        statusFilters <- case cleanMaybeText mStatus of
-            Nothing -> pure []
-            Just raw -> case parseTicketOrderStatus raw of
-                Nothing -> throwError err400{errBody = "Invalid ticket order status"}
-                Just statusVal -> pure [EventTicketOrderStatus ==. statusVal]
-        let filters =
-                [EventTicketOrderBuyerPartyId ==. Just currentPartyId]
-                    ++ statusFilters
-        rows <-
-            liftIO $
-                runSqlPool
-                    ( selectList
-                        filters
-                        [ Desc EventTicketOrderPurchasedAt
-                        , Desc EventTicketOrderId
-                        , LimitTo 500
-                        ]
-                    )
-                    envPool
+        status <- forM (cleanMaybeText mStatus) $ \raw ->
+            maybe (throwError err400{errBody = "Invalid ticket order status"}) pure (parseTicketOrderStatus raw)
+        rows <- liftIO $ runSqlPool (Wallet.buyerOrders currentPartyId status) envPool
         forM rows $ \orderEnt@(Entity orderKey orderRow) -> do
             _ <-
                 either
@@ -4736,6 +4741,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         let manager = isEventManager managerParty eventVal
         either throwError pure $
             validateDirectTicketOrderPricing manager (eventTicketTierPriceCents tier)
+        when (eventTicketTierRequiresRecordingConsent tier && not manager) $
+            throwError err409{errBody = "This ticket requires recording consent; buy it from the event checkout"}
         requestedBuyer <-
             either
                 throwError
@@ -5243,6 +5250,9 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     mTermsVersion
                     tpwpAcceptedTermsVersion
                     (decodeTicketAcceptedTermsVersion . eventTicketOrderMetadata . entityVal <$> mExistingCheckout)
+        recordingConsent <- either (\msg -> throwError err400{errBody = BL.fromStrict (TE.encodeUtf8 msg)}) pure $
+            TicketDomain.legacyRecordingConsent (eventTicketTierRequiresRecordingConsent tier) tpwpRecordingConsentVersion
+                (TicketDomain.decodeRecordingConsentVersion . eventTicketOrderMetadata . entityVal <$> mExistingCheckout)
         baseAmountCents <-
             either throwError pure $
                 validateTicketCheckoutAmount
@@ -5356,6 +5366,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                                                     tpwpIdempotencyKey
                                                     tpwpPromoCode
                                                     acceptedTermsVersion
+                                                    (fmap (\version -> (version, now)) recordingConsent)
                                                     feeBreakdown
                                             , eventTicketOrderCheckoutIdempotencyKey = tpwpIdempotencyKey
                                             , eventTicketOrderPurchasedAt = now
@@ -5702,7 +5713,10 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         (canonical, providers) <- liftIO $ runSqlPool (refundProvidersForOrder orderKey) envPool
         when (canonical && length providers /= 1) $
             throwError err409 {errBody = "Refund requires one unambiguous verified payment provider"}
-        if providers `elem` [[Single "paypal"], [Single "bank_transfer"]] then do
+        -- A PayPhone order joins the canonical flow only while that flow is enabled.
+        payPhoneRefunds <- liftIO TicketRefunds.payPhoneTicketRefundsEnabled
+        if providers `elem` [[Single "paypal"], [Single "bank_transfer"]]
+            || (payPhoneRefunds && providers == [Single "payphone"]) then do
             result <- liftIO $ try (runSqlPool
                 (TicketRefund.requestTicketRefundForOrder currentPartyId eventKey orderKey
                     refundRequestAmountCents refundRequestReason now) envPool)
@@ -5830,6 +5844,9 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                 Just currency -> pure (refundEntityToDTO currency refundEntity)
                 Nothing -> throwError err500{errBody = "Refund order currency not found"}
 
+    listRefundQueue :: Maybe T.Text -> AppM [RefundQueueItemDTO]
+    listRefundQueue = TicketRefunds.listTicketRefundQueue user
+
     approveRefund :: T.Text -> T.Text -> AppM RefundDTO
     approveRefund eventIdStr refundIdStr = do
         Env{..} <- ask
@@ -5846,7 +5863,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         canonical <- liftIO $ runSqlPool (TicketRefund.loadTicketRefundReference refundKey) envPool
         case canonical of
             Just _ -> refundEntityToDTO (eventTicketOrderCurrency order) <$>
-                TicketRefunds.approvePaypalTicketRefund user eventKey refundKey
+                TicketRefunds.approveTicketRefund user eventKey refundKey
             Nothing -> do
                 when (ticketRefundRequestStatus refund /= "pending") $
                     throwError err409{errBody = "Refund request is not pending"}
@@ -10587,24 +10604,6 @@ eventEntityToDTOWithWorkflow configuredDefault eid eventRow artists workflow = d
             , eventArtists = artists
             }
 
-ticketTierEntityToDTO :: SocialEventId -> Entity EventTicketTier -> TicketTierDTO
-ticketTierEntityToDTO eventKey (Entity tierKey tier) =
-    TicketTierDTO
-        { ticketTierId = Just (renderKeyText tierKey)
-        , ticketTierEventId = Just (renderKeyText eventKey)
-        , ticketTierCode = eventTicketTierCode tier
-        , ticketTierName = eventTicketTierName tier
-        , ticketTierDescription = eventTicketTierDescription tier
-        , ticketTierPriceCents = eventTicketTierPriceCents tier
-        , ticketTierCurrency = eventTicketTierCurrency tier
-        , ticketTierQuantityTotal = eventTicketTierQuantityTotal tier
-        , ticketTierQuantitySold = eventTicketTierQuantitySold tier
-        , ticketTierSalesStart = eventTicketTierSalesStart tier
-        , ticketTierSalesEnd = eventTicketTierSalesEnd tier
-        , ticketTierActive = eventTicketTierIsActive tier
-        , ticketTierPosition = eventTicketTierPosition tier
-        }
-
 ticketEntityToDTO :: Entity EventTicket -> TicketDTO
 ticketEntityToDTO (Entity ticketKey ticketRow) =
     TicketDTO
@@ -10668,25 +10667,6 @@ promoCodeEntityToDTO (Entity codeKey codeRow) =
 normalizeStoredPromoCodeDiscountType :: T.Text -> T.Text
 normalizeStoredPromoCodeDiscountType "fixed_amount" = "fixed"
 normalizeStoredPromoCodeDiscountType discountType = discountType
-
-refundEntityToDTO :: T.Text -> Entity TicketRefundRequest -> RefundDTO
-refundEntityToDTO currency (Entity refundKey refundRow) =
-    RefundDTO
-        { refundId = Just (renderKeyText refundKey)
-        , refundOrderId = renderKeyText (ticketRefundRequestOrderId refundRow)
-        , refundRequestedByPartyId = ticketRefundRequestRequestedByPartyId refundRow
-        , refundReason = ticketRefundRequestReason refundRow
-        , refundAmountCents = ticketRefundRequestAmountCents refundRow
-        , refundCurrency = currency
-        , refundStatus = ticketRefundRequestStatus refundRow
-        , refundApprovedByPartyId = ticketRefundRequestApprovedByPartyId refundRow
-        , refundApprovedAt = ticketRefundRequestApprovedAt refundRow
-        , refundRejectionReason = ticketRefundRequestRejectionReason refundRow
-        , refundStripeRefundId = ticketRefundRequestStripeRefundId refundRow
-        , refundProcessedAt = ticketRefundRequestProcessedAt refundRow
-        , refundCreatedAt = Just (ticketRefundRequestCreatedAt refundRow)
-        , refundUpdatedAt = Just (ticketRefundRequestUpdatedAt refundRow)
-        }
 
 transferEntityToDTO :: Entity TicketTransfer -> TicketTransferDTO
 transferEntityToDTO (Entity transferKey transferRow) =

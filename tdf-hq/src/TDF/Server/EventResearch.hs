@@ -23,6 +23,7 @@ import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (ReaderT, ask)
 import Crypto.Hash (Digest, SHA256, hash)
 import qualified Data.Aeson as Aeson
+import qualified Data.Aeson.KeyMap as KM
 import Data.Aeson.Types (parseMaybe)
 import qualified Data.ByteArray.Encoding as BAE
 import qualified Data.ByteString.Lazy as BL
@@ -51,7 +52,7 @@ import Servant
 import Text.Read (readMaybe)
 
 import TDF.API.EventResearchAPI
-import TDF.Auth (AuthedUser (..), hasStrictAdminAccess)
+import TDF.Auth (AuthedUser (..), hasStrictAdminAccess, withCurrentAuthorization)
 import TDF.DB (Env (..))
 import TDF.DTO.EventResearchDTO
 import TDF.Models.SocialEventsModels hiding (eventResearchCandidateContentHash)
@@ -73,12 +74,32 @@ eventResearchServer user =
         :<|> upsertCandidate
         :<|> materializeCandidate
         :<|> listChanges
+        :<|> (\event -> editorial "preview" event partyIdText "")
+        :<|> (\event -> editorial "publish" event partyIdText "")
+        :<|> editorial "grant"
+        :<|> editorial "revoke"
   where
     requireAdmin =
         unless (hasStrictAdminAccess user) $
             throwError err403{errBody = "Strict admin access required"}
 
     partyIdText = renderKey (auPartyId user)
+
+    editorial operation rawEvent rawReviewer evidence = do
+        requireAdmin
+        eventId <- either (throwError . badRequest) pure (parseKey "event" rawEvent)
+        reviewer <- maybe (throwError (badRequest "Invalid reviewer")) pure (readMaybe (T.unpack rawReviewer) :: Maybe Int64)
+        Env{..} <- ask
+        let validate current = unless (hasStrictAdminAccess current) (Left err403)
+        result <- liftIO $ runSqlPool (withCurrentAuthorization validate user $ do
+            installed <- rawSql "SELECT to_regprocedure('agenda_editorial_review(bigint,bigint,bigint,text,text)') IS NOT NULL" []
+            if installed /= [Single True] then pure [Single False] else
+                rawSql "SELECT agenda_editorial_review(?,?,?,?,?)"
+                    [toPersistValue (eventId :: SocialEventId), toPersistValue (auPartyId user),
+                     PersistInt64 reviewer, PersistText operation, PersistText evidence]) envPool
+        rows <- either throwError pure result
+        if rows == [Single True] then pure True
+        else if operation == "preview" then pure False else throwError err403
 
     getPilot = do
         requireAdmin
@@ -260,9 +281,8 @@ validateEventResearchMaterialization
     -> EventResearchMaterializationRequestDTO
     -> EventResearchCandidateDTO
     -> Either T.Text ValidatedMaterialization
-validateEventResearchMaterialization pilotApproved _request candidate = do
-    unless pilotApproved (Left "the event research pilot is not approved")
-    unless candidate.erCandidateIsPilot (Left "only pilot candidates can be materialized")
+validateEventResearchMaterialization pilotApproved request candidate = do
+    validatePublicationScope pilotApproved candidate.erCandidateIsPilot candidate.erCandidateContentHash request
     validatedCandidate <- validateEventResearchCandidate (candidateDTOToWrite candidate)
     unless (validatedCandidate.erCandidateConfidence == "high")
         (Left "only high-confidence candidates can be materialized")
@@ -305,6 +325,17 @@ validateEventResearchMaterialization pilotApproved _request candidate = do
     validateCoordinates MaterializationCoordinates{..} = do
         unless (mcLatitude >= -90 && mcLatitude <= 90) (Left "venue latitude is out of range")
         unless (mcLongitude >= -180 && mcLongitude <= 180) (Left "venue longitude is out of range")
+
+validatePublicationScope
+    :: Bool -> Bool -> T.Text -> EventResearchMaterializationRequestDTO -> Either T.Text ()
+validatePublicationScope pilotApproved isPilot currentHash request = do
+    unless pilotApproved (Left "the event research pilot is not approved")
+    case request.erApprovedPublicationHash of
+        Nothing -> unless isPilot (Left "only pilot candidates can be materialized")
+        Just approvedHash -> do
+            unless request.erMaterializationPublish (Left "individual approval requires publication")
+            unless (approvedHash == currentHash)
+                (Left "candidate content changed since publication review")
 
 materializationAvailabilitySourceStatus :: Maybe T.Text -> Either T.Text T.Text
 materializationAvailabilitySourceStatus Nothing = Right "on_sale"
@@ -417,14 +448,21 @@ materializeCandidateDb organizerPartyId candidateId materializationRunId request
             lockedCandidateResult <- lockCandidateForMaterialization candidateId
             case lockedCandidateResult of
                 Left serverError -> pure (Left serverError)
-                Right candidateEntity@(Entity _ lockedCandidate) ->
-                    case eventResearchCandidateEventId lockedCandidate of
+                Right candidateEntity@(Entity _ lockedCandidate)
+                    | isJust (eventResearchCandidateEventId lockedCandidate)
+                    , isJust request.erApprovedPublicationHash || not (eventResearchCandidateIsPilot lockedCandidate)
+                    , Left message <- validatePublicationScope (eventResearchPilotControlApproved control)
+                        (eventResearchCandidateIsPilot lockedCandidate)
+                        (SM.eventResearchCandidateContentHash lockedCandidate) request ->
+                            pure (Left (conflict message))
+                    | otherwise -> case eventResearchCandidateEventId lockedCandidate of
                         Just eventId -> do
                             suitable <- existingEventCanSatisfy request eventId
                             if suitable
                                 then do
                                     applyMaterializationPublicationIntent lockedCandidate request eventId
-                                    linkCandidateAndRespond candidateEntity materializationRunId eventId False now
+                                    linkCandidateAndRespond (organizerPartyId <$ request.erApprovedPublicationHash)
+                                        candidateEntity materializationRunId eventId False now
                                 else pure (Left (conflict "the linked event does not satisfy the requested publication state"))
                         Nothing -> materializeUnlinkedCandidate organizerPartyId (eventResearchPilotControlApproved control) materializationRunId candidateEntity request now
         _ -> pure (Left err500{errBody = "Event research pilot control identity is ambiguous"})
@@ -500,7 +538,8 @@ materializeUnlinkedCandidate organizerPartyId pilotApproved materializationRunId
                                                 Right artistIds -> do
                                                     attachMaterializationArtists eventId artistIds
                                                     applyMaterializationPublicationIntent candidate request eventId
-                                                    linkCandidateAndRespond candidateEntity materializationRunId eventId False now
+                                                    linkCandidateAndRespond (organizerPartyId <$ request.erApprovedPublicationHash)
+                                                        candidateEntity materializationRunId eventId False now
                                         else pure (Left (conflict "the existing provider event is not safely publishable"))
                                 Nothing -> createOrLinkMaterializedEvent organizerPartyId candidateEntity materializationRunId request validated now
 
@@ -561,7 +600,8 @@ createOrLinkMaterializedEvent organizerPartyId candidateEntity@(Entity _ candida
                                                     attachMaterializationArtists eventId artistIds
                                                     insertedRef <- insertMaterializationEventRef candidate request validated eventId now
                                                     if insertedRef
-                                                        then linkCandidateAndRespond candidateEntity materializationRunId eventId False now
+                                                        then linkCandidateAndRespond (organizerPartyId <$ request.erApprovedPublicationHash)
+                                                            candidateEntity materializationRunId eventId False now
                                                         else pure (Left (conflict "the provider event was materialized concurrently"))
                                 Right Nothing -> do
                                     let metadata = materializationEventMetadata candidate request validated
@@ -587,7 +627,8 @@ createOrLinkMaterializedEvent organizerPartyId candidateEntity@(Entity _ candida
                                     attachMaterializationArtists eventId artistIds
                                     insertedRef <- insertMaterializationEventRef candidate request validated eventId now
                                     if insertedRef
-                                        then linkCandidateAndRespond candidateEntity materializationRunId eventId True now
+                                        then linkCandidateAndRespond (organizerPartyId <$ request.erApprovedPublicationHash)
+                                            candidateEntity materializationRunId eventId True now
                                         else pure (Left (conflict "the provider event was materialized concurrently"))
 
 attachMaterializationArtists :: SocialEventId -> [ArtistProfileId] -> SqlPersistT IO ()
@@ -948,13 +989,14 @@ storedEventIsPublic (Just raw) =
         _ -> False
 
 linkCandidateAndRespond
-    :: Entity EventResearchCandidate
+    :: Maybe T.Text
+    -> Entity EventResearchCandidate
     -> EventResearchRunId
     -> SocialEventId
     -> Bool
     -> UTCTime
     -> SqlPersistT IO (Either ServerError EventResearchMaterializationDTO)
-linkCandidateAndRespond beforeEntity@(Entity candidateId _) materializationRunId eventId created now = do
+linkCandidateAndRespond approver beforeEntity@(Entity candidateId _) materializationRunId eventId created now = do
     event <- get eventId
     case event of
         Nothing -> pure (Left (storedDataError "materialized event does not exist"))
@@ -965,7 +1007,7 @@ linkCandidateAndRespond beforeEntity@(Entity candidateId _) materializationRunId
                     update candidateId [EventResearchCandidateEventId =. Just eventId, EventResearchCandidateUpdatedAt =. now]
                 afterRow <- getJust candidateId
                 published <- materializedEventIsPublished eventId
-                changeResult <- ensureMaterializationChange beforeEntity (Entity candidateId afterRow) materializationRunId eventId published now
+                changeResult <- ensureMaterializationChange approver beforeEntity (Entity candidateId afterRow) materializationRunId eventId published now
                 case changeResult of
                     Left serverError -> pure (Left serverError)
                     Right (changeId, auditRunId) -> do
@@ -983,21 +1025,27 @@ linkCandidateAndRespond beforeEntity@(Entity candidateId _) materializationRunId
                                 }
 
 ensureMaterializationChange
-    :: Entity EventResearchCandidate
+    :: Maybe T.Text
+    -> Entity EventResearchCandidate
     -> Entity EventResearchCandidate
     -> EventResearchRunId
     -> SocialEventId
     -> Bool
     -> UTCTime
     -> SqlPersistT IO (Either ServerError (EventResearchChangeId, EventResearchRunId))
-ensureMaterializationChange beforeEntity@(Entity candidateId candidate) afterEntity materializationRunId eventId published now =
+ensureMaterializationChange approver beforeEntity@(Entity candidateId candidate) afterEntity materializationRunId eventId published now =
     case (candidateEntityToDTO beforeEntity, candidateEntityToDTO afterEntity) of
         (Right beforeDTO, Right afterDTO) -> do
             let dedupeKey = eventResearchMaterializationDedupeKey candidateId eventId
+                existingReceipt (Entity changeId change)
+                    | isJust approver && not (matchesPublicationApproval beforeDTO change) =
+                        Left (conflict "the linked event has no approval for this candidate revision")
+                    | otherwise = Right (changeId, eventResearchChangeRunId change)
             existing <- getBy (UniqueEventResearchChange dedupeKey)
             case existing of
-                Just (Entity changeId change) ->
-                    pure (Right (changeId, eventResearchChangeRunId change))
+                Just receipt -> pure (existingReceipt receipt)
+                Nothing | isJust approver && isJust beforeDTO.erCandidateEventId ->
+                    pure (Left (conflict "the linked event has no publication approval receipt"))
                 Nothing -> do
                     runResult <- materializationRunCanWrite materializationRunId
                     case runResult of
@@ -1011,7 +1059,7 @@ ensureMaterializationChange beforeEntity@(Entity candidateId candidate) afterEnt
                                         , eventResearchChangeEventId = Just eventId
                                         , eventResearchChangeAction = "materialized"
                                         , eventResearchChangeBeforeValue = Just (encodeJson beforeDTO)
-                                        , eventResearchChangeAfterValue = Just (encodeJson afterDTO)
+                                        , eventResearchChangeAfterValue = Just (encodeJson (publicationAuditSnapshot approver afterDTO))
                                         , eventResearchChangeSourceUrl = eventResearchCandidateSourceUrl candidate
                                         , eventResearchChangeConfidence = eventResearchCandidateConfidence candidate
                                         , eventResearchChangeConsultedAt = eventResearchCandidateVerifiedAt candidate
@@ -1027,10 +1075,30 @@ ensureMaterializationChange beforeEntity@(Entity candidateId candidate) afterEnt
                                     pure $
                                         maybe
                                             (Left (storedDataError "materialization audit could not be persisted"))
-                                            (\(Entity racedId racedChange) -> Right (racedId, eventResearchChangeRunId racedChange))
+                                            existingReceipt
                                             raced
         (Left message, _) -> pure (Left (storedDataError message))
         (_, Left message) -> pure (Left (storedDataError message))
+
+-- Keep the candidate snapshot readable by existing audit clients. Its content hash
+-- identifies the revision; the additional field identifies the authenticated reviewer.
+publicationAuditSnapshot :: Maybe T.Text -> EventResearchCandidateDTO -> Aeson.Value
+publicationAuditSnapshot approver candidate =
+    case (approver, Aeson.toJSON candidate) of
+        (Just actor, Aeson.Object fields) ->
+            Aeson.Object (KM.insert "publicationApprovedByPartyId" (Aeson.String actor) fields)
+        (_, snapshot) -> snapshot
+
+matchesPublicationApproval :: EventResearchCandidateDTO -> EventResearchChange -> Bool
+matchesPublicationApproval candidate change =
+    let approval = do
+            raw <- eventResearchChangeAfterValue change
+            snapshot <- Aeson.decodeStrict' (TE.encodeUtf8 raw)
+            parseMaybe (Aeson.withObject "publication approval" $ \o ->
+                (,) <$> o Aeson..: "publicationApprovedByPartyId" <*> o Aeson..: "erCandidateContentHash") snapshot
+     in case approval of
+            Just (actor, approvedHash) -> not (T.null actor) && approvedHash == candidate.erCandidateContentHash
+            Nothing -> False
 
 eventResearchMaterializationDedupeKey :: EventResearchCandidateId -> SocialEventId -> T.Text
 eventResearchMaterializationDedupeKey candidateId eventId =

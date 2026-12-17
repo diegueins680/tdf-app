@@ -1311,7 +1311,7 @@ describe('CourseRegistrationsAdminPage', () => {
     });
 
     await waitForExpectation(() => {
-      expect(document.body.textContent).toContain('No se pudo cargar el expediente: Dossier unavailable');
+      expect(document.body.textContent).toContain('No se pudo cargar el expediente. Dossier unavailable');
       expect(getButtonByText(document.body, dossierErrorRetryLabel)).toBeTruthy();
       expect(countButtonsByText(document.body, dossierErrorRetryLabel)).toBe(1);
       expect(document.body.querySelector('[aria-label="Refrescar expediente"]')).toBeNull();
@@ -1327,7 +1327,7 @@ describe('CourseRegistrationsAdminPage', () => {
 
     await waitForExpectation(() => {
       expect(getRegistrationDossierMock).toHaveBeenCalledTimes(2);
-      expect(document.body.textContent).not.toContain('No se pudo cargar el expediente: Dossier unavailable');
+      expect(document.body.textContent).not.toContain('No se pudo cargar el expediente. Dossier unavailable');
       expect(countButtonsByText(document.body, dossierErrorRetryLabel)).toBe(0);
       expect(document.body.textContent).toContain(emptyReceiptAlertMessage);
     });
@@ -7350,7 +7350,7 @@ describe('CourseRegistrationsAdminPage', () => {
 
       await waitForExpectation(() => {
         expect(document.body.textContent).toContain('Registrar pago de inscripción');
-        expect(document.body.textContent).toContain('No se pudo cargar el expediente: Dossier unavailable');
+        expect(document.body.textContent).toContain('No se pudo cargar el expediente. Dossier unavailable');
         expect(countButtonsByText(document.body, 'Cerrar')).toBe(1);
         expect(countButtonsByText(document.body, 'Cerrar pago')).toBe(0);
         expect(countButtonsByText(document.body, 'Guardar comprobante')).toBe(0);
@@ -17170,7 +17170,7 @@ describe('CourseRegistrationsAdminPage', () => {
     const { cleanup } = await renderPage(container);
 
     await waitForExpectation(() => {
-      expect(container.textContent).toContain('No se pudieron cargar las inscripciones: Backend unavailable');
+      expect(container.textContent).toContain('No se pudieron cargar las inscripciones. Backend unavailable');
       expect(countButtonsByText(container, 'Reintentar inscripciones')).toBe(1);
       expect(countButtonsByText(container, 'Refrescar lista')).toBe(0);
       expect(hasLabel(container, cohortFilterLabel)).toBe(false);
@@ -17212,7 +17212,7 @@ describe('CourseRegistrationsAdminPage', () => {
 
     await waitForExpectation(() => {
       expect(listRegistrationsMock).toHaveBeenCalledTimes(2);
-      expect(container.textContent).toContain('No se pudieron cargar las inscripciones: Backend unavailable');
+      expect(container.textContent).toContain('No se pudieron cargar las inscripciones. Backend unavailable');
       expect(getDossierTriggers(container)).toHaveLength(9);
       expect(countButtonsByText(container, 'Reintentar inscripciones')).toBe(1);
       expect(countButtonsByText(container, 'Refrescar lista')).toBe(0);
@@ -17246,7 +17246,7 @@ describe('CourseRegistrationsAdminPage', () => {
     );
 
     await waitForExpectation(() => {
-      expect(container.textContent).toContain('No se pudieron cargar las inscripciones: Backend unavailable');
+      expect(container.textContent).toContain('No se pudieron cargar las inscripciones. Backend unavailable');
       expect(countButtonsByText(container, 'Reintentar inscripciones')).toBe(1);
       expect(countButtonsByText(container, 'Restablecer vista')).toBe(1);
       expect(countButtonsByText(container, 'Refrescar lista')).toBe(0);

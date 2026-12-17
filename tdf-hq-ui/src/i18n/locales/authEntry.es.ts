@@ -111,7 +111,7 @@ export default {
   "loginLink": "Ir a login",
   "requestNewLink": "Solicitar nuevo enlace",
   "choosePassword": "Elige tu nueva contraseña",
-  "resetLoginHint": "Cuando la guardes, te dejaremos con la sesión abierta para que entres directo a tu panel.",
+  "resetLoginHint": "Al guardar tu nueva contraseña, también iniciarás sesión.",
   "newPassword": "Nueva contraseña",
   "passwordHint": "Mínimo 8 caracteres.",
   "confirmPassword": "Confirmar contraseña",
@@ -153,6 +153,8 @@ export default {
   "more": "Más opciones",
   "donate": "Donar",
   "sendFeedback": "Enviar sugerencia",
+  "myTickets": "Mis entradas",
+  "appearance": "Apariencia",
   "footerHelp": "¿Necesitas ayuda? Escríbenos.",
   "whatsappPreferences": "Preferencias de WhatsApp",
   "explore": "Explorar",
@@ -182,5 +184,11 @@ export default {
   "inAppBrowserCopyLink": "Copiar enlace",
   "inAppBrowserCopied": "Enlace copiado. Pégalo en Safari o Chrome.",
   "inAppBrowserCopyFailed": "No se pudo copiar. Usa el menú ⋯ de la app y elige “Abrir en el navegador”.",
-  "inAppBrowserMenuHint": "También puedes tocar el menú ⋯ de la app y elegir “Abrir en el navegador”."
+  "inAppBrowserMenuHint": "También puedes tocar el menú ⋯ de la app y elegir “Abrir en el navegador”.",
+  "namePromptTitle": "¿Cómo quieres que te vean?",
+  "namePromptBody": "Tu cuenta aparece como “Cuenta TDF”. Escribe tu nombre o nombre artístico para que artistas, eventos y el equipo sepan quién eres.",
+  "namePromptLabel": "Tu nombre",
+  "namePromptSave": "Guardar nombre",
+  "namePromptLater": "Ahora no",
+  "namePromptError": "No pudimos guardar tu nombre. Intenta de nuevo."
 } as const;

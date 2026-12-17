@@ -1,3 +1,5 @@
+import { PLAYER_LOAD_TRACK_EVENT, type LoadPlayerTrackDetail } from '../player/types';
+import EditorialPublication from '../components/events/EditorialPublication';
 import { buildArtistPublicPath } from '../utils/artistIdentity';
 import MarkdownText from '../components/MarkdownText';
 import { InteractionPanel } from '../features/interactions/InteractionPanel';
@@ -5,14 +7,17 @@ import { EventMemoryModerationPanel } from '../components/events/EventMemoryMode
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ImageIcon from '@mui/icons-material/Image';
 import LinkIcon from '@mui/icons-material/Link';
 import RouteIcon from '@mui/icons-material/Route';
 import ShareIcon from '@mui/icons-material/Share';
-import { Alert, Avatar, Box, Button, ButtonBase, Card, CardContent, Chip, CircularProgress, Divider, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
-import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Avatar, Box, Button, ButtonBase, Card, CardContent, Chip, CircularProgress, Divider, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PageShell, { EmptyState } from '../components/PageShell';
 import { ApiError } from '../api/client';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { SocialEventsAPI, type SocialEventMomentCreateDTO, type SocialTicketTierDTO } from '../api/socialEvents';
 import { EventTickets } from '../api/eventTickets';
 import { Catalogs } from '../api/catalogs';
@@ -32,6 +37,7 @@ import TicketPricePreview from '../components/events/TicketPricePreview';
 import EventPreparationPanel from '../components/events/EventPreparationPanel';
 import EventLineupEditor from '../components/events/EventLineupEditor';
 import EventAdminsCard from '../components/events/EventAdminsCard';
+import EventOrganizerClaimCard from '../components/events/EventOrganizerClaimCard';
 import EventCourtesyTicketsCard from '../components/events/EventCourtesyTicketsCard';
 import { useSaveTicketTier } from '../components/events/useSaveTicketTier';
 import EventTicketSaleCard from '../components/events/EventTicketSaleCard';
@@ -54,6 +60,7 @@ const isMusicianTierCode = (code: string) => code.trim().toUpperCase() === MUSIC
 const emptyTicketDraft = {
   name: 'General', price: '', quantity: '100', editing: null as SocialTicketTierDTO | null, active: true,
   participant: false,
+  recordingConsent: false,
 };
 interface PublicationAttempt { eventId: string; scope: string; draft: MomentDraft; extended: boolean; ready: boolean; isCurrentOwner: () => boolean }
 interface OwnMomentAction { id: string; mode: 'edit' | 'delete'; caption: string; updatedAt: string }
@@ -65,10 +72,11 @@ const memoriesUnavailable = (error: unknown) =>
 export default function SocialEventDetailPage() {
   const { eventId = '' } = useParams();
   const { search, pathname, hash, key: routeEntryKey } = useLocation();
+  const navigate = useNavigate();
+  const momentCards = useRef(new Map<number, HTMLDivElement>());
   const captionInput = useRef<HTMLInputElement>(null);
   const lastComposerFocus = useRef<string | null>(null);
   const requestedMoment = new URLSearchParams(search).get('moment');
-  const focusedMomentRef = useRef<HTMLDivElement>(null);
   const lastFocusedMoment = useRef<string | null>(null);
   const { session } = useSession();
   const accountScope = session ? `account:${session.partyId ?? session.username}` : 'anonymous';
@@ -111,13 +119,38 @@ export default function SocialEventDetailPage() {
     enabled: eventQuery.isSuccess,
     retry: false,
   });
+  const focusMoment = (index: number) => {
+    const card = momentCards.current.get(index);
+    if (!card) return;
+    card.scrollIntoView({ block: 'center' });
+    card.focus({ preventScroll: true });
+  };
+
   useEffect(() => {
-    const key = `${eventId}:${requestedMoment ?? ''}`;
-    if (!requestedMoment || !focusedMomentRef.current || lastFocusedMoment.current === key) return;
+    const index = requestedMoment ? momentsQuery.data?.findIndex((moment) => moment.emId === requestedMoment) : -1;
+    if (index == null || index < 0 || !momentCards.current.has(index)) {
+      lastFocusedMoment.current = null;
+      return;
+    }
+    const key = `${eventId}:${requestedMoment}`;
+    if (lastFocusedMoment.current === key) return;
     lastFocusedMoment.current = key;
-    focusedMomentRef.current.scrollIntoView({ block: 'center' });
-    focusedMomentRef.current.focus({ preventScroll: true });
+    focusMoment(index);
   }, [eventId, eventQuery.data, requestedMoment, momentsQuery.data]);
+
+  const browseMoment = (from: number, to: number) => {
+    const target = momentsQuery.data?.[to];
+    if (!target) return;
+    momentCards.current.get(from)?.querySelectorAll<HTMLMediaElement>('video, audio').forEach((media) => {
+      if (!media.paused) media.pause();
+    });
+    const params = new URLSearchParams(search);
+    params.delete('compose');
+    if (target.emId) params.set('moment', target.emId);
+    else params.delete('moment');
+    if (!target.emId || target.emId === requestedMoment) focusMoment(to);
+    navigate({ pathname, search: params.toString(), hash }, { replace: true, preventScrollReset: true });
+  };
   const tiersQuery = useQuery({
     queryKey: ['social-event-ticket-tiers', eventId],
     queryFn: () => SocialEventsAPI.listTicketTiers(eventId),
@@ -210,6 +243,7 @@ export default function SocialEventDetailPage() {
       editing: tier,
       active: tier.ticketTierActive,
       participant: isMusicianTierCode(tier.ticketTierCode),
+      recordingConsent: tier.ticketTierRequiresRecordingConsent === true,
     });
   };
   const ticketTierMutation = useSaveTicketTier(
@@ -237,6 +271,8 @@ export default function SocialEventDetailPage() {
         ticketTierQuantityTotal: quantity,
         ticketTierQuantitySold: original?.ticketTierQuantitySold ?? 0,
         ticketTierActive: ticketDraft.active,
+        // Drafts saved before this option existed have no value: keep it off.
+        ticketTierRequiresRecordingConsent: ticketDraft.recordingConsent === true,
       };
     },
     {
@@ -271,6 +307,9 @@ export default function SocialEventDetailPage() {
   // with scheduling access, as before), not to every signed-in visitor.
   const showPlanningLink = canPlanLogistics
     && (canManageEvent || (session?.modules ?? []).some((module) => module.toLowerCase() === 'scheduling'));
+  // An event without an organizer can be claimed; the server reviews the claim
+  // before assigning it (EVT-ORGANIZER-CLAIM-001).
+  const eventLacksOrganizer = Boolean(event) && !event?.eventOrganizerPartyId?.trim();
   const canShareTickets = ticketStorefrontPrerequisitesMet
     && storefrontQuery.data?.checkoutAvailable === true;
   const ticketPurchaseUrl = typeof window === 'undefined'
@@ -305,7 +344,7 @@ export default function SocialEventDetailPage() {
     } catch (clipboardError) {
       setShareFeedback({
         severity: 'error',
-        message: clipboardError instanceof Error ? clipboardError.message : 'No se pudo compartir el enlace de compra.',
+        message: friendlyErrorMessage(clipboardError, 'No se pudo compartir el enlace de compra.'),
       });
     }
   };
@@ -332,7 +371,7 @@ export default function SocialEventDetailPage() {
             <Stack spacing={1.5}>
               <Typography variant="h6">Compartir un recuerdo</Typography>
               {publicationError && (
-                <Alert severity="error">{publicationError.message}</Alert>
+                <Alert severity="error">{friendlyErrorMessage(publicationError)}</Alert>
               )}
               {!session ? (
                 <Stack spacing={1}><Typography>Comparte imágenes o enlaces de video con la comunidad de este evento.</Typography><Button component={RouterLink} to={buildLoginRedirectPath(`${pathname}${search}${hash}`)} variant="contained">Iniciar sesión o crear una cuenta</Button></Stack>
@@ -367,11 +406,15 @@ export default function SocialEventDetailPage() {
           )}
           {momentsQuery.data.length === 0 ? (
             <EmptyState icon={<ImageIcon fontSize="inherit" />} title="Todavía no hay publicaciones" description="Sé la primera persona en compartir un momento de este evento." />
-          ) : momentsQuery.data.map((moment) => (
+          ) : momentsQuery.data.map((moment, index, moments) => (
             <Card key={moment.emId ?? `${moment.emAuthorPartyId}-${moment.emCreatedAt}`} variant="outlined"
-              ref={moment.emId === requestedMoment ? focusedMomentRef : undefined}
-              tabIndex={moment.emId === requestedMoment ? -1 : undefined}
+              ref={(card: HTMLDivElement | null) => {
+                if (card) momentCards.current.set(index, card);
+                else momentCards.current.delete(index);
+              }}
+              tabIndex={-1}
               role="region" aria-label={`Publicación de ${moment.emAuthorName}`}
+              aria-describedby={moments.length > 1 ? `moment-position-${index}` : undefined}
               sx={{ '&:focus': { outline: '3px solid', outlineColor: 'primary.main', outlineOffset: 2 } }}
             >
               <CardContent>
@@ -399,7 +442,28 @@ export default function SocialEventDetailPage() {
                       </Box>
                     </Stack>
                   )}
-                  {moment.emMediaType === 'text' ? null : moment.emMediaType === 'audio' ? <Box component="audio" src={moment.emMediaUrl} controls preload="none" aria-label={`Audio de ${moment.emAuthorName}`} sx={{ width: '100%' }} /> : moment.emMediaType === 'video' ? <Box component="video" src={moment.emMediaUrl} controls preload="metadata" playsInline sx={{ width: '100%', maxHeight: 520, borderRadius: 2, bgcolor: 'black' }} /> : <Box component="img" loading="lazy" src={moment.emMediaUrl} alt={moment.emCaption ?? `Publicación de ${moment.emAuthorName}`} sx={{ width: '100%', maxHeight: 520, objectFit: 'contain', borderRadius: 2, bgcolor: 'action.hover' }} />}
+                  {moment.emMediaType === 'text' ? null : moment.emMediaType === 'audio' ? <Button onClick={() => {
+                    const detail: LoadPlayerTrackDetail = {
+                      track: {
+                        id: `event-moment-${moment.emId}`,
+                        title: moment.emCaption?.trim() ? moment.emCaption.trim() : 'Audio del evento',
+                        artist: moment.emAuthorName,
+                        sources: [{ url: moment.emMediaUrl, quality: 'high', mediaType: 'audio/*' }],
+                      },
+                      autoplay: true,
+                    };
+                    window.dispatchEvent(new CustomEvent(PLAYER_LOAD_TRACK_EVENT, { detail }));
+                  }}>Reproducir audio de {moment.emAuthorName}</Button> : moment.emMediaType === 'video' ? <Box component="video" src={moment.emMediaUrl} controls preload="metadata" playsInline sx={{ width: '100%', maxHeight: 520, borderRadius: 2, bgcolor: 'black' }} /> : <Box component="img" loading="lazy" src={moment.emMediaUrl} alt={moment.emCaption ?? `Publicación de ${moment.emAuthorName}`} sx={{ width: '100%', maxHeight: 520, objectFit: 'contain', borderRadius: 2, bgcolor: 'action.hover' }} />}
+                  {moments.length > 1 && (
+                    <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={0.5}
+                      role="group" aria-label="Navegar por los momentos">
+                      <Button startIcon={<ArrowBackIcon />} disabled={index === 0} sx={{ minHeight: 44 }}
+                        onClick={() => browseMoment(index, index - 1)}>Anterior</Button>
+                      <Typography id={`moment-position-${index}`} variant="body2" color="text.secondary">{index + 1} de {moments.length}</Typography>
+                      <Button endIcon={<ArrowForwardIcon />} disabled={index === moments.length - 1} sx={{ minHeight: 44 }}
+                        onClick={() => browseMoment(index, index + 1)}>Siguiente</Button>
+                    </Stack>
+                  )}
                   {moment.emCaption && <><Divider /><MarkdownText>{moment.emCaption}</MarkdownText></>}
                   {event?.eventPublicListable === true && moment.emId && <Button component={RouterLink} to={`/eventos/${encodeURIComponent(eventId)}?moment=${encodeURIComponent(moment.emId)}`} startIcon={<LinkIcon />}>Enlace a esta publicación</Button>}
                   {supportsExtended && moment.emId && String(session?.partyId) === moment.emAuthorPartyId && moment.emUpdatedAt && <Stack direction="row" spacing={1}>
@@ -441,7 +505,7 @@ export default function SocialEventDetailPage() {
           <Alert severity="error">
             {eventQuery.error instanceof ApiError && eventQuery.error.status === 404
               ? 'No se encontró el evento.'
-              : eventQuery.error instanceof Error ? eventQuery.error.message : 'No se pudo cargar el evento.'}
+              : friendlyErrorMessage(eventQuery.error, 'No se pudo cargar el evento.')}
           </Alert>
         )}
         {shareFeedback && (
@@ -525,7 +589,7 @@ export default function SocialEventDetailPage() {
               {canManageEvent && <>
                 <Divider />
                 <Typography variant="subtitle1" fontWeight={700}>{editing ? `Editar ${editing.ticketTierName}` : 'Crear tipo de ticket'}</Typography>
-                {ticketTierMutation.error && <Alert severity="error">{ticketTierMutation.error instanceof Error ? ticketTierMutation.error.message : 'No se pudo guardar el ticket.'}</Alert>}
+                {ticketTierMutation.error && <Alert severity="error">{friendlyErrorMessage(ticketTierMutation.error, 'No se pudo guardar el ticket.')}</Alert>}
                 <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
                   <TextField label="Nombre" value={ticketName} onChange={(event) => setTicketDraft({ ...ticketDraft, name: event.target.value })} sx={{ flex: 1 }} />
                   <TextField label="Precio" type="number" value={ticketPrice} onChange={(event) => setTicketDraft({ ...ticketDraft, price: event.target.value })} inputProps={{ min: 0, step: '0.01' }} helperText="Precio base, antes de comisiones." />
@@ -552,11 +616,29 @@ export default function SocialEventDetailPage() {
                   checked={ticketDraft.active}
                   onChange={(_, active) => setTicketDraft({ ...ticketDraft, active })}
                 />} />}
+                <FormControlLabel
+                  label="Requiere autorización de grabación (p. ej. entrada de músico en una jam)"
+                  control={<Switch
+                    checked={ticketDraft.recordingConsent === true}
+                    onChange={(_, recordingConsent) => setTicketDraft({ ...ticketDraft, recordingConsent })}
+                  />}
+                />
                 <TicketPricePreview price={ticketPrice} currency={editing?.ticketTierCurrency ?? event?.eventCurrency ?? preferredCurrency} locale={locale} />
               </>}
             </Stack>
           </CardContent>
         </Card>
+
+        {event && session && (canManageEvent || hasStrictAdminAccess(session.roles, session.modules)) && (
+          <Accordion variant="outlined" slotProps={{ transition: { unmountOnExit: true } }}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />} id="event-extras-heading" aria-controls="event-extras-content">
+              <Typography variant="h6">{locale.startsWith('en') ? 'Event extras' : 'Extras del evento'}</Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <Button component={RouterLink} to={`/social/eventos/${eventId}?torneo=1`} variant="outlined">Torneo por parejas</Button>
+            </AccordionDetails>
+          </Accordion>
+        )}
 
         {event && (adminAccess !== 'none' || hasStrictAdminAccess(session?.roles, session?.modules)) && <EventTicketSaleCard key={`ticket-sale:${editorScope}`} eventId={eventId} />}
         {event && adminAccess !== 'none' && <EventCourtesyTicketsCard key={`courtesy:${editorScope}`} eventId={eventId} tiers={tiersQuery.data ?? []} tiersLoading={tiersQuery.isLoading} />}
@@ -568,9 +650,18 @@ export default function SocialEventDetailPage() {
           formatDate={(value) => formatDate(value, locale, event.eventTimezone ?? timezone)}
         />}
 
+        {event && session?.partyId && eventLacksOrganizer && <EventOrganizerClaimCard
+          key={`organizer-claim:${editorScope}`}
+          eventId={eventId}
+          accountScope={accountScope}
+          formatDate={(value) => formatDate(value, locale, event.eventTimezone ?? timezone)}
+        />}
+
         {event && <ExperienceReviews targetKind="event" targetId={eventId} title="Reseñas del evento" />}
 
         {!eventEnded && memories}
+        {event?.eventOrganizerPartyId === 'system:event-discovery' && !event.eventIsPublic && hasStrictAdminAccess(session?.roles, session?.modules) &&
+          <EditorialPublication key={editorScope} id={eventId} scope={editorScope} onPublished={() => { void eventQuery.refetch(); }} />}
         <EventMemoryInvitationControls eventId={eventId} organizer={isOrganizer} />
         <EventMemoryModerationPanel eventId={eventId} organizer={isOrganizer} />
         <Dialog open={ownAction !== null} onClose={() => { if (!ownMutation.isPending) setOwnAction(null); }} aria-labelledby="own-memory-action">

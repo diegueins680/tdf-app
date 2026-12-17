@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "8d496c608cfd845d270e",
+  "reviewed": true,
+  "justification": "Append 2026-11-28_music_staff_note_submission_scope (MEDIA-MUSIC-RELEASE-001) after the Discover affinity entry, leaving the 275 reviewed migration objects of protected main 04656e3918090c4a3f1faccee47c86ca6d4d009d in their exact order with unchanged introduction metadata and SQL. The new migration only wraps music_check_submission so that open staff-only editorial notes are not reported as open change requests; it creates no table, moves no data and has a rollback that restores the wrapped definition.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "music-staff-note-scope-20261128",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 276
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:ac0f802f357ca4de4ad6e2ec1bc20934fcd32823b906455697e3e22a6ec1de66"
+  }
+}

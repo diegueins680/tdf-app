@@ -124,6 +124,75 @@ describe('EventRsvpControls', () => {
     await waitFor(() => expect(screen.getByRole('region', { name: '¿Vas?' }).getAttribute('aria-busy')).toBe('false'));
   });
 
+  it('offers an optional invitation only after a confirmed first positive RSVP', async () => {
+    sessionValue = { partyId: '7' };
+    renderControls();
+    const going = screen.getByRole('button', { name: 'Voy' });
+    await waitFor(() => expect((going as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(going);
+    expect(await screen.findByText('¿Quieres invitar a alguien?')).toBeTruthy();
+    expect(captureMock.mock.calls.filter(([name]) => name === 'event_share_prompt_shown')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('checkbox'));
+    await waitFor(() => expect(upsertMyRsvpMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect((going as HTMLButtonElement).disabled).toBe(false));
+    expect(captureMock.mock.calls.filter(([name]) => name === 'event_share_prompt_shown')).toHaveLength(1);
+    fireEvent.click(going);
+    await waitFor(() => expect(upsertMyRsvpMock).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect((going as HTMLButtonElement).disabled).toBe(false));
+    expect(captureMock.mock.calls.filter(([name]) => name === 'event_share_prompt_shown')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar mi respuesta' }));
+    await waitFor(() => expect(screen.queryByText('¿Quieres invitar a alguien?')).toBeNull());
+  });
+
+  it('does not treat privacy edits or repeated positive responses as shared conversions', async () => {
+    sessionValue = { partyId: '7' };
+    getMyRsvpMock.mockResolvedValue({ rsvpEventId: '42', rsvpStatus: 'accepted', rsvpShowOnProfile: true });
+    window.history.replaceState({}, '', '/eventos/42?utm_campaign=event_rsvp&utm_source=tdf_web');
+    try {
+      renderControls();
+      const going = screen.getByRole('button', { name: 'Voy' });
+      await waitFor(() => expect(going.getAttribute('aria-pressed')).toBe('true'));
+      fireEvent.click(screen.getByRole('checkbox'));
+      await waitFor(() => expect(upsertMyRsvpMock).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect((going as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(going);
+      await waitFor(() => expect(upsertMyRsvpMock).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect((going as HTMLButtonElement).disabled).toBe(false));
+      expect(screen.queryByText('¿Quieres invitar a alguien?')).toBeNull();
+      expect(captureMock.mock.calls.some(([name]) => name === 'event_shared_visit_to_rsvp' || name === 'event_share_prompt_shown')).toBe(false);
+    } finally { window.history.replaceState({}, '', '/'); }
+  });
+
+  it('does not count a decline, but counts a later confirmed positive RSVP from a shared link', async () => {
+    sessionValue = { partyId: '7' };
+    upsertMyRsvpMock.mockResolvedValueOnce({ rsvpEventId: '42', rsvpStatus: 'declined', rsvpShowOnProfile: false });
+    window.history.replaceState({}, '', '/eventos/42?utm_campaign=event_rsvp&utm_source=tdf_web');
+    try {
+      renderControls();
+      const decline = screen.getByRole('button', { name: 'No voy' });
+      await waitFor(() => expect((decline as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(decline);
+      await waitFor(() => expect(decline.getAttribute('aria-pressed')).toBe('true'));
+      await waitFor(() => expect((decline as HTMLButtonElement).disabled).toBe(false));
+      expect(captureMock.mock.calls.some(([name]) => name === 'event_shared_visit_to_rsvp')).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: 'Voy' }));
+      expect(await screen.findByText('¿Quieres invitar a alguien?')).toBeTruthy();
+      expect(captureMock.mock.calls.filter(([name]) => name === 'event_shared_visit_to_rsvp')).toHaveLength(1);
+    } finally { window.history.replaceState({}, '', '/'); }
+  });
+
+  it('never emits an invitation or conversion after a failed RSVP write', async () => {
+    sessionValue = { partyId: '7' };
+    upsertMyRsvpMock.mockRejectedValueOnce(new Error('network failure'));
+    renderControls();
+    const going = screen.getByRole('button', { name: 'Voy' });
+    await waitFor(() => expect((going as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(going);
+    expect(await screen.findByText('No pudimos guardar tu respuesta. Inténtalo otra vez.')).toBeTruthy();
+    expect(screen.queryByText('¿Quieres invitar a alguien?')).toBeNull();
+    expect(captureMock.mock.calls.some(([name]) => name === 'event_share_prompt_shown' || name === 'event_shared_visit_to_rsvp')).toBe(false);
+  });
+
   it('copies only the canonical public event URL', async () => {
     const writeText = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });

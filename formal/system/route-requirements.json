@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 550,
-    "named": 468,
+    "total": 572,
+    "named": 490,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 550
+    "covered": 572
   },
   "routes": [
     {
@@ -1057,7 +1057,8 @@
       "basis": "named",
       "requirements": [
         "PAY-HOSTED-SESSION-001",
-        "PAY-PAYPHONE-CARD-001"
+        "PAY-PAYPHONE-CARD-001",
+        "PAY-TIP-003"
       ]
     },
     {
@@ -1074,6 +1075,22 @@
       "basis": "named",
       "requirements": [
         "PAY-HOSTED-NOTIFICATIONS-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/community-referrals/claim",
+      "basis": "named",
+      "requirements": [
+        "GROWTH-VERIFIED-REFERRALS-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/community-referrals/code",
+      "basis": "named",
+      "requirements": [
+        "GROWTH-VERIFIED-REFERRALS-001"
       ]
     },
     {
@@ -1351,6 +1368,22 @@
       ]
     },
     {
+      "method": "PATCH",
+      "path": "/directory/profiles/{profile}/feed/{post}",
+      "basis": "named",
+      "requirements": [
+        "DIR-STUDIO-FEED-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/directory/profiles/{profile}/feed/{post}",
+      "basis": "named",
+      "requirements": [
+        "DIR-STUDIO-FEED-001"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/directory/reports",
       "basis": "named",
@@ -1462,6 +1495,15 @@
       "basis": "named",
       "requirements": [
         "PAY-TIP-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/fans/artists/{artistId}/tips/payphone",
+      "basis": "named",
+      "requirements": [
+        "PAY-TIP-002",
+        "PAY-TIP-003"
       ]
     },
     {
@@ -2576,6 +2618,14 @@
       ]
     },
     {
+      "method": "PUT",
+      "path": "/music/me/top-songs/published",
+      "basis": "named",
+      "requirements": [
+        "MEDIA-LISTENER-CHART-001"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/music/media-health/{sourceKind}/{sourceId}/revalidate",
       "basis": "named",
@@ -3191,6 +3241,14 @@
     },
     {
       "method": "POST",
+      "path": "/public/events/{eventId}/tournament/registrations",
+      "basis": "named",
+      "requirements": [
+        "EVT-TOURNAMENT-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/public/whatsapp/consent",
       "basis": "named",
       "requirements": [
@@ -3595,6 +3653,30 @@
     },
     {
       "method": "POST",
+      "path": "/social-events/event-research/editorial/{eventId}/grant/{reviewer}",
+      "basis": "named",
+      "requirements": [
+        "EVT-EDITORIAL-LISTING-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/event-research/editorial/{eventId}/publish",
+      "basis": "named",
+      "requirements": [
+        "EVT-EDITORIAL-LISTING-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/event-research/editorial/{eventId}/revoke/{reviewer}",
+      "basis": "named",
+      "requirements": [
+        "EVT-EDITORIAL-LISTING-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/social-events/event-research/pilot/approve",
       "basis": "named",
       "requirements": [
@@ -3622,7 +3704,8 @@
       "path": "/social-events/event-sources",
       "basis": "named",
       "requirements": [
-        "EVT-RESEARCH-001"
+        "EVT-RESEARCH-001",
+        "EVT-VENUE-DISCOVERY-001"
       ]
     },
     {
@@ -3926,6 +4009,14 @@
     },
     {
       "method": "POST",
+      "path": "/social-events/events/{eventId}/organizer-claims",
+      "basis": "named",
+      "requirements": [
+        "EVT-ORGANIZER-CLAIM-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/social-events/events/{eventId}/promo-codes",
       "basis": "named",
       "requirements": [
@@ -4070,6 +4161,54 @@
       "note": "EVT-TICKET-001 specifies this handler's admission, inventory, transfer, refund-claim or legacy Stripe initialization rule (handler read 2026-11-07; see social-events-routes.md)."
     },
     {
+      "method": "PUT",
+      "path": "/social-events/events/{eventId}/tournament",
+      "basis": "named",
+      "requirements": [
+        "EVT-TOURNAMENT-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/social-events/events/{eventId}/tournament/draw",
+      "basis": "named",
+      "requirements": [
+        "EVT-TOURNAMENT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/tournament/draw",
+      "basis": "named",
+      "requirements": [
+        "EVT-TOURNAMENT-001"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/social-events/events/{eventId}/tournament/matches/{matchId}",
+      "basis": "named",
+      "requirements": [
+        "EVT-TOURNAMENT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/tournament/pairs",
+      "basis": "named",
+      "requirements": [
+        "EVT-TOURNAMENT-001"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/social-events/events/{eventId}/tournament/pairs/{pairId}",
+      "basis": "named",
+      "requirements": [
+        "EVT-TOURNAMENT-001"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/social-events/events/{eventId}/waitlist",
       "basis": "named",
@@ -4136,6 +4275,14 @@
         "SOCIAL-EVENT-INVITATION-001"
       ],
       "note": "SOCIAL-EVENT-INVITATION-001 specifies the organizer campaign setting, recipient consent and opening attribution these SQL-backed handlers implement."
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/organizer-claims/{claimId}/decision",
+      "basis": "named",
+      "requirements": [
+        "EVT-ORGANIZER-CLAIM-001"
+      ]
     },
     {
       "method": "POST",
@@ -4225,6 +4372,30 @@
       "basis": "named",
       "requirements": [
         "SOCIAL-RELATIONSHIP-WRITES-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social/profiles/{partyId}/photos",
+      "basis": "named",
+      "requirements": [
+        "SOC-PHOTO-WALL-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/social/profiles/{partyId}/photos/{postId}",
+      "basis": "named",
+      "requirements": [
+        "SOC-PHOTO-WALL-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/social/v2/neighborhood",
+      "basis": "named",
+      "requirements": [
+        "SOCIAL-MUSIC-NEIGHBORHOOD-001"
       ]
     },
     {
@@ -4422,6 +4593,14 @@
     {
       "method": "POST",
       "path": "/trials/v1/trial-requests/{id}/assign",
+      "basis": "named",
+      "requirements": [
+        "SCHOOL-TRIAL-SCHEDULING-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/trials/v1/trial-requests/{id}/follow-up/{key}",
       "basis": "named",
       "requirements": [
         "SCHOOL-TRIAL-SCHEDULING-001"

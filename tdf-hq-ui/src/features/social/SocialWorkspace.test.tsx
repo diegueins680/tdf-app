@@ -16,8 +16,9 @@ jest.unstable_mockModule('../../api/social', () => ({ SocialAPI: { listNetworkSu
 const preferences = jest.fn<() => Promise<unknown>>();
 const command = jest.fn<() => Promise<unknown>>();
 const relationship = jest.fn<() => Promise<unknown>>();
+const neighborhood = jest.fn<() => Promise<unknown>>();
 jest.unstable_mockModule('../../api/socialV2', () => ({ SocialV2: {
-  me, following, discover, preferences, command, relationship,
+  me, following, discover, preferences, command, relationship, neighborhood,
 } }));
 jest.unstable_mockModule('../../session/SessionContext', () => ({ useSession: () => ({ session: { partyId } }) }));
 const { default: SocialWorkspace } = await import('./SocialWorkspace');
@@ -30,6 +31,7 @@ beforeEach(() => {
   following.mockResolvedValue({ items: [], nextCursor: null });
   discover.mockResolvedValue({ personalized: true, items: [] });
   network.mockResolvedValue([]);
+  neighborhood.mockResolvedValue({ center: 'Yo', items: [], preferences: null });
   preferences.mockResolvedValue({ discoverable: false, personalized: false, revision: 1 });
 });
 afterEach(cleanup);
@@ -40,6 +42,16 @@ it('defaults to Following and explains its empty state without requesting Discov
   expect(discover).not.toHaveBeenCalled();
   expect(network).not.toHaveBeenCalled();
 });
+it('offers the music map only when the API has it', async () => {
+  show();
+  expect(await screen.findByRole('tab', { name: 'Red 3D' })).toBeTruthy();
+  cleanup();
+  neighborhood.mockRejectedValue(Object.assign(new Error('Not Found'), { status: 404 }));
+  show();
+  await screen.findByText('Sigue artistas o descubre personas para empezar.');
+  expect(screen.queryByRole('tab', { name: 'Red 3D' })).toBeNull();
+  expect(screen.getAllByRole('tab')).toHaveLength(3);
+});
 it('provides a separate discover tab with an accessible panel and cold-start recovery', async () => {
   show();
   fireEvent.click(screen.getByRole('tab', { name: 'Descubrir' }));
@@ -48,7 +60,7 @@ it('provides a separate discover tab with an accessible panel and cold-start rec
 });
 it('preserves discoverability when the user opts out of personalization', async () => {
   show();
-  fireEvent.click(await screen.findByRole('checkbox', { name: 'Personalizar con mis intereses musicales' }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Personalizar con mis intereses y mi actividad' }));
   await waitFor(() => expect(preferences).toHaveBeenCalledWith({ discoverable: false, personalized: false }, 0));
 });
 it('offers retry for a denied or failed feed instead of rendering it as empty success', async () => {

@@ -9,6 +9,68 @@ servers:
     description: Development server
 
 paths:
+  /social-events/tickets:
+    get:
+      operationId: listCurrentHolderTickets
+      summary: List tickets currently held by the signed-in party across events
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current holder credentials ordered by descending ticket ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CurrentHolderTicket'
+        '401':
+          description: Authentication required
+  /social/profiles/{partyId}/photos:
+    parameters:
+      - {name: partyId, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+    get:
+      operationId: listProfilePhotos
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: before, in: query, schema: {type: integer, format: int64}}
+      responses:
+        '200':
+          description: Up to 20 visible photo albums, newest first
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ProfilePhotoPost'}}
+    post:
+      operationId: createProfilePhotoPost
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId, caption, fileIds]
+              properties:
+                requestId: {type: string, format: uuid}
+                caption: {type: string, maxLength: 1000}
+                fileIds: {type: array, minItems: 1, maxItems: 12, uniqueItems: true, items: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Created or replayed post ID
+          content: {application/json: {schema: {type: integer, format: int64}}}
+        '400': {description: Invalid photos or caption}
+        '404': {description: Unavailable profile}
+        '409': {description: Request ID already used}
+  /social/profiles/{partyId}/photos/{postId}:
+    parameters:
+      - {name: partyId, in: path, required: true, schema: {type: integer, format: int64}}
+      - {name: postId, in: path, required: true, schema: {type: integer, format: int64}}
+    delete:
+      operationId: removeProfilePhotoPost
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Removed by its author or profile owner}
+        '404': {description: Post unavailable to this account}
   /assistant/chat:
     post:
       operationId: assistantChat
@@ -35,6 +97,14 @@ paths:
         '401': {description: Invalid session}
         '403': {description: AI tooling access required}
         '502': {description: Venice could not answer}
+  /music/artists/{artistPartyId}/songs:
+    $ref: './listener-charts.yaml#/paths/~1music~1artists~1{artistPartyId}~1songs'
+  /music/listeners/{partyId}/top-songs:
+    $ref: './listener-charts.yaml#/paths/~1music~1listeners~1{partyId}~1top-songs'
+  /music/me/top-songs:
+    $ref: './listener-charts.yaml#/paths/~1music~1me~1top-songs'
+  /music/me/top-songs/published:
+    $ref: './listener-charts.yaml#/paths/~1music~1me~1top-songs~1published'
   /music/artists/{artistPartyId}/featured-track:
     $ref: './artist-playback.yaml#/paths/~1music~1artists~1{artistPartyId}~1featured-track'
   /music/me/featured-track:
@@ -1320,8 +1390,16 @@ paths:
     $ref: './trials-identity.yaml#/paths/~1trials~1v1~1signup'
   /trials/v1/trial-requests:
     $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests'
+  /trials/v1/trial-requests/mine:
+    $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests~1mine'
+  /trials/v1/trial-requests/{id}/detail:
+    $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests~1{id}~1detail'
+  /trials/v1/trial-requests/{id}/follow-up/{key}:
+    $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests~1{id}~1follow-up~1{key}'
   /trials/v1/students:
     $ref: './trials-identity.yaml#/paths/~1trials~1v1~1students'
+  /social/v2/neighborhood:
+    $ref: ./social-v2.yaml#/paths/~1social~1v2~1neighborhood
   /social/v2/me:
     $ref: ./social-v2.yaml#/paths/~1social~1v2~1me
   /social/v2/relationships/{partyId}:
@@ -2803,6 +2881,31 @@ paths:
               description: Expired session cookie.
               schema:
                 type: string
+  /session/reports/{statement}:
+    get:
+      parameters:
+      - name: statement
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [esteban-munoz, david-celaya, emanuele-pilo-pais]
+      summary: Read the private account statement for its designated readers
+      security:
+      - bearerAuth: []
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Report inputs for the authorized session
+          headers:
+            Cache-Control:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { description: A current session is required }
+        '404': { description: Report unavailable to this account }
+        '503': { description: Private report has not been provisioned }
   /session/preferences:
     get:
       summary: Get locale preferences
@@ -8829,12 +8932,14 @@ paths:
   /radio/streams/facets: { $ref: './taxonomy.yaml#/paths/~1radio~1streams~1facets' }
   /music/facets/releases: { $ref: './taxonomy.yaml#/paths/~1music~1facets~1releases' }
   /social-events/events/facets: { $ref: './taxonomy.yaml#/paths/~1social-events~1events~1facets' }
+  /directory/profiles/{profile}/feed/{resource}: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{profile}~1feed~1{resource}' }
   /directory/profiles/{slug}: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{slug}' }
   /directory/party-profiles/{partyId}: { $ref: './directory.yaml#/paths/~1directory~1party-profiles~1{partyId}' }
   /directory/profiles/{slug}/reviews: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{slug}~1reviews' }
   /directory/classifieds/{slug}: { $ref: './directory.yaml#/paths/~1directory~1classifieds~1{slug}' }
   /directory/events/{eventId}: { $ref: './directory.yaml#/paths/~1directory~1events~1{eventId}' }
   /directory/venues/{venueId}: { $ref: './directory.yaml#/paths/~1directory~1venues~1{venueId}' }
+  /directory/venues/{venueId}/upcoming-events: { $ref: './directory.yaml#/paths/~1directory~1venues~1{venueId}~1upcoming-events' }
   /directory/age-assurance: { $ref: './directory.yaml#/paths/~1directory~1age-assurance' }
   /directory/profiles: { $ref: './directory.yaml#/paths/~1directory~1profiles' }
   /directory/profiles/{profileId}: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{profileId}' }
@@ -9476,6 +9581,57 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { description: Authentication required }
         '404': { description: Resource unavailable to this account }
+  /community-referrals/code:
+    post:
+      operationId: issueCommunityReferralCode
+      summary: Get the signed-in party's reusable invitation code
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }]
+      responses:
+        '200':
+          description: Referral code
+          content:
+            application/json:
+              schema: { type: string, format: uuid }
+        '401': { description: Authentication required }
+  /community-referrals/claim:
+    post:
+      operationId: claimCommunityReferral
+      summary: Attribute the current new account to an inviter
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [referralToken, consentToAttribution]
+              properties:
+                referralToken: { type: string, format: uuid }
+                consentToAttribution: { type: boolean }
+      responses:
+        '204': { description: Accepted or previously accepted for the same inviter }
+        '400': { description: Invalid request or missing consent }
+        '401': { description: Authentication required }
+        '409': { description: Ineligible account or code }
+  /community-referrals/summary:
+    get:
+      operationId: getCommunityReferralSummary
+      summary: Get aggregate referral and activation counts as an administrator
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }]
+      responses:
+        '200':
+          description: All-time totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [referredAccounts, activatedAccounts]
+                properties:
+                  referredAccounts: { type: integer, format: int64 }
+                  activatedAccounts: { type: integer, format: int64 }
+        '401': { description: Authentication required }
+        '403': { description: Administrator required }
   /artist-invitations:
     get:
       tags: [Access requests]
@@ -11051,6 +11207,31 @@ components:
       description: Stable caller-generated key. Reuse with a different request snapshot is rejected.
       schema: { type: string, minLength: 16, maxLength: 128 }
   schemas:
+    CurrentHolderTicket:
+      type: object
+      required: [ticketId, ticketEventId, ticketTierId, ticketOrderId, ticketCode, ticketStatus]
+      properties:
+        ticketId: {type: string}
+        ticketEventId: {type: string}
+        ticketTierId: {type: string}
+        ticketOrderId: {type: string}
+        ticketCode: {type: string}
+        ticketStatus: {type: string}
+        ticketHolderName: {type: string, nullable: true}
+        ticketHolderEmail: {type: string, nullable: true}
+        ticketCheckedInAt: {type: string, format: date-time, nullable: true}
+        ticketCreatedAt: {type: string, format: date-time, nullable: true}
+        ticketUpdatedAt: {type: string, format: date-time, nullable: true}
+    ProfilePhotoPost:
+      type: object
+      required: [id, authorId, authorName, caption, createdAt, photos]
+      properties:
+        id: {type: integer, format: int64}
+        authorId: {type: integer, format: int64}
+        authorName: {type: string}
+        caption: {type: string}
+        createdAt: {type: string, format: date-time}
+        photos: {type: array, items: {type: string}}
     ChatThreadReadRequest:
       type: object
       additionalProperties: false
@@ -12780,6 +12961,16 @@ components:
         salesStart: { type: string, format: date-time, nullable: true }
         salesEnd: { type: string, format: date-time, nullable: true }
         transfersAllowed: { type: boolean }
+        recordingConsentRequired:
+          type: boolean
+          description: Buying this tier requires accepting the storefront recordingConsent. Older API versions omit it and require none.
+    PublicEventTicketRecordingConsent:
+      type: object
+      additionalProperties: false
+      required: [consentVersion, consentText]
+      properties:
+        consentVersion: { type: string, minLength: 1, maxLength: 80 }
+        consentText: { type: string, minLength: 1, description: Exact wording the buyer accepts; consentVersion identifies it. }
     PublicEventTicketPolicy:
       type: object
       additionalProperties: false
@@ -12835,6 +13026,11 @@ components:
           nullable: true
           allOf:
             - { $ref: '#/components/schemas/PublicEventTicketPolicy' }
+        recordingConsent:
+          nullable: true
+          description: Current recording consent wording, present when a listed tier requires it.
+          allOf:
+            - { $ref: '#/components/schemas/PublicEventTicketRecordingConsent' }
         checkoutAvailable: { type: boolean }
         unavailableReason: { type: string, nullable: true }
     PublicEventTicketCheckoutRequest:
@@ -12855,6 +13051,11 @@ components:
           description: Used only when the policy issues electronic invoices. Consumidor final is accepted up to USD 50; above that an identification is required.
         billingIdNumber: { type: string, minLength: 3, maxLength: 20, pattern: '^[A-Za-z0-9]+$' }
         billingName: { type: string, minLength: 2, maxLength: 300 }
+        recordingConsentVersion:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: consentVersion of the storefront recordingConsent the buyer ticked. Required for tiers with recordingConsentRequired; ignored for other tiers.
     PublicEventTicketQuote:
       type: object
       additionalProperties: false
@@ -14019,6 +14220,11 @@ components:
         paymentMethod: { type: string, enum: [card, bank_redirect, deuna_qr, payphone_wallet] }
         buyerPhone: { type: string, pattern: '^[0-9]{6,15}$' }
         buyerCountryCode: { type: string, pattern: '^[0-9]{1,3}$' }
+        buyerGivenName: { type: string, minLength: 1, maxLength: 60 }
+        buyerSurname: { type: string, minLength: 1, maxLength: 60 }
+        buyerEmail: { type: string, format: email, maxLength: 80 }
+        buyerDocumentType: { type: string, enum: [cedula, ruc, passport] }
+        buyerDocument: { type: string, pattern: '^[0-9A-Za-z]{4,20}$' }
     PaymentSession:
       type: object
       additionalProperties: false
@@ -14033,6 +14239,10 @@ components:
         redirectUrl: { type: string, format: uri, nullable: true, description: Hosted provider URL; treat as a bearer capability and do not log it. }
         outcomeCertainty: { type: string, enum: [not_contacted, rejected_before_creation, confirmed_no_charge, ambiguous, succeeded] }
         canRetryOrFallback: { type: boolean, description: True only when the provider is known not to have created a charge. }
+        reference: { type: string, nullable: true, description: Merchant reference sent to the provider; present on the authorized status read. }
+        amountMinor: { type: integer, format: int64, nullable: true }
+        currency: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time, nullable: true }
     PayPhoneNotificationAck:
       type: object
       additionalProperties: false
@@ -14818,6 +15028,10 @@ components:
         erMaterializationPublish:
           type: boolean
           description: Publish only when the candidate satisfies the approved high-confidence gate.
+        erApprovedPublicationHash:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: Individually approve the candidate revision identified by erCandidateContentHash. Requires publication, strict admin access and all existing source checks.
     EventResearchMaterialization:
       type: object
       additionalProperties: false

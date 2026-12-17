@@ -8,6 +8,7 @@ import {
   TextField,
   Button,
   Table,
+  TableContainer,
   TableHead,
   TableRow,
   TableCell,
@@ -27,6 +28,7 @@ import BusinessIcon from '@mui/icons-material/Business';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { PartyDTO, PartyCreate, PartyUpdate } from '../api/types';
 import { Parties } from '../api/parties';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import PartyRelatedPopover from '../components/PartyRelatedPopover';
 import PageShell, { EmptyState } from '../components/PageShell';
@@ -84,7 +86,8 @@ function CompanyRow({ company, onOpenRelated, onEdit }: { company: PartyDTO; onO
 
 function CompaniesTable({ companies, onOpenRelated, onEdit }: CompaniesTableProps) {
   return (
-    <Table size="small">
+    <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
       <TableHead>
         <TableRow>
           <TableCell>Empresa</TableCell>
@@ -106,6 +109,7 @@ function CompaniesTable({ companies, onOpenRelated, onEdit }: CompaniesTableProp
         ))}
       </TableBody>
     </Table>
+</TableContainer>
   );
 }
 
@@ -143,7 +147,7 @@ function CreateCompanyDialog({ open, onClose }: CreateCompanyDialogProps) {
       void createCompanyQueryClient.invalidateQueries({ queryKey: ['parties'] });
       onClose();
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyErrorMessage(err)),
     onSettled: () => { creationPending.current = false; },
   });
 
@@ -256,7 +260,7 @@ function EditCompanyDialog({ company, open, onClose }: EditCompanyDialogProps) {
       void editCompanyQueryClient.invalidateQueries({ queryKey: ['parties'] });
       onClose();
     },
-    onError: (err) => setError(err.message),
+    onError: (err) => setError(friendlyErrorMessage(err)),
   });
 
   const saveCompany = () => {
@@ -395,7 +399,7 @@ export default function CompaniesPage() {
       />
 
       <Paper sx={{ p: 2 }}>
-        {isError && <Alert severity="error">{error?.message ?? 'No se pudieron cargar las empresas'}</Alert>}
+        {isError && <Alert severity="error">{friendlyErrorMessage(error, 'No se pudieron cargar las empresas')}</Alert>}
         {isLoading ? (
           <Typography>Cargando empresas…</Typography>
         ) : companies.length === 0 ? (

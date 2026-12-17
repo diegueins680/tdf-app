@@ -58,6 +58,20 @@ test('preserves the explicit legacy fallback before activation, then replaces it
   expect(screen.queryByRole('button', { name: 'Existing club reactions' })).toBeNull();
 });
 
+test('says nothing is loading while the panel is far from the viewport and has not asked for anything', async () => {
+  const observe = jest.fn();
+  const original = (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = class { observe = observe; disconnect = jest.fn(); };
+  try {
+    view();
+    await waitFor(() => expect(observe).toHaveBeenCalled());
+    expect(screen.queryByText('Cargando conversación…')).toBeNull();
+    expect(summary).not.toHaveBeenCalled();
+  } finally {
+    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = original;
+  }
+});
+
 test.each([401, 403, 404, 500])('never falls back to legacy engagement for an ordinary %i response', async (status) => {
   summary.mockRejectedValue(new ApiError('Unavailable', status));
   view({ beforeActivation: <button>Existing club reactions</button> });
@@ -240,4 +254,19 @@ test('retains event context when an anonymous reader chooses to join the convers
   expect(destination.pathname).toBe('/login');
   expect(destination.searchParams.get('redirect')).toBe(route);
   expect(command).not.toHaveBeenCalled();
+});
+
+test('keeps the placeholder height when the loaded target offers no controls', async () => {
+  let resolve: (value: InteractionSummary) => void = () => undefined;
+  summary.mockImplementation(() => new Promise((done) => { resolve = done; }));
+  view();
+  const placeholder = await screen.findByTestId('interaction-panel-placeholder');
+  const reserved = getComputedStyle(placeholder);
+  expect(reserved.minHeight).toBe('44px');
+  const placeholderMargin = reserved.marginTop;
+  await act(async () => { resolve({ ...data, reactable: false, commentable: false, reactions: [], commentCount: 0, rootCount: 0 }); });
+  const controls = await screen.findByTestId('interaction-panel-controls');
+  expect(controls.childElementCount).toBe(0);
+  expect(getComputedStyle(controls).minHeight).toBe('44px');
+  expect(getComputedStyle(screen.getByRole('region', { name: 'Reacciones y conversación' })).marginTop).toBe(placeholderMargin);
 });

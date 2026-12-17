@@ -19,6 +19,13 @@ module TDF.Email
   , sendEngineerBookingEmail
   , sendPublicBookingRequestReceivedEmail
   , sendPublicBookingRequestStaffEmail
+  , sendPublicTrialRequestReceivedEmail
+  , sendPublicTrialRequestStaffEmail
+  , publicTrialRequestReceivedContent
+  , publicTrialRequestStaffContent
+  , sendPublicCourseRegistrationStaffEmail
+  , publicCourseRegistrationStaffContent
+  , courseRegistrationAdminPath
   -- Ticketing system emails
   , sendTicketConfirmationEmail
   , sendTicketTransferNotificationEmail
@@ -391,6 +398,112 @@ sendPublicBookingRequestStaffEmail (Just cfg) mBase name email serviceLabel star
       toAddr = Address (Just name) email
       mail = buildMail cfg toAddr subject preheader greeting bodyLines (Just calendarUrl)
   sendMailWithLogging cfg toAddr subject mail
+
+-- | Subject, preheader and body of the receipt a person gets after asking for a
+-- trial class (SCHOOL-PUBLIC-INTAKE-001). The request is not a confirmed class.
+publicTrialRequestReceivedContent
+  :: Text       -- ^ subject taught
+  -> [Text]     -- ^ preferred times, in order of preference
+  -> Maybe Text -- ^ notes the person wrote
+  -> (Text, Text, [Text])
+publicTrialRequestReceivedContent subjectName preferredTimes mNotes =
+  ( "Recibimos tu solicitud de clase de prueba - " <> subjectName
+  , "Tu solicitud llegó a TDF. Te escribiremos para confirmar profesor y horario."
+  , [ "Recibimos tu solicitud de clase de prueba. El equipo de TDF asignará profesor y sala, y te escribirá para confirmar el horario."
+    , "Importante: tu clase aún no está confirmada."
+    , "Materia: " <> subjectName
+    ]
+    <> preferredTimeLines preferredTimes
+    <> maybe [] (\notes -> ["Tu mensaje:", notes]) mNotes
+  )
+
+-- | Subject, preheader and body of the staff alert for a new trial class request.
+publicTrialRequestStaffContent
+  :: Text       -- ^ staff trial requests URL
+  -> Text       -- ^ subject taught
+  -> [Text]     -- ^ preferred times, in order of preference
+  -> Text       -- ^ customer name
+  -> Text       -- ^ customer contact summary
+  -> Maybe Text -- ^ notes the person wrote
+  -> (Text, Text, [Text])
+publicTrialRequestStaffContent requestsUrl subjectName preferredTimes customer contact mNotes =
+  ( "Nueva solicitud de clase de prueba: " <> subjectName <> " · " <> customer
+  , "Una persona pidió una clase de prueba desde la web. Asigna profesor y confirma con ella."
+  , [ "Llegó una solicitud de clase de prueba desde la web. Nadie le ha respondido todavía: asigna profesor, horario y sala, y confirma con la persona."
+    , "Materia: " <> subjectName
+    ]
+    <> preferredTimeLines preferredTimes
+    <> [ "Cliente: " <> customer
+       , "Contacto: " <> contact
+       , "Mensaje: " <> fromMaybe "—" mNotes
+       , "Ver solicitudes: " <> requestsUrl
+       ]
+  )
+
+preferredTimeLines :: [Text] -> [Text]
+preferredTimeLines times = case times of
+  [] -> []
+  [only] -> ["Horario solicitado: " <> only]
+  _ -> "Horarios solicitados, en orden de preferencia:" : map ("- " <>) times
+
+sendPublicTrialRequestReceivedEmail
+  :: Maybe EmailConfig -> Text -> Text -> Text -> [Text] -> Maybe Text -> IO ()
+sendPublicTrialRequestReceivedEmail Nothing _name _email _subject _times _notes =
+  putStrLn "[Email] SMTP not configured; skipped trial request confirmation."
+sendPublicTrialRequestReceivedEmail (Just cfg) name email subjectName preferredTimes mNotes = do
+  let (subject, preheader, bodyLines) = publicTrialRequestReceivedContent subjectName preferredTimes mNotes
+  sendTransactionalEmail cfg name email subject preheader bodyLines Nothing
+
+sendPublicTrialRequestStaffEmail
+  :: Maybe EmailConfig -> Maybe Text -> Text -> Text -> Text -> [Text] -> Text -> Text -> Maybe Text -> IO ()
+sendPublicTrialRequestStaffEmail Nothing _base _name _email _subject _times _customer _contact _notes =
+  putStrLn "[Email] SMTP not configured; skipped staff trial request alert."
+sendPublicTrialRequestStaffEmail (Just cfg) mBase name email subjectName preferredTimes customer contact mNotes = do
+  let requestsUrl = T.dropWhileEnd (== '/') (resolveAppBase mBase) <> "/escuela/trial-lessons"
+      (subject, preheader, bodyLines) =
+        publicTrialRequestStaffContent requestsUrl subjectName preferredTimes customer contact mNotes
+  sendTransactionalEmail cfg name email subject preheader bodyLines (Just requestsUrl)
+
+-- | Where staff open one course registration: the registrations admin page
+-- filtered to its course, with the registration's dossier open.
+courseRegistrationAdminPath :: Int -> Text -> Text
+courseRegistrationAdminPath registrationId courseSlug =
+  "/configuracion/inscripciones-curso?registration=" <> T.pack (show registrationId)
+    <> "&slug=" <> TE.decodeUtf8 (urlEncode True (TE.encodeUtf8 courseSlug))
+
+-- | Subject, preheader and body of the staff alert for a new course sign-up
+-- (COURSE-SIGNUP-STAFF-ALERT-001). The person already got the course
+-- confirmation email; staff confirm the seat and the payment with them.
+publicCourseRegistrationStaffContent
+  :: Text       -- ^ registration URL in TDF HQ
+  -> Text       -- ^ course title
+  -> Text       -- ^ start label (first session)
+  -> Text       -- ^ customer name
+  -> Text       -- ^ customer contact summary
+  -> Text       -- ^ registration source (landing, whatsapp, ...)
+  -> (Text, Text, [Text])
+publicCourseRegistrationStaffContent registrationUrl courseTitle startLabel customer contact source =
+  ( "Nueva inscripción al curso: " <> courseTitle <> " · " <> customer
+  , "Una persona se inscribió a un curso. Su cupo está pendiente de pago."
+  , [ "Llegó una inscripción a un curso. El cupo queda pendiente de pago: escríbele para confirmar su lugar y cómo pagar."
+    , "Curso: " <> courseTitle
+    , "Inicio: " <> startLabel
+    , "Cliente: " <> customer
+    , "Contacto: " <> contact
+    , "Origen: " <> source
+    , "Ver inscripción: " <> registrationUrl
+    ]
+  )
+
+sendPublicCourseRegistrationStaffEmail
+  :: Maybe EmailConfig -> Maybe Text -> Text -> Text -> Int -> Text -> Text -> Text -> Text -> Text -> Text -> IO ()
+sendPublicCourseRegistrationStaffEmail Nothing _base _name _email _regId _slug _title _start _customer _contact _source =
+  putStrLn "[Email] SMTP not configured; skipped staff course registration alert."
+sendPublicCourseRegistrationStaffEmail (Just cfg) mBase name email registrationId courseSlug courseTitle startLabel customer contact source = do
+  let registrationUrl = T.dropWhileEnd (== '/') (resolveAppBase mBase) <> courseRegistrationAdminPath registrationId courseSlug
+      (subject, preheader, bodyLines) =
+        publicCourseRegistrationStaffContent registrationUrl courseTitle startLabel customer contact source
+  sendTransactionalEmail cfg name email subject preheader bodyLines (Just registrationUrl)
 
 -- Send a test/custom email for diagnostics.
 sendTestEmail

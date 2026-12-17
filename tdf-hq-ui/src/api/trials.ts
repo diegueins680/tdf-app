@@ -1,3 +1,4 @@
+import type { operations } from './generated/types';
 import { get, post, patch, put, del } from './client';
 
 export interface TrialSubject {
@@ -33,6 +34,21 @@ export interface TrialRequestResponse {
   requestId: number;
   status: string;
 }
+
+export interface TrialQueueItem {
+  requestId: number;
+  studentId?: number | null;
+  studentName?: string | null;
+  assignedTeacherId?: number | null;
+  subjectId: number;
+  subjectName?: string | null;
+  status: string;
+  preferred: PreferredSlot[];
+  createdAt?: string | null;
+  notes?: string | null;
+}
+
+export type TrialContactDetail = operations['getTrialRequestContactDetail']['responses'][200]['content']['application/json'];
 
 export interface ClassSessionOut {
   classSessionId: number;
@@ -175,6 +191,23 @@ export const Trials = {
   },
   createRequest: (payload: TrialRequestPayload, idempotencyKey: string) =>
     post<TrialRequestResponse>(`${base}/trial-requests`, payload, { headers: { 'Idempotency-Key': idempotencyKey } }),
+  // Staff queue of saved trial requests (school staff only).
+  listRequests: (params?: { subjectId?: number; status?: 'requested' | 'assigned' | 'scheduled' }) => {
+    const search = new URLSearchParams();
+    setPositiveIntParam(search, 'subjectId', params?.subjectId);
+    setTrimmedParam(search, 'status', params?.status);
+    const qs = search.toString();
+    return get<TrialQueueItem[]>(`${base}/trial-requests${qs ? `?${qs}` : ''}`);
+  },
+  listMyRequests: () => get<TrialQueueItem[]>(`${base}/trial-requests/mine`),
+  requestDetail: (requestId: number) =>
+    get<TrialContactDetail>(`${base}/trial-requests/${requirePositiveInteger(requestId, 'requestId')}/detail`),
+  saveFollowUp: (requestId: number, key: string, body: string) =>
+    put<void>(`${base}/trial-requests/${requirePositiveInteger(requestId, 'requestId')}/follow-up/${encodeURIComponent(key)}`, { body }),
+  assignRequest: (requestId: number, payload: { teacherId: number }) =>
+    post<TrialRequestResponse>(`${base}/trial-requests/${requirePositiveInteger(requestId, 'requestId')}/assign`, {
+      teacherId: requirePositiveInteger(payload.teacherId, 'teacherId'),
+    }),
   listTeachers: () => get<TeacherDTO[]>(`${base}/teachers`),
   listTeacherClasses: (teacherId: number, params?: { subjectId?: number; from?: string; to?: string }) => {
     const normalizedTeacherId = requirePositiveInteger(teacherId, 'teacherId');

@@ -257,6 +257,11 @@
   },
   {
    "method": "GET",
+   "path": "/directory/profiles/{slug}/feed/{file}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/directory/profiles/{slug}/reviews",
    "boundary": "public-read"
   },
@@ -278,6 +283,11 @@
   {
    "method": "GET",
    "path": "/directory/venues/{venueId}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/directory/venues/{venueId}/upcoming-events",
    "boundary": "public-read"
   },
   {
@@ -325,6 +335,22 @@
    "method": "POST",
    "path": "/fans/artists/{artistId}/tips",
    "boundary": "public-intake"
+  },
+  {
+   "method": "GET",
+   "path": "/fans/artists/{artistId}/tip-options",
+   "boundary": "public-read"
+  },
+  {
+   "method": "POST",
+   "path": "/fans/artists/{artistId}/tips/payphone",
+   "boundary": "public-intake"
+  },
+  {
+   "method": "GET",
+   "path": "/fans/artists/{artistId}/tips/payphone/{tipId}",
+   "boundary": "capability-header",
+   "header": "X-Checkout-Lookup-Token"
   },
   {
    "method": "GET",
@@ -558,6 +584,16 @@
   },
   {
    "method": "GET",
+   "path": "/music/artists/{artistPartyId}/songs",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/music/listeners/{partyId}/top-songs",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/music/assets/{assetId}/access",
    "boundary": "public-read"
   },
@@ -763,6 +799,16 @@
   },
   {
    "method": "GET",
+   "path": "/public/events/{eventId}/tournament",
+   "boundary": "public-read"
+  },
+  {
+   "method": "POST",
+   "path": "/public/events/{eventId}/tournament/registrations",
+   "boundary": "public-intake"
+  },
+  {
+   "method": "GET",
    "path": "/public/interactions/resolve/{destinationKind}/{destinationId}",
    "boundary": "public-read"
   },
@@ -961,9 +1007,19 @@
    "boundary": "handler-session"
   },
   {
+   "method": "GET",
+   "path": "/session/reports/{statement}",
+   "boundary": "handler-session"
+  },
+  {
    "method": "POST",
    "path": "/signup",
    "boundary": "credential-intake"
+  },
+  {
+   "method": "GET",
+   "path": "/social-events/recent-moments",
+   "boundary": "public-read"
   },
   {
    "method": "POST",

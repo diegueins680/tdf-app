@@ -301,6 +301,32 @@ describe('CourseProductionLandingPage', () => {
     getCheckoutMock.mockResolvedValue(buildLeadResponse());
   });
 
+  it.each(['produccion-musical', 'produccion-musical-dic-19-2026'])(
+    'uses the studio photo and omits the instructor profile on %s',
+    async (slug) => {
+      getMetadataMock.mockResolvedValue(buildMetadata({
+        slug,
+        title: 'Curso de Producción Musical',
+        includes: ['Mentorías', 'Certificado de participación'],
+        landingUrl: `https://www.tdfrecords.net/curso/${slug}`,
+      }));
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const { cleanup } = await renderPage(container, `/curso/${slug}`);
+      try {
+        await waitForExpectation(() => {
+          expect(text(container)).toContain('Curso de Producción Musical');
+          expect(container.querySelector('picture img')?.getAttribute('src')).toBe('/assets/tdf-studio/maps-control-room-1280.webp');
+          expect(container.querySelector('picture source')?.getAttribute('srcset')).toBe('/assets/tdf-studio/maps-control-room-640.webp');
+        });
+        await openEnrollmentFromHero(container);
+        expect(document.body.innerHTML).not.toMatch(/Guillermo Diaz|guillermo-diaz|Baterista e instructor|Instructor principal/i);
+      } finally {
+        await cleanup();
+      }
+    },
+  );
+
   it('loads a generic course slug and renders the instructor, photo, and pensum from metadata', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -315,6 +341,90 @@ describe('CourseProductionLandingPage', () => {
         expect(text(container)).toContain('Nivel 8 - Ensamble, performance y proyecto final');
         expect(container.querySelector('img[src="https://www.tdfrecords.net/assets/tdf-ui/guillermo-diaz-bateria.jpg"]')).not.toBeNull();
       });
+      // The tab and a shared link name the course; the hero title is the only h1.
+      expect(document.title).toBe('Curso de Bateria con Guillermo Diaz · TDF Records');
+      expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe('Programa presencial de 8 niveles.');
+      expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content'))
+        .toBe('https://www.tdfrecords.net/assets/tdf-ui/guillermo-diaz-bateria.jpg');
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index,follow');
+      const headings = container.querySelectorAll('h1');
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.textContent).toBe('Curso de Bateria con Guillermo Diaz');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('sends every WhatsApp button to the studio number when the stored link has none', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container, '/curso/bateria-guillermo-diaz-abr-2026');
+
+    try {
+      await waitForExpectation(() => {
+        expect(text(container)).toContain('Curso de Bateria con Guillermo Diaz');
+        const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('a[href*="wa.me"]'));
+        expect(links.length).toBeGreaterThan(0);
+        links.forEach((link) => {
+          expect(link.getAttribute('href')).toBe('https://wa.me/593984755301?text=INSCRIBIRME');
+        });
+      });
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('keeps the number a course was configured with', async () => {
+    getMetadataMock.mockResolvedValue(buildMetadata({ whatsappCtaUrl: 'https://wa.me/593995413168?text=Hola' }));
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container, '/curso/bateria-guillermo-diaz-abr-2026');
+
+    try {
+      await waitForExpectation(() => {
+        expect(container.querySelector('a[href="https://wa.me/593995413168?text=Hola"]')).not.toBeNull();
+        expect(container.querySelector('a[href*="593984755301"]')).toBeNull();
+      });
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('offers no price or enrolment for a course that does not exist', async () => {
+    getMetadataMock.mockRejectedValue(Object.assign(new Error('Curso no encontrado'), { status: 404 }));
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container, '/curso/dj?inscribirme=1');
+
+    try {
+      await waitForExpectation(() => {
+        expect(text(container)).toContain('Este curso no está abierto ahora');
+      }, 60);
+      expect(document.title).toBe('Curso no disponible · TDF Records');
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex,follow');
+      expect(container.querySelectorAll('h1')).toHaveLength(1);
+      expect(text(container)).not.toContain('150');
+      expect(text(container)).not.toContain('Inscribirme');
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+      expect(container.querySelector('a[href="/curso/produccion-musical"]')).not.toBeNull();
+      expect(container.querySelector('a[href="/trials"]')).not.toBeNull();
+      expect(container.querySelector('a[href^="https://wa.me/593984755301"]')).not.toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('keeps the course page and its error notice when loading fails for another reason', async () => {
+    getMetadataMock.mockRejectedValue(Object.assign(new Error('boom'), { status: 503 }));
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container, '/curso/bateria-guillermo-diaz-abr-2026');
+
+    try {
+      await waitForExpectation(() => {
+        expect(text(container)).toContain('No pudimos cargar la información del curso');
+      }, 60);
+      expect(text(container)).not.toContain('Este curso no está abierto ahora');
     } finally {
       await cleanup();
     }
@@ -589,6 +699,40 @@ describe('CourseProductionLandingPage', () => {
     }
   });
 
+  it('opens the order under the course that holds the seat when a closed course link was used', async () => {
+    const heldCheckout = buildLeadResponse({
+      registrationId: 43,
+      courseSlug: 'bateria-guillermo-diaz-may-2026',
+      lookupToken: 'synthetic-redirected-lookup-token',
+      paymentStatus: 'pending',
+      fulfillmentStatus: 'seat_held',
+      checkoutAvailable: true,
+    });
+    registerMock.mockResolvedValueOnce(heldCheckout);
+    getCheckoutMock.mockResolvedValue(heldCheckout);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container, '/curso/bateria-guillermo-diaz-abr-2026');
+
+    try {
+      await openEnrollmentFromHero(container);
+      await fillGuestEnrollment({ phone: '0988384849' });
+      await submitEnrollment();
+      await waitForDialogToClose();
+      await waitForExpectation(() => {
+        expect(text(container.querySelector('[data-testid="location-probe"]'))).toBe(
+          '/curso/bateria-guillermo-diaz-may-2026/orden/43',
+        );
+      });
+      expect(window.localStorage.getItem('tdf:course-checkout:bateria-guillermo-diaz-may-2026:43'))
+        .toBe('synthetic-redirected-lookup-token');
+      expect(window.localStorage.getItem('tdf:course-checkout:bateria-guillermo-diaz-abr-2026:43')).toBeNull();
+    } finally {
+      window.localStorage.clear();
+      await cleanup();
+    }
+  });
+
   it.each(['during', 'after'] as const)(
     'opens a successful checkout when its response arrives %s a manual dialog exit',
     async (timing) => {
@@ -724,7 +868,7 @@ describe('CourseProductionLandingPage', () => {
       await waitForExpectation(() => {
         const alert = getDialog()?.querySelector('[role="alert"]');
         expect(text(alert)).toContain('No pudimos conectarnos. Revisa tu conexión a internet e intenta de nuevo.');
-        expect(alert?.querySelector('a[href="https://wa.me/?text=INSCRIBIRME"]')).not.toBeNull();
+        expect(alert?.querySelector('a[href="https://wa.me/593984755301?text=INSCRIBIRME"]')).not.toBeNull();
       });
     } finally {
       await cleanup();

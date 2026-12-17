@@ -66,6 +66,7 @@ import TDF.DTO.SocialEventsDTO
     , NullableFieldUpdate (..)
     , PublicUpcomingEventDTO (..)
     , RefundDTO (..)
+    , RefundQueueItemDTO (..)
     , RefundRequestDTO (..)
     , RejectionReasonDTO (..)
     , RsvpCreateDTO (..)
@@ -1083,6 +1084,7 @@ spec = describe "social event handler helpers" $ do
                     , eventTicketTierAllowTransfers = True
                     , eventTicketTierRefundPolicy = "full"
                     , eventTicketTierRefundDeadline = Nothing
+                    , eventTicketTierRequiresRecordingConsent = False
                     , eventTicketTierCreatedAt = now
                     , eventTicketTierUpdatedAt = now
                     }
@@ -1530,6 +1532,7 @@ spec = describe "social event handler helpers" $ do
                             Nothing
                             Nothing
                             Nothing
+                            Nothing
                         )
                     )
                     env
@@ -1573,6 +1576,29 @@ spec = describe "social event handler helpers" $ do
             Left err ->
                 expectationFailure
                     ("Expected strict admin to list hidden-event refund, got: " <> show err)
+
+        adminQueueResult <-
+            runHandler $
+                runReaderT (socialEventRefundQueueHandlerFor (strictAdminSocialEventUser 1) (Just "pending")) env
+        case adminQueueResult of
+            Right [item] -> do
+                refundId (rqiRefund item) `shouldBe` Just createdRefundId
+                rqiEventId item `shouldBe` "13"
+                rqiRequestedByYou item `shouldBe` False
+                rqiCanApprove item `shouldBe` True
+            other ->
+                expectationFailure
+                    ("Expected strict admin to see the pending refund in the queue, got: " <> show other)
+        adminRejectedQueueResult <-
+            runHandler $
+                runReaderT (socialEventRefundQueueHandlerFor (strictAdminSocialEventUser 1) (Just "rejected")) env
+        fmap length adminRejectedQueueResult `shouldBe` Right 0
+        buyerQueueResult <-
+            runHandler $
+                runReaderT (socialEventRefundQueueHandlerFor ordinaryUser Nothing) env
+        -- A buyer manages no event, so their own request is not in the approval queue.
+        fmap length buyerQueueResult `shouldBe` Right 0
+
         adminRejectResult <-
             runHandler $
                 runReaderT
@@ -2766,6 +2792,29 @@ socialEventMomentCreateHandlerFor user =
                     :<|> _commentOnMoment ->
                     createMomentHandler
 
+socialEventRefundQueueHandlerFor
+    :: AuthedUser
+    -> Maybe T.Text
+    -> ReaderT Env Handler [RefundQueueItemDTO]
+socialEventRefundQueueHandlerFor user =
+    case socialEventsServer user of
+        _events
+            :<|> _cities
+            :<|> _sources
+            :<|> _research
+            :<|> _venues
+            :<|> _artists
+            :<|> _rsvps
+            :<|> _invitations
+            :<|> _moments
+            :<|> _liveBroadcasts
+            :<|> ticketsServer
+            :<|> _ -> case ticketsServer of
+                _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
+                    :<|> _stripe :<|> _requestRefund :<|> _refunds :<|> _approveRefund :<|> _rejectRefund
+                    :<|> listRefundQueueHandler
+                    :<|> _ -> listRefundQueueHandler
+
 socialEventIndirectTicketHandlersFor
     :: AuthedUser
     -> ( TicketPurchaseWithPromoDTO -> ReaderT Env Handler StripePaymentIntentDTO
@@ -2807,6 +2856,7 @@ socialEventIndirectTicketHandlersFor user =
                     :<|> listRefundsHandler
                     :<|> _approveRefund
                     :<|> rejectRefundHandler
+                    :<|> _listRefundQueue
                     :<|> _listManualPayments
                     :<|> _reviewManualPayment
                     :<|> _getManualPaymentReceipt
@@ -3214,7 +3264,7 @@ initializeSocialSchema = do
         "CREATE TABLE IF NOT EXISTS \"event_discovery_source\" (\"id\" INTEGER PRIMARY KEY,\"source_key\" VARCHAR NOT NULL,\"name\" VARCHAR NOT NULL,\"source_type\" VARCHAR NOT NULL,\"feed_url\" VARCHAR NULL,\"city_id\" INTEGER NULL,\"enabled\" BOOLEAN NOT NULL DEFAULT 1,\"priority\" INTEGER NOT NULL DEFAULT 100,\"configuration\" VARCHAR NULL,\"etag\" VARCHAR NULL,\"last_modified\" VARCHAR NULL,\"consecutive_failures\" INTEGER NOT NULL DEFAULT 0,\"last_success_at\" TIMESTAMP NULL,\"last_error\" VARCHAR NULL,\"created_at\" TIMESTAMP NOT NULL,\"updated_at\" TIMESTAMP NOT NULL,UNIQUE (\"source_key\"))"
         []
     rawExecute
-        "CREATE TABLE IF NOT EXISTS \"event_ticket_tier\" (\"id\" INTEGER PRIMARY KEY,\"event_id\" INTEGER NOT NULL,\"code\" VARCHAR NOT NULL,\"name\" VARCHAR NOT NULL,\"description\" VARCHAR NULL,\"price_cents\" INTEGER NOT NULL,\"currency\" VARCHAR NOT NULL,\"currency_id\" VARCHAR NULL,\"quantity_total\" INTEGER NOT NULL,\"quantity_sold\" INTEGER NOT NULL,\"sales_start\" TIMESTAMP NULL,\"sales_end\" TIMESTAMP NULL,\"is_active\" BOOLEAN NOT NULL,\"position\" INTEGER NULL,\"enable_waitlist\" BOOLEAN NOT NULL,\"allow_transfers\" BOOLEAN NOT NULL,\"refund_policy\" VARCHAR NOT NULL,\"refund_deadline\" TIMESTAMP NULL,\"created_at\" TIMESTAMP NOT NULL,\"updated_at\" TIMESTAMP NOT NULL,UNIQUE (\"event_id\",\"code\"))"
+        "CREATE TABLE IF NOT EXISTS \"event_ticket_tier\" (\"id\" INTEGER PRIMARY KEY,\"event_id\" INTEGER NOT NULL,\"code\" VARCHAR NOT NULL,\"name\" VARCHAR NOT NULL,\"description\" VARCHAR NULL,\"price_cents\" INTEGER NOT NULL,\"currency\" VARCHAR NOT NULL,\"currency_id\" VARCHAR NULL,\"quantity_total\" INTEGER NOT NULL,\"quantity_sold\" INTEGER NOT NULL,\"sales_start\" TIMESTAMP NULL,\"sales_end\" TIMESTAMP NULL,\"is_active\" BOOLEAN NOT NULL,\"position\" INTEGER NULL,\"enable_waitlist\" BOOLEAN NOT NULL,\"allow_transfers\" BOOLEAN NOT NULL,\"refund_policy\" VARCHAR NOT NULL,\"refund_deadline\" TIMESTAMP NULL,\"requires_recording_consent\" BOOLEAN NOT NULL DEFAULT 0,\"created_at\" TIMESTAMP NOT NULL,\"updated_at\" TIMESTAMP NOT NULL,UNIQUE (\"event_id\",\"code\"))"
         []
     rawExecute
         "CREATE TABLE IF NOT EXISTS \"event_ticket_order\" (\

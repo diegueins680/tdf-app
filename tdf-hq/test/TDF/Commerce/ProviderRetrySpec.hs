@@ -23,6 +23,7 @@ import qualified Data.ByteString.Char8 as BS
 import qualified Data.ByteString.Lazy as BL
 import           Data.Either (isLeft, isRight, rights)
 import           Data.Int (Int64)
+import           Data.Maybe (fromMaybe)
 import           Data.IORef (newIORef, readIORef, atomicModifyIORef', modifyIORef')
 import           Data.Pool (destroyAllResources)
 import           Data.Text (Text)
@@ -46,7 +47,9 @@ import qualified System.Process as Process
 import           System.IO.Temp (withSystemTempDirectory)
 import qualified System.Timeout as Timeout
 import           Test.Hspec
+import qualified Test.QuickCheck as QC
 
+import qualified TDF.Commerce.ProviderCapabilityStore as Trial
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import           TDF.API.CommerceOperations
 import           TDF.Auth (AuthedUser(..), modulesForRoles)
@@ -383,6 +386,19 @@ withProviderWire reader action = do
   bracket (HC.newManager settings) HC.closeManager $ \manager ->
     action manager (readIORef connections) (BS.concat . reverse <$> readIORef writes) (readIORef closes)
 
+-- | Legacy ticket purchase without recording consent (tiers here never require it).
+legacyTicketPurchase ::
+    TD.TicketPurchaseRequestDTO -> Maybe Text -> Maybe Text -> Maybe Text -> Maybe Text ->
+    TD.TicketPurchaseWithPromoDTO
+legacyTicketPurchase request promo sdk key terms =
+    TD.TicketPurchaseWithPromoDTO request promo sdk key terms Nothing
+
+-- | Ticket tier payload that leaves the recording consent setting unchanged.
+testTicketTier ::
+    Maybe Text -> Maybe Text -> Text -> Text -> Maybe Text -> Int -> Text -> Int -> Int ->
+    Maybe UTCTime -> Maybe UTCTime -> Bool -> Maybe Int -> TD.TicketTierDTO
+testTicketTier a b c d e f g h i j k l m = TD.TicketTierDTO a b c d e f g h i j k l m Nothing
+
 spec :: Spec
 spec = do
   describe "provider return checkout selection" $ do
@@ -427,6 +443,8 @@ spec = do
   providerTransportSpec
   notificationMinimizationSpec
   notificationIdentitySpec
+  payPhoneTrialAdmissionSpec
+  payPhoneReversalCheckSpec
   RefundSafety.spec
   RefundRecovery.spec
   DomoCancellationRuntime.spec
@@ -443,6 +461,7 @@ spec = do
         notificationIdentityInboxSpec
         buttonReturnSpec
         buttonAvailabilitySpec
+        payPhoneTrialAttemptSpec
         reconciliationTransactionSpec
         fullDomainQuerySpec
         hostedServiceOrderSpec
@@ -452,9 +471,11 @@ spec = do
         datafastBoundReferenceSpec
         datafastClientPreflightSpec
         ticketLedgerSpec
+        artistTipLedgerSpec
         paymentSnapshotRestoreSpec
         datafastRecoveryWorkerSpec
         ticketAllocationSpec
+        payPhoneReversalSpec
         legacyStripeRefundSpec
         ticketTierCapacitySpec
         ticketPurchaseEligibilitySpec
@@ -2529,6 +2550,36 @@ isolatedRecoveryUrl = do
     fail "Restore laboratory requires a dedicated synthetic loopback connection"
   pure url
 
+artistTipLedgerSpec :: SpecWith ConnectionPool
+artistTipLedgerSpec = describe "PayPhone artist tip capture ledger" $
+  forM_ [("provider",1251,720),("platform",531,720),("platform",0,1251),("provider",1251,0)] $
+    \(payer,platformFee,processingFee) -> it ("posts the frozen split once " <> show (payer,platformFee,processingFee)) $ \pool -> do
+      withButtonCapabilities pool ["one_time","connected_accounts","split_settlement","seller_payouts"] $ do
+        seed <- newCheckoutForDomain "artist_tip" pool
+        let checkoutId = Checkout.checkoutReferenceId (Checkout.pacCheckout seed)
+            artistAmount = Checkout.pacAmountMinor seed - platformFee - processingFee
+        _ <- runSqlPool (rawSql "SELECT 1::bigint FROM payment_test.attach_artist_tip(?::uuid,?,?,?)"
+          [PersistText checkoutId,PersistInt64 platformFee,PersistInt64 processingFee,PersistText payer]) pool :: IO [Single Int64]
+        let provider = Checkout.ProviderPayPhone
+            creation = seed { Checkout.pacProvider = provider }
+            reference = providerReferenceFor provider MethodCard checkoutId
+        (_,operation,_) <- prepareReplayForMethod pool creation MethodCard
+        payment <- bindReconciliationFixture pool creation operation reference
+        let approved = Adapter.AdapterResult Adapter.AdapterSucceeded (Execution.bppProviderResourceId payment)
+              Nothing (Just (Execution.bppAmountMinor payment)) (Just "USD") ProviderSucceeded
+            capture = runSqlPool (Reconciliation.applyQueryResult payment approved "tip-capture" notificationTime) pool
+        capture `shouldReturn` Right Reconciliation.ReconciliationProcessed
+        capture `shouldReturn` Right Reconciliation.ReconciliationProcessed
+        assertPaymentPosted pool payment
+        entries <- runSqlPool (rawSql
+          "SELECT account_code,amount_minor FROM commerce_ledger_entry WHERE domain_type='artist_tip' AND domain_id=? ORDER BY account_code"
+          [PersistText checkoutId]) pool :: IO [(Single Text,Single Int64)]
+        entries `shouldBe`
+          ([(Single "cash.payphone",Single (Checkout.pacAmountMinor seed)),
+            (Single "liability.artist_payable",Single (negate artistAmount))]
+            ++ [(Single "liability.processing_fee_payable",Single (negate processingFee)) | processingFee > 0]
+            ++ [(Single "revenue.artist_tip",Single (negate platformFee)) | platformFee > 0])
+
 ticketLedgerSpec :: SpecWith ConnectionPool
 ticketLedgerSpec = describe "ticket capture ledger" $
   forM_ [(0,0),(0,261),(100,0),(100,261)] $ \(fee,tax) ->
@@ -3415,7 +3466,7 @@ reconciliationTransactionSpec = describe "authoritative query transaction owners
 
 buttonReturnSpec :: SpecWith ConnectionPool
 buttonReturnSpec = it "reconciles a returned Button transaction through its original preparation exactly once" $ \pool ->
-  withNotificationEnvironment $ bracket (seedCard pool) (clearCard pool) $ \_ -> do
+  withNotificationEnvironment $ withButtonCapabilities pool ["one_time"] $ do
     let provider = Checkout.ProviderPayPhone
         env = Env pool (error "Sandbox Button test must not access AppConfig")
     resetQueryBudget pool provider
@@ -3460,18 +3511,274 @@ buttonReturnSpec = it "reconciles a returned Button transaction through its orig
     Reconciliation.prrDisposition result `shouldBe` Reconciliation.ReconciliationProcessed
     readIORef calls `shouldReturn` 1
     assertPaymentPosted pool payment
+
+withButtonCapabilities :: ConnectionPool -> [Text] -> IO a -> IO a
+withButtonCapabilities pool capabilities action = bracket seed clear (const action)
   where
-    seedCard :: ConnectionPool -> IO [Single Text]
-    seedCard pool = runSqlPool (rawSql
+    seed = runSqlPool (concat <$> forM capabilities (\capability -> rawSql
       "INSERT INTO commerce_provider_capability\
       \ (provider_account_id,payment_method,capability,verification_status,source_reference,verified_at)\
-      \ SELECT id,'card','one_time','sandbox_verified','synthetic-button-test',NOW()\
+      \ SELECT id,'card',?,'sandbox_verified','synthetic-button-test',NOW()\
       \ FROM commerce_provider_account WHERE environment='sandbox' AND provider='payphone'\
-      \ ON CONFLICT DO NOTHING RETURNING id::text" [] :: SqlPersistT IO [Single Text]) pool
-    clearCard :: ConnectionPool -> [Single Text] -> IO ()
-    clearCard pool rows = forM_ rows $ \(Single row) -> runSqlPool (rawExecute
+      \ ON CONFLICT DO NOTHING RETURNING id::text" [PersistText capability])) pool :: IO [Single Text]
+    clear rows = forM_ rows $ \(Single row) -> runSqlPool (rawExecute
       "DELETE FROM commerce_provider_capability WHERE id=?::uuid AND source_reference='synthetic-button-test'"
       [PersistText row]) pool
+
+payPhoneTrialAdmissionSpec :: Spec
+payPhoneTrialAdmissionSpec = describe "PayPhone private ticket trial" $ do
+  let checkout = "beef0000-0000-4000-8000-000000000001"
+      selected = Just checkout
+      request = (completionRequest MethodCard)
+        { Capabilities.prEnvironment = Checkout.CheckoutProduction, Capabilities.prAmountMinor = 100 }
+      admit = Trial.payPhoneTrialAdmission selected selected
+  it "admits only the selected production USD 1 ticket card checkout" $ do
+    admit request `shouldBe` Trial.AdmitTrialCard
+    forM_ [minBound .. maxBound] $ \flow -> forM_ [minBound .. maxBound] $ \method ->
+      admit request { Capabilities.prFlow = flow, Capabilities.prMethod = method } `shouldBe`
+        (if flow == Capabilities.FlowEventTicket && method == MethodCard
+          then Trial.AdmitTrialCard else Trial.HideTrialCard)
+    forM_ [0, 1, 99, 101, maxBound] $ \amount ->
+      admit request { Capabilities.prAmountMinor = amount } `shouldBe` Trial.HideTrialCard
+    admit request { Capabilities.prCurrency = "EUR" } `shouldBe` Trial.HideTrialCard
+  it "admits exactly 100 minor units across arbitrary signed amounts" $
+    QC.property $ \amount -> (admit request { Capabilities.prAmountMinor = amount } == Trial.AdmitTrialCard)
+      == (amount == 100)
+  it "closes public discovery, other checkouts and malformed settings" $ do
+    forM_ [Nothing, Just "beef0000-0000-4000-8000-000000000002"] $ \other ->
+      Trial.payPhoneTrialAdmission selected other request `shouldBe` Trial.HideTrialCard
+    forM_ ["", "invalid", "BEEF0000-0000-4000-8000-000000000001"] $ \bad ->
+      Trial.payPhoneTrialAdmission (Just bad) (Just bad) request `shouldBe` Trial.HideTrialCard
+    Trial.payPhoneTrialAdmission Nothing selected request `shouldBe` Trial.NormalAdmission
+    admit request { Capabilities.prEnvironment = Checkout.CheckoutSandbox }
+      `shouldBe` Trial.NormalAdmission
+
+-- A post-capture PayPhone check moves money only for an authenticated answer
+-- that matches the binding and reports the charge reversed.
+payPhoneReversalCheckSpec :: Spec
+payPhoneReversalCheckSpec = describe "PayPhone reversal check classification" $ do
+  let payment = Execution.BoundProviderPayment
+        { Execution.bppCheckout = Checkout.CheckoutReference "beef0000-0000-4000-8000-000000000013"
+        , Execution.bppDomainOrderId = "13"
+        , Execution.bppAttempt = Checkout.PaymentAttemptReference "beef0000-0000-4000-8000-000000000014"
+        , Execution.bppPaymentIntentId = "beef0000-0000-4000-8000-000000000015"
+        , Execution.bppProvider = Checkout.ProviderPayPhone
+        , Execution.bppEnvironment = Checkout.CheckoutProduction
+        , Execution.bppMerchantRef = "payphone-store"
+        , Execution.bppResourceType = "sale"
+        , Execution.bppProviderResourceId = "prep-13"
+        , Execution.bppProviderResourcePath = Nothing
+        , Execution.bppProviderReference = "TDFC-order-13"
+        , Execution.bppAmountMinor = 100
+        , Execution.bppCurrency = "USD"
+        }
+      answer state certainty amount = Right Adapter.AdapterResult
+        { Adapter.adapterResultState = state, Adapter.adapterResultExternalId = "prep-13"
+        , Adapter.adapterResultRedirectUrl = Nothing, Adapter.adapterResultAmountMinor = Just amount
+        , Adapter.adapterResultCurrency = Just "USD", Adapter.adapterResultCertainty = certainty }
+      classify parsed = Reconciliation.classifyReversalCheck payment (Right A.Null) (const parsed)
+  it "leaves a still-approved sale untouched" $
+    classify (answer Adapter.AdapterSucceeded ProviderSucceeded 100)
+      `shouldBe` Reconciliation.ReversalCheckStillApproved
+  it "reports a reversal only with exact money" $ do
+    classify (answer Adapter.AdapterReversed ProviderSucceeded 100)
+      `shouldBe` Reconciliation.ReversalCheckReversed
+    classify (answer Adapter.AdapterReversed ProviderSucceeded 99)
+      `shouldBe` Reconciliation.ReversalCheckMismatch
+  it "treats unknown, unparsable and unavailable answers as no-ops" $ do
+    classify (answer Adapter.AdapterUnknown ProviderAmbiguous 100)
+      `shouldBe` Reconciliation.ReversalCheckUnknown
+    classify (answer Adapter.AdapterReversed ProviderAmbiguous 100)
+      `shouldBe` Reconciliation.ReversalCheckUnknown
+    classify (Left (Adapter.AdapterError "mismatch")) `shouldBe` Reconciliation.ReversalCheckMismatch
+    Reconciliation.classifyReversalCheck payment
+      (Left (ProviderHttp.AdapterTransportError "timeout")) (const (answer Adapter.AdapterReversed ProviderSucceeded 100))
+      `shouldBe` Reconciliation.ReversalCheckUnavailable
+
+-- A whole-charge PayPhone reversal never invents a refund: it fences
+-- admission until two parties record it, then moves the canonical refund,
+-- intent, checkout, runtime, tickets, inventory and order together, once.
+payPhoneReversalSpec :: SpecWith ConnectionPool
+payPhoneReversalSpec = describe "PayPhone whole-charge reversal" $ do
+  let reversalFor payment = TicketRefund.TicketReversal
+        { TicketRefund.trCheckout = Checkout.vpCheckout payment
+        , TicketRefund.trAttempt = Checkout.vpAttempt payment
+        , TicketRefund.trProvider = Checkout.ProviderPayPhone
+        , TicketRefund.trEnvironment = Checkout.CheckoutSandbox
+        , TicketRefund.trMerchantRef = Checkout.vpMerchantRef payment
+        , TicketRefund.trProviderResource = Checkout.vpProviderResource payment
+        , TicketRefund.trMerchantReference = Checkout.vpProviderReference payment
+        , TicketRefund.trAmountMinor = 12515
+        , TicketRefund.trCurrency = "USD"
+        , TicketRefund.trCorrelationId = "payphone-reversal-test"
+        , TicketRefund.trOccurredAt = Checkout.vpOccurredAt payment
+        }
+      orderParameter :: TM.EventTicketOrderId -> PersistValue
+      orderParameter orderKey = PersistInt64 (fromSqlKey orderKey)
+      checkoutParameter payment = PersistText (Checkout.checkoutReferenceId (Checkout.vpCheckout payment))
+      openReviews
+        :: ConnectionPool -> Checkout.VerifiedPayment -> TM.EventTicketOrderId -> Text -> IO [Single Int64]
+      openReviews pool payment orderKey status = runSqlPool (rawSql
+        "SELECT count(*) FROM commerce_reconciliation_exception WHERE provider='payphone'\
+        \ AND exception_type='external_reversal_detected' AND internal_reference=? AND provider_reference=? AND status=?"
+        [PersistText (T.pack (show (fromSqlKey orderKey))),PersistText (Checkout.vpProviderResource payment),
+         PersistText status]) pool
+      assertUntouched :: ConnectionPool -> Checkout.VerifiedPayment -> IO ()
+      assertUntouched pool payment =
+        runSqlPool (rawSql "SELECT status,refunded_minor FROM commerce_checkout_session WHERE id=?::uuid"
+          [checkoutParameter payment]) pool `shouldReturn` [(Single ("paid" :: Text),Single (0 :: Int64))]
+      assertRetired
+        :: ConnectionPool -> Checkout.VerifiedPayment -> TM.SocialEventId -> TM.EventTicketOrderId -> IO ()
+      assertRetired pool payment eventKey orderKey = do
+        runSqlPool (rawSql "SELECT status,paid_minor,refunded_minor FROM commerce_checkout_session WHERE id=?::uuid"
+          [checkoutParameter payment]) pool
+          `shouldReturn` [(Single ("refunded" :: Text),Single (12515 :: Int64),Single (12515 :: Int64))]
+        runSqlPool (rawSql "SELECT payment_status,fulfillment_status FROM event_ticket_checkout_runtime WHERE order_id=?"
+          [orderParameter orderKey]) pool
+          `shouldReturn` [(Single ("refunded" :: Text),Single ("refunded" :: Text))]
+        runSqlPool (rawSql "SELECT count(*) FROM event_ticket WHERE order_ref_id=? AND status='refunded'"
+          [orderParameter orderKey]) pool `shouldReturn` [Single (3 :: Int64)]
+        runSqlPool (rawSql "SELECT status FROM event_ticket_order WHERE id=?"
+          [orderParameter orderKey]) pool `shouldReturn` [Single ("refunded" :: Text)]
+        runSqlPool (rawSql "SELECT quantity_sold FROM event_ticket_tier WHERE event_id=?"
+          [PersistInt64 (fromSqlKey eventKey)]) pool `shouldReturn` [Single (0 :: Int64)]
+        runSqlPool (rawSql "SELECT count(*) FROM commerce_payment_intent WHERE checkout_id=?::uuid\
+          \ AND (refunded_minor<>captured_minor OR status<>'refunded')" [checkoutParameter payment]) pool
+          `shouldReturn` [Single (0 :: Int64)]
+        runSqlPool (rawSql "SELECT status,provider_refund_id FROM commerce_refund WHERE checkout_id=?::uuid"
+          [checkoutParameter payment]) pool
+          `shouldReturn` [(Single ("succeeded" :: Text),Single (Just (TicketRefund.providerReversalReference
+            Checkout.ProviderPayPhone (Checkout.vpProviderReference payment))))]
+
+  it "fences admission for an unrequested reversal and invents no refund" $ \pool -> do
+    (payment,eventKey,orderKey,(ticket:_)) <- ticketAllocationFixtureWithResource Checkout.ProviderPayPhone "payment" True pool
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalNeedsReview "awaiting_two_party_refund"
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalNeedsReview "awaiting_two_party_refund"
+    assertUntouched pool payment
+    runSqlPool (rawSql "SELECT count(*) FROM commerce_refund WHERE checkout_id=?::uuid"
+      [checkoutParameter payment]) pool `shouldReturn` [Single (0 :: Int64)]
+    openReviews pool payment orderKey "open" `shouldReturn` [Single 1]
+    -- The fence matches PayPhone's sale binding, not only PayPal captures.
+    admitted <- runSqlPool (Admission.admitTicket "1" eventKey (Admission.AdmissionById ticket)
+      (Checkout.vpOccurredAt payment)) pool
+    fmap (TM.eventTicketStatus . entityVal) admitted `shouldBe` Left Admission.AdmissionPaymentReview
+
+  it "records the reversal once two parties approve, including a ticket staff cancelled" $ \pool -> do
+    (payment,eventKey,orderKey,(cancelled:_)) <- ticketAllocationFixtureWithResource Checkout.ProviderPayPhone "payment" True pool
+    let now = Checkout.vpOccurredAt payment
+    _ <- runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+    runSqlPool (rawExecute "UPDATE event_ticket SET status='cancelled' WHERE id=?"
+      [PersistInt64 (fromSqlKey cancelled)]) pool
+    request <- runSqlPool (TicketRefund.requestTicketRefundForOrder "1" eventKey orderKey (Just 12515) Nothing now) pool
+    Just ref <- runSqlPool (TicketRefund.loadTicketRefundReference (entityKey request)) pool
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalNeedsReview "refund_awaiting_approval"
+    _ <- runSqlPool (Refund.approveRefundForProcessing ref 2 now) pool >>= requireRight
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalRecorded ref
+    runSqlPool (TicketRefund.recordTicketReversal (reversalFor payment)) pool
+      `shouldReturn` TicketRefund.ReversalAlreadyRecorded
+    assertRetired pool payment eventKey orderKey
+    openReviews pool payment orderKey "open" `shouldReturn` [Single 0]
+    openReviews pool payment orderKey "resolved" `shouldReturn` [Single 1]
+
+  it "refuses a cancelled ticket when no verified reversal is open" $ \pool -> do
+    (payment,eventKey,orderKey,(cancelled:_)) <- ticketAllocationFixtureWithResource Checkout.ProviderPayPhone "payment" True pool
+    runSqlPool (rawExecute "UPDATE event_ticket SET status='cancelled' WHERE id=?"
+      [PersistInt64 (fromSqlKey cancelled)]) pool
+    result <- try (runSqlPool (TicketRefund.requestTicketRefundForOrder "1" eventKey orderKey
+      (Just 12515) Nothing (Checkout.vpOccurredAt payment)) pool)
+      :: IO (Either IOException (Entity TM.TicketRefundRequest))
+    either (const True) (const False) result `shouldBe` True
+    assertUntouched pool payment
+
+  it "checks the current account's charges past older ones of a retired account" $ \pool -> do
+    (retired,_,_,_) <- ticketAllocationFixtureWithResource Checkout.ProviderPayPhone "payment" True pool
+    withQueryRecovery pool Checkout.ProviderPayPhone $ \merchant ->
+      bracket (lookupEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED")
+        (maybe (unsetEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED")
+          (setEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED")) $ \_ -> do
+        setEnv "COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED" "true"
+        (current,_,_,_) <- ticketAllocationFixtureForMerchant (Just merchant) False Checkout.ProviderPayPhone "payment" True pool
+        let requested :: Checkout.VerifiedPayment -> IO [Single Int64]
+            requested payment = runSqlPool (rawSql
+              "SELECT count(*) FROM commerce_checkout_audit_event WHERE checkout_id=?::uuid\
+              \ AND event_type='provider_reversal_check' AND metadata->>'outcome'='requested'"
+              [checkoutParameter payment]) pool
+        Reconciliation.payPhoneReversalTickWith (const (pure (Right A.Null))) (queryEnv pool) `shouldReturn` 1
+        requested current `shouldReturn` [Single 1]
+        requested retired `shouldReturn` [Single 0]
+        assertUntouched pool current
+
+-- The disposable production account has sandbox evidence only. The normal
+-- capability reader must never offer those rows to public production callers.
+payPhoneTrialAttemptSpec :: SpecWith ConnectionPool
+payPhoneTrialAttemptSpec = it "PayPhone private trial serializes keys and prevents a second create after a decline" $ \pool -> do
+  checkout <- toText <$> nextRandom
+  now <- getCurrentTime
+  let envVar = "PAYPHONE_CARD_TRIAL_CHECKOUT_ID"
+      merchant = "synthetic-private-payphone"
+      creation = Checkout.PaymentAttemptCreation (Checkout.CheckoutReference checkout)
+        Checkout.ProviderPayPhone Checkout.CheckoutProduction Checkout.OperationCreate
+        100 "USD" merchant ("trial-" <> checkout) now "synthetic-private-trial"
+      alt = creation { Checkout.pacIdempotencyKey = "other-" <> checkout }
+      request = (completionRequest MethodCard)
+        { Capabilities.prEnvironment = Checkout.CheckoutProduction, Capabilities.prAmountMinor = 100 }
+      offered scope = do
+        accounts <- runSqlPool (Trial.loadCheckoutProviderActivations scope request) pool
+        pure $ Checkout.ProviderPayPhone `elem` map Capabilities.routeProvider
+          (Capabilities.routePayments accounts (Capabilities.requireCheckoutCompletion request))
+      seed = runSqlPool (do
+        rawExecute "UPDATE revenue_feature_flag SET enabled=true WHERE environment='production' AND flag_key='checkout.payphone'" []
+        rawExecute "UPDATE commerce_provider_account SET enabled=true,status='ready',contract_status='approved',credential_status='validated',merchant_account_ref=?,verified_at=NOW(),verified_by=1 WHERE environment='production' AND provider='payphone'"
+          [PersistText merchant]
+        rawExecute "INSERT INTO commerce_provider_capability(provider_account_id,payment_method,capability,verification_status,source_reference,verified_at) SELECT id,'card',cap,'sandbox_verified','synthetic-private-trial',now() FROM commerce_provider_account CROSS JOIN (VALUES ('one_time'),('server_verification')) s(cap) WHERE environment='production' AND provider='payphone'" []
+        [Single orderId] <- rawSql "SELECT payment_test.ticket_order()" [] :: SqlPersistT IO [Single Int64]
+        rawExecute "UPDATE event_ticket_order SET amount_cents=100 WHERE id=?" [PersistInt64 orderId]
+        let orderRef = T.pack (show orderId)
+        rawExecute
+          "INSERT INTO commerce_checkout_session(id,domain_type,domain_order_id,status,environment,currency,\
+          \ subtotal_minor,discount_minor,total_minor,customer_email,lookup_token_hash,idempotency_key,expires_at)\
+          \ VALUES (?::uuid,'event_ticket_order',?,'awaiting_payment','production','USD',12515,12415,100,\
+          \ 'test@example.invalid',?,?,now()+interval '15 minutes')"
+          [PersistText checkout, PersistText orderRef, PersistText checkout, PersistText checkout]
+        rawExecute
+          "INSERT INTO commerce_checkout_line_item(checkout_id,line_number,product_type,product_id,product_version,\
+          \ description,quantity,unit_amount_minor,subtotal_minor,discount_minor,total_minor,snapshot)\
+          \ VALUES (?::uuid,1,'event_ticket_order',?,'synthetic-v1','Test ticket',1,12515,12515,12415,100,'{}')"
+          [PersistText checkout, PersistText orderRef]
+        attachTicketRuntime checkout orderRef 0 0) pool
+      reset = runSqlPool (do
+        rawExecute "DELETE FROM commerce_provider_capability WHERE source_reference='synthetic-private-trial'" []
+        rawExecute "UPDATE commerce_provider_account SET enabled=false,status='disabled',contract_status='unverified',credential_status='absent',merchant_account_ref=NULL,verified_at=NULL,verified_by=NULL WHERE environment='production' AND provider='payphone'" []
+        rawExecute "UPDATE revenue_feature_flag SET enabled=false WHERE environment='production' AND flag_key='checkout.payphone'" []) pool
+  bracket seed (const reset) $ \_ ->
+    bracket (lookupEnv envVar) (maybe (unsetEnv envVar) (setEnv envVar)) $ \_ -> do
+      setEnv envVar (T.unpack checkout)
+      offered Nothing `shouldReturn` False
+      let setConfirmation status = runSqlPool (rawExecute
+            "UPDATE commerce_provider_capability SET verification_status=? WHERE source_reference='synthetic-private-trial' AND capability='server_verification'"
+            [PersistText status]) pool
+      setConfirmation "documented"
+      offered (Just checkout) `shouldReturn` False
+      unavailable <- begin pool creation
+      unavailable `shouldSatisfy` isLeft
+      assertCounts pool creation 0 0
+      setConfirmation "sandbox_verified"
+      offered (Just checkout) `shouldReturn` True
+      results <- concurrently [begin pool creation, begin pool alt]
+      (winner, loser, first) <- case results of
+        [Right attempt, Left _] -> pure (creation, alt, attempt)
+        [Left _, Right attempt] -> pure (alt, creation, attempt)
+        _ -> fail ("Expected one accepted create: " <> show results)
+      firstIntent <- intentFor pool first
+      _ <- runSqlPool (Intent.transitionPaymentIntent (Intent.PaymentIntentReference firstIntent)
+        PaymentFailureConfirmed "provider" "synthetic-test-decline" now) pool >>= requireRight
+      begin pool loser `shouldReturn` Left "The private PayPhone trial already has a payment attempt"
+      begin pool winner `shouldReturn` Right first
+      assertCounts pool creation 1 1
 
 -- Confirm needs the transaction ID that only the buyer return or PayPhone's
 -- notification carries: without that intake a paid Button charge would be
@@ -3836,6 +4143,7 @@ prepareReplayForMethod pool creation method = do
       country = if method == MethodPayPhoneWallet then Just "593" else Nothing
       request = PaymentSessionCreateDTO (Checkout.paymentProviderText provider)
         (if method == MethodPayPhoneWallet then "payphone_wallet" else "card") phone country
+        Nothing Nothing Nothing Nothing Nothing
       reference = providerReferenceFor provider method checkoutId
   runSqlPool (rawExecute
     "UPDATE commerce_checkout_session SET lookup_token_hash=? WHERE id=?::uuid"
@@ -4673,10 +4981,10 @@ ticketPriceSnapshotSpec = describe "legacy-ticket-price-snapshot" $ do
           newCurrency = if change == Just True then "EUR" else "USD"
           newName = if unchanged then "Synthetic renamed free ticket" else "Synthetic free ticket"
           newPosition = if unchanged then Just 1 else Nothing
-          tier = TD.TicketTierDTO Nothing Nothing "test" newName Nothing newPrice newCurrency
+          tier = testTicketTier Nothing Nothing "test" newName Nothing newPrice newCurrency
             20 0 Nothing Nothing True newPosition
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
       locked <- newEmptyMVar
@@ -4732,10 +5040,10 @@ ticketPriceSnapshotSpec = describe "legacy-ticket-price-snapshot" $ do
       let (edit,_,_) = ticketInventoryHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
           (_,buy,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-          nextTier = TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "EUR"
+          nextTier = testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "EUR"
             20 0 Nothing Nothing True Nothing
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
       purchase >>= requireRight
@@ -4753,8 +5061,8 @@ ticketPriceSnapshotSpec = describe "legacy-ticket-price-snapshot" $ do
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
         replayKey = "pricing-history-" <> keyText (fromSqlKey eventKey)
         action = runHandler (runReaderT (checkout
-          (TD.TicketPurchaseWithPromoDTO request Nothing Nothing (Just replayKey) Nothing)) env)
-        nextTier = TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "EUR"
+          (legacyTicketPurchase request Nothing Nothing (Just replayKey) Nothing)) env)
+        nextTier = testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "EUR"
           20 0 Nothing Nothing True Nothing
     first <- action >>= requireRight
     edited <- runHandler (runReaderT
@@ -4774,12 +5082,12 @@ ticketPriceSnapshotSpec = describe "legacy-ticket-price-snapshot" $ do
       let (edit,_,_) = ticketInventoryHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
           (_,buy,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-          nextTier = TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "USD"
+          nextTier = testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "USD"
             20 0 Nothing Nothing True Nothing
           changePrice = runHandler (runReaderT
             (edit (keyText (fromSqlKey eventKey)) (keyText (fromSqlKey tierKey)) nextTier) env)
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
       locked <- newEmptyMVar
@@ -4852,7 +5160,7 @@ ticketFinalAmountSpec = describe "legacy-ticket-final-amount-envelope" $ do
       let (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) quantity Nothing Nothing Nothing
       result <- runHandler (runReaderT
-        (checkout (TD.TicketPurchaseWithPromoDTO request promo Nothing Nothing Nothing)) env)
+        (checkout (legacyTicketPurchase request promo Nothing Nothing Nothing)) env)
       orders <- runSqlPool (rawSql
         "SELECT amount_cents,status FROM event_ticket_order WHERE event_id=? ORDER BY id"
         [PersistInt64 (fromSqlKey eventKey)]) pool :: IO [(Single Int64,Single Text)]
@@ -4879,7 +5187,7 @@ ticketFinalAmountSpec = describe "legacy-ticket-final-amount-envelope" $ do
     let (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 1 Nothing Nothing Nothing
         action = runHandler (runReaderT (checkout
-          (TD.TicketPurchaseWithPromoDTO request promo Nothing (Just "amount-free-replay") Nothing)) env)
+          (legacyTicketPurchase request promo Nothing (Just "amount-free-replay") Nothing)) env)
     first <- action >>= requireRight
     second <- action >>= requireRight
     TD.spiAmountCents first `shouldBe` 0
@@ -4906,7 +5214,7 @@ ticketFinalAmountSpec = describe "legacy-ticket-final-amount-envelope" $ do
     let (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 1 Nothing Nothing Nothing
     result <- runHandler (runReaderT (checkout
-      (TD.TicketPurchaseWithPromoDTO request Nothing Nothing (Just "amount-historical") Nothing)) env)
+      (legacyTicketPurchase request Nothing Nothing (Just "amount-historical") Nothing)) env)
     either errHTTPCode (const 200) result `shouldBe` 503
     ticketAmountCounts pool eventKey tierKey
       `shouldReturn` [(Single 1,Single 0,Single 0)]
@@ -4928,7 +5236,7 @@ ticketPromoLimitSpec = describe "legacy-ticket-current-promo-limit" $ do
           code = TD.promoCodeCode created
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
           purchase = runHandler (runReaderT (checkout
-            (TD.TicketPurchaseWithPromoDTO request (Just code) Nothing Nothing Nothing)) env)
+            (legacyTicketPurchase request (Just code) Nothing Nothing Nothing)) env)
       codeId <- maybe (fail "Created promo must have an ID") pure (TD.promoCodeId created)
       locked <- newEmptyMVar
       release <- newEmptyMVar
@@ -4977,7 +5285,7 @@ ticketPromoLimitSpec = describe "legacy-ticket-current-promo-limit" $ do
     let (_,editPromo) = ticketPromoHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-        purchase = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing Nothing Nothing)) env)
         edit = runHandler (runReaderT (editPromo (keyText (fromSqlKey eventKey)) codeId
           (created {TD.promoCodeMaxRedemptions=Just 0})) env)
@@ -5021,7 +5329,7 @@ ticketPromoLimitSpec = describe "legacy-ticket-current-promo-limit" $ do
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         eventId = keyText (fromSqlKey eventKey)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-        purchase key = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase key = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing key Nothing)) env)
         key = Just ("promo-history-" <> eventId)
     first <- purchase key >>= requireRight
@@ -5093,7 +5401,7 @@ ticketReservationClockSpec = describe "ticket-reservation-clock" $ do
           eventId = keyText (fromSqlKey eventKey)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request (TD.promoCodeCode <$> promo)
+            (checkout (legacyTicketPurchase request (TD.promoCodeCode <$> promo)
               Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT (buy eventId request) env)
       case promo of
@@ -5104,7 +5412,7 @@ ticketReservationClockSpec = describe "ticket-reservation-clock" $ do
           pure ()
         Nothing -> do
           _ <- runHandler (runReaderT (editTier eventId (keyText (fromSqlKey tierKey))
-            (TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
+            (testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
               20 0 Nothing (if eventEndCutoff then Nothing else Just deadline) True Nothing)) env) >>= requireRight
           pure ()
       locked <- newEmptyMVar
@@ -5166,7 +5474,7 @@ ticketReservationClockSpec = describe "ticket-reservation-clock" $ do
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
         key = "ticket-clock-history-" <> keyText (fromSqlKey eventKey)
-        purchase = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing (Just key) Nothing)) env)
     _ <- runHandler (runReaderT (editPromo (keyText (fromSqlKey eventKey)) codeId
       (created {TD.promoCodeValidUntil=Just deadline})) env) >>= requireRight
@@ -5208,7 +5516,7 @@ ticketPromoSnapshotSpec = describe "legacy-ticket-promo-snapshot" $ do
       let (_,editPromo) = ticketPromoHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
           (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-          purchase = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+          purchase = runHandler (runReaderT (checkout (legacyTicketPurchase request
             (Just (TD.promoCodeCode created)) Nothing Nothing Nothing)) env)
       locked <- newEmptyMVar
       release <- newEmptyMVar
@@ -5253,7 +5561,7 @@ ticketPromoSnapshotSpec = describe "legacy-ticket-promo-snapshot" $ do
     let (_,editPromo) = ticketPromoHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-        purchase = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing Nothing Nothing)) env)
         edit = runHandler (runReaderT (editPromo (keyText (fromSqlKey eventKey)) codeId
           (created {TD.promoCodeDiscountValue=0})) env)
@@ -5297,7 +5605,7 @@ ticketPromoSnapshotSpec = describe "legacy-ticket-promo-snapshot" $ do
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         eventId = keyText (fromSqlKey eventKey)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-        purchase key = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase key = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing key Nothing)) env)
         key = Just ("promo-snapshot-history-" <> eventId)
     first <- purchase key >>= requireRight
@@ -5323,7 +5631,7 @@ ticketPromoLimitFixture pool initialLimit = do
       promo = TD.PromoCodeDTO Nothing Nothing ("LIMIT-" <> eventId) Nothing "percentage" 10000 "USD"
         initialLimit 0 Nothing Nothing Nothing Nothing True Nothing Nothing
   _ <- runHandler (runReaderT (editTier eventId (keyText (fromSqlKey tierKey))
-    (TD.TicketTierDTO Nothing Nothing "test" "Synthetic paid tier" Nothing 100 "USD"
+    (testTicketTier Nothing Nothing "test" "Synthetic paid tier" Nothing 100 "USD"
       20 0 Nothing Nothing True Nothing)) env) >>= requireRight
   created <- runHandler (runReaderT (createPromo eventId promo) env) >>= requireRight
   pure (eventKey,tierKey,env,created)
@@ -5382,7 +5690,7 @@ ticketPurchaseEligibilitySpec = describe "legacy ticket purchase eligibility at 
           updateEvent = ticketEligibilityEventUpdate (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
           changeEvent = runHandler (runReaderT
@@ -5477,12 +5785,12 @@ ticketTierCapacitySpec = describe "legacy ticket inventory mutation concurrency"
           (edit,_,_) = ticketInventoryHandlers (user 1)
           (_,buy,checkout) = ticketInventoryHandlers (user 2)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-          tier = TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
+          tier = testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
             1 0 Nothing Nothing True Nothing
           editAction = fmap (fmap (const ())) $ runHandler (runReaderT
             (edit (keyText (fromSqlKey eventKey)) (keyText (fromSqlKey tierKey)) tier) env)
           buyAction = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
           firstAction = if purchaseFirst then buyAction else editAction
@@ -5541,12 +5849,12 @@ ticketTierCapacitySpec = describe "legacy ticket inventory mutation concurrency"
           (_,buy,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           editTotal total = runHandler (runReaderT
             (edit (keyText (fromSqlKey eventKey)) (keyText (fromSqlKey tierKey))
-              (TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
+              (testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
                 total 0 Nothing Nothing True Nothing)) env)
           request quantity = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey))
             quantity Nothing Nothing Nothing
           purchase quantity = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO (request quantity) Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase (request quantity) Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) (request quantity)) env)
       empty <- editTotal 0 >>= requireRight
@@ -5573,7 +5881,7 @@ ticketTierCapacitySpec = describe "legacy ticket inventory mutation concurrency"
       let (_,buy,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
           action = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
           allowed = capacity /= Just 2
@@ -6567,7 +6875,11 @@ ticketAllocationFixtureWithResource = ticketAllocationFixtureWithLegacyPaid Fals
 
 ticketAllocationFixtureWithLegacyPaid :: Bool -> Checkout.PaymentProvider -> Text -> Bool -> ConnectionPool
   -> IO (Checkout.VerifiedPayment,TM.SocialEventId,TM.EventTicketOrderId,[TM.EventTicketId])
-ticketAllocationFixtureWithLegacyPaid legacyPaid provider resourceType verified pool = do
+ticketAllocationFixtureWithLegacyPaid = ticketAllocationFixtureForMerchant Nothing
+
+ticketAllocationFixtureForMerchant :: Maybe Text -> Bool -> Checkout.PaymentProvider -> Text -> Bool -> ConnectionPool
+  -> IO (Checkout.VerifiedPayment,TM.SocialEventId,TM.EventTicketOrderId,[TM.EventTicketId])
+ticketAllocationFixtureForMerchant merchant legacyPaid provider resourceType verified pool = do
   (eventKey,tierKey,orderKey) <- runSqlPool (do
     [Single orderKey] <- rawSql "SELECT payment_test.ticket_order(3)" []
     -- Historical legacy paid state is permitted only before runtime creation;
@@ -6579,8 +6891,10 @@ ticketAllocationFixtureWithLegacyPaid legacyPaid provider resourceType verified 
       "SELECT event_id,tier_id FROM event_ticket_order WHERE id=?"
       [PersistInt64 (fromSqlKey orderKey)]
     pure (eventKey,tierKey,orderKey)) pool
-  payment <- captureFixtureForDomainWithOrder "event_ticket_order" resourceType Checkout.AttemptProcessing [12515]
-    (Just (T.pack (show (fromSqlKey orderKey)))) pool provider
+  seed <- newCheckoutWithOrder "event_ticket_order" [12515] (Just (T.pack (show (fromSqlKey orderKey)))) pool
+  payment <- captureFixtureFromCheckout
+    seed { Checkout.pacMerchantRef = fromMaybe (Checkout.pacMerchantRef seed) merchant }
+    resourceType Checkout.AttemptProcessing pool provider
   when (resourceType == "capture") $ do
     _ <- runSqlPool (Checkout.bindProviderResource (captureBinding payment)
       { Checkout.pbcResourceType="order",Checkout.pbcProviderResource="order-" <> Checkout.checkoutReferenceId (Checkout.vpCheckout payment) }) pool >>= requireRight

@@ -1,3 +1,4 @@
+import RecentEventMoments from '../components/events/RecentEventMoments';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -29,9 +30,12 @@ const resolveEventImageUrl = (value: string | null | undefined): string | undefi
   try { return new URL(value, API_BASE_URL || window.location.origin).toString(); } catch { return undefined; }
 };
 
-const formatEventDate = (value?: string | null) => {
+// The hour on the poster is the hour at the venue, wherever the visitor is.
+const formatEventDate = (value?: string | null, timeZone?: string | null) => {
   if (!value) return 'Fecha por confirmar';
-  const parsed = DateTime.fromISO(value).setLocale('es');
+  const instant = DateTime.fromISO(value).setLocale('es');
+  const local = timeZone ? instant.setZone(timeZone) : instant;
+  const parsed = local.isValid ? local : instant;
   return parsed.isValid ? parsed.toFormat("cccc d 'de' LLLL, HH:mm") : 'Fecha por confirmar';
 };
 
@@ -88,7 +92,7 @@ export default function UpcomingEventsPublicPage() {
   }, [eventsQuery.data]);
 
   return (
-    <Box component="main" id="main-content" sx={{ maxWidth: 1100, mx: 'auto', px: { xs: 2, md: 4 }, py: { xs: 4, md: 7 } }}>
+    <Box sx={{ maxWidth: 1100, mx: 'auto', px: { xs: 0, md: 4 }, py: { xs: 2, md: 7 } }}>
       <Stack spacing={1} sx={{ mb: 4 }}>
         <Stack direction="row" spacing={1} alignItems="center">
           <CalendarMonthIcon color="primary" />
@@ -102,6 +106,8 @@ export default function UpcomingEventsPublicPage() {
         </Typography>
       </Stack>
 
+      <RecentEventMoments />
+
       <TextField
         fullWidth
         label="Filtrar por ciudad"
@@ -113,7 +119,8 @@ export default function UpcomingEventsPublicPage() {
         sx={{ mb: 4, maxWidth: 520 }}
       />
 
-      {eventsQuery.isLoading && <CircularProgress aria-label="Cargando próximos eventos" />}
+      {/* The list is long: hold a screen of space so the page does not jump when it arrives. */}
+      {eventsQuery.isLoading && <Box sx={{ minHeight: '60vh' }}><CircularProgress aria-label="Cargando próximos eventos" /></Box>}
       {eventsQuery.isError && <Alert severity="error">No pudimos cargar los próximos eventos. Intenta de nuevo.</Alert>}
       {eventsQuery.isSuccess && events.length === 0 && <Alert severity="info">No hay eventos próximos para esa ciudad.</Alert>}
       <Stack spacing={2}>
@@ -123,7 +130,7 @@ export default function UpcomingEventsPublicPage() {
   );
 }
 
-function EventCard({ event }: { event: PublicUpcomingEventDTO }) {
+export function EventCard({ event, headingLevel = 'h2' }: { event: PublicUpcomingEventDTO; headingLevel?: 'h2' | 'h3' }) {
   const cardRef = useRef<HTMLAnchorElement>(null);
   const trackFunnel = useTicketFunnel();
   useEffect(() => {
@@ -176,8 +183,8 @@ function EventCard({ event }: { event: PublicUpcomingEventDTO }) {
         }}
       />
       <CardContent sx={{ minWidth: 0, alignSelf: 'center' }}>
-        <Typography variant="h6" component="h2" fontWeight={750}>{event.publicUpcomingEventTitle}</Typography>
-        <Typography color="primary" sx={{ mt: 0.75 }}>{formatEventDate(event.publicUpcomingEventStart)}</Typography>
+        <Typography variant="h6" component={headingLevel} fontWeight={750}>{event.publicUpcomingEventTitle}</Typography>
+        <Typography color="primary" sx={{ mt: 0.75 }}>{formatEventDate(event.publicUpcomingEventStart, event.publicUpcomingEventTimezone)}</Typography>
         {place && <Typography color="text.secondary" sx={{ mt: 0.5 }}>{place}</Typography>}
         {tickets && <Typography fontWeight={700} sx={{ mt: 0.5 }}>{tickets}</Typography>}
         {event.publicUpcomingEventDescription && (

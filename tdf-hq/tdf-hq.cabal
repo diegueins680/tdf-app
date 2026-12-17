@@ -103,6 +103,8 @@ library
     TDF.AppleSignIn
     TDF.VideoCampaigns
     TDF.Auth.AccountName
+    TDF.Auth.SessionUser
+    TDF.Server.PrivateReport
     TDF.CampaignAutomation
     TDF.Commerce.Money
     TDF.Commerce.CheckoutStore
@@ -110,6 +112,7 @@ library
     TDF.Commerce.DomoQuotes
     TDF.Commerce.EventTickets
     TDF.Ticketing.Admission
+    TDF.Ticketing.Wallet
     TDF.Ticketing.Issuance
     TDF.Ticketing.ParticipantArtist
     TDF.Ticketing.Refund
@@ -207,6 +210,7 @@ library
     TDF.Services.InstagramMessaging
     TDF.Services.FacebookMessaging
     TDF.Services.EventDiscovery
+    TDF.Services.EventDiscoveryLinkedData
     TDF.Services.YouTube
     TDF.Services.RecordsIngestion
     TDF.Server.RecordsIngestion
@@ -223,6 +227,7 @@ library
     TDF.Seed
     TDF.Server
     TDF.Server.CommerceOperations
+    TDF.Server.CommunityReferrals
     TDF.Server.PaymentCapabilities
     TDF.Server.PaymentAvailability
     TDF.Server.ProviderExecution
@@ -232,6 +237,7 @@ library
     TDF.Server.EventTicketCheckout
     TDF.ServerAuth
     TDF.ServerAdmin
+    TDF.Server.ProfilePhotoWall
     TDF.Server.SocialDiscovery
     TDF.Server.SocialSync
     TDF.ServerExtra
@@ -240,10 +246,16 @@ library
     TDF.ServerInternships
     TDF.ServerInternAudit
     TDF.Server.EventAdminDelegation
+    TDF.Server.PublicEventDiscovery
+    TDF.Server.RecentEventMoments
     TDF.Server.PublicEventTicketSummary
     TDF.Server.EventTicketSale
+    TDF.Server.EventTournament
+    TDF.Events.TournamentBracket
+    TDF.Models.EventTournament
     TDF.Server.EventAttendees
     TDF.Server.TicketSalesWindow
+    TDF.Server.EventOrganizerClaim
     TDF.Server.SocialEventsHandlers
     TDF.Server.SocialEventsTaxonomy
     TDF.Server.SocialArtistOwnership
@@ -251,6 +263,9 @@ library
     TDF.Server.EventResearch
     TDF.Server.DDEX
     TDF.Server.Directory
+    TDF.Server.DirectoryStore
+    TDF.Server.PayPhoneArtistTips
+    TDF.Server.DirectoryFeed
     TDF.Server.Taxonomy
     TDF.Taxonomy.Filter
     TDF.Taxonomy.GenreSuggestion
@@ -259,6 +274,7 @@ library
     TDF.Server.Reviews
     TDF.Server.MerchReputation
     TDF.Server.Catalog
+    TDF.Studio.Gallery
     TDF.Server.ServiceStorefront
     TDF.Server.DatafastCheckoutContext
     TDF.Server.ProviderTransport
@@ -272,10 +288,12 @@ library
     TDF.ServerRadio
     TDF.ServerFanClub
     TDF.Fans.FeedAffinity
+    TDF.Social.DiscoverAffinity
     TDF.ServerFuture
     TDF.Routes.Courses
     TDF.Routes.DomoQuotes
     TDF.Routes.EventTickets
+    TDF.Routes.EventTournament
     TDF.Trials.API
     TDF.Trials.DTO
     TDF.Trials.Models
@@ -449,6 +467,7 @@ test-suite tdf-hq-test
     TDF.WhatsAppRedeliverySpec
     TDF.CourseIdentitySpec
     TDF.TicketPaymentGateSpec
+    TDF.TrialFollowUpSpec
     TDF.TrialIdentitySpec
     TDF.MarketplaceIdentitySpec
     TDF.Commerce.WorkerLoggingSpec
@@ -467,6 +486,9 @@ test-suite tdf-hq-test
     TDF.TicketConfirmationSpec
     TDF.EventAdminDelegationSpec
     TDF.EventTicketSaleSpec
+    TDF.EventTournamentBracketSpec
+    TDF.EventTournamentSpec
+    TDF.EventOrganizerClaimSpec
     TDF.EventOrganizerSpec
     TDF.InvoiceDatilSpec
     TDF.TicketManualReviewSpec
@@ -505,6 +527,7 @@ test-suite tdf-hq-test
     TDF.ServerExtraSpec
     TDF.ServerFanClubSpec
     TDF.Fans.FeedAffinitySpec
+    TDF.Social.DiscoverAffinitySpec
     TDF.Fans.ArtistRecommendationsSpec
     TDF.Fans.ArtistSimilaritySpec
     TDF.Fans.EventAffinitySpec

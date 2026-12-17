@@ -196,7 +196,8 @@ for migration in \
   2026-10-30_artist_featured_track.sql \
   2026-11-06_music_media_health.sql \
   2026-11-06_music_legacy_source_compatibility.sql \
-  2026-11-07_music_featured_source_health.sql
+  2026-11-07_music_featured_source_health.sql \
+  2026-11-28_music_staff_note_submission_scope.sql
 do
   psql -X -q -v ON_ERROR_STOP=1 -d "$TDF_MUSIC_DATABASE" \
     < "$TDF_MUSIC_ROOT/tdf-hq/sql/$migration"

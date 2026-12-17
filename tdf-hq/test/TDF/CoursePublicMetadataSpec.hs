@@ -5,7 +5,7 @@ module TDF.CoursePublicMetadataSpec (spec) where
 import Control.Monad (forM_)
 import Data.Either (isLeft)
 import qualified Data.Text as T
-import Data.Time.Calendar (addDays, fromGregorian)
+import Data.Time.Calendar (fromGregorian)
 import Test.Hspec
 import Test.Hspec.QuickCheck (prop)
 import Test.QuickCheck (forAll, listOf, elements)
@@ -40,20 +40,32 @@ spec = describe "public course metadata projection" $ do
           legacy = "\t\x2003" <> T.toUpper slug <> "\x2003\n"
       in Public.ambiguousProductionCourseSlugs [slug, legacy] == [slug]
 
-  it "shares the exact earliest-session lead boundary with public production resolution" $ do
-    let today = fromGregorian 2026 10 22
-    map (Public.hasRequiredProductionLead today)
-      [Nothing, Just today, Just (addDays 27 today), Just (addDays 28 today),
-       Just (addDays 29 today)] `shouldBe` [False, False, False, True, True]
+  it "opens a production cohort only on a scheduled start date and until three days before it" $ do
+    let start = fromGregorian 2026 12 19
+        openOn today = Public.isOpenProductionCohort today (Just start)
+    map openOn [fromGregorian 2026 11 29, fromGregorian 2026 12 15, fromGregorian 2026 12 16]
+      `shouldBe` [True, True, True]
+    map openOn [fromGregorian 2026 12 17, fromGregorian 2026 12 19, fromGregorian 2026 12 20]
+      `shouldBe` [False, False, False]
+    Public.isOpenProductionCohort (fromGregorian 2026 11 29) Nothing `shouldBe` False
+
+  it "never opens the weekly cohorts that were created off the published schedule" $ do
+    let today = fromGregorian 2026 11 29
+    map (Public.isOpenProductionCohort today . Just)
+      [ fromGregorian 2026 12 12, fromGregorian 2026 12 26, fromGregorian 2027 1 2
+      , fromGregorian 2026 11 21 ] `shouldBe` [False, False, False, False]
+    map (Public.isOpenProductionCohort today . Just)
+      [fromGregorian 2026 12 19, fromGregorian 2027 1 16, fromGregorian 2027 2 13]
+      `shouldBe` [True, True, True]
 
   it "admits self-resolving cohorts and excludes stored production aliases" $ do
     let today = fromGregorian 2026 10 22
-        future = Just (addDays 28 today)
+        future = Just (fromGregorian 2026 12 19)
         admitted = Public.isCurrentPublicCourseIdentity "custom-alias" today
     admitted "regular-course" Nothing `shouldBe` True
     admitted "produccion-musical-current" future `shouldBe` True
     admitted "produccion-musical-current" Nothing `shouldBe` False
-    admitted "produccion-musical-current" (Just (addDays 27 today)) `shouldBe` False
+    admitted "produccion-musical-current" (Just (fromGregorian 2026 12 12)) `shouldBe` False
     admitted "produccion-musical" future `shouldBe` False
     admitted "custom-alias" future `shouldBe` False
     admitted "PRODUCCION-MUSICAL-CURRENT" future `shouldBe` False

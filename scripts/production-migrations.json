@@ -1367,6 +1367,9 @@
     {
       "id": "2026-11-21_location_genre_filters",
       "path": "tdf-hq/sql/2026-11-21_location_genre_filters.sql",
+      "compatibleAppliedChecksums": [
+        "e1712fe18f285960258cb8fb41c1ea13be44f648357d35a73e5a996f58a91fba"
+      ],
       "introducedBy": "a0ca9cd7367ecdd7252dfe50d0a9c94365fc2fcf"
     },
     {
@@ -1393,6 +1396,101 @@
       "id": "2026-11-24_datafast_recovery",
       "path": "tdf-hq/sql/2026-11-24_datafast_recovery.sql",
       "introducedBy": "918c883d204b46fa6bf0ded53f3d854065e13bb4"
+    },
+    {
+      "id": "2026-11-27_social_discover_affinity",
+      "path": "tdf-hq/sql/2026-11-27_social_discover_affinity.sql",
+      "introducedBy": "5def54821b047ba41a77815fed28b5fd37e489ea"
+    },
+    {
+      "id": "2026-11-28_music_staff_note_submission_scope",
+      "path": "tdf-hq/sql/2026-11-28_music_staff_note_submission_scope.sql",
+      "introducedBy": "4593f9f0a1c28bf8888ac6ec371914feb6c445d1"
+    },
+    {
+      "id": "2026-11-28_public_request_notification_types",
+      "path": "tdf-hq/sql/2026-11-28_public_request_notification_types.sql",
+      "introducedBy": "35f291342ac260b68b1820fed5691348d64181d1"
+    },
+    {
+      "id": "2026-11-28_event_tournament",
+      "path": "tdf-hq/sql/2026-11-28_event_tournament.sql",
+      "introducedBy": "97617213c75882b01a848368ec58a99c1be91866"
+    },
+    {
+      "id": "2026-11-30_service_booking_inclusive_tax",
+      "path": "tdf-hq/sql/2026-11-30_service_booking_inclusive_tax.sql",
+      "introducedBy": "f7929ba8b7a7449f339b99322429cf9d2650105b"
+    },
+    {
+      "id": "2026-12-01_course_notification_types",
+      "path": "tdf-hq/sql/2026-12-01_course_notification_types.sql",
+      "introducedBy": "a8511fce5145f4f8f500f6b3f736f69d8991d930"
+    },
+    {
+      "id": "2026-12-01_artist_tip_payphone",
+      "path": "tdf-hq/sql/2026-12-01_artist_tip_payphone.sql",
+      "introducedBy": "1c10dd282ef31494f4b29756535baf529c57d689"
+    },
+    {
+      "id": "2026-12-02_directory_tdf_events",
+      "path": "tdf-hq/sql/2026-12-02_directory_tdf_events.sql",
+      "introducedBy": "64d4ba635254896e2bb565d0ff1a54c0d63df94c"
+    },
+    {
+      "id": "2026-12-02_music_neighborhood",
+      "path": "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
+      "introducedBy": "dd8cfd8bb5af17fd5f71176b4c1bfc8305f7fd3d"
+    },
+    {
+      "id": "2026-12-04_profile_photo_wall",
+      "path": "tdf-hq/sql/2026-12-04_profile_photo_wall.sql",
+      "introducedBy": "a080e59c6330890a1c67286791357e577af6c930"
+    },
+    {
+      "id": "2026-12-08_trial_request_follow_up",
+      "path": "tdf-hq/sql/2026-12-08_trial_request_follow_up.sql",
+      "introducedBy": "5cbe9b957bba9d82f8391df496ad87cdbd8ceb0b"
+    },
+    {
+      "id": "2026-12-10_social_block_follow_revocation",
+      "path": "tdf-hq/sql/2026-12-10_social_block_follow_revocation.sql",
+      "introducedBy": "f7885f47d786dd14bd8b401db208aa4a5181587d"
+    },
+    {
+      "id": "2026-11-14_latam_venue_discovery_sources",
+      "path": "tdf-hq/sql/2026-11-14_latam_venue_discovery_sources.sql",
+      "introducedBy": "c8a55bb726b7627bd63154bc4cf703f80b97c179"
+    },
+    {
+      "id": "2026-11-25_directory_studio_feed",
+      "path": "tdf-hq/sql/2026-11-25_directory_studio_feed.sql",
+      "introducedBy": "a3bdfca09a9b08a7e8a71d71ccefd8b6f64e294a"
+    },
+    {
+      "id": "2026-12-01_ticket_tier_recording_consent",
+      "path": "tdf-hq/sql/2026-12-01_ticket_tier_recording_consent.sql",
+      "introducedBy": "287eca5d9ec1e383bc71652058a17fb09879d035"
+    },
+    {
+      "id": "2026-12-02_listener_charts",
+      "path": "tdf-hq/sql/2026-12-02_listener_charts.sql",
+      "introducedBy": "2d741c8c57e4f6572a8f8863585c89f286faf61f"
+    },
+    {
+      "id": "2026-11-13_event_organizer_claim",
+      "path": "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
+      "introducedBy": "3accdff1e33a2808f6791b75cce52bb8d49d461e"
+    },
+    {
+      "id": "2026-11-30_community_referrals",
+      "path": "tdf-hq/sql/2026-11-30_community_referrals.sql",
+      "introducedBy": "e67d8cfbc06f7d47ada1cea99eaeccadcdaa3aaf"
+    },
+    {
+      "id": "2026-12-07_chat_self_messages",
+      "path": "tdf-hq/sql/2026-12-07_chat_self_messages.sql",
+      "introducedBy": "20c26fd6d8d6ab56629a007609c331a431b2c6aa"
     }
   ]
 }

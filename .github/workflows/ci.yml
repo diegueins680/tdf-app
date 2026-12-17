@@ -95,7 +95,7 @@ jobs:
       - name: Install image conformance tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-yaml
           ffmpeg -version
           ffprobe -version
 
@@ -117,6 +117,12 @@ jobs:
             SPECIFICATION_BASE_SHA="$(git merge-base origin/main HEAD)"
           fi
           python3 scripts/check-new-specification-surfaces.py --base "$SPECIFICATION_BASE_SHA"
+
+      - name: Compare listener chart model with PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-16 postgresql-contrib
+          PG_BIN=/usr/lib/postgresql/16/bin python3 formal/listener-charts/verify.py
 
       - name: Verify private upload persistence across container replacement
         timeout-minutes: 8
@@ -334,7 +340,7 @@ jobs:
       - name: Install native build dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends libpq-dev postgresql-client python3 python3-psycopg2 pkg-config git curl ca-certificates ffmpeg jq libxml2-utils perl unzip zip lsof procps
+          apt-get install -y --no-install-recommends libpq-dev postgresql-client python3 python3-psycopg2 python3-yaml pkg-config git curl ca-certificates ffmpeg jq libxml2-utils perl unzip zip lsof procps
 
       - name: Trust the exact container checkout for evidence Git reads
         # Container paths resolve to /__w while checkout may trust the host alias.
@@ -392,6 +398,12 @@ jobs:
           --binary "$BACKEND_BINARY_OUT"
           --output tmp/specification/public-event-card-tickets
 
+      - name: Verify the flag-gated rankings through the actual API with their flags on
+        run: >-
+          python3 scripts/test-ranking-flags-http.py
+          --binary "$BACKEND_BINARY_OUT"
+          --output tmp/specification/ranking-flags
+
       - name: Verify authorized music catalog recording search
         env:
           TDF_MUSIC_WORKER_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_music_search_test
@@ -414,6 +426,15 @@ jobs:
 
       - name: Verify bounded SSRF-safe media probes
         run: python3 scripts/test-music-media-health.py
+
+      - name: Verify the loudness measurement the handler reads on PostgreSQL
+        env:
+          TDF_MUSIC_WORKER_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_music_loudness_test
+        run: node scripts/test-music-loudness-query.mjs
+
+      - name: Verify the loudness wrapper against EBU Tech 3341 signals and malformed input
+        timeout-minutes: 10
+        run: node scripts/test-music-loudness-wrapper.mjs
 
       - name: Verify authorized recording search and metadata boundaries
         env:
@@ -690,6 +711,10 @@ jobs:
         env:
           TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
         run: sh scripts/test-event-ticket-sale.sh
+      - name: Verify reviewed claims on events without an organizer
+        env:
+          TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
+        run: sh scripts/test-event-organizer-claim.sh
       - name: Chat recipient notifications and repeated messages
         env:
           TDF_CHAT_NOTIFICATION_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
@@ -733,6 +758,10 @@ jobs:
         env:
           TDF_OPERATIONS_WORKER_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
         run: node scripts/__tests__/operations-worker-tick-postgres.mjs
+      - name: Verify the Operations worker closes coordination items of ended events
+        env:
+          TDF_OPERATIONS_WORKER_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
+        run: node scripts/__tests__/operations-ended-events-postgres.mjs
 
       - name: Verify artist claim preparation concurrency and privacy
         env:
@@ -1125,6 +1154,7 @@ jobs:
 
       - name: Create production baseline fixture
         run: |
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -f tdf-hq/test/sql/community_referrals.sql
           psql "$PGURL" -v ON_ERROR_STOP=1 -f scripts/__tests__/fixtures/production-schema-20260814.sql
           psql "$PGURL" -v ON_ERROR_STOP=1 -f scripts/__tests__/fixtures/catalog-production-source-fixture.sql
 

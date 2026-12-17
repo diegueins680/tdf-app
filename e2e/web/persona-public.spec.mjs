@@ -383,7 +383,7 @@ test('PW-PER-01-TICKET-OFFER distinguishes a guest hold from payment and issuanc
   await expect(page.getByText('Reembolso total.')).toBeVisible();
   await page.getByLabel('Nombre completo').fill('Elena Paredes');
   await page.getByLabel('Correo').fill('per-01.elena@persona.test');
-  await page.getByLabel(/Acepto los términos versionados/).check();
+  await page.getByLabel(/Acepto los términos, las tarifas/).check();
   await page.getByRole('button', { name: 'Continuar al pago' }).click();
 
   await expect(page).toHaveURL(/\/eventos\/41\/orden\/91$/);
@@ -424,6 +424,10 @@ test('PW-PER-01-DOMO retries one truthful manual request in Ecuador time', async
   page.on('request', (request) => {
     if (new URL(request.url()).pathname.startsWith('/videos/')) heroVideoRequests.push(request.url());
   });
+  let agendaAvailable = false;
+  await page.route('**/directory/venues/7/upcoming-events', (route) => agendaAvailable
+    ? route.fulfill({ json: [{ id: '71', title: 'Encuentro del Domo', startTime: '2030-01-16T15:00:00Z' }] })
+    : route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>TDF</title>' }));
   await page.route('**/public/domo', (route) => route.fulfill({ json: publicDomoFallbackStorefront }));
   await page.route('**/public/domo/quotes', (route) => {
     authoritativeQuoteAttempts += 1;
@@ -483,6 +487,11 @@ test('PW-PER-01-DOMO retries one truthful manual request in Ecuador time', async
   await pauseHeroMedia.click();
   await expect(page.getByRole('button', { name: 'Reproducir fondo' })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('heading', { name: 'Solicitud de cotización' })).toBeVisible();
+  const agenda = page.getByRole('region', { name: 'Agenda del Domo' });
+  await expect(agenda.getByText(/No pudimos actualizar la agenda/)).toBeVisible({ timeout: 15_000 });
+  agendaAvailable = true;
+  await agenda.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(agenda.getByRole('link', { name: /Encuentro del Domo/ })).toHaveAttribute('href', '/eventos/71');
   const name = page.getByLabel('Nombre');
   const email = page.getByLabel('Correo');
   const phone = page.getByLabel('WhatsApp');
@@ -504,8 +513,9 @@ test('PW-PER-01-DOMO retries one truthful manual request in Ecuador time', async
   await expect(submit).toBeFocused();
   await submit.press('Enter');
   expect((await failedAttempt).status()).toBe(503);
+  // A 5xx never shows server text, even Spanish; the page keeps the generic retry sentence.
   await expect(page.getByRole('alert').filter({
-    hasText: 'No pudimos confirmar la solicitud. Intenta nuevamente.',
+    hasText: 'Tuvimos un problema. Inténtalo de nuevo en unos minutos.',
   })).toBeVisible();
   await expect(submit).toBeEnabled();
 
@@ -689,6 +699,45 @@ test('PW-PER-01-MARKETPLACE removes fake notification capture and persistent con
   await page.screenshot({ path: testInfo.outputPath('marketplace-truthful-empty-state.png'), fullPage: true });
 });
 
+test('recovery keeps the result with the submitted address after editing or reopening', async ({ page }) => {
+  let releaseFirst;
+  const firstResponse = new Promise(resolve => { releaseFirst = resolve; });
+  const emails = [];
+  await page.route(/\/v1\/password-reset(?:\?.*)?$/, async route => {
+    const { email } = route.request().postDataJSON();
+    emails.push(email);
+    if (email === 'first@persona.test') await firstResponse;
+    if (email === 'a..b@persona.test') {
+      await route.fulfill({ status: 400, contentType: 'text/plain', body: 'Invalid email address' });
+    } else {
+      await route.fulfill({ status: 200, body: '' });
+    }
+  });
+  await page.goto('/login?recover=1&lang=es');
+  const dialog = page.getByRole('dialog', { name: 'Recuperar acceso' });
+  const email = dialog.getByRole('textbox');
+  await email.fill('first@persona.test');
+  await email.press('Enter');
+  await expect.poll(() => emails.length).toBe(1);
+  await dialog.getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByText('Recuperar acceso', { exact: true }).click();
+  await email.fill('a..b@persona.test');
+  const completed = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/v1/password-reset'
+      && response.request().method() === 'POST'
+      && response.request().postDataJSON()?.email === 'first@persona.test');
+  releaseFirst();
+  expect((await completed).status()).toBe(200);
+  await email.press('Enter');
+  await expect(email).toHaveAccessibleDescription(/Escribe un correo válido/);
+  await expect(email).toBeFocused();
+  await expect(dialog.getByText(/Si el correo existe/)).toHaveCount(0);
+  await email.fill('corrected@persona.test');
+  await email.press('Enter');
+  await expect(dialog.getByRole('alert')).toContainText('Si el correo existe');
+  expect(emails).toEqual(['first@persona.test', 'a..b@persona.test', 'corrected@persona.test']);
+});
+
 for (const locale of ['es', 'en']) {
   test(`@critical PW-PER-RESET-OFFLINE ${locale} reset confirmation retains language`, async ({ page }) => {
     const en = locale === 'en';
@@ -735,7 +784,15 @@ for (const locale of ['es', 'en']) {
       return route.abort('failed');
     });
     const email = dialog.getByLabel(en ? 'Account email' : 'Correo asociado a tu cuenta');
+    await email.fill('synthetic-invalid');
+    await dialog.getByRole('button', { name: en ? 'Send link' : 'Enviar enlace' }).click();
+    await expect(email).toBeFocused();
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    await expect(email).toHaveAccessibleDescription(en ? /Enter a valid email/ : /Escribe un correo válido/);
+    expect(requestedLocale).toBeUndefined();
+    await expectNoSeriousAxeViolations(page, testInfo, '[role="dialog"][aria-labelledby="login-reset-dialog-title"]');
     await email.fill('locale@persona.test');
+    await expect(email).toHaveAttribute('aria-invalid', 'false');
     await email.press('Enter');
     await expect(dialog.getByRole('alert')).toContainText(en ? 'Check your connection and try again' : 'Revisa tu conexión e inténtalo de nuevo');
     await expect(email).toHaveValue('locale@persona.test');
