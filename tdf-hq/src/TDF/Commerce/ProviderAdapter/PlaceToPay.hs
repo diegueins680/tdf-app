@@ -1,3 +1,4 @@
+{-# LANGUAGE NamedFieldPuns #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | PlaceToPay WebCheckout adapter built from the official session and
@@ -7,6 +8,7 @@ module TDF.Commerce.ProviderAdapter.PlaceToPay
   ( PlaceToPayConfig(..)
   , placeToPayAdapter
   , placeToPayReference
+  , placeToPayBuyer
   , verifyPlaceToPayNotification
   ) where
 
@@ -26,6 +28,7 @@ import           Data.Scientific (Scientific)
 import           Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
+import           Data.Char (isAlphaNum, isDigit, isLetter)
 import           Data.Time (FormatTime, addUTCTime, defaultTimeLocale, formatTime)
 
 import           TDF.Commerce.CheckoutStore
@@ -33,6 +36,7 @@ import           TDF.Commerce.CheckoutStore
 import           TDF.Commerce.ProviderAdapter
 import           TDF.Commerce.ProviderCapabilities
   ( PaymentMethod, ProviderOutcomeCertainty(..) )
+import           TDF.Invoice.BuyerIdentity (validCedula, validRuc)
 
 data PlaceToPayConfig = PlaceToPayConfig
   { ptpEnvironment :: CheckoutEnvironment
@@ -82,6 +86,7 @@ buildCreate config context payment = do
   refuseSplitTransfers payment
   validateCreate payment
   validateUsdMoney (cpMoney payment)
+  buyer <- placeToPayBuyer payment
   paymentMethod <- maybe
     (Left (AdapterError "PlaceToPay is not configured for this payment method."))
     Right
@@ -92,7 +97,7 @@ buildCreate config context payment = do
     , arMethod = AdapterPost
     , arUrl = placeToPayBaseUrl config <> "/api/session"
     , arHeaders = jsonHeaders
-    , arBody = Just (A.object ("paymentMethod" .= paymentMethod : fields))
+    , arBody = Just (A.object ("paymentMethod" .= paymentMethod : "buyer" .= buyer : fields))
     , arRetryPolicy = QueryBeforeRetry
     }
   where
@@ -103,7 +108,10 @@ buildCreate config context payment = do
       , "returnUrl" .= cpReturnUrl payment
       , "ipAddress" .= cpIpAddress payment
       , "userAgent" .= cpUserAgent payment
-      ] <> maybe [] (\url -> ["notificationUrl" .= url]) (cpNotificationUrl payment)
+      , "locale" .= ("es_EC" :: Text)
+      ]
+    -- No notificationUrl: WebCheckout has no such field for a one-time
+    -- session. Placetopay registers the notification URL per site.
 
 buildQuery
   :: PlaceToPayConfig
@@ -380,11 +388,78 @@ validateCreate payment
       Left (AdapterError "Payment description is required.")
   | not (validHttpsUrl (cpReturnUrl payment)) =
       Left (AdapterError "PlaceToPay return URL must use HTTPS.")
-  | maybe False (not . validHttpsUrl) (cpNotificationUrl payment) =
-      Left (AdapterError "PlaceToPay notification URL must use HTTPS.")
   | T.null (T.strip (cpIpAddress payment)) || T.null (T.strip (cpUserAgent payment)) =
       Left (AdapterError "PlaceToPay requires the buyer IP address and user agent.")
   | otherwise = Right ()
+
+-- | The certification checklist requires the buyer structure on every session:
+-- name, surname, email, document type and number, and mobile. The messages are
+-- shown to the buyer, so they say which field to fix.
+placeToPayBuyer :: CreatePayment -> Either AdapterError Value
+placeToPayBuyer payment = do
+  PaymentBuyer{pbGivenName, pbSurname, pbEmail, pbDocumentType, pbDocument} <- maybe
+    (Left (AdapterError "Ingresa nombre, apellido, correo, documento de identidad y celular para pagar con Placetopay."))
+    Right (cpBuyer payment)
+  let given = T.strip pbGivenName
+      surname = T.strip pbSurname
+      email = T.toLower (T.strip pbEmail)
+      document = T.toUpper (T.filter (/= ' ') pbDocument)
+  unless (validEmail email) (Left (AdapterError "Ingresa un correo electrónico válido."))
+  let kind = T.toLower (T.strip pbDocumentType)
+      company = kind == "ruc"
+  -- Certification guide 3.5: a person's names take letters, accents, spaces and
+  -- Ñ only; a company (RUC) sends its legal or trade name alone, digits allowed.
+  if company
+    then unless (validCompanyName given)
+      (Left (AdapterError "Ingresa la razón social o nombre comercial."))
+    else do
+      unless (validPersonName given) (Left (AdapterError "Ingresa tu nombre, solo con letras."))
+      unless (validPersonName surname) (Left (AdapterError "Ingresa tu apellido, solo con letras."))
+  documentType <- case kind of
+    "cedula" | validCedula document -> Right ("CI" :: Text)
+             | otherwise -> Left (AdapterError "La cédula no es válida.")
+    "ruc" | validRuc document -> Right "RUC"
+          | otherwise -> Left (AdapterError "El RUC no es válido.")
+    "passport" | T.length document >= 4 && T.length document <= 20 && T.all isAlphaNum document -> Right "PPN"
+               | otherwise -> Left (AdapterError "El pasaporte no es válido.")
+    _ -> Left (AdapterError "Elige cédula, RUC o pasaporte.")
+  mobile <- maybe (Left (AdapterError "Ingresa tu número de celular.")) Right
+    (placeToPayMobile (cpBuyerPhone payment) (cpBuyerCountryCode payment))
+  pure (A.object (
+    [ "name" .= given ]
+    <> [ "surname" .= surname | not company ]
+    <> [ "email" .= email
+    , "documentType" .= documentType
+    , "document" .= document
+    , "mobile" .= mobile
+    ]))
+  where
+    validPersonName value = not (T.null value) && T.length value <= 60
+      && T.all (\c -> isLetter c || c == ' ' || c == '\'' || c == '-') value
+    validCompanyName value = not (T.null value) && T.length value <= 120
+      && T.all (\c -> isAlphaNum c || c `elem` (" .,&'-" :: String)) value
+    validEmail value = case T.splitOn "@" value of
+      [local, domain] -> not (T.null local) && T.length value <= 80
+        && "." `T.isInfixOf` domain && not ("." `T.isPrefixOf` domain)
+        && not ("." `T.isSuffixOf` domain) && not (T.any (== ' ') value)
+      _ -> False
+
+-- | International form without spaces. Ecuador's local leading zero is dropped
+-- after the country code (+593 99… rather than +593 099…). An Ecuadorian
+-- number that already carries 593 (11 or 12 digits; no national number that
+-- long starts with 593) keeps only its national part, never sending it twice.
+placeToPayMobile :: Maybe Text -> Maybe Text -> Maybe Text
+placeToPayMobile rawPhone rawCountry = do
+  phone <- T.filter isDigit <$> rawPhone
+  let country = maybe "593" (T.filter isDigit) rawCountry
+      withoutCode = case T.stripPrefix "593" phone of
+        Just rest | T.length rest `elem` [8, 9] -> rest
+        _ -> phone
+      national = if country == "593" then T.dropWhile (== '0') withoutCode else phone
+  if T.length national >= 7 && T.length national <= 12
+      && not (T.null country) && T.length country <= 3
+    then Just ("+" <> country <> national)
+    else Nothing
 
 validateRequestId :: Text -> Either AdapterError ()
 validateRequestId requestId
