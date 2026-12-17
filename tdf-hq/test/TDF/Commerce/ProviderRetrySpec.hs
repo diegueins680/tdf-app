@@ -386,6 +386,19 @@ withProviderWire reader action = do
   bracket (HC.newManager settings) HC.closeManager $ \manager ->
     action manager (readIORef connections) (BS.concat . reverse <$> readIORef writes) (readIORef closes)
 
+-- | Legacy ticket purchase without recording consent (tiers here never require it).
+legacyTicketPurchase ::
+    TD.TicketPurchaseRequestDTO -> Maybe Text -> Maybe Text -> Maybe Text -> Maybe Text ->
+    TD.TicketPurchaseWithPromoDTO
+legacyTicketPurchase request promo sdk key terms =
+    TD.TicketPurchaseWithPromoDTO request promo sdk key terms Nothing
+
+-- | Ticket tier payload that leaves the recording consent setting unchanged.
+testTicketTier ::
+    Maybe Text -> Maybe Text -> Text -> Text -> Maybe Text -> Int -> Text -> Int -> Int ->
+    Maybe UTCTime -> Maybe UTCTime -> Bool -> Maybe Int -> TD.TicketTierDTO
+testTicketTier a b c d e f g h i j k l m = TD.TicketTierDTO a b c d e f g h i j k l m Nothing
+
 spec :: Spec
 spec = do
   describe "provider return checkout selection" $ do
@@ -4130,6 +4143,7 @@ prepareReplayForMethod pool creation method = do
       country = if method == MethodPayPhoneWallet then Just "593" else Nothing
       request = PaymentSessionCreateDTO (Checkout.paymentProviderText provider)
         (if method == MethodPayPhoneWallet then "payphone_wallet" else "card") phone country
+        Nothing Nothing Nothing Nothing Nothing
       reference = providerReferenceFor provider method checkoutId
   runSqlPool (rawExecute
     "UPDATE commerce_checkout_session SET lookup_token_hash=? WHERE id=?::uuid"
@@ -4967,10 +4981,10 @@ ticketPriceSnapshotSpec = describe "legacy-ticket-price-snapshot" $ do
           newCurrency = if change == Just True then "EUR" else "USD"
           newName = if unchanged then "Synthetic renamed free ticket" else "Synthetic free ticket"
           newPosition = if unchanged then Just 1 else Nothing
-          tier = TD.TicketTierDTO Nothing Nothing "test" newName Nothing newPrice newCurrency
+          tier = testTicketTier Nothing Nothing "test" newName Nothing newPrice newCurrency
             20 0 Nothing Nothing True newPosition
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
       locked <- newEmptyMVar
@@ -5026,10 +5040,10 @@ ticketPriceSnapshotSpec = describe "legacy-ticket-price-snapshot" $ do
       let (edit,_,_) = ticketInventoryHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
           (_,buy,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-          nextTier = TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "EUR"
+          nextTier = testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "EUR"
             20 0 Nothing Nothing True Nothing
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
       purchase >>= requireRight
@@ -5047,8 +5061,8 @@ ticketPriceSnapshotSpec = describe "legacy-ticket-price-snapshot" $ do
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
         replayKey = "pricing-history-" <> keyText (fromSqlKey eventKey)
         action = runHandler (runReaderT (checkout
-          (TD.TicketPurchaseWithPromoDTO request Nothing Nothing (Just replayKey) Nothing)) env)
-        nextTier = TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "EUR"
+          (legacyTicketPurchase request Nothing Nothing (Just replayKey) Nothing)) env)
+        nextTier = testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "EUR"
           20 0 Nothing Nothing True Nothing
     first <- action >>= requireRight
     edited <- runHandler (runReaderT
@@ -5068,12 +5082,12 @@ ticketPriceSnapshotSpec = describe "legacy-ticket-price-snapshot" $ do
       let (edit,_,_) = ticketInventoryHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
           (_,buy,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-          nextTier = TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "USD"
+          nextTier = testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 1 "USD"
             20 0 Nothing Nothing True Nothing
           changePrice = runHandler (runReaderT
             (edit (keyText (fromSqlKey eventKey)) (keyText (fromSqlKey tierKey)) nextTier) env)
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
       locked <- newEmptyMVar
@@ -5146,7 +5160,7 @@ ticketFinalAmountSpec = describe "legacy-ticket-final-amount-envelope" $ do
       let (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) quantity Nothing Nothing Nothing
       result <- runHandler (runReaderT
-        (checkout (TD.TicketPurchaseWithPromoDTO request promo Nothing Nothing Nothing)) env)
+        (checkout (legacyTicketPurchase request promo Nothing Nothing Nothing)) env)
       orders <- runSqlPool (rawSql
         "SELECT amount_cents,status FROM event_ticket_order WHERE event_id=? ORDER BY id"
         [PersistInt64 (fromSqlKey eventKey)]) pool :: IO [(Single Int64,Single Text)]
@@ -5173,7 +5187,7 @@ ticketFinalAmountSpec = describe "legacy-ticket-final-amount-envelope" $ do
     let (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 1 Nothing Nothing Nothing
         action = runHandler (runReaderT (checkout
-          (TD.TicketPurchaseWithPromoDTO request promo Nothing (Just "amount-free-replay") Nothing)) env)
+          (legacyTicketPurchase request promo Nothing (Just "amount-free-replay") Nothing)) env)
     first <- action >>= requireRight
     second <- action >>= requireRight
     TD.spiAmountCents first `shouldBe` 0
@@ -5200,7 +5214,7 @@ ticketFinalAmountSpec = describe "legacy-ticket-final-amount-envelope" $ do
     let (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 1 Nothing Nothing Nothing
     result <- runHandler (runReaderT (checkout
-      (TD.TicketPurchaseWithPromoDTO request Nothing Nothing (Just "amount-historical") Nothing)) env)
+      (legacyTicketPurchase request Nothing Nothing (Just "amount-historical") Nothing)) env)
     either errHTTPCode (const 200) result `shouldBe` 503
     ticketAmountCounts pool eventKey tierKey
       `shouldReturn` [(Single 1,Single 0,Single 0)]
@@ -5222,7 +5236,7 @@ ticketPromoLimitSpec = describe "legacy-ticket-current-promo-limit" $ do
           code = TD.promoCodeCode created
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
           purchase = runHandler (runReaderT (checkout
-            (TD.TicketPurchaseWithPromoDTO request (Just code) Nothing Nothing Nothing)) env)
+            (legacyTicketPurchase request (Just code) Nothing Nothing Nothing)) env)
       codeId <- maybe (fail "Created promo must have an ID") pure (TD.promoCodeId created)
       locked <- newEmptyMVar
       release <- newEmptyMVar
@@ -5271,7 +5285,7 @@ ticketPromoLimitSpec = describe "legacy-ticket-current-promo-limit" $ do
     let (_,editPromo) = ticketPromoHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-        purchase = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing Nothing Nothing)) env)
         edit = runHandler (runReaderT (editPromo (keyText (fromSqlKey eventKey)) codeId
           (created {TD.promoCodeMaxRedemptions=Just 0})) env)
@@ -5315,7 +5329,7 @@ ticketPromoLimitSpec = describe "legacy-ticket-current-promo-limit" $ do
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         eventId = keyText (fromSqlKey eventKey)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-        purchase key = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase key = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing key Nothing)) env)
         key = Just ("promo-history-" <> eventId)
     first <- purchase key >>= requireRight
@@ -5387,7 +5401,7 @@ ticketReservationClockSpec = describe "ticket-reservation-clock" $ do
           eventId = keyText (fromSqlKey eventKey)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request (TD.promoCodeCode <$> promo)
+            (checkout (legacyTicketPurchase request (TD.promoCodeCode <$> promo)
               Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT (buy eventId request) env)
       case promo of
@@ -5398,7 +5412,7 @@ ticketReservationClockSpec = describe "ticket-reservation-clock" $ do
           pure ()
         Nothing -> do
           _ <- runHandler (runReaderT (editTier eventId (keyText (fromSqlKey tierKey))
-            (TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
+            (testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
               20 0 Nothing (if eventEndCutoff then Nothing else Just deadline) True Nothing)) env) >>= requireRight
           pure ()
       locked <- newEmptyMVar
@@ -5460,7 +5474,7 @@ ticketReservationClockSpec = describe "ticket-reservation-clock" $ do
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
         key = "ticket-clock-history-" <> keyText (fromSqlKey eventKey)
-        purchase = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing (Just key) Nothing)) env)
     _ <- runHandler (runReaderT (editPromo (keyText (fromSqlKey eventKey)) codeId
       (created {TD.promoCodeValidUntil=Just deadline})) env) >>= requireRight
@@ -5502,7 +5516,7 @@ ticketPromoSnapshotSpec = describe "legacy-ticket-promo-snapshot" $ do
       let (_,editPromo) = ticketPromoHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
           (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-          purchase = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+          purchase = runHandler (runReaderT (checkout (legacyTicketPurchase request
             (Just (TD.promoCodeCode created)) Nothing Nothing Nothing)) env)
       locked <- newEmptyMVar
       release <- newEmptyMVar
@@ -5547,7 +5561,7 @@ ticketPromoSnapshotSpec = describe "legacy-ticket-promo-snapshot" $ do
     let (_,editPromo) = ticketPromoHandlers (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-        purchase = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing Nothing Nothing)) env)
         edit = runHandler (runReaderT (editPromo (keyText (fromSqlKey eventKey)) codeId
           (created {TD.promoCodeDiscountValue=0})) env)
@@ -5591,7 +5605,7 @@ ticketPromoSnapshotSpec = describe "legacy-ticket-promo-snapshot" $ do
         (_,_,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
         eventId = keyText (fromSqlKey eventKey)
         request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-        purchase key = runHandler (runReaderT (checkout (TD.TicketPurchaseWithPromoDTO request
+        purchase key = runHandler (runReaderT (checkout (legacyTicketPurchase request
           (Just (TD.promoCodeCode created)) Nothing key Nothing)) env)
         key = Just ("promo-snapshot-history-" <> eventId)
     first <- purchase key >>= requireRight
@@ -5617,7 +5631,7 @@ ticketPromoLimitFixture pool initialLimit = do
       promo = TD.PromoCodeDTO Nothing Nothing ("LIMIT-" <> eventId) Nothing "percentage" 10000 "USD"
         initialLimit 0 Nothing Nothing Nothing Nothing True Nothing Nothing
   _ <- runHandler (runReaderT (editTier eventId (keyText (fromSqlKey tierKey))
-    (TD.TicketTierDTO Nothing Nothing "test" "Synthetic paid tier" Nothing 100 "USD"
+    (testTicketTier Nothing Nothing "test" "Synthetic paid tier" Nothing 100 "USD"
       20 0 Nothing Nothing True Nothing)) env) >>= requireRight
   created <- runHandler (runReaderT (createPromo eventId promo) env) >>= requireRight
   pure (eventKey,tierKey,env,created)
@@ -5676,7 +5690,7 @@ ticketPurchaseEligibilitySpec = describe "legacy ticket purchase eligibility at 
           updateEvent = ticketEligibilityEventUpdate (AuthedUser (toSqlKey 1) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
           purchase = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
           changeEvent = runHandler (runReaderT
@@ -5771,12 +5785,12 @@ ticketTierCapacitySpec = describe "legacy ticket inventory mutation concurrency"
           (edit,_,_) = ticketInventoryHandlers (user 1)
           (_,buy,checkout) = ticketInventoryHandlers (user 2)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
-          tier = TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
+          tier = testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
             1 0 Nothing Nothing True Nothing
           editAction = fmap (fmap (const ())) $ runHandler (runReaderT
             (edit (keyText (fromSqlKey eventKey)) (keyText (fromSqlKey tierKey)) tier) env)
           buyAction = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
           firstAction = if purchaseFirst then buyAction else editAction
@@ -5835,12 +5849,12 @@ ticketTierCapacitySpec = describe "legacy ticket inventory mutation concurrency"
           (_,buy,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           editTotal total = runHandler (runReaderT
             (edit (keyText (fromSqlKey eventKey)) (keyText (fromSqlKey tierKey))
-              (TD.TicketTierDTO Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
+              (testTicketTier Nothing Nothing "test" "Synthetic free ticket" Nothing 0 "USD"
                 total 0 Nothing Nothing True Nothing)) env)
           request quantity = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey))
             quantity Nothing Nothing Nothing
           purchase quantity = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO (request quantity) Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase (request quantity) Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) (request quantity)) env)
       empty <- editTotal 0 >>= requireRight
@@ -5867,7 +5881,7 @@ ticketTierCapacitySpec = describe "legacy ticket inventory mutation concurrency"
       let (_,buy,checkout) = ticketInventoryHandlers (AuthedUser (toSqlKey 2) [] mempty Nothing Nothing)
           request = TD.TicketPurchaseRequestDTO (keyText (fromSqlKey tierKey)) 3 Nothing Nothing Nothing
           action = if viaCheckout then fmap (fmap (const ())) $ runHandler (runReaderT
-            (checkout (TD.TicketPurchaseWithPromoDTO request Nothing Nothing Nothing Nothing)) env)
+            (checkout (legacyTicketPurchase request Nothing Nothing Nothing Nothing)) env)
             else fmap (fmap (const ())) $ runHandler (runReaderT
               (buy (keyText (fromSqlKey eventKey)) request) env)
           allowed = capacity /= Just 2

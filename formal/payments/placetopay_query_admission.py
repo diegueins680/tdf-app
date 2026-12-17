@@ -37,9 +37,9 @@ PINNED = '4.13.3'
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = {
     'tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs':
-        '49f9ebb486d8fa4bfb48ba6ab0fd37bbee397681fa367a8d3072a27830f883ce',
+        '88afc482a3763eb05588cde8239a760ca55a8a77c503e5ef2df40899527d6bfb',
     'tdf-hq/src/TDF/Commerce/ProviderAdapter.hs':
-        'dd0f7a65679ff9698b9816d3704e119625f1a184b080b35516a9ec5a9ef5321f',
+        '7b68ac587a3fa65b45a818be146358dfc569a675574bdecfb7de4f35e7c49d10',
 }
 N = 3  # transactions encoded per response
 

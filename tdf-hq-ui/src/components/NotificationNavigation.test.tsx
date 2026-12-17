@@ -18,7 +18,7 @@ jest.unstable_mockModule('../api/fans', () => ({ Fans: { getNotification, listNo
 jest.unstable_mockModule('../api/accessRequests', () => ({ AccessRequests: { get: getDetail, decide, cancel: jest.fn() } }));
 jest.unstable_mockModule('../api/social', () => ({ SocialAPI: { getProfile: profile, listFriends: async () => [], listFollowing: async () => [], listFollowers: async () => [] } }));
 jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: { getPresence: async () => null } }));
-jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session: { partyId: 5 } }), getActiveSession: () => null }));
+jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session: { partyId: 5 } }), getActiveSession: () => null, getStoredSessionToken: () => null }));
 jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({ useLocalePreferences: () => ({ locale: 'es-EC' }) }));
 jest.unstable_mockModule('../analytics/posthog', () => ({ getAnalyticsClient: () => ({ capture: jest.fn() }) }));
 jest.unstable_mockModule('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'es' } }) }));

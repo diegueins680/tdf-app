@@ -861,6 +861,7 @@ initializeTicketCheckInSchema = do
         \allow_transfers BOOLEAN NOT NULL DEFAULT 0,\
         \refund_policy VARCHAR NOT NULL DEFAULT 'none',\
         \refund_deadline TIMESTAMP NULL,\
+        \requires_recording_consent BOOLEAN NOT NULL DEFAULT 0,\
         \created_at TIMESTAMP NOT NULL,\
         \updated_at TIMESTAMP NOT NULL\
         \)"
@@ -2232,6 +2233,28 @@ main = hspec $ do
             (eitherDecode payload :: Either String EventTicketRoutes.PublicEventTicketCheckoutRequest)
               `shouldSatisfy` isRight
 
+        it "accepts the recording consent version on a public checkout request" $ do
+            let payload =
+                  "{\"tierId\":7,\"quantity\":1,\"buyerName\":\"Ana Rivera\",\"buyerEmail\":\"ana@example.com\",\"termsAccepted\":true,\"recordingConsentVersion\":\"recording-consent-v1-2026-12-01\"}"
+            fmap EventTicketRoutes.recordingConsentVersion
+              (eitherDecode payload :: Either String EventTicketRoutes.PublicEventTicketCheckoutRequest)
+              `shouldBe` Right (Just "recording-consent-v1-2026-12-01")
+
+        it "requires the current recording consent only for tiers that need it" $ do
+            let current = EventTickets.ticketRecordingConsentVersion
+            EventTickets.ticketRecordingConsentAcceptance False Nothing `shouldBe` Right Nothing
+            EventTickets.ticketRecordingConsentAcceptance False (Just current) `shouldBe` Right Nothing
+            EventTickets.ticketRecordingConsentAcceptance True (Just current)
+              `shouldBe` Right (Just current)
+            EventTickets.ticketRecordingConsentAcceptance True Nothing `shouldSatisfy` isLeft
+            EventTickets.ticketRecordingConsentAcceptance True (Just "recording-consent-v0")
+              `shouldSatisfy` isLeft
+            -- A legacy replay stays bound to what its order recorded.
+            EventTickets.legacyRecordingConsent True Nothing (Just Nothing) `shouldBe` Right Nothing
+            EventTickets.legacyRecordingConsent True Nothing (Just (Just current))
+              `shouldBe` Right (Just current)
+            EventTickets.legacyRecordingConsent True Nothing Nothing `shouldSatisfy` isLeft
+
         it "rejects null public checkout optionals instead of treating them as omitted" $ do
             let payload =
                   "{\"tierId\":7,\"quantity\":2,\"buyerName\":\"Ana Rivera\",\"buyerEmail\":\"ana@example.com\",\"buyerPhone\":null,\"termsAccepted\":true}"
@@ -2956,6 +2979,13 @@ main = hspec $ do
                   Just "https://api.tdfrecords.com/payments/webhooks/placetopay"
               , ProviderAdapter.cpBuyerPhone = Just "984111222"
               , ProviderAdapter.cpBuyerCountryCode = Just "593"
+              , ProviderAdapter.cpBuyer = Just ProviderAdapter.PaymentBuyer
+                  { ProviderAdapter.pbGivenName = " Ana "
+                  , ProviderAdapter.pbSurname = "Prueba"
+                  , ProviderAdapter.pbEmail = "Ana@Example.com"
+                  , ProviderAdapter.pbDocumentType = "cedula"
+                  , ProviderAdapter.pbDocument = "1710034008"
+                  }
               , ProviderAdapter.cpIpAddress = "192.0.2.10"
               , ProviderAdapter.cpUserAgent = "TDF contract test"
               , ProviderAdapter.cpTransfers = []
@@ -3031,6 +3061,56 @@ main = hspec $ do
             show summary `shouldNotContain` "test-secret"
             Data.Text.length (PlaceToPayAdapter.placeToPayReference
               "c07196fb-aedf-4a8d-ac50-0f97291c29f9") `shouldBe` 32
+
+        it "sends the PlaceToPay buyer structure required for certification" $ do
+            let request = fromRight (error "valid PlaceToPay create fixture")
+                  (ProviderAdapter.adapterBuildCreate ptp adapterContext createPayment)
+                body = maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            body `shouldContain` "\"name\":\"Ana\""
+            body `shouldContain` "\"surname\":\"Prueba\""
+            body `shouldContain` "\"email\":\"ana@example.com\""
+            body `shouldContain` "\"documentType\":\"CI\""
+            body `shouldContain` "\"document\":\"1710034008\""
+            body `shouldContain` "\"mobile\":\"+593984111222\""
+            body `shouldContain` "\"kind\":\"valueAddedTax\""
+
+        it "never sends Ecuador's 593 twice when the phone already carries it" $ do
+            let mobileFor phone =
+                  let request = fromRight (error "valid PlaceToPay create fixture")
+                        (ProviderAdapter.adapterBuildCreate ptp adapterContext
+                          createPayment { ProviderAdapter.cpBuyerPhone = Just phone
+                                        , ProviderAdapter.cpBuyerCountryCode = Just "593" })
+                  in maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            mapM_ (\phone -> mobileFor phone `shouldContain` "\"mobile\":\"+593991234567\"")
+              ["593991234567", "+593991234567", "0991234567", "991234567"]
+            mobileFor "59322345678" `shouldContain` "\"mobile\":\"+59322345678\""
+
+        it "refuses a PlaceToPay session without a complete, valid buyer" $ do
+            let buyer = fromMaybe (error "fixture buyer") (ProviderAdapter.cpBuyer createPayment)
+                refused payment = isLeft (ProviderAdapter.adapterBuildCreate ptp adapterContext payment)
+            refused createPayment { ProviderAdapter.cpBuyer = Nothing } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyerPhone = Nothing } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbDocument = "1710034009" } } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbEmail = "ana@example" } } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbDocumentType = "dni" } } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbGivenName = "Ana2" } } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbGivenName = "Íñigo José", ProviderAdapter.pbSurname = "Muñoz" } }
+              `shouldBe` False
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbDocumentType = "passport", ProviderAdapter.pbDocument = "AB123456" } }
+              `shouldBe` False
+
+        it "never sends a notification URL, which Placetopay registers per site" $ do
+            let request = fromRight (error "valid PlaceToPay create fixture")
+                  (ProviderAdapter.adapterBuildCreate ptp adapterContext createPayment)
+                body = maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            isNothing (ProviderAdapter.cpNotificationUrl createPayment) `shouldBe` False
+            body `shouldNotContain` "notificationUrl"
 
         it "fails closed when a PlaceToPay method has no exact site mapping" $ do
             either (const True) (const False)
@@ -13463,6 +13543,7 @@ main = hspec $ do
                     , eventTicketTierAllowTransfers = True
                     , eventTicketTierRefundPolicy = "full"
                     , eventTicketTierRefundDeadline = Nothing
+                    , eventTicketTierRequiresRecordingConsent = False
                     , eventTicketTierCreatedAt = cardNow
                     , eventTicketTierUpdatedAt = cardNow
                     }
@@ -13569,11 +13650,24 @@ main = hspec $ do
                         (Just "key-1")
                         Nothing
                         version
+                        Nothing
                         (EventMetadataServer.ticketPlatformFeeBreakdown 5000)
                     )
             decision active submitted existing =
                 either (Left . errHTTPCode) Right $
                     EventMetadataServer.ticketTermsAcceptance active submitted existing
+
+        it "stores the recording consent with a legacy order and reads it back" $ do
+            let acceptedAt = UTCTime (fromGregorian 2026 12 1) 0
+                metadata consent =
+                    EventMetadataServer.encodeTicketCheckoutMetadata
+                        (Just "key-1") Nothing Nothing consent
+                        (EventMetadataServer.ticketPlatformFeeBreakdown 500)
+            EventTickets.decodeRecordingConsentVersion
+                (metadata (Just ("recording-consent-v1-2026-12-01", acceptedAt)))
+                `shouldBe` Just "recording-consent-v1-2026-12-01"
+            EventTickets.decodeRecordingConsentVersion (metadata Nothing)
+                `shouldBe` Nothing
 
         it "stores the accepted version with the order and reads it back" $ do
             recorded (Just "terms-v2") `shouldBe` Just "terms-v2"
@@ -13974,6 +14068,7 @@ main = hspec $ do
                                 , eventTicketTierAllowTransfers = False
                               , eventTicketTierRefundPolicy = "none"
                               , eventTicketTierRefundDeadline = Nothing
+                              , eventTicketTierRequiresRecordingConsent = False
                               , eventTicketTierCurrencyId = Nothing
                               , eventTicketTierCreatedAt = now
                                 , eventTicketTierUpdatedAt = now

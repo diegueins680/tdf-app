@@ -25,6 +25,9 @@ isCredentialRequest request =
   -- Servant accepts a trailing slash at terminal routes. Do not let that
   -- spelling omit the response policy; retain internal path segments exactly.
   case dropWhileEnd T.null (pathInfo request) of
+    ["music", "listeners", _, "top-songs"] -> readMethod method
+    ["music", "me", "top-songs"] -> readMethod method
+    ["music", "me", "top-songs", "published"] -> method == "PUT"
     ["music", "assets", _, "access"] -> readMethod method
     ["music", "legacy", _, "access"] -> readMethod method
     ["music", "entitlements", _, "download"] -> method == "POST"
