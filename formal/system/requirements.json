@@ -25406,6 +25406,109 @@
       "historicalStatus": null
     },
     {
+      "id": "PAY-PAYPHONE-REVERSAL-001",
+      "title": "PayPhone ticket reversals fence admission at once and are recorded once by two parties",
+      "statement": "When a verified PayPhone event-ticket charge is reversed (an Anular in PayPhone Business, which sends no notification, or a same-day reverse TDF requested), TDF detects it from an authenticated status lookup. A whole-order refund that two different parties requested and approved completes through the canonical refund path exactly once, moving refund, intent, checkout totals, ledger, credit note, audit, runtime, tickets, inventory and order together and resolving the order's reversal exception. Without such a refund TDF invents none: it opens an external_reversal_detected exception that fences admission, as for an external PayPal refund.",
+      "domain": "PAY",
+      "authority": "Owner request 2026-12-15 after the live PayPhone USD 1 ticket trial (order 13): record PayPhone reversals without manual SQL.",
+      "source": "docs/payments/operator-runbooks.md",
+      "contract": "docs/payments/operator-runbooks.md",
+      "property": "Reversed only from a settled lookup listing exactly one transaction for the reference with stored amount and currency, status code 2 and label Canceled (when present), or from a true answer to Reverse/Client; code 3 Approved is a no-op; any other answer changes nothing. Only a processing whole-order allocated refund (requested_by <> approved_by, enforced by commerce_validate_refund_write) completes; replay with evidence ID payphone-reversal-<reference> changes nothing; no refund, a requested-only refund, another refund, amount mismatch or a non-paid checkout open or keep a review and move no money. A hand-cancelled ticket is reservable only while that review is open.",
+      "actors": [
+        "PayPhone",
+        "Reversal reconciliation worker",
+        "Buyer or organizer requester",
+        "Different organizer or strict admin approver"
+      ],
+      "preconditions": [
+        "Detection: COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED=true and checkout.provider_query_recovery with a ready PayPhone account.",
+        "Recording: COMMERCE_PAYPHONE_TICKET_REFUNDS_ENABLED=true; whole-order request and a different approver.",
+        "TDF-initiated reverse: COMMERCE_PAYPHONE_TICKET_REVERSE_ENABLED=true, checkout.payphone enabled, the ready account that took the payment, same Ecuador day before 20:00."
+      ],
+      "inputs": [
+        "GET https://pay.payphonetodoesposible.com/api/Sale/client/{clientTransactionId}",
+        "POST https://pay.payphonetodoesposible.com/api/Reverse/Client",
+        "Existing organizer ticket refund request and approval endpoints"
+      ],
+      "state": {
+        "refund": [
+          "requested",
+          "approved",
+          "processing",
+          "succeeded"
+        ],
+        "checkout": [
+          "paid",
+          "refunded"
+        ],
+        "runtime": [
+          "paid/issued",
+          "refunded/refunded"
+        ],
+        "ticket": [
+          "issued",
+          "refund_pending",
+          "refunded"
+        ]
+      },
+      "allowedTransitions": [
+        "paid -> refunded only from an authenticated whole-charge reversal",
+        "processing refund -> succeeded from a reverse true answer or a later settled lookup"
+      ],
+      "forbiddenTransitions": [
+        "refund invented from provider evidence without two parties",
+        "refund from a browser callback or unauthenticated data",
+        "a second Reverse request after a processing fence",
+        "partial PayPhone reversal",
+        "re-issuing a hand-cancelled ticket of a reversed order"
+      ],
+      "effects": [
+        "commerce_refund and allocations",
+        "payment intent refunded_minor and status",
+        "checkout refunded_minor and status",
+        "ledger, credit note and checkout audit events",
+        "event ticket, tier inventory, order and runtime fulfillment"
+      ],
+      "authorization": "Worker: environment and database readiness only, and it never creates a refund. Recording and reverse: buyer or organizer requests; a different organizer or strict admin approves.",
+      "privacy": "No card data; the PayPhone token is never logged; audit rows store only outcomes and IDs.",
+      "concurrency": "Event, order and ticket locks, then checkout and refund row locks, in one transaction; candidate claim uses SKIP LOCKED and the shared provider query budget.",
+      "idempotency": "Stable provider evidence ID per charge (unique provider_refund_id) and attempt-scoped refund idempotency key.",
+      "failure": "Unavailable, mismatched or unknown answers are audited no-ops; application failure rolls back and is audited.",
+      "recovery": "Each paid PayPhone ticket checkout is rechecked every ten minutes for two days; a processing reverse completes when PayPhone reports it reversed.",
+      "observability": "commerce_checkout_audit_event types provider_reversal_check, provider_reversal_recorded, provider_reversal_review; commerce_reconciliation_exception external_reversal_detected (opened, then resolved on completion).",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PayPhone.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
+        "tdf-hq/src/TDF/Ticketing/Refund.hs",
+        "tdf-hq/src/TDF/Ticketing/Admission.hs",
+        "tdf-hq/src/TDF/Server/TicketRefunds.hs",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/src/TDF/App/Boot.hs"
+      ],
+      "tests": [
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq/test/TDF/Commerce/RefundSafetySpec.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs"
+      ],
+      "formalModels": [],
+      "verification": "Unit tests for the settled lookup (approved, canceled, unknown, mismatched money, several transactions), the check classification and the reversal plan (no invented refund, awaiting approval, completion, idempotent replay, review cases). Full-schema PostgreSQL tests: an unrequested reversal fences admission of a PayPhone sale-bound order and creates no refund; a two-party refund including a hand-cancelled ticket completes once and resolves the exception; a cancelled ticket without an open reversal is refused.",
+      "evidence": "docs/payments/operator-runbooks.md",
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "High for the transition and idempotency; medium for detection, because PayPhone does not document how a reversal appears in the status lookup.",
+      "ambiguity": [
+        "Reading status code 2 on a previously approved sale as a reversal is an inference from the documented codes; it needs the first real reversal as evidence before production use.",
+        "A lookup listing several transactions for one reference is audited as a mismatch and changes nothing."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and tested; detection awaits evidence from a real PayPhone reversal and both flags are off."
+      },
+      "historicalStatus": null
+    },
+    {
       "id": "PAY-HOSTED-NOTIFICATIONS-001",
       "title": "PlaceToPay and PayPhone notifications",
       "statement": "Provider notifications are authenticated or classified as untrusted, stored once in the provider inbox and applied by the worker after a server-to-server query; the handlers move no money. Routes: POST /commerce/provider-notifications/placetopay; POST /commerce/provider-notifications/payphone; POST /NotificacionPago.",
@@ -28775,13 +28878,14 @@
     {
       "id": "EVT-CREATE-ENTRY-001",
       "title": "Event creation and management on the signed-in home, art first, artists by name",
-      "statement": "A confirmed session reaches event creation and management from the top of its home; creation starts with the event art, and a lineup may name an artist who is not on the platform, who is then created with the event.",
+      "statement": "A confirmed session reaches event creation and management from the top of its home; creation starts with the event art, and a lineup may name an artist who is not on the platform, who is then created with the event. A public page lists the upcoming public jams of the Circuito de Jams and leads to jam registration.",
       "domain": "EVT",
       "critical": false,
       "actors": [
         "Event organizer",
         "Artist",
-        "Signed-in member"
+        "Signed-in member",
+        "Visitor"
       ],
       "preconditions": [
         "An authenticated session confirmed by the server; existing event authorization remains authoritative.",
@@ -28798,7 +28902,8 @@
       "allowedTransitions": [
         "Signed-in home to event creation or event management",
         "Create event, then save named artists, then upload art; each later step is retryable",
-        "Named artist to the single stored profile with that name, or to a new profile without an owning party"
+        "Named artist to the single stored profile with that name, or to a new profile without an owning party",
+        "Public circuit page to jam registration, through sign-in for a guest"
       ],
       "forbiddenTransitions": [
         "Show the panel to a guest or before session hydration completes",
@@ -28806,7 +28911,8 @@
         "Guess between several stored artists with the same name",
         "Create artists or an event when the lineup is refused",
         "Lose a created event because art or named artists were refused",
-        "Grant organizer permissions through this change"
+        "Grant organizer permissions through this change",
+        "List a private or unpublished jam, or an event that does not name the circuit, on the circuit page"
       ],
       "effects": [
         "Preview up to three upcoming events organized by the viewer",
@@ -28820,7 +28926,7 @@
       "failure": "Invalid art is refused before creation. A refused upload or lineup keeps the event and reports the reason. A failed event list keeps both home actions.",
       "recovery": "Retry the art or the named artists from the created-event screen, or complete them later from the event.",
       "observability": "Created-event screen states art and artist outcomes; the home panel distinguishes loading, empty, failed and listed states.",
-      "source": "Owner request 2026-11-10: event creation and management as a main feature of the artists' and other users' home; art file picker first when creating an event; create an artist by writing the name when not on the platform.",
+      "source": "Owner request 2026-11-10: event creation and management as a main feature of the artists' and other users' home; art file picker first when creating an event; create an artist by writing the name when not on the platform. Owner request 2026-12-16: a public circuit page with upcoming jams and a jam registration button.",
       "contract": "formal/system/event-creation-entry.md",
       "implementation": [
         "tdf-hq-ui/src/components/events/MyEventsPanel.tsx",
@@ -28833,7 +28939,10 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq-ui/src/utils/eventLineup.ts",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
-        "tdf-hq-ui/src/utils/jamCircuit.ts"
+        "tdf-hq-ui/src/utils/jamCircuit.ts",
+        "tdf-hq-ui/src/pages/JamCircuitPage.tsx",
+        "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx"
       ],
       "tests": [
         "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx",
@@ -28846,7 +28955,8 @@
         "tdf-hq-ui/src/pages/FanHubPage.profileSafety.test.tsx",
         "tdf-hq/test/Spec.hs",
         "tdf-hq/test/TDF/ServerSpec.hs",
-        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx"
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
+        "tdf-hq-ui/src/pages/JamCircuitPage.test.tsx"
       ],
       "formalModels": [],
       "status": "specified and implemented",
@@ -28863,7 +28973,7 @@
       "authority": "approved",
       "property": "Home actions never depend on data; no lineup entry is dropped or guessed; a refused lineup writes nothing; a created event survives refused art or names.",
       "verification": "React regressions against the real components; Haskell tests of validation and of plan/materialize over SQLite, including the ambiguous-name refusal with no writes.",
-      "evidence": "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx; tdf-hq-ui/src/components/events/EventLineupPicker.test.tsx; tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx; tdf-hq-ui/src/pages/collaborativeEventCreation.test.ts; tdf-hq-ui/src/pages/FanHubPage.onboarding.test.tsx; tdf-hq/test/Spec.hs; tdf-hq/test/TDF/ServerSpec.hs"
+      "evidence": "tdf-hq-ui/src/components/events/MyEventsPanel.test.tsx; tdf-hq-ui/src/components/events/EventLineupPicker.test.tsx; tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx; tdf-hq-ui/src/pages/collaborativeEventCreation.test.ts; tdf-hq-ui/src/pages/FanHubPage.onboarding.test.tsx; tdf-hq/test/Spec.hs; tdf-hq/test/TDF/ServerSpec.hs; tdf-hq-ui/src/pages/JamCircuitPage.test.tsx"
     },
     {
       "id": "UX-FORM-ACTIONS-001",
@@ -32615,6 +32725,74 @@
       "historicalStatus": null
     },
     {
+      "id": "WEB-TECHNOLOGIES-001",
+      "title": "TDF Technologies page and its filtered lead view",
+      "domain": "WEB",
+      "statement": "The public /tecnologia page describes the TDF Technologies services with indicative prices in Spanish and English and prepares a consultation email in the visitor's mail application. Staff follow the pilot in /crm/tecnologia, a filtered view of the existing leads.",
+      "authority": "Product owner asked to finish and merge PR #876 on 2026-12-15; the published text and prices are confirmed by the owner's approval of that PR.",
+      "contract": "docs/technologies/commercial-pilot.md",
+      "source": "docs/technologies/commercial-pilot.md",
+      "actors": [
+        "Visitor",
+        "Staff with access to leads"
+      ],
+      "preconditions": [
+        "The visitor has a mail application for the draft; the address is also shown as text"
+      ],
+      "inputs": [
+        "Company, contact name, email, service and description",
+        "lang=en query parameter"
+      ],
+      "state": {
+        "initial": "Empty form, action disabled",
+        "terminal": [
+          "Email draft opened by the visitor"
+        ]
+      },
+      "allowedTransitions": [
+        "Complete the form -> open an email draft"
+      ],
+      "forbiddenTransitions": [
+        "Submit a request from the page",
+        "Charge or contract from the page"
+      ],
+      "effects": [
+        "None on the server from the public page",
+        "The staff view creates leads with the TDF Technologies source"
+      ],
+      "authorization": "The public page needs no session; /crm/tecnologia uses the existing leads access rule.",
+      "privacy": "The page sends nothing to TDF; it asks visitors to leave out confidential information.",
+      "concurrency": "Not applicable to the public page.",
+      "idempotency": "Opening the draft again has no server effect.",
+      "failure": "Without a mail application the visitor can write to the address shown.",
+      "recovery": "Retry or write directly.",
+      "observability": "None; the page adds no analytics.",
+      "property": "The page never claims that a request was registered, booked or charged. Visitor text is encoded in the email body and cannot add mail headers. The filtered view does not change the general leads view.",
+      "implementation": [
+        "tdf-hq-ui/src/pages/TechnologiesPage.tsx",
+        "tdf-hq-ui/src/pages/LeadsPage.tsx",
+        "tdf-hq-ui/src/pages/CommerceHubPage.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/pages/TechnologiesPage.test.tsx",
+        "tdf-hq-ui/src/pages/LeadsPage.test.tsx"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "Component tests only.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Component tests cover the page; delivery of the email depends on the visitor."
+      },
+      "verification": "Jest covers prices, the disabled action, the encoded draft, both languages and serious accessibility violations.",
+      "evidence": "tdf-hq-ui/src/pages/TechnologiesPage.test.tsx",
+      "historicalStatus": null
+    },
+    {
       "id": "EVT-EDITORIAL-LISTING-001",
       "title": "Reviewed editorial listing of one imported Quito event",
       "statement": "A strict administrator who holds a current grant for one imported Quito event can publish that original event in the public agenda. The decision is stored in the same transaction as the publication. Routes: GET /social-events/event-research/editorial/{eventId}/preview; POST /social-events/event-research/editorial/{eventId}/publish; POST /social-events/event-research/editorial/{eventId}/grant/{reviewer}; POST /social-events/event-research/editorial/{eventId}/revoke/{reviewer}.",
@@ -33059,6 +33237,102 @@
       "evidence": [
         "Source PR #873; historical branch check is not integrated proof."
       ]
+    },
+    {
+      "id": "PAY-PLACETOPAY-CERT-001",
+      "title": "Placetopay sessions carry the buyer and the checkout meets the WebCheckout certification checklist",
+      "statement": "A Placetopay session is created only with a buyer structure (name, surname except for a RUC company, email, document type CI/RUC/PPN with a valid number, and mobile in international form) validated by the adapter before any attempt is recorded; the checkout shows the Placetopay logo from static.placetopay.com linked to its information page, the accepted card networks, and two explicit consents (terms and privacy, on a page reachable without an account) that must be checked before a new Placetopay start, and a link to the public payment FAQ from Placetopay's merchant document (guide 7.5); the session request carries no notificationUrl, which WebCheckout registers per site; the authorized status read returns the merchant reference, amount, currency and last change so the return page names the outcome Aprobada, Rechazada, Pendiente or Fallida with date, time and amount.",
+      "domain": "PAY",
+      "authority": "Placetopay WebCheckout certification checklist V3 and guide 1.7 (Evertec, March 2026), received 2026-12-14; PAY-HOSTED-SESSION-001; PAY-RECOVERY-001.",
+      "source": "Placetopay integration kit e-mail of 2026-12-14 (confidential documents kept outside the repository); docs/payments/operator-runbooks.md",
+      "property": "buildCreate(p) = Right r => r.body.buyer is complete and valid; buyer invalid or absent => Left before beginPaymentAttempt; new Placetopay start in the web client requires both consents; getPaymentSession returns reference, amountMinor, currency, updatedAt of the authorized attempt.",
+      "contract": "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
+      "actors": [
+        "Buyer",
+        "Provider executor",
+        "Placetopay"
+      ],
+      "preconditions": [
+        "Placetopay route and runtime configured for the checkout environment."
+      ],
+      "inputs": [
+        "PaymentSessionCreate with buyer fields",
+        "authorized status read"
+      ],
+      "state": {
+        "session": [
+          "prepared",
+          "requires_customer_action",
+          "processing",
+          "succeeded",
+          "confirmed_no_charge",
+          "failed",
+          "ambiguous"
+        ]
+      },
+      "allowedTransitions": [
+        "valid buyer -> session request",
+        "authorized read -> summary with receipt fields"
+      ],
+      "forbiddenTransitions": [
+        "Placetopay session request without a buyer",
+        "new Placetopay start without both consents",
+        "buyer identity stored in browser storage"
+      ],
+      "effects": [
+        "Buyer identity is sent to Placetopay only; it is not stored by TDF and is not part of the request fingerprint."
+      ],
+      "authorization": "Checkout lookup token, as PAY-HOSTED-SESSION-001.",
+      "privacy": "Buyer identity is transient request data; recovery replays never resend it.",
+      "concurrency": "Unchanged; one in-flight start per button (busy state).",
+      "idempotency": "Fingerprint format unchanged; replays reuse the original operation.",
+      "failure": "Adapter returns a Spanish field-specific AdapterError surfaced as 400 before any attempt.",
+      "recovery": "Recovery replays the original request without buyer fields; a prepared-but-uncontacted operation needs the form again.",
+      "observability": "AdapterError messages; payment summary on the return page.",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderAdapter/PlaceToPay.hs",
+        "tdf-hq/src/TDF/API/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
+        "tdf-hq-ui/src/components/payments/PaymentAlternativesNotice.tsx",
+        "tdf-hq-ui/src/components/legal/PaymentFaq.tsx",
+        "tdf-hq-ui/src/pages/SecurityPage.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
+        "tdf-hq-ui/public/payments/placetopay-franquicias.png",
+        "formal/payments/placetopay_query_admission.py",
+        "docs/payments/operator-runbooks.md"
+      ],
+      "verification": "hspec contract tests for the buyer structure and refusals; jest tests for logo, consents, single request and the return summary; the source-pinned Z3 query-admission proof re-run after re-pinning (query parser unchanged).",
+      "evidence": "tdf-hq-test provider adapter contracts; tdf-hq-ui HostedProviderCheckout and ProviderPaymentReturnPage suites.",
+      "status": "specified and implemented",
+      "historicalStatus": null,
+      "critical": true,
+      "tests": [
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq/test/TDF/Commerce/ProviderRetrySpec.hs",
+        "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
+        "tdf-hq-ui/src/components/payments/HostedProviderCheckout.test.tsx",
+        "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.test.tsx",
+        "tdf-hq-ui/src/pages/SecurityPage.test.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.test.tsx"
+      ],
+      "formalModels": [
+        "formal/payments/placetopay_query_admission.py"
+      ],
+      "confidence": "Medium: unit and component evidence only; Placetopay's sandbox has not exercised the new body.",
+      "ambiguity": [
+        "Placetopay's own document-type validation may differ from the local cédula/RUC checksum.",
+        "The FAQ section, tax breakdown on each caller and payment history (checklist items) are not covered here."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Sandbox certification run pending."
+      }
     },
     {
       "id": "GROWTH-VERIFIED-REFERRALS-001",

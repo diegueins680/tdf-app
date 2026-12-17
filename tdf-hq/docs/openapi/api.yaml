@@ -14316,6 +14316,11 @@ components:
         paymentMethod: { type: string, enum: [card, bank_redirect, deuna_qr, payphone_wallet] }
         buyerPhone: { type: string, pattern: '^[0-9]{6,15}$' }
         buyerCountryCode: { type: string, pattern: '^[0-9]{1,3}$' }
+        buyerGivenName: { type: string, minLength: 1, maxLength: 60 }
+        buyerSurname: { type: string, minLength: 1, maxLength: 60 }
+        buyerEmail: { type: string, format: email, maxLength: 80 }
+        buyerDocumentType: { type: string, enum: [cedula, ruc, passport] }
+        buyerDocument: { type: string, pattern: '^[0-9A-Za-z]{4,20}$' }
     PaymentSession:
       type: object
       additionalProperties: false
@@ -14330,6 +14335,10 @@ components:
         redirectUrl: { type: string, format: uri, nullable: true, description: Hosted provider URL; treat as a bearer capability and do not log it. }
         outcomeCertainty: { type: string, enum: [not_contacted, rejected_before_creation, confirmed_no_charge, ambiguous, succeeded] }
         canRetryOrFallback: { type: boolean, description: True only when the provider is known not to have created a charge. }
+        reference: { type: string, nullable: true, description: Merchant reference sent to the provider; present on the authorized status read. }
+        amountMinor: { type: integer, format: int64, nullable: true }
+        currency: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time, nullable: true }
     PayPhoneNotificationAck:
       type: object
       additionalProperties: false

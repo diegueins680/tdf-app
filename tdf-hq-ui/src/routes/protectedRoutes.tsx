@@ -92,7 +92,6 @@ const RadioAutoStopCatalogPage = lazy(() => import('../pages/RadioAutoStopCatalo
 const ReactionTypesCatalogPage = lazy(() => import('../pages/ReactionTypesCatalogPage'));
 const ReservasEquipoPage = lazy(() => import('../pages/ReservasEquipoPage'));
 const RoomsPage = lazy(() => import('../pages/RoomsPage'));
-const SecurityPage = lazy(() => import('../pages/SecurityPage'));
 const ServiceTypesPage = lazy(() => import('../pages/ServiceTypesPage'));
 const SocialEventsPage = lazy(() => import('../pages/SocialEventsPage'));
 const CollaborativeEventCreatorPage = lazy(() => import('../pages/CollaborativeEventCreatorPage'));
@@ -158,7 +157,6 @@ export function renderProtectedRoutes() {
         <Route path="/docs" element={<DocsPage />} />
         <Route path="/manual" element={<ManualPage />} />
         <Route path="/acerca" element={<AboutPage />} />
-        <Route path="/seguridad" element={<SecurityPage />} />
         <Route path="/solicitudes-acceso" element={<AccessRequestsPage />} />
         <Route path="/solicitudes-acceso/nueva" element={<NewAccessRequestPage />} />
         <Route path="/solicitudes-acceso/revision" element={<AccessRequestReviewPage />} />
@@ -181,7 +179,8 @@ export function renderProtectedRoutes() {
         <Route path="/crm" element={<Outlet />}>
           <Route path="contactos" element={<PartiesPage />} />
           <Route path="empresas" element={<CompaniesPage />} />
-          <Route path="leads" element={<LeadsPage />} />
+          <Route path="leads" element={<LeadsPage key="general" />} />
+          <Route path="tecnologia" element={<LeadsPage key="technology" technology />} />
           <Route index element={<Navigate to="contactos" replace />} />
         </Route>
 

@@ -33257,33 +33257,6 @@
       }
     },
     {
-      "id": "de6bc66e20e07d80472c",
-      "classification": "security-system-registry",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P0-security",
-      "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
-      "justification": "Compared the generated mirror with the 167-entry listener chart revision: the only addition is the public contest page reviewed in #890. All other entries and permissions are identical, and database authorization remains independent of navigation. Both prior reviews are kept unchanged.",
-      "reviewed": true,
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-contests-20261215",
-      "evidence": {
-        "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
-        "line": 55,
-        "kind": "array",
-        "name": "mobileFeatureRegistry",
-        "valueCount": 168
-      },
-      "previousDecision": {
-        "$historyRef": "sha256:4e055fe5c11c9af4d5cf3e8c2cbd7cdbab3fd2c2463499f4644b91639d70d01e"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:a1ca1fa1481434c8b05d6dc670c8338721c4036befcd185ea1a42831e918b1f2"
-        }
-      ]
-    },
-    {
       "id": "600e26a6980da353c9f0",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33604,6 +33577,128 @@
         "kind": "sql-check-values",
         "name": "CHECK IN",
         "valueCount": 3
+      }
+    },
+    {
+      "id": "bef8c546d25aa7c887c1",
+      "classification": "security-system-registry",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "navigation_item, navigation_item_permission",
+      "priority": "P0-security",
+      "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
+      "justification": "Compared the generated mirror with both reviewed registries: the 169-entry review with the TDF Technologies entries (now main) and the 168-entry review with the music contest page. The 170 entries are exactly their union; every entry and permission is identical to the review that introduced it. The main review is kept as previousDecision and the contest review whole in concurrentReviewHistory.",
+      "reviewed": true,
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "combined-contests-20261215",
+      "evidence": {
+        "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+        "line": 55,
+        "kind": "array",
+        "name": "mobileFeatureRegistry",
+        "valueCount": 170
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:3f1d38f187935343a29df28f379ec916268c7911e0f2d1347567a639bc8d781d"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:a67666ce85a3c7dd2f95094c0fad90dae72fcbb0ba008232e46351efb604df07"
+        }
+      ]
+    },
+    {
+      "id": "caec6eb2b525d2e00595",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A mislabelled state could tell a buyer a payment was approved or rejected when it was not.",
+      "justification": "The cases translate three states of the PaymentSession.state enum in tdf-hq/docs/openapi/api.yaml into the buyer-facing words Placetopay certification requires (Aprobada, Rechazada, Fallida; every other state reads Pendiente). The server remains the authority for the state; this is presentation of a closed API enum.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "placetopay-certification-2026-12-14",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/ProviderPaymentReturnPage.tsx",
+        "line": 35,
+        "kind": "switch-cases",
+        "name": "state",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "0a12ac6c938bf7d943c6",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong option would send a document type the server's PlaceToPay adapter refuses, so the buyer could not pay.",
+      "justification": "The three menu options are the closed buyerDocumentType enum of PaymentSessionCreate in tdf-hq/docs/openapi/api.yaml, which TDF.Commerce.ProviderAdapter.PlaceToPay maps to Placetopay's CI, RUC and PPN. They are a provider wire contract, not business data; adding a type needs an API, adapter and Placetopay change together.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "placetopay-certification-2026-12-14",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/payments/HostedProviderCheckout.tsx",
+        "line": 820,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "5e294365767427b3072b",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "An outdated answer could misinform a buyer about fees, receipts or support.",
+      "justification": "The nine questions are the fixed set Placetopay's merchant document EC-INT-A-001 requires on the merchant's site (certification guide 7.5), answered with TDF's details. They are static legal and help copy versioned with the terms page; no code reads them as options, prices or states.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "placetopay-certification-2026-12-14",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/legal/PaymentFaq.tsx",
+        "line": 21,
+        "kind": "array",
+        "name": "questions",
+        "valueCount": 9
+      }
+    },
+    {
+      "id": "cd1a8aa6d5cdd66341f7",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong property name would only remove a visual transition.",
+      "justification": "CSS property names passed to the theme's transition helper for the payment option button. They are presentation only.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "placetopay-certification-2026-12-14",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/payments/PaymentMethodChoices.tsx",
+        "line": 41,
+        "kind": "array",
+        "name": "transition",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "0d91b62aa1e82d46fd76",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would put the wrong service name in the consultation email draft the visitor reviews before sending; nothing is stored or charged.",
+      "justification": "Maps the four values of the service select on /tecnologia (automation, management, platform, advice) to the English service names written into the visitor's own email draft. They mirror the three offers shown on the page plus a request for advice, are not persisted, and grant nothing (WEB-TECHNOLOGIES-001).",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "tdf-technologies-20261216",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/TechnologiesPage.tsx",
+        "line": 65,
+        "kind": "object-registry",
+        "name": "serviceNames",
+        "valueCount": 4
       }
     }
   ],

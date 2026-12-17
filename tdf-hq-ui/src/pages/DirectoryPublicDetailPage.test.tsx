@@ -151,6 +151,7 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     const link = await screen.findByRole('link', { name: 'Registrar una jam' });
     const target = '/social/eventos/nuevo?circuito=jams';
     expect(link.getAttribute('href')).toBe(signedIn ? target : '/login?redirect=' + encodeURIComponent(target));
+    expect(screen.getByRole('link', { name: 'Ver todas las jams' }).getAttribute('href')).toBe('/jams');
   });
 
   it.each(['owner', 'admin'])('links an event %s to management even without ticket sales', async (access) => {

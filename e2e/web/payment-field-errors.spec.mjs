@@ -66,17 +66,19 @@ test('PayPhone errors identify and focus the fields without starting a payment @
   const writes = await fixture(page, baseURL, false);
   const wallet = page.getByRole('button', { name: 'Billetera PayPhone', exact: true });
   await wallet.click();
+  // Choosing the wallet only reveals its fields; the payment starts from the action below them.
+  const pay = page.getByRole('button', { name: 'Pagar con PayPhone', exact: true });
   const phone = page.getByRole('textbox', { name: 'Número PayPhone', exact: true });
   const country = page.getByRole('textbox', { name: 'Código país', exact: true });
   await expect(phone).toBeFocused();
   await country.fill('');
   await phone.fill('123');
-  await wallet.click();
+  await pay.click();
   await expect(country).toBeFocused();
   await expect(country).toHaveAttribute('aria-invalid', 'true');
   await expect(phone).toHaveAttribute('aria-invalid', 'true');
   await country.fill('593');
-  await wallet.click();
+  await pay.click();
   await expect(phone).toBeFocused();
   await expect(phone).toHaveValue('123');
   await accessible(page);

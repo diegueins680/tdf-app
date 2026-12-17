@@ -7502,11 +7502,14 @@ test('current mobile chart mirror matches its generator and rejects the prior ma
     assert.equal(selected.length, ids.size);
     const current = selected.find(row => row.evidence?.name === 'mobileFeatureRegistry');
     assert.ok(current);
-    // The contest page (#890) joins the listener chart review; both stay whole.
-    assert.equal(current.id, 'de6bc66e20e07d80472c');
-    assert.deepEqual(current.concurrentReviewHistory.map(row => row.id), ['7b7480e7aa65b42d86ec']);
-    const charts = current.previousDecision;
+    // TDF Technologies (#876, now main) and the contest page (#890) combine; both reviews stay whole.
+    assert.equal(current.id, 'bef8c546d25aa7c887c1');
+    assert.deepEqual(current.concurrentReviewHistory.map(row => row.id), ['de6bc66e20e07d80472c']);
+    assert.deepEqual(current.concurrentReviewHistory[0].concurrentReviewHistory.map(row => row.id), ['7b7480e7aa65b42d86ec']);
+    assert.equal(current.previousDecision.id, '763cc00e487ccb9d1b88');
+    const charts = current.previousDecision.previousDecision;
     assert.equal(charts.id, '3baa702d1eb216383091');
+    assert.equal(current.concurrentReviewHistory[0].previousDecision.id, '3baa702d1eb216383091');
     const taxonomy = charts.previousDecision;
     assert.equal(taxonomy.id, 'd2149b0cbd417238e171');
     assert.equal(taxonomy.previousDecision.id, '105fd7b2786498f6bb56');
