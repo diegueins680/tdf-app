@@ -20,7 +20,7 @@ jest.unstable_mockModule('../components/PartyRelatedPopover', () => ({
   default: () => null,
 }));
 
-const { default: LeadsPage } = await import('./LeadsPage');
+const { default: LeadsPage, isTechnologyLead } = await import('./LeadsPage');
 
 const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -40,7 +40,7 @@ const waitForExpectation = async (assertion: () => void, attempts = 12) => {
   throw lastError;
 };
 
-const renderPage = async (container: HTMLElement) => {
+const renderPage = async (container: HTMLElement, technology = false) => {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -49,7 +49,7 @@ const renderPage = async (container: HTMLElement) => {
   await act(async () => {
     root?.render(
       <QueryClientProvider client={qc}>
-        <LeadsPage />
+        <LeadsPage technology={technology} />
       </QueryClientProvider>,
     );
     await flushPromises();
@@ -132,6 +132,16 @@ const getColumnHeaders = (root: ParentNode) =>
 const getRowCellTexts = (row: HTMLTableRowElement) =>
   Array.from(row.querySelectorAll('td')).map((element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim());
 
+describe('technology lead source', () => {
+  it('recognizes only the existing stage and source prefix', () => {
+    expect(isTechnologyLead('Nuevo · TDF Technologies · Company')).toBe(true);
+    expect(isTechnologyLead('Ganado · TDF Technologies')).toBe(true);
+    expect(isTechnologyLead('Nuevo · Studio · TDF Technologies mentioned')).toBe(false);
+    expect(isTechnologyLead('New · TDF Technologies')).toBe(false);
+    expect(isTechnologyLead(null)).toBe(false);
+  });
+});
+
 describe('LeadsPage', () => {
   beforeAll(() => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -159,6 +169,26 @@ describe('LeadsPage', () => {
     createPartyMock.mockResolvedValue(buildLead());
     updatePartyMock.mockResolvedValue(null);
     listPartiesMock.mockResolvedValue([]);
+  });
+
+  it('scopes the technology pilot to explicitly tagged contacts', async () => {
+    listPartiesMock.mockResolvedValue([
+      buildLead({ partyId: 10, displayName: 'Technology contact', notes: 'Nuevo · TDF Technologies · Example company' }),
+      buildLead({ partyId: 11, displayName: 'Studio contact', notes: 'Nuevo · Studio · TDF Technologies mentioned' }),
+    ]);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container, true);
+    try {
+      await waitForExpectation(() => {
+        expect(container.textContent).toContain('Technology contact');
+        expect(container.textContent).not.toContain('Studio contact');
+      });
+      expect(createPartyMock).not.toHaveBeenCalled();
+      expect(updatePartyMock).not.toHaveBeenCalled();
+    } finally {
+      await cleanup();
+    }
   });
 
   it('keeps the first lead load focused on one loading notice instead of early search and table chrome', async () => {
