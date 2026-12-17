@@ -611,6 +611,11 @@ type AccessRequestsAPI =
          :> ReqBody '[JSON] FeatureAccessRequestCancel
          :> Patch '[JSON] FeatureAccessRequestDTO
 
+type CommunityReferralsAPI =
+       "code" :> Post '[JSON] Text
+  :<|> "claim" :> ReqBody '[JSON] CommunityReferralClaim :> PostNoContent
+  :<|> "summary" :> Get '[JSON] CommunityReferralSummary
+
 type ArtistInvitationsAPI =
        Get '[JSON] [ArtistInvitationLinkDTO]
   :<|> ReqBody '[JSON] ArtistInvitationLinkCreate :> Post '[JSON] ArtistInvitationLinkIssued
@@ -683,6 +688,7 @@ type ProtectedAPI =
   :<|> "catalog" :> CatalogAPI
   :<|> ServiceStorefrontAdminAPI
   :<|> "access-requests" :> AccessRequestsAPI
+  :<|> "community-referrals" :> CommunityReferralsAPI
   :<|> "artist-invitations" :> ArtistInvitationsAPI
   :<|> "navigation" :> "preferences" :> NavigationPreferencesAPI
   :<|> DirectoryProtectedAPI

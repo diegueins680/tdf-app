@@ -66,6 +66,7 @@ import TDF.DTO.SocialEventsDTO
     , NullableFieldUpdate (..)
     , PublicUpcomingEventDTO (..)
     , RefundDTO (..)
+    , RefundQueueItemDTO (..)
     , RefundRequestDTO (..)
     , RejectionReasonDTO (..)
     , RsvpCreateDTO (..)
@@ -1076,6 +1077,10 @@ spec = describe "social event handler helpers" $ do
                         , socialEventWorkflowStateId = Just socialEventWorkflowStateFixtureId
                         }
                     )
+                -- EVT-LIST-VISIBILITY-001: ordinary viewers list only publicly listable states.
+                rawExecute
+                    "INSERT INTO workflow_state_capability(state_id,capability_code,enabled) VALUES (?, 'public-listable', 1)"
+                    [toPersistValue socialEventWorkflowStateFixtureId]
                 _ <- insert (sourceRef "ticketmaster" "pilot-private-13" hiddenEventKey "missing" "https://tickets.example.com/private-pilot")
                 _ <- insert (sourceRef "ticketmaster" "public-14" publicEventKey "on_sale" "https://tickets.example.com/public")
                 _ <- insert (sourceRef "buenplan" "draft-merge-14" publicEventKey "draft:on_sale" "https://tickets.example.com/draft-option")
@@ -1464,6 +1469,29 @@ spec = describe "social event handler helpers" $ do
             Left err ->
                 expectationFailure
                     ("Expected strict admin to list hidden-event refund, got: " <> show err)
+
+        adminQueueResult <-
+            runHandler $
+                runReaderT (socialEventRefundQueueHandlerFor (strictAdminSocialEventUser 1) (Just "pending")) env
+        case adminQueueResult of
+            Right [item] -> do
+                refundId (rqiRefund item) `shouldBe` Just createdRefundId
+                rqiEventId item `shouldBe` "13"
+                rqiRequestedByYou item `shouldBe` False
+                rqiCanApprove item `shouldBe` True
+            other ->
+                expectationFailure
+                    ("Expected strict admin to see the pending refund in the queue, got: " <> show other)
+        adminRejectedQueueResult <-
+            runHandler $
+                runReaderT (socialEventRefundQueueHandlerFor (strictAdminSocialEventUser 1) (Just "rejected")) env
+        fmap length adminRejectedQueueResult `shouldBe` Right 0
+        buyerQueueResult <-
+            runHandler $
+                runReaderT (socialEventRefundQueueHandlerFor ordinaryUser Nothing) env
+        -- A buyer manages no event, so their own request is not in the approval queue.
+        fmap length buyerQueueResult `shouldBe` Right 0
+
         adminRejectResult <-
             runHandler $
                 runReaderT
@@ -1819,6 +1847,68 @@ spec = describe "social event handler helpers" $ do
                     expectationFailure
                         ("Expected retry cleanup for a committed deletion, got: " <> show err)
             doesDirectoryExist orphanedEventDir `shouldReturn` False
+
+    it "lists only owned, delegated, invited, or public listable events to an ordinary viewer" $ do
+        cfg <- Config.loadConfig
+        pool <- runNoLoggingT $ createSqlitePool ":memory:" 1
+        runSqlPool initializeSocialSchema pool
+        now <- getCurrentTime
+        let listable owner title metadata =
+                (seedSocialEvent owner title now)
+                    { socialEventMetadata = metadata
+                    , socialEventWorkflowStateId = Just socialEventWorkflowStateFixtureId
+                    }
+            planning owner title metadata =
+                (seedSocialEvent owner title now)
+                    { socialEventMetadata = metadata
+                    , socialEventWorkflowStateId = UUID.fromString "00000000-0000-4000-8000-000000000236"
+                    }
+            cancelled owner title metadata =
+                (seedSocialEvent owner title now)
+                    { socialEventMetadata = metadata
+                    , socialEventWorkflowStateId = UUID.fromString "00000000-0000-4000-8000-000000000239"
+                    }
+            invitation eventKey toParty status =
+                EventInvitation eventKey (Just "1") (Just toParty) status Nothing now now
+        runSqlPool
+            ( do
+                rawExecute
+                    "INSERT INTO workflow_state_capability(state_id,capability_code,enabled) VALUES (?, 'public-listable', 1)"
+                    [toPersistValue socialEventWorkflowStateFixtureId]
+                insertKey (toSqlKey 61) (listable "1" "Public on sale" (Just "{\"isPublic\":true}"))
+                insertKey (toSqlKey 62) (planning "1" "Public in planning" (Just "{\"isPublic\":true}"))
+                insertKey (toSqlKey 63) (listable "1" "Private on sale" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 64) (listable "1" "No visibility metadata" Nothing)
+                insertKey (toSqlKey 65) (planning "2" "Viewer's own private plan" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 66) (planning "1" "Invited private plan" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 67) (planning "1" "Declined private plan" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 68) (planning "1" "Pending invitation without status" Nothing)
+                insertKey (toSqlKey 69) (cancelled "1" "Public cancelled" (Just "{\"isPublic\":true}"))
+                insertKey (toSqlKey 70) (cancelled "1" "Private cancelled" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 71) (planning "1" "Delegated private plan" (Just "{\"isPublic\":false}"))
+                _ <- insert (EventAdminMember (toSqlKey 71) "2" "1" now)
+                _ <- insert (invitation (toSqlKey 66) "2" (Just "pending"))
+                _ <- insert (invitation (toSqlKey 67) "2" (Just "declined"))
+                _ <- insert (invitation (toSqlKey 68) "2" Nothing)
+                _ <- insert (invitation (toSqlKey 62) "3" (Just "accepted"))
+                pure ()
+            )
+            pool
+        let env = Env{envPool = pool, envConfig = cfg}
+            listFor user =
+                runHandler $
+                    runReaderT
+                        (socialEventListHandlerFor user Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing Nothing)
+                        env
+        viewer <- listFor (socialEventUser 2)
+        fmap (map eventId) viewer
+            `shouldSatisfy` either (const False) (`sameIds` ["61", "65", "66", "68", "69", "71"])
+        stranger <- listFor (socialEventUser 4)
+        fmap (map eventId) stranger
+            `shouldSatisfy` either (const False) (`sameIds` ["61", "69"])
+        admin <- listFor (strictAdminSocialEventUser 9)
+        fmap (map eventId) admin
+            `shouldSatisfy` either (const False) (`sameIds` map (T.pack . show) [61 .. 71 :: Int])
 
     it "excludes suppressed imports inside strict-admin pagination" $ do
         cfg <- Config.loadConfig
@@ -2657,6 +2747,29 @@ socialEventMomentCreateHandlerFor user =
                     :<|> _commentOnMoment ->
                     createMomentHandler
 
+socialEventRefundQueueHandlerFor
+    :: AuthedUser
+    -> Maybe T.Text
+    -> ReaderT Env Handler [RefundQueueItemDTO]
+socialEventRefundQueueHandlerFor user =
+    case socialEventsServer user of
+        _events
+            :<|> _cities
+            :<|> _sources
+            :<|> _research
+            :<|> _venues
+            :<|> _artists
+            :<|> _rsvps
+            :<|> _invitations
+            :<|> _moments
+            :<|> _liveBroadcasts
+            :<|> ticketsServer
+            :<|> _ -> case ticketsServer of
+                _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
+                    :<|> _stripe :<|> _requestRefund :<|> _refunds :<|> _approveRefund :<|> _rejectRefund
+                    :<|> listRefundQueueHandler
+                    :<|> _ -> listRefundQueueHandler
+
 socialEventIndirectTicketHandlersFor
     :: AuthedUser
     -> ( TicketPurchaseWithPromoDTO -> ReaderT Env Handler StripePaymentIntentDTO
@@ -2698,6 +2811,7 @@ socialEventIndirectTicketHandlersFor user =
                     :<|> listRefundsHandler
                     :<|> _approveRefund
                     :<|> rejectRefundHandler
+                    :<|> _listRefundQueue
                     :<|> _listManualPayments
                     :<|> _reviewManualPayment
                     :<|> _getManualPaymentReceipt
@@ -2879,6 +2993,9 @@ socialEventUnavailableWorkflowStateFixtureId =
     case UUID.fromString "00000000-0000-4000-8000-000000000236" of
         Just workflowStateId -> workflowStateId
         Nothing -> error "Invalid unavailable social-event workflow-state fixture UUID"
+
+sameIds :: [Maybe T.Text] -> [T.Text] -> Bool
+sameIds actual expected = sort actual == sort (map Just expected)
 
 seedSocialEvent :: T.Text -> T.Text -> UTCTime -> SocialEvent
 seedSocialEvent owner title now =

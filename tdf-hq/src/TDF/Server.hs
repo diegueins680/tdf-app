@@ -200,6 +200,7 @@ import qualified TDF.Services.Stripe as Stripe
 import           TDF.DTO.SocialEventsDTO (StripePaymentIntentDTO(..))
 import           TDF.ServerExtra (bandsServer, facebookServer, facebookWebhookServer, instagramServer, instagramWebhookServer, inventoryPublicServer, inventoryServer, loadBandForParty, paymentsServer, pipelinesServer, roomsPublicServer, roomsServer, serviceCatalogPublicServer, serviceCatalogServer, sessionsServer)
 import qualified TDF.ServerExtra as ServerExtra
+import TDF.Server.CommunityReferrals (communityReferralsServer)
 import qualified TDF.ServerAuth as AuthServer
 import           TDF.ServerInstagramOAuth (instagramOAuthServer)
 import           TDF.ServerInternships (internshipsServer)
@@ -4029,6 +4030,7 @@ protectedServer user =
   :<|> CatalogServer.catalogServer user
   :<|> serviceStorefrontAdminServer user
   :<|> accessRequestsServer user
+  :<|> communityReferralsServer user
   :<|> AuthServer.artistInvitationsServer user
   :<|> navigationPreferencesServer user
   :<|> DirectoryServer.directoryProtectedServer user
@@ -8060,7 +8062,7 @@ normalizeDmPair a b =
 
 ensureCanChatWith :: AuthedUser -> PartyId -> AppM ()
 ensureCanChatWith user otherPartyId = do
-  if hasRole Admin user
+  if otherPartyId == auPartyId user || hasRole Admin user
     then pure ()
     else do
       let me = auPartyId user
@@ -8132,27 +8134,14 @@ chatGetOrCreateDM user otherPartyId = do
   when (otherPartyId <= 0) $ throwBadRequest "Invalid party id"
   let me = auPartyId user
       otherKey = toSqlKey otherPartyId :: PartyId
-  when (me == otherKey) $
-    throwBadRequest "No puedes chatear contigo mismo"
   mOther <- runDB $ get otherKey
   when (isNothing mOther) $ throwError err404
   ensureCanChatWith user otherKey
   let (a, b) = normalizeDmPair me otherKey
   now <- liftIO getCurrentTime
-  existing <- runDB $ getBy (UniqueChatThread a b)
-  case existing of
-    Just (Entity tid thread) -> do
-      mLast <- runDB $ selectFirst [ChatMessageThreadId ==. tid] [Desc ChatMessageId]
-      pure (chatThreadToDTO otherKey tid thread mOther mLast)
-    Nothing -> do
-      let thread = ChatThread
-            { chatThreadDmPartyA = a
-            , chatThreadDmPartyB = b
-            , chatThreadCreatedAt = now
-            , chatThreadUpdatedAt = now
-            }
-      tid <- runDB $ insert thread
-      pure (chatThreadToDTO otherKey tid thread mOther Nothing)
+  Entity tid thread <- runDB $ upsertBy (UniqueChatThread a b) (ChatThread a b now now) []
+  mLast <- runDB $ selectFirst [ChatMessageThreadId ==. tid] [Desc ChatMessageId]
+  pure (chatThreadToDTO otherKey tid thread mOther mLast)
 
 chatListMessages :: AuthedUser -> Int64 -> Maybe Int -> Maybe Int64 -> Maybe Int64 -> AppM [ChatMessageDTO]
 chatListMessages user threadId mLimit mBeforeId mAfterId = do
