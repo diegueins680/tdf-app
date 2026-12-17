@@ -17472,54 +17472,176 @@
       "reviewMethod": "manual-source-review"
     },
     {
-      "id": "18ceed287a212df810e5",
+      "id": "c1f9186c666918b2da43",
       "classification": "security-system-registry",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "security_action, security_permission, role_permission",
       "priority": "P0-security",
       "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
       "justification": "Assignments and selectable grants must be database-authoritative, audited, approval-gated, and validated against the exhaustive backend capability registry.",
-      "reviewed": true
+      "reviewed": true,
+      "previousDecision": {
+        "$historyRef": "sha256:0495f8454298b5bb44579015dc75c635ad6e9d8c86143ee52ce2501a749c2e74"
+      },
+      "changeReason": "Moved from SocialEventsPage.tsx to EventFinancePanel.tsx with the same name, kind and ordered values.",
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-summary-cards-2026-12-17",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "line": 54,
+        "kind": "array",
+        "name": "BUDGET_CATEGORY_OPTIONS",
+        "valueCount": 15
+      }
     },
     {
-      "id": "d70c24ae12db9be824b4",
+      "id": "7d55ffeced054161f6e4",
       "classification": "governed-reference-data",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "content_category, tag",
       "priority": "P2-domain",
       "risk": "Standards drift, provider rejection, invalid external codes, or incompatible client caches.",
       "justification": "The dataset must be database-authoritative and updated through a versioned standards/provider import rather than independent code allowlists.",
-      "reviewed": true
+      "reviewed": true,
+      "previousDecision": {
+        "$historyRef": "sha256:418ca4c135290c2c75aca6470b76698c9fd1804f0d79fe43b3749ca65f0b63f1"
+      },
+      "changeReason": "Moved from SocialEventsPage.tsx to EventFinancePanel.tsx with the same name, kind and ordered values.",
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-summary-cards-2026-12-17",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "line": 77,
+        "kind": "array",
+        "name": "FINANCE_SOURCE_OPTIONS",
+        "valueCount": 17
+      }
     },
     {
-      "id": "36d01e65a474fffbb745",
+      "id": "f4c95a1fb3904b1a4b92",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "workflow_definition, workflow_state, workflow_transition",
       "priority": "P2-domain",
       "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
       "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
+      "reviewed": true,
+      "previousDecision": {
+        "$historyRef": "sha256:b434745ea58190147ae053add0ae5ffdf4a599ace26a37a98dc116300446fce9"
+      },
+      "changeReason": "Moved from SocialEventsPage.tsx to EventFinancePanel.tsx with the same name, kind and ordered values.",
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-summary-cards-2026-12-17",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "line": 100,
+        "kind": "array",
+        "name": "FINANCE_STATUS_OPTIONS",
+        "valueCount": 4
+      }
     },
     {
-      "id": "0664c8b8eb5a10b1ee3d",
+      "id": "d13567f39779b2bf1cec",
       "classification": "security-system-registry",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "security_action, security_permission, role_permission",
       "priority": "P0-security",
       "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
       "justification": "Assignments and selectable grants must be database-authoritative, audited, approval-gated, and validated against the exhaustive backend capability registry.",
-      "reviewed": true
+      "reviewed": true,
+      "previousDecision": {
+        "$historyRef": "sha256:f98e5bbb9e2a72088a4c5b7ac82d87ac13a3920739701ca420f0538a04a9264f"
+      },
+      "changeReason": "Moved from SocialEventsPage.tsx to EventFinancePanel.tsx with the same name, kind and ordered values.",
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-summary-cards-2026-12-17",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "line": 112,
+        "kind": "array",
+        "name": "PROJECT_BUDGET_TEMPLATE",
+        "valueCount": 8
+      }
     },
     {
-      "id": "22979337b5497908dbe9",
+      "id": "1134e5e0590c7179351e",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Renaming a field can break draft editing, reset or submission.",
+      "justification": "These keys bind the budget line form to its typed React state for code, name, type, category, planned amount and notes. They define the shape of a single draft and supply no selectable catalog of values.",
+      "reviewed": true,
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-summary-cards-2026-12-17",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "line": 177,
+        "kind": "object-registry",
+        "name": "initialBudgetLineFormState",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "b906758724e45d188cae",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Renaming a field can break draft editing, reset or submission.",
+      "justification": "These keys bind the finance entry form to its typed React state for entry fields including the budget reference, currency and occurrence time. They define the shape of a single draft and supply no selectable catalog of values.",
+      "reviewed": true,
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-summary-cards-2026-12-17",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "line": 186,
+        "kind": "object-registry",
+        "name": "initialFinanceEntryFormState",
+        "valueCount": 11
+      }
+    },
+    {
+      "id": "f6b92135818785326ecb",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Renaming a field can break draft editing, reset or submission.",
+      "justification": "These keys bind the contract draft form to its typed React state for counterparty, concept, amount, currency, kind, status and notes. They define the shape of a single draft and supply no selectable catalog of values.",
+      "reviewed": true,
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-summary-cards-2026-12-17",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "line": 200,
+        "kind": "object-registry",
+        "name": "initialContractDraftState",
+        "valueCount": 7
+      }
+    },
+    {
+      "id": "9ff9bdcc34c3ee882d66",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "domain-specific catalog table selected during consumer refactor",
       "priority": "P2-domain",
       "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
       "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
+      "reviewed": true,
+      "previousDecision": {
+        "$historyRef": "sha256:73374e1d847e8ad9d2992c354ae60152d3b63ce1004b18a1f89a87a72c7521b2"
+      },
+      "changeReason": "Moved from SocialEventsPage.tsx to EventFinancePanel.tsx with the same name, kind and ordered values.",
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-summary-cards-2026-12-17",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "line": 506,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 5
+      }
     },
     {
       "id": "d5033960724df30c04dc",
