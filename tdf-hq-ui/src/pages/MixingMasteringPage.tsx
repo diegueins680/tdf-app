@@ -64,6 +64,7 @@ import { sessionContactDefaults } from '../session/sessionContactDefaults';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
 import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const IMPORT_META_ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
@@ -365,7 +366,7 @@ export default function MixingMasteringPage() {
   useEffect(() => {
     if (!datafastDialogOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: 'es', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions('es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;

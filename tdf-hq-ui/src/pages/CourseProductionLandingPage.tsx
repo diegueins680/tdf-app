@@ -86,6 +86,7 @@ import {
   resolveRuntimeFormatOptions,
 } from '../utils/formatters';
 import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const isAbsoluteUrl = (url: string) => /^https?:\/\//i.test(url) || /^data:image\//i.test(url);
 const normalizeCourseSlugs = (slugs: string[]) =>
@@ -973,7 +974,7 @@ export default function CourseProductionLandingPage() {
   useEffect(() => {
     if (!datafastDialogOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: 'es', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions('es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;

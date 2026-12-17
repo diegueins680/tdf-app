@@ -107,6 +107,7 @@ import {
   writeSessionPersonalData,
 } from '../utils/sessionPersonalData';
 import { friendlyErrorMessage } from '../api/errorMessage';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const API_BASE = resolveApiBase();
 const normalizeGoogleDriveUrl = (url: string): string | null => {
@@ -721,10 +722,7 @@ export default function MarketplacePage() {
     if (datafastFormRef.current) {
       datafastFormRef.current.innerHTML = '';
     }
-    window.wpwlOptions = {
-      locale: 'es',
-      style: 'card',
-    };
+    window.wpwlOptions = datafastWidgetOptions('es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;

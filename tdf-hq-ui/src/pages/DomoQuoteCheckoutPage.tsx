@@ -33,6 +33,7 @@ import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { loadDomoQuoteLookupToken } from '../utils/domoQuoteAccess';
 import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const quoteIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -199,7 +200,7 @@ export default function DomoQuoteCheckoutPage() {
   useEffect(() => {
     if (!datafastOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: english ? 'en' : 'es', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions(english ? 'en' : 'es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;

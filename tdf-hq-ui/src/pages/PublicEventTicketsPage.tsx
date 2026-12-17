@@ -49,6 +49,7 @@ import { env } from '../utils/env';
 import { useTicketFunnel } from '../analytics/useTicketFunnel';
 import { findExternalTicketLink, localizeTicketUnavailableReason } from '../utils/externalTicketing';
 import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const makeIdempotencyKey = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -515,7 +516,7 @@ export default function PublicEventTicketsPage() {
   useEffect(() => {
     if (!datafastOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: english ? 'en' : 'es', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions(english ? 'en' : 'es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;

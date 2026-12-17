@@ -86,7 +86,7 @@ parseDatafastTaxProjection configured =
 -- this projection; it needs a qualified tax split instead.
 datafastUntaxedTaxParameters :: Int64 -> Either Text [(ByteString, ByteString)]
 datafastUntaxedTaxParameters amount = do
-  unless (amount > 0 && amount <= 999999999999) $
+  unless (amount > 0 && amount < 1000000000000) $
     Left "Dataweb tax breakdown requires a positive bounded amount"
   let fraction = T.pack (show (amount `mod` 100))
       decimal = T.pack (show (amount `div` 100)) <> "." <> T.justifyRight 2 '0' fraction

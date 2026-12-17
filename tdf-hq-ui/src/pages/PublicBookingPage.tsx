@@ -67,6 +67,7 @@ import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
 import { friendlyErrorMessage } from '../api/errorMessage';
 import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 appI18n.addResourceBundle('en', 'publicBooking', en);
 appI18n.addResourceBundle('es', 'publicBooking', es);
@@ -1285,7 +1286,7 @@ export default function PublicBookingPage({ recoveredOrder }: { recoveredOrder?:
   useEffect(() => {
     if (!datafastDialogOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: appI18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions(appI18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;
