@@ -195,6 +195,7 @@ spec = describe "social event handler helpers" $ do
                     , eventTicketTierPosition = Nothing
                     , eventTicketTierEnableWaitlist = False
                     , eventTicketTierAllowTransfers = True
+                    , eventTicketTierRequiresRecordingConsent = False
                     , eventTicketTierRefundPolicy = "full"
                     , eventTicketTierRefundDeadline = Nothing
                     , eventTicketTierCreatedAt = now
