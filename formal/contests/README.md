@@ -53,7 +53,7 @@ Requirement `EVENT-FAN-IDENTITY-001`. A supporter counts only when the account h
 2. The fan sends "Mi código TDF-XXXXXXXX" to TDF's WhatsApp number from their own phone.
 3. Meta's signed webhook already stores every incoming message in `whats_app_message`. A trigger on that table finds the live code and binds the sender's number to the account, then spends the code.
 
-TDF sends nothing in this flow, so it needs no message template, no WhatsApp payment method and no per-message charge. It does need the number registered on the WhatsApp Cloud API with the webhook subscribed. A code sent by TDF, with an authentication template, is the fallback if that ever changes.
+TDF sends nothing in this flow, so it needs no message template, no WhatsApp payment method and no per-message charge. It does need a number registered on the WhatsApp Cloud API with the webhook subscribed, set in the web build as `VITE_FAN_VERIFICATION_WHATSAPP`. Until it is set, the page offers no code. The studio number stays in the WhatsApp Business app: using it on the API too (coexistence) requires a Meta Solution Partner or Tech Provider, so verification uses a dedicated number. A code sent by TDF, with an authentication template, is the fallback if that ever changes.
 
 ## Rules
 

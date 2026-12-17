@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
+import { FAN_VERIFICATION_WHATSAPP } from '../../config/appConfig';
 import { contests, type FanIdentity } from './contest';
 
-// The studio number that receives the signed WhatsApp webhook.
-const WHATSAPP_NUMBER = '593984755301';
-export const whatsappCodeUrl = (code: string) =>
-  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Mi código TDF-${code}`)}`;
+export const whatsappCodeUrl = (number: string, code: string) =>
+  `https://wa.me/${number}?text=${encodeURIComponent(`Mi código TDF-${code}`)}`;
 
-interface Props { edition: string; identity?: FanIdentity | null; refresh: () => Promise<unknown> }
+interface Props { edition: string; identity?: FanIdentity | null; refresh: () => Promise<unknown>; whatsappNumber?: string }
 
-export default function FanIdentityPanel({ edition, identity, refresh }: Props) {
+export default function FanIdentityPanel({ edition, identity, refresh, whatsappNumber = FAN_VERIFICATION_WHATSAPP }: Props) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const waiting = !!identity?.code && !identity.whatsapp;
@@ -40,9 +39,9 @@ export default function FanIdentityPanel({ edition, identity, refresh }: Props) 
     {!identity.whatsapp && <>
       {identity.problem === 'phone-in-use' && <p role="alert">Ese número ya verificó otra cuenta. Verifica con tu propio número.</p>}
       {problem && <p role="alert">{problem}</p>}
-      {waiting
+      {!whatsappNumber ? <p>La verificación por WhatsApp abrirá antes de la competencia de fans.</p> : waiting
         ? <><p>Envía este mensaje desde tu WhatsApp, sin cambiar el código: <strong>Mi código TDF-{identity.code}</strong></p>
-          <a className="contest-primary" href={whatsappCodeUrl(identity.code!)} target="_blank" rel="noreferrer">Abrir WhatsApp</a>
+          <a className="contest-primary" href={whatsappCodeUrl(whatsappNumber, identity.code!)} target="_blank" rel="noreferrer">Abrir WhatsApp</a>
           <p role="status" className="contest-note">Esperando tu mensaje. El código vence en 15 minutos.</p></>
         : <button disabled={busy} onClick={() => void start()}>{busy ? 'Preparando…' : 'Verificar mi número'}</button>}
       <p className="contest-note">TDF no te enviará mensajes por este paso ni verá tu número en tu perfil.</p>

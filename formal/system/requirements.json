@@ -33153,7 +33153,7 @@
       ],
       "preconditions": [
         "The fan is signed in",
-        "TDF's number is registered on the WhatsApp Cloud API with the signed webhook"
+        "A number registered on the WhatsApp Cloud API with the signed webhook is set in VITE_FAN_VERIFICATION_WHATSAPP; until then the step is not offered"
       ],
       "inputs": [
         "Authenticated identity",
@@ -33200,7 +33200,9 @@
         "tdf-hq-ui/src/features/contests/contest.ts",
         "tdf-hq-ui/src/pages/MusicContestPage.tsx",
         "tdf-hq-ui/src/pages/MusicContestPage.css",
-        "tdf-mobile/src/api/generated/types.ts"
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq-ui/src/config/appConfig.ts",
+        "tdf-hq-ui/src/vite-env.d.ts"
       ],
       "tests": [
         "tdf-hq/test/integration/fan_identity_verification.sql",
