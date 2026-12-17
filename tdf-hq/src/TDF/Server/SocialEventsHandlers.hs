@@ -191,7 +191,7 @@ import Data.UUID (UUID)
 import TDF.Server.SocialEventsTaxonomy (eventTaxonomyClause, eventTaxonomyFacets, taxonomyFilterError)
 import TDF.Taxonomy.Filter (TaxonomyFilter, emptyTaxonomyFilter, mkTaxonomyFilter)
 import qualified Data.UUID.V4 as UUIDV4
-import System.Directory (copyFile, createDirectoryIfMissing, doesDirectoryExist, getFileSize, removePathForcibly)
+import System.Directory (copyFile, createDirectoryIfMissing, doesDirectoryExist, doesFileExist, getFileSize, removePathForcibly)
 import System.Environment (lookupEnv)
 import System.FilePath (takeExtension, takeFileName, (</>))
 import System.IO (hPutStrLn, stderr)
@@ -237,6 +237,7 @@ import qualified TDF.Server.EventAdminDelegation as EventAdmin
 import TDF.Server.RecentEventMoments (recentMomentsServer)
 import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPublicEventCard)
 import qualified TDF.Server.EventTicketSale as EventTicketSale
+import qualified TDF.Server.EventSeries as EventSeries
 import TDF.Server.EventAdminDelegation (eventNotOrganizerError, eventWithoutOrganizerError, isEventManager, isTicketTierSaleOpen, requireEventManager, ticketTierEntityToDTO)
 import qualified TDF.Ticketing.Inventory as TicketInventory
 import qualified TDF.Commerce.EventTickets as TicketDomain
@@ -2265,6 +2266,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         :<|> memoryInvitationsServer
         :<|> EventTicketSale.eventTicketSaleServer user currentPartyId
             (EventTicketSale.EventTicketSaleDeps parseVisibleEventKey lockSocialEventForMutation)
+        :<|> EventSeries.eventSeriesServer currentPartyId
+            (EventSeries.EventSeriesDeps parseVisibleEventKey lockSocialEventForMutation copyRepeatedEventArt)
   where
     currentPartyId :: T.Text
     currentPartyId = renderPartyId user
@@ -3309,6 +3312,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                 deleteWhere [EventLogisticsMemberEventId ==. eventKey]
                 deleteWhere [EventLogisticsPlanEventId ==. eventKey]
                 deleteWhere [ExternalEventRefEventId ==. eventKey]
+                deleteWhere [SocialEventSeriesMemberEventId ==. eventKey]
                 delete eventKey
                 pure (Right ())
 
@@ -9598,6 +9602,31 @@ normalizeUploadChar ch
     | ch == '.' || ch == '-' || ch == '_' = ch
     | ch == ' ' = '-'
     | otherwise = '-'
+
+-- EVT-SERIES-001: a repeated date gets its own file of the source's uploaded
+-- art, because deleting an event removes its asset folder. Answers the copy's
+-- metadata, or Nothing when the art is absent or not an upload of the source.
+copyRepeatedEventArt :: AppConfig -> SocialEventId -> SocialEventId -> Maybe T.Text -> IO (Maybe (Maybe T.Text))
+copyRepeatedEventArt cfg sourceKey copyKey storedMetadata =
+    case decodeStoredEventMetadata storedMetadata of
+        Left _ -> pure Nothing
+        Right meta -> case emImageUrl meta >>= T.stripPrefix (assetUrl sourceKey "") of
+            -- A directory name is not a file, so ".." is refused below.
+            Just fileName | T.length fileName > 0 && T.all (`notElem` ("/\\" :: String)) fileName -> do
+                let source = folder sourceKey </> T.unpack fileName
+                present <- doesFileExist source
+                if not present
+                    then pure Nothing
+                    else do
+                        createDirectoryIfMissing True (folder copyKey)
+                        copyFile source (folder copyKey </> T.unpack fileName)
+                        pure (Just (encodeEventMetadata meta{emImageUrl = Just (assetUrl copyKey fileName)}))
+            _ -> pure Nothing
+  where
+    folder key = assetsRootDir cfg </> "social-events" </> "events" </> T.unpack (renderKeyText key)
+    assetUrl key fileName =
+        buildUploadAssetUrl (resolveConfiguredAssetsBase cfg)
+            (T.intercalate "/" ["social-events", "events", renderKeyText key, fileName])
 
 buildUploadAssetUrl :: T.Text -> T.Text -> T.Text
 buildUploadAssetUrl assetsBase relPath =

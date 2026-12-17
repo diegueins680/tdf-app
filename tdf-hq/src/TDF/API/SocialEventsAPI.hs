@@ -24,6 +24,7 @@ module TDF.API.SocialEventsAPI (
     LogisticsRoutes,
     EventAdminRoutes,
     EventTicketSaleRoutes,
+    EventSeriesRoutes,
     IdParam,
     EventImageUploadForm (..),
     EventMemoryMediaUploadForm (..),
@@ -74,6 +75,8 @@ import TDF.DTO.SocialEventsDTO (
     EventCourtesyTicketDTO,
     EventTicketSaleDTO,
     EventTicketSaleRequestDTO,
+    EventRepeatDTO,
+    EventSeriesDTO,
     ArtistDTO,
     ArtistFollowRequest,
     ArtistFollowerDTO,
@@ -710,6 +713,10 @@ type EventTicketSaleRoutes =
         :<|> "ticket-sale-requests" :> Capture "requestId" Text :> "approve" :> Post '[JSON] EventTicketSaleDTO
         :<|> "ticket-sale-requests" :> Capture "requestId" Text :> "decline" :> Post '[JSON] EventTicketSaleDTO
 
+-- EVT-SERIES-001: the event's manager copies it to later dates, as one series.
+type EventSeriesRoutes =
+    "events" :> Capture "eventId" Text :> "repeat" :> ReqBody '[JSON] EventRepeatDTO :> Post '[JSON] EventSeriesDTO
+
 type SocialEventsAPI =
     EventsRoutes
         :<|> EventCitiesRoutes
@@ -728,3 +735,4 @@ type SocialEventsAPI =
         :<|> EventAdminRoutes
         :<|> MemoryInvitationRoutes
         :<|> EventTicketSaleRoutes
+        :<|> EventSeriesRoutes

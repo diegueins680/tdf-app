@@ -81,6 +81,9 @@ module TDF.DTO.SocialEventsDTO (
     EventCourtesyTicketDTO (..),
     EventTicketSaleDTO (..),
     EventTicketSaleRequestDTO (..),
+    EventRepeatDTO (..),
+    EventSeriesDTO (..),
+    EventSeriesDateDTO (..),
     EventTicketSaleTermsDTO (..),
     EventTicketSaleTierDTO (..),
     EventLogisticsMemberDTO (..),
@@ -1981,6 +1984,31 @@ data EventTicketSaleRequestDTO = EventTicketSaleRequestDTO
     deriving (Show, Eq, Generic)
 instance ToJSON EventTicketSaleRequestDTO
 instance FromJSON EventTicketSaleRequestDTO
+
+-- EVT-SERIES-001: the later dates of a repeating event, as instants.
+newtype EventRepeatDTO = EventRepeatDTO
+    { erStarts :: [UTCTime]
+    }
+    deriving (Show, Eq, Generic)
+instance ToJSON EventRepeatDTO
+instance FromJSON EventRepeatDTO
+
+data EventSeriesDateDTO = EventSeriesDateDTO
+    { esdEventId :: Text
+    , esdStart :: UTCTime
+    }
+    deriving (Show, Eq, Generic)
+instance ToJSON EventSeriesDateDTO
+instance FromJSON EventSeriesDateDTO
+
+-- | Every date of the series in order, the original first.
+data EventSeriesDTO = EventSeriesDTO
+    { esSeriesId :: Text
+    , esDates :: [EventSeriesDateDTO]
+    }
+    deriving (Show, Eq, Generic)
+instance ToJSON EventSeriesDTO
+instance FromJSON EventSeriesDTO
 
 data EventLogisticsPlaceDTO = EventLogisticsPlaceDTO
     { elpId :: Maybe Text

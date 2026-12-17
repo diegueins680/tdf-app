@@ -242,4 +242,63 @@ describe('collaborative event creation', () => {
     )).rejects.toThrow(/JPG, PNG, WebP o GIF/);
     expect(createEvent).not.toHaveBeenCalled();
   });
+
+  // EVT-SERIES-001
+  describe('repeating events', () => {
+    const repeating = (): CollaborativeEventDraft => ({
+      ...draft(),
+      repeat: { frequency: 'weekly', until: '2026-08-11' },
+    });
+    const created = jest.fn(async (payload: SocialEventDTO) => ({ ...payload, eventId: '42' }));
+
+    it('copies the event to its later dates after the lineup, art and collaborators', async () => {
+      const order: string[] = [];
+      const repeatEvent = jest.fn(async (eventId: string, starts: string[]) => {
+        order.push('repeat');
+        return { esSeriesId: '7', esDates: [eventId, '43', '44'].map((id, index) => ({
+          esdEventId: id, esdStart: starts[index - 1] ?? '2026-07-28T16:00:00.000Z',
+        })) };
+      });
+      const result = await createCollaborativeEvent(repeating(), {
+        createEvent: created,
+        addCollaborator: jest.fn(async () => { order.push('collaborator'); return { elmPartyId: '2', elmRole: 'editor' as const }; }),
+        uploadArt: jest.fn(async () => { order.push('art'); }),
+        repeatEvent,
+      }, new File(['png'], 'afiche.png', { type: 'image/png' }));
+
+      expect(repeatEvent).toHaveBeenCalledWith('42', ['2026-08-04T16:00:00.000Z', '2026-08-11T16:00:00.000Z']);
+      expect(order.at(-1)).toBe('repeat');
+      expect(result).toMatchObject({ repeatPending: false, repeatError: null });
+      expect(result.series?.esDates).toHaveLength(3);
+    });
+
+    it('waits to copy while the art is missing, and keeps the event when copying fails', async () => {
+      const repeatEvent = jest.fn<never>();
+      const waiting = await createCollaborativeEvent(repeating(), {
+        createEvent: created,
+        addCollaborator: jest.fn<never>(),
+        uploadArt: jest.fn(async () => { throw new Error('Sin conexión'); }),
+        repeatEvent,
+      }, new File(['png'], 'afiche.png', { type: 'image/png' }));
+      expect(repeatEvent).not.toHaveBeenCalled();
+      expect(waiting).toMatchObject({ series: null, repeatPending: true, repeatError: null });
+
+      const refused = await createCollaborativeEvent(repeating(), {
+        createEvent: created,
+        addCollaborator: jest.fn<never>(),
+        repeatEvent: jest.fn(async () => { throw new Error('This event already repeats'); }),
+      });
+      expect(refused.event.eventId).toBe('42');
+      expect(refused).toMatchObject({ series: null, repeatPending: true, repeatError: 'This event already repeats' });
+    });
+
+    it('refuses an end day that leaves no later date before creating anything', async () => {
+      const createEvent = jest.fn<never>();
+      await expect(createCollaborativeEvent(
+        { ...repeating(), repeat: { frequency: 'weekly', until: '2026-07-30' } },
+        { createEvent, addCollaborator: jest.fn<never>() },
+      )).rejects.toThrow(/día final posterior/);
+      expect(createEvent).not.toHaveBeenCalled();
+    });
+  });
 });
