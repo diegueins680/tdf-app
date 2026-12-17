@@ -5298,7 +5298,34 @@
             }
           }
         ],
-        "bodies": [],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "TDF.DTO.DatafastBuyer",
+              "name": "DatafastCheckoutRequest"
+            }
+          }
+        ],
         "authCombinators": [],
         "internalInputs": [
           "datafast-client-request"
@@ -5817,7 +5844,34 @@
             }
           }
         ],
-        "bodies": [],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "TDF.DTO.DatafastBuyer",
+              "name": "DatafastCheckoutRequest"
+            }
+          }
+        ],
         "authCombinators": [],
         "internalInputs": [
           "datafast-client-request"
@@ -6347,7 +6401,34 @@
             }
           }
         ],
-        "bodies": [],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "TDF.DTO.DatafastBuyer",
+              "name": "DatafastCheckoutRequest"
+            }
+          }
+        ],
         "authCombinators": [],
         "internalInputs": [
           "datafast-client-request"
@@ -56923,7 +57004,34 @@
             }
           }
         ],
-        "bodies": [],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "TDF.DTO.DatafastBuyer",
+              "name": "DatafastCheckoutRequest"
+            }
+          }
+        ],
         "authCombinators": [
           "bearer-token"
         ],
@@ -60584,7 +60692,34 @@
             }
           }
         ],
-        "bodies": [],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "TDF.DTO.DatafastBuyer",
+              "name": "DatafastCheckoutRequest"
+            }
+          }
+        ],
         "authCombinators": [],
         "internalInputs": [
           "datafast-client-request"
@@ -61463,7 +61598,34 @@
             }
           }
         ],
-        "bodies": [],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "TDF.DTO.DatafastBuyer",
+              "name": "DatafastCheckoutRequest"
+            }
+          }
+        ],
         "authCombinators": [],
         "internalInputs": [
           "datafast-client-request"
