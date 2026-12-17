@@ -31975,6 +31975,58 @@
       },
       {
         "ordinal": 514,
+        "path": "/social-events/refunds",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
+        "bodies": [],
+        "authCombinators": [
+          "bearer-token"
+        ],
+        "internalInputs": [],
+        "method": "GET",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "JSON"
+          }
+        ],
+        "responseType": {
+          "args": [
+            {
+              "args": [],
+              "module": "TDF.DTO.SocialEventsDTO",
+              "name": "RefundQueueItemDTO"
+            }
+          ],
+          "module": "GHC.Types",
+          "name": "List"
+        }
+      },
+      {
+        "ordinal": 515,
         "path": "/social-events/events/{eventId}/manual-payments",
         "parameters": [
           {
@@ -32015,7 +32067,7 @@
         }
       },
       {
-        "ordinal": 515,
+        "ordinal": 516,
         "path": "/social-events/events/{eventId}/ticket-orders/{orderId}/manual-payment/review",
         "parameters": [
           {
@@ -32087,7 +32139,7 @@
         }
       },
       {
-        "ordinal": 516,
+        "ordinal": 517,
         "path": "/social-events/events/{eventId}/ticket-orders/{orderId}/manual-payment/receipt",
         "parameters": [
           {
@@ -32192,7 +32244,7 @@
         }
       },
       {
-        "ordinal": 517,
+        "ordinal": 518,
         "path": "/social-events/events/{eventId}/tax-documents",
         "parameters": [
           {
@@ -32233,7 +32285,7 @@
         }
       },
       {
-        "ordinal": 518,
+        "ordinal": 519,
         "path": "/social-events/events/{eventId}/tax-documents/{documentId}/retry",
         "parameters": [
           {
@@ -32284,7 +32336,7 @@
         }
       },
       {
-        "ordinal": 519,
+        "ordinal": 520,
         "path": "/social-events/events/{eventId}/refunds/{refundId}/bank-transfer-complete",
         "parameters": [
           {
@@ -32356,7 +32408,7 @@
         }
       },
       {
-        "ordinal": 520,
+        "ordinal": 521,
         "path": "/social-events/events/{eventId}/tickets/{ticketId}/transfer",
         "parameters": [
           {
@@ -32428,7 +32480,7 @@
         }
       },
       {
-        "ordinal": 521,
+        "ordinal": 522,
         "path": "/social-events/events/{eventId}/tickets/{ticketId}/transfers",
         "parameters": [
           {
@@ -32479,7 +32531,7 @@
         }
       },
       {
-        "ordinal": 522,
+        "ordinal": 523,
         "path": "/social-events/ticket-transfers/{transferCode}/accept",
         "parameters": [
           {
@@ -32514,7 +32566,7 @@
         }
       },
       {
-        "ordinal": 523,
+        "ordinal": 524,
         "path": "/social-events/ticket-transfers/{transferCode}/cancel",
         "parameters": [
           {
@@ -32549,7 +32601,7 @@
         }
       },
       {
-        "ordinal": 524,
+        "ordinal": 525,
         "path": "/social-events/events/{eventId}/waitlist",
         "parameters": [
           {
@@ -32611,7 +32663,7 @@
         }
       },
       {
-        "ordinal": 525,
+        "ordinal": 526,
         "path": "/social-events/events/{eventId}/waitlist",
         "parameters": [
           {
@@ -32673,7 +32725,7 @@
         }
       },
       {
-        "ordinal": 526,
+        "ordinal": 527,
         "path": "/social-events/events/{eventId}/waitlist/{entryId}/notify",
         "parameters": [
           {
@@ -32718,7 +32770,7 @@
         }
       },
       {
-        "ordinal": 527,
+        "ordinal": 528,
         "path": "/social-events/events/{eventId}/waitlist/{entryId}",
         "parameters": [
           {
@@ -32753,7 +32805,7 @@
         "responseType": null
       },
       {
-        "ordinal": 528,
+        "ordinal": 529,
         "path": "/social-events/events/{eventId}/tickets/{ticketId}/qr",
         "parameters": [
           {
@@ -32798,7 +32850,7 @@
         }
       },
       {
-        "ordinal": 529,
+        "ordinal": 530,
         "path": "/social-events/tickets",
         "parameters": [],
         "bodies": [],
@@ -32828,7 +32880,7 @@
         }
       },
       {
-        "ordinal": 530,
+        "ordinal": 531,
         "path": "/social-events/events/{eventId}/budget-lines",
         "parameters": [
           {
@@ -32869,7 +32921,7 @@
         }
       },
       {
-        "ordinal": 531,
+        "ordinal": 532,
         "path": "/social-events/events/{eventId}/budget-lines",
         "parameters": [
           {
@@ -32931,7 +32983,7 @@
         }
       },
       {
-        "ordinal": 532,
+        "ordinal": 533,
         "path": "/social-events/events/{eventId}/budget-lines/{lineId}",
         "parameters": [
           {
@@ -33003,7 +33055,7 @@
         }
       },
       {
-        "ordinal": 533,
+        "ordinal": 534,
         "path": "/social-events/events/{eventId}/finance-entries",
         "parameters": [
           {
@@ -33107,7 +33159,7 @@
         }
       },
       {
-        "ordinal": 534,
+        "ordinal": 535,
         "path": "/social-events/events/{eventId}/finance-entries",
         "parameters": [
           {
@@ -33169,7 +33221,7 @@
         }
       },
       {
-        "ordinal": 535,
+        "ordinal": 536,
         "path": "/social-events/events/{eventId}/finance-entries/{entryId}",
         "parameters": [
           {
@@ -33241,7 +33293,7 @@
         }
       },
       {
-        "ordinal": 536,
+        "ordinal": 537,
         "path": "/social-events/events/{eventId}/finance-summary",
         "parameters": [
           {
@@ -33276,7 +33328,7 @@
         }
       },
       {
-        "ordinal": 537,
+        "ordinal": 538,
         "path": "/social-events/events/{eventId}/logistics",
         "parameters": [
           {
@@ -33311,7 +33363,7 @@
         }
       },
       {
-        "ordinal": 538,
+        "ordinal": 539,
         "path": "/social-events/events/{eventId}/logistics/settings",
         "parameters": [
           {
@@ -33373,7 +33425,7 @@
         }
       },
       {
-        "ordinal": 539,
+        "ordinal": 540,
         "path": "/social-events/events/{eventId}/logistics/members",
         "parameters": [
           {
@@ -33435,7 +33487,7 @@
         }
       },
       {
-        "ordinal": 540,
+        "ordinal": 541,
         "path": "/social-events/events/{eventId}/logistics/members/{partyId}",
         "parameters": [
           {
@@ -33507,7 +33559,7 @@
         }
       },
       {
-        "ordinal": 541,
+        "ordinal": 542,
         "path": "/social-events/events/{eventId}/logistics/members/{partyId}",
         "parameters": [
           {
@@ -33542,7 +33594,7 @@
         "responseType": null
       },
       {
-        "ordinal": 542,
+        "ordinal": 543,
         "path": "/social-events/events/{eventId}/logistics/places",
         "parameters": [
           {
@@ -33604,7 +33656,7 @@
         }
       },
       {
-        "ordinal": 543,
+        "ordinal": 544,
         "path": "/social-events/events/{eventId}/logistics/places/{placeId}",
         "parameters": [
           {
@@ -33676,7 +33728,7 @@
         }
       },
       {
-        "ordinal": 544,
+        "ordinal": 545,
         "path": "/social-events/events/{eventId}/logistics/places/{placeId}",
         "parameters": [
           {
@@ -33711,7 +33763,7 @@
         "responseType": null
       },
       {
-        "ordinal": 545,
+        "ordinal": 546,
         "path": "/social-events/events/{eventId}/logistics/activities",
         "parameters": [
           {
@@ -33773,7 +33825,7 @@
         }
       },
       {
-        "ordinal": 546,
+        "ordinal": 547,
         "path": "/social-events/events/{eventId}/logistics/activities/{activityId}",
         "parameters": [
           {
@@ -33845,7 +33897,7 @@
         }
       },
       {
-        "ordinal": 547,
+        "ordinal": 548,
         "path": "/social-events/events/{eventId}/logistics/activities/{activityId}",
         "parameters": [
           {
@@ -33880,7 +33932,7 @@
         "responseType": null
       },
       {
-        "ordinal": 548,
+        "ordinal": 549,
         "path": "/social-events/events/{eventId}/logistics/activities/{activityId}/verify-route",
         "parameters": [
           {
@@ -33925,7 +33977,7 @@
         }
       },
       {
-        "ordinal": 549,
+        "ordinal": 550,
         "path": "/social-events/events/{eventId}/logistics/verify-routes",
         "parameters": [
           {
@@ -33966,7 +34018,7 @@
         }
       },
       {
-        "ordinal": 550,
+        "ordinal": 551,
         "path": "/social-events/events/{eventId}/admins",
         "parameters": [
           {
@@ -34001,7 +34053,7 @@
         }
       },
       {
-        "ordinal": 551,
+        "ordinal": 552,
         "path": "/social-events/events/{eventId}/admin-access",
         "parameters": [
           {
@@ -34036,7 +34088,7 @@
         }
       },
       {
-        "ordinal": 552,
+        "ordinal": 553,
         "path": "/social-events/events/{eventId}/admin-invitations",
         "parameters": [
           {
@@ -34098,7 +34150,7 @@
         }
       },
       {
-        "ordinal": 553,
+        "ordinal": 554,
         "path": "/social-events/events/{eventId}/admin-invitations/{invitationId}",
         "parameters": [
           {
@@ -34133,7 +34185,7 @@
         "responseType": null
       },
       {
-        "ordinal": 554,
+        "ordinal": 555,
         "path": "/social-events/events/{eventId}/admins/{partyId}",
         "parameters": [
           {
@@ -34168,7 +34220,7 @@
         "responseType": null
       },
       {
-        "ordinal": 555,
+        "ordinal": 556,
         "path": "/social-events/admin-invitations/preview",
         "parameters": [],
         "bodies": [
@@ -34219,7 +34271,7 @@
         }
       },
       {
-        "ordinal": 556,
+        "ordinal": 557,
         "path": "/social-events/admin-invitations/accept",
         "parameters": [],
         "bodies": [
@@ -34270,7 +34322,7 @@
         }
       },
       {
-        "ordinal": 557,
+        "ordinal": 558,
         "path": "/social-events/events/{eventId}/courtesy-tickets",
         "parameters": [
           {
@@ -34332,7 +34384,7 @@
         }
       },
       {
-        "ordinal": 558,
+        "ordinal": 559,
         "path": "/social-events/me/memory-invitations",
         "parameters": [],
         "bodies": [],
@@ -34341,117 +34393,6 @@
         ],
         "internalInputs": [],
         "method": "GET",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "JSON"
-          }
-        ],
-        "responseType": {
-          "args": [
-            {
-              "args": [
-                {
-                  "args": [
-                    {
-                      "args": [
-                        {
-                          "args": [],
-                          "module": "Servant.API.Modifiers",
-                          "name": "Optional"
-                        },
-                        {
-                          "args": [
-                            {
-                              "args": [],
-                              "module": "Servant.API.Modifiers",
-                              "name": "Strict"
-                            },
-                            {
-                              "args": [],
-                              "module": "GHC.Types",
-                              "name": "'[]"
-                            }
-                          ],
-                          "module": "GHC.Types",
-                          "name": "':"
-                        }
-                      ],
-                      "module": "GHC.Types",
-                      "name": "':"
-                    },
-                    {
-                      "args": [],
-                      "module": "GHC.TypeLits",
-                      "name": "\"Cache-Control\""
-                    },
-                    {
-                      "args": [],
-                      "module": "Data.Text.Internal",
-                      "name": "Text"
-                    }
-                  ],
-                  "module": "Servant.API.Header",
-                  "name": "Header'"
-                },
-                {
-                  "args": [],
-                  "module": "GHC.Types",
-                  "name": "'[]"
-                }
-              ],
-              "module": "GHC.Types",
-              "name": "':"
-            },
-            {
-              "args": [],
-              "module": "Data.Aeson.Types.Internal",
-              "name": "Value"
-            }
-          ],
-          "module": "Servant.API.ResponseHeaders",
-          "name": "Headers"
-        }
-      },
-      {
-        "ordinal": 559,
-        "path": "/social-events/me/memory-invitations",
-        "parameters": [],
-        "bodies": [
-          {
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Required"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "contentTypes": [
-              {
-                "args": [],
-                "module": "Servant.API.ContentTypes",
-                "name": "JSON"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "GHC.Types",
-              "name": "Bool"
-            }
-          }
-        ],
-        "authCombinators": [
-          "bearer-token"
-        ],
-        "internalInputs": [],
-        "method": "PUT",
         "successStatus": 200,
         "contentTypes": [
           {
@@ -34528,25 +34469,41 @@
       },
       {
         "ordinal": 560,
-        "path": "/social-events/events/{eventId}/memory-invitations",
-        "parameters": [
+        "path": "/social-events/me/memory-invitations",
+        "parameters": [],
+        "bodies": [
           {
-            "in": "path",
-            "name": "eventId",
-            "modifiers": [],
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
             "type": {
               "args": [],
-              "module": "Data.Text.Internal",
-              "name": "Text"
+              "module": "GHC.Types",
+              "name": "Bool"
             }
           }
         ],
-        "bodies": [],
         "authCombinators": [
           "bearer-token"
         ],
         "internalInputs": [],
-        "method": "GET",
+        "method": "PUT",
         "successStatus": 200,
         "contentTypes": [
           {
@@ -34636,6 +34593,101 @@
             }
           }
         ],
+        "bodies": [],
+        "authCombinators": [
+          "bearer-token"
+        ],
+        "internalInputs": [],
+        "method": "GET",
+        "successStatus": 200,
+        "contentTypes": [
+          {
+            "args": [],
+            "module": "Servant.API.ContentTypes",
+            "name": "JSON"
+          }
+        ],
+        "responseType": {
+          "args": [
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "args": [],
+                          "module": "Servant.API.Modifiers",
+                          "name": "Optional"
+                        },
+                        {
+                          "args": [
+                            {
+                              "args": [],
+                              "module": "Servant.API.Modifiers",
+                              "name": "Strict"
+                            },
+                            {
+                              "args": [],
+                              "module": "GHC.Types",
+                              "name": "'[]"
+                            }
+                          ],
+                          "module": "GHC.Types",
+                          "name": "':"
+                        }
+                      ],
+                      "module": "GHC.Types",
+                      "name": "':"
+                    },
+                    {
+                      "args": [],
+                      "module": "GHC.TypeLits",
+                      "name": "\"Cache-Control\""
+                    },
+                    {
+                      "args": [],
+                      "module": "Data.Text.Internal",
+                      "name": "Text"
+                    }
+                  ],
+                  "module": "Servant.API.Header",
+                  "name": "Header'"
+                },
+                {
+                  "args": [],
+                  "module": "GHC.Types",
+                  "name": "'[]"
+                }
+              ],
+              "module": "GHC.Types",
+              "name": "':"
+            },
+            {
+              "args": [],
+              "module": "Data.Aeson.Types.Internal",
+              "name": "Value"
+            }
+          ],
+          "module": "Servant.API.ResponseHeaders",
+          "name": "Headers"
+        }
+      },
+      {
+        "ordinal": 562,
+        "path": "/social-events/events/{eventId}/memory-invitations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "modifiers": [],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
+          }
+        ],
         "bodies": [
           {
             "modifiers": [
@@ -34744,7 +34796,7 @@
         }
       },
       {
-        "ordinal": 562,
+        "ordinal": 563,
         "path": "/social-events/events/{eventId}/memory-invitations/{deliveryId}/open",
         "parameters": [
           {
@@ -34849,7 +34901,7 @@
         }
       },
       {
-        "ordinal": 563,
+        "ordinal": 564,
         "path": "/social-events/events/{eventId}/ticket-sale",
         "parameters": [
           {
@@ -34884,7 +34936,7 @@
         }
       },
       {
-        "ordinal": 564,
+        "ordinal": 565,
         "path": "/social-events/events/{eventId}/ticket-sale/request",
         "parameters": [
           {
@@ -34919,7 +34971,7 @@
         }
       },
       {
-        "ordinal": 565,
+        "ordinal": 566,
         "path": "/social-events/ticket-sale-requests",
         "parameters": [],
         "bodies": [],
@@ -34949,7 +35001,7 @@
         }
       },
       {
-        "ordinal": 566,
+        "ordinal": 567,
         "path": "/social-events/ticket-sale-requests/{requestId}/approve",
         "parameters": [
           {
@@ -34984,7 +35036,7 @@
         }
       },
       {
-        "ordinal": 567,
+        "ordinal": 568,
         "path": "/social-events/ticket-sale-requests/{requestId}/decline",
         "parameters": [
           {
@@ -35016,68 +35068,6 @@
           "args": [],
           "module": "TDF.DTO.SocialEventsDTO",
           "name": "EventTicketSaleDTO"
-        }
-      },
-      {
-        "ordinal": 568,
-        "path": "/social-events/events/{eventId}/repeat",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "eventId",
-            "modifiers": [],
-            "type": {
-              "args": [],
-              "module": "Data.Text.Internal",
-              "name": "Text"
-            }
-          }
-        ],
-        "bodies": [
-          {
-            "modifiers": [
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Required"
-              },
-              {
-                "args": [],
-                "module": "Servant.API.Modifiers",
-                "name": "Strict"
-              }
-            ],
-            "contentTypes": [
-              {
-                "args": [],
-                "module": "Servant.API.ContentTypes",
-                "name": "JSON"
-              }
-            ],
-            "type": {
-              "args": [],
-              "module": "TDF.DTO.SocialEventsDTO",
-              "name": "EventRepeatDTO"
-            }
-          }
-        ],
-        "authCombinators": [
-          "bearer-token"
-        ],
-        "internalInputs": [],
-        "method": "POST",
-        "successStatus": 200,
-        "contentTypes": [
-          {
-            "args": [],
-            "module": "Servant.API.ContentTypes",
-            "name": "JSON"
-          }
-        ],
-        "responseType": {
-          "args": [],
-          "module": "TDF.DTO.SocialEventsDTO",
-          "name": "EventSeriesDTO"
         }
       },
       {

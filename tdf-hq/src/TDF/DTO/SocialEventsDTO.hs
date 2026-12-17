@@ -54,6 +54,7 @@ module TDF.DTO.SocialEventsDTO (
     TicketPurchaseWithPromoDTO (..),
     RefundRequestDTO (..),
     RefundDTO (..),
+    RefundQueueItemDTO (..),
     RejectionReasonDTO (..),
     TicketManualPaymentDTO (..),
     TicketManualPaymentReviewDTO (..),
@@ -1493,6 +1494,23 @@ data RefundDTO = RefundDTO
 
 instance ToJSON RefundDTO
 instance FromJSON RefundDTO
+
+-- | One ticket refund request in the cross-event approval queue. The caller can
+-- approve it only when they manage the event (organizer or strict admin), the
+-- request is pending, and someone else requested it.
+data RefundQueueItemDTO = RefundQueueItemDTO
+    { rqiRefund :: RefundDTO
+    , rqiEventId :: Text
+    , rqiEventTitle :: Text
+    , rqiBuyerName :: Maybe Text
+    , rqiBuyerEmail :: Maybe Text
+    , rqiRequestedByYou :: Bool
+    , rqiCanApprove :: Bool
+    }
+    deriving (Show, Eq, Generic)
+
+instance ToJSON RefundQueueItemDTO
+instance FromJSON RefundQueueItemDTO
 
 data RejectionReasonDTO = RejectionReasonDTO
     { rrReason :: Text

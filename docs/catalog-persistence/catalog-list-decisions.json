@@ -12840,46 +12840,29 @@
       }
     },
     {
-      "id": "bbc14fbfd88f7311d6c3",
+      "id": "eb104d2107120d8ce677",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-      "justification": "The 92 typed web methods retain the previous 91 and add repeatEvent, which asks the server to copy an event to later dates as one series. The server checks that the caller manages the event, refuses imported events and an event that already repeats, and validates every date.",
+      "justification": "The 93 typed web methods retain the previous 92, including listRefundQueue, and add repeatEvent, which asks the server to copy an event to later dates as one series. The server checks that the caller manages the event, refuses imported events and an event that already repeats, and validates every date.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
       "reviewBatch": "event-series-20261217",
       "evidence": {
         "file": "tdf-hq-ui/src/api/socialEvents.ts",
         "line": 717,
-        "valueCount": 92
+        "valueCount": 93
       },
       "previousDecision": {
-        "$historyRef": "sha256:2e47b1928514abc912a6ead8f5a27857fcba8a39e6dbbbabccc8170e5a22140b"
-      }
-    },
-    {
-      "id": "4a14692812f0fabd7619",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "A wrong rule computes wrong dates in the form; the server stores only the resulting instants and validates their order, count and span.",
-      "justification": "These three values name the date calculations the event form implements (every week, every two weeks, the same weekday of each month). They are code behaviour rather than business data: the server persists no frequency, only the dates of each event, so there is nothing to govern in a catalog.",
-      "reviewed": true,
-      "reviewMethod": "source-review",
-      "reviewBatch": "event-series-20261217",
-      "evidence": {
-        "file": "tdf-hq-ui/src/utils/eventRecurrence.ts",
-        "line": 8,
-        "kind": "literal-union",
-        "name": "EventRepeatFrequency",
-        "valueCount": 3,
-        "consumerCount": 8,
-        "exactDuplicateIds": [],
-        "similarCandidateIds": []
-      }
+        "$historyRef": "sha256:c4d9a0004557c6e49d6ce9493be79e93e8f53912bf7f199aad7fce6979f96426"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:5b347f01a9861779ec11e17f81c43a648b4f4bbf26a9e96cec24cbde81f6ece4"
+        }
+      ]
     },
     {
       "id": "97b39ec2444815e73359",
@@ -33374,6 +33357,41 @@
       }
     },
     {
+      "id": "ecba246296fdada00f63",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label misdescribes a refund's state; the server's stored status remains authoritative.",
+      "justification": "Display labels for the ticket_refund_request status values the server writes (pending, processing, approved, completed, rejected) plus legacy processed/refunded spellings. Statuses are a server state machine, not a selectable catalog; unknown values render as received.",
+      "reviewed": true,
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "ticket-refund-queue-20261216",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/RefundApprovalsPage.tsx",
+        "line": 31
+      }
+    },
+    {
+      "id": "fdfcad73e64b08361767",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing a tab value changes the status query sent to the refund queue; the server ignores unknown values and returns every status.",
+      "justification": "The two queue view tabs map to the GET /social-events/refunds status parameter (pending or all) of EVT-TICKET-REFUND-QUEUE-001. They are a fixed UI filter, not a business catalog.",
+      "reviewed": true,
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "ticket-refund-queue-20261216",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/RefundApprovalsPage.tsx",
+        "line": 126,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 2
+      }
+    },
+    {
       "id": "caec6eb2b525d2e00595",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33447,6 +33465,28 @@
         "kind": "array",
         "name": "transition",
         "valueCount": 3
+      }
+    },
+    {
+      "id": "4a14692812f0fabd7619",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong rule computes wrong dates in the form; the server stores only the resulting instants and validates their order, count and span.",
+      "justification": "These three values name the date calculations the event form implements (every week, every two weeks, the same weekday of each month). They are code behaviour rather than business data: the server persists no frequency, only the dates of each event, so there is nothing to govern in a catalog.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "event-series-20261217",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/eventRecurrence.ts",
+        "line": 8,
+        "kind": "literal-union",
+        "name": "EventRepeatFrequency",
+        "valueCount": 3,
+        "consumerCount": 8,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
       }
     }
   ],
