@@ -1143,6 +1143,21 @@ data SessionResponse = SessionResponse
 instance ToJSON SessionResponse where
   toJSON = genericToJSON defaultOptions { fieldLabelModifier = dtoCamelDrop 7 }
 
+data CommunityReferralClaim = CommunityReferralClaim
+  { referralToken :: UUID
+  , consentToAttribution :: Bool
+  } deriving (Generic)
+
+instance FromJSON CommunityReferralClaim where
+  parseJSON = genericParseJSON strictDecodeOptions
+
+data CommunityReferralSummary = CommunityReferralSummary
+  { referredAccounts :: Int64
+  , activatedAccounts :: Int64
+  } deriving (Generic)
+
+instance ToJSON CommunityReferralSummary
+
 data ArtistInvitationRedeemRequest = ArtistInvitationRedeemRequest
   { artistInvitation :: Text
   } deriving (Show, Generic)

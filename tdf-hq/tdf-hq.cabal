@@ -226,6 +226,7 @@ library
     TDF.Seed
     TDF.Server
     TDF.Server.CommerceOperations
+    TDF.Server.CommunityReferrals
     TDF.Server.PaymentCapabilities
     TDF.Server.PaymentAvailability
     TDF.Server.ProviderExecution
@@ -253,6 +254,7 @@ library
     TDF.Models.EventTournament
     TDF.Server.EventAttendees
     TDF.Server.TicketSalesWindow
+    TDF.Server.EventOrganizerClaim
     TDF.Server.SocialEventsHandlers
     TDF.Server.SocialEventsTaxonomy
     TDF.Server.SocialArtistOwnership
@@ -485,6 +487,7 @@ test-suite tdf-hq-test
     TDF.EventTicketSaleSpec
     TDF.EventTournamentBracketSpec
     TDF.EventTournamentSpec
+    TDF.EventOrganizerClaimSpec
     TDF.EventOrganizerSpec
     TDF.InvoiceDatilSpec
     TDF.TicketManualReviewSpec
