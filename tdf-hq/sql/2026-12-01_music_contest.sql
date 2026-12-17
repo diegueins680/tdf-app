@@ -183,9 +183,12 @@ BEGIN
         OR NOT coalesce((body->>'genre')=ANY(c.genres),false)
         OR NOT EXISTS (SELECT 1 FROM artist_profile WHERE artist_party_id=actor_id) THEN
         RAISE EXCEPTION 'Activa tu perfil artístico, elige una categoría y acepta las bases vigentes.'; END IF;
-      IF NOT EXISTS (SELECT 1 FROM content_storage_upload u WHERE u.id=(body->>'media')::uuid
+      -- FOR SHARE holds the upload until the entry commits, so a concurrent deletion
+      -- waits and then sees the entry that references it.
+      PERFORM 1 FROM content_storage_upload u WHERE u.id=(body->>'media')::uuid
         AND u.owner_party_id=actor_id AND u.visibility='public' AND u.destination='tdf' AND u.status='completed'
-        AND (u.media_type LIKE 'audio/%' OR u.media_type LIKE 'video/%')) THEN RAISE EXCEPTION 'Selecciona audio o video público de tu cuenta TDF.'; END IF;
+        AND u.deleted_at IS NULL AND (u.media_type LIKE 'audio/%' OR u.media_type LIKE 'video/%') FOR SHARE;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Selecciona audio o video público de tu cuenta TDF.'; END IF;
       SELECT array_agg(DISTINCT n ORDER BY n) INTO member_ids FROM
         (SELECT actor_id AS n UNION ALL SELECT value::bigint FROM jsonb_array_elements_text(body->'members')) m;
       IF cardinality(member_ids)>100 OR EXISTS (SELECT 1 FROM unnest(member_ids) n WHERE NOT EXISTS
