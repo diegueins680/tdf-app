@@ -9030,7 +9030,11 @@ paths:
       summary: Atomically hold ticket inventory and create an immutable guest checkout
       description: Price, discounts, fee allocation, tax, terms version, capacity, and hold expiry are calculated by the server. This operation never marks payment successful or issues a ticket.
       operationId: createPublicEventTicketCheckout
-      security: []
+      # Optional bearer session: a signed-in buyer's order is linked to that account;
+      # otherwise it stays a guest order. Cookies are not read; the email never selects an account.
+      security:
+        - { }
+        - bearerAuth: [ ]
       parameters:
         - $ref: '#/components/parameters/PublicEventId'
         - name: Idempotency-Key
