@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useOwnedProfileDraft } from './useOwnedProfileDraft';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fans } from '../../api/fans';
-import type { FanProfileUpdate } from '../../api/types';
+import type { FanProfileDTO, FanProfileUpdate } from '../../api/types';
 
 const emptyFanProfileDraft: FanProfileUpdate = {
   fpuDisplayName: '',
@@ -68,7 +68,16 @@ export function useFanProfile({
     updateProfileMutation.mutate({ profile: profileDraft, ownerId: viewerId, isCurrentOwner, acknowledgeSave });
   };
 
+  // The photo dialog already stored the photo: show it everywhere and keep
+  // any unsaved edits in the form.
+  const applySavedPhoto = (profile: FanProfileDTO) => {
+    if (!viewerId || profile.fpArtistId !== viewerId || !isCurrentOwner()) return;
+    qc.setQueryData(['fan-profile', viewerId], profile);
+    setProfileDraft((prev) => ({ ...prev, fpuAvatarUrl: profile.fpAvatarUrl ?? '' }));
+  };
+
   return {
+    applySavedPhoto,
     profileDraft,
     profileQuery,
     profileReady,

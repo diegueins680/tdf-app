@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8"
+    "tdf-hq/tdf-hq.cabal": "54abe58998313d8ac13c87fbd0446e807a53a3e60df11749f5d1da059b9f41b9"
   },
   "obligations": [
     {
@@ -1234,6 +1234,15 @@
       "currentSha256": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8",
       "change": "Register the library modules TDF.Services.EventDiscoveryLinkedData (#760) and TDF.Server.DirectoryFeed (#837).",
       "semanticReview": "The combined file differs from the reviewed first batch only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "8349d1e9ab6bb8f45b7d204e92ef8c75e1bfb637",
+      "previousSha256": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8",
+      "currentSha256": "54abe58998313d8ac13c87fbd0446e807a53a3e60df11749f5d1da059b9f41b9",
+      "change": "Register the library modules TDF.API.FanAvatar and TDF.Server.FanAvatar and the test module TDF.Fans.FanAvatarSpec (PROFILE-PHOTO-001).",
+      "semanticReview": "Removing the three registration lines reproduces the reviewed manifest byte for byte. Dependencies, compiler flags and the other pinned solver inputs are unchanged. The new modules store a profile photo and import no authorization, recovery or ingestion code beyond the existing fan access check passed in by the caller.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]
