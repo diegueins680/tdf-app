@@ -40,6 +40,14 @@ export const requestedRefundAmount = (refund: RefundDTO): string => {
 };
 
 /**
+ * True while a refund request is open on the order: the server holds its tickets
+ * as refund_pending until the request is approved or rejected, and refuses a
+ * second request, so request and manual status actions are not offered.
+ */
+export const hasRefundInProgress = (tickets: readonly { ticketStatus: string }[]): boolean =>
+  tickets.some((ticket) => ticket.ticketStatus === 'refund_pending');
+
+/**
  * Requests a refund of a paid ticket order. It only creates a pending request:
  * a different organizer or admin approves it, and approval is what moves money or
  * records a reversal. The amount is left to the server, which covers the order's
