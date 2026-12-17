@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "957d2dc5249bd3702ac63d9b608af21bca91486a32fba906df652fe8c819851b",
+    "tdf-hq/tdf-hq.cabal": "152a22a3c150bb4dd7b94dae475913bd76f3d9b8e7fa3722b430573a8299be16",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1423,6 +1423,15 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "756b845fdf7ceecff2e1eecaf1922a3a48c57e49",
+      "previousSha256": "7f0d692e7aeb8c66c3510fe532b7415b0a94c59c2c34b2ed07d8368e14e56816",
+      "currentSha256": "eb6a5529f1b1099ffc7ace33d8e2195a4c0abaf11fabd693ffc42c2921a6b26a",
+      "change": "Register the library module TDF.Server.SocialEventMetadataVisibility (events list visibility).",
+      "semanticReview": "The file differs from the reviewed version only by that module line. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
       "reviewedAgainst": "08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84",
       "previousSha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
       "currentSha256": "9a8dbc71cff260e9e68b9ec879a0a79c590a6832e3c23e6bbfba2aa81c5c8d4a",
@@ -1437,6 +1446,15 @@
       "currentSha256": "957d2dc5249bd3702ac63d9b608af21bca91486a32fba906df652fe8c819851b",
       "change": "Register the library module TDF.MusicContest (#890).",
       "semanticReview": "The combined file differs from the reviewed previous batch only by those module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "76b306e73acb25dfb95f7b14972217fa8138fb0f",
+      "previousSha256": "eb6a5529f1b1099ffc7ace33d8e2195a4c0abaf11fabd693ffc42c2921a6b26a",
+      "currentSha256": "152a22a3c150bb4dd7b94dae475913bd76f3d9b8e7fa3722b430573a8299be16",
+      "change": "Join main's TDF.Server.SocialEventMetadataVisibility line with batch 5's TDF.MusicContest line.",
+      "semanticReview": "The merged file differs from the reviewed main version only by the TDF.MusicContest exposed-module line. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]

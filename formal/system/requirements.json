@@ -17581,6 +17581,82 @@
       "historicalStatus": null
     },
     {
+      "id": "EVT-LIST-VISIBILITY-001",
+      "title": "The events list hides private and unannounced events from people outside them",
+      "statement": "A signed-in person who is not a strict administrator lists only the events they organize or administer by delegation, the events they were invited to and did not decline, and events marked public whose canonical state is publicly listable or cancelled. RSVP actions appear only on events whose state accepts RSVPs; invitation answers stay available to invitees.",
+      "authority": "product owner decision (2026-12-17): people who are not organizers, administrators or invited must not see private or in-planning events in Eventos",
+      "domain": "EVT",
+      "actors": [
+        "Signed-in person",
+        "Organizer",
+        "Invited person",
+        "Strict administrator"
+      ],
+      "preconditions": [
+        "The viewer is signed in."
+      ],
+      "inputs": [
+        "social_event organizer, metadata.isPublic and workflow state",
+        "event_invitation recipient and status",
+        "workflow_state_capability public-listable"
+      ],
+      "state": {
+        "boundary": "Signed-in events list and facets",
+        "states": [
+          "owned",
+          "invited",
+          "public listable",
+          "public cancelled",
+          "hidden"
+        ]
+      },
+      "allowedTransitions": [
+        "event becomes public and listable -> listed for every signed-in person",
+        "invitation declined -> no longer listed through the invitation"
+      ],
+      "forbiddenTransitions": [
+        "private or non-listable event -> listed to a person who neither organizes it nor was invited",
+        "missing, malformed or unsupported metadata -> treated as public"
+      ],
+      "effects": [
+        "None; read-only."
+      ],
+      "authorization": "Strict administrators keep the unfiltered list; everyone else gets the access rule the RSVP reads already apply.",
+      "privacy": "Titles, venues and descriptions of unannounced events are no longer exposed to unrelated signed-in people.",
+      "concurrency": "Evaluated in the list query on each request.",
+      "idempotency": "Read-only.",
+      "failure": "A viewer outside the rule simply does not see the event.",
+      "recovery": "Organizers publish the event or invite the person.",
+      "observability": "None added.",
+      "source": "Owner screenshot of RSVP load errors on a private in-planning event card (2026-12-17).",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/src/TDF/Server/SocialEventMetadataVisibility.hs",
+        "tdf-hq-ui/src/pages/socialEventsPageState.ts",
+        "tdf-hq-ui/src/pages/SocialEventsPage.tsx"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
+        "tdf-hq-ui/src/pages/socialEventsPageState.test.ts"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "SQLite handler tests and the full backend suite; deployed verification pending.",
+      "ambiguity": [
+        "The public directory and single-event reads keep their existing rules."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Tests pass; deployed smoke pending."
+      },
+      "critical": false,
+      "property": "OrdinaryViewersListOnlyAccessibleEvents",
+      "contract": "formal/system/requirements.json",
+      "verification": "FollowHandlerSpec lists owned, delegated, invited (pending or no status), declined, public listable, public non-listable, private listable, missing metadata, public and private cancelled events for a viewer, a stranger and a strict administrator; the page-state test hides RSVP actions, but keeps invitation answers, when the state does not accept RSVPs.",
+      "evidence": "Local backend suite (4939 examples, 0 failures) and web state tests.",
+      "historicalStatus": "new"
+    },
+    {
       "id": "EVT-CITY-SUBSCRIPTION-001",
       "title": "Replacing one's city subscriptions without changing shared cities",
       "statement": "A signed-in user replaces their own event city subscriptions; a subscription never renames a shared city or changes its timezone. Routes: PUT /social-events/me/city-subscriptions.",
