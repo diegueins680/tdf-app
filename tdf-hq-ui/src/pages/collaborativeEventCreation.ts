@@ -292,6 +292,16 @@ export function collaborativeEventRepeatStarts(draft: CollaborativeEventDraft): 
   });
 }
 
+/**
+ * The later dates copy the event as it is, so they wait while its art, a named
+ * artist or a collaborator is still missing.
+ */
+export function repeatWaitsForEvent(
+  result: Pick<CollaborativeEventCreationResult, 'artError' | 'pendingArtists' | 'failedCollaborators'>,
+): boolean {
+  return Boolean(result.artError) || result.pendingArtists.length > 0 || result.failedCollaborators.length > 0;
+}
+
 /** Creates the later dates of a repeating event that already exists. */
 export async function repeatCollaborativeEvent(
   eventId: string,
@@ -370,8 +380,7 @@ export async function createCollaborativeEvent(
 
   let series: EventSeriesDTO | null = null;
   let repeatError: string | null = null;
-  const incomplete = Boolean(artError) || pendingArtists.length > 0 || failedCollaborators.length > 0;
-  if (draft.repeat && !incomplete) {
+  if (draft.repeat && !repeatWaitsForEvent({ artError, pendingArtists, failedCollaborators })) {
     try {
       if (!dependencies.repeatEvent) throw new Error('No se pudieron crear las demás fechas.');
       series = await repeatCollaborativeEvent(eventId, draft, dependencies.repeatEvent);

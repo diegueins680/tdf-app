@@ -44,7 +44,7 @@ import {
 import type { PartySelectorOption } from '../api/partySelector';
 import PageShell from '../components/PageShell';
 import EventLineupPicker from '../components/events/EventLineupPicker';
-import EventPublishControl, { publishEvents } from '../components/events/EventPublishControl';
+import EventPublishControl, { publishEvents, sessionGuard } from '../components/events/EventPublishControl';
 import TicketPricePreview from '../components/events/TicketPricePreview';
 import { UserSelector } from '../components/party-selector/PartySelector';
 import { useSession } from '../session/SessionContext';
@@ -54,6 +54,7 @@ import { useLocalePreferences, wasTimezoneChosenOnThisDevice } from '../contexts
 import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   MAX_REPEAT_DATES,
+  MAX_REPEAT_SPAN_DAYS,
   REPEAT_LABELS,
   defaultRepeatUntil,
   describeRepeat,
@@ -69,6 +70,7 @@ import {
   createCollaborativeEvent,
   normalizeLineup,
   repeatCollaborativeEvent,
+  repeatWaitsForEvent,
   resolveEventCreatorTimezone,
   saveNamedLineup,
   validateEventArtFile,
@@ -141,7 +143,9 @@ const repeatSummary = (draft: CollaborativeEventDraft): string => {
     : `${starts.slice(0, 3).map(shortRepeatDate).join(', ')} … ${shortRepeatDate(starts[starts.length - 1]!)}`;
   const count = `${starts.length} fecha${starts.length === 1 ? '' : 's'} más`;
   return `${describeRepeat(preview.start, draft.repeat.frequency)}: ${count} (${listed}).${
-    truncated ? ` Se crean como máximo ${MAX_REPEAT_DATES}; para más, repite el evento después.` : ''
+    truncated
+      ? ` Se crean como máximo ${MAX_REPEAT_DATES} fechas, hasta ${MAX_REPEAT_SPAN_DAYS} días después del evento; para más, repite el evento después.`
+      : ''
   }`;
 };
 
@@ -418,28 +422,52 @@ function EventCreator({ jam }: { jam: boolean }) {
     }),
   });
 
+  // The later dates copy the event as it is and are created once, so they wait
+  // for the art, lineup and collaborators, and for any publication under way.
+  const [publishBusy, setPublishBusy] = useState(false);
+  const repeatWaits = !creationResult
+    || repeatWaitsForEvent(creationResult)
+    || retryArtMutation.isPending
+    || retryLineupMutation.isPending
+    || retryCollaboratorsMutation.isPending
+    || publishBusy;
+  const pageMounted = useRef(true);
+  useEffect(() => { pageMounted.current = true; return () => { pageMounted.current = false; }; }, []);
   const repeatMutation = useMutation({
     mutationFn: async () => {
       const eventId = creationResult?.event.eventId?.trim();
       if (!eventId) throw new Error('El evento no tiene un identificador válido.');
+      if (repeatWaits) throw new Error('Completa lo que falta del evento antes de crear las demás fechas.');
+      const ensureSameSession = sessionGuard(pageMounted);
       const series = await repeatCollaborativeEvent(eventId, eventDraft, SocialEventsAPI.repeatEvent);
-      // A copy starts in planning. When this event was already published, the
+      // The dates exist now and cannot be created again, whatever happens below.
+      setCreationResult((current) => current?.event.eventId === eventId
+        ? { ...current, series, repeatPending: false, repeatError: null }
+        : current);
+      // A copy starts in planning. When this event is published by now, the
       // new dates follow it; a date that cannot be published stays in planning.
-      const event = creationResult?.event;
-      const unpublished = event?.eventIsPublic && event.eventPublicListable
-        ? await publishEvents(series.esDates.slice(1).map((date) => date.esdEventId))
-        : [];
-      return { series, unpublished };
+      const copies = series.esDates.slice(1).map((date) => date.esdEventId);
+      let unpublished: string[] = [];
+      try {
+        ensureSameSession();
+        const latest = await SocialEventsAPI.getEvent(eventId);
+        if (latest.eventIsPublic && latest.eventPublicListable) {
+          unpublished = await publishEvents(copies, undefined, ensureSameSession);
+        }
+      } catch {
+        unpublished = copies;
+      }
+      return { eventId, unpublished };
     },
-    onSuccess: ({ series, unpublished }) => {
-      setCreationResult((current) => current && {
-        ...current,
-        series,
-        repeatPending: false,
-        repeatError: unpublished.length > 0
-          ? `${unpublished.length} de las fechas quedaron en planificación; publícalas desde cada evento.`
-          : null,
-      });
+    onSuccess: ({ eventId, unpublished }) => {
+      setCreationResult((current) => current?.event.eventId === eventId
+        ? {
+          ...current,
+          repeatError: unpublished.length > 0
+            ? `${unpublished.length} de las fechas quedaron en planificación; publícalas desde cada evento.`
+            : null,
+        }
+        : current);
       void qc.invalidateQueries({ queryKey: ['social-events'] });
       void qc.invalidateQueries({ queryKey: ['dashboard-my-events'] });
     },
@@ -672,7 +700,7 @@ function EventCreator({ jam }: { jam: boolean }) {
                       color="inherit"
                       size="small"
                       onClick={() => repeatMutation.mutate()}
-                      disabled={repeatMutation.isPending}
+                      disabled={repeatMutation.isPending || repeatWaits}
                     >
                       {repeatMutation.isPending ? 'Creando…' : 'Crear las demás fechas'}
                     </Button>
@@ -691,6 +719,8 @@ function EventCreator({ jam }: { jam: boolean }) {
                   event={creationResult.event}
                   promptAfterSave
                   alsoPublish={creationResult.series?.esDates.slice(1).map((date) => date.esdEventId) ?? []}
+                  blocked={repeatMutation.isPending}
+                  onBusyChange={setPublishBusy}
                   artUploadFailed={Boolean(creationResult.artError)}
                   onPublished={(event) => setCreationResult((current) =>
                     current?.event.eventId === eventId ? { ...current, event } : current

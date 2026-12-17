@@ -16,6 +16,9 @@ export interface EventRepeatDraft {
 /** The server accepts at most a year of weekly dates. */
 export const MAX_REPEAT_DATES = 52;
 
+/** The server refuses a date more than 400 days (of 24 hours) after the event. */
+export const MAX_REPEAT_SPAN_DAYS = 400;
+
 const UNTIL_FORMAT = 'yyyy-MM-dd';
 
 /** The form's choices, in order. The browser computes the dates of each. */
@@ -62,7 +65,8 @@ function nthDate(start: DateTime, frequency: EventRepeatFrequency, n: number): D
 
 /**
  * The dates after `start` up to the end of `until`, at most
- * {@link MAX_REPEAT_DATES}. `truncated` says a later date was left out.
+ * {@link MAX_REPEAT_DATES} and within {@link MAX_REPEAT_SPAN_DAYS} of `start`.
+ * `truncated` says a later date was left out.
  */
 export function repeatStarts(
   start: DateTime,
@@ -70,11 +74,12 @@ export function repeatStarts(
 ): { starts: DateTime[]; truncated: boolean } {
   const last = DateTime.fromFormat(repeat.until, UNTIL_FORMAT, { zone: start.zone }).endOf('day');
   if (!start.isValid || !last.isValid) return { starts: [], truncated: false };
+  const latest = start.plus({ milliseconds: MAX_REPEAT_SPAN_DAYS * 86_400_000 });
   const starts: DateTime[] = [];
   for (let n = 1; ; n += 1) {
     const next = nthDate(start, repeat.frequency, n);
     if (next > last) return { starts, truncated: false };
-    if (starts.length === MAX_REPEAT_DATES) return { starts, truncated: true };
+    if (starts.length === MAX_REPEAT_DATES || next > latest) return { starts, truncated: true };
     starts.push(next);
   }
 }

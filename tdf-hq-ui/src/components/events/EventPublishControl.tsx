@@ -75,13 +75,28 @@ async function publishEvent(
 }
 
 /**
+ * Each request is authorized with whichever account is signed in when it is
+ * sent, so a publication must stay with the account that asked for it, and
+ * with the page it was asked from. Call this when the person confirms.
+ */
+export function sessionGuard(mounted: { readonly current: boolean }): () => void {
+  const session = getAuthSessionEpoch();
+  return () => {
+    if (!mounted.current || session !== getAuthSessionEpoch()) {
+      throw new Error('Tu sesión cambió. Vuelve al evento antes de publicar.');
+    }
+  };
+}
+
+/**
  * EVT-SERIES-001: publishes the other dates of a series one by one and
- * answers the ids that could not be published.
+ * answers the ids that could not be published. `ensureSameSession` comes from
+ * {@link sessionGuard}; a date whose session changed counts as unpublished.
  */
 export async function publishEvents(
   eventIds: readonly string[],
-  states?: readonly WorkflowState[],
-  ensureSameSession: () => void = () => undefined,
+  states: readonly WorkflowState[] | undefined,
+  ensureSameSession: () => void,
 ): Promise<string[]> {
   if (eventIds.length === 0) return [];
   const known = states ?? (await Catalogs.getPublicWorkflowStates('social-event-lifecycle')).states;
@@ -102,11 +117,15 @@ interface EventPublishControlProps {
   artUploadFailed?: boolean;
   /** Other dates of the same series, published together with this event. */
   alsoPublish?: readonly string[];
+  /** Publication waits, e.g. while the other dates are being created. */
+  blocked?: boolean;
+  /** Says when a publication starts and ends, so the page can hold other work. */
+  onBusyChange?: (busy: boolean) => void;
   onPublished?: (event: SocialEventDTO) => void;
 }
 
 export default function EventPublishControl({
-  event, promptAfterSave = false, artUploadFailed = false, alsoPublish = [], onPublished,
+  event, promptAfterSave = false, artUploadFailed = false, alsoPublish = [], blocked = false, onBusyChange, onPublished,
 }: EventPublishControlProps) {
   const eventId = event.eventId!;
   const queryClient = useQueryClient();
@@ -126,14 +145,7 @@ export default function EventPublishControl({
   const target = published ? null : resolvePublishTarget(event, states);
   const mutation = useMutation({
     mutationFn: async () => {
-      // Each request is authorized with whichever account is signed in when it
-      // is sent, so the publication must stay with the account that confirmed it.
-      const session = getAuthSessionEpoch();
-      const ensureSameSession = () => {
-        if (!mounted.current || session !== getAuthSessionEpoch()) {
-          throw new Error('Tu sesión cambió. Vuelve al evento antes de publicar.');
-        }
-      };
+      const ensureSameSession = sessionGuard(mounted);
       const updated = await publishEvent(eventId, states, ensureSameSession);
       // This event is public already; a date that fails is offered again below.
       const failed = await publishEvents(alsoPublish, states, ensureSameSession);
@@ -158,13 +170,17 @@ export default function EventPublishControl({
     },
   });
   const retryDates = useMutation({
-    mutationFn: (eventIds: string[]) => publishEvents(eventIds, statesQuery.data?.states),
+    mutationFn: (eventIds: string[]) => publishEvents(eventIds, statesQuery.data?.states, sessionGuard(mounted)),
     onSuccess: (failed) => {
       if (mounted.current) setUnpublishedDates(failed);
       void queryClient.invalidateQueries({ queryKey: ['social-events'] });
       void queryClient.invalidateQueries({ queryKey: ['public-upcoming-events'] });
     },
   });
+
+  const busy = mutation.isPending || retryDates.isPending;
+  useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
+  useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
 
   const datesWarning = unpublishedDates.length > 0 && (
     <Alert
@@ -173,7 +189,7 @@ export default function EventPublishControl({
         <Button
           color="inherit"
           size="small"
-          disabled={retryDates.isPending}
+          disabled={retryDates.isPending || blocked}
           onClick={() => retryDates.mutate(unpublishedDates)}
         >
           Reintentar
@@ -212,7 +228,7 @@ export default function EventPublishControl({
     <>
       {datesWarning}
       {target && (
-        <Button variant="contained" color="primary" sx={{ alignSelf: 'flex-start' }} onClick={() => setConfirming(true)}>
+        <Button variant="contained" color="primary" sx={{ alignSelf: 'flex-start' }} disabled={blocked} onClick={() => setConfirming(true)}>
           Publicar evento
         </Button>
       )}
@@ -240,6 +256,7 @@ export default function EventPublishControl({
               </Alert>
             )}
             {statesQuery.isSuccess && !target && <Alert severity="info">La publicación no está disponible para el estado actual del evento.</Alert>}
+            {blocked && <Alert severity="info">Espera a que se creen las demás fechas para publicarlas juntas.</Alert>}
             {mutation.isError && (
               <Alert severity="error">{friendlyErrorMessage(mutation.error, 'No se pudo publicar. Inténtalo de nuevo.')}</Alert>
             )}
@@ -251,7 +268,7 @@ export default function EventPublishControl({
           </Button>
           <Button
             variant="contained"
-            disabled={!target || mutation.isPending}
+            disabled={!target || mutation.isPending || blocked}
             onClick={() => mutation.mutate()}
           >
             {mutation.isPending ? <><CircularProgress size={14} sx={{ mr: 1 }} color="inherit" />Publicando…</> : 'Publicar ahora'}

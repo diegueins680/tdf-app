@@ -354,6 +354,34 @@ describe('CollaborativeEventCreatorPage', () => {
     expect(screen.getByText('3 fechas')).toBeTruthy();
   });
 
+  it('creates the other dates only once the art is in, and keeps them when publishing them cannot start', async () => {
+    uploadEventImage.mockRejectedValueOnce(new Error('Sin conexión'));
+    renderPage();
+    chooseArt(art());
+    fireEvent.change(screen.getByRole('textbox', { name: /Nombre del evento/ }), { target: { value: 'Jueves de Jam' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Se repite' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Cada semana' }));
+    const start = DateTime.now().setZone('America/Guayaquil').plus({ hours: 1 }).startOf('hour');
+    fireEvent.change(screen.getByLabelText(/Hasta/), { target: { value: start.plus({ days: 14 }).toFormat('yyyy-MM-dd') } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear evento' }));
+    await keepPlanning();
+
+    const createDates = screen.getByRole('button', { name: 'Crear las demás fechas' });
+    expect(createDates.hasAttribute('disabled')).toBe(true);
+    expect(repeatEvent).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await screen.findByText('Arte cargado');
+    await waitFor(() => expect(createDates.hasAttribute('disabled')).toBe(false));
+
+    getEvent.mockRejectedValueOnce(new Error('Sin conexión'));
+    fireEvent.click(createDates);
+    await screen.findByText(/También se crearon 2 fechas más/);
+    expect(await screen.findByText(/2 de las fechas quedaron en planificación/)).toBeTruthy();
+    expect(repeatEvent).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Crear las demás fechas' })).toBeNull();
+  });
+
   it('starts another event without the previous unlisted place', async () => {
     renderPage();
     fireEvent.change(screen.getByRole('textbox', { name: /Nombre del evento/ }), { target: { value: 'Noche Modular' } });

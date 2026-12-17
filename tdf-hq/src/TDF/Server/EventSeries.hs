@@ -20,7 +20,7 @@ module TDF.Server.EventSeries (
 ) where
 
 import Control.Exception (SomeException, displayException, try)
-import Control.Monad (forM, forM_)
+import Control.Monad (forM, forM_, when)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (ReaderT, ask)
 import qualified Data.ByteString.Lazy.Char8 as BLC
@@ -102,11 +102,21 @@ eventSeriesServer currentPartyId EventSeriesDeps{..} = repeatEvent
         (seriesKey, source, copies) <- either throwError pure outcome
         -- Art is copied once the dates exist. A copy whose art could not be
         -- copied keeps the source's address, which still shows the art.
+        -- The copies can already be edited, so the copied address replaces
+        -- only the art of the copy as it is now, and only while that art is
+        -- still the source's: an image or details saved meanwhile are kept.
+        let sourceArt = storedArtUrl (socialEventMetadata source)
         forM_ copies $ \(copyKey, _) -> do
             copied <- liftIO (try (copyArt envConfig eventKey copyKey (socialEventMetadata source)))
             case copied of
-                Right (Just metadata) ->
-                    liftIO (runSqlPool (update copyKey [SocialEventMetadata =. metadata]) envPool)
+                Right (Just url) ->
+                    liftIO $ flip runSqlPool envPool $ do
+                        current <- lockSocialEventForMutation copyKey
+                        forM_ current $ \(Entity _ row) -> do
+                            let stored = socialEventMetadata row
+                            when (storedArtUrl stored == sourceArt) $
+                                forM_ (withArtUrl stored url) $ \metadata ->
+                                    update copyKey [SocialEventMetadata =. metadata]
                 Right Nothing -> pure ()
                 Left err ->
                     liftIO $ LogBuf.addLog LogBuf.LogWarning $
@@ -167,9 +177,9 @@ eventSeriesServer currentPartyId EventSeriesDeps{..} = repeatEvent
         pure (seriesKey, copies)
 
     -- Deleting an event removes its asset folder, so a copy gets its own file
-    -- of art uploaded to the source's folder. Answers the copy's metadata, or
+    -- of art uploaded to the source's folder. Answers the copy's art address, or
     -- Nothing when the art is absent or lives anywhere else.
-    copyArt :: AppConfig -> SocialEventId -> SocialEventId -> Maybe T.Text -> IO (Maybe (Maybe T.Text))
+    copyArt :: AppConfig -> SocialEventId -> SocialEventId -> Maybe T.Text -> IO (Maybe T.Text)
     copyArt cfg sourceKey copyKey stored =
         case storedArtUrl stored >>= T.stripPrefix (assetUrl sourceKey "") of
             -- A directory name is not a file, so ".." is refused below.
@@ -181,7 +191,7 @@ eventSeriesServer currentPartyId EventSeriesDeps{..} = repeatEvent
                     else do
                         createDirectoryIfMissing True (folder copyKey)
                         copyFile original (folder copyKey </> T.unpack fileName)
-                        pure (withArtUrl stored (assetUrl copyKey fileName))
+                        pure (Just (assetUrl copyKey fileName))
             _ -> pure Nothing
       where
         folder key = assetsRootDir cfg </> "social-events" </> "events" </> T.unpack (keyText key)

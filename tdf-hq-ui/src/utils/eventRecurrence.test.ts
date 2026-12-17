@@ -2,6 +2,7 @@ import { DateTime } from 'luxon';
 
 import {
   MAX_REPEAT_DATES,
+  MAX_REPEAT_SPAN_DAYS,
   defaultRepeatUntil,
   describeRepeat,
   repeatStarts,
@@ -41,6 +42,15 @@ describe('event recurrence', () => {
     expect(starts).toHaveLength(MAX_REPEAT_DATES);
     expect(truncated).toBe(true);
     expect(repeatStarts(thursday, { frequency: 'weekly', until: '2026-12-20' })).toEqual({ starts: [], truncated: false });
+  });
+
+  it('stops within the server 400-day span even with fewer dates than the limit', () => {
+    const { starts, truncated } = repeatStarts(thursday, { frequency: 'monthly', until: '2028-12-31' });
+    expect(truncated).toBe(true);
+    expect(starts.length).toBeLessThan(MAX_REPEAT_DATES);
+    const latest = thursday.plus({ milliseconds: MAX_REPEAT_SPAN_DAYS * 86_400_000 });
+    expect(starts.every((date) => date <= latest)).toBe(true);
+    expect(local(starts).at(-1)).toBe('2028-01-20T20:00');
   });
 
   it('describes the rule in words and suggests three months', () => {
