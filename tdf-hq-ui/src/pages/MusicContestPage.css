@@ -18,6 +18,8 @@
 .contest-steps { padding-left:1.25rem; line-height:1.6; }
 .contest-note { margin:0; font-size:.9rem; opacity:.8; }
 .music-contest .contest-primary { display:inline-block; padding:.8rem 1.25rem; border-radius:.45rem; background:#6d28d9; color:white; font-weight:600; text-decoration:none; }
+.contest-board { width:100%; border-collapse:collapse; margin:.75rem 0; }
+.contest-board th, .contest-board td { text-align:left; padding:.4rem .5rem; border-bottom:1px solid #8884; vertical-align:top; }
 .contest-identity { padding:1.25rem; border:1px solid #8888; border-radius:.8rem; }
 .contest-checklist { padding-left:1.25rem; line-height:1.6; }
 .contest-cover-studio { background:linear-gradient(135deg,#10151a,#4c1d95); }

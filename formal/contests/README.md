@@ -1,4 +1,4 @@
-# Free open-call contests and fan identity
+# Free open-call contests, fan identity and fan score
 
 Requirement `EVENT-OPEN-CALL-001`. First edition: Batalla de Bandas, `/concursos/batalla-de-bandas-2027`. This slice covers applications and the shortlist. Fan scoring, the jury and the result are later slices.
 
@@ -81,3 +81,52 @@ TDF sends nothing in this flow, so it needs no message template, no WhatsApp pay
 - WhatsApp numbers can be virtual. Nothing here tells a real SIM from a virtual one.
 - A lost phone cannot be replaced yet. Staff need a release action with a recorded reason before the competition.
 - Verified numbers are not deleted automatically after the contest.
+
+# Fan score
+
+Requirement `EVENT-FAN-SCORE-001`. The fan part of the result (70 %) of a free open call. The jury part (30 %), the tiebreak and the announcement come in the results slice.
+
+## Rules
+
+Per person and finalist, counting only people with a Google sign-in and a phone verified before the close:
+
+| Support | Points | Limit |
+|---|---|---|
+| In the artist's fan club at the close (following the artist, from any date) | 5 | once |
+| An artist's post reacted to during the competition | 1 each | 5 posts |
+| An artist's post commented during the competition | 2 each | 3 posts |
+
+- "Artist's post" means a top-level, visible post by the artist in the artist's own fan club. Fans' posts, replies, Instagram and other networks do not count.
+- The artist and the band's own accounts count for nothing on their own entry. A finalist may support another finalist.
+- Fan score = 100 × points / highest points among finalists. The public table shows totals only and says it is provisional until the close.
+- Each signed-in person sees their own support per finalist. Staff see every countable supporter and can exclude or restore one person for one finalist with a reason of at least 10 characters; each change is in `music_contest_review`. Exclusions close when the announcement day starts.
+
+## Freezing at the close
+
+Scores are computed from current rows, so changes after the close must not move them:
+
+- Unfollowing after the close: a trigger on `fan_follow` keeps the membership in `music_contest_open_kept_member`.
+- Removing a reaction after the close: a trigger on `interaction_reaction` keeps it in `music_contest_open_kept_reaction`.
+- A comment the author deletes after the close still counts; a comment hidden or removed by moderation never counts.
+- Following, reacting, commenting or verifying after the close adds nothing.
+
+Exclusions and moderation are the only intended changes after the close.
+
+## Model
+
+`FanScore.tla`: one person, two artist posts, caps of one reaction and one comment so the caps bind, every action stamped with the phase it happens in. At the close a ghost records what the rules give. TLC finds no violation in 170,137 distinct states.
+
+| Control | Rule removed | Violated invariant |
+|---|---|---|
+| `FanScoreNoKeep` | Kept rows on deletion | `FrozenAtClose` |
+| `FanScoreNoWindow` | Competition window | `LiveMatchesRules` |
+| `FanScoreUncapped` | Caps | `Bounded` |
+| `FanScoreLateVerify` | Verification before the close | `FrozenAtClose` |
+
+One person suffices: no rule makes one person's points depend on another's. `tdf-hq/test/integration/music_contest_fan_score.sql` checks the same rules on PostgreSQL, plus exclusions, the band rule, inactive logins, moderation and normalization.
+
+## Limits
+
+- A post the artist hides after the close stops counting; that only lowers the artist's own score.
+- The comment rule uses `updated_at` of a deleted comment as its deletion time.
+- The table is computed on each read. With 10 finalists and a few thousand fans this is fine; a cache would be needed beyond that.

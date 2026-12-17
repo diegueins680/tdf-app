@@ -13,7 +13,7 @@ export interface Contest {
   title: string; venue: string; showDate: string; genres: string[]; opens: string; closes: string;
   feeMinor: number; asOf: string; terms: string; eventId: number | null; tierId: number | null;
   registrationStarts: string; registrationEnds: string;
-  openCall?: { announcement: string; recordingStarts: string; recordingEnds: string; finalistLimit: number } | null;
+  openCall?: { announcement: string; recordingStarts: string; recordingEnds: string; finalistLimit: number; board?: FanBoard | null } | null;
   ranking: Ranked[]; phase: 'draft' | 'registration' | 'admission' | 'upcoming' | 'voting' | 'closed';
 }
 export interface Entry extends Recording {
@@ -25,10 +25,16 @@ export interface Application extends Recording {
   links: string[]; lineup: string[]; hasMinors: boolean; updatedAt: string; shortlisted?: boolean; reviewNote?: string;
 }
 export interface OpenCallDesk { staff: boolean; director: boolean; draftTerms: string | null; applications: Application[] }
+export interface FanBoardRow { entry: number; artist: number; name: string; points: number; supporters: number; members: number; fanScore: number }
+export interface FanBoard { provisional: boolean; opensAt: string; closesAt: string; rows: FanBoardRow[] }
+export interface FanSupport { entry: number; member: boolean; reacted: number; commented: number; points: number }
+export interface FanSupporter extends FanSupport { fan: number; name: string }
+export interface FanDesk { mine: FanSupport[]; supporters: FanSupporter[] | null; excluded: { entry: number; fan: number; name: string }[] | null }
 export interface FanIdentity { google: boolean; whatsapp: boolean; code: string | null; expiresAt: string | null; problem: 'phone-in-use' | null }
 export interface Desk {
   openCall?: OpenCallDesk | null;
   identity?: FanIdentity | null;
+  fans?: FanDesk | null;
   studio?: ProductionDesk | null;
   entries: Entry[]; supported: number[];
   cohorts: {id:number; song:string; acquired:number; retained:number|null; returned:number|null; listened:number|null}[];

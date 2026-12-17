@@ -662,6 +662,11 @@ run_tlc FanIdentity.tla FanIdentity.cfg fan-identity
 run_negative_tlc FanIdentitySharedPhone.cfg fan-identity-shared-phone 'Invariant OnePersonPerPhone is violated' FanIdentity.tla
 run_negative_tlc FanIdentitySecondPhone.cfg fan-identity-second-phone 'Invariant OnePhonePerAccount_ is violated' FanIdentity.tla
 run_negative_tlc FanIdentityOwnReply.cfg fan-identity-own-reply 'Invariant BoundBySender is violated' FanIdentity.tla
+run_tlc FanScore.tla FanScore.cfg fan-score
+run_negative_tlc FanScoreNoKeep.cfg fan-score-no-keep 'Invariant FrozenAtClose is violated' FanScore.tla
+run_negative_tlc FanScoreNoWindow.cfg fan-score-no-window 'Invariant LiveMatchesRules is violated' FanScore.tla
+run_negative_tlc FanScoreUncapped.cfg fan-score-uncapped 'Invariant Bounded is violated' FanScore.tla
+run_negative_tlc FanScoreLateVerify.cfg fan-score-late-verify 'Invariant FrozenAtClose is violated' FanScore.tla
 cd "${MODEL_DIR}"
 
 

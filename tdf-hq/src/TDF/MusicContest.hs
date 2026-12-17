@@ -43,8 +43,8 @@ musicContestServer slug = page :<|> account
           pure (PersistBool (Just actor == (configured >>= readMaybe)))
         desk = do
           direction <- director
-          let sql = "WITH studio AS MATERIALIZED (SELECT event_production_desk(?,?,?,?) AS data) SELECT (music_contest_desk(?,?,? OR coalesce((data->>'production')::boolean,false)) || jsonb_build_object('studio',data,'openCall',music_contest_open_desk(?,?,? OR ?,?),'identity',fan_identity(?)))::text FROM studio"
-          addHeader ("private, no-store" :: Text) <$> runQuery (Just user) sql (principal ++ [direction] ++ principal ++ principal ++ [direction, direction, PersistInt64 actor])
+          let sql = "WITH studio AS MATERIALIZED (SELECT event_production_desk(?,?,?,?) AS data) SELECT (music_contest_desk(?,?,? OR coalesce((data->>'production')::boolean,false)) || jsonb_build_object('studio',data,'openCall',music_contest_open_desk(?,?,? OR ?,?),'identity',fan_identity(?),'fans',music_contest_open_fan_desk(?,?,? OR ?)))::text FROM studio"
+          addHeader ("private, no-store" :: Text) <$> runQuery (Just user) sql (principal ++ [direction] ++ principal ++ principal ++ [direction, direction, PersistInt64 actor] ++ principal ++ [direction])
         change action body = do
           direction <- director
           runQuery (Just user) "SELECT music_contest_change(?,?,?,?,?,?::jsonb)::text"
