@@ -3,17 +3,14 @@
 // gateway then rejects the payment (100.100.400), so the holder is checked
 // before submission, as Datafast's certification script requires.
 
-export type DatafastWidgetLocale = 'es' | 'en';
+/** The widget's own locale codes; TDF pages pass Spanish unless the viewer reads English. */
+export type DatafastWidgetLocale = Parameters<typeof holderCopy>[0];
 
-const holderMessages: Record<DatafastWidgetLocale, string> = {
-  es: 'Ingrese el nombre del titular de la tarjeta',
-  en: 'Enter the cardholder name',
-};
-
-const holderLabels: Record<DatafastWidgetLocale, string> = {
-  es: 'Nombre (igual que en la tarjeta)',
-  en: 'Name (as on the card)',
-};
+function holderCopy(locale: 'es' | 'en') {
+  return locale === 'en'
+    ? { message: 'Enter the cardholder name', label: 'Name (as on the card)' }
+    : { message: 'Ingrese el nombre del titular de la tarjeta', label: 'Nombre (igual que en la tarjeta)' };
+}
 
 const HOLDER_ERROR_CLASS = 'wpwl-hint-cardHolderError';
 
@@ -38,7 +35,7 @@ export const validateDatafastCardHolder = (
     const hint = holder.ownerDocument.createElement('div');
     hint.className = `wpwl-hint ${HOLDER_ERROR_CLASS}`;
     hint.setAttribute('role', 'alert');
-    hint.textContent = holderMessages[locale];
+    hint.textContent = holderCopy(locale).message;
     holder.insertAdjacentElement('afterend', hint);
     holder.focus();
   }
@@ -55,6 +52,6 @@ export const validateDatafastCardHolder = (
 export const datafastWidgetOptions = (locale: DatafastWidgetLocale): Record<string, unknown> => ({
   locale,
   style: 'card',
-  labels: { cardHolder: holderLabels[locale] },
+  labels: { cardHolder: holderCopy(locale).label },
   onBeforeSubmitCard: () => validateDatafastCardHolder(document, locale),
 });
