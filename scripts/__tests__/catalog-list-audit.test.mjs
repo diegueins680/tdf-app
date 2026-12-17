@@ -6645,17 +6645,62 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
+// The open-call fan score appends its SQL after the fan identity migration.
+const FAN_SCORE_ENTRIES = [
+  ['2026-12-17_music_contest_fan_score', '7eb3c0e53c53970ac6393b48e485376de5893117'],
+].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
+function beforeFanScore(manifest) {
+  assert.deepEqual(manifest.migrations.slice(-FAN_SCORE_ENTRIES.length), FAN_SCORE_ENTRIES);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -FAN_SCORE_ENTRIES.length) };
+}
+function fanScoreDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'music-contest-fan-score-20261217');
+  return tip;
+}
+
+test('the fan score migration appends its SQL and preserves every catalog review', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision the pull requests were combined on, and the head of each reviewed branch.
+  const base = '6339f82d8a25c8401ee309c3c273c2f387212680';
+  const branches = {
+
+  };
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...FAN_SCORE_ENTRIES] });
+  for (const added of FAN_SCORE_ENTRIES) {
+    await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+    assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  }
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const reviewAt = async ref => expandAtRevision(await integrationParent(ref, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = fanScoreDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  const reviews = [];
+  for (const [batch, head] of Object.entries(branches)) {
+    const review = await reviewAt(head);
+    assert.equal(review.reviewBatch, batch);
+    reviews.push(review);
+  }
+  assert.deepEqual(current.concurrentReviewHistory, reviews);
+});
+
 // Fan identity verification appends its SQL after the open-call contest migration.
 const FAN_IDENTITY_ENTRIES = [
   ['2026-12-16_fan_identity_verification', 'f1838d2c68d360c4c1364bb0c75248932cdb3aa4'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforeFanIdentity(manifest) {
-  assert.deepEqual(manifest.migrations.slice(-FAN_IDENTITY_ENTRIES.length), FAN_IDENTITY_ENTRIES);
-  return { ...manifest, migrations: manifest.migrations.slice(0, -FAN_IDENTITY_ENTRIES.length) };
+  const prefix = beforeFanScore(manifest);
+  assert.deepEqual(prefix.migrations.slice(-FAN_IDENTITY_ENTRIES.length), FAN_IDENTITY_ENTRIES);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -FAN_IDENTITY_ENTRIES.length) };
 }
 function fanIdentityDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = fanScoreDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'fan-identity-verification-20261216');
   return tip;
 }
@@ -6668,7 +6713,7 @@ test('the fan identity migration appends its SQL and preserves every catalog rev
 
   };
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeFanScore(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...FAN_IDENTITY_ENTRIES] });
   for (const added of FAN_IDENTITY_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
