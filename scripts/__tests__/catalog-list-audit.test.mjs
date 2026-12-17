@@ -7454,8 +7454,9 @@ test('current mobile chart mirror matches its generator and rejects the prior ma
     assert.equal(selected.length, ids.size);
     const current = selected.find(row => row.evidence?.name === 'mobileFeatureRegistry');
     assert.ok(current);
-    assert.equal(current.id, '3baa702d1eb216383091');
-    const taxonomy = current.previousDecision;
+    assert.equal(current.id, '763cc00e487ccb9d1b88');
+    assert.equal(current.previousDecision.id, '3baa702d1eb216383091');
+    const taxonomy = current.previousDecision.previousDecision;
     assert.equal(taxonomy.id, 'd2149b0cbd417238e171');
     assert.equal(taxonomy.previousDecision.id, '105fd7b2786498f6bb56');
     assert.equal(taxonomy.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
