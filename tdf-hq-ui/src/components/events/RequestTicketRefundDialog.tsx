@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link as RouterLink } from 'react-router-dom';
+import { REFUND_APPROVALS_PATH } from './RefundQueueBanner';
 import {
   Alert,
   Button,
@@ -46,6 +48,23 @@ export const requestedRefundAmount = (refund: RefundDTO): string => {
  */
 export const hasRefundInProgress = (tickets: readonly { ticketStatus: string }[]): boolean =>
   tickets.some((ticket) => ticket.ticketStatus === 'refund_pending');
+
+/** Shown on an order in place of its actions while its refund request is open. */
+export function RefundInProgressNotice({ isOrganizer }: { isOrganizer: boolean }) {
+  return (
+    <Alert
+      severity="info"
+      sx={{ mt: 1 }}
+      action={isOrganizer
+        ? <Button component={RouterLink} to={REFUND_APPROVALS_PATH} color="inherit" size="small">Ver en Reembolsos</Button>
+        : undefined}
+    >
+      {isOrganizer
+        ? 'Reembolso solicitado. Sus entradas están suspendidas hasta que otra persona organizadora o administradora lo apruebe o lo rechace.'
+        : 'Reembolso solicitado. Tus entradas están suspendidas mientras la organización lo revisa.'}
+    </Alert>
+  );
+}
 
 /**
  * Requests a refund of a paid ticket order. It only creates a pending request:

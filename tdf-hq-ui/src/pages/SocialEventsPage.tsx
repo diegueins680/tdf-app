@@ -85,7 +85,7 @@ import EventTicketCheckIn from '../components/events/EventTicketCheckIn';
 import EventTaxDocumentsPanel from '../components/events/EventTaxDocumentsPanel';
 import { RefundManagementPanel } from '../components/RefundManagementPanel';
 import RefundQueueBanner, { REFUND_APPROVALS_PATH } from '../components/events/RefundQueueBanner';
-import RequestTicketRefundDialog, { hasRefundInProgress, requestedRefundAmount } from '../components/events/RequestTicketRefundDialog';
+import RequestTicketRefundDialog, { RefundInProgressNotice, hasRefundInProgress, requestedRefundAmount } from '../components/events/RequestTicketRefundDialog';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EventArtistSelector from '../components/events/EventArtistSelector';
 import { EVENT_PAGE_SIZE, eventArtistIds, eventForYouOrder, eventHasNextPage, eventPage, eventPageLimit, isPastEvent } from './eventDiscoveryFilters';
@@ -997,19 +997,7 @@ export default function SocialEventsPage() {
                   ))}
                 </Stack>
               )}
-              {refundInProgress && order.ticketOrderStatusValue === 'paid' && (
-                <Alert
-                  severity="info"
-                  sx={{ mt: 1 }}
-                  action={isOrganizer
-                    ? <Button component={RouterLink} to={REFUND_APPROVALS_PATH} color="inherit" size="small">Ver en Reembolsos</Button>
-                    : undefined}
-                >
-                  {isOrganizer
-                    ? 'Reembolso solicitado. Sus entradas están suspendidas hasta que otra persona organizadora o administradora lo apruebe o lo rechace.'
-                    : 'Reembolso solicitado. Tus entradas están suspendidas mientras la organización lo revisa.'}
-                </Alert>
-              )}
+              {refundInProgress && order.ticketOrderStatusValue === 'paid' && <RefundInProgressNotice isOrganizer={isOrganizer} />}
               {!refundInProgress && !isOrganizer && order.ticketOrderStatusValue === 'paid' && oid
                 && sessionPartyId != null && order.ticketOrderBuyerPartyId === sessionPartyId && (
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
