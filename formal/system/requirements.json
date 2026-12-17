@@ -9456,6 +9456,8 @@
       "source": "Product owner request with a screenshot of the account menu showing only an initial (2026-12-17).",
       "implementation": [
         "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/src/TDF/Auth/GooglePicture.hs",
+        "tdf-hq/src/TDF/Auth/ProviderPicture.hs",
         "tdf-hq-ui/src/components/SessionMenu.tsx",
         "scripts/verify-google-account-name.py"
       ],

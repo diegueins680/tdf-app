@@ -18,6 +18,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = ROOT / 'tdf-hq/src/TDF/ServerAuth.hs'
 HELPER = ROOT / 'tdf-hq/src/TDF/Auth/AccountName.hs'
+PICTURE = ROOT / 'tdf-hq/src/TDF/Auth/GooglePicture.hs'
 TEST = ROOT / 'tdf-hq/test/TDF/Auth/GoogleProfileNameSpec.hs'
 FUNCTIONS = [
     'normalizeAuthEmailAddress', 'maxAuthEmailAddressChars',
@@ -29,7 +30,6 @@ FUNCTIONS = [
     'maxGoogleSubjectChars', 'sanitizeGoogleProfileName',
     'maxSignupDisplayNameChars', 'isUnsafeSignupNameChar',
     'hasMeaningfulDisplayNameChar', 'cleanOptional', 'validateGoogleTokenExpiry',
-    'sanitizeGoogleProfilePicture', 'maxGoogleProfilePictureChars',
 ]
 HEADER = '''{-# LANGUAGE DeriveGeneric, OverloadedStrings, RecordWildCards #-}
 module TDF.Auth.GoogleProfileValidation where
@@ -43,6 +43,7 @@ import Data.Time.Clock.POSIX (utcTimeToPOSIXSeconds)
 import GHC.Generics (Generic)
 import Text.Read (readMaybe)
 import TDF.Auth.AccountName (initialAccountName)
+import TDF.Auth.GooglePicture (sanitizeGoogleProfilePicture)
 '''
 
 # Explicit review boundaries for the effectful control flow and provider policy.
@@ -134,7 +135,7 @@ def extract(source):
 
 
 def run():
-    inputs = [SERVER, HELPER, TEST, ROOT/'tdf-hq/test/TDF/Auth/AccountNameSpec.hs',
+    inputs = [SERVER, HELPER, PICTURE, TEST, ROOT/'tdf-hq/test/TDF/Auth/AccountNameSpec.hs',
               Path(__file__).resolve(), ROOT/'tdf-hq/stack.yaml',
               ROOT/'tdf-hq/stack.yaml.lock', ROOT/'tdf-hq/tdf-hq.cabal']
     snapshot = {p: p.read_bytes() for p in inputs}
@@ -160,6 +161,7 @@ def run():
             auth = directory / 'TDF/Auth'
             auth.mkdir(parents=True)
             (auth / 'AccountName.hs').write_text(current_helper)
+            (auth / 'GooglePicture.hs').write_bytes(snapshot[PICTURE])
             (auth / 'GoogleProfileValidation.hs').write_text(extract(current))
             original_assertion = '          initialAccountName (gpName profile) `shouldBe` maybe "Cuenta TDF" id expectedName\n'
             if test.decode().count(original_assertion) != 1:

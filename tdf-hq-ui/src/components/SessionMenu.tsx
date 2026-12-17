@@ -20,12 +20,14 @@ export default function SessionMenu() {
   const [accountOpen, setAccountOpen] = useState(false);
   const trackMobile = useMobileTelemetry('settings');
   const viewerId = session?.partyId ?? null;
+  // The profile API serves Fan and Customer accounts; other accounts keep the initial.
+  const hasFanProfileAccess = (session?.roles ?? []).some((role) => role === 'fan' || role === 'customer');
   // Same query as the profile editor, so a saved photo shows here at once. A
   // Google-connected account without a photo gets its Google picture on sign-in.
   const profile = useQuery({
     queryKey: ['fan-profile', viewerId],
     queryFn: Fans.getProfile,
-    enabled: viewerId !== null,
+    enabled: viewerId !== null && hasFanProfileAccess,
     staleTime: 60_000,
     retry: false,
   });

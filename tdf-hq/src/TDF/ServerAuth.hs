@@ -171,6 +171,8 @@ import TDF.Internationalization
   )
 import qualified TDF.Email.Service as EmailSvc
 import qualified TDF.LogBuffer as LogBuf
+import TDF.Auth.GooglePicture (sanitizeGoogleProfilePicture)
+import TDF.Auth.ProviderPicture (adoptProviderPictureIfMissing)
 import TDF.Models
 import qualified TDF.Models as M
 import qualified TDF.ModelsExtra as ME
@@ -2426,36 +2428,6 @@ invalidGoogleSubjectChar ch =
 
 maxGoogleSubjectChars :: Int
 maxGoogleSubjectChars = 255
-
--- | Google's @picture@ claim, kept only as an https address on Google's own
--- image host (a subdomain of googleusercontent.com) without credentials, port or unsafe
--- characters; anything else is dropped rather than shown as someone's photo.
-sanitizeGoogleProfilePicture :: Maybe Text -> Maybe Text
-sanitizeGoogleProfilePicture rawPicture = do
-  url <- cleanOptional rawPicture
-  rest <- T.stripPrefix "https://" url
-  let host = T.toLower (T.takeWhile (\ch -> ch /= '/' && ch /= '?' && ch /= '#') rest)
-  if T.length url <= maxGoogleProfilePictureChars
-      && not (T.any (\ch -> not (isAscii ch) || isSpace ch || isControl ch || ch == '"' || ch == '<' || ch == '>' || ch == '\\') url)
-      && not (T.any (\ch -> ch == '@' || ch == ':') host)
-      && ".googleusercontent.com" `T.isSuffixOf` host
-    then Just url
-    else Nothing
-
-maxGoogleProfilePictureChars :: Int
-maxGoogleProfilePictureChars = 2048
-
--- | A connected account whose TDF profile has no picture shows the provider's
--- picture. A picture the person chose is never replaced, and an account with
--- no fan profile yet is left alone (the profile is created by its own flow).
-adoptProviderPictureIfMissing :: PartyId -> Maybe Text -> SqlPersistT IO ()
-adoptProviderPictureIfMissing _ Nothing = pure ()
-adoptProviderPictureIfMissing pid (Just picture) = do
-  now <- liftIO getCurrentTime
-  rawExecute
-    "UPDATE fan_profile SET avatar_url = ?, updated_at = ? \
-    \ WHERE fan_party_id = ? AND COALESCE(btrim(avatar_url), '') = ''"
-    [PersistText picture, toPersistValue now, toPersistValue pid]
 
 sanitizeGoogleProfileName :: Maybe Text -> Maybe Text
 sanitizeGoogleProfileName rawName = do

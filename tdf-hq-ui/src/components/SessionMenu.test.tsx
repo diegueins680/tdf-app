@@ -5,7 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { FanProfileDTO } from '../api/types';
 
-const session = { partyId: 76, username: 'domo', displayName: 'Domo Pululahua', roles: ['customer'], modules: [] };
+const session = { partyId: 76, username: 'domo', displayName: 'Domo Pululahua', roles: ['customer'] as string[], modules: [] };
 const getProfileMock = jest.fn<() => Promise<FanProfileDTO>>();
 const noop = () => undefined;
 
@@ -44,7 +44,10 @@ const renderMenu = () => {
 };
 
 describe('SessionMenu avatar', () => {
-  beforeEach(() => getProfileMock.mockReset());
+  beforeEach(() => {
+    getProfileMock.mockReset();
+    session.roles = ['customer'];
+  });
 
   it('shows the profile picture, without sending a referrer to the image host', async () => {
     getProfileMock.mockResolvedValue(profile({ fpAvatarUrl: 'https://lh3.googleusercontent.com/a/x=s96-c' }));
@@ -67,5 +70,13 @@ describe('SessionMenu avatar', () => {
     renderMenu();
     await waitFor(() => expect(getProfileMock).toHaveBeenCalled());
     expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('does not ask the fan profile API for accounts without a Fan or Customer role', async () => {
+    session.roles = ['engineer'];
+    const { container } = renderMenu();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(getProfileMock).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('D');
   });
 });
