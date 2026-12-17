@@ -207,6 +207,8 @@ export interface SocialTicketTierDTO {
   ticketTierSalesEnd?: string | null;
   ticketTierActive: boolean;
   ticketTierPosition?: number | null;
+  /** Buyers must accept the recording consent; omitted on update keeps the stored value. */
+  ticketTierRequiresRecordingConsent?: boolean | null;
 }
 
 export interface SocialTicketPurchaseRequestDTO {
@@ -437,6 +439,8 @@ export interface TicketPurchaseWithPromoDTO {
   ticketPurchaseMobileSdkStripeVersion?: string | null;
   /** Terms version of the event's approved ticket policy that the buyer accepted. */
   ticketPurchaseAcceptedTermsVersion?: string | null;
+  /** Recording consent version the buyer accepted; required by tiers that need it. */
+  ticketPurchaseRecordingConsentVersion?: string | null;
 }
 
 export interface StripePaymentIntentDTO {

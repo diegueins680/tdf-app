@@ -1,6 +1,7 @@
 import { Box, Card, CardContent, Divider, Link, MenuItem, MenuList, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { LegalDisclosure } from '../components/legal/LegalDisclosure';
+import { PaymentFaq } from '../components/legal/PaymentFaq';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export default function SecurityPage() {
@@ -63,6 +64,10 @@ export default function SecurityPage() {
           </LegalDisclosure>
         </Box>
       </Stack>
+
+      <Box id="preguntas-frecuentes" sx={{ scrollMarginTop: 80 }}>
+        <PaymentFaq expandedId={hash.startsWith('#preguntas-frecuentes-') ? hash.slice('#preguntas-frecuentes-'.length) : undefined} />
+      </Box>
 
       <Card>
         <CardContent>

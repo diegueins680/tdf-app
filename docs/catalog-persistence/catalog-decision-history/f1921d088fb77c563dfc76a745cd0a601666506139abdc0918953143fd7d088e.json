@@ -1,0 +1,35 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "9b62a01eece76ca7cece",
+  "reviewed": true,
+  "justification": "Preserve the 281 reviewed migrations of protected main in order and every applied SQL byte; append, in date order, the original SQL of five approved pull requests: 2026-12-02_directory_tdf_events (#896), 2026-12-02_music_neighborhood (#898), 2026-12-04_profile_photo_wall (#902), 2026-12-08_trial_request_follow_up (#905) and 2026-12-10_social_block_follow_revocation (#916). The protected-main review is kept unchanged as previousDecision; the four branch reviews are kept unchanged in concurrentReviewHistory. #916 had no branch review.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "combined-migrations-20261215",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 286
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:95bb7ae77681da927b9475c967965a77850e14ea05fd1d15dbcd6775d05ea8db"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:20a5400cfee7486e220a7dc3d2e00616798ad681630bf9a7008e790937246165"
+    },
+    {
+      "$historyRef": "sha256:998e43b4cea691419b8c37b9de1e2efc993200ae178df114a959083e5ae1d87a"
+    },
+    {
+      "$historyRef": "sha256:a5e063db2793880047b06a1aa2ec01cc3ca816c3ca4cb6405fe44a8300b25352"
+    },
+    {
+      "$historyRef": "sha256:b91c5dffa23f5203f95c01e96be0d123e5578e20b75621ba10db736f15032076"
+    }
+  ]
+}

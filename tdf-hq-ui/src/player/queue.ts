@@ -5,11 +5,12 @@ export interface QueueState {
   currentIndex: number;
   shuffle: boolean;
   repeat: RepeatMode;
+  stopAtEnd?: boolean;
 }
 
 export type QueueAction =
   | { type: 'restore'; queue: QueueState }
-  | { type: 'replace'; tracks: PlayerTrack[]; currentTrackId?: string }
+  | { type: 'replace'; tracks: PlayerTrack[]; currentTrackId?: string; stopAtEnd?: boolean }
   | { type: 'enqueue'; tracks: PlayerTrack[] }
   | { type: 'select'; index: number }
   | { type: 'remove'; index: number }
@@ -40,6 +41,8 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
         : 0;
       return {
         ...state,
+        stopAtEnd: action.stopAtEnd === true,
+        ...(action.stopAtEnd ? { shuffle: false, repeat: 'off' as const } : {}),
         tracks: [...action.tracks],
         currentIndex: clampIndex(requestedIndex < 0 ? 0 : requestedIndex, action.tracks.length),
       };

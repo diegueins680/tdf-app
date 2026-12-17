@@ -129,7 +129,7 @@ const loadPersistedState = (ownerPartyId: number | null | undefined, identityRea
       ? Object.fromEntries(Object.entries(parsed.positions).filter(([, position]) => typeof position === 'number'
         && Number.isFinite(position) && position >= 0)) : {};
     return {
-      queue: { tracks, currentIndex, shuffle: restoreListening && parsed?.queue?.shuffle === true, repeat },
+      queue: { tracks, currentIndex, ...(restoreListening && parsed?.queue?.stopAtEnd === true ? { stopAtEnd: true } : {}), shuffle: restoreListening && parsed?.queue?.shuffle === true, repeat },
       volume,
       muted: parsed?.muted === true,
       quality,
@@ -462,6 +462,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
     const nextIndex = nextQueueIndex(queue);
     if (nextIndex < 0) {
       haltPlayback();
+      if (queue.stopAtEnd) setStatus('ended');
       if (identityReady && !continuationRef.current && shouldContinueQueue(queue, ownerPartyId, isQueueContinuationEnabled())) {
         if (element.current) claimMedia(element.current, pause);
         const controller = new AbortController();
@@ -560,7 +561,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
     };
     const handlePause = () => {
       if (!ownsNativeSource() || !audio.paused) return;
-      setStatus((current) => current === 'error' || current === 'unavailable' || current === 'loading' ? current : 'paused');
+      setStatus((current) => current === 'ended' || current === 'error' || current === 'unavailable' || current === 'loading' ? current : 'paused');
     };
     const handleEnded = () => {
       if (!ownsNativeSource() || pendingPositionRef.current || !autoplayRef.current) return;
@@ -759,7 +760,7 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
         selectMode('music');
         autoplayRef.current = false;
       }
-      dispatchQueue({ type: 'replace', tracks, currentTrackId: detail.track.id });
+      dispatchQueue({ type: 'replace', tracks, currentTrackId: detail.track.id, stopAtEnd: detail.stopAtEnd });
     };
     const handleRadioTakeover = () => pause();
     window.addEventListener(PLAYER_LOAD_TRACK_EVENT, handleLoad as EventListener);
@@ -770,7 +771,10 @@ function PlayerSession({ children, ownerPartyId, identityReady, restoreListening
     };
   }, [cancelContinuation, dispatchQueue, pause, requestMusic, selectMode]);
 
-  useEffect(() => installPlayerAnalyticsBridge(), []);
+  useEffect(() => {
+    if (identityReady && ownerPartyId !== undefined) return installPlayerAnalyticsBridge(ownerPartyId);
+    return undefined;
+  }, [identityReady, ownerPartyId]);
 
   // System media controls (Media Session, desktop shell menu) are shared with
   // the radio widget through one playback session; see playbackSession.ts.
