@@ -13,7 +13,7 @@ module TDF.Server.ProviderExecution
   ) where
 
 import           Control.Exception.Safe (tryAny)
-import           Control.Monad (unless, when)
+import           Control.Monad (unless, void, when)
 import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (ReaderT, ask)
 import           Crypto.Hash (Digest, SHA256, hash)
@@ -313,6 +313,12 @@ getPaymentSession rawCheckoutId rawAttemptId rawLookupToken = do
     (Store.loadAuthorizedCreateOperation checkoutId attemptId
       lookupHash encryptionKey) envPool
   operation <- either (const (throwError err404)) pure loaded
+  -- Watching an unresolved Placetopay attempt brings its next scheduled
+  -- check forward (bounded; see expediteWatchedPlaceToPayQuery). It is only a
+  -- scheduling hint: a failure here must not hide the stored status.
+  when (Store.porProvider operation == Checkout.ProviderPlaceToPay) $
+    void $ liftIO $ tryAny $ runSqlPool
+      (Store.expediteWatchedPlaceToPayQuery (Store.porReference operation)) envPool
   -- The return page shows reference, amount, currency and last change
   -- (Placetopay certification 7.3); only this authorized read carries them.
   receipt <- liftIO $ runSqlPool
