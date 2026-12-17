@@ -120,6 +120,22 @@ chatSpec env = before_ reset $ describe "legacy chat adapter with actual bearer 
       field "cmBody" (decoded sent) `shouldBe` Just (String "useful collaboration")
       field "cmSenderPartyId" (decoded sent) `shouldBe` Just (Number 1)
       status <$> call "synthetic-1" "POST" "/chat/threads/1/messages" "{\"csmBody\":\"x\",\"senderPartyId\":2}" >>= (`shouldBe` 400)
+  it "opens a private self thread without a connection and preserves its messages on reopen" $ withApp Nothing $ \call -> do
+    opened <- call "synthetic-1" "POST" "/chat/threads/dm/1" ""
+    status opened `shouldBe` 200
+    field "ctThreadId" (decoded opened) `shouldBe` Just (Number 3)
+    field "ctOtherPartyId" (decoded opened) `shouldBe` Just (Number 1)
+    sent <- call "synthetic-1" "POST" "/chat/threads/3/messages" "{\"csmBody\":\"personal note\"}"
+    status sent `shouldBe` 200
+    reopened <- call "synthetic-1" "POST" "/chat/threads/dm/1" ""
+    field "ctThreadId" (decoded reopened) `shouldBe` Just (Number 3)
+    field "ctLastMessage" (decoded reopened) `shouldBe` Just (String "personal note")
+    history <- call "synthetic-1" "GET" "/chat/threads/3/messages" ""
+    map (field "cmBody") (items history) `shouldBe` [Just (String "personal note")]
+    foreignList <- call "synthetic-2" "GET" "/chat/threads" ""
+    map (field "ctThreadId") (items foreignList) `shouldNotContain` [Just (Number 3)]
+    status <$> call "synthetic-2" "GET" "/chat/threads/3/messages" "" >>= (`shouldBe` 404)
+    status <$> call "synthetic-2" "POST" "/chat/threads/3/messages" "{\"csmBody\":\"invalid\"}" >>= (`shouldBe` 404)
   it "does not auto-consent from manufactured mutual follows after activation" $ do
     sql "INSERT INTO party_follow(follower_party_id,following_party_id) VALUES(1,5),(5,1)"
     withApp Nothing $ \call -> status <$> call "synthetic-1" "POST" "/chat/threads/dm/5" "" >>= (`shouldBe` 403)
