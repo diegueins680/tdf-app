@@ -43,12 +43,14 @@ describe('RequestTicketRefundDialog', () => {
     const invalidate = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
     expect(screen.getByText(/otra persona organizadora o administradora debe aprobar/)).toBeTruthy();
     expect(screen.getByText(/quedan suspendidas y no sirven para entrar/)).toBeTruthy();
+    expect(screen.getByText(/el monto puede ser menor que el total de la orden/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: '  Reverso ya hecho  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar reembolso' }));
     await waitFor(() => expect(requestMock).toHaveBeenCalledWith('242', '13', { refundRequestReason: 'Reverso ya hecho' }));
     await waitFor(() => expect(onRequested).toHaveBeenCalled());
     expect(onClose).toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['refund-queue'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-ticket-orders'] });
     invalidate.mockRestore();
   });
 

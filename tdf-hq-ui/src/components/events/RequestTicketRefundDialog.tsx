@@ -12,6 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import { SocialEventsAPI, type RefundDTO } from '../../api/socialEvents';
+import { formatCurrencyForUser } from '../../utils/formatters';
 
 export interface RequestTicketRefundDialogProps {
   open: boolean;
@@ -29,9 +30,20 @@ export interface RequestTicketRefundDialogProps {
 const MAX_REASON_LENGTH = 500;
 
 /**
- * Requests a refund of a whole paid ticket order. It only creates a pending request:
+ * The amount the server actually reserved for a new request. It covers only the
+ * order's tickets that were not used or transferred, so it can be less than the
+ * order total; confirmations show this figure, never the order's original total.
+ */
+export const requestedRefundAmount = (refund: RefundDTO): string => {
+  const code = refund.refundCurrency?.trim().toUpperCase() ?? '';
+  return formatCurrencyForUser(refund.refundAmountCents / 100, code.length > 0 ? code : 'USD');
+};
+
+/**
+ * Requests a refund of a paid ticket order. It only creates a pending request:
  * a different organizer or admin approves it, and approval is what moves money or
- * records a reversal. The amount is left to the server, which refunds the whole order.
+ * records a reversal. The amount is left to the server, which covers the order's
+ * tickets that were not used or transferred.
  */
 export default function RequestTicketRefundDialog({
   open,
@@ -60,6 +72,7 @@ export default function RequestTicketRefundDialog({
       void qc.invalidateQueries({ queryKey: ['refunds', eventId] });
       void qc.invalidateQueries({ queryKey: ['social-ticket-orders', eventId] });
       void qc.invalidateQueries({ queryKey: ['refund-queue'] });
+      void qc.invalidateQueries({ queryKey: ['my-ticket-orders'] });
       onRequested?.(refund);
       onClose();
     },
@@ -92,11 +105,11 @@ export default function RequestTicketRefundDialog({
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           {asOrganizer
             ? (english
-              ? 'This asks to refund the whole order. Nothing is returned yet: a different organizer or admin must approve the request. Until then the order\'s tickets are suspended and cannot be used to enter; if the request is rejected, they become valid again.'
-              : 'Esto pide reembolsar la orden completa. Todavía no se devuelve nada: otra persona organizadora o administradora debe aprobar la solicitud. Mientras tanto, las entradas de la orden quedan suspendidas y no sirven para entrar; si se rechaza la solicitud, vuelven a ser válidas.')
+              ? 'This asks to refund the order\'s tickets that were not used or transferred, so the amount can be less than the order total. Nothing is returned yet: a different organizer or admin must approve the request. Until then the order\'s tickets are suspended and cannot be used to enter; if the request is rejected, they become valid again.'
+              : 'Esto pide reembolsar las entradas de la orden que no se usaron ni se transfirieron, así que el monto puede ser menor que el total de la orden. Todavía no se devuelve nada: otra persona organizadora o administradora debe aprobar la solicitud. Mientras tanto, las entradas de la orden quedan suspendidas y no sirven para entrar; si se rechaza la solicitud, vuelven a ser válidas.')
             : (english
-              ? 'This asks to refund your whole order. As soon as you send it, your tickets are suspended and cannot be used to enter while the organizer decides. If the request is rejected, they become valid again.'
-              : 'Esto pide reembolsar tu orden completa. Apenas la envíes, tus entradas quedan suspendidas y no sirven para entrar mientras la organización decide. Si se rechaza la solicitud, vuelven a ser válidas.')}
+              ? 'This asks to refund the tickets of your order that were not used or transferred, so the amount can be less than what you paid. As soon as you send it, your tickets are suspended and cannot be used to enter while the organizer decides. If the request is rejected, they become valid again.'
+              : 'Esto pide reembolsar las entradas de tu orden que no se usaron ni se transfirieron, así que el monto puede ser menor que lo que pagaste. Apenas la envíes, tus entradas quedan suspendidas y no sirven para entrar mientras la organización decide. Si se rechaza la solicitud, vuelven a ser válidas.')}
         </Typography>
         <TextField
           label={english ? 'Reason (optional)' : 'Motivo (opcional)'}

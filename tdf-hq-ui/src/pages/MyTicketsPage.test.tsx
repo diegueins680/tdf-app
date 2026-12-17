@@ -256,6 +256,7 @@ describe('MyTicketsPage', () => {
     await act(async () => { confirm?.click(); });
     await flush();
     expect(requestRefundMock).toHaveBeenCalledWith('41', '150', { refundRequestReason: null });
-    expect(container.textContent).toContain('Reembolso solicitado');
+    expect(container.textContent).toMatch(/Reembolso de [^.]*12[.,]00 solicitado/);
+    expect(container.textContent).toContain('quedan suspendidas');
   });
 });

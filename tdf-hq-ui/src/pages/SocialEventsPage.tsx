@@ -85,7 +85,7 @@ import EventTicketCheckIn from '../components/events/EventTicketCheckIn';
 import EventTaxDocumentsPanel from '../components/events/EventTaxDocumentsPanel';
 import { RefundManagementPanel } from '../components/RefundManagementPanel';
 import RefundQueueBanner, { REFUND_APPROVALS_PATH } from '../components/events/RefundQueueBanner';
-import RequestTicketRefundDialog from '../components/events/RequestTicketRefundDialog';
+import RequestTicketRefundDialog, { requestedRefundAmount } from '../components/events/RequestTicketRefundDialog';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EventArtistSelector from '../components/events/EventArtistSelector';
 import { EVENT_PAGE_SIZE, eventArtistIds, eventForYouOrder, eventHasNextPage, eventPage, eventPageLimit, isPastEvent } from './eventDiscoveryFilters';
@@ -1065,11 +1065,11 @@ export default function SocialEventsPage() {
             orderSummary={refundRequestFor.summary}
             asOrganizer={refundRequestFor.asOrganizer}
             onClose={() => setRefundRequestFor(null)}
-            onRequested={() => setFeedback({
+            onRequested={(refund) => setFeedback({
               kind: 'success',
               message: refundRequestFor.asOrganizer
-                ? 'Solicitud de reembolso creada. Otra persona organizadora o administradora debe aprobarla en Reembolsos.'
-                : 'Solicitud de reembolso enviada. La organización la revisará.',
+                ? `Solicitud de reembolso por ${requestedRefundAmount(refund)} creada. Otra persona organizadora o administradora debe aprobarla en Reembolsos.`
+                : `Solicitud de reembolso por ${requestedRefundAmount(refund)} enviada. La organización la revisará.`,
             })}
           />
         )}

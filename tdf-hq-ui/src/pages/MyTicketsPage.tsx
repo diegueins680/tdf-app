@@ -19,7 +19,7 @@ import { EventTickets } from '../api/eventTickets';
 import { listMyTicketOrders } from '../api/myTicketOrders';
 import { EVENTS_PATH } from '../components/events/UpcomingEventsCarousel';
 import TicketCodeQR from '../components/TicketCodeQR';
-import RequestTicketRefundDialog from '../components/events/RequestTicketRefundDialog';
+import RequestTicketRefundDialog, { requestedRefundAmount } from '../components/events/RequestTicketRefundDialog';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { useSession } from '../session/SessionContext';
@@ -58,7 +58,8 @@ export default function MyTicketsPage() {
   const pageScope = useId();
   const [qrOpenFor, setQrOpenFor] = useState<string | null>(null);
   const [refundFor, setRefundFor] = useState<{ row: TicketOrderRow; summary: string } | null>(null);
-  const [refundRequested, setRefundRequested] = useState<Set<string>>(() => new Set());
+  // Order key -> amount the server reserved for the request.
+  const [refundRequested, setRefundRequested] = useState<Map<string, string>>(() => new Map());
   const { identity, isCurrentOwner } = useSessionOwner(session?.partyId ?? null);
 
   useMetaTags({
@@ -304,8 +305,8 @@ export default function MyTicketsPage() {
                     refundRequested.has(row.key) ? (
                       <Alert severity="info">
                         {english
-                          ? 'Refund requested. The organizer will review it.'
-                          : 'Reembolso solicitado. La organización lo revisará.'}
+                          ? `Refund of ${refundRequested.get(row.key) ?? ''} requested. Your tickets are suspended while the organizer reviews it.`
+                          : `Reembolso de ${refundRequested.get(row.key) ?? ''} solicitado. Tus entradas quedan suspendidas mientras la organización lo revisa.`}
                       </Alert>
                     ) : (
                       <Box>
@@ -355,9 +356,9 @@ export default function MyTicketsPage() {
             asOrganizer={false}
             english={english}
             onClose={() => setRefundFor(null)}
-            onRequested={() => {
+            onRequested={(refund) => {
               const key = refundFor.row.key;
-              setRefundRequested((current) => new Set(current).add(key));
+              setRefundRequested((current) => new Map(current).set(key, requestedRefundAmount(refund)));
             }}
           />
         )}
