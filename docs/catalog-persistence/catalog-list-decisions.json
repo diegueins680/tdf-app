@@ -33495,7 +33495,7 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "3d35a3453a21c1cbbfbd",
+      "id": "f734a4c7ed49e2e43baf",
       "reviewed": true,
       "justification": "Preserve the 291 reviewed migrations of this branch's base in order and every applied SQL byte; append only 2026-12-17_social_event_series, authored at 0d36f414bcc12b7ea4c3de10705bf0e3db432433, which creates the empty social_event_series and social_event_series_member tables. It creates no events, changes no existing row and grants no publication or sale authority. The base review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
@@ -33508,52 +33508,11 @@
         "valueCount": 295
       },
       "previousDecision": {
-        "classification": "security-system-registry",
-        "disposition": "retain-reviewed-deployment-manifest",
-        "specializedModel": "production migration manifest and applied migration ledger",
-        "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-        "id": "cc8f0c71da9f83274966",
-        "reviewed": true,
-        "justification": "Preserve the 290 reviewed migrations of protected main in order and every applied SQL byte; append only 2026-12-16_jam_event_type, authored at 409562196f1932493386ce761602bf49b6914685, which inserts the Jam event type into the published event-types catalog when no row with that code exists and then bumps that catalog's cache revision. It changes no existing row and no publication or sale authority. The protected-main review is kept unchanged as previousDecision; the branch review of the same append is kept unchanged in concurrentReviewHistory.",
-        "reviewMethod": "successor-of-reviewed-decisions",
-        "reviewBatch": "jam-event-type-20261216",
-        "evidence": {
-          "file": "scripts/production-migrations.json",
-          "line": 3,
-          "kind": "json-array",
-          "name": "migrations",
-          "valueCount": 294
-        },
-        "previousDecision": {
-          "$historyRef": "sha256:f8c32e84531920483a0baed7314f712c319cd68a09cdc0fb76e5d5557e24d733"
-        },
-        "concurrentReviewHistory": [
-          {
-            "$historyRef": "sha256:65d796a4257a52d9974369403c5153a813ea92c169788b801a2a7a5156db647d"
-          }
-        ]
+        "$historyRef": "sha256:e2114c1d2d859e40b5147efde0bd0bdca7d0f973a83f87c967dcfc9d5462a109"
       },
       "concurrentReviewHistory": [
         {
-          "classification": "security-system-registry",
-          "disposition": "retain-reviewed-deployment-manifest",
-          "specializedModel": "production migration manifest and applied migration ledger",
-          "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-          "id": "3d35a3453a21c1cbbfbd",
-          "reviewed": true,
-          "justification": "Preserve the 291 reviewed migrations of this branch's base in order and every applied SQL byte; append only 2026-12-17_social_event_series, authored at 0d36f414bcc12b7ea4c3de10705bf0e3db432433, which creates the empty social_event_series and social_event_series_member tables. It creates no events, changes no existing row and grants no publication or sale authority. The base review is kept unchanged as previousDecision.",
-          "reviewMethod": "successor-of-reviewed-decisions",
-          "reviewBatch": "event-series-20261217",
-          "evidence": {
-            "file": "scripts/production-migrations.json",
-            "line": 3,
-            "kind": "json-array",
-            "name": "migrations",
-            "valueCount": 292
-          },
-          "previousDecision": {
-            "$historyRef": "sha256:65d796a4257a52d9974369403c5153a813ea92c169788b801a2a7a5156db647d"
-          }
+          "$historyRef": "sha256:97bd295d913a2fcc2dae1cd41c0e909837ed05d88e1c4540c228d3f01f04d995"
         }
       ]
     },
@@ -33577,7 +33536,7 @@
       }
     },
     {
-      "id": "eb104d2107120d8ce677",
+      "id": "a7db299b52472f18d253",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
@@ -33589,63 +33548,17 @@
       "reviewBatch": "event-series-20261217",
       "evidence": {
         "file": "tdf-hq-ui/src/api/socialEvents.ts",
-        "line": 754,
+        "line": 765,
         "kind": "object-registry",
         "name": "SocialEventsAPI",
         "valueCount": 97
       },
       "previousDecision": {
-        "id": "64ae2b2ffa95c09af60a",
-        "classification": "genuine-technical-constant",
-        "disposition": "retain-in-code",
-        "specializedModel": "technical_constant_allowlist",
-        "priority": "P3-retain",
-        "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-        "justification": "The 96 typed web methods are exactly the union of two reviews of the same 91: the 95-method review that adds the four organizer-claim methods of #745, and the 92-method review on main that adds listRefundQueue (EVT-TICKET-REFUND-QUEUE-001). No method changed; the keys are typed HTTP dispatch and the server decides every authorization. The organizer-claim review is kept as previousDecision and the refund-queue review whole in concurrentReviewHistory.",
-        "reviewed": true,
-        "reviewMethod": "successor-of-reviewed-decisions",
-        "reviewBatch": "tdf-technologies-20261216",
-        "evidence": {
-          "file": "tdf-hq-ui/src/api/socialEvents.ts",
-          "line": 754,
-          "kind": "object-registry",
-          "name": "SocialEventsAPI",
-          "valueCount": 96
-        },
-        "previousDecision": {
-          "$historyRef": "sha256:7f994a97d5ebe8bdbe5e1afe9f69f60d9ebb579f7ab3a62c0a15b9eecebe6809"
-        },
-        "concurrentReviewHistory": [
-          {
-            "$historyRef": "sha256:c4d9a0004557c6e49d6ce9493be79e93e8f53912bf7f199aad7fce6979f96426"
-          }
-        ]
+        "$historyRef": "sha256:c6086c9d4f6ceb6eede74b6b89cb18f0064a6570c4c2b0093ff0afc31d25a0de"
       },
       "concurrentReviewHistory": [
         {
-          "id": "eb104d2107120d8ce677",
-          "classification": "genuine-technical-constant",
-          "disposition": "retain-in-code",
-          "specializedModel": "technical_constant_allowlist",
-          "priority": "P3-retain",
-          "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-          "justification": "The 93 typed web methods retain the previous 92, including listRefundQueue, and add repeatEvent, which asks the server to copy an event to later dates as one series. The server checks that the caller manages the event, refuses imported events and an event that already repeats, and validates every date.",
-          "reviewed": true,
-          "reviewMethod": "successor-of-reviewed-decision",
-          "reviewBatch": "event-series-20261217",
-          "evidence": {
-            "file": "tdf-hq-ui/src/api/socialEvents.ts",
-            "line": 717,
-            "valueCount": 93
-          },
-          "previousDecision": {
-            "$historyRef": "sha256:c4d9a0004557c6e49d6ce9493be79e93e8f53912bf7f199aad7fce6979f96426"
-          },
-          "concurrentReviewHistory": [
-            {
-              "$historyRef": "sha256:5b347f01a9861779ec11e17f81c43a648b4f4bbf26a9e96cec24cbde81f6ece4"
-            }
-          ]
+          "$historyRef": "sha256:67d98260c96c7b5b9886dd56556165b3db4a24145a9bd541d23c90afbb76720b"
         }
       ]
     },
