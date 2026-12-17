@@ -1511,6 +1511,11 @@
       "id": "2026-12-16_fan_identity_verification",
       "path": "tdf-hq/sql/2026-12-16_fan_identity_verification.sql",
       "introducedBy": "f1838d2c68d360c4c1364bb0c75248932cdb3aa4"
+    },
+    {
+      "id": "2026-12-17_music_contest_fan_score",
+      "path": "tdf-hq/sql/2026-12-17_music_contest_fan_score.sql",
+      "introducedBy": "7eb3c0e53c53970ac6393b48e485376de5893117"
     }
   ]
 }
