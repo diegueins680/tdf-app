@@ -31,9 +31,11 @@ import Data.Time (NominalDiffTime, UTCTime, addUTCTime, diffUTCTime, getCurrentT
 import Database.Persist
 import Database.Persist.Sql
 import Servant
+import System.Directory (copyFile, createDirectoryIfMissing, doesFileExist)
+import System.FilePath ((</>))
 
 import TDF.API.SocialEventsAPI (EventSeriesRoutes)
-import TDF.Config (AppConfig)
+import TDF.Config (AppConfig, assetsRootDir, resolveConfiguredAssetsBase)
 import TDF.DB (Env (..))
 import TDF.DTO.SocialEventsDTO (EventRepeatDTO (..), EventSeriesDTO (..), EventSeriesDateDTO (..))
 import qualified TDF.LogBuffer as LogBuf
@@ -47,10 +49,10 @@ type AppM = ReaderT Env Handler
 data EventSeriesDeps = EventSeriesDeps
     { parseVisibleEventKey :: T.Text -> AppM SocialEventId
     , lockSocialEventForMutation :: SocialEventId -> SqlPersistT IO (Maybe (Entity SocialEvent))
-    , copyEventArt :: AppConfig -> SocialEventId -> SocialEventId -> Maybe T.Text -> IO (Maybe (Maybe T.Text))
-    -- ^ Gives a copy its own file of the source's uploaded art, because deleting
-    -- an event removes its asset folder. Answers the copy's new metadata, or
-    -- Nothing when the art is not an upload of the source.
+    , storedArtUrl :: Maybe T.Text -> Maybe T.Text
+    -- ^ The art address in stored event metadata.
+    , withArtUrl :: Maybe T.Text -> T.Text -> Maybe (Maybe T.Text)
+    -- ^ Stored metadata with another art address; Nothing when it cannot be read.
     }
 
 -- | A year of weekly dates.
@@ -101,7 +103,7 @@ eventSeriesServer currentPartyId EventSeriesDeps{..} = repeatEvent
         -- Art is copied once the dates exist. A copy whose art could not be
         -- copied keeps the source's address, which still shows the art.
         forM_ copies $ \(copyKey, _) -> do
-            copied <- liftIO (try (copyEventArt envConfig eventKey copyKey (socialEventMetadata source)))
+            copied <- liftIO (try (copyArt envConfig eventKey copyKey (socialEventMetadata source)))
             case copied of
                 Right (Just metadata) ->
                     liftIO (runSqlPool (update copyKey [SocialEventMetadata =. metadata]) envPool)
@@ -163,6 +165,29 @@ eventSeriesServer currentPartyId EventSeriesDeps{..} = repeatEvent
                 insert_ administrator{eventAdminMemberEventId = copyKey, eventAdminMemberCreatedAt = now}
             pure (copyKey, copy)
         pure (seriesKey, copies)
+
+    -- Deleting an event removes its asset folder, so a copy gets its own file
+    -- of art uploaded to the source's folder. Answers the copy's metadata, or
+    -- Nothing when the art is absent or lives anywhere else.
+    copyArt :: AppConfig -> SocialEventId -> SocialEventId -> Maybe T.Text -> IO (Maybe (Maybe T.Text))
+    copyArt cfg sourceKey copyKey stored =
+        case storedArtUrl stored >>= T.stripPrefix (assetUrl sourceKey "") of
+            -- A directory name is not a file, so ".." is refused below.
+            Just fileName | not (T.null fileName) && T.all (`notElem` ("/\\" :: String)) fileName -> do
+                let original = folder sourceKey </> T.unpack fileName
+                present <- doesFileExist original
+                if not present
+                    then pure Nothing
+                    else do
+                        createDirectoryIfMissing True (folder copyKey)
+                        copyFile original (folder copyKey </> T.unpack fileName)
+                        pure (withArtUrl stored (assetUrl copyKey fileName))
+            _ -> pure Nothing
+      where
+        folder key = assetsRootDir cfg </> "social-events" </> "events" </> T.unpack (keyText key)
+        assetUrl key fileName =
+            T.dropWhileEnd (== '/') (resolveConfiguredAssetsBase cfg)
+                <> "/" <> T.intercalate "/" ["social-events", "events", keyText key, fileName]
 
     cleanOrganizer :: SocialEvent -> Maybe T.Text
     cleanOrganizer row = case T.strip <$> socialEventOrganizerPartyId row of
