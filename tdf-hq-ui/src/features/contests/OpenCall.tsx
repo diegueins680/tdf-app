@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { uploadToDrive } from '../../api/drive';
 import FanBoard from './FanBoard';
 import FanIdentityPanel from './FanIdentityPanel';
-import { contests, contestUploadKey, recordingUrl, textField, type Application, type Contest, type OpenCallDesk, type FanIdentity, type FanDesk } from './contest';
+import JuryPanel, { ContestResultView } from './Jury';
+import { contests, contestUploadKey, recordingUrl, textField, type Application, type Contest, type OpenCallDesk, type FanIdentity, type FanDesk, type JuryDesk } from './contest';
 
 const phaseTitle = { draft: 'Convocatoria en preparación', upcoming: 'La convocatoria abre pronto', registration: 'Convocatoria abierta',
   admission: 'Preselección en curso', voting: 'Competencia de fans', closed: 'Competencia cerrada' };
@@ -13,9 +14,9 @@ const calendarDay = (date: string) => day(date + 'T12:00:00-05:00');
 const lastDay = (iso: string) => day(new Date(Date.parse(iso) - 60_000).toISOString());
 const lines = (form: FormData, name: string) => textField(form, name).split(/\r?\n/).map(v => v.trim()).filter(Boolean);
 
-interface Props { edition: string; contest: Contest; desk?: OpenCallDesk | null; identity?: FanIdentity | null; fans?: FanDesk | null; deskError: boolean; signedIn: boolean; refresh: () => Promise<unknown> }
+interface Props { edition: string; contest: Contest; desk?: OpenCallDesk | null; identity?: FanIdentity | null; fans?: FanDesk | null; jury?: JuryDesk | null; deskError: boolean; signedIn: boolean; refresh: () => Promise<unknown> }
 
-export default function OpenCall({ edition, contest, desk, identity, fans, deskError, signedIn, refresh }: Props) {
+export default function OpenCall({ edition, contest, desk, identity, fans, jury, deskError, signedIn, refresh }: Props) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
@@ -64,7 +65,9 @@ export default function OpenCall({ edition, contest, desk, identity, fans, deskE
             <button disabled={busy} onClick={() => void act('open-withdraw', {}, 'Retiraste tu postulación.')}>Confirmar retiro</button></details></>
         : <><h2>Postula tu proyecto</h2><ApplicationForm edition={edition} contest={contest} current={mine} busy={busy} perform={perform} /></>)}
     </section>}
+    {call.result && <ContestResultView result={call.result} />}
     {call.board && <FanBoard board={call.board} fans={fans} staff={!!desk?.staff} busy={busy} act={act} />}
+    {jury && (jury.juror || desk?.staff) && <JuryPanel jury={jury} result={call.result} staff={!!desk?.staff} director={!!desk?.director} busy={busy} act={act} />}
     {signedIn && contest.phase !== 'closed' && <FanIdentityPanel edition={edition} identity={identity} refresh={refresh} />}
     {desk?.staff && <Review contest={contest} desk={desk} busy={busy} act={act} />}
   </>;

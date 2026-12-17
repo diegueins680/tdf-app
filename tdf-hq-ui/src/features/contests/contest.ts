@@ -13,7 +13,7 @@ export interface Contest {
   title: string; venue: string; showDate: string; genres: string[]; opens: string; closes: string;
   feeMinor: number; asOf: string; terms: string; eventId: number | null; tierId: number | null;
   registrationStarts: string; registrationEnds: string;
-  openCall?: { announcement: string; recordingStarts: string; recordingEnds: string; finalistLimit: number; board?: FanBoard | null } | null;
+  openCall?: { announcement: string; recordingStarts: string; recordingEnds: string; finalistLimit: number; board?: FanBoard | null; result?: ContestResult | null } | null;
   ranking: Ranked[]; phase: 'draft' | 'registration' | 'admission' | 'upcoming' | 'voting' | 'closed';
 }
 export interface Entry extends Recording {
@@ -30,11 +30,20 @@ export interface FanBoard { provisional: boolean; opensAt: string; closesAt: str
 export interface FanSupport { entry: number; member: boolean; reacted: number; commented: number; points: number }
 export interface FanSupporter extends FanSupport { fan: number; name: string }
 export interface FanDesk { mine: FanSupport[]; supporters: FanSupporter[] | null; excluded: { entry: number; fan: number; name: string }[] | null }
+export interface ResultRow { entry: number; artist: number; name: string; fanScore: number; juryScore: number; final: number; members: number; position: number }
+export interface ContestResult { winner: number; name: string; reason: string; rows: ResultRow[]; tied: number[]; passed: { entry: number; reason: string }[]; announcedAt: string }
+export interface JuryMark { score: number | null; abstained: boolean; note: string }
+export interface JuryFinalist { entry: number; artist: number; name: string; song: string; media: string; media_type: string; links: string[]; conflict: boolean; mine: JuryMark | null }
+export interface JuryDesk {
+  juror: boolean; complete: boolean; announced: boolean; finalists: JuryFinalist[] | null;
+  jurors: { party: number; name: string; marked: number }[] | null; preview: ResultRow[] | null;
+}
 export interface FanIdentity { google: boolean; whatsapp: boolean; code: string | null; expiresAt: string | null; problem: 'phone-in-use' | null }
 export interface Desk {
   openCall?: OpenCallDesk | null;
   identity?: FanIdentity | null;
   fans?: FanDesk | null;
+  jury?: JuryDesk | null;
   studio?: ProductionDesk | null;
   entries: Entry[]; supported: number[];
   cohorts: {id:number; song:string; acquired:number; retained:number|null; returned:number|null; listened:number|null}[];
@@ -51,7 +60,7 @@ const ext: Record<string, string> = {
   'audio/ogg': 'ogg', 'audio/flac': 'flac', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a',
   'video/mp4': 'mp4', 'video/webm': 'webm',
 };
-export function recordingUrl(r: Recording) {
+export function recordingUrl(r: Pick<Recording, 'media' | 'media_type'>) {
   return `${resolveApiBase().replace(/\/$/, '')}/assets/serve/content/${r.media}.${ext[r.media_type]}`;
 }
 export const genreName = (code: string) => ({ electronic: 'Electrónica', 'hip-hop': 'Hip-hop' })[code]

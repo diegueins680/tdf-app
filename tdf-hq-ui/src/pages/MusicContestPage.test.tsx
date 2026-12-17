@@ -11,7 +11,7 @@ jest.unstable_mockModule('../api/drive', () => ({ uploadToDrive: jest.fn() }));
 jest.unstable_mockModule('../api/records', () => ({ Records: { getFeed: jest.fn() }, nativeSessionMedia: jest.fn() }));
 jest.unstable_mockModule('../features/contests/ProductionStudio', () => ({ default: () => null }));
 jest.unstable_mockModule('../config/apiBase', () => ({ resolveApiBase: () => 'https://api.test' }));
-jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session }) }));
+jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session }), getActiveSession: () => session, getStoredSessionToken: () => null }));
 const { default: MusicContestPage } = await import('./MusicContestPage');
 afterEach(() => { cleanup(); get.mockReset(); session = null; });
 
