@@ -3074,6 +3074,17 @@ main = hspec $ do
             body `shouldContain` "\"mobile\":\"+593984111222\""
             body `shouldContain` "\"kind\":\"valueAddedTax\""
 
+        it "never sends Ecuador's 593 twice when the phone already carries it" $ do
+            let mobileFor phone =
+                  let request = fromRight (error "valid PlaceToPay create fixture")
+                        (ProviderAdapter.adapterBuildCreate ptp adapterContext
+                          createPayment { ProviderAdapter.cpBuyerPhone = Just phone
+                                        , ProviderAdapter.cpBuyerCountryCode = Just "593" })
+                  in maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            mapM_ (\phone -> mobileFor phone `shouldContain` "\"mobile\":\"+593991234567\"")
+              ["593991234567", "+593991234567", "0991234567", "991234567"]
+            mobileFor "59322345678" `shouldContain` "\"mobile\":\"+59322345678\""
+
         it "refuses a PlaceToPay session without a complete, valid buyer" $ do
             let buyer = fromMaybe (error "fixture buyer") (ProviderAdapter.cpBuyer createPayment)
                 refused payment = isLeft (ProviderAdapter.adapterBuildCreate ptp adapterContext payment)

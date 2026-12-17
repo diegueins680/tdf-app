@@ -26,7 +26,7 @@ jest.unstable_mockModule('../../api/providerPaymentSessions', () => ({
   },
 }));
 
-const { default: HostedProviderCheckout } = await import('./HostedProviderCheckout');
+const { default: HostedProviderCheckout, nationalPrefillPhone } = await import('./HostedProviderCheckout');
 const { HOSTED_PAYMENT_METHODS: testHostedMethods } = await import('../../api/providerPaymentSessions');
 const { ApiError } = await import('../../api/client');
 const {
@@ -653,6 +653,53 @@ describe('Placetopay certification requirements', () => {
     expect(screen.getByRole('link', { name: 'políticas de privacidad' }).getAttribute('href')).toBe('/seguridad#privacidad');
     expect(screen.getByRole('link', { name: 'Preguntas frecuentes sobre pagos' }).getAttribute('href'))
       .toBe('/seguridad#preguntas-frecuentes');
+  });
+
+  it('keeps only the national part of a prefilled Ecuadorian international number', () => {
+    expect(nationalPrefillPhone('+593991234567')).toBe('991234567');
+    expect(nationalPrefillPhone(' +593 99 123 4567 ')).toBe('991234567');
+    expect(nationalPrefillPhone('0991234567')).toBe('0991234567');
+    expect(nationalPrefillPhone('+14155550100')).toBe('14155550100');
+    expect(nationalPrefillPhone(null)).toBe('');
+  });
+
+  it('resends the buyer still on the page when a Placetopay start is retried after a lost response', async () => {
+    createMock.mockRejectedValueOnce(new Error('Synthetic lost response'))
+      .mockReturnValueOnce(new Promise(() => undefined));
+    render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card']} />);
+    startPlaceToPayCard();
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole('button', { name: 'Recuperar pago original' }));
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(2));
+    expect(createMock.mock.calls[1]?.[2]).toBe(createMock.mock.calls[0]?.[2]);
+    expect(createMock.mock.calls[1]?.[3]).toEqual(createMock.mock.calls[0]?.[3]);
+  });
+
+  it('asks again for the buyer when the server never sent a recovered Placetopay start', async () => {
+    const key = loadOrCreatePaymentIdempotencyKey(checkoutId, 'placetopay', 'card');
+    saveProviderPaymentPending({ version: 1, ...context, provider: 'placetopay', paymentMethod: 'card',
+      buyerPhone: '0991234567', buyerCountryCode: '593', createdAt: Date.now() });
+    createMock.mockRejectedValueOnce(new ApiError('PlaceToPay buyer is required.', 400))
+      .mockReturnValueOnce(new Promise(() => undefined));
+    const locks: boolean[] = [];
+    render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card', 'payphone_wallet']}
+      onSafetyLockChange={(locked) => locks.push(locked)} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Recuperar pago original' }));
+    expect(await screen.findByText(/Este pago no se envió a Placetopay/)).toBeTruthy();
+    expect(createMock.mock.calls[0]?.[3]).not.toHaveProperty('buyerDocument');
+    expect(loadProviderPaymentPending(checkoutId)).not.toBeNull();
+    expect(locks.at(-1)).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>(/Número de documento/).disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar pago original' }));
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('La cédula no es válida.')).toBeTruthy();
+    fillPlaceToPayBuyer();
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar pago original' }));
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(2));
+    expect(createMock.mock.calls[1]?.[2]).toBe(key);
+    expect(createMock.mock.calls[1]?.[3]).toMatchObject({
+      buyerPhone: '0991234567', buyerCountryCode: '593', buyerGivenName: 'Ana', buyerDocument: '1710034008',
+    });
   });
 
   it('sends the buyer structure once, even when the pay button is pressed repeatedly', async () => {

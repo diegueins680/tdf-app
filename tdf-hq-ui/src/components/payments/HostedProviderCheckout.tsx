@@ -212,6 +212,14 @@ export const placeToPayBuyerErrors = (
   return errors;
 };
 
+// The country code has its own field (Ecuador's 593 by default), so a prefilled
+// international number keeps only its national part.
+export const nationalPrefillPhone = (raw: string | null | undefined): string => {
+  const trimmed = (raw ?? '').trim();
+  const digits = digitsOnly(trimmed);
+  return trimmed.startsWith('+593') && digits.startsWith('593') ? digits.slice(3) : digits;
+};
+
 const isPotentiallyAmbiguous = (error: unknown): boolean =>
   !(error instanceof PaymentStartNotSentError)
   && !(error instanceof ApiError && (error.status === 400 || error.status === 404));
@@ -332,7 +340,7 @@ export default function HostedProviderCheckout({
   const [potentiallyAmbiguous, setPotentiallyAmbiguous] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [buyerCountryCode, setBuyerCountryCode] = useState('593');
-  const [buyerPhone, setBuyerPhone] = useState(() => digitsOnly(initialBuyerPhone ?? ''));
+  const [buyerPhone, setBuyerPhone] = useState(() => nationalPrefillPhone(initialBuyerPhone));
   // The method chosen in the list. Choosing only reveals its details; the
   // payment starts from the single action button below them.
   const [chosenLabel, setChosenLabel] = useState<string | null>(null);
@@ -349,6 +357,10 @@ export default function HostedProviderCheckout({
     document: '',
   }));
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  // Set when the server refused a Placetopay recovery for missing buyer details.
+  // It only does that for an operation it never sent to Placetopay, so the
+  // buyer may enter them again and retry with the same idempotency key.
+  const [recoveryNeedsBuyer, setRecoveryNeedsBuyer] = useState(false);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [buyerErrors, setBuyerErrors] = useState<BuyerErrors>({});
   const buyerFormRef = useRef<HTMLFieldSetElement | null>(null);
@@ -555,8 +567,10 @@ export default function HostedProviderCheckout({
       }
     }
     const placeToPay = method.provider === 'placetopay';
-    if (placeToPay && !original) {
-      const problems = placeToPayBuyerErrors(ptpBuyer, phone, acceptedTerms, acceptedPrivacy, english);
+    const buyerProblems = placeToPay
+      ? placeToPayBuyerErrors(ptpBuyer, phone, acceptedTerms, acceptedPrivacy, english) : {};
+    if (placeToPay && (!original || recoveryNeedsBuyer)) {
+      const problems = buyerProblems;
       setBuyerErrors(problems);
       if (Object.keys(problems).length > 0) {
         setChosenLabel(method.label);
@@ -565,12 +579,13 @@ export default function HostedProviderCheckout({
         return;
       }
     }
-    // A recovery replays the original request exactly; buyer identity goes only
-    // with a new Placetopay start and is never stored in the browser.
+    // A recovery replays the original request. Buyer identity is never stored in
+    // the browser: a recovery sends it only while this page still holds a valid
+    // form, which the server ignores for an operation it already sent.
     const sendsPhone = original
       ? original.buyerPhone !== undefined
       : method.paymentMethod === 'payphone_wallet' || placeToPay;
-    const sendsBuyer = placeToPay && !original;
+    const sendsBuyer = placeToPay && Object.keys(buyerProblems).length === 0;
     setCountryCodeError(null);
     setPhoneError(null);
     setBusy(true);
@@ -645,6 +660,7 @@ export default function HostedProviderCheckout({
       // checkout while this response was in flight. Never publish it to another order.
       if (recoveryScopeRef.current !== requestScope) return;
       publishSession(next);
+      setRecoveryNeedsBuyer(false);
       const resumeSaved = saveProviderPaymentResume({
         version: 1,
         checkoutId: context.checkoutId,
@@ -677,6 +693,16 @@ export default function HostedProviderCheckout({
       // that an earlier transmitted request did not create a charge.
       const ambiguous = Boolean(original) || isPotentiallyAmbiguous(startError);
       setPotentiallyAmbiguous(ambiguous);
+      const uncontactedRecovery = Boolean(original) && placeToPay && !sendsBuyer
+        && startError instanceof ApiError && startError.status === 400;
+      if (uncontactedRecovery) {
+        setRecoveryNeedsBuyer(true);
+        setChosenLabel(method.label);
+        setError(english
+          ? 'This payment was not sent to Placetopay. Enter your details again and retry this same option.'
+          : 'Este pago no se envió a Placetopay. Ingresa otra vez tus datos y vuelve a intentar con esta misma opción.');
+        return;
+      }
       setError(startError instanceof PaymentRecoveryUnavailableError
         ? (english
           ? 'The original payment recovery key is unavailable. Do not pay again; contact support to reconcile this order.'
@@ -719,7 +745,8 @@ export default function HostedProviderCheckout({
   const placeToPayOffered = methods.some((method) => method.provider === 'placetopay');
   // A recovery replays the stored request without buyer identity, so the form
   // stays hidden then: disabled fields would only push the recovery button around.
-  const placeToPayFieldsVisible = placeToPayOffered && !pendingCreation
+  // It returns, editable, when the server says it never sent that request.
+  const placeToPayFieldsVisible = placeToPayOffered && (!pendingCreation || recoveryNeedsBuyer)
     && (placeToPayRequested || selected?.provider === 'placetopay');
   const startLabel = chosen
     ? chosen.provider === 'placetopay'
@@ -730,7 +757,8 @@ export default function HostedProviderCheckout({
     setPtpBuyer((current) => ({ ...current, [field]: value }));
     setBuyerErrors((current) => ({ ...current, [field]: undefined }));
   };
-  const buyerLocked = safetyLocked || Boolean(session) || Boolean(pendingCreation);
+  const buyerLocked = busy || Boolean(session)
+    || (!recoveryNeedsBuyer && (safetyLocked || Boolean(pendingCreation)));
   const existingRedirect = safeProviderRedirect(session?.provider, session?.redirectUrl);
   const copy = session ? stateCopy(session, english, existingRedirect) : null;
   const showAlternatives = session?.state !== 'succeeded' && (

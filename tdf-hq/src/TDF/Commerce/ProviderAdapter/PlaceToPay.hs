@@ -445,12 +445,17 @@ placeToPayBuyer payment = do
       _ -> False
 
 -- | International form without spaces. Ecuador's local leading zero is dropped
--- after the country code (+593 99… rather than +593 099…).
+-- after the country code (+593 99… rather than +593 099…). An Ecuadorian
+-- number that already carries 593 (11 or 12 digits; no national number that
+-- long starts with 593) keeps only its national part, never sending it twice.
 placeToPayMobile :: Maybe Text -> Maybe Text -> Maybe Text
 placeToPayMobile rawPhone rawCountry = do
   phone <- T.filter isDigit <$> rawPhone
   let country = maybe "593" (T.filter isDigit) rawCountry
-      national = if country == "593" then T.dropWhile (== '0') phone else phone
+      withoutCode = case T.stripPrefix "593" phone of
+        Just rest | T.length rest `elem` [8, 9] -> rest
+        _ -> phone
+      national = if country == "593" then T.dropWhile (== '0') withoutCode else phone
   if T.length national >= 7 && T.length national <= 12
       && not (T.null country) && T.length country <= 3
     then Just ("+" <> country <> national)
