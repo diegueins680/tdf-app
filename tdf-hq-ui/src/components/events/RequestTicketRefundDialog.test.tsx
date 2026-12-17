@@ -12,7 +12,7 @@ jest.unstable_mockModule('../../api/socialEvents', () => ({
   },
 }));
 
-const { default: RequestTicketRefundDialog } = await import('./RequestTicketRefundDialog');
+const { default: RequestTicketRefundDialog, hasRefundInProgress } = await import('./RequestTicketRefundDialog');
 
 const renderDialog = (props: { onClose?: () => void; onRequested?: (refund: RefundDTO) => void } = {}) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -59,5 +59,11 @@ describe('RequestTicketRefundDialog', () => {
     renderDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar reembolso' }));
     expect(await screen.findByText(/ya tiene una solicitud de reembolso/)).toBeTruthy();
+  });
+
+  it('treats an order with a refund_pending ticket as having an open request', () => {
+    expect(hasRefundInProgress([{ ticketStatus: 'issued' }, { ticketStatus: 'refund_pending' }])).toBe(true);
+    expect(hasRefundInProgress([{ ticketStatus: 'issued' }, { ticketStatus: 'refunded' }])).toBe(false);
+    expect(hasRefundInProgress([])).toBe(false);
   });
 });

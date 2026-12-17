@@ -357,6 +357,11 @@ import TDF.Server.TicketSalesWindow (eventTicketPurchaseEnabledFor)
 import qualified TDF.Fans.ArtistSimilarity as ArtistSimilarity
 import qualified TDF.Fans.EventAffinity as EventAffinity
 import qualified TDF.SocialEventLifecycle as EventLifecycle
+import TDF.Server.SocialEventMetadataVisibility
+    ( explicitlyPublicMetadataClause
+    , postgresVisibleImportedMetadataClause
+    , visibleImportedMetadataClause
+    )
 import TDF.ServerRadio (nativeBroadcastUnavailable)
 import TDF.Server.StripeTicketCapture (StripeTicketCapture (..), parseStripeTicketCapture, recordStripeTicketCapture, stripeTicketClosedOrderNeedsReview)
 import qualified TDF.Services.Stripe as Stripe
@@ -2452,7 +2457,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                 runSqlPool
                     ( if hasStrictAdminAccess user
                         then selectUnsuppressedSocialEvents filters discoveryFilter dateOrder limit offset
-                        else selectVisibleSocialEvents filters discoveryFilter dateOrder limit offset
+                        else selectVisibleSocialEvents currentPartyId filters discoveryFilter dateOrder limit offset
                     )
                     envPool
         pure rows
@@ -6635,10 +6640,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         when (T.null conceptVal) $ throwError err400{errBody = "concept is required"}
         when (amountVal <= 0) $ throwError err400{errBody = "amountCents must be greater than 0"}
         budgetLineKey <- resolveBudgetLineKey envPool eventKey (efeBudgetLineId dto)
-        liftIO $
-            runSqlPool
-                ( update
-                    entryKey
+        result <- liftIO $ try $ runSqlPool
+                (update entryKey
                     [ EventFinanceEntryBudgetLineId =. budgetLineKey
                     , EventFinanceEntryDirection =. directionVal
                     , EventFinanceEntrySource =. sourceVal
@@ -6652,9 +6655,11 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     , EventFinanceEntryOccurredAt =. efeOccurredAt dto
                     , EventFinanceEntryRecordedByPartyId =. Just currentPartyId
                     , EventFinanceEntryUpdatedAt =. now
-                    ]
-                )
-                envPool
+                    ]) envPool
+        case result of
+            Left e | sqlState e == "PT409" -> throwError err409{errBody = "Void the sponsorship credit and record its correction under a new reference."}
+                   | otherwise -> liftIO (throwIO e)
+            Right () -> pure ()
         mUpdated <- liftIO $ runSqlPool (getEntity entryKey) envPool
         updated <- maybe (throwError err500{errBody = "Could not update finance entry"}) pure mUpdated
         either (throwError . financeInvariantServerError) pure (financeEntryEntityToDTOEither updated)
@@ -10275,14 +10280,20 @@ selectUnsuppressedSocialEvents filters (searchClause, searchValues) dateOrder li
     query <- getConnLimitOffset (limit, offset) orderedQuery
     rawSql query (filterValues <> [PersistText externalEventRefSuppressedStatus] <> searchValues)
 
+-- EVT-LIST-VISIBILITY-001: an ordinary viewer lists only the events they
+-- organize or administer by delegation, the events they were invited to and
+-- did not decline, and public
+-- events whose canonical state is publicly listable or cancelled: the RSVP
+-- read rule plus delegated administration, which grants organizer authority.
 selectVisibleSocialEvents ::
+    T.Text ->
     [Filter SocialEvent] ->
     (T.Text, [PersistValue]) ->
     SelectOpt SocialEvent ->
     Int ->
     Int ->
     SqlPersistT IO [Entity SocialEvent]
-selectVisibleSocialEvents filters (searchClause, searchValues) dateOrder limit offset = do
+selectVisibleSocialEvents viewerPartyId filters (searchClause, searchValues) dateOrder limit offset = do
     backend <- ask :: SqlPersistT IO SqlBackend
     eventTable <- getEscapedRawName "social_event"
     externalRefTable <- getEscapedRawName "external_event_ref"
@@ -10306,7 +10317,27 @@ selectVisibleSocialEvents filters (searchClause, searchValues) dateOrder limit o
                 <> eventIdColumn
                 <> ") OR "
                 <> visibleImportedMetadataClause backendName eventMetadataColumn
+                <> ") AND ("
+                <> eventTable <> ".organizer_party_id=?"
+                <> " OR EXISTS (SELECT 1 FROM event_invitation viewer_invitation WHERE viewer_invitation.event_id="
+                <> eventIdColumn
+                <> " AND viewer_invitation.to_party_id=? AND (viewer_invitation.status IS NULL OR viewer_invitation.status<>'declined'))"
+                <> " OR EXISTS (SELECT 1 FROM event_admin_member viewer_admin WHERE viewer_admin.event_id="
+                <> eventIdColumn
+                <> " AND viewer_admin.party_id=?)"
+                <> " OR (("
+                <> explicitlyPublicMetadataClause backendName eventMetadataColumn
+                <> ") AND EXISTS (SELECT 1 FROM workflow_state listed_state JOIN workflow_definition listed_workflow ON listed_workflow.id=listed_state.workflow_id WHERE listed_state.id="
+                <> eventTable <> ".workflow_state_id"
+                <> " AND listed_workflow.code=? AND listed_workflow.active AND listed_state.active"
+                <> " AND (listed_state.code='cancelled' OR EXISTS (SELECT 1 FROM workflow_state_capability listed_capability WHERE listed_capability.state_id=listed_state.id AND listed_capability.capability_code='public-listable' AND listed_capability.enabled))))"
                 <> ")"
+        accessValues =
+            [ PersistText viewerPartyId
+            , PersistText viewerPartyId
+            , PersistText viewerPartyId
+            , PersistText EventLifecycle.socialEventWorkflowCode
+            ]
         combinedFilterClause
             | T.null baseFilterClause = " WHERE " <> visibilityClause
             | otherwise = baseFilterClause <> " AND " <> visibilityClause
@@ -10317,194 +10348,7 @@ selectVisibleSocialEvents filters (searchClause, searchValues) dateOrder limit o
                 <> (if T.null searchClause then "" else " AND (" <> searchClause <> ")")
                 <> orderClause (Just PrefixTableName) backend [dateOrder, Asc SocialEventId]
     query <- getConnLimitOffset (limit, offset) orderedQuery
-    rawSql query (filterValues <> searchValues)
-
--- Keep the imported-event visibility predicate correlated with each candidate
--- row. This avoids expanding the complete retained import history into a NOT IN
--- parameter list on every page request. Both supported databases validate the
--- complete canonical metadata shape before reading isPublic, so malformed or
--- unsupported metadata fails closed.
-visibleImportedMetadataClause :: T.Text -> T.Text -> T.Text
-visibleImportedMetadataClause backendName metadataColumn
-    | "postgres" `T.isInfixOf` backendName = postgresVisibleImportedMetadataClause metadataColumn
-    | "sqlite" `T.isInfixOf` backendName = sqliteVisibleImportedMetadataClause metadataColumn
-    | otherwise = "1=0"
-
-sqliteVisibleImportedMetadataClause :: T.Text -> T.Text
-sqliteVisibleImportedMetadataClause metadataColumn =
-    "CASE"
-        <> " WHEN "
-        <> metadataColumn
-        <> " IS NULL OR trim("
-        <> metadataColumn
-        <> ")='' THEN 1"
-        <> " WHEN NOT json_valid("
-        <> metadataColumn
-        <> ") THEN 0"
-        <> " ELSE json_type("
-        <> metadataColumn
-        <> ")='object'"
-        <> " AND NOT EXISTS (SELECT 1 FROM json_each("
-        <> metadataColumn
-        <> ") AS metadata_field WHERE metadata_field.key"
-        <> " NOT IN ('ticketUrl','imageUrl','isPublic','currency','budgetCents','_discoveryOwned'))"
-        <> " AND (SELECT count(*) FROM json_each("
-        <> metadataColumn
-        <> "))=(SELECT count(DISTINCT metadata_field.key) FROM json_each("
-        <> metadataColumn
-        <> ") AS metadata_field)"
-        <> " AND (json_type("
-        <> metadataColumn
-        <> ",'$._discoveryOwned') IS NULL OR json_type("
-        <> metadataColumn
-        <> ",'$._discoveryOwned')='object')"
-        <> sqliteOptionalMetadataType metadataColumn "ticketUrl" "text"
-        <> sqliteOptionalMetadataType metadataColumn "imageUrl" "text"
-        <> sqliteOptionalMetadataType metadataColumn "currency" "text"
-        <> sqliteOptionalIntegralMetadataType metadataColumn "budgetCents"
-        <> " AND (json_type("
-        <> metadataColumn
-        <> ",'$.isPublic') IS NULL OR json_type("
-        <> metadataColumn
-        <> ",'$.isPublic') IN ('null','true'))"
-        <> " END"
-
-sqliteOptionalMetadataType :: T.Text -> T.Text -> T.Text -> T.Text
-sqliteOptionalMetadataType metadataColumn fieldName expectedType =
-    " AND (json_type("
-        <> metadataColumn
-        <> ",'$."
-        <> fieldName
-        <> "') IS NULL OR json_type("
-        <> metadataColumn
-        <> ",'$."
-        <> fieldName
-        <> "') IN ('null','"
-        <> expectedType
-        <> "'))"
-
-sqliteOptionalIntegralMetadataType :: T.Text -> T.Text -> T.Text
-sqliteOptionalIntegralMetadataType metadataColumn fieldName =
-    " AND ("
-        <> fieldType
-        <> " IS NULL OR "
-        <> fieldType
-        <> "='null' OR ("
-        <> fieldType
-        <> " IN ('integer','real') AND "
-        <> sqliteJsonNumberFitsInt64 metadataColumn fieldName
-        <> "))"
-  where
-    fieldPath = "'$." <> fieldName <> "'"
-    fieldType = "json_type(" <> metadataColumn <> "," <> fieldPath <> ")"
-
--- SQLite exposes JSON real numbers as binary doubles, which cannot distinguish
--- every Int64 or preserve large fractional tokens. Parse the original JSON
--- number text into a decimal coefficient and scale so visibility follows
--- Aeson's exact Int decoder at both fractional and 64-bit boundaries.
-sqliteJsonNumberFitsInt64 :: T.Text -> T.Text -> T.Text
-sqliteJsonNumberFitsInt64 metadataColumn fieldName =
-    "EXISTS (WITH number_token(value) AS (SELECT lower("
-        <> metadataColumn
-        <> "->"
-        <> fieldPath
-        <> ")), number_parts(value,mantissa,exponent_value) AS (SELECT value,"
-        <> "CASE WHEN instr(value,'e')=0 THEN value ELSE substr(value,1,instr(value,'e')-1) END,"
-        <> "CASE WHEN instr(value,'e')=0 THEN 0 ELSE CAST(substr(value,instr(value,'e')+1) AS INTEGER) END"
-        <> " FROM number_token), scaled_number(value,coefficient,decimal_scale) AS (SELECT value,"
-        <> "replace(ltrim(mantissa,'-'),'.',''),"
-        <> "(CASE WHEN instr(ltrim(mantissa,'-'),'.')=0 THEN 0 ELSE length(ltrim(mantissa,'-'))"
-        <> "-instr(ltrim(mantissa,'-'),'.') END)-exponent_value FROM number_parts),"
-        <> " integral_number(value,coefficient,decimal_scale,significant_coefficient) AS (SELECT value,"
-        <> "coefficient,decimal_scale,ltrim(coefficient,'0') FROM scaled_number),"
-        <> " bounded_number(value,significant_coefficient,integer_digit_count,integer_digits,max_abs) AS (SELECT value,"
-        <> "significant_coefficient,length(significant_coefficient)-decimal_scale,"
-        <> "CASE WHEN decimal_scale>=0 THEN substr(significant_coefficient,1,length(significant_coefficient)-decimal_scale)"
-        <> " ELSE significant_coefficient||substr('0000000000000000000',1,-decimal_scale) END,"
-        <> "CASE WHEN substr(value,1,1)='-' THEN '9223372036854775808' ELSE '9223372036854775807' END"
-        <> " FROM integral_number WHERE significant_coefficient='' OR decimal_scale<=0 OR decimal_scale"
-        <> "<=length(coefficient)-length(rtrim(coefficient,'0'))) SELECT 1 FROM bounded_number"
-        <> " WHERE significant_coefficient='' OR integer_digit_count<19 OR (integer_digit_count=19"
-        <> " AND integer_digits<=max_abs COLLATE BINARY))"
-  where
-    fieldPath = "'$." <> fieldName <> "'"
-
-postgresVisibleImportedMetadataClause :: T.Text -> T.Text
-postgresVisibleImportedMetadataClause metadataColumn =
-    "CASE"
-        <> " WHEN "
-        <> metadataColumn
-        <> " IS NULL OR btrim("
-        <> metadataColumn
-        <> ")='' THEN TRUE"
-        <> " WHEN NOT pg_input_is_valid("
-        <> metadataColumn
-        <> ",'jsonb') THEN FALSE"
-        <> " ELSE jsonb_typeof("
-        <> jsonMetadata
-        <> ")='object'"
-        <> " AND (SELECT count(*) FROM json_each(("
-        <> metadataColumn
-        <> ")::json))=(SELECT count(DISTINCT metadata_field.key) FROM json_each(("
-        <> metadataColumn
-        <> ")::json) AS metadata_field)"
-        <> " AND NOT EXISTS (SELECT 1 FROM jsonb_object_keys("
-        <> jsonMetadata
-        <> ") AS metadata_key WHERE metadata_key"
-        <> " NOT IN ('ticketUrl','imageUrl','isPublic','currency','budgetCents','_discoveryOwned'))"
-        <> " AND (jsonb_typeof("
-        <> jsonMetadata
-        <> "->'_discoveryOwned') IS NULL OR jsonb_typeof("
-        <> jsonMetadata
-        <> "->'_discoveryOwned')='object')"
-        <> postgresOptionalMetadataType jsonMetadata "ticketUrl" "string"
-        <> postgresOptionalMetadataType jsonMetadata "imageUrl" "string"
-        <> postgresOptionalMetadataType jsonMetadata "currency" "string"
-        <> postgresOptionalIntegralMetadataType jsonMetadata "budgetCents"
-        <> " AND (jsonb_typeof("
-        <> jsonMetadata
-        <> "->'isPublic') IS NULL OR jsonb_typeof("
-        <> jsonMetadata
-        <> "->'isPublic')='null' OR "
-        <> jsonMetadata
-        <> "->'isPublic'='true'::jsonb)"
-        <> " END"
-  where
-    jsonMetadata = "(" <> metadataColumn <> ")::jsonb"
-
-postgresOptionalMetadataType :: T.Text -> T.Text -> T.Text -> T.Text
-postgresOptionalMetadataType jsonMetadata fieldName expectedType =
-    " AND (jsonb_typeof("
-        <> jsonMetadata
-        <> "->'"
-        <> fieldName
-        <> "') IS NULL OR jsonb_typeof("
-        <> jsonMetadata
-        <> "->'"
-        <> fieldName
-        <> "') IN ('null','"
-        <> expectedType
-        <> "'))"
-
-postgresOptionalIntegralMetadataType :: T.Text -> T.Text -> T.Text
-postgresOptionalIntegralMetadataType jsonMetadata fieldName =
-    " AND ("
-        <> fieldType
-        <> " IS NULL OR "
-        <> fieldType
-        <> "='null' OR CASE WHEN "
-        <> fieldType
-        <> "='number' THEN "
-        <> numericValue
-        <> "=trunc("
-        <> numericValue
-        <> ") AND "
-        <> numericValue
-        <> " BETWEEN -9223372036854775808 AND 9223372036854775807 ELSE FALSE END)"
-  where
-    fieldValue = jsonMetadata <> "->'" <> fieldName <> "'"
-    fieldType = "jsonb_typeof(" <> fieldValue <> ")"
-    numericValue = "(" <> jsonMetadata <> "->>'" <> fieldName <> "')::numeric"
+    rawSql query (filterValues <> accessValues <> searchValues)
 
 isImportedEventHidden :: SocialEventId -> SqlPersistT IO Bool
 isImportedEventHidden eventKey = do

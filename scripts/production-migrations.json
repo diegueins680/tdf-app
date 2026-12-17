@@ -1491,6 +1491,16 @@
       "id": "2026-12-07_chat_self_messages",
       "path": "tdf-hq/sql/2026-12-07_chat_self_messages.sql",
       "introducedBy": "20c26fd6d8d6ab56629a007609c331a431b2c6aa"
+    },
+    {
+      "id": "2026-12-01_music_contest",
+      "path": "tdf-hq/sql/2026-12-01_music_contest.sql",
+      "introducedBy": "088c93b9f418e6553f0192574db9c264ec803c6b"
+    },
+    {
+      "id": "2026-12-02_event_production_studio",
+      "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+      "introducedBy": "069abfbfa7a2735e0be7811d414587dcde296c21"
     }
   ]
 }
