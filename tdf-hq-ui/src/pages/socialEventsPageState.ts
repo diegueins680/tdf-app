@@ -30,12 +30,15 @@ interface SocialEventCardActionUiStateInput {
   hasSession: boolean;
   hasAdminAccess: boolean;
   isOrganizer: boolean;
+  /** The event's canonical state accepts RSVPs (server `eventRsvpEligible`). */
+  rsvpEligible: boolean;
   ticketTierCount: number;
 }
 
 interface SocialEventCardActionUiState {
   showDeleteAction: boolean;
   showInviteForm: boolean;
+  showInvitationResponse: boolean;
   showOrganizerTools: boolean;
   showRsvpActions: boolean;
   showTicketOrders: boolean;
@@ -156,6 +159,7 @@ export function getSocialEventCardActionUiState({
   hasSession,
   hasAdminAccess,
   isOrganizer,
+  rsvpEligible,
   ticketTierCount,
 }: SocialEventCardActionUiStateInput): SocialEventCardActionUiState {
   const showTicketPurchaseForm = hasSession;
@@ -163,8 +167,9 @@ export function getSocialEventCardActionUiState({
   return {
     showDeleteAction: hasSession && (hasAdminAccess || isOrganizer),
     showInviteForm: hasSession,
+    showInvitationResponse: hasSession && !isOrganizer,
     showOrganizerTools: hasSession && isOrganizer,
-    showRsvpActions: hasSession && !isOrganizer,
+    showRsvpActions: hasSession && !isOrganizer && rsvpEligible,
     showTicketOrders: hasSession,
     showTicketPurchaseForm,
     showTicketSection: ticketTierCount > 0 || showTicketPurchaseForm,

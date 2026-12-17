@@ -257,6 +257,7 @@ library
     TDF.Server.EventAttendees
     TDF.Server.TicketSalesWindow
     TDF.Server.EventOrganizerClaim
+    TDF.Server.SocialEventMetadataVisibility
     TDF.Server.SocialEventsHandlers
     TDF.Server.SocialEventsTaxonomy
     TDF.Server.SocialArtistOwnership
