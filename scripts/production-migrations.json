@@ -1506,6 +1506,11 @@
       "id": "2026-12-15_music_contest_open_call",
       "path": "tdf-hq/sql/2026-12-15_music_contest_open_call.sql",
       "introducedBy": "57159f314184aeea7f4f9ac8f14194304afe7e6b"
+    },
+    {
+      "id": "2026-12-16_fan_identity_verification",
+      "path": "tdf-hq/sql/2026-12-16_fan_identity_verification.sql",
+      "introducedBy": "f1838d2c68d360c4c1364bb0c75248932cdb3aa4"
     }
   ]
 }

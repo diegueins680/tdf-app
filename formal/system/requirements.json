@@ -33142,6 +33142,90 @@
       ]
     },
     {
+      "id": "EVENT-FAN-IDENTITY-001",
+      "title": "One supporter per Google account and WhatsApp number",
+      "statement": "A fan counts as a supporter only with a Google sign-in and a phone proven by sending TDF a one-time code on WhatsApp; a number proves one account and an account keeps one number.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Fan account",
+        "Meta WhatsApp webhook"
+      ],
+      "preconditions": [
+        "The fan is signed in",
+        "TDF's number is registered on the WhatsApp Cloud API with the signed webhook"
+      ],
+      "inputs": [
+        "Authenticated identity",
+        "POST /contests/{edition}/identity-start",
+        "GET /contests/{edition}/desk",
+        "Signed incoming WhatsApp message"
+      ],
+      "state": {
+        "code": "none, live, refused or spent",
+        "phone": "unverified or bound"
+      },
+      "allowedTransitions": [
+        "A fan draws a code, reused for a minute and live for fifteen",
+        "An incoming message with a live code binds its sender's number and spends the code"
+      ],
+      "forbiddenTransitions": [
+        "Bind a number already bound to another account",
+        "Bind a second number to an account",
+        "Bind from an outgoing message or an expired code",
+        "Reject the webhook's message because binding failed"
+      ],
+      "effects": [
+        "Hashed phone binding linked to the stored message"
+      ],
+      "authorization": "Only the signed-in account reads its own status and draws its own code. Binding trusts only messages accepted by the existing Meta signature check.",
+      "privacy": "The phone is kept as a salted hash; the status shows booleans and the live code to its owner only.",
+      "concurrency": "Unique keys on the phone hash and the account decide races; the challenge row is locked while binding.",
+      "idempotency": "Repeated code requests return the live code; a replayed webhook message is already deduplicated by its external id.",
+      "failure": "A refused binding records the reason and spends the code; the message stays stored.",
+      "recovery": "The fan draws a new code. Replacing a lost phone needs a staff release action (pending).",
+      "observability": "Status read by the fan; binding linked to the message id.",
+      "source": "formal/contests/README.md",
+      "implementation": [
+        "tdf-hq/sql/2026-12-16_fan_identity_verification.sql",
+        "scripts/production-migrations.json",
+        "scripts/lib/production-release.mjs",
+        "scripts/verify-event-operations-formal.sh",
+        ".github/workflows/ci.yml",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/contests/FanIdentityPanel.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.css",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/fan_identity_verification.sql",
+        "tdf-hq-ui/src/features/contests/FanIdentityPanel.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [
+        "formal/contests/FanIdentity.tla"
+      ],
+      "status": "specified and implemented",
+      "confidence": "The local PostgreSQL fixture exercises the score and financial eligibility transitions. External banking and a deployed end-to-end purchase need separate qualification.",
+      "ambiguity": [
+        "Eligibility, festival schedule, signed sponsorship and rights agreements require organizer review per edition."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "PostgreSQL rehearsal uses fixture orders. Publication, real settlements and 30-day observations require the actual event."
+      },
+      "contract": "formal/contests/README.md",
+      "property": "No phone is bound to two accounts, no account to two phones, and every binding comes from an incoming message sent by that phone with a live code.",
+      "verification": "Run scripts/verify-event-operations-formal.sh for the model and its three controls, and the transactional fixture on PostgreSQL.",
+      "evidence": "formal/contests/README.md; tdf-hq/test/integration/fan_identity_verification.sql",
+      "critical": true
+    },
+    {
       "id": "EVENT-OPEN-CALL-001",
       "title": "Free open-call contest applications and shortlist",
       "statement": "Artists apply once and free of charge to an open call with original music, and staff shortlist at most the edition's limit from the versions they reviewed.",
