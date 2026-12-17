@@ -5,7 +5,8 @@
 module TDF.Server.TicketRefunds
   ( approvePaypalTicketRefund, approvePaypalTicketRefundWithManager
   , approveTicketRefund, approvePayPhoneTicketReverseWithManager
-  , payPhoneTicketRefundsEnabled, payPhoneTicketReverseEnabled ) where
+  , payPhoneTicketRefundsEnabled, payPhoneTicketReverseEnabled
+  , listTicketRefundQueue, refundEntityToDTO ) where
 
 import Control.Exception (IOException, try)
 import Control.Monad (unless, void, when)
@@ -21,6 +22,8 @@ import Network.HTTP.Client (Manager)
 import Servant
 import System.Environment (lookupEnv)
 import TDF.Auth (AuthedUser(..), hasStrictAdminAccess)
+import TDF.DTO.SocialEventsDTO (RefundDTO(..), RefundQueueItemDTO(..))
+import TDF.Server.EventAdminDelegation (isEventManager)
 import TDF.DB (Env(..))
 import TDF.Internationalization (formatMinorUnitsDecimal)
 import qualified TDF.Models.SocialEventsModels as M
@@ -331,3 +334,60 @@ queryRefund manager token binding = do
   response <- liftIO (Http.executeAdapterRequest manager request)
   value <- either (const (throwError err502)) pure response
   either (const (throwError err502)) pure (Q.parseRefundQuery binding value)
+
+-- | Ticket refund requests across every event the caller manages: all events
+-- for a strict admin, otherwise the events they organize; anyone else gets an
+-- empty list. Read-only: approval still goes through the per-event handlers,
+-- which re-check every rule, so 'rqiCanApprove' is advisory.
+listTicketRefundQueue :: AuthedUser -> Maybe Text -> AppM [RefundQueueItemDTO]
+listTicketRefundQueue user mStatus = do
+  env <- ask
+  let admin = hasStrictAdminAccess user
+      actor = T.pack (show (fromSqlKey (auPartyId user)))
+      wanted = maybe "" (T.toLower . T.strip) mStatus
+      anyStatus = T.null wanted || wanted == "all"
+  rows <- liftIO $ runSqlPool
+    (rawSql
+      "SELECT ??, ??, ?? FROM ticket_refund_request \
+      \JOIN event_ticket_order ON event_ticket_order.id = ticket_refund_request.order_id \
+      \JOIN social_event ON social_event.id = event_ticket_order.event_id \
+      \WHERE (? OR social_event.organizer_party_id = ?) \
+      \AND (? OR ticket_refund_request.status = ?) \
+      \ORDER BY ticket_refund_request.created_at DESC, ticket_refund_request.id DESC \
+      \LIMIT 500"
+      [toPersistValue admin, toPersistValue actor, toPersistValue anyStatus, toPersistValue wanted])
+    (envPool env)
+  pure
+    [ RefundQueueItemDTO
+        { rqiRefund = refundEntityToDTO (M.eventTicketOrderCurrency orderRow) refundEntity
+        , rqiEventId = T.pack (show (fromSqlKey eventKey))
+        , rqiEventTitle = M.socialEventTitle eventRow
+        , rqiBuyerName = M.eventTicketOrderBuyerName orderRow
+        , rqiBuyerEmail = M.eventTicketOrderBuyerEmail orderRow
+        , rqiRequestedByYou = requestedByYou
+        , rqiCanApprove = M.ticketRefundRequestStatus refundRow == "pending" && not requestedByYou
+            && (admin || isEventManager actor eventRow)
+        }
+    | (refundEntity@(Entity _ refundRow), Entity _ orderRow, Entity eventKey eventRow)
+        <- rows :: [(Entity M.TicketRefundRequest, Entity M.EventTicketOrder, Entity M.SocialEvent)]
+    , let requestedByYou = M.ticketRefundRequestRequestedByPartyId refundRow == Just actor
+    ]
+
+refundEntityToDTO :: Text -> Entity M.TicketRefundRequest -> RefundDTO
+refundEntityToDTO currency (Entity refundKey refundRow) =
+  RefundDTO
+    { refundId = Just (T.pack (show (fromSqlKey refundKey)))
+    , refundOrderId = T.pack (show (fromSqlKey (M.ticketRefundRequestOrderId refundRow)))
+    , refundRequestedByPartyId = M.ticketRefundRequestRequestedByPartyId refundRow
+    , refundReason = M.ticketRefundRequestReason refundRow
+    , refundAmountCents = M.ticketRefundRequestAmountCents refundRow
+    , refundCurrency = currency
+    , refundStatus = M.ticketRefundRequestStatus refundRow
+    , refundApprovedByPartyId = M.ticketRefundRequestApprovedByPartyId refundRow
+    , refundApprovedAt = M.ticketRefundRequestApprovedAt refundRow
+    , refundRejectionReason = M.ticketRefundRequestRejectionReason refundRow
+    , refundStripeRefundId = M.ticketRefundRequestStripeRefundId refundRow
+    , refundProcessedAt = M.ticketRefundRequestProcessedAt refundRow
+    , refundCreatedAt = Just (M.ticketRefundRequestCreatedAt refundRow)
+    , refundUpdatedAt = Just (M.ticketRefundRequestUpdatedAt refundRow)
+    }
