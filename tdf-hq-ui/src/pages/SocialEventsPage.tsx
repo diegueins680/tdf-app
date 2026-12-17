@@ -85,7 +85,7 @@ import EventTicketCheckIn from '../components/events/EventTicketCheckIn';
 import EventTaxDocumentsPanel from '../components/events/EventTaxDocumentsPanel';
 import { RefundManagementPanel } from '../components/RefundManagementPanel';
 import RefundQueueBanner, { REFUND_APPROVALS_PATH } from '../components/events/RefundQueueBanner';
-import RequestTicketRefundDialog, { requestedRefundAmount } from '../components/events/RequestTicketRefundDialog';
+import RequestTicketRefundDialog, { RefundInProgressNotice, hasRefundInProgress, requestedRefundAmount } from '../components/events/RequestTicketRefundDialog';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EventArtistSelector from '../components/events/EventArtistSelector';
 import { EVENT_PAGE_SIZE, eventArtistIds, eventForYouOrder, eventHasNextPage, eventPage, eventPageLimit, isPastEvent } from './eventDiscoveryFilters';
@@ -959,6 +959,9 @@ export default function SocialEventsPage() {
           const orderAmountLabel = formatMoney(order.ticketOrderAmountCents, order.ticketOrderCurrency);
           const orderTicketCount = order.ticketOrderTickets.length || order.ticketOrderQuantity;
           const orderSummary = `${orderAmountLabel} · ${orderTicketCount} ${orderTicketCount === 1 ? 'entrada' : 'entradas'}`;
+          // An open refund request holds the order's tickets; the order is decided
+          // in Reembolsos, so its request, cancel and mark-refunded actions are hidden.
+          const refundInProgress = hasRefundInProgress(order.ticketOrderTickets);
           return (
             <Box key={oid || `${eventId}-${order.ticketOrderPurchasedAt}`} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1.25 }}>
               {isOrganizer && (buyerName || buyerEmail) && (
@@ -994,7 +997,8 @@ export default function SocialEventsPage() {
                   ))}
                 </Stack>
               )}
-              {!isOrganizer && order.ticketOrderStatusValue === 'paid' && oid
+              {refundInProgress && order.ticketOrderStatusValue === 'paid' && <RefundInProgressNotice isOrganizer={isOrganizer} />}
+              {!refundInProgress && !isOrganizer && order.ticketOrderStatusValue === 'paid' && oid
                 && sessionPartyId != null && order.ticketOrderBuyerPartyId === sessionPartyId && (
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                   <Button
@@ -1007,7 +1011,7 @@ export default function SocialEventsPage() {
                   </Button>
                 </Stack>
               )}
-              {isOrganizer && order.ticketOrderStatusValue === 'paid' && oid && (
+              {!refundInProgress && isOrganizer && order.ticketOrderStatusValue === 'paid' && oid && (
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }} useFlexGap flexWrap="wrap">
                   <Button
                     size="small"
