@@ -130,3 +130,14 @@ One person suffices: no rule makes one person's points depend on another's. `tdf
 - A post the artist hides after the close stops counting; that only lowers the artist's own score.
 - The comment rule uses `updated_at` of a deleted comment as its deletion time.
 - The table is computed on each read. With 10 finalists and a few thousand fans this is fine; a cache would be needed beyond that.
+
+## Jury and result (EVENT-CONTEST-JURY-001)
+
+Migration `tdf-hq/sql/2026-12-18_music_contest_jury.sql`.
+
+- **Seats by invitation.** Staff create a personal link per invited person (name and Instagram user); the token is shown once and stored hashed. The person accepts in TDF and becomes ready when their artist profile has a photo. The first ready people take the `jury_size` seats (7) in that order; later ones wait as substitutes. A seat freed by leaving, revoking or removal goes to the first substitute. Invitations close when the competition opens; the director may appoint or remove people, within the seats. Seats are fixed once anyone marks. Applicants cannot sit on the jury, and jurors add no fan support.
+- **Marks.** From the opening, each juror gives every finalist a whole score from 0 to 100, or abstains with a reason; a juror never scores their own band. Marks are sealed: each juror sees only their own, and the log keeps abstentions, not scores. They lock when every juror has marked every finalist and each finalist has a score.
+- **Result.** Jury score = average of the scores given. Final = 0.7 × fan score + 0.3 × jury score, rounded to two decimals. Equal final, jury score and valid club members share a place. Only the director sees the preview, once the jury is complete.
+- **Announcement.** The director announces from the announcement day (and at least 48 hours after the close). The winner must be first on the table the director saw; a tie at the top needs a reason of 10 characters or more. The table is frozen in `music_contest_winner`, published, and no longer changes. If the winner cannot record, the director passes the prize to the best remaining place with a published reason, until the recording dates end.
+
+Model `Jury.tla` (4 candidates, 2 seats, 2 finalists, 2 scores) checks SeatsFollowReadiness, SeatsFixed, NoConflictScore, Sealed and WinnerIsTop; the controls JurySeatOutOfOrder, JuryLateLeave, JuryConflictScore, JuryUnlocked and JuryAnyWinner each remove one rule and must fail. Limits: the model abstracts the fan score as fixed and ties below the top are not modelled; dates are checked in the PostgreSQL fixture.

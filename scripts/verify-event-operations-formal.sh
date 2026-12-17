@@ -667,6 +667,12 @@ run_negative_tlc FanScoreNoKeep.cfg fan-score-no-keep 'Invariant FrozenAtClose i
 run_negative_tlc FanScoreNoWindow.cfg fan-score-no-window 'Invariant LiveMatchesRules is violated' FanScore.tla
 run_negative_tlc FanScoreUncapped.cfg fan-score-uncapped 'Invariant Bounded is violated' FanScore.tla
 run_negative_tlc FanScoreLateVerify.cfg fan-score-late-verify 'Invariant FrozenAtClose is violated' FanScore.tla
+run_tlc Jury.tla Jury.cfg jury
+run_negative_tlc JurySeatOutOfOrder.cfg jury-seat-out-of-order 'Invariant SeatsFollowReadiness is violated' Jury.tla
+run_negative_tlc JuryLateLeave.cfg jury-late-leave 'Invariant SeatsFixed is violated' Jury.tla
+run_negative_tlc JuryConflictScore.cfg jury-conflict-score 'Invariant NoConflictScore is violated' Jury.tla
+run_negative_tlc JuryUnlocked.cfg jury-unlocked 'Invariant Sealed is violated' Jury.tla
+run_negative_tlc JuryAnyWinner.cfg jury-any-winner 'Invariant WinnerIsTop is violated' Jury.tla
 cd "${MODEL_DIR}"
 
 

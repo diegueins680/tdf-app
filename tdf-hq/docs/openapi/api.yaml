@@ -104,6 +104,11 @@ paths:
                     nullable: true
                     description: The signed-in person's support per finalist; for staff, every countable supporter and the exclusions
                     additionalProperties: true
+                  jury:
+                    type: object
+                    nullable: true
+                    description: The signed-in person's invitation or jury marks; for staff, invitations and progress; for the director, the result preview once the jury is complete
+                    additionalProperties: true
                   cohorts: { type: array, items: { type: object, additionalProperties: true } }
         '401': { description: Session required }
   /contests/{edition}/{action}:
@@ -112,7 +117,7 @@ paths:
       - name: action
         in: path
         required: true
-        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen, studio-create, studio-capacity, studio-budget, studio-scenario, studio-sponsor, studio-sign, studio-credit, studio-grant, studio-item, studio-import, open-save, open-publish, open-apply, open-withdraw, open-review, identity-start, fan-exclude, fan-include] }
+        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen, studio-create, studio-capacity, studio-budget, studio-scenario, studio-sponsor, studio-sign, studio-credit, studio-grant, studio-item, studio-import, open-save, open-publish, open-apply, open-withdraw, open-review, identity-start, fan-exclude, fan-include, jury-invite, jury-invite-renew, jury-revoke, jury-accept, jury-decline, jury-leave, jury-appoint, jury-remove, jury-mark, result-announce, result-pass] }
     post:
       operationId: updateMusicContest
       summary: Submit an authenticated contest action
@@ -127,7 +132,7 @@ paths:
           description: Committed action
           content:
             application/json:
-              schema: { type: object, properties: { saved: { type: boolean } } }
+              schema: { type: object, properties: { saved: { type: boolean }, invite: { type: integer, format: int64, description: New invitation id (jury-invite) }, token: { type: string, description: 'Personal invitation token, shown once (jury-invite, jury-invite-renew)' } } }
         '400': { description: Invalid field }
         '401': { description: Invalid session }
         '409': { description: Ineligible action or changed contest state }

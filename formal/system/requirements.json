@@ -33318,6 +33318,114 @@
       "critical": true
     },
     {
+      "id": "EVENT-CONTEST-JURY-001",
+      "title": "Open-call jury by invitation, final result and announcement",
+      "statement": "Seven jury seats go to invited people in the order they accept and complete an artist profile with a photo; seats are fixed once anyone marks. Each juror scores every finalist from 0 to 100 or abstains with a reason, never scoring their own band. The final score is 70 % fan score plus 30 % the jury average; ties go to the jury score, then the valid club members, then a reasoned director decision. The director announces the winner from the announcement day, and may pass the prize down the table with a reason.",
+      "domain": "EVENT",
+      "authority": "approved",
+      "actors": [
+        "Invited person",
+        "Juror",
+        "Contest staff",
+        "Director"
+      ],
+      "preconditions": [
+        "The edition is an open call",
+        "Invitations close when the competition opens",
+        "Marks start when the competition opens"
+      ],
+      "inputs": [
+        "POST /contests/{edition}/jury-invite",
+        "POST /contests/{edition}/jury-invite-renew",
+        "POST /contests/{edition}/jury-revoke",
+        "POST /contests/{edition}/jury-accept",
+        "POST /contests/{edition}/jury-decline",
+        "POST /contests/{edition}/jury-leave",
+        "POST /contests/{edition}/jury-appoint",
+        "POST /contests/{edition}/jury-remove",
+        "POST /contests/{edition}/jury-mark",
+        "POST /contests/{edition}/result-announce",
+        "POST /contests/{edition}/result-pass",
+        "artist_profile.hero_image_url",
+        "GET /contests/{edition}",
+        "GET /contests/{edition}/desk"
+      ],
+      "state": {
+        "invitation": "sent, declined, revoked, accepted, ready, seated or withdrawn",
+        "jury": "forming, marking, complete (marks locked), announced",
+        "winner": "none, announced, passed down"
+      },
+      "allowedTransitions": [
+        "Staff create, renew or revoke personal invitation links before the competition opens",
+        "An invited person accepts or declines; becoming ready takes the first free seat or a substitute place",
+        "A juror or invitee leaves, or the director removes one, before the first mark; the first substitute takes the seat",
+        "Jurors mark or abstain until the jury is complete",
+        "The director announces the first-placed finalist, giving a reason when tied, and passes the prize to the best remaining place with a reason"
+      ],
+      "forbiddenTransitions": [
+        "Seat out of readiness order or above the jury size",
+        "Change the jury after the first mark",
+        "Sit on the jury after applying to the edition",
+        "Score one's own band",
+        "Change marks after the jury is complete",
+        "Announce before the announcement day, before 48 hours after the close, with an incomplete jury, or a finalist that is not first",
+        "Count jurors' activity as fan support"
+      ],
+      "effects": [
+        "Public list of seated jurors with their photo",
+        "Frozen public result table in music_contest_winner",
+        "Review log entries for invitations, seats, abstentions, announcement and passes"
+      ],
+      "authorization": "Invitations are staff actions; appointing, removing, announcing and passing are director actions; marking is for seated jurors.",
+      "privacy": "Scores are sealed: each juror sees only their own and the log never stores them. Only the director sees the preview, and only once the jury is complete. Invitation tokens are stored hashed and shown once.",
+      "concurrency": "Jury changes, announcements and profile-photo triggers lock the edition row FOR UPDATE; marks take it FOR SHARE, so the announcement waits for them.",
+      "idempotency": "Accepting the same invitation twice or appointing a seated juror changes nothing.",
+      "failure": "Refused actions leave no change and no log entry.",
+      "recovery": "A revoked or lost link is renewed; a juror who cannot serve leaves before marking; a winner who cannot record passes the prize down the frozen table.",
+      "observability": "music_contest_review records each invitation, seat (jury-seated), abstention, announcement and pass.",
+      "source": "formal/contests/README.md",
+      "implementation": [
+        "tdf-hq/sql/2026-12-18_music_contest_jury.sql",
+        "scripts/production-migrations.json",
+        "scripts/lib/production-release.mjs",
+        "scripts/verify-event-operations-formal.sh",
+        ".github/workflows/ci.yml",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/src/TDF/MusicContest.hs",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/features/contests/Jury.tsx",
+        "tdf-hq-ui/src/features/contests/JuryInvitations.tsx",
+        "tdf-hq-ui/src/features/contests/OpenCall.tsx",
+        "tdf-hq-ui/src/features/contests/contest.ts",
+        "tdf-hq-ui/src/pages/MusicContestPage.tsx",
+        "tdf-hq-ui/src/pages/MusicContestPage.css",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "tdf-hq/test/integration/music_contest_jury.sql",
+        "tdf-hq-ui/src/features/contests/Jury.test.tsx",
+        "tdf-hq-ui/src/features/contests/JuryInvitations.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [
+        "formal/contests/Jury.tla"
+      ],
+      "status": "specified and implemented",
+      "confidence": "The PostgreSQL fixture exercises seating, substitutes, sealing, ties and passing the prize; the HTTP path and real invitations need a deployed rehearsal.",
+      "ambiguity": [
+        "The jury size and invitation list are decided per edition by the director."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Exercised on PostgreSQL fixtures; real invitations and the announcement happen in February 2027."
+      },
+      "contract": "formal/contests/README.md",
+      "property": "Seats follow readiness order until the first mark and stay fixed after it; no juror scores a conflicted band; marks are sealed once the jury is complete; the announced winner is first on the sealed table.",
+      "verification": "Run scripts/verify-event-operations-formal.sh for the model and its five controls, and the transactional fixture on PostgreSQL.",
+      "evidence": "formal/contests/README.md; tdf-hq/test/integration/music_contest_jury.sql",
+      "critical": true
+    },
+    {
       "id": "EVENT-OPEN-CALL-001",
       "title": "Free open-call contest applications and shortlist",
       "statement": "Artists apply once and free of charge to an open call with original music, and staff shortlist at most the edition's limit from the versions they reviewed.",

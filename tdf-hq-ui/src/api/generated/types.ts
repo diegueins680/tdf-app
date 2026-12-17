@@ -48,7 +48,7 @@ export interface paths {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review" | "identity-start" | "fan-exclude" | "fan-include";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review" | "identity-start" | "fan-exclude" | "fan-include" | "jury-invite" | "jury-invite-renew" | "jury-revoke" | "jury-accept" | "jury-decline" | "jury-leave" | "jury-appoint" | "jury-remove" | "jury-mark" | "result-announce" | "result-pass";
             };
             cookie?: never;
         };
@@ -18975,6 +18975,10 @@ export interface operations {
                         fans?: {
                             [key: string]: unknown;
                         } | null;
+                        /** @description The signed-in person's invitation or jury marks; for staff, invitations and progress; for the director, the result preview once the jury is complete */
+                        jury?: {
+                            [key: string]: unknown;
+                        } | null;
                         cohorts?: {
                             [key: string]: unknown;
                         }[];
@@ -18996,7 +19000,7 @@ export interface operations {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review" | "identity-start" | "fan-exclude" | "fan-include";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review" | "identity-start" | "fan-exclude" | "fan-include" | "jury-invite" | "jury-invite-renew" | "jury-revoke" | "jury-accept" | "jury-decline" | "jury-leave" | "jury-appoint" | "jury-remove" | "jury-mark" | "result-announce" | "result-pass";
             };
             cookie?: never;
         };
@@ -19016,6 +19020,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         saved?: boolean;
+                        /**
+                         * Format: int64
+                         * @description New invitation id (jury-invite)
+                         */
+                        invite?: number;
+                        /** @description Personal invitation token, shown once (jury-invite, jury-invite-renew) */
+                        token?: string;
                     };
                 };
             };

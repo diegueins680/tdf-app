@@ -1516,6 +1516,11 @@
       "id": "2026-12-17_music_contest_fan_score",
       "path": "tdf-hq/sql/2026-12-17_music_contest_fan_score.sql",
       "introducedBy": "7eb3c0e53c53970ac6393b48e485376de5893117"
+    },
+    {
+      "id": "2026-12-18_music_contest_jury",
+      "path": "tdf-hq/sql/2026-12-18_music_contest_jury.sql",
+      "introducedBy": "3efb7b7f2858a38ca9fca6b0e121d6eb61f8c3e3"
     }
   ]
 }
