@@ -1,0 +1,33 @@
+{
+  "id": "de0817281e8aafc4721d",
+  "classification": "security-system-registry",
+  "disposition": "migrate-and-remove-authority-from-code",
+  "specializedModel": "navigation_item, navigation_item_permission",
+  "priority": "P0-security",
+  "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
+  "justification": "Compared the generated mirror with the 168-entry contest revision: the only additions are the event team invitation and CRM pages (#728), the event agreements page (#700) and the music production page (#784). All other entries are identical, and server authorization remains independent of navigation.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "combined-workspaces-20261215",
+  "evidence": {
+    "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+    "line": 55,
+    "kind": "array",
+    "name": "mobileFeatureRegistry",
+    "valueCount": 172
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:a67666ce85a3c7dd2f95094c0fad90dae72fcbb0ba008232e46351efb604df07"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:dc960654a42134b8d9fb80325d5c12ea7d27d8f20689f1e45a1c1f4c3d30b59d"
+    },
+    {
+      "$historyRef": "sha256:6f7c667d5e5b8e06d7643f74cc2afaca7d43f92ddb7f9357bf59fbf017db7b2e"
+    },
+    {
+      "$historyRef": "sha256:169dfb6ecb1d23d159d06bc7f7fc409162e49d013ee1e2586ddd413c10add937"
+    }
+  ]
+}

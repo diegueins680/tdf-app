@@ -35,7 +35,7 @@ jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({
   useLocalePreferences: () => ({ locale: 'es-EC' }),
 }));
 
-const { default: ProviderPaymentReturnPage } = await import('./ProviderPaymentReturnPage');
+const { default: ProviderPaymentReturnPage, paymentHeading } = await import('./ProviderPaymentReturnPage');
 
 const resume = () => saveProviderPaymentResume({
   version: 1,
@@ -76,6 +76,16 @@ const renderPage = (
   );
 };
 
+describe('paymentHeading', () => {
+  it('states the outcome once known and says verifying only before then', () => {
+    expect(paymentHeading('succeeded', false)).toBe('Pago aprobado');
+    expect(paymentHeading('confirmed_no_charge', false)).toBe('Pago no realizado');
+    expect(paymentHeading('failed', true)).toBe('Payment not completed');
+    expect(paymentHeading('requires_customer_action', false)).toBe('Verificando el pago');
+    expect(paymentHeading(undefined, true)).toBe('Verifying payment');
+  });
+});
+
 describe('ProviderPaymentReturnPage', () => {
   beforeEach(() => {
     returnMock.mockClear();
@@ -85,6 +95,29 @@ describe('ProviderPaymentReturnPage', () => {
     paypalClientId = '';
     Object.defineProperty(window, 'paypal', { configurable: true, writable: true, value: undefined });
     resume();
+  });
+
+  it('summarizes reference, status, date and amount with its currency after the provider return', async () => {
+    getMock.mockResolvedValue({ ...session('succeeded', false), outcomeCertainty: 'succeeded',
+      reference: 'TDF-0123456789abcdef0123456789ab', amountMinor: 2550, currency: 'USD',
+      updatedAt: '2026-12-14T21:05:00Z' });
+    renderPage();
+    const summary = await screen.findByLabelText('Resumen del pago');
+    expect(summary.textContent).toContain('TDF-0123456789abcdef0123456789ab');
+    expect(summary.textContent).toContain('Aprobada');
+    expect(summary.textContent).toContain('USD 25,50');
+    expect(summary.textContent).toContain('2026');
+    expect(summary.textContent).not.toContain('T21:05');
+  });
+
+  it.each([
+    ['confirmed_no_charge', true, 'Rechazada'],
+    ['failed', false, 'Fallida'],
+    ['processing', false, 'Pendiente'],
+  ])('names the %s state (fallback %s) as %s in the summary', async (state, retry, label) => {
+    getMock.mockResolvedValue(session(state, retry));
+    renderPage();
+    expect((await screen.findByLabelText('Resumen del pago')).textContent).toContain(label);
   });
 
   it('retries delivery of the same return after a network error without starting a new checkout', async () => {

@@ -139,8 +139,14 @@ try {
   // Moderation controls are lazy: InteractionPanel loads its summary only near
   // the viewport. Scroll the existing card atomically before locating a control
   // that does not exist yet. The locator re-resolves after any feed replacement.
-  await card(participant).evaluate((element) => element.scrollIntoView({ block: 'center' }));
-  await card(participant).getByRole('button', { name: 'Denunciar recuerdo' }).click();
+  // A late composer focus can scroll the page back to the form before the
+  // summary loads, so scroll again until the control is visible.
+  const reportControl = card(participant).getByRole('button', { name: 'Denunciar recuerdo' });
+  await expect(async () => {
+    await card(participant).evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await expect(reportControl).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 45000 });
+  await reportControl.click();
   await participant.getByRole('textbox', { name: 'Motivo' }).fill('Revisión sintética del consentimiento de imagen');
   await participant.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(participant.getByRole('dialog')).toHaveCount(0);

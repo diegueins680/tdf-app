@@ -504,7 +504,7 @@ manualReceiptFor user = case socialEventsServer user of
         :<|> _createOrder :<|> _updateOrder :<|> _tickets :<|> _checkIn
         :<|> _promos :<|> _createPromo :<|> _updatePromo :<|> _validatePromo
         :<|> _stripe :<|> _requestRefund :<|> _refunds :<|> _approveRefund :<|> _rejectRefund
-        :<|> _manualPayments :<|> _review :<|> receipt :<|> _ -> receipt
+        :<|> _refundQueue :<|> _manualPayments :<|> _review :<|> receipt :<|> _ -> receipt
 
 captureRequest :: Routes.PublicEventTicketPaypalCaptureRequest
 captureRequest = Routes.PublicEventTicketPaypalCaptureRequest "SYNTHETIC-PAYPAL-ORDER"
@@ -549,7 +549,8 @@ hostedSession pool order = do
   fmap (const ()) <$> run pool (createPaymentSession (oCheckout order) (Just (oToken order))
     (Just ("synthetic-hosted-session-" <> T.pack (show (oOrder order)))) (Just "ticket-payment-gate-spec")
     Nothing (SockAddrInet 0 (tupleToHostAddress (127, 0, 0, 1)))
-    (PaymentSessionCreateDTO "placetopay" "card" Nothing Nothing))
+    (PaymentSessionCreateDTO "placetopay" "card" (Just "991234567") (Just "593")
+      (Just "Ana") (Just "Prueba") (Just "ana@example.com") (Just "cedula") (Just "1710034008")))
 
 ticketSalesOpenFor :: ConnectionPool -> Order -> IO Bool
 ticketSalesOpenFor pool order = runSqlPool (ticketOrderSalesOpen (T.pack (show (oOrder order)))) pool

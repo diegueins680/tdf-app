@@ -7556,16 +7556,22 @@ test('current mobile chart mirror matches its generator and rejects the prior ma
     assert.equal(selected.length, ids.size);
     const current = selected.find(row => row.evidence?.name === 'mobileFeatureRegistry');
     assert.ok(current);
-    // The team workspaces (#601, #700, #728 and #784) follow the contest revision.
-    assert.equal(current.id, 'de0817281e8aafc4721d');
-    assert.deepEqual(current.concurrentReviewHistory.map(row => row.id),
+    // The team workspaces (#601, #700, #728 and #784) join batch 5's review; both stay whole.
+    assert.equal(current.id, 'aa4c4c3e43034ff46896');
+    const workspaces = current.concurrentReviewHistory;
+    assert.deepEqual(workspaces.map(row => row.id), ['de0817281e8aafc4721d']);
+    assert.deepEqual(workspaces[0].concurrentReviewHistory.map(row => row.id),
       ['ec2d69fb10a7f2751902', 'ec2d69fb10a7f2751902', 'f6729c58105785579bd9']);
-    // The contest page (#890) joins the listener chart review; both stay whole.
-    const contest = current.previousDecision;
-    assert.equal(contest.id, 'de6bc66e20e07d80472c');
-    assert.deepEqual(contest.concurrentReviewHistory.map(row => row.id), ['7b7480e7aa65b42d86ec']);
-    const charts = contest.previousDecision;
+    assert.equal(workspaces[0].previousDecision.id, 'de6bc66e20e07d80472c');
+    // TDF Technologies (#876) and the contest page (#890) combine; both reviews stay whole.
+    const technologies = current.previousDecision;
+    assert.equal(technologies.id, 'bef8c546d25aa7c887c1');
+    assert.deepEqual(technologies.concurrentReviewHistory.map(row => row.id), ['de6bc66e20e07d80472c']);
+    assert.deepEqual(technologies.concurrentReviewHistory[0].concurrentReviewHistory.map(row => row.id), ['7b7480e7aa65b42d86ec']);
+    assert.equal(technologies.previousDecision.id, '763cc00e487ccb9d1b88');
+    const charts = technologies.previousDecision.previousDecision;
     assert.equal(charts.id, '3baa702d1eb216383091');
+    assert.equal(technologies.concurrentReviewHistory[0].previousDecision.id, '3baa702d1eb216383091');
     const taxonomy = charts.previousDecision;
     assert.equal(taxonomy.id, 'd2149b0cbd417238e171');
     assert.equal(taxonomy.previousDecision.id, '105fd7b2786498f6bb56');

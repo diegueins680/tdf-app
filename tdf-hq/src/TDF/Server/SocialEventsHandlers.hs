@@ -246,6 +246,7 @@ import qualified TDF.Server.TicketManualPayments as ManualPayments
 import qualified TDF.Server.TicketPaymentReceipt as Receipt
 import qualified TDF.Server.TicketTaxDocuments as TaxDocuments
 import qualified TDF.Server.TicketRefunds as TicketRefunds
+import TDF.Server.TicketRefunds (refundEntityToDTO)
 import qualified TDF.Ticketing.Transfer as Transfer
 import qualified TDF.Ticketing.Wallet as Wallet
 import qualified TDF.Server.EventResearch as EventResearch
@@ -300,6 +301,7 @@ import TDF.DTO.SocialEventsDTO (
     PaymentSheetParamsDTO (..),
     PromoCodeDTO (..),
     RefundDTO (..),
+    RefundQueueItemDTO (..),
     RefundRequestDTO (..),
     RejectionReasonDTO (..),
     TicketManualPaymentDTO (..),
@@ -4493,6 +4495,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> listRefunds
             :<|> approveRefund
             :<|> rejectRefund
+            :<|> listRefundQueue
             -- Manual bank transfer review
             :<|> listManualPayments
             :<|> reviewManualPayment
@@ -5711,7 +5714,10 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         (canonical, providers) <- liftIO $ runSqlPool (refundProvidersForOrder orderKey) envPool
         when (canonical && length providers /= 1) $
             throwError err409 {errBody = "Refund requires one unambiguous verified payment provider"}
-        if providers `elem` [[Single "paypal"], [Single "bank_transfer"]] then do
+        -- A PayPhone order joins the canonical flow only while that flow is enabled.
+        payPhoneRefunds <- liftIO TicketRefunds.payPhoneTicketRefundsEnabled
+        if providers `elem` [[Single "paypal"], [Single "bank_transfer"]]
+            || (payPhoneRefunds && providers == [Single "payphone"]) then do
             result <- liftIO $ try (runSqlPool
                 (TicketRefund.requestTicketRefundForOrder currentPartyId eventKey orderKey
                     refundRequestAmountCents refundRequestReason now) envPool)
@@ -5839,6 +5845,9 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                 Just currency -> pure (refundEntityToDTO currency refundEntity)
                 Nothing -> throwError err500{errBody = "Refund order currency not found"}
 
+    listRefundQueue :: Maybe T.Text -> AppM [RefundQueueItemDTO]
+    listRefundQueue = TicketRefunds.listTicketRefundQueue user
+
     approveRefund :: T.Text -> T.Text -> AppM RefundDTO
     approveRefund eventIdStr refundIdStr = do
         Env{..} <- ask
@@ -5855,7 +5864,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         canonical <- liftIO $ runSqlPool (TicketRefund.loadTicketRefundReference refundKey) envPool
         case canonical of
             Just _ -> refundEntityToDTO (eventTicketOrderCurrency order) <$>
-                TicketRefunds.approvePaypalTicketRefund user eventKey refundKey
+                TicketRefunds.approveTicketRefund user eventKey refundKey
             Nothing -> do
                 when (ticketRefundRequestStatus refund /= "pending") $
                     throwError err409{errBody = "Refund request is not pending"}
@@ -10659,25 +10668,6 @@ promoCodeEntityToDTO (Entity codeKey codeRow) =
 normalizeStoredPromoCodeDiscountType :: T.Text -> T.Text
 normalizeStoredPromoCodeDiscountType "fixed_amount" = "fixed"
 normalizeStoredPromoCodeDiscountType discountType = discountType
-
-refundEntityToDTO :: T.Text -> Entity TicketRefundRequest -> RefundDTO
-refundEntityToDTO currency (Entity refundKey refundRow) =
-    RefundDTO
-        { refundId = Just (renderKeyText refundKey)
-        , refundOrderId = renderKeyText (ticketRefundRequestOrderId refundRow)
-        , refundRequestedByPartyId = ticketRefundRequestRequestedByPartyId refundRow
-        , refundReason = ticketRefundRequestReason refundRow
-        , refundAmountCents = ticketRefundRequestAmountCents refundRow
-        , refundCurrency = currency
-        , refundStatus = ticketRefundRequestStatus refundRow
-        , refundApprovedByPartyId = ticketRefundRequestApprovedByPartyId refundRow
-        , refundApprovedAt = ticketRefundRequestApprovedAt refundRow
-        , refundRejectionReason = ticketRefundRequestRejectionReason refundRow
-        , refundStripeRefundId = ticketRefundRequestStripeRefundId refundRow
-        , refundProcessedAt = ticketRefundRequestProcessedAt refundRow
-        , refundCreatedAt = Just (ticketRefundRequestCreatedAt refundRow)
-        , refundUpdatedAt = Just (ticketRefundRequestUpdatedAt refundRow)
-        }
 
 transferEntityToDTO :: Entity TicketTransfer -> TicketTransferDTO
 transferEntityToDTO (Entity transferKey transferRow) =
