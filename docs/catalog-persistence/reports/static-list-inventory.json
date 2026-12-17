@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T15:36:23.657Z",
+  "generatedAt": "2026-12-17T18:47:50.424Z",
   "repositoryRoot": ".",
   "filesScanned": 3181,
   "candidateCount": 1604,
@@ -175834,7 +175834,7 @@
       "lines": [
         71
       ],
-      "consumerCount": 171,
+      "consumerCount": 172,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
         "tdf-hq/sql/2026-08-20_verified_experience_reviews.sql",
