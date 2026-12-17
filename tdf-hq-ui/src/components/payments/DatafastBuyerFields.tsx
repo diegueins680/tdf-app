@@ -113,8 +113,8 @@ export default function DatafastBuyerFields({
       </Typography>
       <Typography variant="caption" color="text.secondary">
         {english
-          ? 'Datafast requires your ID and address to verify the card payment.'
-          : 'Datafast pide tu documento y dirección para verificar el pago con tarjeta.'}
+          ? 'Datafast requires your ID and address to verify the card payment. TDF does not keep them.'
+          : 'Datafast pide tu documento y dirección para verificar el pago con tarjeta. TDF no los guarda.'}
       </Typography>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
         <TextField
