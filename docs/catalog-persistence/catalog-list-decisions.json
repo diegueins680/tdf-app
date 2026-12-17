@@ -33257,25 +33257,25 @@
       }
     },
     {
-      "id": "3baa702d1eb216383091",
+      "id": "763cc00e487ccb9d1b88",
       "classification": "security-system-registry",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "navigation_item, navigation_item_permission",
       "priority": "P0-security",
       "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
-      "justification": "Compared the generated mirror with the 166-entry parent and reviewed the one added contextual web route. The listener must explicitly publish a chart before the public endpoint returns it. All former feature entries and permissions remain identical.",
+      "justification": "Compared the generated mirror with the 167-entry reviewed registry. It adds two entries generated from tdf-hq/assets/feature-registry.json: public.technologies (/tecnologia, public, opened on the web from mobile) and crm.technology-leads (/crm/tecnologia, the existing CRM leads permissions copied unchanged). All former feature entries and permissions remain identical.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "listener-chart-public-route-20261202",
+      "reviewBatch": "tdf-technologies-20261216",
       "evidence": {
         "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
         "line": 55,
         "kind": "array",
         "name": "mobileFeatureRegistry",
-        "valueCount": 167
+        "valueCount": 169
       },
       "previousDecision": {
-        "$historyRef": "sha256:9d122b0ae09da678b517cc7c126283718f23947949b8d0565d450ecf96d2bcd6"
+        "$historyRef": "sha256:4e055fe5c11c9af4d5cf3e8c2cbd7cdbab3fd2c2463499f4644b91639d70d01e"
       }
     },
     {
@@ -33621,6 +33621,25 @@
         "kind": "array",
         "name": "transition",
         "valueCount": 3
+      }
+    },
+    {
+      "id": "0d91b62aa1e82d46fd76",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label would put the wrong service name in the consultation email draft the visitor reviews before sending; nothing is stored or charged.",
+      "justification": "Maps the four values of the service select on /tecnologia (automation, management, platform, advice) to the English service names written into the visitor's own email draft. They mirror the three offers shown on the page plus a request for advice, are not persisted, and grant nothing (WEB-TECHNOLOGIES-001).",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "tdf-technologies-20261216",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/TechnologiesPage.tsx",
+        "line": 65,
+        "kind": "object-registry",
+        "name": "serviceNames",
+        "valueCount": 4
       }
     }
   ],
