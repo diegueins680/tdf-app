@@ -13,7 +13,7 @@ import Test.Hspec
 
 import TDF.Commerce.DatafastBuyer
 import TDF.Commerce.DatafastConfig
-  ( DatafastTaxProjection(..), datafastUntaxedTaxParameters, encodeDatafastForm
+  ( datafastUntaxedTaxParameters, encodeDatafastForm
   , parseDatafastTaxProjection )
 
 details :: DatafastBuyerDetails
@@ -95,9 +95,9 @@ spec = describe "Dataweb phase-two buyer fields" $ do
 
   describe "tax breakdown" $ do
     it "is omitted unless the owner declares untaxed sales as base 0" $ do
-      parseDatafastTaxProjection Nothing `shouldBe` Right DatafastTaxOmitted
-      parseDatafastTaxProjection (Just " ") `shouldBe` Right DatafastTaxOmitted
-      parseDatafastTaxProjection (Just "untaxed_base0") `shouldBe` Right DatafastTaxUntaxedBase0
+      parseDatafastTaxProjection Nothing `shouldBe` Right False
+      parseDatafastTaxProjection (Just " ") `shouldBe` Right False
+      parseDatafastTaxProjection (Just "untaxed_base0") `shouldBe` Right True
       parseDatafastTaxProjection (Just "base0") `shouldSatisfy` isLeft
     it "puts the whole untaxed amount in base 0 with zero taxable base and IVA" $ do
       datafastUntaxedTaxParameters 315 `shouldBe` Right

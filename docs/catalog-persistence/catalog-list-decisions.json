@@ -33440,6 +33440,25 @@
         "name": "transition",
         "valueCount": 3
       }
+    },
+    {
+      "id": "846ac3d2f5939936cbca",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong option would send a document type the server's Datafast buyer validation refuses, so the buyer could not pay by card.",
+      "justification": "The two menu options are the closed documentType enum of DatafastBuyerDetails in tdf-hq/docs/openapi/api.yaml, which TDF.Commerce.DatafastBuyer projects to Dataweb's only documented identification type, IDCARD (cédula, or the first ten digits of a RUC). They are a provider wire contract, not business data; adding a type needs an API, validator and Datafast confirmation together.",
+      "reviewed": true,
+      "reviewMethod": "source-and-contract-review",
+      "reviewBatch": "datafast-phase-two-2026-12-17",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/payments/DatafastBuyerFields.tsx",
+        "line": 134,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 2
+      }
     }
   ],
   "sourceContextHistory": [

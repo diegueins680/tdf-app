@@ -68,9 +68,8 @@ loadDatafastCartParameters checkout expectedCents expectedCurrency = do
       projection <- liftIO (lookupEnv "DATAFAST_TAX_PROJECTION")
       taxes <- case DatafastConfig.parseDatafastTaxProjection projection of
         Left message -> throwError err503 { errBody = BL.fromStrict (TE.encodeUtf8 message) }
-        Right DatafastConfig.DatafastTaxOmitted -> pure []
-        Right DatafastConfig.DatafastTaxUntaxedBase0 ->
-          either reject pure (DatafastConfig.datafastUntaxedTaxParameters amount)
+        Right False -> pure []
+        Right True -> either reject pure (DatafastConfig.datafastUntaxedTaxParameters amount)
       pure (cart <> taxes)
     _ -> reject "Dataweb requires one canonical checkout snapshot"
 

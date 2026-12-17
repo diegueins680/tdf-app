@@ -10,7 +10,6 @@ module TDF.Commerce.DatafastConfig
   , DatafastCartLine(..)
   , datafastCartParameters
   , datafastUntaxedTaxParameters
-  , DatafastTaxProjection(..)
   , parseDatafastTaxProjection
   ) where
 
@@ -70,18 +69,15 @@ datafastCartParameters amount currency linesToSend = do
          , textPair "quantity" (T.pack (show (dfclQuantity line)))
          ]
 
--- | How an untaxed canonical checkout reports Dataweb's tax breakdown.
--- Omitted is the default: no fiscal claim is made until the owner declares
--- that these sales are 0% VAT with @DATAFAST_TAX_PROJECTION=untaxed_base0@.
-data DatafastTaxProjection = DatafastTaxOmitted | DatafastTaxUntaxedBase0
-  deriving (Eq, Show)
-
-parseDatafastTaxProjection :: Maybe String -> Either Text DatafastTaxProjection
+-- | Whether an untaxed canonical checkout reports Dataweb's tax breakdown as
+-- base 0. False (unset) is the default: no fiscal claim is made until the
+-- owner declares these sales 0% VAT with @DATAFAST_TAX_PROJECTION=untaxed_base0@.
+parseDatafastTaxProjection :: Maybe String -> Either Text Bool
 parseDatafastTaxProjection configured =
   case T.strip . T.pack <$> configured of
-    Nothing -> Right DatafastTaxOmitted
-    Just "" -> Right DatafastTaxOmitted
-    Just "untaxed_base0" -> Right DatafastTaxUntaxedBase0
+    Nothing -> Right False
+    Just "" -> Right False
+    Just "untaxed_base0" -> Right True
     Just _ -> Left "DATAFAST_TAX_PROJECTION must be unset or untaxed_base0"
 
 -- | Dataweb's mandatory tax breakdown for a checkout whose canonical lines
