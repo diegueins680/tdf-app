@@ -32782,7 +32782,7 @@
     {
       "id": "GROWTH-RSVP-001",
       "title": "Voluntary positive RSVP sharing",
-      "statement": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt. On a positive RSVP, eligible visitors can navigate to artist profiles through the corresponding web Party or native social profile key. Following requires a separate user action.",
+      "statement": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt. After a positive RSVP, both clients require a linked Party ID matching a public artist profile. Native navigation also requires the explicit social artist ID. A successful manual mobile response or removal retires only the matching guest intent. Following requires a separate user action.",
       "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
       "domain": "growth",
       "actors": [
@@ -32825,6 +32825,7 @@
       "tests": [
         "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx",
         "tdf-mobile/__tests__/EventDetailMoments.test.tsx",
+        "tdf-mobile/__tests__/socialApiUpdateMerge.test.ts",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
         "scripts/test-event-activation-browser.mjs",
         "scripts/test-event-memory-source-browser.mjs",
@@ -32841,7 +32842,7 @@
         "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
       },
       "critical": false,
-      "property": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt. On a positive RSVP, eligible visitors can navigate to artist profiles through the corresponding web Party or native social profile key. Following requires a separate user action.",
+      "property": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt. After a positive RSVP, both clients require a linked Party ID matching a public artist profile. Native navigation also requires the explicit social artist ID. A successful manual mobile response or removal retires only the matching guest intent. Following requires a separate user action.",
       "contract": "docs/growth-execution-2026-11-30.md",
       "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
       "evidence": [

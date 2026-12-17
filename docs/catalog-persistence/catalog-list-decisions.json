@@ -33475,6 +33475,34 @@
         "name": "transition",
         "valueCount": 3
       }
+    },
+    {
+      "id": "f862cf088b7c29076caa",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-source-bound-test-fixture",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P1-activation-verification",
+      "risk": "Changing the synthetic identities could hide a cross-profile link or bypass the limit on artist profile reads.",
+      "justification": "EventRsvpControls.test.tsx supplies a mock lineup to exercise missing, self, malformed, repeated, unavailable and mismatched artist identities. Only the valid public profile should be linked. No test IDs are offered to production users.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-source-review",
+      "reviewBatch": "event-activation-20261217",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx",
+        "line": 72,
+        "kind": "array",
+        "name": "eventArtists",
+        "valueCount": 7,
+        "values": [
+          "{artistId=4}",
+          "{artistPartyId=7}",
+          "{artistPartyId=08}",
+          "{artistPartyId=8}",
+          "{artistPartyId=9}",
+          "{artistPartyId=10}",
+          "{artistPartyId=11}"
+        ]
+      }
     }
   ],
   "sourceContextHistory": [

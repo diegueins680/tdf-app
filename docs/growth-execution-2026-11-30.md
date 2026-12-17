@@ -48,9 +48,15 @@ Run web typecheck, lint, targeted Jest and CI; mobile parity, production telemet
 The first journey starts on an eligible public event. A guest chooses an RSVP,
 registers and returns to the event. Refresh must retain the answer without
 another write. A positive answer offers an optional path to the lineup.
-Web checks up to three distinct linked Party IDs against public artist profiles.
-Native navigation uses the explicit social artist key. Neither client follows
-an artist automatically. The artist profile owns the follow action.
+Both clients check up to three distinct linked Party IDs against public
+artist profiles. Native navigation also requires the explicit social artist ID.
+Keep unverified credits as text. Ask organizers to confirm the lineup and each
+public TDF profile before linking imported credits. A name match alone is
+insufficient. Following requires a separate action on the artist profile.
+
+If a mobile guest response fails after login, a successful manual response or
+removal retires the matching pending choice. Preserve any newer guest choice.
+A privacy edit leaves the pending response alone.
 
 Web and native shared-link conversions require a successful explicit response
 from known absence or decline to accepted or maybe. Use the server receipt
