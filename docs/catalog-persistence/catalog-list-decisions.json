@@ -33629,6 +33629,43 @@
       }
     },
     {
+      "id": "91efb316e79f702284ca",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this synthetic session fixture can stop the account menu tests from representing the session contract.",
+      "justification": "SessionMenu.test.tsx session fixture with fixed SessionUser property names, used to check the profile picture in the account menu. Test input, not a role catalog or grant authority.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "google-profile-picture-20261217",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/SessionMenu.test.tsx",
+        "line": 8,
+        "kind": "object-registry",
+        "name": "session",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "c69e134df4d1454ca0d6",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_item",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "The database constrains record kinds used by imports, jury assignments, recording rights, and publication. Users edit individual records within these kinds. Adding a kind requires its authorization and import behavior to be reviewed.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 42,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 9
+      }
+    },
+    {
       "id": "32f3095ebe6f0fb8ee99",
       "classification": "security-system-registry",
       "disposition": "retain-authoritative-schema",
@@ -33647,33 +33684,22 @@
       }
     },
     {
+      "id": "48b0d303fcfed1f4db17",
       "classification": "security-system-registry",
-      "disposition": "retain-reviewed-deployment-manifest",
-      "specializedModel": "production migration manifest and applied migration ledger",
-      "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "bed5ac82783ebf72c32a",
+      "disposition": "retain-contract-vocabulary-with-runtime-database-authority",
+      "specializedModel": "Production studio forms and event_production_act",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
       "reviewed": true,
-      "justification": "Preserve the 293 reviewed migrations of the third combined batch in order and every applied SQL byte; append, in date order, the original SQL of two accepted pull requests (the second with attachment locks added while combining): 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-contests-20261215",
+      "justification": "Client options cover budget sides, an empty selector value and the edition roles. PostgreSQL rechecks the actor and edition and controls which operations are valid.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
       "evidence": {
-        "file": "scripts/production-migrations.json",
-        "line": 3,
-        "kind": "json-array",
-        "name": "migrations",
-        "valueCount": 295
-      },
-      "previousDecision": {
-        "$historyRef": "sha256:f8c32e84531920483a0baed7314f712c319cd68a09cdc0fb76e5d5557e24d733"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:2c13739c44d1a2a8748ff981aa010bbf7e4dcda6976d8a8684586ef1aad5e3d6"
-        },
-        {
-          "$historyRef": "sha256:c3b51f5cfce4bbfc7568b901215b167a462e31ab60444e3107b0b23f5cf82960"
-        }
-      ]
+        "file": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
+        "line": 68,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 6
+      }
     },
     {
       "id": "bef8c546d25aa7c887c1",
@@ -33703,40 +33729,33 @@
       ]
     },
     {
-      "id": "48b0d303fcfed1f4db17",
       "classification": "security-system-registry",
-      "disposition": "retain-contract-vocabulary-with-runtime-database-authority",
-      "specializedModel": "Production studio forms and event_production_act",
-      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "disposition": "retain-reviewed-deployment-manifest",
+      "specializedModel": "production migration manifest and applied migration ledger",
+      "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+      "id": "bed5ac82783ebf72c32a",
       "reviewed": true,
-      "justification": "Client options cover budget sides, an empty selector value and the edition roles. PostgreSQL rechecks the actor and edition and controls which operations are valid.",
-      "reviewMethod": "schema-and-consumer-review",
-      "reviewBatch": "event-production-studio-20261202",
+      "justification": "Preserve the 293 reviewed migrations of the third combined batch in order and every applied SQL byte; append, in date order, the original SQL of two accepted pull requests (the second with attachment locks added while combining): 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "combined-contests-20261215",
       "evidence": {
-        "file": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
-        "line": 68,
-        "kind": "jsx-option-values",
-        "name": "JSX value attributes",
-        "valueCount": 6
-      }
-    },
-    {
-      "id": "c69e134df4d1454ca0d6",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-authoritative-schema",
-      "specializedModel": "event_production_item",
-      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
-      "reviewed": true,
-      "justification": "The database constrains record kinds used by imports, jury assignments, recording rights, and publication. Users edit individual records within these kinds. Adding a kind requires its authorization and import behavior to be reviewed.",
-      "reviewMethod": "schema-and-consumer-review",
-      "reviewBatch": "event-production-studio-20261202",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-        "line": 42,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 9
-      }
+        "file": "scripts/production-migrations.json",
+        "line": 3,
+        "kind": "json-array",
+        "name": "migrations",
+        "valueCount": 295
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:f8c32e84531920483a0baed7314f712c319cd68a09cdc0fb76e5d5557e24d733"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:2c13739c44d1a2a8748ff981aa010bbf7e4dcda6976d8a8684586ef1aad5e3d6"
+        },
+        {
+          "$historyRef": "sha256:c3b51f5cfce4bbfc7568b901215b167a462e31ab60444e3107b0b23f5cf82960"
+        }
+      ]
     }
   ],
   "sourceContextHistory": [

@@ -9409,6 +9409,83 @@
       "historicalStatus": "observed-defect-repaired-awaiting-final-gates"
     },
     {
+      "id": "AUTH-PROVIDER-PICTURE-001",
+      "title": "Connected accounts without a picture show their Google picture",
+      "statement": "When a person signs in with Google and their TDF profile has no picture, the profile uses the picture of the connected Google account. A picture the person chose is never replaced, and the account menu shows the profile picture instead of only the initial.",
+      "authority": "product owner request (2026-12-17): connected accounts without a profile picture should pick their picture from the connected Google account",
+      "domain": "AUTH",
+      "actors": [
+        "Returning user",
+        "New account",
+        "Google identity"
+      ],
+      "preconditions": [
+        "The Google ID token passed issuer, audience, expiry, subject and email validation."
+      ],
+      "inputs": [
+        "Google ID token picture claim",
+        "fan_profile.avatar_url"
+      ],
+      "state": {
+        "boundary": "Provider sign-in and the account menu",
+        "states": [
+          "profile without picture",
+          "profile with provider picture",
+          "profile with chosen picture"
+        ]
+      },
+      "allowedTransitions": [
+        "Google sign-in with a valid picture and a blank profile picture -> profile with provider picture",
+        "Google sign-in with any picture and a non-blank profile picture -> unchanged",
+        "profile edit -> profile with chosen picture"
+      ],
+      "forbiddenTransitions": [
+        "chosen or existing profile picture -> replaced by a provider picture",
+        "non-https, non-googleusercontent.com, credential-bearing, port-bearing, overlong or unsafe-character picture address -> stored",
+        "sign-in -> fan profile created only to hold a picture"
+      ],
+      "effects": [
+        "fan_profile.avatar_url and updated_at are set for the signed-in party only when the stored picture is blank."
+      ],
+      "authorization": "Only the party that the verified provider identity signs in to is updated.",
+      "privacy": "The picture comes from the person's own Google account. The account menu loads it without sending a referrer.",
+      "concurrency": "A single guarded UPDATE: a concurrent profile edit that sets a picture first wins.",
+      "idempotency": "Later sign-ins never change a picture that is already set.",
+      "failure": "An invalid or missing picture claim is ignored; sign-in proceeds unchanged.",
+      "recovery": "The person can replace or clear the picture in their profile.",
+      "observability": "fan_profile.updated_at records the adoption.",
+      "source": "Product owner request with a screenshot of the account menu showing only an initial (2026-12-17).",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/src/TDF/Auth/GooglePicture.hs",
+        "tdf-hq/src/TDF/Auth/ProviderPicture.hs",
+        "tdf-hq-ui/src/components/SessionMenu.tsx",
+        "scripts/verify-google-account-name.py"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/ServerAuthSpec.hs",
+        "tdf-hq/test/TDF/CredentialLifecycleSpec.hs",
+        "tdf-hq-ui/src/components/SessionMenu.test.tsx",
+        "scripts/test-google-account-name-verifier.py"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Unit, component and PostgreSQL lifecycle tests; deployed verification pending.",
+      "ambiguity": [
+        "Existing connected accounts receive the picture at their next Google sign-in; no stored Google picture exists to backfill earlier accounts."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Tests pass; deployed smoke pending."
+      },
+      "critical": false,
+      "property": "ProviderPictureFillsOnlyBlankProfiles",
+      "contract": "formal/system/requirements.json",
+      "verification": "ServerAuthSpec checks the picture validator through validateGoogleIdTokenInfo; CredentialLifecycleSpec signs in a bound Google identity against PostgreSQL and checks no profile creation, blank fill, no replacement by a later picture and no replacement of a chosen picture; SessionMenu tests check the image, its no-referrer policy and the initial fallback.",
+      "evidence": "Local test runs on the change branch.",
+      "historicalStatus": "new"
+    },
+    {
       "id": "AUTH-ENTRY-003",
       "title": "Ask accounts that still carry the placeholder name to choose one",
       "statement": "While a signed-in fan or customer account is still named \"Cuenta TDF\", the signed-in shell shows a one-field prompt for a name. Saving stores it as the fan profile public name and, only while the account still carries the placeholder, as the account name. \"Ahora no\" hides the prompt for the current browser session.",
