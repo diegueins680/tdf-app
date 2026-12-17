@@ -163,7 +163,7 @@ export default function SocialEventDetailPage() {
     if (target.emId) params.set('moment', target.emId);
     else params.delete('moment');
     if (!target.emId || target.emId === requestedMoment) focusMoment(to);
-    navigate({ pathname, search: params.toString(), hash }, { replace: true, preventScrollReset: true });
+    navigate({ pathname, search: params.toString(), hash }, { replace: true, preventScrollReset: true, state });
   };
   const tiersQuery = useQuery({
     queryKey: ['social-event-ticket-tiers', eventId],

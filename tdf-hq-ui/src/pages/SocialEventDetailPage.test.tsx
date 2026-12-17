@@ -6,7 +6,7 @@ jest.unstable_mockModule('../features/interactions/InteractionPanel', () => ({ I
 jest.unstable_mockModule('../components/events/EventMemoryInvitations', () => ({ default: () => null }));
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { type Location, MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { EventTicketSaleDTO, EventAdminAccessDTO, EventAdminRosterDTO, EventOrganizerClaimStateDTO, SocialEventDTO, SocialEventMomentDTO, SocialInvitationDTO, SocialTicketOrderDTO, SocialTicketTierDTO } from '../api/socialEvents';
 
 const preferenceMock = jest.fn(async () => ({ inApp: false, supportsExtendedMoments: true }));
@@ -121,7 +121,7 @@ const saleEligibility = (hasPaidTier: boolean): EventTicketSaleDTO => ({
   },
 });
 
-const renderPage = (entry = '/social/eventos/121') => {
+const renderPage = (entry: string | Partial<Location> = '/social/eventos/121') => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -601,13 +601,14 @@ describe('SocialEventDetailPage ticket sharing', () => {
     view.unmount();
   });
 
-  it('browses adjacent moments from a shared link, including a moment without an ID', async () => {
+  it('preserves list filters when browsing adjacent moments, including a moment without an ID', async () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: jest.fn() });
     listMomentsMock.mockResolvedValue(['Ana', 'Luis', 'Sol'].map((name, index) => ({
       emId: index === 2 ? null : String(index + 1), emAuthorName: name,
       emMediaType: 'image', emMediaUrl: `/${name}.jpg`,
     })));
-    const view = renderPage('/social/eventos/121?moment=2');
+    const eventFilters = 'f.city=quito&page=3';
+    const view = renderPage({ pathname: '/social/eventos/121', search: '?moment=2', state: { eventFilters } });
     const middle = await screen.findByRole('region', { name: 'Publicación de Luis' });
     const first = screen.getByRole('region', { name: 'Publicación de Ana' });
     const last = screen.getByRole('region', { name: 'Publicación de Sol' });
@@ -622,6 +623,7 @@ describe('SocialEventDetailPage ticket sharing', () => {
     fireEvent.click(button(middle, 'Anterior'));
     expect(document.activeElement).toBe(first);
     expect(button(first, 'Anterior').disabled).toBe(true);
+    expect(screen.getByRole('link', { name: 'Eventos' }).getAttribute('href')).toBe(`/social/eventos?${eventFilters}`);
     view.unmount();
   });
 
