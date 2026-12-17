@@ -1,4 +1,5 @@
 import MediaFrame from '../components/MediaFrame';
+import { ArtistSongs } from '../features/listening/ProfileSongs';
 import { buildArtistPublicPath } from '../utils/artistIdentity';
 import { invalidateArtistAudience, setArtistFollowing } from '../features/fans/artistAudience';
 import { PublishedReleaseCard } from '../features/releases/PublishedReleaseCard';
@@ -549,6 +550,7 @@ export default function ArtistPublicPage() {
                 )}
               </Stack>
             </Stack>
+            <ArtistSongs key={artist.apArtistId} artistId={artist.apArtistId} name={artist.apDisplayName} />
           </Stack>
         </Box>
         </section>

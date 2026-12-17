@@ -87,6 +87,15 @@ describe('player analytics delivery', () => {
     expect(rows[2]?.['sequenceNumber']).toBe(0);
   });
 
+  it('binds cookie-only listening to the current party and rotates on an account switch', async () => {
+    await sendPlayerAnalytics(event(), 12);
+    await sendPlayerAnalytics(event(), 34);
+    const [first, second] = payloads();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(Array(2).fill('https://api.tdf.test/music/me/playback-events'));
+    expect(first).not.toHaveProperty('anonymousId');
+    expect(second?.['sessionId']).not.toBe(first?.['sessionId']);
+  });
+
   it('sends an opaque anonymous identifier without an authorization header', async () => {
     await sendPlayerAnalytics({
       schemaVersion: 1,

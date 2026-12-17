@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "85bf6ea4cd84d845834b",
+  "reviewed": true,
+  "justification": "Append the original ticket tier recording consent migration (TICKET-RECORDING-CONSENT-001) after the service booking inclusive tax migration, the last of the 279 reviewed entries of protected main 8e940953106f370d022220fab32728c85fd24cda. It changes no applied SQL and leaves the order of the earlier entries as reviewed. The complete reviewed manifest history is preserved as the previous decision.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "ticket-recording-consent-20261201",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 280
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:d4fed486280076f5ec2b39100429bc73e66caac52f695d2327cd1526acc9c19c"
+  }
+}
