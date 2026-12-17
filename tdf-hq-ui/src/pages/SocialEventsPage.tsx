@@ -1325,6 +1325,7 @@ export default function SocialEventsPage() {
               hasSession,
               hasAdminAccess,
               isOrganizer,
+              rsvpEligible: ev.eventRsvpEligible === true,
               ticketTierCount: tiers.length,
             });
             const orders = ticketOrderQueries[index]?.data ?? [];

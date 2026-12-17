@@ -2451,7 +2451,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                 runSqlPool
                     ( if hasStrictAdminAccess user
                         then selectUnsuppressedSocialEvents filters discoveryFilter dateOrder limit offset
-                        else selectVisibleSocialEvents filters discoveryFilter dateOrder limit offset
+                        else selectVisibleSocialEvents currentPartyId filters discoveryFilter dateOrder limit offset
                     )
                     envPool
         pure rows
@@ -10274,14 +10274,19 @@ selectUnsuppressedSocialEvents filters (searchClause, searchValues) dateOrder li
     query <- getConnLimitOffset (limit, offset) orderedQuery
     rawSql query (filterValues <> [PersistText externalEventRefSuppressedStatus] <> searchValues)
 
+-- EVT-LIST-VISIBILITY-001: an ordinary viewer lists only the events they
+-- organize, the events they were invited to and did not decline, and public
+-- events whose canonical state is publicly listable or cancelled. This is the
+-- same access rule the RSVP and attendance reads apply.
 selectVisibleSocialEvents ::
+    T.Text ->
     [Filter SocialEvent] ->
     (T.Text, [PersistValue]) ->
     SelectOpt SocialEvent ->
     Int ->
     Int ->
     SqlPersistT IO [Entity SocialEvent]
-selectVisibleSocialEvents filters (searchClause, searchValues) dateOrder limit offset = do
+selectVisibleSocialEvents viewerPartyId filters (searchClause, searchValues) dateOrder limit offset = do
     backend <- ask :: SqlPersistT IO SqlBackend
     eventTable <- getEscapedRawName "social_event"
     externalRefTable <- getEscapedRawName "external_event_ref"
@@ -10305,7 +10310,23 @@ selectVisibleSocialEvents filters (searchClause, searchValues) dateOrder limit o
                 <> eventIdColumn
                 <> ") OR "
                 <> visibleImportedMetadataClause backendName eventMetadataColumn
+                <> ") AND ("
+                <> eventTable <> ".organizer_party_id=?"
+                <> " OR EXISTS (SELECT 1 FROM event_invitation viewer_invitation WHERE viewer_invitation.event_id="
+                <> eventIdColumn
+                <> " AND viewer_invitation.to_party_id=? AND (viewer_invitation.status IS NULL OR viewer_invitation.status<>'declined'))"
+                <> " OR (("
+                <> explicitlyPublicMetadataClause backendName eventMetadataColumn
+                <> ") AND EXISTS (SELECT 1 FROM workflow_state listed_state JOIN workflow_definition listed_workflow ON listed_workflow.id=listed_state.workflow_id WHERE listed_state.id="
+                <> eventTable <> ".workflow_state_id"
+                <> " AND listed_workflow.code=? AND listed_workflow.active AND listed_state.active"
+                <> " AND (listed_state.code='cancelled' OR EXISTS (SELECT 1 FROM workflow_state_capability listed_capability WHERE listed_capability.state_id=listed_state.id AND listed_capability.capability_code='public-listable' AND listed_capability.enabled))))"
                 <> ")"
+        accessValues =
+            [ PersistText viewerPartyId
+            , PersistText viewerPartyId
+            , PersistText EventLifecycle.socialEventWorkflowCode
+            ]
         combinedFilterClause
             | T.null baseFilterClause = " WHERE " <> visibilityClause
             | otherwise = baseFilterClause <> " AND " <> visibilityClause
@@ -10316,7 +10337,25 @@ selectVisibleSocialEvents filters (searchClause, searchValues) dateOrder limit o
                 <> (if T.null searchClause then "" else " AND (" <> searchClause <> ")")
                 <> orderClause (Just PrefixTableName) backend [dateOrder, Asc SocialEventId]
     query <- getConnLimitOffset (limit, offset) orderedQuery
-    rawSql query (filterValues <> searchValues)
+    rawSql query (filterValues <> accessValues <> searchValues)
+
+-- An event is public only when its canonical metadata says so explicitly:
+-- missing, blank, malformed or unsupported metadata is private.
+explicitlyPublicMetadataClause :: T.Text -> T.Text -> T.Text
+explicitlyPublicMetadataClause backendName metadataColumn
+    | "postgres" `T.isInfixOf` backendName =
+        "CASE WHEN " <> metadataColumn <> " IS NULL OR btrim(" <> metadataColumn <> ")='' OR NOT pg_input_is_valid("
+            <> metadataColumn <> ",'jsonb') THEN FALSE ELSE ("
+            <> postgresVisibleImportedMetadataClause metadataColumn
+            <> ") AND jsonb_typeof((" <> metadataColumn <> ")::jsonb)='object' AND ("
+            <> metadataColumn <> ")::jsonb->'isPublic'='true'::jsonb END"
+    | "sqlite" `T.isInfixOf` backendName =
+        "CASE WHEN " <> metadataColumn <> " IS NULL OR trim(" <> metadataColumn <> ")='' OR NOT json_valid("
+            <> metadataColumn <> ") THEN 0 ELSE ("
+            <> sqliteVisibleImportedMetadataClause metadataColumn
+            <> ") AND json_type(" <> metadataColumn <> ")='object' AND json_type("
+            <> metadataColumn <> ",'$.isPublic')='true' END"
+    | otherwise = "1=0"
 
 -- Keep the imported-event visibility predicate correlated with each candidate
 -- row. This avoids expanding the complete retained import history into a NOT IN

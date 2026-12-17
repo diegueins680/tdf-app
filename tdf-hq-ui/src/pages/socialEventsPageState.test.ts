@@ -165,6 +165,7 @@ describe('getSocialEventCardActionUiState', () => {
       hasSession: false,
       hasAdminAccess: false,
       isOrganizer: false,
+      rsvpEligible: true,
       ticketTierCount: 2,
     })).toEqual({
       showDeleteAction: false,
@@ -182,8 +183,19 @@ describe('getSocialEventCardActionUiState', () => {
       hasSession: false,
       hasAdminAccess: false,
       isOrganizer: false,
+      rsvpEligible: true,
       ticketTierCount: 0,
     }).showTicketSection).toBe(false);
+  });
+
+  it('hides RSVP actions on events whose state does not accept responses', () => {
+    expect(getSocialEventCardActionUiState({
+      hasSession: true,
+      hasAdminAccess: false,
+      isOrganizer: false,
+      rsvpEligible: false,
+      ticketTierCount: 0,
+    }).showRsvpActions).toBe(false);
   });
 
   it('removes attendee RSVP actions from organizer cards while preserving organizer tools', () => {
@@ -191,6 +203,7 @@ describe('getSocialEventCardActionUiState', () => {
       hasSession: true,
       hasAdminAccess: false,
       isOrganizer: true,
+      rsvpEligible: true,
       ticketTierCount: 0,
     })).toEqual({
       showDeleteAction: true,
@@ -208,6 +221,7 @@ describe('getSocialEventCardActionUiState', () => {
       hasSession: true,
       hasAdminAccess: true,
       isOrganizer: false,
+      rsvpEligible: true,
       ticketTierCount: 0,
     }).showDeleteAction).toBe(true);
   });
