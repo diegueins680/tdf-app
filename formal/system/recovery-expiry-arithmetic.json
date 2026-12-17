@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "9221890ab56d4f0dec626fbd4b1aee63b058dd078ad8d277d948e6a7f2f3395b",
+    "tdf-hq/tdf-hq.cabal": "3255b902d433e6af9fe43ff5510c3c583242ed15a241f7296cdec537b1c87e0f",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1423,11 +1423,20 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
-      "reviewedAgainst": "d0cf65c676711106bc12a9cff1af03504966055e",
+      "reviewedAgainst": "756b845fdf7ceecff2e1eecaf1922a3a48c57e49",
       "previousSha256": "7f0d692e7aeb8c66c3510fe532b7415b0a94c59c2c34b2ed07d8368e14e56816",
-      "currentSha256": "9221890ab56d4f0dec626fbd4b1aee63b058dd078ad8d277d948e6a7f2f3395b",
-      "change": "Register the library module TDF.Server.EventSeries and the test module TDF.EventSeriesSpec (EVT-SERIES-001).",
-      "semanticReview": "The file differs from the reviewed one only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "currentSha256": "eb6a5529f1b1099ffc7ace33d8e2195a4c0abaf11fabd693ffc42c2921a6b26a",
+      "change": "Register the library module TDF.Server.SocialEventMetadataVisibility (events list visibility).",
+      "semanticReview": "The file differs from the reviewed version only by that module line. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "353e7dd0d1b5ae0b5eb1f1ba4af009f2a8154f14",
+      "previousSha256": "eb6a5529f1b1099ffc7ace33d8e2195a4c0abaf11fabd693ffc42c2921a6b26a",
+      "currentSha256": "3255b902d433e6af9fe43ff5510c3c583242ed15a241f7296cdec537b1c87e0f",
+      "change": "Register the library module TDF.Server.EventSeries and the test module TDF.EventSeriesSpec (event series).",
+      "semanticReview": "The file differs from the reviewed version only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]
