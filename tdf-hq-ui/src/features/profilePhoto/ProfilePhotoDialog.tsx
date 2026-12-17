@@ -67,6 +67,24 @@ export default function ProfilePhotoDialog({ open, onClose, onSaved, onUnavailab
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  // The crop logic works in a FRAME_PX square; narrow screens draw that square
+  // smaller, so drags and the picture are scaled by the width actually shown.
+  const [shown, setShown] = useState(FRAME_PX);
+  const frameObserver = useRef<ResizeObserver | null>(null);
+  const measureFrame = useCallback((node: HTMLDivElement | null) => {
+    frameObserver.current?.disconnect();
+    frameObserver.current = null;
+    if (!node) return;
+    const measure = () => {
+      const width = node.getBoundingClientRect().width;
+      if (width > 0) setShown(Math.min(FRAME_PX, width));
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      frameObserver.current = new ResizeObserver(measure);
+      frameObserver.current.observe(node);
+    }
+  }, []);
   const inputRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -145,7 +163,8 @@ export default function ProfilePhotoDialog({ open, onClose, onSaved, onUnavailab
       zoomTo(pinch.current.zoom * (distance / pinch.current.distance));
       return;
     }
-    update({ ...crop, x: crop.x + event.clientX - previous.x, y: crop.y + event.clientY - previous.y });
+    const scale = FRAME_PX / shown;
+    update({ ...crop, x: crop.x + (event.clientX - previous.x) * scale, y: crop.y + (event.clientY - previous.y) * scale });
   };
   const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId);
@@ -206,7 +225,7 @@ export default function ProfilePhotoDialog({ open, onClose, onSaved, onUnavailab
   };
 
   const tr = (key: string) => t(`authEntry.photo${key}`);
-  const placement = picked ? imagePlacement(crop, picked.size, FRAME_PX) : null;
+  const placement = picked ? imagePlacement(crop, picked.size, FRAME_PX, shown) : null;
 
   return (
     <Dialog
@@ -289,11 +308,12 @@ export default function ProfilePhotoDialog({ open, onClose, onSaved, onUnavailab
               onWheel={onWheel}
               onKeyDown={onKeyDown}
               data-testid="profile-photo-crop"
+              ref={measureFrame}
               sx={{
                 position: 'relative',
-                width: FRAME_PX,
-                height: FRAME_PX,
-                maxWidth: '100%',
+                width: '100%',
+                maxWidth: FRAME_PX,
+                aspectRatio: '1 / 1',
                 overflow: 'hidden',
                 borderRadius: 3,
                 bgcolor: 'grey.900',

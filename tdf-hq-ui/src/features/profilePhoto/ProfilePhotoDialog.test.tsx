@@ -83,6 +83,42 @@ describe('ProfilePhotoDialog', () => {
     expect(crop.x).toBeGreaterThan(0);
   });
 
+  it('keeps the frame square on narrow screens and scales drags to the saved framing', async () => {
+    // jsdom has no PointerEvent; a MouseEvent carries the coordinates the dialog reads.
+    class TestPointerEvent extends MouseEvent {
+      pointerId: number;
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 0;
+      }
+    }
+    const hadPointerEvent = 'PointerEvent' in globalThis;
+    if (!hadPointerEvent) (globalThis as { PointerEvent: unknown }).PointerEvent = TestPointerEvent;
+    const rect = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 144, height: 144, top: 0, left: 0, right: 144, bottom: 144, x: 0, y: 0, toJSON: () => ({}),
+    } as DOMRect);
+    try {
+      open();
+      pick(photo());
+      const area = await screen.findByTestId('profile-photo-crop');
+      // A 1200×800 photo covers the logical 288 px square at 432×288; shown at half size.
+      const image = area.querySelector('img')!;
+      await waitFor(() => expect(getComputedStyle(image).width).toBe('216px'));
+      expect(getComputedStyle(image).height).toBe('144px');
+      fireEvent.pointerDown(area, { pointerId: 1, clientX: 50, clientY: 50 });
+      fireEvent.pointerMove(area, { pointerId: 1, clientX: 60, clientY: 50 });
+      fireEvent.pointerUp(area, { pointerId: 1 });
+      save();
+      await waitFor(() => expect(renderProfilePhoto).toHaveBeenCalled());
+      const crop = renderProfilePhoto.mock.calls[0]![1] as { x: number; y: number };
+      expect(crop.x).toBe(20);
+      expect(renderProfilePhoto.mock.calls[0]![2]).toBe(288);
+    } finally {
+      rect.mockRestore();
+      if (!hadPointerEvent) delete (globalThis as { PointerEvent?: unknown }).PointerEvent;
+    }
+  });
+
   it('refuses huge originals before reading them', () => {
     open();
     pick(photo(26 * 1024 * 1024));

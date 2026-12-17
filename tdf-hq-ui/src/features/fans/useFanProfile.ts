@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useOwnedProfileDraft } from './useOwnedProfileDraft';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fans } from '../../api/fans';
@@ -44,6 +44,20 @@ export function useFanProfile({
   } = useOwnedProfileDraft<FanProfileUpdate>({
     ownerId: enabled ? viewerId : null, baseline, empty: emptyFanProfileDraft,
   });
+
+  // A photo saved elsewhere (the shell prompt) must reach an open draft too:
+  // the draft ignores new baselines while it has unsaved edits, and saving it
+  // would otherwise send the old, empty photo back.
+  const serverPhoto = baseline?.fpuAvatarUrl;
+  const lastServerPhoto = useRef<{ owner: number | null; photo: string } | null>(null);
+  useEffect(() => {
+    if (serverPhoto === undefined) return;
+    const previous = lastServerPhoto.current;
+    lastServerPhoto.current = { owner: viewerId, photo: serverPhoto };
+    if (previous?.owner !== viewerId || previous.photo === serverPhoto) return;
+    if (!isCurrentOwner()) return;
+    setProfileDraft((prev) => (prev.fpuAvatarUrl === serverPhoto ? prev : { ...prev, fpuAvatarUrl: serverPhoto }));
+  }, [serverPhoto, viewerId, isCurrentOwner, setProfileDraft]);
 
   const updateProfileMutation = useMutation({
     mutationFn: (request: {
