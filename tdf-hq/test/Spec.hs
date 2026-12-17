@@ -2981,6 +2981,13 @@ main = hspec $ do
                   Just "https://api.tdfrecords.com/payments/webhooks/placetopay"
               , ProviderAdapter.cpBuyerPhone = Just "984111222"
               , ProviderAdapter.cpBuyerCountryCode = Just "593"
+              , ProviderAdapter.cpBuyer = Just ProviderAdapter.PaymentBuyer
+                  { ProviderAdapter.pbGivenName = " Ana "
+                  , ProviderAdapter.pbSurname = "Prueba"
+                  , ProviderAdapter.pbEmail = "Ana@Example.com"
+                  , ProviderAdapter.pbDocumentType = "cedula"
+                  , ProviderAdapter.pbDocument = "1710034008"
+                  }
               , ProviderAdapter.cpIpAddress = "192.0.2.10"
               , ProviderAdapter.cpUserAgent = "TDF contract test"
               , ProviderAdapter.cpTransfers = []
@@ -3056,6 +3063,56 @@ main = hspec $ do
             show summary `shouldNotContain` "test-secret"
             Data.Text.length (PlaceToPayAdapter.placeToPayReference
               "c07196fb-aedf-4a8d-ac50-0f97291c29f9") `shouldBe` 32
+
+        it "sends the PlaceToPay buyer structure required for certification" $ do
+            let request = fromRight (error "valid PlaceToPay create fixture")
+                  (ProviderAdapter.adapterBuildCreate ptp adapterContext createPayment)
+                body = maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            body `shouldContain` "\"name\":\"Ana\""
+            body `shouldContain` "\"surname\":\"Prueba\""
+            body `shouldContain` "\"email\":\"ana@example.com\""
+            body `shouldContain` "\"documentType\":\"CI\""
+            body `shouldContain` "\"document\":\"1710034008\""
+            body `shouldContain` "\"mobile\":\"+593984111222\""
+            body `shouldContain` "\"kind\":\"valueAddedTax\""
+
+        it "never sends Ecuador's 593 twice when the phone already carries it" $ do
+            let mobileFor phone =
+                  let request = fromRight (error "valid PlaceToPay create fixture")
+                        (ProviderAdapter.adapterBuildCreate ptp adapterContext
+                          createPayment { ProviderAdapter.cpBuyerPhone = Just phone
+                                        , ProviderAdapter.cpBuyerCountryCode = Just "593" })
+                  in maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            mapM_ (\phone -> mobileFor phone `shouldContain` "\"mobile\":\"+593991234567\"")
+              ["593991234567", "+593991234567", "0991234567", "991234567"]
+            mobileFor "59322345678" `shouldContain` "\"mobile\":\"+59322345678\""
+
+        it "refuses a PlaceToPay session without a complete, valid buyer" $ do
+            let buyer = fromMaybe (error "fixture buyer") (ProviderAdapter.cpBuyer createPayment)
+                refused payment = isLeft (ProviderAdapter.adapterBuildCreate ptp adapterContext payment)
+            refused createPayment { ProviderAdapter.cpBuyer = Nothing } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyerPhone = Nothing } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbDocument = "1710034009" } } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbEmail = "ana@example" } } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbDocumentType = "dni" } } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbGivenName = "Ana2" } } `shouldBe` True
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbGivenName = "Íñigo José", ProviderAdapter.pbSurname = "Muñoz" } }
+              `shouldBe` False
+            refused createPayment { ProviderAdapter.cpBuyer = Just buyer
+              { ProviderAdapter.pbDocumentType = "passport", ProviderAdapter.pbDocument = "AB123456" } }
+              `shouldBe` False
+
+        it "never sends a notification URL, which Placetopay registers per site" $ do
+            let request = fromRight (error "valid PlaceToPay create fixture")
+                  (ProviderAdapter.adapterBuildCreate ptp adapterContext createPayment)
+                body = maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            isNothing (ProviderAdapter.cpNotificationUrl createPayment) `shouldBe` False
+            body `shouldNotContain` "notificationUrl"
 
         it "fails closed when a PlaceToPay method has no exact site mapping" $ do
             either (const True) (const False)
