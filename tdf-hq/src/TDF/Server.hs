@@ -11,7 +11,6 @@
 
 module TDF.Server where
 
-import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import qualified TDF.VideoCampaigns as VideoCampaigns
@@ -10842,8 +10841,7 @@ bindServiceBookingProviderResource
 createPublicBookingDatafastCheckout
   :: Int64
   -> Maybe Text
-  -> DatafastBuyer.DatafastCheckoutRequest
-  -> ClientIP.DatafastClientRequest
+  -> ServiceStorefront.DatafastCheckoutRequest -> ClientIP.DatafastClientRequest
   -> AppM DatafastCheckoutDTO
 createPublicBookingDatafastCheckout rawBookingId mLookupToken datafastRequest clientRequest = do
   context <- requireServiceBookingPaymentContext rawBookingId mLookupToken
@@ -10856,8 +10854,7 @@ createPublicBookingDatafastCheckout rawBookingId mLookupToken datafastRequest cl
   existing <- loadServiceBookingProviderBinding
     context Checkout.ProviderDatafast (ServiceStorefront.sdfEntityId datafast) "checkout"
   preflight <- maybe
-    (Right <$> ServiceStorefront.loadDatafastFreshCheckout datafastRequest clientRequest)
-    (pure . Left) existing
+    (Right <$> ServiceStorefront.loadDatafastFreshCheckout datafastRequest clientRequest) (pure . Left) existing
   attempt <- beginServiceBookingPaymentAttempt
     context Checkout.ProviderDatafast Checkout.OperationCreate
     (ServiceStorefront.sdfEntityId datafast) "create"
@@ -16627,8 +16624,7 @@ createDatafastCheckout rawId mIdempotency payload clientRequest = do
   preflight <- case ME.marketplaceOrderDatafastCheckoutId preflightOrder of
     Just storedCheckoutId -> Left <$> either throwError pure
       (validateStoredDatafastCheckoutId storedCheckoutId)
-    Nothing -> Right <$> ServiceStorefront.loadDatafastFreshCheckout
-      (DatafastBuyer.DatafastCheckoutRequest (mcrDatafastBuyer payload)) clientRequest
+    Nothing -> Right <$> ServiceStorefront.loadDatafastFreshCheckout (ServiceStorefront.DatafastCheckoutRequest (mcrDatafastBuyer payload)) clientRequest
   attemptResult <- liftIO $ flip runSqlPool envPool $
     PaymentRuntime.beginPaymentAttempt Checkout.PaymentAttemptCreation
       { Checkout.pacCheckout = msccCheckout context
@@ -17154,7 +17150,7 @@ captureLegacyPaypalOrder orderKey order paypalOrderId = do
   either throwError pure $
     requireLoadedMarketplacePublicOrderResponse "Marketplace order" mDto
 
-requestDatafastCheckout :: Checkout.CheckoutReference -> Checkout.PaymentAttemptReference -> DatafastBuyer.DatafastFreshCheckout -> Int -> Text -> Text -> Text -> Maybe Text -> AppM (Text, String)
+requestDatafastCheckout :: Checkout.CheckoutReference -> Checkout.PaymentAttemptReference -> ServiceStorefront.DatafastFreshCheckout -> Int -> Text -> Text -> Text -> Maybe Text -> AppM (Text, String)
 requestDatafastCheckout checkout attempt fresh totalCents currency name email mPhone = do
   dfEnv <- loadDatafastCheckoutEnv
   cartParameters <- ServiceStorefront.loadDatafastCartParameters checkout totalCents currency
@@ -17175,8 +17171,7 @@ requestDatafastCheckout checkout attempt fresh totalCents currency name email mP
         ]
       phoneParam = maybe [] (\p -> [("customer.phone", TE.encodeUtf8 p)]) mPhone
       testModeParam = maybe [] (\tm -> [("testMode", TE.encodeUtf8 tm)]) (dfTestMode dfEnv)
-      allParams = baseParams <> ClientIP.datafastClientIPParameters (DatafastBuyer.dfcClientIP fresh)
-        <> DatafastBuyer.datafastBuyerParameters email (DatafastBuyer.dfcBuyer fresh)
+      allParams = baseParams <> ServiceStorefront.datafastFreshParameters email fresh
         <> phoneParam <> testModeParam <> dfExtraParams dfEnv <> cartParameters
       body = RequestBodyBS (renderSimpleQuery False allParams)
       baseUrlClean = normalizeBaseUrl (dfBaseUrl dfEnv)

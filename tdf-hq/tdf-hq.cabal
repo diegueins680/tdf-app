@@ -139,6 +139,7 @@ library
     TDF.Commerce.ProviderRuntimeConfig
     TDF.Commerce.DatafastConfig
     TDF.Commerce.DatafastBuyer
+    TDF.DTO.DatafastBuyer
     TDF.Commerce.DatafastClientIP
     TDF.Commerce.TicketBuyerContact
     TDF.Commerce.ProviderAdapter

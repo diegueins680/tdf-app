@@ -40,7 +40,7 @@ import           Crypto.MAC.HMAC (HMAC, hmac, hmacGetDigest)
 import           Data.ByteArray (constEq)
 
 import           TDF.Models   (RoleEnum)
-import           TDF.Commerce.DatafastBuyer (DatafastBuyerDetails)
+import           TDF.DTO.DatafastBuyer (DatafastBuyerDetails)
 
 strictObjectOptions :: Options
 strictObjectOptions = defaultOptions { rejectUnknownFields = True }

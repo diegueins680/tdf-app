@@ -27332,7 +27332,8 @@
         "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
         "tdf-hq-ui/src/pages/MarketplacePage.tsx",
         "tdf-hq-ui/src/pages/MixingMasteringPage.tsx",
-        "docs/payments/operator-runbooks.md"
+        "docs/payments/operator-runbooks.md",
+        "tdf-hq/src/TDF/DTO/DatafastBuyer.hs"
       ],
       "tests": [
         "tdf-hq/test/TDF/Commerce/DatafastConfigSpec.hs",

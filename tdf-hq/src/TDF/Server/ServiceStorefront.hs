@@ -22,6 +22,9 @@ module TDF.Server.ServiceStorefront
   , loadDatafastCartParameters
   , loadDatafastClientIP
   , loadDatafastFreshCheckout
+  , DatafastBuyer.DatafastCheckoutRequest(..)
+  , DatafastBuyer.DatafastFreshCheckout
+  , DatafastBuyer.datafastFreshParameters
   , recheckDatafastCheckout
   , checkDatafastPaymentStatus
   , validateDatafastSuccessfulPayment
@@ -1927,8 +1930,7 @@ requestDatafastCheckoutForService checkout attempt fresh totalCents currency nam
         ]
       phoneParam = maybe [] (\p -> [("customer.phone", TE.encodeUtf8 p)]) mPhone
       testModeParam = maybe [] (\tm -> [("testMode", TE.encodeUtf8 tm)]) (sdfTestMode dfEnv)
-      allParams = baseParams <> ClientIP.datafastClientIPParameters (DatafastBuyer.dfcClientIP fresh)
-        <> DatafastBuyer.datafastBuyerParameters email (DatafastBuyer.dfcBuyer fresh)
+      allParams = baseParams <> DatafastBuyer.datafastFreshParameters email fresh
         <> phoneParam <> testModeParam <> merchantParameters <> cartParameters
       body = renderFormBody allParams
       baseUrlClean = stripTrailingSlash (sdfBaseUrl dfEnv)
