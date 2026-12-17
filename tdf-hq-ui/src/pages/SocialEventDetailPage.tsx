@@ -1,3 +1,6 @@
+import EventActions from './EventActions';
+import { currencyAmountError } from '../utils/priceInput';
+import { formatEventMoney } from '../utils/eventFinanceMoney';
 import { PLAYER_LOAD_TRACK_EVENT, type LoadPlayerTrackDetail } from '../player/types';
 import EditorialPublication from '../components/events/EditorialPublication';
 import { buildArtistPublicPath } from '../utils/artistIdentity';
@@ -56,7 +59,7 @@ const inferredMediaType = (url: string): 'image' | 'video' => /\.(mp4|mov|webm|m
 interface MomentDraft { caption: string; mediaKind: 'media' | 'audio' | 'text'; mediaUrl: string; file: File | null }
 const emptyMomentDraft: MomentDraft = { caption: '', mediaKind: 'media', mediaUrl: '', file: null };
 const emptyTicketDraft = {
-  name: 'General', price: '', quantity: '100', editing: null as SocialTicketTierDTO | null, active: true,
+  code: '', currency: null as string | null, name: 'General', price: '', quantity: '100', editing: null as SocialTicketTierDTO | null, active: true,
   recordingConsent: false,
 };
 interface PublicationAttempt { eventId: string; scope: string; draft: MomentDraft; extended: boolean; ready: boolean; isCurrentOwner: () => boolean }
@@ -68,7 +71,9 @@ const memoriesUnavailable = (error: unknown) =>
 
 export default function SocialEventDetailPage() {
   const { eventId = '' } = useParams();
-  const { search, pathname, hash, key: routeEntryKey } = useLocation();
+  const { search, pathname, hash, state, key: routeEntryKey } = useLocation();
+  const filters = (state as { eventFilters?: unknown } | null)?.eventFilters;
+  const listPath = typeof filters === 'string' && filters ? `/social/eventos?${filters}` : '/social/eventos';
   const navigate = useNavigate();
   const momentCards = useRef(new Map<number, HTMLDivElement>());
   const captionInput = useRef<HTMLInputElement>(null);
@@ -105,6 +110,18 @@ export default function SocialEventDetailPage() {
     queryFn: () => SocialEventsAPI.getEvent(eventId),
     enabled: Boolean(eventId),
   });
+  const venueId = eventQuery.data?.eventVenueId;
+  const venueQuery = useQuery({
+    queryKey: ['social-venue', session?.partyId != null ? String(session.partyId) : null, venueId],
+    queryFn: ({ signal }) => SocialEventsAPI.getVenue(venueId!, signal),
+    enabled: Boolean(venueId),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  const defaultCurrency = eventQuery.data?.eventCurrency ?? preferredCurrency;
+  const requestedCurrency = (ticketDraft.currency ?? '').trim().toUpperCase();
+  const ticketCurrency = editing?.ticketTierCurrency ?? (requestedCurrency || defaultCurrency);
+  const ticketPriceError = currencyAmountError(ticketPrice);
   const eventTypeQuery = useQuery({
     queryKey: ['catalog', 'event-types', eventQuery.data?.eventTypeId, locale],
     queryFn: () => Catalogs.getItem('event-types', eventQuery.data!.eventTypeId!, locale),
@@ -234,6 +251,8 @@ export default function SocialEventDetailPage() {
   const editTicketTier = (tier: SocialTicketTierDTO) => {
     ticketTierMutation.reset();
     setTicketDraft({
+      code: tier.ticketTierCode,
+      currency: tier.ticketTierCurrency,
       name: tier.ticketTierName,
       price: (tier.ticketTierPriceCents / 100).toFixed(2),
       quantity: String(tier.ticketTierQuantityTotal),
@@ -248,17 +267,17 @@ export default function SocialEventDetailPage() {
       if (tierId && !original) throw new Error('La categoría ya no está disponible.');
       const priceCents = parseOptionalPriceCents(ticketPrice);
       const quantity = Number(ticketQuantity);
-      if (priceCents === null) throw new Error('Ingresa un precio válido.');
+      if (priceCents === null) throw new Error('Ingresa un precio o usa 0 para una entrada gratis.');
       estimateTicketFees(priceCents);
       if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error('Ingresa una cantidad válida.');
       const name = ticketName.trim();
       if (!name) throw new Error('El nombre del ticket es obligatorio.');
       return {
         ...original,
-        ticketTierCode: original?.ticketTierCode ?? (name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'GENERAL'),
+        ticketTierCode: original?.ticketTierCode ?? (ticketDraft.code.trim() || name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'GENERAL'),
         ticketTierName: name,
         ticketTierPriceCents: priceCents,
-        ticketTierCurrency: original?.ticketTierCurrency ?? event?.eventCurrency ?? preferredCurrency,
+        ticketTierCurrency: original?.ticketTierCurrency ?? ticketCurrency,
         ticketTierQuantityTotal: quantity,
         ticketTierQuantitySold: original?.ticketTierQuantitySold ?? 0,
         ticketTierActive: ticketDraft.active,
@@ -476,8 +495,8 @@ export default function SocialEventDetailPage() {
       title={event?.eventTitle ?? 'Evento'}
       subtitle={event ? `${formatDate(event.eventStart, locale, event.eventTimezone ?? timezone)} · ${eventTypeQuery.data?.name ?? 'Evento'}` : undefined}
       loading={eventQuery.isLoading}
-      actions={<Stack direction="row" spacing={1}>
-        <Button component={RouterLink} to="/social/eventos" startIcon={<ArrowBackIcon />}>Eventos</Button>
+      actions={<Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+        <Button component={RouterLink} to={listPath} startIcon={<ArrowBackIcon />}>Eventos</Button>
         {canShareTickets && (
           <Button
             onClick={() => { void shareTicketPurchaseLink(); }}
@@ -519,6 +538,13 @@ export default function SocialEventDetailPage() {
                   )}
                   {event.eventCapacity && <Chip label={`${event.eventCapacity} personas`} variant="outlined" />}
                 </Stack>
+                {event.eventEnd && <Typography>Termina {formatDate(event.eventEnd, locale, event.eventTimezone ?? timezone)}</Typography>}
+                {venueId && <Typography>{venueQuery.data
+                  ? [venueQuery.data.venueName, venueQuery.data.venueAddress, venueQuery.data.venueCity].filter(Boolean).join(' · ')
+                  : venueQuery.isError ? 'No se pudo cargar la sede' : 'Cargando sede…'}</Typography>}
+                {typeof event.eventPriceCents === 'number' && (
+                  <Typography>Cover referencial: {formatEventMoney(event.eventPriceCents, event.eventCurrency ?? preferredCurrency, locale)}</Typography>
+                )}
                 {event.eventDescription && <MarkdownText>{event.eventDescription}</MarkdownText>}
                 {event.eventArtists.length > 0 && <>
                   <Typography component="h2" variant="h6">Artistas participantes</Typography>
@@ -559,7 +585,7 @@ export default function SocialEventDetailPage() {
             <Stack spacing={1.5}>
               <Typography variant="h6">Tickets</Typography>
               <Alert severity="info">Tarifa estándar estimada: 4%, repartido entre comprador y organizador. Confirma el total vigente en el checkout.</Alert>
-              {tiersQuery.isLoading ? <CircularProgress size={22} /> : tiersQuery.data?.length ? (
+              {tiersQuery.isError ? <Alert severity="warning">No se pudieron cargar los tipos de entrada.</Alert> : tiersQuery.isLoading ? <CircularProgress size={22} /> : tiersQuery.data?.length ? (
                 <Stack spacing={1}>
                   {tiersQuery.data.map((tier) => {
                     let fee: ReturnType<typeof estimateTicketFees> | null = null;
@@ -580,16 +606,21 @@ export default function SocialEventDetailPage() {
               {canManageEvent && <>
                 <Divider />
                 <Typography variant="subtitle1" fontWeight={700}>{editing ? `Editar ${editing.ticketTierName}` : 'Crear tipo de ticket'}</Typography>
+                {ticketTierMutation.isSuccess && !ticketTierMutation.variables?.tierId && <Alert severity="success" role="status">Tipo de entrada creado.</Alert>}
                 {ticketTierMutation.error && <Alert severity="error">{friendlyErrorMessage(ticketTierMutation.error, 'No se pudo guardar el ticket.')}</Alert>}
-                <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
-                  <TextField label="Nombre" value={ticketName} onChange={(event) => setTicketDraft({ ...ticketDraft, name: event.target.value })} sx={{ flex: 1 }} />
-                  <TextField label="Precio" type="number" value={ticketPrice} onChange={(event) => setTicketDraft({ ...ticketDraft, price: event.target.value })} inputProps={{ min: 0, step: '0.01' }} helperText="Precio base, antes de comisiones." />
+                <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} useFlexGap flexWrap="wrap">
+                  <TextField label="Nombre" value={ticketName} onChange={(event) => setTicketDraft({ ...ticketDraft, name: event.target.value })} sx={{ flex: 1, minWidth: 140 }} />
+                  {!editing && <TextField label="Código" value={ticketDraft.code} onChange={(e) => setTicketDraft({ ...ticketDraft, code: e.target.value })} sx={{ width: { md: 130 } }} />}
+                  <TextField label={`Precio (${ticketCurrency})`} value={ticketPrice} onChange={(e) => setTicketDraft({ ...ticketDraft, price: e.target.value })}
+                    inputProps={{ inputMode: 'decimal', maxLength: 32 }} error={Boolean(ticketPriceError)} helperText={ticketPriceError ?? 'Precio base, antes de comisiones.'} />
+                  {!editing && <TextField label="Moneda de la entrada" value={ticketDraft.currency ?? defaultCurrency}
+                    onChange={(e) => setTicketDraft({ ...ticketDraft, currency: e.target.value.toUpperCase() })} sx={{ width: { md: 160 } }} />}
                   <TextField label="Cantidad" type="number" value={ticketQuantity} onChange={(event) => setTicketDraft({ ...ticketDraft, quantity: event.target.value })} inputProps={{ min: 1, step: 1 }} />
                   <Button
                     variant="contained"
                     onClick={() => ticketTierMutation.mutate({ eventId, tierId: editing?.ticketTierId ?? undefined })}
                     disabled={!ticketFormReady || ticketTierMutation.isPending}
-                  >{ticketTierMutation.isPending ? <CircularProgress size={20} color="inherit" /> : editing ? 'Guardar cambios' : 'Crear tickets'}</Button>
+                  >{ticketTierMutation.isPending ? <CircularProgress size={20} color="inherit" /> : editing ? 'Guardar cambios' : 'Crear tipo de entrada'}</Button>
                   {editing && <Button onClick={() => {
                     ticketTierMutation.reset();
                     resetTicketForm();
@@ -606,11 +637,17 @@ export default function SocialEventDetailPage() {
                     onChange={(_, recordingConsent) => setTicketDraft({ ...ticketDraft, recordingConsent })}
                   />}
                 />
-                <TicketPricePreview price={ticketPrice} currency={editing?.ticketTierCurrency ?? event?.eventCurrency ?? preferredCurrency} locale={locale} />
+                {!ticketPriceError && <TicketPricePreview price={ticketPrice} currency={ticketCurrency} locale={locale} />}
               </>}
             </Stack>
           </CardContent>
         </Card>
+
+        {event && eventId && session?.partyId && (
+          <EventActions key={`actions:${editorScope}`} event={event} eventId={eventId} sessionPartyId={String(session.partyId)}
+            isOrganizer={isOrganizer} hasAdminAccess={hasStrictAdminAccess(session.roles, session.modules)}
+            tiers={tiersQuery.data ?? []} listPath={listPath} />
+        )}
 
         {event && session && (canManageEvent || hasStrictAdminAccess(session.roles, session.modules)) && (
           <Accordion variant="outlined" slotProps={{ transition: { unmountOnExit: true } }}>

@@ -1,16 +1,22 @@
 import { jest } from '@jest/globals';
+jest.unstable_mockModule('../components/party-selector/PartySelector', () => ({ UserSelector: () => null }));
+jest.unstable_mockModule('../components/RefundManagementPanel', () => ({ RefundManagementPanel: () => null }));
+jest.unstable_mockModule('../components/StripeCheckoutModal', () => ({ StripeCheckoutModal: () => null }));
 jest.unstable_mockModule('../features/interactions/InteractionPanel', () => ({ InteractionPanel: () => null }));
 jest.unstable_mockModule('../components/events/EventMemoryInvitations', () => ({ default: () => null }));
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { EventTicketSaleDTO, EventAdminAccessDTO, EventAdminRosterDTO, EventOrganizerClaimStateDTO, SocialEventDTO, SocialEventMomentDTO, SocialTicketTierDTO } from '../api/socialEvents';
+import type { EventTicketSaleDTO, EventAdminAccessDTO, EventAdminRosterDTO, EventOrganizerClaimStateDTO, SocialEventDTO, SocialEventMomentDTO, SocialInvitationDTO, SocialTicketOrderDTO, SocialTicketTierDTO } from '../api/socialEvents';
 
 const preferenceMock = jest.fn(async () => ({ inApp: false, supportsExtendedMoments: true }));
 const uploadMomentMediaMock = jest.fn<(eventId: string, file: File) => Promise<{ eiuPublicUrl: string }>>();
 const createMomentMock = jest.fn<(eventId: string, body: unknown) => Promise<SocialEventMomentDTO>>();
 let activeSession: { partyId: number; roles?: string[]; modules?: string[] } | null = null;
 jest.unstable_mockModule('../api/eventMemoryInvitations', () => ({ EventMemoryInvitations: { preferences: preferenceMock } }));
+const listTicketOrders = jest.fn<(_id: string, _options?: { buyerPartyId: string }) => Promise<SocialTicketOrderDTO[]>>();
+const listInvitations = jest.fn<() => Promise<SocialInvitationDTO[]>>();
+const listBudgetLines = jest.fn(async (_id: string) => []);
 const getEventMock = jest.fn<(eventId: string) => Promise<SocialEventDTO>>();
 const listMomentsMock = jest.fn<(eventId: string) => Promise<SocialEventMomentDTO[]>>();
 const getTicketSaleMock = jest.fn<(eventId: string) => Promise<EventTicketSaleDTO>>();
@@ -25,6 +31,9 @@ const getStorefrontMock = jest.fn<(eventId: number) => Promise<{ checkoutAvailab
 jest.unstable_mockModule('../api/socialEvents', () => ({
   SocialEventsAPI: {
     getEvent: (eventId: string) => getEventMock(eventId),
+    listTicketOrders, listBudgetLines, listInvitations, listFinanceEntries: async () => [],
+    getFinanceSummary: async () => null, listManualPayments: async () => [], listTaxDocuments: async () => [],
+    getVenue: async () => ({ venueName: 'Sala Central', venueCity: 'Quito' }),
     listMoments: (eventId: string) => listMomentsMock(eventId),
     listTicketTiers: (eventId: string) => listTicketTiersMock(eventId),
     createMoment: createMomentMock,
@@ -139,6 +148,9 @@ describe('SocialEventDetailPage ticket sharing', () => {
   beforeEach(() => {
     activeSession = null;
     preferenceMock.mockClear();
+    listTicketOrders.mockReset().mockResolvedValue([]);
+    listInvitations.mockReset().mockResolvedValue([]);
+    listBudgetLines.mockClear();
     createMomentMock.mockReset();
     uploadMomentMediaMock.mockReset();
     getEventMock.mockReset().mockResolvedValue(eventFixture);
@@ -153,6 +165,53 @@ describe('SocialEventDetailPage ticket sharing', () => {
     getEventOrganizerClaimMock.mockReset().mockResolvedValue({ eocsEventId: '121', eocsClaimable: true, eocsClaim: null });
     Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+  });
+
+  it('shows the selected event details and limits orders and finances to the viewer’s role', async () => {
+    getEventMock.mockResolvedValue({ ...eventFixture, eventVenueId: '8', eventBudgetCents: 2000 });
+    activeSession = { partyId: 9 };
+    const attendee = renderPage();
+    expect(await screen.findByText('Sala Central · Quito')).toBeTruthy();
+    expect(await screen.findByText('Mis órdenes')).toBeTruthy();
+    expect(screen.getByText('Invitar')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Comprar con tarjeta' })).toBeTruthy();
+    expect(listTicketOrders).toHaveBeenCalledWith('121', { buyerPartyId: '9' });
+    expect(listBudgetLines).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Presupuesto general|Finanzas del evento|Eliminar evento/)).toBeNull();
+    attendee.unmount();
+
+    activeSession = { partyId: 7 };
+    const owner = renderPage();
+    expect(await screen.findByText('Órdenes del evento')).toBeTruthy();
+    expect(screen.getByText('Finanzas del evento')).toBeTruthy();
+    expect(screen.getByText(/Presupuesto general/)).toBeTruthy();
+    expect(listBudgetLines).toHaveBeenCalledWith('121');
+    expect(listTicketOrders).toHaveBeenLastCalledWith('121', undefined);
+    owner.unmount();
+  });
+
+  it('keeps invitation responses available when public RSVPs are closed', async () => {
+    activeSession = { partyId: 9 };
+    getEventMock.mockResolvedValue({ ...eventFixture, eventRsvpEligible: false });
+    listInvitations.mockResolvedValue([{ invitationId: '5', invitationToPartyId: '9', invitationStatus: 'Pending' }]);
+    const view = renderPage();
+    expect(await screen.findByText('Aceptar', { selector: 'button' })).toBeTruthy();
+    expect(screen.getByText('Rechazar', { selector: 'button' })).toBeTruthy();
+    view.unmount();
+  });
+
+  it.each([7, 9])('hides conflicting actions on an order under refund review for party %i', async partyId => {
+    activeSession = { partyId };
+    listTicketOrders.mockResolvedValue([{
+      ticketOrderId: '77', ticketOrderBuyerPartyId: '9', ticketOrderStatusValue: 'paid',
+      ticketOrderQuantity: 1, ticketOrderFaceValueCents: 500, ticketOrderAmountCents: 510,
+      ticketOrderBuyerPlatformFeeCents: 10, ticketOrderOrganizerPlatformFeeCents: 10, ticketOrderCurrency: 'USD',
+      ticketOrderTickets: [{ ticketCode: 'test-ticket', ticketStatus: 'refund_pending' }],
+    }]);
+    const view = renderPage();
+    expect(await screen.findByText(/Reembolso solicitado\./)).toBeTruthy();
+    expect(screen.queryByText(/Solicitar reembolso|Cancelar orden|Marcar como reembolsada/)).toBeNull();
+    view.unmount();
   });
 
   it('confirms the original imported event from its own detail page', async () => {
@@ -189,11 +248,11 @@ describe('SocialEventDetailPage ticket sharing', () => {
       return tierFixture;
     });
     const view = renderPage();
-    const request = await screen.findByRole('button', { name: 'Solicitar venta de entradas pagadas' });
+    const request = await screen.findByText('Solicitar venta de entradas pagadas', { selector: 'button' });
     expect(request.hasAttribute('disabled')).toBe(true);
 
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Precio' }), { target: { value: '5' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear tickets' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Precio (USD)' }), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear tipo de entrada' }));
 
     await waitFor(() => expect(request.hasAttribute('disabled')).toBe(false));
     expect(createTicketTierMock).toHaveBeenCalledWith('121', expect.objectContaining({
@@ -236,7 +295,7 @@ describe('SocialEventDetailPage ticket sharing', () => {
       return tier;
     });
     const view = renderPage();
-    const request = await screen.findByRole('button', { name: 'Solicitar venta de entradas pagadas' });
+    const request = await screen.findByText('Solicitar venta de entradas pagadas', { selector: 'button' });
     expect(request.hasAttribute('disabled')).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar General' }));
