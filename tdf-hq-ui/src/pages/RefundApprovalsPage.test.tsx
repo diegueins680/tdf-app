@@ -8,12 +8,14 @@ import type { RefundDTO, RefundQueueItemDTO } from '../api/socialEvents';
 const listMock = jest.fn<(status?: 'pending' | 'all') => Promise<RefundQueueItemDTO[]>>();
 const approveMock = jest.fn<(eventId: string, refundId: string) => Promise<RefundDTO>>();
 const rejectMock = jest.fn<(eventId: string, refundId: string, data: { rrReason: string }) => Promise<RefundDTO>>();
+const bankMock = jest.fn<(eventId: string, refundId: string, reference: string) => Promise<RefundDTO>>();
 
 jest.unstable_mockModule('../api/socialEvents', () => ({
   SocialEventsAPI: {
     listRefundQueue: (status?: 'pending' | 'all') => listMock(status),
     approveRefund: (eventId: string, refundId: string) => approveMock(eventId, refundId),
     rejectRefund: (eventId: string, refundId: string, data: { rrReason: string }) => rejectMock(eventId, refundId, data),
+    completeBankTransferRefund: (eventId: string, refundId: string, reference: string) => bankMock(eventId, refundId, reference),
   },
 }));
 
@@ -55,6 +57,21 @@ describe('RefundApprovalsPage', () => {
     listMock.mockReset().mockResolvedValue([item()]);
     approveMock.mockReset().mockResolvedValue(refund({ refundStatus: 'approved' }));
     rejectMock.mockReset().mockResolvedValue(refund({ refundStatus: 'rejected' }));
+    bankMock.mockReset().mockResolvedValue(refund({ refundStatus: 'completed' }));
+  });
+
+  it('records a bank-transfer refund with its receipt instead of approving it', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Devuelto por transferencia' }));
+    const dialog = await screen.findByRole('dialog');
+    const submit = within(dialog).getByRole('button', { name: 'Registrar devolución' });
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/Comprobante de la devolución/), { target: { value: 'TRX-991' } });
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(bankMock).toHaveBeenCalledWith('242', '7', 'TRX-991'));
+    expect(approveMock).not.toHaveBeenCalled();
+    expect(await screen.findByText('Devolución por transferencia registrada.')).toBeTruthy();
   });
 
   it('lists pending requests across events and approves one after confirming', async () => {

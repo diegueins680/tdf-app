@@ -59,6 +59,7 @@ export default function RequestTicketRefundDialog({
     onSuccess: (refund) => {
       void qc.invalidateQueries({ queryKey: ['refunds', eventId] });
       void qc.invalidateQueries({ queryKey: ['social-ticket-orders', eventId] });
+      void qc.invalidateQueries({ queryKey: ['refund-queue'] });
       onRequested?.(refund);
       onClose();
     },
@@ -91,11 +92,11 @@ export default function RequestTicketRefundDialog({
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           {asOrganizer
             ? (english
-              ? 'This asks to refund the whole order. Nothing is returned yet: a different organizer or admin must approve the request.'
-              : 'Esto pide reembolsar la orden completa. Todavía no se devuelve nada: otra persona organizadora o administradora debe aprobar la solicitud.')
+              ? 'This asks to refund the whole order. Nothing is returned yet: a different organizer or admin must approve the request. Until then the order\'s tickets are suspended and cannot be used to enter; if the request is rejected, they become valid again.'
+              : 'Esto pide reembolsar la orden completa. Todavía no se devuelve nada: otra persona organizadora o administradora debe aprobar la solicitud. Mientras tanto, las entradas de la orden quedan suspendidas y no sirven para entrar; si se rechaza la solicitud, vuelven a ser válidas.')
             : (english
-              ? 'This asks to refund your whole order. The organizer reviews it, and your tickets stay valid until the refund is approved.'
-              : 'Esto pide reembolsar tu orden completa. La organización la revisa, y tus entradas siguen válidas hasta que se apruebe el reembolso.')}
+              ? 'This asks to refund your whole order. As soon as you send it, your tickets are suspended and cannot be used to enter while the organizer decides. If the request is rejected, they become valid again.'
+              : 'Esto pide reembolsar tu orden completa. Apenas la envíes, tus entradas quedan suspendidas y no sirven para entrar mientras la organización decide. Si se rechaza la solicitud, vuelven a ser válidas.')}
         </Typography>
         <TextField
           label={english ? 'Reason (optional)' : 'Motivo (opcional)'}

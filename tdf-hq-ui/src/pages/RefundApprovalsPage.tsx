@@ -64,6 +64,8 @@ export default function RefundApprovalsPage() {
   const [approving, setApproving] = useState<RefundQueueItemDTO | null>(null);
   const [rejecting, setRejecting] = useState<RefundQueueItemDTO | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [bankRefund, setBankRefund] = useState<RefundQueueItemDTO | null>(null);
+  const [bankReference, setBankReference] = useState('');
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
 
   const queueQuery = useQuery({
@@ -109,8 +111,24 @@ export default function RefundApprovalsPage() {
     },
   });
 
+  // Orders paid by bank transfer are returned by staff outside TDF; recording the
+  // transfer receipt is what completes those refunds, not the approve action.
+  const bankRefundMutation = useMutation({
+    mutationFn: ({ item, reference }: { item: RefundQueueItemDTO; reference: string }) =>
+      SocialEventsAPI.completeBankTransferRefund(item.rqiEventId, item.rqiRefund.refundId ?? '', reference),
+    onSuccess: (_refund, { item }) => {
+      refreshAfter(item.rqiEventId);
+      setBankRefund(null);
+      setBankReference('');
+      setFeedback({ kind: 'success', message: 'Devolución por transferencia registrada.' });
+    },
+    onError: (error) => {
+      setFeedback({ kind: 'error', message: friendlyErrorMessage(error, 'No se pudo registrar la devolución por transferencia.') });
+    },
+  });
+
   const items = queueQuery.data ?? [];
-  const busy = approveMutation.isPending || rejectMutation.isPending;
+  const busy = approveMutation.isPending || rejectMutation.isPending || bankRefundMutation.isPending;
 
   return (
     <Box>
@@ -199,6 +217,9 @@ export default function RefundApprovalsPage() {
                       <Button size="small" variant="outlined" color="error" disabled={busy || !refund.refundId} onClick={() => { setRejecting(item); setRejectionReason(''); }}>
                         Rechazar
                       </Button>
+                      <Button size="small" variant="outlined" disabled={busy || !refund.refundId} onClick={() => { setBankRefund(item); setBankReference(''); }}>
+                        Devuelto por transferencia
+                      </Button>
                     </Stack>
                   )}
                   {status === 'processing' && (
@@ -220,7 +241,7 @@ export default function RefundApprovalsPage() {
           open
           severity="warning"
           title="¿Aprobar este reembolso?"
-          description={`${approving.rqiEventTitle}\nOrden ${approving.rqiRefund.refundOrderId} · ${buyerLabel(approving)}\n${money(approving.rqiRefund.refundAmountCents, approving.rqiRefund.refundCurrency)}\n\nTDF devuelve el pago por el medio en que se cobró, o registra la devolución si el proveedor ya la hizo. Las entradas de la orden dejan de ser válidas.`}
+          description={`${approving.rqiEventTitle}\nOrden ${approving.rqiRefund.refundOrderId} · ${buyerLabel(approving)}\n${money(approving.rqiRefund.refundAmountCents, approving.rqiRefund.refundCurrency)}\n\nTDF devuelve el pago por el medio en que se cobró, o registra la devolución si el proveedor ya la hizo. Las entradas de la orden dejan de ser válidas.\n\nSi la orden se pagó por transferencia bancaria, no la apruebes aquí: devuelve el dinero por transferencia y usa «Devuelto por transferencia».`}
           confirmLabel="Aprobar reembolso"
           cancelLabel="Volver"
           onClose={() => setApproving(null)}
@@ -255,6 +276,35 @@ export default function RefundApprovalsPage() {
             <Button onClick={() => setRejecting(null)} disabled={rejectMutation.isPending}>Volver</Button>
             <Button type="submit" color="error" variant="contained" disabled={rejectMutation.isPending || !rejectionReason.trim()}>
               Rechazar
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      <Dialog open={Boolean(bankRefund)} onClose={() => setBankRefund(null)} maxWidth="sm" fullWidth aria-labelledby="refund-queue-bank-title">
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          const reference = bankReference.trim();
+          if (bankRefund && reference.length >= 3) bankRefundMutation.mutate({ item: bankRefund, reference });
+        }}
+        >
+          <DialogTitle id="refund-queue-bank-title">Registrar devolución por transferencia</DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              Solo para órdenes pagadas por transferencia. Transfiere primero el monto al comprador y registra aquí el número de comprobante; las entradas quedarán anuladas. Debe registrarlo una persona distinta de quien solicitó el reembolso.
+            </Typography>
+            <TextField
+              label="Comprobante de la devolución"
+              value={bankReference}
+              onChange={(event) => setBankReference(event.target.value)}
+              fullWidth
+              required
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setBankRefund(null)} disabled={bankRefundMutation.isPending}>Volver</Button>
+            <Button type="submit" variant="contained" disabled={bankRefundMutation.isPending || bankReference.trim().length < 3}>
+              Registrar devolución
             </Button>
           </DialogActions>
         </form>
