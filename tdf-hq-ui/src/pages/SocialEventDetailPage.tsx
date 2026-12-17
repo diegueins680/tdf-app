@@ -37,6 +37,7 @@ import TicketPricePreview from '../components/events/TicketPricePreview';
 import EventPreparationPanel from '../components/events/EventPreparationPanel';
 import EventLineupEditor from '../components/events/EventLineupEditor';
 import EventAdminsCard from '../components/events/EventAdminsCard';
+import EventOrganizerClaimCard from '../components/events/EventOrganizerClaimCard';
 import EventCourtesyTicketsCard from '../components/events/EventCourtesyTicketsCard';
 import { useSaveTicketTier } from '../components/events/useSaveTicketTier';
 import EventTicketSaleCard from '../components/events/EventTicketSaleCard';
@@ -297,6 +298,9 @@ export default function SocialEventDetailPage() {
   // with scheduling access, as before), not to every signed-in visitor.
   const showPlanningLink = canPlanLogistics
     && (canManageEvent || (session?.modules ?? []).some((module) => module.toLowerCase() === 'scheduling'));
+  // An event without an organizer can be claimed; the server reviews the claim
+  // before assigning it (EVT-ORGANIZER-CLAIM-001).
+  const eventLacksOrganizer = Boolean(event) && !event?.eventOrganizerPartyId?.trim();
   const canShareTickets = ticketStorefrontPrerequisitesMet
     && storefrontQuery.data?.checkoutAvailable === true;
   const ticketPurchaseUrl = typeof window === 'undefined'
@@ -625,6 +629,13 @@ export default function SocialEventDetailPage() {
           key={`admins:${editorScope}`}
           eventId={eventId}
           access={adminAccess}
+          accountScope={accountScope}
+          formatDate={(value) => formatDate(value, locale, event.eventTimezone ?? timezone)}
+        />}
+
+        {event && session?.partyId && eventLacksOrganizer && <EventOrganizerClaimCard
+          key={`organizer-claim:${editorScope}`}
+          eventId={eventId}
           accountScope={accountScope}
           formatDate={(value) => formatDate(value, locale, event.eventTimezone ?? timezone)}
         />}
