@@ -12840,23 +12840,45 @@
       }
     },
     {
-      "id": "13247ba3870e17863b67",
+      "id": "bbc14fbfd88f7311d6c3",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-      "justification": "The 91 typed web methods retain the previous 90 and add listRecentMoments for the public artwork and authenticated media feeds. The server checks moment visibility before ranking and counting.",
+      "justification": "The 92 typed web methods retain the previous 91 and add repeatEvent, which asks the server to copy an event to later dates as one series. The server checks that the caller manages the event, refuses imported events and an event that already repeats, and validates every date.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "recent-event-moments",
+      "reviewBatch": "event-series-20261217",
       "evidence": {
         "file": "tdf-hq-ui/src/api/socialEvents.ts",
-        "line": 702,
-        "valueCount": 91
+        "line": 717,
+        "valueCount": 92
       },
       "previousDecision": {
-        "$historyRef": "sha256:15779dcd30815fb1c53207562c462b301db319d942863f0226b27dbbe13145a2"
+        "$historyRef": "sha256:2e47b1928514abc912a6ead8f5a27857fcba8a39e6dbbbabccc8170e5a22140b"
+      }
+    },
+    {
+      "id": "4a14692812f0fabd7619",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong rule computes wrong dates in the form; the server stores only the resulting instants and validates their order, count and span.",
+      "justification": "These three values name the date calculations the event form implements (every week, every two weeks, the same weekday of each month). They are code behaviour rather than business data: the server persists no frequency, only the dates of each event, so there is nothing to govern in a catalog.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "event-series-20261217",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/eventRecurrence.ts",
+        "line": 8,
+        "kind": "literal-union",
+        "name": "EventRepeatFrequency",
+        "valueCount": 3,
+        "consumerCount": 8,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
       }
     },
     {
@@ -32214,26 +32236,21 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "a12e692858f8dcea42ce",
+      "id": "3d35a3453a21c1cbbfbd",
       "reviewed": true,
-      "justification": "Preserve the 290 reviewed migrations of protected main in order and every applied SQL byte; append only 2026-12-16_jam_event_type, authored at 409562196f1932493386ce761602bf49b6914685, which inserts the Jam event type into the published event-types catalog when no row with that code exists and then bumps that catalog's cache revision. It changes no existing row and no publication or sale authority. The protected-main review is kept unchanged as previousDecision; the branch review of the same append is kept unchanged in concurrentReviewHistory.",
+      "justification": "Preserve the 291 reviewed migrations of this branch's base in order and every applied SQL byte; append only 2026-12-17_social_event_series, authored at 0d36f414bcc12b7ea4c3de10705bf0e3db432433, which creates the empty social_event_series and social_event_series_member tables. It creates no events, changes no existing row and grants no publication or sale authority. The base review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "jam-event-type-20261216",
+      "reviewBatch": "event-series-20261217",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 291
+        "valueCount": 292
       },
       "previousDecision": {
-        "$historyRef": "sha256:9ac98d452b0d6c699b754627f626e753e0b54164d05f917423b2a2d5b785f21d"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:4b9fe47da58b35f9f3d523689b42900d65c4c7675cdaaadf36d8c7c086b642c2"
-        }
-      ]
+        "$historyRef": "sha256:65d796a4257a52d9974369403c5153a813ea92c169788b801a2a7a5156db647d"
+      }
     },
     {
       "id": "02f33c240b0c77ab47d1",

@@ -6645,6 +6645,45 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
+// EVT-SERIES-001: the event series migration is the newest append, after the Jam event
+// type. Earlier assertions compare the manifest and the decision chain that precede it.
+const EVENT_SERIES_BATCH = 'event-series-20261217';
+const EVENT_SERIES_ID = '2026-12-17_social_event_series';
+const EVENT_SERIES_COMMIT = '0d36f414bcc12b7ea4c3de10705bf0e3db432433';
+const EVENT_SERIES_ENTRY = Object.freeze({
+  id: EVENT_SERIES_ID, path: `tdf-hq/sql/${EVENT_SERIES_ID}.sql`, introducedBy: EVENT_SERIES_COMMIT,
+});
+function beforeEventSeries(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), EVENT_SERIES_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function eventSeriesDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, EVENT_SERIES_BATCH);
+  return tip;
+}
+
+test('the event series appends its original SQL and keeps the reviewed manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The Jam event type branch this one was built on.
+  const base = '2c3b33262e6775a8f96e2410a469f7c783c3d30d';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, EVENT_SERIES_ENTRY] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', EVENT_SERIES_COMMIT, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, EVENT_SERIES_ENTRY.path), 'utf8'),
+    await integrationSource(EVENT_SERIES_COMMIT, EVENT_SERIES_ENTRY.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = eventSeriesDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+  assert.equal(current.concurrentReviewHistory, undefined);
+});
+
 // EVT-CREATE-ENTRY-001: the Jam event type migration is the newest append, after the
 // second combined batch. Earlier assertions compare the manifest and the decision chain
 // that precede it.
@@ -6654,13 +6693,13 @@ const JAM_EVENT_TYPE_COMMIT = '409562196f1932493386ce761602bf49b6914685';
 const JAM_EVENT_TYPE_ENTRY = Object.freeze({
   id: JAM_EVENT_TYPE_ID, path: `tdf-hq/sql/${JAM_EVENT_TYPE_ID}.sql`, introducedBy: JAM_EVENT_TYPE_COMMIT,
 });
-function beforeJamEventType(manifest) {
+function beforeJamEventType(current) {
+  const manifest = beforeEventSeries(current);
   assert.deepEqual(manifest.migrations.at(-1), JAM_EVENT_TYPE_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function jamEventTypeDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = eventSeriesDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, JAM_EVENT_TYPE_BATCH);
   return tip;
 }
@@ -6671,7 +6710,7 @@ test('the Jam event type appends its original SQL and keeps both manifest review
   const base = '8349d1e9ab6bb8f45b7d204e92ef8c75e1bfb637';
   const branch = '9bb504408581ad78c6338cd41c20212472ed6484';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeEventSeries(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, JAM_EVENT_TYPE_ENTRY] });
   await integrationExec('git', ['merge-base', '--is-ancestor', JAM_EVENT_TYPE_COMMIT, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, JAM_EVENT_TYPE_ENTRY.path), 'utf8'),
