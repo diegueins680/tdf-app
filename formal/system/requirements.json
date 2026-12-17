@@ -32782,7 +32782,7 @@
     {
       "id": "GROWTH-RSVP-001",
       "title": "Voluntary positive RSVP sharing",
-      "statement": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt.",
+      "statement": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt. After a positive RSVP, both clients require a linked Party ID matching a public artist profile. Native navigation also requires the explicit social artist ID. A successful manual mobile response or removal retires only the matching guest intent. Following requires a separate user action.",
       "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
       "domain": "growth",
       "actors": [
@@ -32815,23 +32815,34 @@
       "observability": "Mapped regression tests and CI; production measurement remains separate.",
       "source": "docs/growth-execution-2026-11-30.md",
       "implementation": [
-        "tdf-hq-ui/src/components/events/EventRsvpControls.tsx"
+        "tdf-hq-ui/src/components/events/EventRsvpControls.tsx",
+        "tdf-hq-ui/src/components/events/EventLineupLinks.tsx",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-mobile/app/eventDetail.tsx",
+        "tdf-mobile/src/api/events.ts",
+        "tdf-mobile/src/types/index.ts"
       ],
       "tests": [
-        "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx"
+        "tdf-hq-ui/src/components/events/EventRsvpControls.test.tsx",
+        "tdf-mobile/__tests__/EventDetailMoments.test.tsx",
+        "tdf-mobile/__tests__/socialApiUpdateMerge.test.ts",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
+        "scripts/test-event-activation-browser.mjs",
+        "scripts/test-event-memory-source-browser.mjs",
+        "scripts/test-event-memories-http.py"
       ],
       "formalModels": [],
       "status": "specified and implemented",
-      "confidence": "Static correspondence and original branch CI Safe Install success; exact integrated qualification pending.",
+      "confidence": "Web and mobile regressions and an isolated phone browser journey with the real API and PostgreSQL. Store delivery is separate.",
       "ambiguity": [
-        "Client deduplication is local; cross-device authority and mobile parity remain open."
+        "Local conversion deduplication cannot establish global uniqueness. Physical device and production telemetry verification remain open."
       ],
       "conformance": {
         "classification": "PARTIAL",
         "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
       },
       "critical": false,
-      "property": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt.",
+      "property": "Only a successful explicit response transition from known absent or declined to accepted/maybe can create a contextual conversion observation; a dismissible invitation requires an eligible publicly shareable event. Privacy edits, repeated positive responses, unknown prior state and failures do not produce new conversions; decline or removal clears the prompt. After a positive RSVP, both clients require a linked Party ID matching a public artist profile. Native navigation also requires the explicit social artist ID. A successful manual mobile response or removal retires only the matching guest intent. Following requires a separate user action.",
       "contract": "docs/growth-execution-2026-11-30.md",
       "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
       "evidence": [
@@ -32841,7 +32852,7 @@
     {
       "id": "GROWTH-COHORT-001",
       "title": "Mature comparable activation cohorts",
-      "statement": "The opt-in schema v2 compares two fully observed recorded-signup cohorts. First value must be within the account-specific half-open 168-hour window beginning at signup. Empty denominators are unknown; activation is not retention or verified human growth.",
+      "statement": "The opt-in schema v2 compares two fully observed recorded-signup cohorts. First value must be within the account-specific half-open 168-hour window beginning at signup. Empty denominators are unknown; activation is not retention or verified human growth. The separate event activation snapshot counts retained fan and artist Party pairs once across both follow tables and tests positive lineup responses before and after the follow. The 24-hour onboarding evidence limit remains explicit.",
       "authority": "Product owner requested execution and continuation of Growth Strategy 2.0; no production activation implied.",
       "domain": "growth",
       "actors": [
@@ -32874,10 +32885,13 @@
       "observability": "Mapped regression tests and CI; production measurement remains separate.",
       "source": "docs/analytics/weekly-platform-metrics.md",
       "implementation": [
-        "scripts/weekly-platform-metrics.py"
+        "scripts/weekly-platform-metrics.py",
+        "scripts/event-activation.sql"
       ],
       "tests": [
-        "scripts/test-weekly-platform-metrics.py"
+        "scripts/test-weekly-platform-metrics.py",
+        "scripts/test-event-activation-metrics.py",
+        "scripts/test-event-memories-http.py"
       ],
       "formalModels": [],
       "status": "specified and implemented",
@@ -32890,7 +32904,7 @@
         "reason": "Source and mapped tests are present; integrated runtime, CI and production qualification are open."
       },
       "critical": false,
-      "property": "The opt-in schema v2 compares two fully observed recorded-signup cohorts. First value must be within the account-specific half-open 168-hour window beginning at signup. Empty denominators are unknown; activation is not retention or verified human growth.",
+      "property": "The opt-in schema v2 compares two fully observed recorded-signup cohorts. First value must be within the account-specific half-open 168-hour window beginning at signup. Empty denominators are unknown; activation is not retention or verified human growth. The separate event activation snapshot counts retained fan and artist Party pairs once across both follow tables and tests positive lineup responses before and after the follow. The 24-hour onboarding evidence limit remains explicit.",
       "contract": "docs/analytics/weekly-platform-metrics.md",
       "verification": "Run mapped tests and official gates against the exact candidate before admitting execution.",
       "evidence": [

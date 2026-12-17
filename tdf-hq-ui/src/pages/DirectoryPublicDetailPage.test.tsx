@@ -39,6 +39,8 @@ jest.unstable_mockModule('../api/directory', () => ({
   },
 }));
 
+jest.unstable_mockModule('../api/fans', () => ({ Fans: { getPublicArtist: jest.fn() } }));
+
 jest.unstable_mockModule('../api/socialEvents', () => ({
   SocialEventsAPI: {
     deleteMyRsvp: jest.fn(),

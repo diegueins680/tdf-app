@@ -42,3 +42,34 @@ Pilot: observe existing event cohorts and moderated usability sessions first. A 
 ## Remaining verification
 
 Run web typecheck, lint, targeted Jest and CI; mobile parity, production telemetry, backend authority, server-side dedupe and experiments remain unverified. Do not mark deployed or successful merely because a PR exists.
+
+## Event activation increment, 2026-12-17
+
+The first journey starts on an eligible public event. A guest chooses an RSVP,
+registers and returns to the event. Refresh must retain the answer without
+another write. A positive answer offers an optional path to the lineup.
+Both clients check up to three distinct linked Party IDs against public
+artist profiles. Native navigation also requires the explicit social artist ID.
+Keep unverified credits as text. Ask organizers to confirm the lineup and each
+public TDF profile before linking imported credits. A name match alone is
+insufficient. Following requires a separate action on the artist profile.
+
+If a mobile guest response fails after login, a successful manual response or
+removal retires the matching pending choice. Preserve any newer guest choice.
+A privacy edit leaves the pending response alone.
+
+Web and native shared-link conversions require a successful explicit response
+from known absence or decline to accepted or maybe. Use the server receipt
+for the result. Exclude privacy changes, unknown reads and repeats. The
+in-memory account/event guard applies for the mounted screen only. The
+[weekly relationship report](analytics/weekly-platform-metrics.md#event-activation-and-artist-follows)
+uses retained database records to measure later activity independently.
+
+The real browser fixture in scripts/test-event-activation-browser.mjs exercises
+signup, return, one RSVP write, refresh, artist navigation and explicit follow
+on a phone viewport. Its owning runner checks both rows in PostgreSQL.
+Physical devices, delivered builds, consented analytics delivery and the
+eligible visitor denominator require separate verification. Keep payment
+and campaign settings unchanged. Before a wider Quito pilot, verify that
+the selected events have linked, publicly visible artist profiles. Observe
+the guest journey and report missing links separately from visitor drop-off.

@@ -71,3 +71,56 @@ proxy, not D7 retention, causal lift, or verified human acquisition. No individu
 IDs are emitted. The same approved read-only operator workflow applies.
 Schema v2 needs its own PostgreSQL and production-role qualification; the v1
 qualification above does not prove it. No production data was accessed here.
+
+## Event activation and artist follows
+
+For a signup-to-RSVP or follow-to-RSVP question, use the separate
+[retained relationship report](../../scripts/event-activation.sql). The v2
+report filters historical milestones to 168 hours. The current onboarding
+writer accepts evidence only within 24 hours of signup, and event_saved means
+a directory favorite. A positive RSVP alone never completes that milestone.
+The event report measures the actual response and follow records independently.
+
+Run the fixed query with an approved read-only connection and no startup file.
+Keep its single aggregate row private. The query opens one repeatable-read
+snapshot, sets UTC, and limits statements to 15 seconds and lock waits to two
+seconds. It requires SELECT access to the referenced relations. On a permission
+failure leave the baseline unavailable. Do not change roles or grants.
+
+```sh
+psql -XqAt -v ON_ERROR_STOP=1 -f scripts/event-activation.sql
+```
+
+The snapshot contains two seven-day cohorts starting 21 and 14 days before
+collection. Each has at least seven days of follow-up. Intervals include the
+start and exclude the end. There are two different denominators.
+
+* Divide `signups_with_positive_rsvp_7d` by `recorded_signups` for the
+  fraction of stored signup records with a retained accepted or maybe response
+  to a public event in the first 168 hours.
+* Divide `follows_with_later_lineup_rsvp_7d` by `retained_follows` for the
+  fraction of retained fan–artist pairs with a new positive response to an
+  event featuring that artist in the next 168 hours. Use
+  `follows_after_lineup_rsvp_7d` for the opposite sequence and
+  `rsvp_follow_rsvp_pairs` for pairs with evidence on both sides. Report counts
+  alongside rates. An empty denominator means the rate is unavailable.
+
+The web subscription uses fan_follow. The native social follow uses
+artist_follow and a social artist profile key. The earliest surviving follow
+per canonical Party pair wins across both. Native rows without a resolvable
+Party pair and self-follows are excluded. Repeated lineup credits cannot
+multiply a pair. Each response must have both its creation and latest edit
+inside the corresponding interval, with strict ordering around the follow.
+This conservative rule can lose evidence after a privacy edit or withdrawal.
+It cannot reconstruct a first positive transition. Current lineups, public
+visibility, suppression and unfollows can change subsequent snapshots.
+The report cannot measure anonymous visits, campaign attribution, attendance,
+unique humans, or day-seven retention. Do not infer a missing user action
+from a zero match without checking lineup identity coverage.
+
+The disposable browser test runs this SQL against the migrated schema after
+checking the real guest journey. It moves only synthetic timestamps, checks
+duplicate native/web follows, a native-only follow, a decline, a second
+positive response and the exact 168-hour limit. Run with
+`./scripts/test-event-raci-browser.sh --event-memories` after building the
+canonical API and installing the web dependencies.

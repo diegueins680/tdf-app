@@ -1,0 +1,22 @@
+{
+  "id": "08c5017b428c50d7a702",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
+  "justification": "The Events API registry adds listMyTickets, which reads the authenticated current-holder endpoint across events. The entries bind application methods to HTTP operations.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "mobile-holder-wallet-20261210",
+  "evidence": {
+    "file": "tdf-mobile/src/api/events.ts",
+    "line": 444,
+    "kind": "object-registry",
+    "name": "Events",
+    "valueCount": 34
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:5e205aa52ee8d077552ab82407e6985d41a370e4586433d9ec87aec9cee84b76"
+  }
+}

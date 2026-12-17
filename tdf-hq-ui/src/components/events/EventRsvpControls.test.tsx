@@ -6,6 +6,9 @@ import { StrictMode } from 'react';
 const navigateMock = jest.fn();
 const captureMock = jest.fn();
 const listAttendees = jest.fn<(...args: unknown[]) => Promise<unknown>>();
+const getEvent = jest.fn<() => Promise<unknown>>();
+const getPublicArtist = jest.fn<(id: number) => Promise<unknown>>();
+jest.unstable_mockModule('../../api/fans', () => ({ Fans: { getPublicArtist } }));
 const getMyRsvpMock = jest.fn<() => Promise<unknown>>();
 const getRsvpSummaryMock = jest.fn<() => Promise<unknown>>();
 const upsertMyRsvpMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -28,6 +31,7 @@ jest.unstable_mockModule('../../api/eventAttendees', () => ({ listAttendees }));
 
 jest.unstable_mockModule('../../api/socialEvents', () => ({
   SocialEventsAPI: {
+    getEvent,
     getMyRsvp: getMyRsvpMock,
     getRsvpSummary: getRsvpSummaryMock,
     upsertMyRsvp: upsertMyRsvpMock,
@@ -64,6 +68,13 @@ describe('EventRsvpControls', () => {
     jest.clearAllMocks();
     window.sessionStorage.clear();
     sessionValue = null;
+    getEvent.mockResolvedValue({ eventId: '42', eventIsPublic: true, eventPublicListable: true, eventRsvpEligible: true,
+      eventArtists: [{ artistId: '4' }, { artistPartyId: '7' }, { artistPartyId: '08' },
+        { artistPartyId: '8' }, { artistPartyId: '8' }, { artistPartyId: '9' }, { artistPartyId: '10' }, { artistPartyId: '11' }] });
+    getPublicArtist.mockImplementation(async (id) => {
+      if (id === 9) throw new Error('unavailable');
+      return { apArtistId: id === 8 ? 8 : 11, apDisplayName: 'Quito Sur' };
+    });
     getMyRsvpMock.mockResolvedValue(null);
     getRsvpSummaryMock.mockResolvedValue({ rsvpAcceptedCount: 2, rsvpMaybeCount: 3 });
     upsertMyRsvpMock.mockResolvedValue({
@@ -122,6 +133,20 @@ describe('EventRsvpControls', () => {
     }));
     expect(upsertMyRsvpMock.mock.calls[0]?.[1]).not.toHaveProperty('rsvpPartyId');
     await waitFor(() => expect(screen.getByRole('region', { name: '¿Vas?' }).getAttribute('aria-busy')).toBe('false'));
+  });
+
+  it('offers only verified artist profiles after a positive response and hides them on withdrawal', async () => {
+    sessionValue = { partyId: '7' };
+    renderControls();
+    const going = screen.getByRole('button', { name: 'Voy' });
+    await waitFor(() => expect((going as HTMLButtonElement).disabled).toBe(false));
+    expect(getEvent).not.toHaveBeenCalled();
+    fireEvent.click(going);
+    expect((await screen.findByRole('link', { name: 'Quito Sur' })).getAttribute('href')).toBe('/a/8');
+    expect(getPublicArtist.mock.calls).toEqual([[8], [9], [10]]);
+    upsertMyRsvpMock.mockResolvedValueOnce({ rsvpEventId: '42', rsvpStatus: 'declined', rsvpShowOnProfile: false });
+    fireEvent.click(screen.getByRole('button', { name: 'No voy' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Quito Sur' })).toBeNull());
   });
 
   it('offers an optional invitation only after a confirmed first positive RSVP', async () => {

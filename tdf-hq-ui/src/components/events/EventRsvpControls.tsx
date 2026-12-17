@@ -26,6 +26,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import EventLineupLinks from './EventLineupLinks';
 import { listAttendees, type AttendeeStatus } from '../../api/eventAttendees';
 import {
   SocialEventsAPI,
@@ -436,6 +437,9 @@ export default function EventRsvpControls({
         label={labels.profile}
       />
       <Typography variant="caption" color="text.secondary">{labels.privacyHint}</Typography>
+      {origin === 'public_event_detail' && !compact && session?.partyId && mine.isSuccess && !busy
+        && eligible && publicShareEligible && !cancelled && (current === 'accepted' || current === 'maybe')
+        && <EventLineupLinks eventId={eventId} viewer={String(session.partyId)} english={Boolean(locale?.toLowerCase().startsWith('en'))} />}
       {sharePromptScope !== null && sharePromptScope === responseScope && !busy && eligible && publicShareEligible
         && (current === 'accepted' || current === 'maybe') && <Alert severity="success" onClose={() => setSharePromptScope(null)}>{labels.sharePrompt}</Alert>}
       <Stack direction="row" gap={1} flexWrap="wrap">
