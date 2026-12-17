@@ -358,6 +358,58 @@
       ]
     },
     {
+      "id": "public.technologies",
+      "parentId": "public.commerce",
+      "webRoute": "/tecnologia",
+      "routeType": "primary",
+      "classification": "primary-destination",
+      "label": {
+        "es": "TDF Technologies",
+        "en": "TDF Technologies"
+      },
+      "synonyms": {
+        "es": [
+          "tecnología",
+          "software empresarial",
+          "automatización"
+        ],
+        "en": [
+          "technology",
+          "business software",
+          "automation"
+        ]
+      },
+      "keywords": [
+        "technology",
+        "software",
+        "consulting"
+      ],
+      "description": {
+        "es": "Software empresarial a medida, integraciones y automatización.",
+        "en": "Custom business software, integrations and automation."
+      },
+      "navigationGroup": "people",
+      "icon": "storefront",
+      "breadcrumb": [
+        "public.platform",
+        "public.commerce"
+      ],
+      "requiredAuth": "public",
+      "globalMenu": false,
+      "favoriteEligible": false,
+      "pinEligible": false,
+      "recentBehavior": "none",
+      "mobilePresentation": {
+        "kind": "external-web",
+        "destination": "https://www.tdfrecords.net/tecnologia",
+        "documentedException": null
+      },
+      "accessRequestEligible": false,
+      "aliases": [
+        "/technology"
+      ]
+    },
+    {
       "id": "public.distribution",
       "parentId": "public.commerce",
       "webRoute": "/distribucion",
@@ -3159,6 +3211,71 @@
           }
         }
       ]
+    },
+    {
+      "id": "crm.technology-leads",
+      "parentId": "crm.contacts",
+      "webRoute": "/crm/tecnologia",
+      "routeType": "important-submodule",
+      "classification": "important-submodule",
+      "label": {
+        "es": "Leads de TDF Technologies",
+        "en": "TDF Technologies leads"
+      },
+      "synonyms": {
+        "es": [
+          "prospectos de tecnología"
+        ],
+        "en": [
+          "technology prospects"
+        ]
+      },
+      "keywords": [
+        "lead",
+        "technology",
+        "crm"
+      ],
+      "navigationGroup": "people",
+      "icon": "lead",
+      "breadcrumb": [
+        "crm.contacts"
+      ],
+      "requiredModules": [
+        "CRM"
+      ],
+      "permissions": {
+        "discover": {
+          "modulesAll": [
+            "CRM"
+          ]
+        },
+        "view": {
+          "modulesAll": [
+            "CRM"
+          ]
+        },
+        "create": {
+          "modulesAll": [
+            "CRM"
+          ]
+        },
+        "edit": {
+          "modulesAll": [
+            "CRM"
+          ]
+        },
+        "assign": {
+          "modulesAll": [
+            "CRM"
+          ]
+        }
+      },
+      "globalMenu": true,
+      "mobilePresentation": {
+        "kind": "web-only",
+        "destination": null,
+        "documentedException": "Lead qualification remains web only."
+      }
     },
     {
       "id": "studio.calendar",

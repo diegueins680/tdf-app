@@ -238,6 +238,7 @@ import TDF.Server.RecentEventMoments (recentMomentsServer)
 import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPublicEventCard)
 import qualified TDF.Server.EventTicketSale as EventTicketSale
 import TDF.Server.EventAdminDelegation (eventNotOrganizerError, eventWithoutOrganizerError, isEventManager, isTicketTierSaleOpen, requireEventManager, ticketTierEntityToDTO)
+import qualified TDF.Server.EventOrganizerClaim as EventClaim
 import qualified TDF.Ticketing.Inventory as TicketInventory
 import qualified TDF.Commerce.EventTickets as TicketDomain
 import qualified TDF.Ticketing.Refund as TicketRefund
@@ -2264,6 +2265,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             ( EventAdmin.EventAdminDeps parseVisibleEventKey (parseKeyOr400 "administrator invitation") (parseKeyOr400 "ticket tier")
                 lockSocialEventForMutation isImportedEventHidden validateTicketPurchaseBuyerName validateTicketPurchaseBuyerEmail
                 issueMissingTicketsForOrder ticketOrderEntityToDTO sendTicketConfirmationForOrder )
+        :<|> EventClaim.eventOrganizerClaimsServer currentPartyId (hasStrictAdminAccess user)
+            (EventClaim.EventOrganizerClaimDeps parseVisibleEventKey lockSocialEventForMutation assignMissingEventOrganizer)
         :<|> memoryInvitationsServer
         :<|> EventTicketSale.eventTicketSaleServer user currentPartyId
             (EventTicketSale.EventTicketSaleDeps parseVisibleEventKey lockSocialEventForMutation)
