@@ -3,7 +3,7 @@ import { Alert, Button } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { SocialEventsAPI } from '../../api/socialEvents';
 
-export const REFUND_APPROVALS_PATH = '/social/reembolsos';
+export const REFUND_APPROVALS_PATH = '/social/eventos?vista=reembolsos';
 
 /**
  * Points organizers and admins to the refund dashboard while requests wait

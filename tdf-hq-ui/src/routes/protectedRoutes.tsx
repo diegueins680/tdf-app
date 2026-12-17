@@ -94,8 +94,7 @@ const ReservasEquipoPage = lazy(() => import('../pages/ReservasEquipoPage'));
 const RoomsPage = lazy(() => import('../pages/RoomsPage'));
 const SecurityPage = lazy(() => import('../pages/SecurityPage'));
 const ServiceTypesPage = lazy(() => import('../pages/ServiceTypesPage'));
-const SocialEventsPage = lazy(() => import('../pages/SocialEventsPage'));
-const RefundApprovalsPage = lazy(() => import('../pages/RefundApprovalsPage'));
+const SocialEventsRoute = lazy(() => import('../pages/SocialEventsRoute'));
 const CollaborativeEventCreatorPage = lazy(() => import('../pages/CollaborativeEventCreatorPage'));
 const EventLogisticsPage = lazy(() => import('../pages/EventLogisticsPage'));
 const RecentlyDiscoveredEventsPage = lazy(() => import('../pages/RecentlyDiscoveredEventsPage'));
@@ -151,8 +150,7 @@ export function renderProtectedRoutes() {
         <Route path="/social/campanas" element={<MusicCampaignsPage />} />
         <Route path="/social/instagram" element={<InstagramConnectPage />} />
         <Route path="/social/inbox" element={<SocialInboxPage />} />
-        <Route path="/social/eventos" element={<SocialEventsPage />} />
-        <Route path="/social/reembolsos" element={<RefundApprovalsPage />} />
+        <Route path="/social/eventos" element={<SocialEventsRoute />} />
         <Route path="/social/eventos/nuevo" element={<CollaborativeEventCreatorPage />} />
         <Route path="/social/eventos/:eventId/logistica" element={<EventLogisticsPage />} />
         <Route path="/social/eventos-descubiertos" element={<RecentlyDiscoveredEventsPage />} />

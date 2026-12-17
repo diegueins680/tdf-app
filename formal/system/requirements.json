@@ -22709,7 +22709,7 @@
       "id": "EVT-TICKET-REFUND-QUEUE-001",
       "title": "Ticket refunds can be requested and decided from the web",
       "domain": "EVT",
-      "statement": "Every paid ticket order offers 'Solicitar reembolso' on the web: to the event organizer in the Eventos order list, and to the buyer of an account order in the Eventos list and in /mis-entradas. It posts POST /social-events/events/{eventId}/ticket-orders/{orderId}/refund with an optional reason and no amount, so the server requests the whole order. GET /social-events/refunds?status=pending|all lists ticket refund requests, newest first and at most 500, across every event the caller manages: all events for a strict administrator, otherwise the events they organize; anyone else receives an empty list. Each item carries the refund, event ID and title, buyer name and email, whether the caller requested it, and whether the caller may approve it (pending, requested by someone else, and caller is strict administrator or organizer). /social/reembolsos shows that queue with approve (after confirmation), reject (with a required reason) and status re-check for processing refunds, all through the existing per-event approve and reject endpoints, and the Eventos page shows a pending-refunds notice linking to it.",
+      "statement": "Every paid ticket order offers 'Solicitar reembolso' on the web: to the event organizer in the Eventos order list, and to the buyer of an account order in the Eventos list and in /mis-entradas. It calls the existing ticket order refund request route of EVT-TICKET-001 with an optional reason and no amount, so the server requests the whole order. GET /social-events/refunds?status=pending|all lists ticket refund requests, newest first and at most 500, across every event the caller manages: all events for a strict administrator, otherwise the events they organize; anyone else receives an empty list. Each item carries the refund, event ID and title, buyer name and email, whether the caller requested it, and whether the caller may approve it (pending, requested by someone else, and caller is strict administrator or organizer). /social/eventos?vista=reembolsos shows that queue with approve (after confirmation), reject (with a required reason) and status re-check for processing refunds, all through the existing per-event approve and reject endpoints, and the Eventos page shows a pending-refunds notice linking to it.",
       "authority": "Owner request 2026-12-16: 'There should be buttons to request refunds and such' and 'Also, a dashboard to approve refund requests and such'.",
       "source": "Owner chat 2026-12-16 while preparing order 13's PayPhone refund, when no web control could request a ticket refund.",
       "contract": "tdf-hq-ui/src/pages/RefundApprovalsPage.tsx",
@@ -22724,10 +22724,9 @@
         "Decisions: a pending or processing refund request"
       ],
       "inputs": [
-        "POST /social-events/events/{eventId}/ticket-orders/{orderId}/refund",
+        "Existing ticket order refund request route (EVT-TICKET-001)",
         "GET /social-events/refunds?status=pending|all",
-        "POST /social-events/events/{eventId}/refunds/{refundId}/approve",
-        "POST /social-events/events/{eventId}/refunds/{refundId}/reject"
+        "Existing per-event refund approve and reject routes (EVT-TICKET-001)"
       ],
       "state": {
         "refund": [
@@ -22768,14 +22767,16 @@
         "tdf-hq-ui/src/components/events/RequestTicketRefundDialog.tsx",
         "tdf-hq-ui/src/pages/SocialEventsPage.tsx",
         "tdf-hq-ui/src/pages/MyTicketsPage.tsx",
-        "tdf-hq-ui/src/routes/protectedRoutes.tsx"
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx",
+        "tdf-hq-ui/src/pages/SocialEventsRoute.tsx"
       ],
       "tests": [
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
         "tdf-hq-ui/src/pages/RefundApprovalsPage.test.tsx",
         "tdf-hq-ui/src/components/events/RequestTicketRefundDialog.test.tsx",
-        "tdf-hq-ui/src/pages/MyTicketsPage.test.tsx"
+        "tdf-hq-ui/src/pages/MyTicketsPage.test.tsx",
+        "tdf-hq-ui/src/pages/SocialEventsRoute.test.tsx"
       ],
       "formalModels": [],
       "verification": "Backend handler test on SQLite: a strict administrator sees another party's pending request as approvable, a status filter excludes it, and a buyer who manages no event gets an empty queue. Web unit tests for listing, approving after confirmation, hiding approval on one's own request, required rejection reason, server error display, the request dialog, and the buyer button on /mis-entradas.",

@@ -116,6 +116,7 @@ export default function RefundApprovalsPage() {
     <Box>
       <Stack spacing={2}>
         <Box>
+          <Link component={RouterLink} to="/social/eventos" variant="body2">← Eventos</Link>
           <Typography variant="h4" fontWeight={800}>Reembolsos</Typography>
           <Typography color="text.secondary">
             Solicitudes de reembolso de entradas de los eventos que gestionas. Quien solicita un reembolso no puede aprobarlo: lo aprueba otra persona organizadora o administradora.
