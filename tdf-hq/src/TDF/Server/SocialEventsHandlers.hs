@@ -246,6 +246,7 @@ import qualified TDF.Server.TicketManualPayments as ManualPayments
 import qualified TDF.Server.TicketPaymentReceipt as Receipt
 import qualified TDF.Server.TicketTaxDocuments as TaxDocuments
 import qualified TDF.Server.TicketRefunds as TicketRefunds
+import TDF.Server.TicketRefunds (refundEntityToDTO)
 import qualified TDF.Ticketing.Transfer as Transfer
 import qualified TDF.Ticketing.Wallet as Wallet
 import qualified TDF.Server.EventResearch as EventResearch
@@ -299,6 +300,7 @@ import TDF.DTO.SocialEventsDTO (
     PaymentSheetParamsDTO (..),
     PromoCodeDTO (..),
     RefundDTO (..),
+    RefundQueueItemDTO (..),
     RefundRequestDTO (..),
     RejectionReasonDTO (..),
     TicketManualPaymentDTO (..),
@@ -4491,6 +4493,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> listRefunds
             :<|> approveRefund
             :<|> rejectRefund
+            :<|> listRefundQueue
             -- Manual bank transfer review
             :<|> listManualPayments
             :<|> reviewManualPayment
@@ -5839,6 +5842,9 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             case Map.lookup (ticketRefundRequestOrderId refundRow) orderCurrencies of
                 Just currency -> pure (refundEntityToDTO currency refundEntity)
                 Nothing -> throwError err500{errBody = "Refund order currency not found"}
+
+    listRefundQueue :: Maybe T.Text -> AppM [RefundQueueItemDTO]
+    listRefundQueue = TicketRefunds.listTicketRefundQueue user
 
     approveRefund :: T.Text -> T.Text -> AppM RefundDTO
     approveRefund eventIdStr refundIdStr = do
@@ -10660,25 +10666,6 @@ promoCodeEntityToDTO (Entity codeKey codeRow) =
 normalizeStoredPromoCodeDiscountType :: T.Text -> T.Text
 normalizeStoredPromoCodeDiscountType "fixed_amount" = "fixed"
 normalizeStoredPromoCodeDiscountType discountType = discountType
-
-refundEntityToDTO :: T.Text -> Entity TicketRefundRequest -> RefundDTO
-refundEntityToDTO currency (Entity refundKey refundRow) =
-    RefundDTO
-        { refundId = Just (renderKeyText refundKey)
-        , refundOrderId = renderKeyText (ticketRefundRequestOrderId refundRow)
-        , refundRequestedByPartyId = ticketRefundRequestRequestedByPartyId refundRow
-        , refundReason = ticketRefundRequestReason refundRow
-        , refundAmountCents = ticketRefundRequestAmountCents refundRow
-        , refundCurrency = currency
-        , refundStatus = ticketRefundRequestStatus refundRow
-        , refundApprovedByPartyId = ticketRefundRequestApprovedByPartyId refundRow
-        , refundApprovedAt = ticketRefundRequestApprovedAt refundRow
-        , refundRejectionReason = ticketRefundRequestRejectionReason refundRow
-        , refundStripeRefundId = ticketRefundRequestStripeRefundId refundRow
-        , refundProcessedAt = ticketRefundRequestProcessedAt refundRow
-        , refundCreatedAt = Just (ticketRefundRequestCreatedAt refundRow)
-        , refundUpdatedAt = Just (ticketRefundRequestUpdatedAt refundRow)
-        }
 
 transferEntityToDTO :: Entity TicketTransfer -> TicketTransferDTO
 transferEntityToDTO (Entity transferKey transferRow) =

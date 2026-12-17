@@ -495,6 +495,17 @@ export interface RefundRequestDTO {
   refundRequestReason?: string | null;
 }
 
+/** One ticket refund request in the cross-event approval queue. */
+export interface RefundQueueItemDTO {
+  rqiRefund: RefundDTO;
+  rqiEventId: string;
+  rqiEventTitle: string;
+  rqiBuyerName?: string | null;
+  rqiBuyerEmail?: string | null;
+  rqiRequestedByYou: boolean;
+  rqiCanApprove: boolean;
+}
+
 export interface RefundDTO {
   refundId?: string | null;
   refundOrderId?: string | null;
@@ -955,6 +966,8 @@ export const SocialEventsAPI = {
   // Refunds
   requestRefund: async (eventId: string, orderId: string, data: RefundRequestDTO) =>
     await postUnknown(`/social-events/events/${encodeURIComponent(eventId)}/ticket-orders/${encodeURIComponent(orderId)}/refund`, data) as RefundDTO,
+  listRefundQueue: async (status?: 'pending' | 'all') =>
+    await getUnknown(`/social-events/refunds${buildQuery({ status })}`) as RefundQueueItemDTO[],
   listRefunds: async (eventId: string) =>
     await getUnknown(`/social-events/events/${encodeURIComponent(eventId)}/refunds`) as RefundDTO[],
   approveRefund: async (eventId: string, refundId: string) =>

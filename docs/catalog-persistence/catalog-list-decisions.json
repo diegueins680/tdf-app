@@ -12840,31 +12840,6 @@
       }
     },
     {
-      "id": "56ca420b1b57adc59900",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-      "justification": "The 95 typed web methods retain the 91 reviewed on the integration branch and add the four organizer-claim methods reviewed in #745 (getEventOrganizerClaim, submitEventOrganizerClaim, listEventOrganizerClaims, decideEventOrganizerClaim). The keys are typed HTTP dispatch, not a business catalog; server checks remain authoritative. Both prior reviews are kept unchanged.",
-      "reviewed": true,
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-events-20261215",
-      "evidence": {
-        "file": "tdf-hq-ui/src/api/socialEvents.ts",
-        "line": 743,
-        "valueCount": 95
-      },
-      "previousDecision": {
-        "$historyRef": "sha256:2e47b1928514abc912a6ead8f5a27857fcba8a39e6dbbbabccc8170e5a22140b"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:58deba741e530031c60a820f97c3a7af70041f99fd2da94028480c5cc32ebe7d"
-        }
-      ]
-    },
-    {
       "id": "97b39ec2444815e73359",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
@@ -32205,35 +32180,6 @@
       "reviewBatch": "taxonomy-filters-2026-11-21"
     },
     {
-      "classification": "security-system-registry",
-      "disposition": "retain-reviewed-deployment-manifest",
-      "specializedModel": "production migration manifest and applied migration ledger",
-      "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "bed5ac82783ebf72c32a",
-      "reviewed": true,
-      "justification": "Preserve the 293 reviewed migrations of the third combined batch in order and every applied SQL byte; append, in date order, the original SQL of two accepted pull requests (the second with attachment locks added while combining): 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-contests-20261215",
-      "evidence": {
-        "file": "scripts/production-migrations.json",
-        "line": 3,
-        "kind": "json-array",
-        "name": "migrations",
-        "valueCount": 295
-      },
-      "previousDecision": {
-        "$historyRef": "sha256:f8c32e84531920483a0baed7314f712c319cd68a09cdc0fb76e5d5557e24d733"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:2c13739c44d1a2a8748ff981aa010bbf7e4dcda6976d8a8684586ef1aad5e3d6"
-        },
-        {
-          "$historyRef": "sha256:c3b51f5cfce4bbfc7568b901215b167a462e31ab60444e3107b0b23f5cf82960"
-        }
-      ]
-    },
-    {
       "id": "02f33c240b0c77ab47d1",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33333,278 +33279,39 @@
       }
     },
     {
-      "id": "4c1653ffa0b4441fcd40",
+      "id": "ecba246296fdada00f63",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
-      "risk": "Loosening the constraint would admit a decided claim without a reviewer or decided by its own claimant.",
-      "justification": "CHECK constraint tying the decided states (approved, rejected) of event_organizer_claim to a recorded reviewer distinct from the claimant and a review time. It is an integrity invariant of the review, not a catalog.",
+      "risk": "A wrong label misdescribes a refund's state; the server's stored status remains authoritative.",
+      "justification": "Display labels for the ticket_refund_request status values the server writes (pending, processing, approved, completed, rejected) plus legacy processed/refunded spellings. Statuses are a server state machine, not a selectable catalog; unknown values render as received.",
       "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "event-organizer-claim-20261113",
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "ticket-refund-queue-20261216",
       "evidence": {
-        "file": "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
-        "line": 27,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 2
+        "file": "tdf-hq-ui/src/pages/RefundApprovalsPage.tsx",
+        "line": 31
       }
     },
     {
-      "id": "1dd67d08740c39221ac4",
+      "id": "fdfcad73e64b08361767",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
-      "risk": "A wrong tab value would show the wrong review queue to an administrator who is already authorised; every queue is authorised by its own server route.",
-      "justification": "Tab identifiers of the directory administration page: the three reviewed values (claims, verifications, moderation) remain and event-claims is added for the tab holding the event organizer claims queue (EVT-ORGANIZER-CLAIM-001). They are local navigation state of one page, are not persisted and grant no access; every queue is authorised by its own server route. The prior three-value review is retained as previousDecision.",
+      "risk": "Changing a tab value changes the status query sent to the refund queue; the server ignores unknown values and returns every status.",
+      "justification": "The two queue view tabs map to the GET /social-events/refunds status parameter (pending or all) of EVT-TICKET-REFUND-QUEUE-001. They are a fixed UI filter, not a business catalog.",
       "reviewed": true,
-      "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "event-organizer-claim-20261113",
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "ticket-refund-queue-20261216",
       "evidence": {
-        "file": "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx",
-        "line": 52,
+        "file": "tdf-hq-ui/src/pages/RefundApprovalsPage.tsx",
+        "line": 126,
         "kind": "jsx-option-values",
         "name": "JSX value attributes",
-        "valueCount": 4
-      },
-      "previousDecision": {
-        "$historyRef": "sha256:48aa14029c815a7d63cffeeea535a569074bf3ae4611e4147e4c4817f9e684e4"
-      }
-    },
-    {
-      "id": "fdcd43a8e0078343fde4",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "A missing key would leave a claim without a label in the review queue; the record is typed exhaustively over EventOrganizerClaimStatus.",
-      "justification": "Presentation map from the four claim states to a Spanish chip label and colour in the event organizer claims review queue. It is exhaustive over EventOrganizerClaimStatus, is display mechanics for a server-stored value and is not selectable or persisted data.",
-      "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "event-organizer-claim-20261113",
-      "evidence": {
-        "file": "tdf-hq-ui/src/components/events/EventOrganizerClaimsQueue.tsx",
-        "line": 16,
-        "kind": "object-registry",
-        "name": "statusChip",
-        "valueCount": 4
-      }
-    },
-    {
-      "id": "2e338dd098def863ed13",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "A client value the server never sends would mislabel a claim; the server stores and decides every status.",
-      "justification": "TypeScript mirror of the four states of an event organizer claim (submitted, approved, rejected, superseded) that the server stores in event_organizer_claim.status under a CHECK constraint (EVT-ORGANIZER-CLAIM-001). It is a response discriminator of a closed review state machine: nothing selects or administers these values and the client never submits a status.",
-      "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "event-organizer-claim-20261113",
-      "evidence": {
-        "file": "tdf-hq-ui/src/api/socialEvents.ts",
-        "line": 604,
-        "kind": "literal-union",
-        "name": "EventOrganizerClaimStatus",
-        "valueCount": 4
-      }
-    },
-    {
-      "id": "eaafc4fe48cb053dd80d",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Widening the constraint without the handler and client would admit rows no code path interprets.",
-      "justification": "CHECK constraint of event_organizer_claim.status over the four states of the reviewed claim (submitted, approved, rejected, superseded). It is the storage-level enforcement of a closed state machine whose transitions live in TDF.Server.EventOrganizerClaim; it is not editable reference data, and lexical overlap with other status lists is not shared data.",
-      "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "event-organizer-claim-20261113",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
-        "line": 20,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 4
-      }
-    },
-    {
-      "id": "be85df9e506314424f50",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "A value outside the two decisions is refused by the server with 400; the client union only narrows what the review screen can send.",
-      "justification": "TypeScript mirror of the two decisions a strict administrator can record on an event organizer claim (approved, rejected). It is the request discriminator of one route; the server validates it, requires a reviewer other than the claimant and decides the outcome under the event row lock.",
-      "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "event-organizer-claim-20261113",
-      "evidence": {
-        "file": "tdf-hq-ui/src/api/socialEvents.ts",
-        "line": 605,
-        "kind": "literal-union",
-        "name": "EventOrganizerClaimDecision",
         "valueCount": 2
       }
-    },
-    {
-      "id": "e1f1fe7305458a53191e",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "A stale fixture could hide a change in the claim state response shape.",
-      "justification": "Keys of a synthetic API response fixture for the organizer-claim state (eocsEventId, eocsClaimable, eocsClaim) in the typed client test. It is a wire shape exercised by a test, not a production source of selectable data.",
-      "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "event-organizer-claim-20261113",
-      "evidence": {
-        "file": "tdf-hq-ui/src/api/socialEvents.test.ts",
-        "line": 393,
-        "kind": "object-registry",
-        "name": "state",
-        "valueCount": 3
-      }
-    },
-    {
-      "id": "f2a5bfb2d4760786e5bf",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
-      "justification": "A pair of migration id (2026-11-13_event_organizer_claim) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
-      "reviewed": true,
-      "reviewMethod": "explicit-test-fixture-technical-review",
-      "reviewBatch": "combined-events-20261215",
-      "evidence": {
-        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
-        "line": 6651,
-        "kind": "array",
-        "name": "COMBINED_EVENT_ENTRIES",
-        "valueCount": 2
-      }
-    },
-    {
-      "id": "54db7c988a535563624b",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
-      "justification": "A pair of migration id (2026-11-30_community_referrals) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
-      "reviewed": true,
-      "reviewMethod": "explicit-test-fixture-technical-review",
-      "reviewBatch": "combined-events-20261215",
-      "evidence": {
-        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
-        "line": 6652,
-        "kind": "array",
-        "name": "COMBINED_EVENT_ENTRIES",
-        "valueCount": 2
-      }
-    },
-    {
-      "id": "21a171772a67c02e58a0",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
-      "justification": "A pair of migration id (2026-12-07_chat_self_messages) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
-      "reviewed": true,
-      "reviewMethod": "explicit-test-fixture-technical-review",
-      "reviewBatch": "combined-events-20261215",
-      "evidence": {
-        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
-        "line": 6653,
-        "kind": "array",
-        "name": "COMBINED_EVENT_ENTRIES",
-        "valueCount": 2
-      }
-    },
-    {
-      "id": "c69e134df4d1454ca0d6",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-authoritative-schema",
-      "specializedModel": "event_production_item",
-      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
-      "reviewed": true,
-      "justification": "The database constrains record kinds used by imports, jury assignments, recording rights, and publication. Users edit individual records within these kinds. Adding a kind requires its authorization and import behavior to be reviewed.",
-      "reviewMethod": "schema-and-consumer-review",
-      "reviewBatch": "event-production-studio-20261202",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-        "line": 42,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 9
-      }
-    },
-    {
-      "id": "48b0d303fcfed1f4db17",
-      "classification": "security-system-registry",
-      "disposition": "retain-contract-vocabulary-with-runtime-database-authority",
-      "specializedModel": "Production studio forms and event_production_act",
-      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
-      "reviewed": true,
-      "justification": "Client options cover budget sides, an empty selector value and the edition roles. PostgreSQL rechecks the actor and edition and controls which operations are valid.",
-      "reviewMethod": "schema-and-consumer-review",
-      "reviewBatch": "event-production-studio-20261202",
-      "evidence": {
-        "file": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
-        "line": 68,
-        "kind": "jsx-option-values",
-        "name": "JSX value attributes",
-        "valueCount": 6
-      }
-    },
-    {
-      "id": "32f3095ebe6f0fb8ee99",
-      "classification": "security-system-registry",
-      "disposition": "retain-authoritative-schema",
-      "specializedModel": "event_production_assignment",
-      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
-      "reviewed": true,
-      "justification": "These role codes select specific authorization branches for an edition. A new role needs an explicit permission rule and a migration.",
-      "reviewMethod": "schema-and-consumer-review",
-      "reviewBatch": "event-production-studio-20261202",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-        "line": 13,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 3
-      }
-    },
-    {
-      "id": "bef8c546d25aa7c887c1",
-      "classification": "security-system-registry",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P0-security",
-      "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
-      "justification": "Compared the generated mirror with both reviewed registries: the 169-entry review with the TDF Technologies entries (now main) and the 168-entry review with the music contest page. The 170 entries are exactly their union; every entry and permission is identical to the review that introduced it. The main review is kept as previousDecision and the contest review whole in concurrentReviewHistory.",
-      "reviewed": true,
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-contests-20261215",
-      "evidence": {
-        "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
-        "line": 55,
-        "kind": "array",
-        "name": "mobileFeatureRegistry",
-        "valueCount": 170
-      },
-      "previousDecision": {
-        "$historyRef": "sha256:3f1d38f187935343a29df28f379ec916268c7911e0f2d1347567a639bc8d781d"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:a67666ce85a3c7dd2f95094c0fad90dae72fcbb0ba008232e46351efb604df07"
-        }
-      ]
     },
     {
       "id": "caec6eb2b525d2e00595",
@@ -33683,6 +33390,188 @@
       }
     },
     {
+      "id": "54db7c988a535563624b",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-11-30_community_referrals) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-events-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6652,
+        "kind": "array",
+        "name": "COMBINED_EVENT_ENTRIES",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "1dd67d08740c39221ac4",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong tab value would show the wrong review queue to an administrator who is already authorised; every queue is authorised by its own server route.",
+      "justification": "Tab identifiers of the directory administration page: the three reviewed values (claims, verifications, moderation) remain and event-claims is added for the tab holding the event organizer claims queue (EVT-ORGANIZER-CLAIM-001). They are local navigation state of one page, are not persisted and grant no access; every queue is authorised by its own server route. The prior three-value review is retained as previousDecision.",
+      "reviewed": true,
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "event-organizer-claim-20261113",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx",
+        "line": 52,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 4
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:48aa14029c815a7d63cffeeea535a569074bf3ae4611e4147e4c4817f9e684e4"
+      }
+    },
+    {
+      "id": "e1f1fe7305458a53191e",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A stale fixture could hide a change in the claim state response shape.",
+      "justification": "Keys of a synthetic API response fixture for the organizer-claim state (eocsEventId, eocsClaimable, eocsClaim) in the typed client test. It is a wire shape exercised by a test, not a production source of selectable data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-organizer-claim-20261113",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/socialEvents.test.ts",
+        "line": 393,
+        "kind": "object-registry",
+        "name": "state",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "eaafc4fe48cb053dd80d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Widening the constraint without the handler and client would admit rows no code path interprets.",
+      "justification": "CHECK constraint of event_organizer_claim.status over the four states of the reviewed claim (submitted, approved, rejected, superseded). It is the storage-level enforcement of a closed state machine whose transitions live in TDF.Server.EventOrganizerClaim; it is not editable reference data, and lexical overlap with other status lists is not shared data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-organizer-claim-20261113",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
+        "line": 20,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "fdcd43a8e0078343fde4",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A missing key would leave a claim without a label in the review queue; the record is typed exhaustively over EventOrganizerClaimStatus.",
+      "justification": "Presentation map from the four claim states to a Spanish chip label and colour in the event organizer claims review queue. It is exhaustive over EventOrganizerClaimStatus, is display mechanics for a server-stored value and is not selectable or persisted data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-organizer-claim-20261113",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventOrganizerClaimsQueue.tsx",
+        "line": 16,
+        "kind": "object-registry",
+        "name": "statusChip",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "64ae2b2ffa95c09af60a",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
+      "justification": "The 96 typed web methods are exactly the union of two reviews of the same 91: the 95-method review that adds the four organizer-claim methods of #745, and the 92-method review on main that adds listRefundQueue (EVT-TICKET-REFUND-QUEUE-001). No method changed; the keys are typed HTTP dispatch and the server decides every authorization. The organizer-claim review is kept as previousDecision and the refund-queue review whole in concurrentReviewHistory.",
+      "reviewed": true,
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "tdf-technologies-20261216",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/socialEvents.ts",
+        "line": 754,
+        "kind": "object-registry",
+        "name": "SocialEventsAPI",
+        "valueCount": 96
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:7f994a97d5ebe8bdbe5e1afe9f69f60d9ebb579f7ab3a62c0a15b9eecebe6809"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:c4d9a0004557c6e49d6ce9493be79e93e8f53912bf7f199aad7fce6979f96426"
+        }
+      ]
+    },
+    {
+      "id": "f2a5bfb2d4760786e5bf",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-11-13_event_organizer_claim) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-events-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6651,
+        "kind": "array",
+        "name": "COMBINED_EVENT_ENTRIES",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "4c1653ffa0b4441fcd40",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Loosening the constraint would admit a decided claim without a reviewer or decided by its own claimant.",
+      "justification": "CHECK constraint tying the decided states (approved, rejected) of event_organizer_claim to a recorded reviewer distinct from the claimant and a review time. It is an integrity invariant of the review, not a catalog.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-organizer-claim-20261113",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-13_event_organizer_claim.sql",
+        "line": 27,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "be85df9e506314424f50",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A value outside the two decisions is refused by the server with 400; the client union only narrows what the review screen can send.",
+      "justification": "TypeScript mirror of the two decisions a strict administrator can record on an event organizer claim (approved, rejected). It is the request discriminator of one route; the server validates it, requires a reviewer other than the claimant and decides the outcome under the event row lock.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-organizer-claim-20261113",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/socialEvents.ts",
+        "line": 605,
+        "kind": "literal-union",
+        "name": "EventOrganizerClaimDecision",
+        "valueCount": 2
+      }
+    },
+    {
       "id": "0d91b62aa1e82d46fd76",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33699,6 +33588,154 @@
         "kind": "object-registry",
         "name": "serviceNames",
         "valueCount": 4
+      }
+    },
+    {
+      "id": "2e338dd098def863ed13",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A client value the server never sends would mislabel a claim; the server stores and decides every status.",
+      "justification": "TypeScript mirror of the four states of an event organizer claim (submitted, approved, rejected, superseded) that the server stores in event_organizer_claim.status under a CHECK constraint (EVT-ORGANIZER-CLAIM-001). It is a response discriminator of a closed review state machine: nothing selects or administers these values and the client never submits a status.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-organizer-claim-20261113",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/socialEvents.ts",
+        "line": 604,
+        "kind": "literal-union",
+        "name": "EventOrganizerClaimStatus",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "21a171772a67c02e58a0",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this test-only reference can omit a preservation assertion. It selects no production catalog values and grants no runtime, migration or provider authority.",
+      "justification": "A pair of migration id (2026-12-07_chat_self_messages) and the Git commit that introduced its SQL, used to assert that the combined batch appended the original migration. It is a bounded test input, not selectable business data.",
+      "reviewed": true,
+      "reviewMethod": "explicit-test-fixture-technical-review",
+      "reviewBatch": "combined-events-20261215",
+      "evidence": {
+        "file": "scripts/__tests__/catalog-list-audit.test.mjs",
+        "line": 6653,
+        "kind": "array",
+        "name": "COMBINED_EVENT_ENTRIES",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "32f3095ebe6f0fb8ee99",
+      "classification": "security-system-registry",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_assignment",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "These role codes select specific authorization branches for an edition. A new role needs an explicit permission rule and a migration.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 13,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "security-system-registry",
+      "disposition": "retain-reviewed-deployment-manifest",
+      "specializedModel": "production migration manifest and applied migration ledger",
+      "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+      "id": "bed5ac82783ebf72c32a",
+      "reviewed": true,
+      "justification": "Preserve the 293 reviewed migrations of the third combined batch in order and every applied SQL byte; append, in date order, the original SQL of two accepted pull requests (the second with attachment locks added while combining): 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "combined-contests-20261215",
+      "evidence": {
+        "file": "scripts/production-migrations.json",
+        "line": 3,
+        "kind": "json-array",
+        "name": "migrations",
+        "valueCount": 295
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:f8c32e84531920483a0baed7314f712c319cd68a09cdc0fb76e5d5557e24d733"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:2c13739c44d1a2a8748ff981aa010bbf7e4dcda6976d8a8684586ef1aad5e3d6"
+        },
+        {
+          "$historyRef": "sha256:c3b51f5cfce4bbfc7568b901215b167a462e31ab60444e3107b0b23f5cf82960"
+        }
+      ]
+    },
+    {
+      "id": "bef8c546d25aa7c887c1",
+      "classification": "security-system-registry",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "navigation_item, navigation_item_permission",
+      "priority": "P0-security",
+      "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
+      "justification": "Compared the generated mirror with both reviewed registries: the 169-entry review with the TDF Technologies entries (now main) and the 168-entry review with the music contest page. The 170 entries are exactly their union; every entry and permission is identical to the review that introduced it. The main review is kept as previousDecision and the contest review whole in concurrentReviewHistory.",
+      "reviewed": true,
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "combined-contests-20261215",
+      "evidence": {
+        "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+        "line": 55,
+        "kind": "array",
+        "name": "mobileFeatureRegistry",
+        "valueCount": 170
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:3f1d38f187935343a29df28f379ec916268c7911e0f2d1347567a639bc8d781d"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:a67666ce85a3c7dd2f95094c0fad90dae72fcbb0ba008232e46351efb604df07"
+        }
+      ]
+    },
+    {
+      "id": "48b0d303fcfed1f4db17",
+      "classification": "security-system-registry",
+      "disposition": "retain-contract-vocabulary-with-runtime-database-authority",
+      "specializedModel": "Production studio forms and event_production_act",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "Client options cover budget sides, an empty selector value and the edition roles. PostgreSQL rechecks the actor and edition and controls which operations are valid.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
+        "line": 68,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "c69e134df4d1454ca0d6",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_item",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "The database constrains record kinds used by imports, jury assignments, recording rights, and publication. Users edit individual records within these kinds. Adding a kind requires its authorization and import behavior to be reviewed.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 42,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 9
       }
     }
   ],
