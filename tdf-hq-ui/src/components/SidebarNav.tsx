@@ -932,7 +932,9 @@ export default function SidebarNav({ open, onNavigate }: SidebarNavProps) {
         onChange={setFilter}
         onKeyDown={handleSearchKeyDown}
       />
-      <List disablePadding sx={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', px: 1.5 }}>
+      {/* The bottom padding absorbs sub-pixel rounding of the scroll range, so at
+          the end of the list the last link stays fully above the docked bars. */}
+      <List disablePadding sx={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', px: 1.5, pb: 1 }}>
         {searchQuery ? null : (
           <ShortcutSection
             items={shortcutItems}
