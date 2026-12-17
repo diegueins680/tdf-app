@@ -33675,6 +33675,25 @@
         "name": "COMBINED_EVENT_ENTRIES",
         "valueCount": 2
       }
+    },
+    {
+      "id": "91efb316e79f702284ca",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this synthetic session fixture can stop the account menu tests from representing the session contract.",
+      "justification": "SessionMenu.test.tsx session fixture with fixed SessionUser property names, used to check the profile picture in the account menu. Test input, not a role catalog or grant authority.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "google-profile-picture-20261217",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/SessionMenu.test.tsx",
+        "line": 8,
+        "kind": "object-registry",
+        "name": "session",
+        "valueCount": 5
+      }
     }
   ],
   "sourceContextHistory": [
