@@ -51,6 +51,7 @@ module TDF.ServerAuth
   , validatePasswordChangeUsernameInput
   , validateGoogleIdTokenInput
   , validateGoogleIdTokenInfo
+  , sanitizeGoogleProfilePicture
   , validateGoogleTokenExpiry
   , validateAuthPassword
   , validateCurrentPasswordInput
@@ -240,6 +241,9 @@ data ProviderProfile = ProviderProfile
   , ppSubject :: Text
   , ppEmail :: Maybe Text
   , ppDisplayName :: Text
+  , ppPicture :: Maybe Text
+    -- ^ Provider profile picture, already validated; adopted only by a TDF
+    -- profile that has no picture of its own.
   } deriving (Eq, Show)
 
 -- | Per-provider naming for the shared external-identity login flow. Every
@@ -2393,7 +2397,7 @@ validateGoogleIdTokenInfo mExpectedClientId info
                 , gpSubject = gitSub info
                 , gpEmail = normalizedEmail
                 , gpName = normalizedName
-                , gpPicture = gitPicture info
+                , gpPicture = sanitizeGoogleProfilePicture (gitPicture info)
                 }
            in Right profile
   where
@@ -2423,6 +2427,36 @@ invalidGoogleSubjectChar ch =
 maxGoogleSubjectChars :: Int
 maxGoogleSubjectChars = 255
 
+-- | Google's @picture@ claim, kept only as an https address on Google's own
+-- image host (a subdomain of googleusercontent.com) without credentials, port or unsafe
+-- characters; anything else is dropped rather than shown as someone's photo.
+sanitizeGoogleProfilePicture :: Maybe Text -> Maybe Text
+sanitizeGoogleProfilePicture rawPicture = do
+  url <- cleanOptional rawPicture
+  rest <- T.stripPrefix "https://" url
+  let host = T.toLower (T.takeWhile (\ch -> ch /= '/' && ch /= '?' && ch /= '#') rest)
+  if T.length url <= maxGoogleProfilePictureChars
+      && not (T.any (\ch -> not (isAscii ch) || isSpace ch || isControl ch || ch == '"' || ch == '<' || ch == '>' || ch == '\\') url)
+      && not (T.any (\ch -> ch == '@' || ch == ':') host)
+      && ".googleusercontent.com" `T.isSuffixOf` host
+    then Just url
+    else Nothing
+
+maxGoogleProfilePictureChars :: Int
+maxGoogleProfilePictureChars = 2048
+
+-- | A connected account whose TDF profile has no picture shows the provider's
+-- picture. A picture the person chose is never replaced, and an account with
+-- no fan profile yet is left alone (the profile is created by its own flow).
+adoptProviderPictureIfMissing :: PartyId -> Maybe Text -> SqlPersistT IO ()
+adoptProviderPictureIfMissing _ Nothing = pure ()
+adoptProviderPictureIfMissing pid (Just picture) = do
+  now <- liftIO getCurrentTime
+  rawExecute
+    "UPDATE fan_profile SET avatar_url = ?, updated_at = ? \
+    \ WHERE fan_party_id = ? AND COALESCE(btrim(avatar_url), '') = ''"
+    [PersistText picture, toPersistValue now, toPersistValue pid]
+
 sanitizeGoogleProfileName :: Maybe Text -> Maybe Text
 sanitizeGoogleProfileName rawName = do
   name <- cleanOptional rawName
@@ -2440,6 +2474,7 @@ completeGoogleLogin ttl creationIntent acceptedTermsVersion marketingConsent req
       , ppSubject = gpSubject
       , ppEmail = Just gpEmail
       , ppDisplayName = initialAccountName gpName
+      , ppPicture = gpPicture
       }
 
 completeAppleLogin :: SessionTokenTtl -> Maybe Bool -> Maybe Text -> Maybe Bool -> Maybe Text -> Maybe LoginRequest -> AppleProfile -> SqlPersistT IO (Either Text LoginResponse)
@@ -2450,6 +2485,7 @@ completeAppleLogin ttl creationIntent acceptedTermsVersion marketingConsent requ
       , ppSubject = apSubject
       , ppEmail = apEmail
       , ppDisplayName = appleDisplayName profile
+      , ppPicture = Nothing
       }
 
 -- | Shared external-identity flow: an already bound subject gets a session, an
@@ -2472,6 +2508,7 @@ completeProviderLogin ttl ProviderLoginSpec{..} creationIntent acceptedTermsVers
               for_ requestedOnboardingIntent $ \intentValue -> do
                 now <- liftIO getCurrentTime
                 void (storeOnboardingIntent (userCredentialPartyId cred) intentValue now)
+              adoptProviderPictureIfMissing (userCredentialPartyId cred) ppPicture
               sessionToken <-
                 createReusableSessionToken
                   ttl
@@ -2526,6 +2563,7 @@ completeProviderLogin ttl ProviderLoginSpec{..} creationIntent acceptedTermsVers
                       pure (Left policyError)
                     Right _ -> do
                       ensureFanProfileIfMissing pid displayName now
+                      adoptProviderPictureIfMissing pid ppPicture
                       tempPassword <- liftIO generateTemporaryPassword
                       hashed <- liftIO (hashPasswordText tempPassword)
                       let providerUsername = plsUsernamePrefix <> ppSubject

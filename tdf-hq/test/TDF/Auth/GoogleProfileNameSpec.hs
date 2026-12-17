@@ -11,7 +11,7 @@ import Data.Time (UTCTime(..), fromGregorian)
 import Test.Hspec
 import TDF.Auth.AccountName (initialAccountName)
 import TDF.ServerAuth
-  ( GoogleProfile(..), validateGoogleIdTokenInfo, validateGoogleTokenExpiry )
+  ( GoogleProfile(..), sanitizeGoogleProfilePicture, validateGoogleIdTokenInfo, validateGoogleTokenExpiry )
 
 spec :: Spec
 spec = describe "Google public-name privacy through token decoding" $ do
@@ -46,6 +46,26 @@ spec = describe "Google public-name privacy through token decoding" $ do
       case A.object baseFields of
         A.Object fields -> decoded (A.Object (KM.insert key value fields)) `shouldSatisfy` isLeft
         _ -> expectationFailure "Fixture must be an object"
+  forM_ [ ("missing", [], Nothing)
+        , ("Google image host", ["picture" A..= ("https://lh3.googleusercontent.com/a/ACg8oc=s96-c" :: T.Text)]
+          , Just "https://lh3.googleusercontent.com/a/ACg8oc=s96-c")
+        , ("plain http", ["picture" A..= ("http://lh3.googleusercontent.com/a/x" :: T.Text)], Nothing)
+        , ("other host", ["picture" A..= ("https://example.com/me.png" :: T.Text)], Nothing)
+        , ("lookalike host", ["picture" A..= ("https://googleusercontent.com.example.com/a" :: T.Text)], Nothing)
+        , ("bare Google domain", ["picture" A..= ("https://googleusercontent.com/a" :: T.Text)], Nothing)
+        , ("credentials in host", ["picture" A..= ("https://x@lh3.googleusercontent.com/a" :: T.Text)], Nothing)
+        , ("explicit port", ["picture" A..= ("https://lh3.googleusercontent.com:8443/a" :: T.Text)], Nothing)
+        , ("embedded space", ["picture" A..= ("https://lh3.googleusercontent.com/a b" :: T.Text)], Nothing)
+        , ("overlong", ["picture" A..= ("https://lh3.googleusercontent.com/" <> T.replicate 2100 "a")], Nothing)
+        ] $ \(label, fields, expectedPicture) ->
+    it ("keeps only a Google-hosted https picture for a " <> label <> " picture") $
+      case decoded (A.object (baseFields <> fields)) of
+        Left problem -> expectationFailure (T.unpack problem)
+        Right profile -> gpPicture profile `shouldBe` expectedPicture
+  it "trims the picture address and drops a blank one" $ do
+    sanitizeGoogleProfilePicture (Just "  https://lh3.googleusercontent.com/a/x  ")
+      `shouldBe` Just "https://lh3.googleusercontent.com/a/x"
+    sanitizeGoogleProfilePicture (Just "   ") `shouldBe` Nothing
   where
     baseFields =
       [ "aud" A..= ("client-id" :: T.Text)
