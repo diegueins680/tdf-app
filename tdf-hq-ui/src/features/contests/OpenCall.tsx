@@ -44,7 +44,7 @@ export default function OpenCall({ edition, contest, desk, deskError, signedIn, 
         <li><strong>Anuncio:</strong> {calendarDay(call.announcement)}.</li>
         <li><strong>Grabación:</strong> un día entre el {calendarDay(call.recordingStarts)} y el {calendarDay(call.recordingEnds)}.</li>
       </ol>
-      <p><strong>Premio:</strong> un día de estudio de hasta 10 horas, con hasta 5 temas originales, grabación de audio, video y mezcla. El viaje, la estadía y la alimentación corren por cuenta de la banda.</p>
+      <p><strong>Premio:</strong> un día de estudio de hasta 10 horas, con hasta 5 temas originales, grabación de audio y video, mezcla y masterización. El viaje, la estadía y la alimentación corren por cuenta de la banda.</p>
       {contest.terms && <details><summary>Leer las bases completas</summary><div className="contest-terms">{contest.terms}</div></details>}
       <p className="contest-note">Horarios de Ecuador.</p>
     </section>
