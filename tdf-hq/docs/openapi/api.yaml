@@ -4309,7 +4309,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FanProfile'
-        '400': { description: Missing, extra or empty upload field }
+        '400': { description: 'Missing, extra or empty upload field' }
         '403': { description: Fan or customer access required }
         '413': { description: The photo is larger than 5 MB }
         '415': { description: Not a JPEG, PNG or WebP image }

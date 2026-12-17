@@ -27895,7 +27895,7 @@ export interface operations {
                     "application/json": components["schemas"]["FanProfile"];
                 };
             };
-            /** @description Missing */
+            /** @description Missing, extra or empty upload field */
             400: {
                 headers: {
                     [name: string]: unknown;
