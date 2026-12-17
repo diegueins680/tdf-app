@@ -12840,23 +12840,23 @@
       }
     },
     {
-      "id": "13247ba3870e17863b67",
+      "id": "a5ecf333c792c6465179",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-      "justification": "The 91 typed web methods retain the previous 90 and add listRecentMoments for the public artwork and authenticated media feeds. The server checks moment visibility before ranking and counting.",
+      "justification": "The 92 typed web methods retain the previous 91 and add listRefundQueue for the authenticated cross-event ticket refund queue of EVT-TICKET-REFUND-QUEUE-001. The server scopes the queue to strict administrators and stored organizers and re-checks every refund decision.",
       "reviewed": true,
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "recent-event-moments",
+      "reviewBatch": "ticket-refund-queue-20261216",
       "evidence": {
         "file": "tdf-hq-ui/src/api/socialEvents.ts",
-        "line": 702,
-        "valueCount": 91
+        "line": 717,
+        "valueCount": 92
       },
       "previousDecision": {
-        "$historyRef": "sha256:15779dcd30815fb1c53207562c462b301db319d942863f0226b27dbbe13145a2"
+        "$historyRef": "sha256:2e47b1928514abc912a6ead8f5a27857fcba8a39e6dbbbabccc8170e5a22140b"
       }
     },
     {
@@ -33362,6 +33362,41 @@
         "line": 6654,
         "kind": "array",
         "name": "COMBINED_FEATURE_ENTRIES",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "ecba246296fdada00f63",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong label misdescribes a refund's state; the server's stored status remains authoritative.",
+      "justification": "Display labels for the ticket_refund_request status values the server writes (pending, processing, approved, completed, rejected) plus legacy processed/refunded spellings. Statuses are a server state machine, not a selectable catalog; unknown values render as received.",
+      "reviewed": true,
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "ticket-refund-queue-20261216",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/RefundApprovalsPage.tsx",
+        "line": 31
+      }
+    },
+    {
+      "id": "fdfcad73e64b08361767",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing a tab value changes the status query sent to the refund queue; the server ignores unknown values and returns every status.",
+      "justification": "The two queue view tabs map to the GET /social-events/refunds status parameter (pending or all) of EVT-TICKET-REFUND-QUEUE-001. They are a fixed UI filter, not a business catalog.",
+      "reviewed": true,
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "ticket-refund-queue-20261216",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/RefundApprovalsPage.tsx",
+        "line": 126,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
         "valueCount": 2
       }
     },
