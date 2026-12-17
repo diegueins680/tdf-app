@@ -22631,7 +22631,7 @@
       "id": "EVT-MY-TICKETS-001",
       "title": "Mis entradas on the web lists the buyer's ticket orders without new access",
       "domain": "EVT",
-      "statement": "/mis-entradas lists, newest first, the ticket orders whose private lookup key this browser saved during guest checkout (at most 30 per visit, each read with its own key through the existing public order endpoint) and, when signed in, the orders returned by GET /social-events/ticket-orders for the account. Each order shows event title, date, venue, ticket count, total and one of four states (paid, payment pending, no valid tickets, status unconfirmed). A guest order opens its private order page, with 'Completar pago' only for a known holding/awaiting-payment order with an unexpired seat hold; processing orders link to payment status; an account order opens its event and lists only its issued ticket codes once paid or partially refunded. An order present in both sources is shown once. A paid guest order page links to /mis-entradas. The registry lists social.tickets at /mis-entradas with optional authentication.",
+      "statement": "/mis-entradas lists, newest first, the ticket orders whose private lookup key this browser saved during guest checkout (at most 30 per visit, each read with its own key through the existing public order endpoint) and, when signed in, the orders returned by GET /social-events/ticket-orders for the account. Each order shows event title, date, venue, ticket count, total and one of four states (paid, payment pending, no valid tickets, status unconfirmed). A guest order opens its private order page, with 'Completar pago' only for a known holding/awaiting-payment order with an unexpired seat hold; processing orders link to payment status; an account order opens its event and lists only its issued ticket codes once paid or partially refunded. An order present in both sources is shown once. A paid guest order page links to /mis-entradas. The registry lists social.tickets at /mis-entradas with optional authentication. A signed-in buyer's account order whose status is exactly paid offers 'Solicitar reembolso', which creates a pending whole-order refund request through EVT-TICKET-REFUND-QUEUE-001; guest orders offer no request.",
       "authority": "Owner request 2026-11-10/11: implement the fixes and improvements from the cognitive-load audit (plan item 27, Mis entradas on the web), within its guardrails; owner said 'Continue' on 2026-11-19.",
       "source": "Cognitive-load audit 2026-11-10, plan item 27.",
       "contract": "tdf-hq-ui/src/pages/MyTicketsPage.tsx",
@@ -22665,7 +22665,7 @@
         "An unreadable saved order shown with a guessed status"
       ],
       "effects": [
-        "None: the page only reads"
+        "Reads only, except that 'Solicitar reembolso' on a paid account order creates one pending refund request (EVT-TICKET-REFUND-QUEUE-001)."
       ],
       "authorization": "No new access. Guest orders are readable only with the key this browser already holds; account orders come from the existing authenticated endpoint scoped to the caller.",
       "privacy": "Lookup keys never appear in visible text or URLs; the order page reads its key from browser storage. The page is noindex,nofollow.",
@@ -22702,6 +22702,94 @@
       "conformance": {
         "classification": "PARTIAL",
         "reason": "Verified read-only UI boundary with synthetic APIs; deployment, provider payments and production use remain unverified."
+      },
+      "historicalStatus": null
+    },
+    {
+      "id": "EVT-TICKET-REFUND-QUEUE-001",
+      "title": "Ticket refunds can be requested and decided from the web",
+      "domain": "EVT",
+      "statement": "Every paid ticket order offers 'Solicitar reembolso' on the web: to the event organizer in the Eventos order list, and to the buyer of an account order in the Eventos list and in /mis-entradas. It posts POST /social-events/events/{eventId}/ticket-orders/{orderId}/refund with an optional reason and no amount, so the server requests the whole order. GET /social-events/refunds?status=pending|all lists ticket refund requests, newest first and at most 500, across every event the caller manages: all events for a strict administrator, otherwise the events they organize; anyone else receives an empty list. Each item carries the refund, event ID and title, buyer name and email, whether the caller requested it, and whether the caller may approve it (pending, requested by someone else, and caller is strict administrator or organizer). /social/reembolsos shows that queue with approve (after confirmation), reject (with a required reason) and status re-check for processing refunds, all through the existing per-event approve and reject endpoints, and the Eventos page shows a pending-refunds notice linking to it.",
+      "authority": "Owner request 2026-12-16: 'There should be buttons to request refunds and such' and 'Also, a dashboard to approve refund requests and such'.",
+      "source": "Owner chat 2026-12-16 while preparing order 13's PayPhone refund, when no web control could request a ticket refund.",
+      "contract": "tdf-hq-ui/src/pages/RefundApprovalsPage.tsx",
+      "actors": [
+        "Event organizer",
+        "Strict administrator",
+        "Signed-in buyer of an account order"
+      ],
+      "preconditions": [
+        "A signed-in session",
+        "Requests: a paid order",
+        "Decisions: a pending or processing refund request"
+      ],
+      "inputs": [
+        "POST /social-events/events/{eventId}/ticket-orders/{orderId}/refund",
+        "GET /social-events/refunds?status=pending|all",
+        "POST /social-events/events/{eventId}/refunds/{refundId}/approve",
+        "POST /social-events/events/{eventId}/refunds/{refundId}/reject"
+      ],
+      "state": {
+        "refund": [
+          "pending",
+          "processing",
+          "approved",
+          "completed",
+          "rejected"
+        ]
+      },
+      "allowedTransitions": [
+        "paid order -> pending refund request",
+        "pending -> approved/processing/completed by another authorized party",
+        "pending -> rejected with a reason"
+      ],
+      "forbiddenTransitions": [
+        "An approve control offered on a request the viewer made",
+        "A queue item from an event the caller neither organizes nor administers"
+      ],
+      "effects": [
+        "Creates a pending refund request; decisions use the existing approval and rejection handlers unchanged."
+      ],
+      "authorization": "The queue is read-only and scoped in SQL to all events for a strict administrator, otherwise to events whose stored organizer is the caller. Requesting and deciding keep their existing server checks, including two different parties for approval; the queue's canApprove flag is advisory.",
+      "privacy": "Buyer name and email reach only organizers of that event and strict administrators, who already see them in the event's order list.",
+      "concurrency": "Each action re-reads and re-checks on the server; the page refreshes the queue, the event refunds and the order list after every decision.",
+      "idempotency": "A second request for the same order is refused by the server, and the dialog says the order already has one.",
+      "failure": "A refused request or decision shows an error and changes nothing; a queue that cannot load offers a retry; the Eventos notice renders nothing when the queue is empty or refused.",
+      "recovery": "Retry the action; processing refunds can re-check their status.",
+      "observability": "Existing refund request rows and API telemetry.",
+      "property": "Queue items are exactly the caller's manageable ticket refund requests in the chosen status, and the web offers approval only when the server rules would allow it.",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
+        "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
+        "tdf-hq-ui/src/api/socialEvents.ts",
+        "tdf-hq-ui/src/pages/RefundApprovalsPage.tsx",
+        "tdf-hq-ui/src/components/events/RefundQueueBanner.tsx",
+        "tdf-hq-ui/src/components/events/RequestTicketRefundDialog.tsx",
+        "tdf-hq-ui/src/pages/SocialEventsPage.tsx",
+        "tdf-hq-ui/src/pages/MyTicketsPage.tsx",
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
+        "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
+        "tdf-hq-ui/src/pages/RefundApprovalsPage.test.tsx",
+        "tdf-hq-ui/src/components/events/RequestTicketRefundDialog.test.tsx",
+        "tdf-hq-ui/src/pages/MyTicketsPage.test.tsx"
+      ],
+      "formalModels": [],
+      "verification": "Backend handler test on SQLite: a strict administrator sees another party's pending request as approvable, a status filter excludes it, and a buyer who manages no event gets an empty queue. Web unit tests for listing, approving after confirmation, hiding approval on one's own request, required rejection reason, server error display, the request dialog, and the buyer button on /mis-entradas.",
+      "evidence": "Local unit execution with synthetic fixtures; no production observation.",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "Server authorization for requests and decisions is unchanged; the new read is scoped in SQL and covered for administrator and non-manager callers.",
+      "ambiguity": [
+        "Delegated event administrators (EVT-ADMIN-DELEGATION-001) do not yet see a queue unless they are the stored organizer or a strict administrator.",
+        "Guest buyers still cannot request a refund themselves; the organizer requests it for them."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Unit evidence with synthetic data; deployment and real use remain unverified."
       },
       "historicalStatus": null
     },

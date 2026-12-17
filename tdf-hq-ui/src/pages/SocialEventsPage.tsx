@@ -84,6 +84,8 @@ import EventManualPaymentsPanel from '../components/events/EventManualPaymentsPa
 import EventTicketCheckIn from '../components/events/EventTicketCheckIn';
 import EventTaxDocumentsPanel from '../components/events/EventTaxDocumentsPanel';
 import { RefundManagementPanel } from '../components/RefundManagementPanel';
+import RefundQueueBanner, { REFUND_APPROVALS_PATH } from '../components/events/RefundQueueBanner';
+import RequestTicketRefundDialog from '../components/events/RequestTicketRefundDialog';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EventArtistSelector from '../components/events/EventArtistSelector';
 import { EVENT_PAGE_SIZE, eventArtistIds, eventForYouOrder, eventHasNextPage, eventPage, eventPageLimit, isPastEvent } from './eventDiscoveryFilters';
@@ -675,6 +677,7 @@ export default function SocialEventsPage() {
   );
 
   // Cancelling or refunding a paid order cannot be undone, so each asks first and names the order.
+  const [refundRequestFor, setRefundRequestFor] = useState<{ eventId: string; orderId: string; summary: string; asOrganizer: boolean } | null>(null);
   const [pendingOrderAction, setPendingOrderAction] = useState<{ eventId: string; orderId: string; status: 'cancelled' | 'refunded' } | null>(null);
   const updateOrderStatusMutation = useMutation({
     mutationFn: ({ eventId, orderId, status }: { eventId: string; orderId: string; status: 'cancelled' | 'refunded' }) =>
@@ -991,8 +994,29 @@ export default function SocialEventsPage() {
                   ))}
                 </Stack>
               )}
-              {isOrganizer && order.ticketOrderStatusValue === 'paid' && oid && (
+              {!isOrganizer && order.ticketOrderStatusValue === 'paid' && oid
+                && sessionPartyId != null && order.ticketOrderBuyerPartyId === sessionPartyId && (
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="warning"
+                    onClick={() => setRefundRequestFor({ eventId, orderId: oid, summary: orderSummary, asOrganizer: false })}
+                  >
+                    Solicitar reembolso
+                  </Button>
+                </Stack>
+              )}
+              {isOrganizer && order.ticketOrderStatusValue === 'paid' && oid && (
+                <Stack direction="row" spacing={1} sx={{ mt: 1 }} useFlexGap flexWrap="wrap">
+                  <Button
+                    size="small"
+                    variant="contained"
+                    color="warning"
+                    onClick={() => setRefundRequestFor({ eventId, orderId: oid, summary: `Orden de ${buyerLabel} · ${orderSummary}`, asOrganizer: true })}
+                  >
+                    Solicitar reembolso
+                  </Button>
                   <Button
                     size="small"
                     variant="outlined"
@@ -1033,6 +1057,22 @@ export default function SocialEventsPage() {
             </Box>
           );
         })}
+        {refundRequestFor?.eventId === eventId && (
+          <RequestTicketRefundDialog
+            open
+            eventId={refundRequestFor.eventId}
+            orderId={refundRequestFor.orderId}
+            orderSummary={refundRequestFor.summary}
+            asOrganizer={refundRequestFor.asOrganizer}
+            onClose={() => setRefundRequestFor(null)}
+            onRequested={() => setFeedback({
+              kind: 'success',
+              message: refundRequestFor.asOrganizer
+                ? 'Solicitud de reembolso creada. Otra persona organizadora o administradora debe aprobarla en Reembolsos.'
+                : 'Solicitud de reembolso enviada. La organización la revisará.',
+            })}
+          />
+        )}
       </Stack>
     );
   };
@@ -1042,6 +1082,7 @@ export default function SocialEventsPage() {
       <Stack spacing={2} sx={{ mb: 3 }}>
         <Typography variant="h4" fontWeight={800}>Eventos</Typography>
         {hasStrictAdminAccess(session?.roles, session?.modules) && <EventTicketSaleRequestsQueue />}
+        {hasSession && <RefundQueueBanner />}
         <Typography color="text.secondary">
           Descubre eventos, confirma asistencia y gestiona operación completa: entradas, presupuesto y contabilidad por evento.
         </Typography>
@@ -1759,7 +1800,10 @@ export default function SocialEventsPage() {
 
                           {eventId && (
                             <Stack spacing={1}>
-                              <Typography variant="subtitle2" fontWeight={700}>Reembolsos</Typography>
+                              <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
+                                <Typography variant="subtitle2" fontWeight={700}>Reembolsos</Typography>
+                                <Button component={RouterLink} to={REFUND_APPROVALS_PATH} size="small">Todos los reembolsos</Button>
+                              </Stack>
                               <RefundManagementPanel eventId={eventId} />
                             </Stack>
                           )}

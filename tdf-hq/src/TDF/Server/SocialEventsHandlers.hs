@@ -298,6 +298,7 @@ import TDF.DTO.SocialEventsDTO (
     PaymentSheetParamsDTO (..),
     PromoCodeDTO (..),
     RefundDTO (..),
+    RefundQueueItemDTO (..),
     RefundRequestDTO (..),
     RejectionReasonDTO (..),
     TicketManualPaymentDTO (..),
@@ -4488,6 +4489,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             :<|> listRefunds
             :<|> approveRefund
             :<|> rejectRefund
+            :<|> listRefundQueue
             -- Manual bank transfer review
             :<|> listManualPayments
             :<|> reviewManualPayment
@@ -5836,6 +5838,46 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
             case Map.lookup (ticketRefundRequestOrderId refundRow) orderCurrencies of
                 Just currency -> pure (refundEntityToDTO currency refundEntity)
                 Nothing -> throwError err500{errBody = "Refund order currency not found"}
+
+    -- | Ticket refund requests across every event the caller manages: all events
+    -- for a strict admin, otherwise the events they organize. Approval itself
+    -- still goes through approveRefund, which re-checks every rule.
+    listRefundQueue :: Maybe T.Text -> AppM [RefundQueueItemDTO]
+    listRefundQueue mStatus = do
+        Env{..} <- ask
+        let admin = hasStrictAdminAccess user
+            wanted = maybe "" (T.toLower . T.strip) mStatus
+            anyStatus = T.null wanted || wanted == "all"
+        rows <- liftIO $ runSqlPool
+            (rawSql
+                "SELECT ??, ??, ?? FROM ticket_refund_request \
+                \JOIN event_ticket_order ON event_ticket_order.id = ticket_refund_request.order_id \
+                \JOIN social_event ON social_event.id = event_ticket_order.event_id \
+                \WHERE (? OR social_event.organizer_party_id = ?) \
+                \AND (? OR ticket_refund_request.status = ?) \
+                \ORDER BY ticket_refund_request.created_at DESC, ticket_refund_request.id DESC \
+                \LIMIT 500"
+                [ toPersistValue admin, toPersistValue currentPartyId
+                , toPersistValue anyStatus, toPersistValue wanted ])
+            envPool
+        pure
+            [ RefundQueueItemDTO
+                { rqiRefund = refundEntityToDTO (eventTicketOrderCurrency orderRow) refundEntity
+                , rqiEventId = renderKeyText eventKey
+                , rqiEventTitle = socialEventTitle eventRow
+                , rqiBuyerName = eventTicketOrderBuyerName orderRow
+                , rqiBuyerEmail = eventTicketOrderBuyerEmail orderRow
+                , rqiRequestedByYou = requestedByYou
+                , rqiCanApprove =
+                    ticketRefundRequestStatus refundRow == "pending" && not requestedByYou
+                        && (admin || isEventManager currentPartyId eventRow)
+                }
+            | ( refundEntity@(Entity _ refundRow)
+              , Entity _ orderRow
+              , Entity eventKey eventRow
+              ) <- rows :: [(Entity TicketRefundRequest, Entity EventTicketOrder, Entity SocialEvent)]
+            , let requestedByYou = ticketRefundRequestRequestedByPartyId refundRow == Just currentPartyId
+            ]
 
     approveRefund :: T.Text -> T.Text -> AppM RefundDTO
     approveRefund eventIdStr refundIdStr = do

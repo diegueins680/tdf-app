@@ -504,7 +504,7 @@ manualReceiptFor user = case socialEventsServer user of
         :<|> _createOrder :<|> _updateOrder :<|> _tickets :<|> _checkIn
         :<|> _promos :<|> _createPromo :<|> _updatePromo :<|> _validatePromo
         :<|> _stripe :<|> _requestRefund :<|> _refunds :<|> _approveRefund :<|> _rejectRefund
-        :<|> _manualPayments :<|> _review :<|> receipt :<|> _ -> receipt
+        :<|> _refundQueue :<|> _manualPayments :<|> _review :<|> receipt :<|> _ -> receipt
 
 captureRequest :: Routes.PublicEventTicketPaypalCaptureRequest
 captureRequest = Routes.PublicEventTicketPaypalCaptureRequest "SYNTHETIC-PAYPAL-ORDER"

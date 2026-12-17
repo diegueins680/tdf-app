@@ -19,6 +19,7 @@ import { EventTickets } from '../api/eventTickets';
 import { listMyTicketOrders } from '../api/myTicketOrders';
 import { EVENTS_PATH } from '../components/events/UpcomingEventsCarousel';
 import TicketCodeQR from '../components/TicketCodeQR';
+import RequestTicketRefundDialog from '../components/events/RequestTicketRefundDialog';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { useSession } from '../session/SessionContext';
@@ -40,6 +41,8 @@ interface TicketOrderRow {
    */
   href: string;
   canContinuePayment: boolean;
+  /** Account orders can ask for a refund here; guest orders write to the organizer. */
+  canRequestRefund: boolean;
 }
 
 const positiveId = (value: string | null | undefined): number | null => {
@@ -54,6 +57,8 @@ export default function MyTicketsPage() {
   const signedIn = Boolean(session);
   const pageScope = useId();
   const [qrOpenFor, setQrOpenFor] = useState<string | null>(null);
+  const [refundFor, setRefundFor] = useState<{ row: TicketOrderRow; summary: string } | null>(null);
+  const [refundRequested, setRefundRequested] = useState<Set<string>>(() => new Set());
   const { identity, isCurrentOwner } = useSessionOwner(session?.partyId ?? null);
 
   useMetaTags({
@@ -108,6 +113,7 @@ export default function MyTicketsPage() {
         href: `/eventos/${ref.eventId}/orden/${ref.orderId}`,
         canContinuePayment: (order.paymentStatus === 'awaiting_payment' || order.paymentStatus === 'holding')
           && order.fulfillmentStatus === 'seat_held' && Date.parse(order.holdExpiresAt) > Date.now(),
+        canRequestRefund: false,
       });
     });
     for (const order of accountOrders.isSuccess ? accountOrders.data : []) {
@@ -129,6 +135,8 @@ export default function MyTicketsPage() {
           .filter((ticket) => ticket.ticketStatus === 'issued').map((ticket) => ticket.ticketCode) : [],
         href: `/eventos/${eventId}`,
         canContinuePayment: false,
+        // The server refunds only orders whose status is exactly paid.
+        canRequestRefund: order.ticketOrderStatusValue === 'paid',
       });
     }
     return [...byKey.values()].sort((left, right) => right.orderId - left.orderId);
@@ -292,6 +300,31 @@ export default function MyTicketsPage() {
                         : 'Esta orden se inició en la app de TDF. Completa el pago ahí; tus entradas aparecerán aquí cuando se confirme.'}
                     </Typography>
                   )}
+                  {row.canRequestRefund && (
+                    refundRequested.has(row.key) ? (
+                      <Alert severity="info">
+                        {english
+                          ? 'Refund requested. The organizer will review it.'
+                          : 'Reembolso solicitado. La organización lo revisará.'}
+                      </Alert>
+                    ) : (
+                      <Box>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="warning"
+                          onClick={() => setRefundFor({
+                            row,
+                            summary: `${title} · ${english
+                              ? `${row.quantity} ${row.quantity === 1 ? 'ticket' : 'tickets'}`
+                              : `${row.quantity} ${row.quantity === 1 ? 'entrada' : 'entradas'}`} · ${money(row.totalMinor, row.currency)}`,
+                          })}
+                        >
+                          {english ? 'Request refund' : 'Solicitar reembolso'}
+                        </Button>
+                      </Box>
+                    )
+                  )}
                   <Box>
                     {guestOrder && row.canContinuePayment ? (
                       <Button component={RouterLink} to={row.href} variant="contained" size="small">
@@ -312,6 +345,22 @@ export default function MyTicketsPage() {
             </Card>
           );
         })}
+
+        {refundFor && (
+          <RequestTicketRefundDialog
+            open
+            eventId={String(refundFor.row.eventId)}
+            orderId={String(refundFor.row.orderId)}
+            orderSummary={refundFor.summary}
+            asOrganizer={false}
+            english={english}
+            onClose={() => setRefundFor(null)}
+            onRequested={() => {
+              const key = refundFor.row.key;
+              setRefundRequested((current) => new Set(current).add(key));
+            }}
+          />
+        )}
 
         {!signedIn && (
           <Typography variant="body2" color="text.secondary">

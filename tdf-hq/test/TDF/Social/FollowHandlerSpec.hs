@@ -66,6 +66,7 @@ import TDF.DTO.SocialEventsDTO
     , NullableFieldUpdate (..)
     , PublicUpcomingEventDTO (..)
     , RefundDTO (..)
+    , RefundQueueItemDTO (..)
     , RefundRequestDTO (..)
     , RejectionReasonDTO (..)
     , RsvpCreateDTO (..)
@@ -1464,6 +1465,29 @@ spec = describe "social event handler helpers" $ do
             Left err ->
                 expectationFailure
                     ("Expected strict admin to list hidden-event refund, got: " <> show err)
+
+        adminQueueResult <-
+            runHandler $
+                runReaderT (socialEventRefundQueueHandlerFor (strictAdminSocialEventUser 1) (Just "pending")) env
+        case adminQueueResult of
+            Right [item] -> do
+                refundId (rqiRefund item) `shouldBe` Just createdRefundId
+                rqiEventId item `shouldBe` "13"
+                rqiRequestedByYou item `shouldBe` False
+                rqiCanApprove item `shouldBe` True
+            other ->
+                expectationFailure
+                    ("Expected strict admin to see the pending refund in the queue, got: " <> show other)
+        adminRejectedQueueResult <-
+            runHandler $
+                runReaderT (socialEventRefundQueueHandlerFor (strictAdminSocialEventUser 1) (Just "rejected")) env
+        fmap length adminRejectedQueueResult `shouldBe` Right 0
+        buyerQueueResult <-
+            runHandler $
+                runReaderT (socialEventRefundQueueHandlerFor ordinaryUser Nothing) env
+        -- A buyer manages no event, so their own request is not in the approval queue.
+        fmap length buyerQueueResult `shouldBe` Right 0
+
         adminRejectResult <-
             runHandler $
                 runReaderT
@@ -2657,6 +2681,29 @@ socialEventMomentCreateHandlerFor user =
                     :<|> _commentOnMoment ->
                     createMomentHandler
 
+socialEventRefundQueueHandlerFor
+    :: AuthedUser
+    -> Maybe T.Text
+    -> ReaderT Env Handler [RefundQueueItemDTO]
+socialEventRefundQueueHandlerFor user =
+    case socialEventsServer user of
+        _events
+            :<|> _cities
+            :<|> _sources
+            :<|> _research
+            :<|> _venues
+            :<|> _artists
+            :<|> _rsvps
+            :<|> _invitations
+            :<|> _moments
+            :<|> _liveBroadcasts
+            :<|> ticketsServer
+            :<|> _ -> case ticketsServer of
+                _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _ :<|> _
+                    :<|> _stripe :<|> _requestRefund :<|> _refunds :<|> _approveRefund :<|> _rejectRefund
+                    :<|> listRefundQueueHandler
+                    :<|> _ -> listRefundQueueHandler
+
 socialEventIndirectTicketHandlersFor
     :: AuthedUser
     -> ( TicketPurchaseWithPromoDTO -> ReaderT Env Handler StripePaymentIntentDTO
@@ -2698,6 +2745,7 @@ socialEventIndirectTicketHandlersFor user =
                     :<|> listRefundsHandler
                     :<|> _approveRefund
                     :<|> rejectRefundHandler
+                    :<|> _listRefundQueue
                     :<|> _listManualPayments
                     :<|> _reviewManualPayment
                     :<|> _getManualPaymentReceipt

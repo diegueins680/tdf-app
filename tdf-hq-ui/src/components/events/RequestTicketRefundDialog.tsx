@@ -1,0 +1,129 @@
+import { useEffect, useId, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { SocialEventsAPI, type RefundDTO } from '../../api/socialEvents';
+
+export interface RequestTicketRefundDialogProps {
+  open: boolean;
+  eventId: string;
+  orderId: string;
+  /** Who bought and what, e.g. "Ana (ana@x.com) · USD 10.00 · 2 entradas". */
+  orderSummary: string;
+  /** The organizer asks on the buyer's behalf; a buyer asks for their own order. */
+  asOrganizer: boolean;
+  english?: boolean;
+  onClose: () => void;
+  onRequested?: (refund: RefundDTO) => void;
+}
+
+const MAX_REASON_LENGTH = 500;
+
+/**
+ * Requests a refund of a whole paid ticket order. It only creates a pending request:
+ * a different organizer or admin approves it, and approval is what moves money or
+ * records a reversal. The amount is left to the server, which refunds the whole order.
+ */
+export default function RequestTicketRefundDialog({
+  open,
+  eventId,
+  orderId,
+  orderSummary,
+  asOrganizer,
+  english = false,
+  onClose,
+  onRequested,
+}: RequestTicketRefundDialogProps) {
+  const qc = useQueryClient();
+  const titleId = useId();
+  const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    if (open) setReason('');
+  }, [open, orderId]);
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      SocialEventsAPI.requestRefund(eventId, orderId, {
+        refundRequestReason: reason.trim() || null,
+      }),
+    onSuccess: (refund) => {
+      void qc.invalidateQueries({ queryKey: ['refunds', eventId] });
+      void qc.invalidateQueries({ queryKey: ['social-ticket-orders', eventId] });
+      onRequested?.(refund);
+      onClose();
+    },
+  });
+
+  useEffect(() => {
+    if (!open) mutation.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the dialog closes
+  }, [open]);
+
+  const errorText = (() => {
+    const message = mutation.error instanceof Error ? mutation.error.message : '';
+    if (/already exists/i.test(message)) {
+      return english
+        ? 'This order already has a refund request. Its status is under Refunds.'
+        : 'Esta orden ya tiene una solicitud de reembolso. Su estado está en Reembolsos.';
+    }
+    return english
+      ? 'The refund request was not accepted. The order may not be refundable through TDF; contact TDF.'
+      : 'No se aceptó la solicitud. Puede que esta orden no se pueda reembolsar desde TDF; escribe a TDF.';
+  })();
+
+  return (
+    <Dialog open={open} onClose={mutation.isPending ? undefined : onClose} aria-labelledby={titleId} fullWidth maxWidth="sm">
+      <DialogTitle id={titleId}>
+        {english ? 'Request a refund for this order?' : '¿Solicitar el reembolso de esta orden?'}
+      </DialogTitle>
+      <DialogContent>
+        <Typography sx={{ mb: 1.5, overflowWrap: 'anywhere' }}>{orderSummary}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {asOrganizer
+            ? (english
+              ? 'This asks to refund the whole order. Nothing is returned yet: a different organizer or admin must approve the request.'
+              : 'Esto pide reembolsar la orden completa. Todavía no se devuelve nada: otra persona organizadora o administradora debe aprobar la solicitud.')
+            : (english
+              ? 'This asks to refund your whole order. The organizer reviews it, and your tickets stay valid until the refund is approved.'
+              : 'Esto pide reembolsar tu orden completa. La organización la revisa, y tus entradas siguen válidas hasta que se apruebe el reembolso.')}
+        </Typography>
+        <TextField
+          label={english ? 'Reason (optional)' : 'Motivo (opcional)'}
+          value={reason}
+          onChange={(event) => setReason(event.target.value.slice(0, MAX_REASON_LENGTH))}
+          fullWidth
+          multiline
+          minRows={2}
+          disabled={mutation.isPending}
+        />
+        {mutation.isError && (
+          <Alert severity="error" sx={{ mt: 2 }}>{errorText}</Alert>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={mutation.isPending}>
+          {english ? 'Back' : 'Volver'}
+        </Button>
+        <Button
+          variant="contained"
+          color="warning"
+          onClick={() => mutation.mutate()}
+          disabled={mutation.isPending}
+          startIcon={mutation.isPending ? <CircularProgress size={16} /> : undefined}
+        >
+          {english ? 'Request refund' : 'Solicitar reembolso'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
