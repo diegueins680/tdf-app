@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T13:36:13.656Z",
+  "generatedAt": "2026-12-17T18:20:52.741Z",
   "repositoryRoot": ".",
-  "filesScanned": 3164,
+  "filesScanned": 3165,
   "candidateCount": 1601,
   "byClassification": {
     "dynamic-business-catalog": 1063,
@@ -9024,7 +9024,7 @@
       "lines": [
         33
       ],
-      "consumerCount": 824,
+      "consumerCount": 826,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -20494,7 +20494,7 @@
       "lines": [
         919
       ],
-      "consumerCount": 858,
+      "consumerCount": 860,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -23101,7 +23101,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1308,
+      "consumerCount": 1309,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -25278,7 +25278,7 @@
       "lines": [
         2
       ],
-      "consumerCount": 566,
+      "consumerCount": 567,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogMigration.hs",
         "tdf-hq/app/GenMigration.hs",
@@ -32354,7 +32354,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 909,
+      "consumerCount": 911,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -33211,7 +33211,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 888,
+      "consumerCount": 890,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -34378,7 +34378,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1258,
+      "consumerCount": 1259,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -34676,7 +34676,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 1258,
+      "consumerCount": 1259,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -36030,7 +36030,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 1258,
+      "consumerCount": 1259,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -37454,7 +37454,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 862,
+      "consumerCount": 864,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -41795,7 +41795,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 862,
+      "consumerCount": 864,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -46034,7 +46034,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 862,
+      "consumerCount": 864,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -66927,7 +66927,7 @@
       "lines": [
         447
       ],
-      "consumerCount": 1311,
+      "consumerCount": 1312,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -69867,7 +69867,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 901,
+      "consumerCount": 903,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -77927,7 +77927,7 @@
       "lines": [
         126
       ],
-      "consumerCount": 130,
+      "consumerCount": 132,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-05-24_ticketing_system_enhancements.sql",
@@ -77964,6 +77964,8 @@
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
         "tdf-hq/src/TDF/Ticketing/Confirmation.hs",
         "tdf-hq/src/TDF/Ticketing/Inventory.hs",
+        "tdf-hq/src/TDF/Ticketing/Issuance.hs",
+        "tdf-hq/src/TDF/Ticketing/ParticipantArtist.hs",
         "tdf-hq/src/TDF/Ticketing/Refund.hs",
         "tdf-hq/src/TDF/Ticketing/Transfer.hs",
         "tdf-hq/test/Spec.hs",
@@ -77976,9 +77978,7 @@
         "tdf-hq/test/TDF/InvoiceWorkerSpec.hs",
         "tdf-hq/test/TDF/Social/FollowHandlerSpec.hs",
         "tdf-hq/test/TDF/TicketManualReviewSpec.hs",
-        "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-        "tdf-hq/test/TicketAdmissionMain.hs",
-        "tdf-hq/test/TicketManualReviewMain.hs"
+        "tdf-hq/test/TDF/TicketPaymentGateSpec.hs"
       ],
       "webConsumers": [
         "tdf-hq-ui/src/__tests__/PublicEventTicketsPage.test.tsx",
@@ -84569,7 +84569,7 @@
       "domain": "events-ticketing",
       "kind": "array",
       "name": "eventArtists",
-      "line": 393,
+      "line": 431,
       "values": [
         "{artistId=999, artistPartyId=55, artistName=Synthetic Artist}",
         "{artistId=1000, artistName=Unlinked Artist}"
@@ -84577,7 +84577,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        393
+        431
       ],
       "consumerCount": 39,
       "backendConsumers": [
@@ -84651,7 +84651,7 @@
       "domain": "events-ticketing",
       "kind": "jsx-option-values",
       "name": "JSX value attributes",
-      "line": 372,
+      "line": 381,
       "values": [
         "media",
         "audio",
@@ -84660,7 +84660,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        372
+        381
       ],
       "consumerCount": 39,
       "backendConsumers": [
@@ -84750,7 +84750,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 1258,
+      "consumerCount": 1259,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -85050,7 +85050,7 @@
       "lines": [
         61
       ],
-      "consumerCount": 1258,
+      "consumerCount": 1259,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -86003,7 +86003,7 @@
       "lines": [
         101
       ],
-      "consumerCount": 676,
+      "consumerCount": 677,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -88450,7 +88450,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 909,
+      "consumerCount": 911,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -90956,7 +90956,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 862,
+      "consumerCount": 864,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -98698,7 +98698,7 @@
       "lines": [
         138
       ],
-      "consumerCount": 833,
+      "consumerCount": 835,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -106838,7 +106838,7 @@
       "lines": [
         2892
       ],
-      "consumerCount": 403,
+      "consumerCount": 404,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -107108,7 +107108,7 @@
         3610,
         3712
       ],
-      "consumerCount": 422,
+      "consumerCount": 423,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -107630,7 +107630,7 @@
       "lines": [
         8528
       ],
-      "consumerCount": 541,
+      "consumerCount": 542,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -107893,7 +107893,7 @@
       "domain": "security-authorization",
       "kind": "openapi-enum",
       "name": "PaymentCapabilityName",
-      "line": 11660,
+      "line": 11664,
       "values": [
         "one_time",
         "recurring",
@@ -107917,7 +107917,7 @@
       "valueCount": 18,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11660
+        11664
       ],
       "consumerCount": 25,
       "backendConsumers": [
@@ -107978,7 +107978,7 @@
       "domain": "events-ticketing",
       "kind": "openapi-enum",
       "name": "EventTaskStatus",
-      "line": 11742,
+      "line": 11746,
       "values": [
         "planned",
         "confirmed",
@@ -107989,7 +107989,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        11742
+        11746
       ],
       "consumerCount": 114,
       "backendConsumers": [
@@ -108138,7 +108138,7 @@
       "domain": "events-ticketing",
       "kind": "openapi-enum",
       "name": "EventLifecycleState",
-      "line": 11878,
+      "line": 11882,
       "values": [
         "draft",
         "planning",
@@ -108158,7 +108158,7 @@
       "valueCount": 14,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        11878
+        11882
       ],
       "consumerCount": 345,
       "backendConsumers": [
@@ -108382,7 +108382,7 @@
       "domain": "security-authorization",
       "kind": "openapi-enum",
       "name": "authorityCode",
-      "line": 11944,
+      "line": 11948,
       "values": [
         "owner",
         "event_approver",
@@ -108392,7 +108392,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        11944
+        11948
       ],
       "consumerCount": 37,
       "backendConsumers": [
@@ -108467,7 +108467,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "code",
-      "line": 11953,
+      "line": 11957,
       "values": [
         "feature_disabled",
         "not_found",
@@ -108491,9 +108491,9 @@
       "valueCount": 18,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        11953
+        11957
       ],
-      "consumerCount": 1211,
+      "consumerCount": 1213,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -108771,7 +108771,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "reportReason",
-      "line": 12117,
+      "line": 12121,
       "values": [
         "offensive",
         "personal_information",
@@ -108786,7 +108786,7 @@
       "valueCount": 9,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        12117
+        12121
       ],
       "consumerCount": 24,
       "backendConsumers": [
@@ -108854,7 +108854,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "moderationReasonCode",
-      "line": 12128,
+      "line": 12132,
       "values": [
         "legitimate_negative_opinion",
         "offensive",
@@ -108870,7 +108870,7 @@
       "valueCount": 10,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12128
+        12132
       ],
       "consumerCount": 7,
       "backendConsumers": [
@@ -108915,7 +108915,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchProductCategory",
-      "line": 12254,
+      "line": 12258,
       "values": [
         "apparel",
         "vinyl",
@@ -108930,7 +108930,7 @@
       "valueCount": 9,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12254
+        12258
       ],
       "consumerCount": 17,
       "backendConsumers": [
@@ -108988,7 +108988,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchProductStatus",
-      "line": 12257,
+      "line": 12261,
       "values": [
         "draft",
         "pending_review",
@@ -109001,7 +109001,7 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12257
+        12261
       ],
       "consumerCount": 214,
       "backendConsumers": [
@@ -109191,7 +109191,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchFulfillmentStatus",
-      "line": 12260,
+      "line": 12264,
       "values": [
         "pending",
         "preparing",
@@ -109206,7 +109206,7 @@
       "valueCount": 9,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12260
+        12264
       ],
       "consumerCount": 43,
       "backendConsumers": [
@@ -109287,7 +109287,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchIssueStatus",
-      "line": 12600,
+      "line": 12604,
       "values": [
         "open",
         "seller_review",
@@ -109300,7 +109300,7 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12600
+        12604
       ],
       "consumerCount": 179,
       "backendConsumers": [
@@ -109486,7 +109486,7 @@
       "domain": "payments-finance",
       "kind": "openapi-enum",
       "name": "MerchRefundStatus",
-      "line": 12655,
+      "line": 12659,
       "values": [
         "requested",
         "approved",
@@ -109498,7 +109498,7 @@
       "valueCount": 6,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12655
+        12659
       ],
       "consumerCount": 329,
       "backendConsumers": [
@@ -109721,7 +109721,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "MerchSettlementStatus",
-      "line": 12742,
+      "line": 12746,
       "values": [
         "draft",
         "under_review",
@@ -109733,7 +109733,7 @@
       "valueCount": 6,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12742
+        12746
       ],
       "consumerCount": 251,
       "backendConsumers": [
@@ -109933,7 +109933,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "quoteStatus",
-      "line": 12909,
+      "line": 12913,
       "values": [
         "draft",
         "sent",
@@ -109950,7 +109950,7 @@
       "valueCount": 11,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12909
+        12913
       ],
       "consumerCount": 150,
       "backendConsumers": [
@@ -110120,7 +110120,7 @@
       "domain": "payments-finance",
       "kind": "openapi-enum",
       "name": "paymentStatus",
-      "line": 12912,
+      "line": 12916,
       "values": [
         "holding",
         "awaiting_payment",
@@ -110137,8 +110137,8 @@
       "valueCount": 11,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        12912,
-        13104
+        12916,
+        13108
       ],
       "consumerCount": 283,
       "backendConsumers": [
@@ -110341,7 +110341,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fulfillmentStatus",
-      "line": 12915,
+      "line": 12919,
       "values": [
         "date_held",
         "date_reserved",
@@ -110354,7 +110354,7 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        12915
+        12919
       ],
       "consumerCount": 177,
       "backendConsumers": [
@@ -110535,7 +110535,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "billingIdType",
-      "line": 13050,
+      "line": 13054,
       "values": [
         "consumidor_final",
         "cedula",
@@ -110545,7 +110545,7 @@
       "valueCount": 4,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        13050
+        13054
       ],
       "consumerCount": 22,
       "backendConsumers": [
@@ -110603,7 +110603,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fulfillmentStatus",
-      "line": 13107,
+      "line": 13111,
       "values": [
         "seat_held",
         "issued",
@@ -110617,7 +110617,7 @@
       "valueCount": 8,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13107
+        13111
       ],
       "consumerCount": 129,
       "backendConsumers": [
@@ -110774,7 +110774,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "evidenceStatus",
-      "line": 13133,
+      "line": 13137,
       "values": [
         "awaiting_evidence",
         "submitted",
@@ -110785,7 +110785,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13133
+        13137
       ],
       "consumerCount": 299,
       "backendConsumers": [
@@ -111008,7 +111008,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "moFulfillmentStatus",
-      "line": 13522,
+      "line": 13526,
       "values": [
         "on_hold",
         "ready_to_fulfill",
@@ -111028,7 +111028,7 @@
       "valueCount": 14,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13522
+        13526
       ],
       "consumerCount": 66,
       "backendConsumers": [
@@ -111138,7 +111138,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "moDepositStatus",
-      "line": 13537,
+      "line": 13541,
       "values": [
         "awaiting_payment",
         "collected",
@@ -111154,7 +111154,7 @@
       "valueCount": 10,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        13537
+        13541
       ],
       "consumerCount": 94,
       "backendConsumers": [
@@ -111285,7 +111285,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mcrsRequestType",
-      "line": 13569,
+      "line": 13573,
       "values": [
         "sale_cancellation",
         "sale_return",
@@ -111296,7 +111296,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13569
+        13573
       ],
       "consumerCount": 13,
       "backendConsumers": [
@@ -111353,7 +111353,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mcrRequestType",
-      "line": 13589,
+      "line": 13593,
       "values": [
         "sale_cancellation",
         "sale_return",
@@ -111364,7 +111364,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13589
+        13593
       ],
       "consumerCount": 13,
       "backendConsumers": [
@@ -111421,7 +111421,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mfuStatus",
-      "line": 13680,
+      "line": 13684,
       "values": [
         "on_hold",
         "ready_to_fulfill",
@@ -111441,7 +111441,7 @@
       "valueCount": 14,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13680
+        13684
       ],
       "consumerCount": 66,
       "backendConsumers": [
@@ -111551,7 +111551,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "mruStatus",
-      "line": 13692,
+      "line": 13696,
       "values": [
         "on_hold",
         "confirmed",
@@ -111572,7 +111572,7 @@
       "valueCount": 15,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        13692
+        13696
       ],
       "consumerCount": 90,
       "backendConsumers": [
@@ -111706,7 +111706,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "creProvider",
-      "line": 14095,
+      "line": 14099,
       "values": [
         "datafast",
         "paypal",
@@ -111719,7 +111719,7 @@
       "valueCount": 7,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        14095
+        14099
       ],
       "consumerCount": 170,
       "backendConsumers": [
@@ -111899,7 +111899,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "creReason",
-      "line": 14100,
+      "line": 14104,
       "values": [
         "closed_checkout_approval",
         "scheduled_query_review",
@@ -111911,7 +111911,7 @@
       "valueCount": 6,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        14100
+        14104
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -111955,7 +111955,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "cpqLastOutcome",
-      "line": 14156,
+      "line": 14160,
       "values": [
         "retry_exhausted",
         "process_switch_disabled",
@@ -111975,7 +111975,7 @@
       "valueCount": 14,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        14156
+        14160
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -112020,7 +112020,7 @@
       "domain": "events-ticketing",
       "kind": "openapi-enum",
       "name": "EventRsvpStatus",
-      "line": 15075,
+      "line": 15079,
       "values": [
         "accepted",
         "maybe",
@@ -112029,7 +112029,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15075
+        15079
       ],
       "consumerCount": 105,
       "backendConsumers": [
@@ -112173,7 +112173,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 15268,
+      "line": 15272,
       "values": [
         "ok",
         "degraded",
@@ -112182,7 +112182,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15268
+        15272
       ],
       "consumerCount": 1400,
       "backendConsumers": [
@@ -112464,7 +112464,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "db",
-      "line": 15272,
+      "line": 15276,
       "values": [
         "ok",
         "unavailable",
@@ -112473,7 +112473,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15272
+        15276
       ],
       "consumerCount": 143,
       "backendConsumers": [
@@ -112631,7 +112631,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OnboardingIntent",
-      "line": 15442,
+      "line": 15446,
       "values": [
         "events",
         "follow_artists",
@@ -112643,7 +112643,7 @@
       "valueCount": 6,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15442
+        15446
       ],
       "consumerCount": 121,
       "backendConsumers": [
@@ -112815,7 +112815,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "firstValue",
-      "line": 15457,
+      "line": 15461,
       "values": [
         "artist_followed",
         "access_requested",
@@ -112825,8 +112825,8 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        15457,
-        15481
+        15461,
+        15485
       ],
       "consumerCount": 51,
       "backendConsumers": [
@@ -112918,7 +112918,7 @@
       "domain": "security-authorization",
       "kind": "openapi-enum",
       "name": "Role",
-      "line": 15655,
+      "line": 15659,
       "values": [
         "Admin",
         "Manager",
@@ -112955,7 +112955,7 @@
       "valueCount": 31,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        15655
+        15659
       ],
       "consumerCount": 475,
       "backendConsumers": [
@@ -113228,7 +113228,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 15712,
+      "line": 15716,
       "values": [
         "Active",
         "Inactive"
@@ -113236,7 +113236,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        15712
+        15716
       ],
       "consumerCount": 1400,
       "backendConsumers": [
@@ -113522,7 +113522,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "sdrSelectionMode",
-      "line": 16447,
+      "line": 16451,
       "values": [
         "all",
         "first-available"
@@ -113530,7 +113530,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16447
+        16451
       ],
       "consumerCount": 16,
       "backendConsumers": [
@@ -113579,7 +113579,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "kind",
-      "line": 16666,
+      "line": 16670,
       "values": [
         "artist",
         "group",
@@ -113589,7 +113589,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16666
+        16670
       ],
       "consumerCount": 674,
       "backendConsumers": [
@@ -113863,7 +113863,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "kind",
-      "line": 16681,
+      "line": 16685,
       "values": [
         "audio-track",
         "video",
@@ -113873,7 +113873,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16681
+        16685
       ],
       "consumerCount": 627,
       "backendConsumers": [
@@ -114136,7 +114136,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "availability",
-      "line": 16697,
+      "line": 16701,
       "values": [
         "available",
         "unavailable"
@@ -114144,7 +114144,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16697
+        16701
       ],
       "consumerCount": 317,
       "backendConsumers": [
@@ -114365,7 +114365,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "kind",
-      "line": 16727,
+      "line": 16731,
       "values": [
         "release",
         "recording",
@@ -114374,7 +114374,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16727
+        16731
       ],
       "consumerCount": 652,
       "backendConsumers": [
@@ -114639,7 +114639,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "approvalMode",
-      "line": 16941,
+      "line": 16945,
       "values": [
         "normal",
         "emergency",
@@ -114649,7 +114649,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16941
+        16945
       ],
       "consumerCount": 88,
       "backendConsumers": [
@@ -114771,7 +114771,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "changeKind",
-      "line": 17036,
+      "line": 17040,
       "values": [
         "party-role",
         "role-permission"
@@ -114779,7 +114779,7 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        17036
+        17040
       ],
       "consumerCount": 11,
       "backendConsumers": [
@@ -114821,7 +114821,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "apReviewStatus",
-      "line": 17605,
+      "line": 17609,
       "values": [
         "unverified",
         "pending",
@@ -114832,7 +114832,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17605
+        17609
       ],
       "consumerCount": 221,
       "backendConsumers": [
@@ -115019,7 +115019,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "aerrMode",
-      "line": 17619,
+      "line": 17623,
       "values": [
         "dry_run",
         "production"
@@ -115027,7 +115027,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17619
+        17623
       ],
       "consumerCount": 154,
       "backendConsumers": [
@@ -115182,7 +115182,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "aeruStatus",
-      "line": 17629,
+      "line": 17633,
       "values": [
         "running",
         "completed",
@@ -115193,7 +115193,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        17629
+        17633
       ],
       "consumerCount": 105,
       "backendConsumers": [
@@ -115344,7 +115344,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "arecReason",
-      "line": 18049,
+      "line": 18053,
       "values": [
         "similar_fans",
         "popular"
@@ -115352,7 +115352,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        18049
+        18053
       ],
       "consumerCount": 13,
       "backendConsumers": [
@@ -115402,7 +115402,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 18193,
+      "line": 18197,
       "values": [
         "pending_payment",
         "paid",
@@ -115411,8 +115411,8 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        18193,
-        18245
+        18197,
+        18249
       ],
       "consumerCount": 1399,
       "backendConsumers": [
@@ -115692,7 +115692,7 @@
       "domain": "payments-finance",
       "kind": "openapi-enum",
       "name": "paymentStatus",
-      "line": 18217,
+      "line": 18221,
       "values": [
         "not_started",
         "awaiting_payment",
@@ -115709,7 +115709,7 @@
       "valueCount": 11,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        18217
+        18221
       ],
       "consumerCount": 280,
       "backendConsumers": [
@@ -115911,7 +115911,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fulfillmentStatus",
-      "line": 18220,
+      "line": 18224,
       "values": [
         "lead_received",
         "seat_held",
@@ -115926,7 +115926,7 @@
       "valueCount": 9,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        18220
+        18224
       ],
       "consumerCount": 56,
       "backendConsumers": [
@@ -116018,7 +116018,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "InternalReportState",
-      "line": 18284,
+      "line": 18288,
       "values": [
         "draft",
         "submitted",
@@ -116036,7 +116036,7 @@
       "valueCount": 12,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        18284
+        18288
       ],
       "consumerCount": 181,
       "backendConsumers": [
@@ -116232,7 +116232,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "InternalReportType",
-      "line": 18287,
+      "line": 18291,
       "values": [
         "error",
         "suggestion",
@@ -116246,7 +116246,7 @@
       "valueCount": 8,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        18287
+        18291
       ],
       "consumerCount": 29,
       "backendConsumers": [
@@ -116325,7 +116325,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "iapuStatus",
-      "line": 18522,
+      "line": 18526,
       "values": [
         "draft",
         "completed",
@@ -116334,7 +116334,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        18522
+        18526
       ],
       "consumerCount": 8,
       "backendConsumers": [
@@ -116381,7 +116381,7 @@
       "domain": "product-navigation",
       "kind": "openapi-enum",
       "name": "FeatureAccessRequestStatus",
-      "line": 19123,
+      "line": 19127,
       "values": [
         "pending",
         "approved",
@@ -116392,7 +116392,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19123
+        19127
       ],
       "consumerCount": 328,
       "backendConsumers": [
@@ -116616,7 +116616,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "decision",
-      "line": 19243,
+      "line": 19247,
       "values": [
         "approved",
         "rejected"
@@ -116624,7 +116624,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19243
+        19247
       ],
       "consumerCount": 418,
       "backendConsumers": [
@@ -116875,7 +116875,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OperationsStatus",
-      "line": 19295,
+      "line": 19299,
       "values": [
         "new",
         "seen",
@@ -116888,7 +116888,7 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19295
+        19299
       ],
       "consumerCount": 126,
       "backendConsumers": [
@@ -117052,7 +117052,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OperationsPriority",
-      "line": 19298,
+      "line": 19302,
       "values": [
         "urgent",
         "high",
@@ -117062,7 +117062,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19298
+        19302
       ],
       "consumerCount": 60,
       "backendConsumers": [
@@ -117168,7 +117168,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "OperationsSlaState",
-      "line": 19301,
+      "line": 19305,
       "values": [
         "on_track",
         "at_risk",
@@ -117179,7 +117179,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19301
+        19305
       ],
       "consumerCount": 59,
       "backendConsumers": [
@@ -117274,7 +117274,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 19746,
+      "line": 19750,
       "values": [
         "pass",
         "warn",
@@ -117285,7 +117285,7 @@
       "valueCount": 5,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19746
+        19750
       ],
       "consumerCount": 1399,
       "backendConsumers": [
@@ -117569,7 +117569,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "items",
-      "line": 19754,
+      "line": 19758,
       "values": [
         "too_loud",
         "too_quiet",
@@ -117578,7 +117578,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19754
+        19758
       ],
       "consumerCount": 408,
       "backendConsumers": [
@@ -117842,7 +117842,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "failureReason",
-      "line": 19760,
+      "line": 19764,
       "values": [
         "timeout",
         "decode_error",
@@ -117857,7 +117857,7 @@
       "valueCount": 9,
       "recommendedClassification": "genuine-technical-constant",
       "lines": [
-        19760
+        19764
       ],
       "consumerCount": 40,
       "backendConsumers": [
@@ -117935,7 +117935,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "code",
-      "line": 19782,
+      "line": 19786,
       "values": [
         "correction_resource_graph_invalid",
         "correction_recording_reference_invalid",
@@ -117945,9 +117945,9 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19782
+        19786
       ],
-      "consumerCount": 1203,
+      "consumerCount": 1205,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/templates/tdf-logo.pdf",
@@ -118225,7 +118225,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "fieldPath",
-      "line": 19785,
+      "line": 19789,
       "values": [
         "assets",
         "assets.recordingId",
@@ -118234,7 +118234,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19785
+        19789
       ],
       "consumerCount": 45,
       "backendConsumers": [
@@ -118319,7 +118319,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "openapi-enum",
       "name": "status",
-      "line": 19825,
+      "line": 19829,
       "values": [
         "active",
         "redeemed",
@@ -118329,7 +118329,7 @@
       "valueCount": 4,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        19825
+        19829
       ],
       "consumerCount": 1412,
       "backendConsumers": [
@@ -192414,7 +192414,7 @@
       "domain": "events-ticketing",
       "kind": "haskell-list",
       "name": "storedEventMetadataAllowedKeys",
-      "line": 1716,
+      "line": 1717,
       "values": [
         "ticketUrl",
         "imageUrl",
@@ -192425,7 +192425,7 @@
       "valueCount": 5,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        1716
+        1717
       ],
       "consumerCount": 110,
       "backendConsumers": [
@@ -198897,7 +198897,7 @@
       "lines": [
         444
       ],
-      "consumerCount": 352,
+      "consumerCount": 353,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -205585,7 +205585,7 @@
       "lines": [
         2
       ],
-      "consumerCount": 566,
+      "consumerCount": 567,
       "backendConsumers": [
         "tdf-hq/app/GenCatalogMigration.hs",
         "tdf-hq/app/GenMigration.hs",
