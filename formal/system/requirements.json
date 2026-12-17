@@ -30076,6 +30076,99 @@
       "historicalStatus": null
     },
     {
+      "id": "EVT-SERIES-001",
+      "title": "Events that repeat, created as a series of ordinary events",
+      "domain": "EVT",
+      "statement": "The stored organizer of an event, or a delegated administrator of it, copies the event to later dates in one transaction. Each copy is an ordinary social_event with the event's fields, duration, lineup, collaborators and delegated administrators, in the lifecycle's initial state, and every date is recorded as a member of one social_event_series. Uploaded art is copied into each copy's own folder. An event belongs to at most one series; imported events do not repeat. The web creator computes weekly, every-two-weeks or monthly same-weekday dates in the event's time zone up to an end day, creates them after the lineup, art and collaborators, and publishes every date when the organizer publishes. Route: POST /social-events/events/{eventId}/repeat.",
+      "authority": "Product owner request on 2026-12-17 ('cuando se crean eventos, opcionalmente se debería poder configurar su periodicidad') and choice the same day of a backend series over independent copies made by the browser. The limits of 52 dates and 400 days, the frequencies offered and copying only lineup, collaborators, administrators and art are implementation choices.",
+      "source": "formal/system/event-series.md",
+      "contract": "formal/system/event-series.md",
+      "property": "A repeat either creates the series, its memberships and one complete copy per accepted date, or nothing; an event is in at most one series; only a manager of a non-imported event repeats it; no copy starts in a state other than the lifecycle's initial state.",
+      "actors": [
+        "Event organizer",
+        "Delegated event administrator",
+        "Other signed-in account"
+      ],
+      "preconditions": [
+        "Authenticated bearer session",
+        "Event visible to the caller",
+        "Event has a stored organizer",
+        "Event is not imported and not in a series"
+      ],
+      "inputs": [
+        "POST /social-events/events/{eventId}/repeat"
+      ],
+      "state": {
+        "boundary": "social_event rows of the event and its copies, their event_artist, event_logistics_member and event_admin_member rows, social_event_series and social_event_series_member",
+        "authority": "PostgreSQL rows written under the source event's row lock; the unique membership constraint per event"
+      },
+      "allowedTransitions": [
+        "single event -> series of the event and its copies, by a manager, with valid dates"
+      ],
+      "forbiddenTransitions": [
+        "Repeat an event without being its organizer or a delegated administrator",
+        "Repeat an event without a stored organizer",
+        "Repeat an imported event",
+        "Repeat an event that already belongs to a series, including a copy",
+        "Repeat to no date, more than 52 dates, unordered or repeated dates, a date at or before the event, or a date more than 400 days after it",
+        "Create a copy in a lifecycle state other than the initial one"
+      ],
+      "effects": [
+        "Insert one social_event_series row and one social_event_series_member row per date, the event included",
+        "Insert one social_event per date, with its event_artist, event_logistics_member and event_admin_member rows copied from the event",
+        "After the transaction, copy uploaded art into each copy's asset folder and update that copy's metadata; a failure is logged and leaves the original's address"
+      ],
+      "authorization": "The organizer stored on the event or a delegated administrator (delegatedEventAdminExists), checked under the event lock. The event must be visible to the caller (parseVisibleEventKey).",
+      "privacy": "Copies repeat what the event already shows. Collaborator and administrator party ids are copied only into events managed by the same people.",
+      "concurrency": "The source event row is locked FOR UPDATE and its membership is read under the lock, so simultaneous requests create one series; the unique membership constraint refuses a second one in any case.",
+      "idempotency": "Not idempotent by key: a second request for the same event is refused with 409 and creates nothing.",
+      "failure": "403 no organizer or caller is not a manager; 404 event missing or hidden; 409 imported event or event already in a series; 422 invalid dates.",
+      "recovery": "A refused request changes nothing. A wrong date is deleted as any event; deleting it removes only its membership. When the web creator could not create the dates it offers to create them again.",
+      "observability": "HTTP status; social_event_series and social_event_series_member rows; art copy failures in the log buffer. No metric or audit entry is added.",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/EventSeries.hs",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
+        "tdf-hq/src/TDF/DTO/SocialEventsDTO.hs",
+        "tdf-hq/src/TDF/Models/SocialEventsModels.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/sql/2026-12-17_social_event_series.sql",
+        "tdf-hq/sql/2026-12-17_social_event_series_rollback.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq-ui/src/api/socialEvents.ts",
+        "tdf-hq-ui/src/utils/eventRecurrence.ts",
+        "tdf-hq-ui/src/pages/collaborativeEventCreation.ts",
+        "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.tsx",
+        "tdf-hq-ui/src/components/events/EventPublishControl.tsx",
+        "scripts/test-event-series.sh"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/EventSeriesSpec.hs",
+        "tdf-hq/test/TDF/EventTicketSaleSpec.hs",
+        "tdf-hq/test/Spec.hs",
+        "scripts/test-event-series.sh",
+        "tdf-hq-ui/src/utils/eventRecurrence.test.ts",
+        "tdf-hq-ui/src/pages/collaborativeEventCreation.test.ts",
+        "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx",
+        "tdf-hq-ui/src/components/events/EventPublishControl.test.tsx",
+        ".github/workflows/ci.yml"
+      ],
+      "formalModels": [],
+      "verification": "Hspec checks the date rule. The disposable PostgreSQL runner covers copying fields, lineup, collaborators and administrators, the initial state, refusals for strangers, invalid dates, imported events and second repeats, delegated administrators, and deleting one date. Jest covers the date calculation (weeks, months, last weekday, daylight saving, the limit), the creation order, waiting when a step failed, and publishing every date with a retry.",
+      "evidence": "formal/system/event-series.md; Jest runs of the four web suites on 2026-12-17. The PostgreSQL runner is a step of .github/workflows/ci.yml and has not yet been observed passing; art copying has no automated test; nothing has been exercised on production.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "The handler was written against the event lock, the delegation check and the deletion routine, all read in full. Art copying is established by reading the upload handler, not by a test.",
+      "ambiguity": [
+        "Whether copies should also take ticket tiers or a sale approval is not decided; today each date starts without them.",
+        "There is no way yet to edit or cancel every date of a series at once, or to show the series on an event's page."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The transaction, refusals and copies are exercised on PostgreSQL in CI and the web flow by Jest; art copying is covered by reading only."
+      }
+    },
+    {
       "id": "COURSE-FOLLOWUP-REMINDER-001",
       "title": "Course registration follow-ups can schedule bell reminders and calendar entries",
       "statement": "An admin can schedule a reminder on a course registration follow-up. When it is due the author receives one in-app notification, and the follow-up offers Google Calendar and .ics calendar entries with an alarm that link back to the registration dossier.",

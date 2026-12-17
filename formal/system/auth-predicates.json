@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8"
+    "tdf-hq/tdf-hq.cabal": "5bfe80d83a34eadf40252306297b231d2d0ea6ec3318cb71aafa6b9a741cc72e"
   },
   "obligations": [
     {
@@ -1234,6 +1234,15 @@
       "currentSha256": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8",
       "change": "Register the library modules TDF.Services.EventDiscoveryLinkedData (#760) and TDF.Server.DirectoryFeed (#837).",
       "semanticReview": "The combined file differs from the reviewed first batch only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "2c3b33262e6775a8f96e2410a469f7c783c3d30d",
+      "previousSha256": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8",
+      "currentSha256": "5bfe80d83a34eadf40252306297b231d2d0ea6ec3318cb71aafa6b9a741cc72e",
+      "change": "Register the library module TDF.Server.EventSeries and the test module TDF.EventSeriesSpec (EVT-SERIES-001).",
+      "semanticReview": "The file differs from the reviewed one only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]
