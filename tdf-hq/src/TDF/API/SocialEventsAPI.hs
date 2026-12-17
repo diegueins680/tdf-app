@@ -114,6 +114,7 @@ import TDF.DTO.SocialEventsDTO (
     InvitationUpdateDTO,
     PromoCodeDTO,
     RefundDTO,
+    RefundQueueItemDTO,
     RefundRequestDTO,
     RejectionReasonDTO,
     TicketManualPaymentDTO,
@@ -612,6 +613,8 @@ type TicketsRoutes =
             :> "reject"
             :> ReqBody '[JSON] RejectionReasonDTO
             :> Post '[JSON] RefundDTO
+        -- Ticket refund requests across the events the caller manages
+        :<|> "refunds" :> QueryParam "status" Text :> Get '[JSON] [RefundQueueItemDTO]
         -- Manual bank transfer review
         :<|> "events" :> Capture "eventId" Text :> "manual-payments" :> Get '[JSON] [TicketManualPaymentDTO]
         :<|> "events"
