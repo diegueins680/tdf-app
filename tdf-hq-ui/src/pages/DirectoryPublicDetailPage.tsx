@@ -51,7 +51,7 @@ import EventRsvpControls from '../components/events/EventRsvpControls';
 import VenueEventAgenda from '../components/events/VenueEventAgenda';
 import EventRsvpFeed from '../components/events/EventRsvpFeed';
 import EventTournamentSection from '../components/events/EventTournamentSection';
-import { jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
+import { jamCircuitPath, jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canonicalEventUrl } from '../utils/eventSharing';
 import { resolveDirectoryPreviewImage } from '../services/directoryPreviewImage';
 import ExpandablePreviewImage from '../components/directory/ExpandablePreviewImage';
@@ -497,10 +497,15 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                 <VenueEventAgenda venueId={identifier} locale={displayLocale} heading={english ? 'Upcoming events' : 'Próximos eventos'} />
               )}
               {kind === 'event' && mentionsJamCircuit(detailDescription) && (
-                <Button component={RouterLink} variant="outlined" sx={{ alignSelf: 'flex-start' }}
-                  to={session ? jamRegistrationPath : buildLoginRedirectPath(jamRegistrationPath)}>
-                  {english ? 'Register a jam' : 'Registrar una jam'}
-                </Button>
+                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+                  <Button component={RouterLink} variant="outlined"
+                    to={session ? jamRegistrationPath : buildLoginRedirectPath(jamRegistrationPath)}>
+                    {english ? 'Register a jam' : 'Registrar una jam'}
+                  </Button>
+                  <Button component={RouterLink} to={jamCircuitPath}>
+                    {english ? 'See all jams' : 'Ver todas las jams'}
+                  </Button>
+                </Stack>
               )}
 
               {kind === 'event' && (

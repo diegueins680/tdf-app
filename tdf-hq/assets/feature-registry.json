@@ -2671,7 +2671,8 @@
         "documentedException": null
       },
       "aliases": [
-        "/social/events/*"
+        "/social/events/*",
+        "/jams"
       ],
       "apiScopes": [
         {
