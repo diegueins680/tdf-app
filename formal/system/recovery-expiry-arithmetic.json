@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "reviewedSources": {
-    "tdf-hq/src/TDF/ServerAuth.hs": "1980140da0e23eb0a1d502b357ef9c754fa0eeebed93ea604f8467331f57e019",
+    "tdf-hq/src/TDF/ServerAuth.hs": "8b6efe5d6f269fefc8b50548adc8f32cb59281c2d1f960e1daaa1a631df1832b",
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
@@ -1420,6 +1420,15 @@
       "change": "Register the library module TDF.Server.CommunityReferrals (#875).",
       "semanticReview": "The combined file differs from the reviewed previous batch only by those module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/src/TDF/ServerAuth.hs",
+      "reviewedAgainst": "756b845fdf7ceecff2e1eecaf1922a3a48c57e49",
+      "previousSha256": "1980140da0e23eb0a1d502b357ef9c754fa0eeebed93ea604f8467331f57e019",
+      "currentSha256": "8b6efe5d6f269fefc8b50548adc8f32cb59281c2d1f960e1daaa1a631df1832b",
+      "change": "Keep a validated Google profile picture (https, googleusercontent.com host) on the provider profile and set it as the fan profile picture after a provider sign-in, only when that profile has no picture.",
+      "semanticReview": "Adds the ppPicture field, the pure sanitizeGoogleProfilePicture validator and an UPDATE of fan_profile.avatar_url guarded by a blank current value, called after an existing credential's onboarding intent and after a new account's identity binding. Recovery-window arithmetic, createPasswordResetToken, reset token issue and reset handling are byte-for-byte unchanged.",
+      "qualification": "Change-author review of the conditional solver source context."
     }
   ]
 }

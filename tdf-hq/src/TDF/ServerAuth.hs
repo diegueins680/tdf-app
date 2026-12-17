@@ -2563,7 +2563,6 @@ completeProviderLogin ttl ProviderLoginSpec{..} creationIntent acceptedTermsVers
                       pure (Left policyError)
                     Right _ -> do
                       ensureFanProfileIfMissing pid displayName now
-                      adoptProviderPictureIfMissing pid ppPicture
                       tempPassword <- liftIO generateTemporaryPassword
                       hashed <- liftIO (hashPasswordText tempPassword)
                       let providerUsername = plsUsernamePrefix <> ppSubject
@@ -2574,6 +2573,7 @@ completeProviderLogin ttl ProviderLoginSpec{..} creationIntent acceptedTermsVers
                         , userCredentialActive = True
                         }
                       bindGoogleCredential ppIssuer ppSubject credentialId "new-account"
+                      adoptProviderPictureIfMissing pid ppPicture
                       sessionToken <-
                         createReusableSessionToken ttl pid (Just (plsSessionLabelPrefix <> providerUsername))
                       mUser <- loadAuthedUser sessionToken
