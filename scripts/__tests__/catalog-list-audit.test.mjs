@@ -6648,7 +6648,7 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // Fourth combined batch of 2026-12-15: #890 and #892 are the newest appends, after the third combined batch.
 // Earlier assertions compare what precedes them.
 const COMBINED_CONTEST_ENTRIES = [
-  ['2026-12-01_music_contest', '08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84'],
+  ['2026-12-01_music_contest', '088c93b9f418e6553f0192574db9c264ec803c6b'],
   ['2026-12-02_event_production_studio', '069abfbfa7a2735e0be7811d414587dcde296c21'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforeCombinedContests(manifest) {
