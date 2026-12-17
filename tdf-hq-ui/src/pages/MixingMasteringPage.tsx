@@ -63,6 +63,7 @@ import { useSession } from '../session/SessionContext';
 import { sessionContactDefaults } from '../session/sessionContactDefaults';
 import ExperienceReviews from '../components/reviews/ExperienceReviews';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
+import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
 
 const IMPORT_META_ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
@@ -291,13 +292,16 @@ export default function MixingMasteringPage() {
     setSnackbar({ open: true, message, severity: 'error' });
   }, []);
 
+  const datafastBuyerPrompt = useDatafastBuyerPrompt();
   const handleDatafastPayment = useCallback(async () => {
     setAttemptedPaymentMethod('datafast');
+    const buyer = await datafastBuyerPrompt.requestBuyer();
+    if (!buyer) return;
     setPaymentBusy(true);
     setDatafastError(null);
     try {
       const { order, token } = await createServiceOrder();
-      const checkout = await ServiceStorefront.createDatafastCheckout(order.ssoOrderNumber, token);
+      const checkout = await ServiceStorefront.createDatafastCheckout(order.ssoOrderNumber, token, buyer);
       setDatafastCheckout(checkout);
       setDatafastDialogOpen(true);
     } catch (error) {
@@ -305,7 +309,7 @@ export default function MixingMasteringPage() {
     } finally {
       setPaymentBusy(false);
     }
-  }, [createServiceOrder, paymentError]);
+  }, [createServiceOrder, datafastBuyerPrompt, paymentError]);
 
   const handlePaypalPayment = useCallback(async () => {
     setAttemptedPaymentMethod('paypal');
@@ -916,6 +920,7 @@ export default function MixingMasteringPage() {
         </Paper>
       )}
 
+      {datafastBuyerPrompt.dialog}
       <Dialog
         open={datafastDialogOpen}
         onClose={() => setDatafastDialogOpen(false)}

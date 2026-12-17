@@ -9,6 +9,9 @@ module TDF.Commerce.DatafastConfig
   , splitDatafastBuyerName
   , DatafastCartLine(..)
   , datafastCartParameters
+  , datafastUntaxedTaxParameters
+  , DatafastTaxProjection(..)
+  , parseDatafastTaxProjection
   ) where
 
 import Control.Monad (unless)
@@ -66,6 +69,36 @@ datafastCartParameters amount currency linesToSend = do
          , textPair "price" decimal
          , textPair "quantity" (T.pack (show (dfclQuantity line)))
          ]
+
+-- | How an untaxed canonical checkout reports Dataweb's tax breakdown.
+-- Omitted is the default: no fiscal claim is made until the owner declares
+-- that these sales are 0% VAT with @DATAFAST_TAX_PROJECTION=untaxed_base0@.
+data DatafastTaxProjection = DatafastTaxOmitted | DatafastTaxUntaxedBase0
+  deriving (Eq, Show)
+
+parseDatafastTaxProjection :: Maybe String -> Either Text DatafastTaxProjection
+parseDatafastTaxProjection configured =
+  case T.strip . T.pack <$> configured of
+    Nothing -> Right DatafastTaxOmitted
+    Just "" -> Right DatafastTaxOmitted
+    Just "untaxed_base0" -> Right DatafastTaxUntaxedBase0
+    Just _ -> Left "DATAFAST_TAX_PROJECTION must be unset or untaxed_base0"
+
+-- | Dataweb's mandatory tax breakdown for a checkout whose canonical lines
+-- record no tax, discount or fee (the only kind the cart projection admits):
+-- the whole amount is the base-0 value. A taxed checkout must never reach
+-- this projection; it needs a qualified tax split instead.
+datafastUntaxedTaxParameters :: Int64 -> Either Text [(ByteString, ByteString)]
+datafastUntaxedTaxParameters amount = do
+  unless (amount > 0 && amount <= 999999999999) $
+    Left "Dataweb tax breakdown requires a positive bounded amount"
+  let fraction = T.pack (show (amount `mod` 100))
+      decimal = T.pack (show (amount `div` 100)) <> "." <> T.justifyRight 2 '0' fraction
+  pure
+    [ ("customParameters[SHOPPER_VAL_BASE0]", TE.encodeUtf8 decimal)
+    , ("customParameters[SHOPPER_VAL_BASEIMP]", "0.00")
+    , ("customParameters[SHOPPER_VAL_IVA]", "0.00")
+    ]
 
 -- HTTP form encoding works on UTF-8 bytes, never Unicode code points.
 encodeDatafastForm :: [(ByteString, ByteString)] -> ByteString

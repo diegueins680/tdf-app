@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8",
+    "tdf-hq/tdf-hq.cabal": "4b04e09129c770e10b59591b42946095bdc154b9e2ce2aa9cf931597be12667a",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1383,6 +1383,15 @@
       "currentSha256": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8",
       "change": "Register the library modules TDF.Services.EventDiscoveryLinkedData (#760) and TDF.Server.DirectoryFeed (#837).",
       "semanticReview": "The combined file differs from the reviewed first batch only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "8349d1e9ab6bb8f45b7d204e92ef8c75e1bfb637",
+      "previousSha256": "4dd565b0992c8c009c2c55dc9f547f75e788bcfd5baee1c6965068192633ecd8",
+      "currentSha256": "4b04e09129c770e10b59591b42946095bdc154b9e2ce2aa9cf931597be12667a",
+      "change": "Register the library module TDF.Commerce.DatafastBuyer and the test module TDF.Commerce.DatafastBuyerSpec (Datafast phase-two buyer fields).",
+      "semanticReview": "The file differs from the reviewed main revision only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]

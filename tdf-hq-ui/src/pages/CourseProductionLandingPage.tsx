@@ -85,6 +85,7 @@ import {
   resolveRuntimeCurrency,
   resolveRuntimeFormatOptions,
 } from '../utils/formatters';
+import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
 
 const isAbsoluteUrl = (url: string) => /^https?:\/\//i.test(url) || /^data:image\//i.test(url);
 const normalizeCourseSlugs = (slugs: string[]) =>
@@ -914,12 +915,15 @@ export default function CourseProductionLandingPage() {
     ).toString();
   }, [checkout]);
 
+  const datafastBuyerPrompt = useDatafastBuyerPrompt();
   const handleDatafastPayment = async () => {
     setAttemptedPaymentMethod('datafast');
     if (!checkout || !checkoutLookupToken) {
       setPaymentError('No encontramos el acceso seguro de esta orden.');
       return;
     }
+    const buyer = await datafastBuyerPrompt.requestBuyer();
+    if (!buyer) return;
     setPaymentBusy(true);
     setPaymentError(null);
     try {
@@ -927,6 +931,7 @@ export default function CourseProductionLandingPage() {
         checkout.courseSlug,
         checkout.registrationId,
         checkoutLookupToken,
+        buyer,
       );
       setDatafastCheckout(providerCheckout);
       setDatafastDialogOpen(true);
@@ -1259,6 +1264,7 @@ export default function CourseProductionLandingPage() {
           inputRefs={fieldInputRefs}
           submitButtonRef={submitButtonRef}
         />
+        {datafastBuyerPrompt.dialog}
         <Dialog
           open={datafastDialogOpen}
           onClose={() => setDatafastDialogOpen(false)}
