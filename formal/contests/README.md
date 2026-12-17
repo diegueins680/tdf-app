@@ -1,4 +1,4 @@
-# Free open-call contests
+# Free open-call contests and fan identity
 
 Requirement `EVENT-OPEN-CALL-001`. First edition: Batalla de Bandas, `/concursos/batalla-de-bandas-2027`. This slice covers applications and the shortlist. Fan scoring, the jury and the result are later slices.
 
@@ -42,3 +42,42 @@ In SQL, applications take the edition row `FOR SHARE` and reviews take it `FOR U
 - The declarations are the applicant's word. Nothing here verifies age, authorship or guardianship.
 - Uploaded songs use public storage: anyone with the link can play them. The form says so.
 - Deletion of contact data after the contest is not automated yet.
+
+# Fan identity
+
+Requirement `EVENT-FAN-IDENTITY-001`. A supporter counts only when the account has a Google sign-in and a phone proven on WhatsApp (`fan_identity_eligible`). Fan scoring, the next slice, uses only that predicate.
+
+## How the phone is proven
+
+1. The signed-in fan asks for a code. The server draws eight random characters and keeps them for 15 minutes. Repeated requests within a minute return the same code.
+2. The fan sends "Mi código TDF-XXXXXXXX" to TDF's WhatsApp number from their own phone.
+3. Meta's signed webhook already stores every incoming message in `whats_app_message`. A trigger on that table finds the live code and binds the sender's number to the account, then spends the code.
+
+TDF sends nothing in this flow, so it needs no message template, no WhatsApp payment method and no per-message charge. It does need the number registered on the WhatsApp Cloud API with the webhook subscribed. A code sent by TDF, with an authentication template, is the fallback if that ever changes.
+
+## Rules
+
+- A number proves one account, and an account keeps one number. A refused attempt says why and spends the code.
+- Only incoming messages count, and only while the code is live.
+- The number is stored as a hash in `fan_verified_phone`. The message itself is already kept by the existing webhook.
+- Google identity is the existing `auth_provider_identity` binding of an active login. Accounts created before Google subjects were recorded get one by signing in with Google once.
+- Binding never rejects the webhook's message.
+
+## Model
+
+`FanIdentity.tla`: two accounts, two phones, incoming and outgoing messages, codes that expire, and binding split into a check and a write. TLC finds no violation in 45,631 distinct states.
+
+| Control | Rule removed | Violated invariant |
+|---|---|---|
+| `FanIdentitySharedPhone` | Unique phone | `OnePersonPerPhone` |
+| `FanIdentitySecondPhone` | Spent code and one phone per account | `OnePhonePerAccount_` |
+| `FanIdentityOwnReply` | Incoming messages only | `BoundBySender` |
+
+`tdf-hq/test/integration/fan_identity_verification.sql` checks the same rules on PostgreSQL, plus expiry, inactive logins and that an odd sender still leaves the message stored.
+
+## Limits
+
+- Two proofs make fraud costlier; a person with two Google accounts and two phones can still count twice. Detecting that is the review queue's job.
+- WhatsApp numbers can be virtual. Nothing here tells a real SIM from a virtual one.
+- A lost phone cannot be replaced yet. Staff need a release action with a recorded reason before the competition.
+- Verified numbers are not deleted automatically after the contest.

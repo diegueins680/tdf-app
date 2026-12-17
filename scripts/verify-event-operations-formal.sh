@@ -658,6 +658,10 @@ run_negative_tlc OpenCallLateWrite.cfg open-call-late-write 'Invariant NoLateApp
 run_negative_tlc OpenCallUnlockedReview.cfg open-call-unlocked-review 'Invariant WithinLimit is violated' OpenCall.tla
 run_negative_tlc OpenCallStaleReview.cfg open-call-stale-review 'Invariant ListedWasReviewed is violated' OpenCall.tla
 run_negative_tlc OpenCallUnseenEdit.cfg open-call-unseen-edit 'Invariant ListedWasReviewed is violated' OpenCall.tla
+run_tlc FanIdentity.tla FanIdentity.cfg fan-identity
+run_negative_tlc FanIdentitySharedPhone.cfg fan-identity-shared-phone 'Invariant OnePersonPerPhone is violated' FanIdentity.tla
+run_negative_tlc FanIdentitySecondPhone.cfg fan-identity-second-phone 'Invariant OnePhonePerAccount_ is violated' FanIdentity.tla
+run_negative_tlc FanIdentityOwnReply.cfg fan-identity-own-reply 'Invariant BoundBySender is violated' FanIdentity.tla
 cd "${MODEL_DIR}"
 
 

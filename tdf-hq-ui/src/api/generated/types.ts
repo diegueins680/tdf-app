@@ -48,7 +48,7 @@ export interface paths {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review" | "identity-start";
             };
             cookie?: never;
         };
@@ -18960,6 +18960,17 @@ export interface operations {
                         openCall?: {
                             [key: string]: unknown;
                         } | null;
+                        /** @description Whether this account can count as one supporter */
+                        identity?: {
+                            google: boolean;
+                            whatsapp: boolean;
+                            /** @description One-time code to send to TDF by WhatsApp */
+                            code?: string | null;
+                            /** Format: date-time */
+                            expiresAt?: string | null;
+                            /** @enum {string|null} */
+                            problem?: "phone-in-use" | null;
+                        };
                         cohorts?: {
                             [key: string]: unknown;
                         }[];
@@ -18981,7 +18992,7 @@ export interface operations {
             header?: never;
             path: {
                 edition: string;
-                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review";
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import" | "open-save" | "open-publish" | "open-apply" | "open-withdraw" | "open-review" | "identity-start";
             };
             cookie?: never;
         };

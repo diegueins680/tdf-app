@@ -25,8 +25,10 @@ export interface Application extends Recording {
   links: string[]; lineup: string[]; hasMinors: boolean; updatedAt: string; shortlisted?: boolean; reviewNote?: string;
 }
 export interface OpenCallDesk { staff: boolean; director: boolean; draftTerms: string | null; applications: Application[] }
+export interface FanIdentity { google: boolean; whatsapp: boolean; code: string | null; expiresAt: string | null; problem: 'phone-in-use' | null }
 export interface Desk {
   openCall?: OpenCallDesk | null;
+  identity?: FanIdentity | null;
   studio?: ProductionDesk | null;
   entries: Entry[]; supported: number[];
   cohorts: {id:number; song:string; acquired:number; retained:number|null; returned:number|null; listened:number|null}[];
