@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { uploadToDrive } from '../../api/drive';
 import FanBoard from './FanBoard';
 import FanIdentityPanel from './FanIdentityPanel';
 import JuryPanel, { ContestResultView } from './Jury';
+import { InviteManager, JuryInvitation, PublicJury } from './JuryInvitations';
 import { contests, contestUploadKey, recordingUrl, textField, type Application, type Contest, type OpenCallDesk, type FanIdentity, type FanDesk, type JuryDesk } from './contest';
 
 const phaseTitle = { draft: 'Convocatoria en preparación', upcoming: 'La convocatoria abre pronto', registration: 'Convocatoria abierta',
@@ -20,6 +21,7 @@ export default function OpenCall({ edition, contest, desk, identity, fans, jury,
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
+  const [search] = useSearchParams();
   const call = contest.openCall;
   if (!call) return null;
 
@@ -66,7 +68,10 @@ export default function OpenCall({ edition, contest, desk, identity, fans, jury,
         : <><h2>Postula tu proyecto</h2><ApplicationForm edition={edition} contest={contest} current={mine} busy={busy} perform={perform} /></>)}
     </section>}
     {call.result && <ContestResultView result={call.result} />}
+    <JuryInvitation edition={edition} token={search.get('jurado')} jury={jury} signedIn={signedIn} busy={busy} act={act} />
     {call.board && <FanBoard board={call.board} fans={fans} staff={!!desk?.staff} busy={busy} act={act} />}
+    {call.jury && <PublicJury jury={call.jury} size={call.jurySize ?? 7} />}
+    {desk?.staff && jury && !jury.announced && <InviteManager edition={edition} jury={jury} busy={busy} perform={perform} act={act} />}
     {jury && (jury.juror || desk?.staff) && <JuryPanel jury={jury} result={call.result} staff={!!desk?.staff} director={!!desk?.director} busy={busy} act={act} />}
     {signedIn && contest.phase !== 'closed' && <FanIdentityPanel edition={edition} identity={identity} refresh={refresh} />}
     {desk?.staff && <Review contest={contest} desk={desk} busy={busy} act={act} />}

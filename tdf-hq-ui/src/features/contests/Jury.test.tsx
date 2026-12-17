@@ -14,7 +14,7 @@ const finalist = (entry: number, name: string, extra: Partial<JuryFinalist> = {}
   entry, artist: entry + 10, name, song: `Canción ${entry}`, media: `m${entry}`, media_type: 'audio/mpeg', links: [], conflict: false, mine: null, ...extra });
 const row = (entry: number, name: string, position: number, final: number): ResultRow => ({
   entry, artist: entry + 10, name, fanScore: 100, juryScore: 50, final, members: 2, position });
-const jury = (extra: Partial<JuryDesk> = {}): JuryDesk => ({ juror: true, complete: false, announced: false,
+const jury = (extra: Partial<JuryDesk> = {}): JuryDesk => ({ juror: true, complete: false, announced: false, size: 7, invitation: null, invites: null,
   finalists: [finalist(1, 'Banda Uno'), finalist(2, 'Banda Dos', { conflict: true })], jurors: null, preview: null, ...extra });
 const view = (props: Partial<Parameters<typeof JuryPanel>[0]> = {}) => {
   const act = jest.fn<Act>(() => Promise.resolve());

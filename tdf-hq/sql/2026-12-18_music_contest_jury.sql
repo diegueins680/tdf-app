@@ -1,4 +1,5 @@
 -- EVENT-CONTEST-JURY-001: jury, final result and announcement for free open calls.
+-- The jury (7 seats by default) forms by invitation; see music_contest_open_jury_fill.
 -- Each juror gives every finalist a whole score from 0 to 100, or abstains with a reason
 -- (a conflict of interest). The jury score is the average of the scores given. The final
 -- score is 70 % fan score plus 30 % jury score. Ties go to the jury score, then to the
@@ -16,7 +17,19 @@ CREATE TABLE music_contest_open_jury_mark (
   marked_at timestamptz NOT NULL, PRIMARY KEY(entry,juror),
   CHECK (score IS NOT NULL OR length(trim(note))>=10)
 );
-REVOKE ALL ON music_contest_open_juror, music_contest_open_jury_mark FROM PUBLIC;
+-- Invitations: the token is shown once to staff and stored hashed.
+CREATE TABLE music_contest_open_jury_invite (
+  id bigserial PRIMARY KEY, edition text NOT NULL REFERENCES music_contest_open_call(edition),
+  name text NOT NULL CHECK (length(trim(name)) BETWEEN 2 AND 160), handle text NOT NULL CHECK (handle ~ '^[a-z0-9._]{1,30}$'),
+  token_hash text NOT NULL UNIQUE, created_by bigint NOT NULL REFERENCES party(id), created_at timestamptz NOT NULL,
+  accepted_by bigint REFERENCES party(id), accepted_at timestamptz, ready_at timestamptz,
+  declined_at timestamptz, revoked_at timestamptz, withdrawn_at timestamptz,
+  UNIQUE(edition,handle), UNIQUE(edition,accepted_by),
+  CHECK ((accepted_by IS NULL)=(accepted_at IS NULL)), CHECK (ready_at IS NULL OR accepted_by IS NOT NULL)
+);
+ALTER TABLE music_contest_open_juror ADD COLUMN invite bigint UNIQUE REFERENCES music_contest_open_jury_invite(id);
+ALTER TABLE music_contest_open_call ADD COLUMN jury_size integer NOT NULL DEFAULT 7 CHECK (jury_size BETWEEN 1 AND 15);
+REVOKE ALL ON music_contest_open_juror, music_contest_open_jury_mark, music_contest_open_jury_invite FROM PUBLIC;
 
 -- Jurors do not add fan support to any finalist; otherwise as EVENT-FAN-SCORE-001.
 CREATE OR REPLACE FUNCTION music_contest_open_support(key text)
@@ -90,6 +103,18 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
   WITH me AS (SELECT EXISTS(SELECT 1 FROM music_contest_open_juror WHERE edition=key AND juror=actor_id) AS juror),
   done AS (SELECT music_contest_open_jury_complete(key) AS complete)
   SELECT jsonb_build_object('juror',me.juror,'complete',done.complete,
+    'size',(SELECT jury_size FROM music_contest_open_call WHERE edition=key),
+    'invitation',(SELECT jsonb_build_object('ready',i.ready_at IS NOT NULL,'withdrawn',i.withdrawn_at IS NOT NULL,
+        'seated',EXISTS(SELECT 1 FROM music_contest_open_juror j WHERE j.invite=i.id),
+        'waiting',(SELECT count(*) FROM music_contest_open_jury_invite o WHERE o.edition=key AND o.ready_at IS NOT NULL
+          AND o.revoked_at IS NULL AND o.withdrawn_at IS NULL AND (o.ready_at,o.id)<(i.ready_at,i.id)
+          AND NOT EXISTS(SELECT 1 FROM music_contest_open_juror j WHERE j.invite=o.id)))
+      FROM music_contest_open_jury_invite i WHERE i.edition=key AND i.accepted_by=actor_id AND i.revoked_at IS NULL),
+    'invites',CASE WHEN staff THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',i.id,'name',i.name,'handle',i.handle,
+        'createdAt',i.created_at,'acceptedBy',i.accepted_by,'acceptedName',p.display_name,'acceptedAt',i.accepted_at,'readyAt',i.ready_at,
+        'declinedAt',i.declined_at,'revokedAt',i.revoked_at,'withdrawnAt',i.withdrawn_at,
+        'seated',EXISTS(SELECT 1 FROM music_contest_open_juror j WHERE j.invite=i.id)) ORDER BY i.created_at,i.id)
+      FROM music_contest_open_jury_invite i LEFT JOIN party p ON p.id=i.accepted_by WHERE i.edition=key),'[]'::jsonb) END,
     'announced',EXISTS(SELECT 1 FROM music_contest_winner WHERE edition=key AND genre='open-call'),
     'finalists',CASE WHEN me.juror OR staff THEN coalesce((SELECT jsonb_agg(jsonb_build_object(
         'entry',f.entry,'artist',f.artist,'name',p.display_name,'song',e.song,'media',e.media,'media_type',u.media_type,
@@ -107,34 +132,138 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
   FROM me,done WHERE EXISTS(SELECT 1 FROM music_contest_open_call WHERE edition=key)
 $$;
 
--- The director appoints jurors before anyone marks; jurors mark until the jury is complete.
-CREATE FUNCTION music_contest_open_jury_act(key text, actor_id bigint, director boolean, op text, body jsonb)
-RETURNS jsonb LANGUAGE plpgsql AS $$
-DECLARE c music_contest; f record; target bigint; given jsonb; why text; abstain boolean; checked_at timestamptz;
+-- Jury seats are filled by invitation: an invited person accepts with a personal link, signs in
+-- and completes an artist profile with a photo. The first to be ready take the seats, in that order,
+-- until the competition opens; later ones wait as substitutes. The director may also appoint.
+-- Seats stay fixed once anyone marks.
+CREATE FUNCTION music_contest_open_jury_ready(party_id bigint) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT EXISTS(SELECT 1 FROM artist_profile WHERE artist_party_id=party_id AND nullif(trim(hero_image_url),'') IS NOT NULL)
+$$;
+
+-- Callers hold the edition row FOR UPDATE.
+CREATE FUNCTION music_contest_open_jury_fill(key text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE c music_contest; size int;
 BEGIN
-  IF op IN ('jury-appoint','jury-remove') THEN
-    IF NOT director THEN RAISE EXCEPTION 'Decisión reservada a dirección.'; END IF;
-    SELECT * INTO c FROM music_contest WHERE slug=key FOR UPDATE;
-  ELSIF op='jury-mark' THEN
+  SELECT * INTO c FROM music_contest WHERE slug=key;
+  SELECT jury_size INTO size FROM music_contest_open_call WHERE edition=key;
+  IF clock_timestamp()>=c.opens_at OR EXISTS(SELECT 1 FROM music_contest_winner WHERE edition=key)
+    OR EXISTS(SELECT 1 FROM music_contest_open_jury_mark m JOIN music_contest_entry e ON e.id=m.entry WHERE e.edition=key) THEN RETURN; END IF;
+  WITH seated AS (INSERT INTO music_contest_open_juror(edition,juror,appointed_by,appointed_at,invite)
+    SELECT key,i.accepted_by,i.created_by,clock_timestamp(),i.id FROM music_contest_open_jury_invite i
+    WHERE i.edition=key AND i.ready_at IS NOT NULL AND i.revoked_at IS NULL AND i.withdrawn_at IS NULL
+      AND NOT EXISTS(SELECT 1 FROM music_contest_open_juror j WHERE j.edition=key AND j.juror=i.accepted_by)
+    ORDER BY i.ready_at,i.id
+    LIMIT greatest(0,size-(SELECT count(*) FROM music_contest_open_juror WHERE edition=key))
+    RETURNING juror,invite)
+  INSERT INTO music_contest_review(edition,actor,action,detail)
+  SELECT key,juror,'jury-seated',jsonb_build_object('party',juror,'invite',invite) FROM seated;
+END $$;
+
+-- An accepted invitee becomes ready the moment the artist profile has a photo.
+CREATE FUNCTION music_contest_open_jury_profile() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE i record;
+BEGIN
+  IF NOT music_contest_open_jury_ready(NEW.artist_party_id) THEN RETURN NULL; END IF;
+  FOR i IN SELECT id,edition FROM music_contest_open_jury_invite WHERE accepted_by=NEW.artist_party_id AND ready_at IS NULL
+    AND revoked_at IS NULL AND withdrawn_at IS NULL ORDER BY id LOOP
+    PERFORM 1 FROM music_contest WHERE slug=i.edition FOR UPDATE;
+    UPDATE music_contest_open_jury_invite SET ready_at=clock_timestamp() WHERE id=i.id;
+    PERFORM music_contest_open_jury_fill(i.edition);
+  END LOOP;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER music_contest_open_jury_profile AFTER INSERT OR UPDATE OF hero_image_url ON artist_profile
+FOR EACH ROW EXECUTE FUNCTION music_contest_open_jury_profile();
+
+CREATE FUNCTION music_contest_open_jury_act(key text, actor_id bigint, staff boolean, director boolean, op text, body jsonb)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE c music_contest; call music_contest_open_call; f record; inv music_contest_open_jury_invite; target bigint;
+  given jsonb; why text; abstain boolean; checked_at timestamptz; token text; jury_handle text; label text; marked boolean;
+BEGIN
+  IF op IN ('jury-appoint','jury-remove') AND NOT director THEN RAISE EXCEPTION 'Decisión reservada a dirección.'; END IF;
+  IF op IN ('jury-invite','jury-invite-renew','jury-revoke') AND NOT staff THEN RAISE EXCEPTION 'Se requiere gestión del concurso.'; END IF;
+  IF op='jury-mark' THEN
     -- Jurors mark in parallel; the announcement waits for them.
     SELECT * INTO c FROM music_contest WHERE slug=key FOR SHARE;
+  ELSIF op IN ('jury-appoint','jury-remove','jury-invite','jury-invite-renew','jury-revoke','jury-accept','jury-decline','jury-leave') THEN
+    SELECT * INTO c FROM music_contest WHERE slug=key FOR UPDATE;
   ELSE RAISE EXCEPTION 'Operación desconocida.'; END IF;
-  IF NOT EXISTS(SELECT 1 FROM music_contest_open_call WHERE edition=key) THEN
-    RAISE EXCEPTION 'Esta edición no es una convocatoria abierta.'; END IF;
+  SELECT * INTO call FROM music_contest_open_call WHERE edition=key;
+  IF call.edition IS NULL THEN RAISE EXCEPTION 'Esta edición no es una convocatoria abierta.'; END IF;
   checked_at:=clock_timestamp();
   IF EXISTS(SELECT 1 FROM music_contest_winner WHERE edition=key) THEN RAISE EXCEPTION 'El ganador ya fue anunciado.'; END IF;
+  marked:=EXISTS(SELECT 1 FROM music_contest_open_jury_mark m JOIN music_contest_entry e ON e.id=m.entry WHERE e.edition=key);
 
-  IF op IN ('jury-appoint','jury-remove') THEN
-    IF EXISTS(SELECT 1 FROM music_contest_open_jury_mark m JOIN music_contest_entry e ON e.id=m.entry WHERE e.edition=key) THEN
-      RAISE EXCEPTION 'El jurado ya empezó a calificar y no cambia.'; END IF;
-    target:=(body->>'party')::bigint;
-    IF target IS NULL OR NOT EXISTS(SELECT 1 FROM party WHERE id=target) THEN RAISE EXCEPTION 'Elige una persona.'; END IF;
-    IF op='jury-appoint' THEN
-      INSERT INTO music_contest_open_juror VALUES(key,target,actor_id,checked_at) ON CONFLICT DO NOTHING;
-    ELSE
-      DELETE FROM music_contest_open_juror WHERE edition=key AND juror=target;
+  IF op<>'jury-mark' THEN
+    IF marked THEN RAISE EXCEPTION 'El jurado ya empezó a calificar y no cambia.'; END IF;
+    IF op IN ('jury-invite','jury-invite-renew','jury-accept') AND checked_at>=c.opens_at THEN
+      RAISE EXCEPTION 'El plazo para formar el jurado terminó.'; END IF;
+    IF op IN ('jury-invite-renew','jury-revoke') THEN
+      SELECT * INTO inv FROM music_contest_open_jury_invite WHERE edition=key AND id=(body->>'invite')::bigint;
+      IF inv.id IS NULL THEN RAISE EXCEPTION 'Invitación no encontrada.'; END IF;
+    ELSIF op IN ('jury-accept','jury-decline') THEN
+      SELECT * INTO inv FROM music_contest_open_jury_invite WHERE edition=key
+        AND token_hash=encode(digest('tdf-jury:'||coalesce(body->>'token',''),'sha256'),'hex');
+      IF inv.id IS NULL OR inv.revoked_at IS NOT NULL THEN RAISE EXCEPTION 'Esta invitación no es válida.'; END IF;
     END IF;
-    INSERT INTO music_contest_review(edition,actor,action,detail) VALUES(key,actor_id,op,jsonb_build_object('party',target));
+
+    IF op IN ('jury-invite','jury-invite-renew') THEN
+      token:=translate(encode(gen_random_bytes(18),'base64'),'+/','-_');
+      IF op='jury-invite' THEN
+        label:=trim(coalesce(body->>'name','')); jury_handle:=lower(ltrim(trim(coalesce(body->>'handle','')),'@'));
+        IF length(label) NOT BETWEEN 2 AND 160 THEN RAISE EXCEPTION 'Escribe el nombre de la persona invitada.'; END IF;
+        IF jury_handle !~ '^[a-z0-9._]{1,30}$' THEN RAISE EXCEPTION 'Escribe su usuario de Instagram.'; END IF;
+        IF EXISTS(SELECT 1 FROM music_contest_open_jury_invite WHERE edition=key AND handle=jury_handle) THEN
+          RAISE EXCEPTION 'Ya invitaste a @%.', jury_handle; END IF;
+        INSERT INTO music_contest_open_jury_invite(edition,name,handle,token_hash,created_by,created_at)
+        VALUES(key,label,jury_handle,encode(digest('tdf-jury:'||token,'sha256'),'hex'),actor_id,checked_at) RETURNING * INTO inv;
+      ELSE
+        IF inv.accepted_by IS NOT NULL THEN RAISE EXCEPTION 'La invitación ya fue aceptada.'; END IF;
+        UPDATE music_contest_open_jury_invite SET token_hash=encode(digest('tdf-jury:'||token,'sha256'),'hex'),
+          revoked_at=NULL,declined_at=NULL WHERE id=inv.id;
+      END IF;
+      INSERT INTO music_contest_review(edition,actor,action,detail) VALUES(key,actor_id,op,jsonb_build_object('invite',inv.id));
+      RETURN jsonb_build_object('saved',true,'invite',inv.id,'token',token);
+    ELSIF op='jury-revoke' THEN
+      UPDATE music_contest_open_jury_invite SET revoked_at=checked_at WHERE id=inv.id;
+      DELETE FROM music_contest_open_juror WHERE edition=key AND invite=inv.id;
+      target:=inv.id;
+    ELSIF op='jury-accept' THEN
+      IF inv.accepted_by IS NOT NULL AND inv.accepted_by<>actor_id THEN RAISE EXCEPTION 'Esta invitación ya fue aceptada.'; END IF;
+      IF inv.withdrawn_at IS NOT NULL THEN RAISE EXCEPTION 'Ya dejaste el jurado de esta edición.'; END IF;
+      IF EXISTS(SELECT 1 FROM music_contest_open_jury_invite WHERE edition=key AND accepted_by=actor_id AND id<>inv.id) THEN
+        RAISE EXCEPTION 'Ya aceptaste otra invitación para este jurado.'; END IF;
+      IF EXISTS(SELECT 1 FROM music_contest_entry WHERE edition=key AND NOT withdrawn AND (artist=actor_id OR actor_id=ANY(members))) THEN
+        RAISE EXCEPTION 'Postulaste a esta edición: no puedes ser jurado.'; END IF;
+      UPDATE music_contest_open_jury_invite SET accepted_by=actor_id,accepted_at=coalesce(accepted_at,checked_at),declined_at=NULL,
+        ready_at=CASE WHEN ready_at IS NULL AND music_contest_open_jury_ready(actor_id) THEN checked_at ELSE ready_at END
+      WHERE id=inv.id;
+      target:=inv.id;
+    ELSIF op='jury-decline' THEN
+      IF inv.accepted_by IS NOT NULL THEN RAISE EXCEPTION 'La invitación ya fue aceptada.'; END IF;
+      UPDATE music_contest_open_jury_invite SET declined_at=checked_at WHERE id=inv.id;
+      target:=inv.id;
+    ELSIF op='jury-leave' THEN
+      UPDATE music_contest_open_jury_invite SET withdrawn_at=checked_at WHERE edition=key AND accepted_by=actor_id AND withdrawn_at IS NULL
+      RETURNING id INTO target;
+      DELETE FROM music_contest_open_juror WHERE edition=key AND juror=actor_id;
+      IF target IS NULL AND NOT FOUND THEN RAISE EXCEPTION 'No formas parte de este jurado.'; END IF;
+    ELSE
+      target:=(body->>'party')::bigint;
+      IF target IS NULL OR NOT EXISTS(SELECT 1 FROM party WHERE id=target) THEN RAISE EXCEPTION 'Elige una persona.'; END IF;
+      IF op='jury-appoint' THEN
+        IF NOT EXISTS(SELECT 1 FROM music_contest_open_juror WHERE edition=key AND juror=target)
+          AND call.jury_size<=(SELECT count(*) FROM music_contest_open_juror WHERE edition=key) THEN
+          RAISE EXCEPTION 'El jurado ya tiene % integrantes.', call.jury_size; END IF;
+        INSERT INTO music_contest_open_juror(edition,juror,appointed_by,appointed_at) VALUES(key,target,actor_id,checked_at) ON CONFLICT DO NOTHING;
+      ELSE
+        DELETE FROM music_contest_open_juror WHERE edition=key AND juror=target;
+        UPDATE music_contest_open_jury_invite SET withdrawn_at=checked_at WHERE edition=key AND accepted_by=target AND withdrawn_at IS NULL;
+      END IF;
+    END IF;
+    PERFORM music_contest_open_jury_fill(key);
+    INSERT INTO music_contest_review(edition,actor,action,detail)
+    VALUES(key,actor_id,op,jsonb_build_object(CASE WHEN op IN ('jury-appoint','jury-remove') THEN 'party' ELSE 'invite' END,target));
     RETURN jsonb_build_object('saved',true);
   END IF;
 
@@ -218,6 +347,14 @@ BEGIN
   RETURN jsonb_build_object('saved',true);
 END $$;
 
+-- Seated jurors are public, with the photo of their artist profile.
+CREATE FUNCTION music_contest_open_jury_public(key text) RETURNS jsonb LANGUAGE sql STABLE AS $$
+  SELECT coalesce(jsonb_agg(jsonb_build_object('artist',j.juror,'name',p.display_name,'photo',a.hero_image_url,'since',j.appointed_at)
+    ORDER BY j.appointed_at,j.juror),'[]'::jsonb)
+  FROM music_contest_open_juror j JOIN party p ON p.id=j.juror LEFT JOIN artist_profile a ON a.artist_party_id=j.juror
+  WHERE j.edition=key
+$$;
+
 -- The announced table, frozen in the snapshot.
 CREATE FUNCTION music_contest_open_result(key text) RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT jsonb_build_object('winner',w.entry,'name',p.display_name,'reason',w.reason,'rows',w.snapshot->'rows',
@@ -234,7 +371,7 @@ CREATE OR REPLACE FUNCTION music_contest_public(key text) RETURNS jsonb LANGUAGE
       'terms',CASE WHEN c.enabled THEN c.terms ELSE '' END,
       'openCall',jsonb_build_object('announcement',c.show_date,'recordingStarts',o.recording_starts,
         'recordingEnds',o.recording_ends,'finalistLimit',o.finalist_limit,'board',music_contest_open_board(key),
-        'result',music_contest_open_result(key))) END
+        'jury',music_contest_open_jury_public(key),'jurySize',o.jury_size,'result',music_contest_open_result(key))) END
   FROM music_contest c LEFT JOIN music_contest_open_call o ON o.edition=c.slug WHERE c.slug=key
 $$;
 
@@ -243,7 +380,7 @@ RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN
   IF op='identity-start' THEN RETURN fan_identity_start(actor_id); END IF;
   IF op IN ('fan-exclude','fan-include') THEN RETURN music_contest_open_exclude(key,actor_id,admin OR director,op,body); END IF;
-  IF op LIKE 'jury-%' THEN RETURN music_contest_open_jury_act(key,actor_id,director,op,body); END IF;
+  IF op LIKE 'jury-%' THEN RETURN music_contest_open_jury_act(key,actor_id,admin OR director,director,op,body); END IF;
   IF op LIKE 'result-%' THEN RETURN music_contest_open_result_act(key,actor_id,director,op,body); END IF;
   IF op LIKE 'open-%' THEN RETURN music_contest_open_act(key,actor_id,admin OR director,director,op,body); END IF;
   IF EXISTS(SELECT 1 FROM music_contest_open_call WHERE edition=key) THEN

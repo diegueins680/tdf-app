@@ -5,7 +5,7 @@ CREATE SCHEMA music_contest_jury_rehearsal;
 SET LOCAL search_path=music_contest_jury_rehearsal,public;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE party(id bigint PRIMARY KEY,display_name text);
-CREATE TABLE artist_profile(artist_party_id bigint PRIMARY KEY);
+CREATE TABLE artist_profile(artist_party_id bigint PRIMARY KEY, hero_image_url text);
 CREATE TABLE genre(code text PRIMARY KEY, active boolean);
 CREATE TABLE social_event(id bigint PRIMARY KEY);
 CREATE TABLE event_ticket_tier(id bigint PRIMARY KEY,event_id bigint,code text,is_active boolean,currency text, price_cents int,allow_transfers boolean);
@@ -98,16 +98,56 @@ SELECT act(50,true,false,'open-review',jsonb_build_object('entry',e.id,'shortlis
 -- Juror 53 plays in band 3.
 UPDATE music_contest_entry SET members=members||53::bigint WHERE artist=3;
 
--- Only the director appoints the jury.
-SELECT refuses(50,true,'jury-appoint',jsonb_build_object('party',52),'dirección');
-SELECT act(51,false,true,'jury-appoint',jsonb_build_object('party',p)) FROM unnest(ARRAY[51,52,53,54]) p;
-SELECT act(51,false,true,'jury-remove',jsonb_build_object('party',54));
-SELECT ensure((SELECT count(*)=3 FROM music_contest_open_juror),'three jurors');
+-- The jury forms by invitation: three seats here.
+UPDATE music_contest_open_call SET jury_size=3;
+SELECT refuses(20,false,'jury-invite',jsonb_build_object('name','Alguien','handle','alguien'),'gestión');
+SELECT refuses(50,true,'jury-invite',jsonb_build_object('name','Alguien','handle','con espacio'),'Instagram');
+CREATE TEMP TABLE invites AS SELECT p AS person,act(50,true,false,'jury-invite',jsonb_build_object('name','Invitado '||p,'handle','@Invitado'||p)) AS r
+  FROM unnest(ARRAY[51,52,54,55,1]) p;
+CREATE FUNCTION token_of(p bigint) RETURNS text LANGUAGE sql AS $$ SELECT r->>'token' FROM invites WHERE person=p $$;
+CREATE FUNCTION accept(p bigint, who bigint DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT act(coalesce(who,p),false,false,'jury-accept',jsonb_build_object('token',token_of(p))) $$;
+CREATE FUNCTION seated() RETURNS bigint[] LANGUAGE sql AS $$ SELECT coalesce(array_agg(juror ORDER BY juror),'{}') FROM music_contest_open_juror $$;
+SELECT ensure((SELECT count(*)=5 FROM music_contest_open_jury_invite WHERE token_hash NOT LIKE '%'||token_of(51)||'%'),'tokens stored hashed');
+SELECT refuses(50,true,'jury-invite',jsonb_build_object('name','Otra vez','handle','invitado51'),'Ya invitaste');
+SELECT refuses(60,false,'jury-accept',jsonb_build_object('token','no-existe'),'no es válida');
+-- Applicants cannot sit on the jury.
+SELECT refuses(1,false,'jury-accept',jsonb_build_object('token',token_of(1)),'Postulaste');
+
+-- 51 is ready on accepting; 52 accepts first but has no photo yet; 54 is ready next.
+INSERT INTO artist_profile VALUES(51,'https://img.test/51.jpg'),(54,'https://img.test/54.jpg'),(55,'https://img.test/55.jpg');
+SELECT accept(52);
+SELECT ensure(seated()='{}' AND NOT (music_contest_open_jury_desk('batalla-de-bandas-2027',52,false,false)->'invitation'->>'ready')::boolean,'no photo, no seat');
+SELECT accept(51);
+SELECT refuses(53,false,'jury-accept',jsonb_build_object('token',token_of(51)),'ya fue aceptada');
+SELECT accept(54);
+SELECT ensure(seated()='{51,54}','seats in order of readiness');
+INSERT INTO artist_profile VALUES(52,'');
+SELECT ensure(seated()='{51,54}','an empty photo is no photo');
+UPDATE artist_profile SET hero_image_url='https://img.test/52.jpg' WHERE artist_party_id=52;
+SELECT ensure(seated()='{51,52,54}','the photo takes the last seat');
+SELECT accept(55);
+SELECT ensure(seated()='{51,52,54}' AND (music_contest_open_jury_desk('batalla-de-bandas-2027',55,false,false)->'invitation'->>'waiting')::int=0,'substitute waits first');
+SELECT ensure((SELECT count(*)=3 FROM music_contest_review WHERE action='jury-seated'),'each seat is logged for its announcement');
+SELECT ensure(jsonb_array_length(music_contest_public('batalla-de-bandas-2027')->'openCall'->'jury')=3
+  AND music_contest_public('batalla-de-bandas-2027')->'openCall'->'jury'->0->>'photo'='https://img.test/51.jpg','seated jurors are public');
+SELECT ensure(jsonb_array_length(music_contest_open_jury_desk('batalla-de-bandas-2027',50,true,false)->'invites')=5,'staff see the invitations');
+-- A juror who leaves frees the seat for the first substitute.
+SELECT act(54,false,false,'jury-leave','{}');
+SELECT ensure(seated()='{51,52,55}','substitute seated');
+SELECT refuses(54,false,'jury-accept',jsonb_build_object('token',token_of(54)),'dejaste');
+-- The director may remove and appoint, within the seats.
+SELECT refuses_as(50,false,'jury-remove',jsonb_build_object('party',55),'dirección');
+SELECT act(51,false,true,'jury-remove',jsonb_build_object('party',55));
+SELECT act(51,false,true,'jury-appoint',jsonb_build_object('party',53));
+SELECT refuses_as(51,true,'jury-appoint',jsonb_build_object('party',56),'ya tiene 3');
+SELECT ensure(seated()='{51,52,53}','three jurors');
 SELECT refuses_as(52,false,'jury-mark',jsonb_build_object('entry',entry_of(1),'score',80),'empieza');
 
 -- The competition: opened 100 hours ago, still running.
 UPDATE music_contest SET registration_ends=now()-interval '101 hours',opens_at=now()-interval '100 hours',closes_at=now()+interval '1 day'
   WHERE slug='batalla-de-bandas-2027';
+SELECT refuses(50,true,'jury-invite',jsonb_build_object('name','Tarde','handle','tarde'),'terminó');
 SELECT person(n) FROM generate_series(10,15) n;
 SELECT person(52);
 -- Phones verified during the competition, before the close.
@@ -131,7 +171,8 @@ SELECT mark(51,1,90),mark(52,1,10);
 SELECT mark(52,1,80);
 SELECT ensure((SELECT score FROM music_contest_open_jury_mark WHERE juror=52)=80,'a juror may change a mark before the jury is complete');
 SELECT ensure(NOT EXISTS(SELECT 1 FROM music_contest_review WHERE action='jury-mark' AND detail ? 'score'),'scores are not in the log');
-SELECT refuses_as(51,true,'jury-appoint',jsonb_build_object('party',54),'empezó');
+SELECT refuses_as(51,true,'jury-remove',jsonb_build_object('party',53),'empezó');
+SELECT refuses(53,false,'jury-leave','{}','empezó');
 
 -- Sealed: a juror sees only their own marks; staff see progress; no preview yet.
 SELECT ensure((SELECT count(*) FROM jsonb_array_elements(music_contest_open_jury_desk('batalla-de-bandas-2027',52,false,false)->'finalists') f
