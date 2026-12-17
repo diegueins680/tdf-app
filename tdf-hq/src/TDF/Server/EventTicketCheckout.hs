@@ -7,6 +7,7 @@ module TDF.Server.EventTicketCheckout
   ( publicEventTicketsServer
   , ApprovedTicketPolicy(..)
   , loadApprovedTicketPolicy
+  , resolveCheckoutBuyerParty
   , deriveTicketLookupToken
   , ticketCheckoutAwaitsPayment
   , ticketPaymentAllowed
