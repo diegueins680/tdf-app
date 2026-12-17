@@ -17631,6 +17631,7 @@
       "source": "Owner screenshot of RSVP load errors on a private in-planning event card (2026-12-17).",
       "implementation": [
         "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/src/TDF/Server/SocialEventMetadataVisibility.hs",
         "tdf-hq-ui/src/pages/socialEventsPageState.ts",
         "tdf-hq-ui/src/pages/SocialEventsPage.tsx"
       ],
