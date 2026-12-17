@@ -38,6 +38,7 @@ interface SocialEventCardActionUiStateInput {
 interface SocialEventCardActionUiState {
   showDeleteAction: boolean;
   showInviteForm: boolean;
+  showInvitationResponse: boolean;
   showOrganizerTools: boolean;
   showRsvpActions: boolean;
   showTicketOrders: boolean;
@@ -166,6 +167,7 @@ export function getSocialEventCardActionUiState({
   return {
     showDeleteAction: hasSession && (hasAdminAccess || isOrganizer),
     showInviteForm: hasSession,
+    showInvitationResponse: hasSession && !isOrganizer,
     showOrganizerTools: hasSession && isOrganizer,
     showRsvpActions: hasSession && !isOrganizer && rsvpEligible,
     showTicketOrders: hasSession,

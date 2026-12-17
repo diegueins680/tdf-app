@@ -1848,7 +1848,7 @@ spec = describe "social event handler helpers" $ do
                         ("Expected retry cleanup for a committed deletion, got: " <> show err)
             doesDirectoryExist orphanedEventDir `shouldReturn` False
 
-    it "lists only owned, invited, or public listable events to an ordinary viewer" $ do
+    it "lists only owned, delegated, invited, or public listable events to an ordinary viewer" $ do
         cfg <- Config.loadConfig
         pool <- runNoLoggingT $ createSqlitePool ":memory:" 1
         runSqlPool initializeSocialSchema pool
@@ -1885,6 +1885,8 @@ spec = describe "social event handler helpers" $ do
                 insertKey (toSqlKey 68) (planning "1" "Pending invitation without status" Nothing)
                 insertKey (toSqlKey 69) (cancelled "1" "Public cancelled" (Just "{\"isPublic\":true}"))
                 insertKey (toSqlKey 70) (cancelled "1" "Private cancelled" (Just "{\"isPublic\":false}"))
+                insertKey (toSqlKey 71) (planning "1" "Delegated private plan" (Just "{\"isPublic\":false}"))
+                _ <- insert (EventAdminMember (toSqlKey 71) "2" "1" now)
                 _ <- insert (invitation (toSqlKey 66) "2" (Just "pending"))
                 _ <- insert (invitation (toSqlKey 67) "2" (Just "declined"))
                 _ <- insert (invitation (toSqlKey 68) "2" Nothing)
@@ -1900,13 +1902,13 @@ spec = describe "social event handler helpers" $ do
                         env
         viewer <- listFor (socialEventUser 2)
         fmap (map eventId) viewer
-            `shouldSatisfy` either (const False) (`sameIds` ["61", "65", "66", "68", "69"])
+            `shouldSatisfy` either (const False) (`sameIds` ["61", "65", "66", "68", "69", "71"])
         stranger <- listFor (socialEventUser 4)
         fmap (map eventId) stranger
             `shouldSatisfy` either (const False) (`sameIds` ["61", "69"])
         admin <- listFor (strictAdminSocialEventUser 9)
         fmap (map eventId) admin
-            `shouldSatisfy` either (const False) (`sameIds` map (T.pack . show) [61 .. 70 :: Int])
+            `shouldSatisfy` either (const False) (`sameIds` map (T.pack . show) [61 .. 71 :: Int])
 
     it "excludes suppressed imports inside strict-admin pagination" $ do
         cfg <- Config.loadConfig

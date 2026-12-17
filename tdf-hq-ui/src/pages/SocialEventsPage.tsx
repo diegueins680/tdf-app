@@ -1533,7 +1533,7 @@ export default function SocialEventsPage() {
                       </Stack>
                     )}
 
-                    {eventCardActionUiState.showRsvpActions && invitationForMe?.invitationStatus && (
+                    {eventCardActionUiState.showInvitationResponse && invitationForMe?.invitationStatus && (
                       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                         <Chip label={`Invitación: ${invitationForMe.invitationStatus}`} size="small" color="secondary" sx={{ width: 'fit-content' }} />
                         {invitationForMe.invitationId && eventId && (

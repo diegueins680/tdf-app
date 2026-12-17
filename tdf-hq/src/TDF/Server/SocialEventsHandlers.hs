@@ -10280,9 +10280,10 @@ selectUnsuppressedSocialEvents filters (searchClause, searchValues) dateOrder li
     rawSql query (filterValues <> [PersistText externalEventRefSuppressedStatus] <> searchValues)
 
 -- EVT-LIST-VISIBILITY-001: an ordinary viewer lists only the events they
--- organize, the events they were invited to and did not decline, and public
--- events whose canonical state is publicly listable or cancelled. This is the
--- same access rule the RSVP and attendance reads apply.
+-- organize or administer by delegation, the events they were invited to and
+-- did not decline, and public
+-- events whose canonical state is publicly listable or cancelled: the RSVP
+-- read rule plus delegated administration, which grants organizer authority.
 selectVisibleSocialEvents ::
     T.Text ->
     [Filter SocialEvent] ->
@@ -10320,6 +10321,9 @@ selectVisibleSocialEvents viewerPartyId filters (searchClause, searchValues) dat
                 <> " OR EXISTS (SELECT 1 FROM event_invitation viewer_invitation WHERE viewer_invitation.event_id="
                 <> eventIdColumn
                 <> " AND viewer_invitation.to_party_id=? AND (viewer_invitation.status IS NULL OR viewer_invitation.status<>'declined'))"
+                <> " OR EXISTS (SELECT 1 FROM event_admin_member viewer_admin WHERE viewer_admin.event_id="
+                <> eventIdColumn
+                <> " AND viewer_admin.party_id=?)"
                 <> " OR (("
                 <> explicitlyPublicMetadataClause backendName eventMetadataColumn
                 <> ") AND EXISTS (SELECT 1 FROM workflow_state listed_state JOIN workflow_definition listed_workflow ON listed_workflow.id=listed_state.workflow_id WHERE listed_state.id="
@@ -10329,6 +10333,7 @@ selectVisibleSocialEvents viewerPartyId filters (searchClause, searchValues) dat
                 <> ")"
         accessValues =
             [ PersistText viewerPartyId
+            , PersistText viewerPartyId
             , PersistText viewerPartyId
             , PersistText EventLifecycle.socialEventWorkflowCode
             ]
