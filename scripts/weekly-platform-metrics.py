@@ -165,7 +165,7 @@ def summarize_cohorts(data, value):
         'unavailable': {name: None for name in ('verified_human_signups', 'D7_retention',
             'verified_referral_coefficient', 'campaign_attributed_conversions', 'weekly_active_users')},
         'limitations': [
-            'Only stored onboarding first-value milestones are measured, not every possible first valuable action.',
+            'The 168-hour filter measures stored milestones. Current onboarding evidence is limited to the first 24 hours and excludes RSVPs.',
             'Deleted records, synthetic accounts and paths without signup timestamps remain coverage limitations.',
             'Mature cohorts have equal observation windows; this is descriptive, not causal evidence.',
             'A first value within seven days is activation, not seven-day retention.',

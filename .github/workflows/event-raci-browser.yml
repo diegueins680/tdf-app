@@ -8,6 +8,8 @@ on:
       - 'scripts/*event-raci-browser*'
       - 'scripts/test-event-memories-http.py'
       - 'scripts/test-event-memory-*.mjs'
+      - 'scripts/test-event-activation-*'
+      - 'scripts/event-activation.sql'
       - 'scripts/__tests__/fixtures/**'
       - 'scripts/production-migrations.json'
       - 'scripts/render-production-migration-batch.mjs'

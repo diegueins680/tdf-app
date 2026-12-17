@@ -4,6 +4,7 @@ import { createServer } from 'node:net';
 import { readFileSync, writeFileSync, openSync, closeSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { verifyEventActivation } from './test-event-activation-browser.mjs';
 import { verifyNewAccountPublication } from './test-event-memory-signup-browser.mjs';
 import { verifyRecoveredPublication } from './test-event-memory-recovery-browser.mjs';
 
@@ -45,6 +46,7 @@ try {
   const contexts = [await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-EC', timezoneId: 'America/Guayaquil', reducedMotion: 'reduce' }),
     await browser.newContext({ ...devices['Pixel 7'], locale: 'es-EC', timezoneId: 'America/Guayaquil', reducedMotion: 'reduce' }),
     await browser.newContext({ ...devices['Pixel 7'], locale: 'es-EC', timezoneId: 'America/Guayaquil', reducedMotion: 'reduce' }),
+    await browser.newContext({ ...devices['Pixel 7'], locale: 'es-EC', timezoneId: 'America/Guayaquil', reducedMotion: 'reduce' }),
     await browser.newContext({ ...devices['Pixel 7'], locale: 'es-EC', timezoneId: 'America/Guayaquil', reducedMotion: 'reduce' })];
   for (const context of contexts) await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
@@ -57,6 +59,8 @@ try {
     }
     result.blockedExternalRequests += 1; return route.abort('blockedbyclient');
   });
+  await verifyEventActivation({ context: contexts[4], config, origin, result });
+  await contexts[4].close();
   const pages = [await contexts[0].newPage(), await contexts[1].newPage()];
   for (const page of pages) page.on('response', (response) => {
     const url = new URL(response.url());

@@ -203,18 +203,19 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
               : 'Person';
 
   useEffect(() => {
-    if (kind !== 'event' || !identifier || detail.isLoading || detail.isError || trackedEventView.current === identifier) return;
-    trackedEventView.current = identifier;
+    if (kind !== 'event' || !identifier || !detail.isSuccess || detail.data['rsvpEligible'] !== true
+      || detail.data['publicShareEligible'] !== true || trackedEventView.current === identifier) return;
     const params = new URLSearchParams(location.search);
     const source = params.get('utm_source');
     if (params.get('utm_campaign') !== 'event_rsvp' || !['tdf_web', 'tdf_mobile'].includes(source ?? '')) return;
+    trackedEventView.current = identifier;
     captureGrowthEvent(analytics, 'event_shared_viewed', {
       platform: 'web',
       event_id: identifier,
       attributed: true,
       source,
     });
-  }, [analytics, detail.isError, detail.isLoading, identifier, kind, location.search]);
+  }, [analytics, detail.data, detail.isSuccess, identifier, kind, location.search]);
 
   useEffect(() => {
     if (kind === 'event' && detail.data && !detail.isError) trackFunnel('event_view', { eventId: Number(identifier) });

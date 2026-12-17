@@ -37,10 +37,10 @@ export default function GrowthCohortPanel() {
       {error && <Alert severity="error" role="alert">Informe no válido. Usa únicamente el resumen agregado v2, sin datos personales.</Alert>}
       {!report && !error && <Alert severity="info">No hay datos cargados. No se muestran valores estimados ni ceros ficticios.</Alert>}
       {report && <>
-        <Alert severity="warning">Datos de exportación suministrada, no verificados independientemente. Activación no equivale a retención.</Alert>
+        <Alert severity="warning">Datos de exportación suministrada, no verificados independientemente. El informe busca hitos en siete días. El registro de bienvenida solo reconoce acciones de las primeras 24 horas, como guardar un evento. Confirmar asistencia se mide por separado.</Alert>
         <Typography variant="body2">Corte UTC: {report.cutoff_utc} · Recopilado: {report.collected_at}</Typography>
         <BoxTable report={report} />
-        <Typography fontWeight={700}>Cambio de activación: {report.activation_change_percentage_points === null ? 'No disponible' : report.activation_change_percentage_points.toLocaleString('es-EC') + ' pp'}</Typography>
+        <Typography fontWeight={700}>Cambio en hitos de bienvenida: {report.activation_change_percentage_points === null ? 'No disponible' : report.activation_change_percentage_points.toLocaleString('es-EC') + ' pp'}</Typography>
         <Typography variant="body2" color="text.secondary">
           Retención D7, usuarios humanos verificados, actividad semanal, conversiones de campaña y coeficiente viral: no disponibles.
         </Typography>
@@ -51,7 +51,7 @@ export default function GrowthCohortPanel() {
 
 function BoxTable({ report }: { report: GrowthCohortReport }) {
   return <Stack sx={{ overflowX: 'auto' }}><Table size="small" aria-label="Cohortes maduras de activación">
-    <TableHead><TableRow><TableCell>Cohorte (UTC)</TableCell><TableCell align="right">Registros observados</TableCell><TableCell align="right">Primer valor en 7 días</TableCell><TableCell align="right">Activación</TableCell></TableRow></TableHead>
+    <TableHead><TableRow><TableCell>Cohorte (UTC)</TableCell><TableCell align="right">Registros observados</TableCell><TableCell align="right">Hito de bienvenida</TableCell><TableCell align="right">Activación</TableCell></TableRow></TableHead>
     <TableBody>{(['current', 'previous'] as const).map((key) => {
       const v = report.cohorts[key];
       return <TableRow key={key}><TableCell>{key === 'current' ? 'Actual' : 'Anterior'} · {v.start_utc.slice(0, 10)} – {v.end_utc.slice(0, 10)}</TableCell>

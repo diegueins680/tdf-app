@@ -28,6 +28,7 @@ runtime_paths=['tdf-hq/src/TDF/API/SocialEventsAPI.hs','tdf-hq/src/TDF/DTO/Socia
 if a.editorial_review:
  runtime_paths+=['review/agenda-editorial/publication.sql','review/agenda-editorial/http_fixture.py','tdf-hq/src/TDF/Server/EventResearch.hs','tdf-hq/src/TDF/API/EventResearchAPI.hs','tdf-hq/src/TDF/Services/EventDiscovery.hs','tdf-hq/src/TDF/Server/EventTicketCheckout.hs','tdf-hq/src/TDF/SocialEventLifecycle.hs','tdf-hq/src/TDF/Auth.hs']
 if a.source_moderation:runtime_paths+=['tdf-hq/src/TDF/Interactions/API.hs','tdf-hq/src/TDF/Interactions/Server.hs','tdf-hq/sql/2026-10-25_event_memory_source_moderation.sql','tdf-hq/sql/2026-10-25_event_memory_source_authorization.sql','tdf-hq/sql/2026-10-25_event_memory_source_permission_locks.sql']
+if a.browser:runtime_paths+=['scripts/event-activation.sql','scripts/test-event-activation-metrics.py','scripts/test-event-activation-browser.mjs','tdf-hq-ui/src/components/events/EventLineupLinks.tsx','tdf-hq-ui/src/components/events/EventRsvpControls.tsx','tdf-hq-ui/src/pages/ArtistPublicPage.tsx','tdf-hq-ui/src/api/fans.ts','tdf-hq/src/TDF/Social/FanEffects.hs']
 if a.browser:runtime_paths+=['scripts/test-event-memory-source-browser.mjs','tdf-hq-ui/src/components/events/EventMemoryModeration.tsx','tdf-hq-ui/src/api/eventMemoryModeration.ts','tdf-hq-ui/src/pages/SocialEventDetailPage.tsx']
 if a.browser:runtime_paths+=['tdf-hq-ui/src/api/socialEvents.ts','tdf-hq-ui/src/api/client.ts','tdf-hq-ui/src/api/eventMemoryInvitations.ts']
 if a.browser:runtime_paths+=['tdf-hq-ui/src/components/PublicBranding.tsx','tdf-hq-ui/src/features/interactions/InteractionPanel.tsx']
@@ -395,7 +396,15 @@ try:
   assert sql("SELECT count(*) FROM party WHERE lower(primary_email)='memory.newcomer@persona.test'")=='0','The browser signup identity must not already exist'
   # Explicit synthetic fan grants for the actual product UI, never production.
   sql(f"INSERT INTO party_security_role(party_id,role_id,approval_mode,active,created_at,version) SELECT actor,id,'bootstrap',true,now(),1 FROM security_role CROSS JOIN (VALUES({owner}::bigint),({participant}::bigint)) a(actor) WHERE code='fan' ON CONFLICT DO NOTHING")
-  browser_config=out/'browser-input.json';browser_config.write_text(json.dumps({'api':origin,'eventId':'919143001','output':str(out),'accounts':[{'email':'memory.owner@persona.test','password':'synthetic-memory-password-141'},{'email':'memory.participant@persona.test','password':'synthetic-memory-password-141'}]}));browser_config.chmod(0o600)
+  # Separate upcoming event, public artist and guest. No role or profile grants to the new fan.
+  sql(f"""UPDATE party SET display_name='Quito Sur' WHERE id={owner};
+    INSERT INTO artist_profile(artist_party_id,created_at) VALUES({owner},now());
+    INSERT INTO social_artist_profile(id,party_id,name) VALUES (919143004,'{owner}','Quito Sur');
+    INSERT INTO social_event(id,organizer_party_id,title,start_time,end_time,event_type_id,workflow_state_id,metadata)
+      SELECT 919143004,'{owner}','Quito Festival',now()+interval '4 days',now()+interval '5 days',id,
+      '00000000-0000-4000-8000-000000000232','{{"isPublic":true}}' FROM event_type WHERE code='concert';
+    INSERT INTO event_artist(event_id,artist_id) VALUES (919143004,919143004);""")
+  browser_config=out/'browser-input.json';browser_config.write_text(json.dumps({'activationArtist':owner,'api':origin,'eventId':'919143001','output':str(out),'accounts':[{'email':'memory.owner@persona.test','password':'synthetic-memory-password-141'},{'email':'memory.participant@persona.test','password':'synthetic-memory-password-141'}]}));browser_config.chmod(0o600)
   assert not any(key.startswith('SMTP_') for key in env) and not (root/'.env').exists(),'Recovery fixture must not configure outbound email'
   assert sql(f"SELECT count(*) FROM api_token WHERE party_id={participant} AND label LIKE 'password-reset:%'")=='0'
   relay_stop=threading.Event();relay_errors=[]
@@ -430,6 +439,12 @@ try:
   assert driver.returncode==0,'Integrated browser failed; see its private evidence/log'
   report['browser']=json.loads((out/'browser-results.json').read_text());assert report['browser']['status']=='PASS'
   record('Actual desktop/phone product UI signs in, publishes, reports, hides and restores against this PostgreSQL/API instance')
+  assert report['browser']['activation']=={'writes':1,'status':'accepted','followed':True}
+  assert sql(f"""SELECT count(*) FROM party p JOIN event_rsvp r ON r.party_id=p.id::text
+    JOIN fan_follow f ON f.fan_party_id=p.id AND f.artist_party_id={owner}
+    WHERE p.primary_email='activation.visitor@persona.test' AND r.event_id=919143004
+      AND r.status='accepted' AND f.created_at > r.updated_at""")=='1'
+  record('New fan RSVP and subsequent artist follow confirmed in the database')
   newcomer=report['browser']['newAccount'];actor=newcomer['partyId'];ident=newcomer['momentId'];asset_path=newcomer['assetPath']
   assert isinstance(actor,int) and not isinstance(actor,bool) and actor>0 and str(ident).isdigit()
   assert asset_path.startswith('/assets/serve/') and '..' not in asset_path
@@ -457,6 +472,9 @@ try:
   assert not any('smtp_attempt' in file.read_text() for file in out.glob('backend-*.log'))
   report['recoveryPersistence']={'partyId':participant,'momentId':str(recovered_id),'survivesRealApiRestart':True,'challengeConsumed':True,'challengeReplayStatus':400,'oldSessionStatus':401,'oldPasswordStatus':401,'newPasswordStatus':200,'privateEventStatus':404,'outboundEmail':'disabled; explicit private relay only','fixtureRoleGrantsDuringRecovery':0}
   record('Actual recovery consumes its issued challenge once, revokes old credentials, preserves scoped permissions and persists the recovered publication across API restart without sending email')
+  import runpy
+  runpy.run_path(str(root/'scripts/test-event-activation-metrics.py'))['verify'](root,sql,owner)
+  record('Retained signup, RSVP and follow cohorts exclude declines and the exact 168-hour boundary')
  assert json.loads(sql("SELECT coalesce(jsonb_agg(migration_id ORDER BY migration_id),'[]'::jsonb) FROM tdf_schema_migration"))==expected_migration_ids,'The migration ledger changed during the actual HTTP/browser execution'
  assert report['runtimeSources']==runtime_sources(),'Runtime sources changed during the HTTP execution'
  assert report['binarySha256']==hashlib.sha256(binary.read_bytes()).hexdigest(),'Candidate binary changed during the HTTP execution'
