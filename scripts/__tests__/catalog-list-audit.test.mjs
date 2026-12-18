@@ -6623,7 +6623,7 @@ async function taxonomySourceBeforeIndexRepair(entry) {
   return current.replace(TAXONOMY_INDEX_REPAIR, '');
 }
 async function manifestBeforeTaxonomyIndexRepair(file) {
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = await manifestWithoutOccupancy(file);
   const migrations = [];
   for (const entry of manifest.migrations) {
     if (entry.id !== TAXONOMY_MIGRATION_ID) { migrations.push(entry); continue; }
@@ -6642,6 +6642,40 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 
 // Qualify the new append against both published parents before running their historical assertions.
 // Compare historical compositions with the entire prefix preceding the verified Datafast append.
+// The school schedule occupancy append precedes the event series append; history below it is main's.
+async function manifestWithoutOccupancy(file) {
+  const manifest = beforeEventSeries(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const occupancy = manifest.migrations.at(-1);
+  assert.equal(occupancy.id, '2026-11-21_school_schedule_occupancy');
+  assert.deepEqual(occupancy, (await integrationParent('208e3a3b7438476ed8644e3b559554de8b0d9360', file)).migrations.at(-1));
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+
+function decisionBeforeOccupancy(decisions) {
+  const occupancy = eventSeriesIntegrationDecision(decisions).previousDecision;
+  assert.equal(occupancy.reviewBatch, 'lesson-slot-main-integration-20261218');
+  assert.equal(occupancy.evidence.valueCount, occupancy.previousDecision.evidence.valueCount + 1);
+  assert.equal(occupancy.concurrentReviewHistory.length, 1);
+  assert.equal(occupancy.concurrentReviewHistory[0].reviewBatch, 'lesson-slot-main-integration-20261216');
+  return occupancy.previousDecision;
+}
+
+test('school schedule occupancy appends its original SQL after the protected manifest and keeps its decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const main = '19837c52930c493bb39c18a41791327e61d4f900';
+  const current = beforeEventSeries(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  assert.deepEqual({ ...current, migrations: current.migrations.slice(0, -1) }, await integrationParent(main, file));
+  assert.deepEqual(await manifestWithoutOccupancy(file), await integrationParent(main, file));
+  const entry = current.migrations.at(-1);
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  const readObject = objectPath => execFileSync('git', ['show', main + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(main, DECISIONS_FILE), readObject);
+  assert.deepEqual(decisionBeforeOccupancy(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
+});
+
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
@@ -6657,12 +6691,41 @@ function beforeEventSeries(manifest) {
   assert.deepEqual(manifest.migrations.at(-1), EVENT_SERIES_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
-function eventSeriesDecision(decisions) {
+// The event series branch was reviewed on the Jam event type base. Its integration with protected
+// main keeps main's manifest review (ending with the school schedule occupancy append) as
+// previousDecision and the branch's own review as concurrent history.
+const EVENT_SERIES_INTEGRATION_BATCH = 'event-series-main-integration-20261218';
+function eventSeriesIntegrationDecision(decisions) {
   const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
     && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, EVENT_SERIES_INTEGRATION_BATCH);
+  assert.equal(tip.evidence.valueCount, tip.previousDecision.evidence.valueCount + 1);
+  assert.equal(tip.concurrentReviewHistory.length, 1);
+  return tip;
+}
+function eventSeriesDecision(decisions) {
+  const tip = eventSeriesIntegrationDecision(decisions).concurrentReviewHistory[0];
   assert.equal(tip.reviewBatch, EVENT_SERIES_BATCH);
   return tip;
 }
+
+test('the event series appends after protected main and keeps both manifest reviews', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main after the school schedule occupancy merge, and the branch head reviewed before it.
+  const main = '572f7649d765cdd663617ab184d436501ddacb3b';
+  const branch = '04a625f745f19aab3abcbb3d7be45052a01e9885';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const parent = await integrationParent(main, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, EVENT_SERIES_ENTRY] });
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const reviewAt = async ref => expandAtRevision(await integrationParent(ref, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = eventSeriesIntegrationDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, await reviewAt(main));
+  assert.deepEqual(current.concurrentReviewHistory, [await reviewAt(branch)]);
+});
 
 test('the event series appends its original SQL and keeps the reviewed manifest', async () => {
   const file = 'scripts/production-migrations.json';
@@ -6670,7 +6733,8 @@ test('the event series appends its original SQL and keeps the reviewed manifest'
   const base = 'd0cf65c676711106bc12a9cff1af03504966055e';
   const branch = '1cdb9721431a0c56cf654aa25f925e29487ab08f';
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const withoutOccupancy = await manifestWithoutOccupancy(file);
+  const manifest = { ...withoutOccupancy, migrations: [...withoutOccupancy.migrations, EVENT_SERIES_ENTRY] };
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, EVENT_SERIES_ENTRY] });
   await integrationExec('git', ['merge-base', '--is-ancestor', EVENT_SERIES_COMMIT, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, EVENT_SERIES_ENTRY.path), 'utf8'),
@@ -6696,13 +6760,12 @@ const JAM_EVENT_TYPE_COMMIT = '409562196f1932493386ce761602bf49b6914685';
 const JAM_EVENT_TYPE_ENTRY = Object.freeze({
   id: JAM_EVENT_TYPE_ID, path: `tdf-hq/sql/${JAM_EVENT_TYPE_ID}.sql`, introducedBy: JAM_EVENT_TYPE_COMMIT,
 });
-function beforeJamEventType(current) {
-  const manifest = beforeEventSeries(current);
+function beforeJamEventType(manifest) {
   assert.deepEqual(manifest.migrations.at(-1), JAM_EVENT_TYPE_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function jamEventTypeDecision(decisions) {
-  const tip = eventSeriesDecision(decisions).previousDecision;
+  const tip = decisionBeforeOccupancy(decisions);
   assert.equal(tip.reviewBatch, JAM_EVENT_TYPE_BATCH);
   return tip;
 }
@@ -6713,7 +6776,7 @@ test('the Jam event type appends its original SQL and keeps both manifest review
   const base = '756b845fdf7ceecff2e1eecaf1922a3a48c57e49';
   const branch = 'e48121a7b08faaa5c7367be6d00240380b1384ab';
   const parent = await integrationParent(base, file);
-  const manifest = beforeEventSeries(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = await manifestWithoutOccupancy(file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, JAM_EVENT_TYPE_ENTRY] });
   await integrationExec('git', ['merge-base', '--is-ancestor', JAM_EVENT_TYPE_COMMIT, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, JAM_EVENT_TYPE_ENTRY.path), 'utf8'),
@@ -6757,7 +6820,7 @@ test('the third combined batch appends its original SQL and preserves every cata
     'community-referrals-20261130': '124effc4df3c7f73ecdc0b94689051de626f7e95',
   };
   const parent = await integrationParent(base, file);
-  const manifest = beforeJamEventType(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeJamEventType(await manifestWithoutOccupancy(file));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_EVENT_ENTRIES] });
   for (const added of COMBINED_EVENT_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
@@ -6809,7 +6872,7 @@ test('the second combined batch appends its original SQL and preserves every cat
     'listener-charts-20261202': 'a0a387a097f478c5bdc519b41dd6e5c33ec37def',
   };
   const parent = await integrationParent(base, file);
-  const manifest = beforeCombinedEvents(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeCombinedEvents(await manifestWithoutOccupancy(file));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_FEATURE_ENTRIES] });
   for (const added of COMBINED_FEATURE_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
@@ -6864,7 +6927,7 @@ test('the combined migrations append their original SQL and preserve every catal
     'trial-request-follow-up-20261208': '55584f5ba3b7aeba7e129c81f971ffee42d1fd03',
   };
   const parent = await integrationParent(base, file);
-  const manifest = beforeCombinedFeatures(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeCombinedFeatures(await manifestWithoutOccupancy(file));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_ENTRIES] });
   for (const added of COMBINED_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
@@ -6906,7 +6969,7 @@ test('the course notification types append their original SQL and keep the compl
   const file = 'scripts/production-migrations.json';
   const base = '1d921c3ec477fddc8cd4aec790b3ba7ee251f877';
   const parent = await integrationParent(base, file);
-  const manifest = withoutTipPayPhoneEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = withoutTipPayPhoneEntry(await manifestWithoutOccupancy(file));
   const added = {
     id: COURSE_NOTIFICATIONS_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_course_notification_types.sql',
@@ -6949,7 +7012,7 @@ test('the PayPhone artist tip appends its original SQL and keeps the complete pr
   const file = 'scripts/production-migrations.json';
   const base = 'd395fab7d88ae5f6ab2b55f5353d18375feb98d2';
   const parent = await integrationParent(base, file);
-  const manifest = beforeCombinedMigrations(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeCombinedMigrations(await manifestWithoutOccupancy(file));
   const added = {
     id: TIP_PAYPHONE_ENTRY,
     path: 'tdf-hq/sql/2026-12-01_artist_tip_payphone.sql',
@@ -6994,7 +7057,7 @@ test('the booking inclusive tax appends its original SQL and keeps the complete 
   const file = 'scripts/production-migrations.json';
   const base = '8283a55ac4e76172c36704d813c12d0631464bb5';
   const parent = await integrationParent(base, file);
-  const current_manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const current_manifest = await manifestWithoutOccupancy(file);
   const manifest = withoutCourseNotificationsEntry(current_manifest);
   const added = {
     id: BOOKING_TAX_ENTRY,
@@ -7033,7 +7096,7 @@ test('the event tournament appends its original SQL and keeps the complete prote
   const file = 'scripts/production-migrations.json';
   const base = '064cfd151d7c5f3087f0d24764051f0eb58acf89';
   const parent = await integrationParent(base, file);
-  const manifest = withoutBookingTaxEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = withoutBookingTaxEntry(await manifestWithoutOccupancy(file));
   const added = {
     id: TOURNAMENT_ENTRY,
     path: 'tdf-hq/sql/2026-11-28_event_tournament.sql',
@@ -7059,7 +7122,7 @@ test('the event tournament appends its original SQL and keeps the complete prote
 // composition is compared with the prefix that precedes them.
 const PUBLIC_REQUEST_ALERTS_BATCH = 'public-request-notification-types-20261128';
 async function manifestBeforePublicRequestAlerts(file) {
-  const manifest = withoutTournamentEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = withoutTournamentEntry(await manifestWithoutOccupancy(file));
   assert.equal(manifest.migrations.at(-1).id, '2026-11-28_public_request_notification_types');
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
@@ -7079,7 +7142,7 @@ test('public request alert types append one migration after the staff note scope
   const file = 'scripts/production-migrations.json';
   const base = 'ede3b47f03d9be4d4b191fa1f9900e9890ae5d5a';
   const parent = await integrationParent(base, file);
-  const manifest = withoutTournamentEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = withoutTournamentEntry(await manifestWithoutOccupancy(file));
   const added = {
     id: '2026-11-28_public_request_notification_types',
     path: 'tdf-hq/sql/2026-11-28_public_request_notification_types.sql',
@@ -7487,7 +7550,7 @@ test('My tickets retains both complete published review graphs and immutable mig
       }
     }
     const file = 'scripts/production-migrations.json';
-    const current = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+    const current = await manifestWithoutOccupancy(file);
     const before = await integrationParent(ref, file);
     for (const migration of before.migrations) {
       assert.deepEqual(current.migrations.find(row => row.id === migration.id), migration);

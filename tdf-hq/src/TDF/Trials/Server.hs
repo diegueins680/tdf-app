@@ -65,6 +65,7 @@ import           TDF.Trials.DTO
 import           TDF.Trials.Models
 import qualified TDF.PublicUrl          as PublicUrl
 import qualified TDF.Trials.Models      as Trials
+import qualified TDF.Trials.SlotSuggestionsHandler as SlotH
 import           Crypto.BCrypt (hashPasswordUsingPolicy, slowerBcryptHashingPolicy)
 
 type AppM = SqlPersistT IO
@@ -1325,6 +1326,7 @@ privateTrialsServer user@AuthedUser{..} =
     :<|> myRequestsH
     :<|> requestDetailH
     :<|> saveFollowUpH
+    :<|> slotSuggestionsH
   where
     hasRole :: RoleEnum -> Bool
     hasRole role = role `elem` auRoles
@@ -1933,6 +1935,17 @@ privateTrialsServer user@AuthedUser{..} =
       rows <- rawSql ("SELECT ?? FROM class_session WHERE id = ?" <> lock) [toPersistValue key]
       pure (entityVal <$> listToMaybe rows)
 
+    -- SCHOOL-SLOT-SUGGESTION-001: the handler lives in its own module and is
+    -- given the checks createClassH applies, so both authorize the same callers.
+    slotSuggestionsH = SlotH.slotSuggestionsHandler SlotH.SlotAccess
+      { SlotH.saCaller = auPartyId, SlotH.saIsSchoolStaff = isSchoolStaff
+      , SlotH.saEnsureSchoolAccess = ensureSchoolAccess
+      , SlotH.saEnsureStudentExists = ensureStudentExists, SlotH.saEnsureSubjectExists = ensureSubjectExists
+      , SlotH.saEnsureTeacherSelection = ensureTeacherSelection, SlotH.saEnsureTeacherSubject = ensureTeacherSubject
+      , SlotH.saTeacherOwnsStudent = teacherOwnsStudent
+      , SlotH.saEnsureSchedulableRoom = ensureSchedulableRoom, SlotH.saEnsureRoomAllowed = ensureRoomAllowed
+      }
+
     createClassH :: ClassSessionIn -> AppM ClassSessionOut
     createClassH ClassSessionIn{..} = do
       ensureSchoolAccess
@@ -2459,8 +2472,9 @@ trialsServer afterPublicTrialRequest pool =
       result <- liftIO (runTrialsAction x)
       either throwError pure result
 
+    -- A refusal of the schedule exclusion constraint is answered as a conflict.
     runTrialsAction :: AppM a -> IO (Either ServerError a)
-    runTrialsAction action = try (runSqlPool action pool)
+    runTrialsAction action = SlotH.scheduleConflictAsError (try (runSqlPool action pool))
 
     authedPrivateServer :: AuthedUser -> ServerT PrivateTrialsAPI AppM
     authedPrivateServer user = privateTrialsServer user
