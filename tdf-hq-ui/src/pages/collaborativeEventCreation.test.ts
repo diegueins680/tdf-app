@@ -300,5 +300,19 @@ describe('collaborative event creation', () => {
       )).rejects.toThrow(/día final posterior/);
       expect(createEvent).not.toHaveBeenCalled();
     });
+
+    it('refuses dates that a daylight-saving change would move before creating anything', async () => {
+      const createEvent = jest.fn<never>();
+      await expect(createCollaborativeEvent(
+        {
+          ...draft(),
+          timezone: 'America/New_York',
+          startAt: '2027-03-07T02:30',
+          repeat: { frequency: 'weekly', until: '2027-03-21' },
+        },
+        { createEvent, addCollaborator: jest.fn<never>() },
+      )).rejects.toThrow(/horario de verano mueve la hora del evento el 14 mar 2027/);
+      expect(createEvent).not.toHaveBeenCalled();
+    });
   });
 });

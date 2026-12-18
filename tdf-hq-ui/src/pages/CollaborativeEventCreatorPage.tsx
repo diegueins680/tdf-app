@@ -69,6 +69,7 @@ import {
   buildInitialCollaborativeEventDraft,
   createCollaborativeEvent,
   normalizeLineup,
+  repeatClockProblem,
   repeatCollaborativeEvent,
   repeatWaitsForEvent,
   resolveEventCreatorTimezone,
@@ -138,6 +139,8 @@ const repeatSummary = (draft: CollaborativeEventDraft): string => {
   if (!preview || !draft.repeat) return '';
   const { starts, truncated } = preview;
   if (starts.length === 0) return 'No hay fechas antes del día final. Elige un día final posterior.';
+  const clockProblem = repeatClockProblem(draft);
+  if (clockProblem) return clockProblem;
   const listed = starts.length <= 4
     ? starts.map(shortRepeatDate).join(', ')
     : `${starts.slice(0, 3).map(shortRepeatDate).join(', ')} … ${shortRepeatDate(starts[starts.length - 1]!)}`;

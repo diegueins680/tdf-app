@@ -5,7 +5,7 @@ import type {
   EventSeriesDTO,
   SocialEventDTO,
 } from '../api/socialEvents';
-import { repeatStarts, type EventRepeatDraft } from '../utils/eventRecurrence';
+import { repeatStarts, shiftedRepeatStarts, type EventRepeatDraft } from '../utils/eventRecurrence';
 import { resolveRuntimeCurrency } from '../utils/formatters';
 import { parseOptionalPriceCents } from '../utils/eventTicketPricing';
 import { normalizeLineup, type EventLineupArtistDraft } from '../utils/eventLineup';
@@ -283,8 +283,24 @@ export async function saveNamedLineup(
 }
 
 /** The later dates of a repeating draft, as UTC instants for the server. */
+/**
+ * Says which later dates a daylight-saving change would move off the event's
+ * hour, or null when every date keeps it.
+ */
+export function repeatClockProblem(draft: CollaborativeEventDraft): string | null {
+  if (!draft.repeat) return null;
+  const start = DateTime.fromFormat(draft.startAt, LOCAL_DATE_TIME_FORMAT, { zone: draft.timezone.trim() });
+  if (!start.isValid) return null;
+  const shifted = shiftedRepeatStarts(start, repeatStarts(start, draft.repeat).starts);
+  if (shifted.length === 0) return null;
+  const dates = shifted.map((date) => date.setLocale('es').toFormat('d LLL yyyy')).join(', ');
+  return `El cambio de horario de verano mueve la hora del evento el ${dates}. Elige otra hora o un día final anterior.`;
+}
+
 export function collaborativeEventRepeatStarts(draft: CollaborativeEventDraft): string[] {
   if (!draft.repeat) return [];
+  const clockProblem = repeatClockProblem(draft);
+  if (clockProblem) throw new Error(clockProblem);
   const start = DateTime.fromFormat(draft.startAt, LOCAL_DATE_TIME_FORMAT, { zone: draft.timezone.trim() });
   return repeatStarts(start, draft.repeat).starts.flatMap((date) => {
     const iso = date.toUTC().toISO();

@@ -84,6 +84,16 @@ export function repeatStarts(
   }
 }
 
+/**
+ * Later dates whose local hour a daylight-saving change moves or makes happen
+ * twice. Such a date would not keep the event's hour, so it must be resolved
+ * before the series is created.
+ */
+export function shiftedRepeatStarts(start: DateTime, starts: readonly DateTime[]): DateTime[] {
+  const clock = start.toFormat('HH:mm');
+  return starts.filter((date) => date.toFormat('HH:mm') !== clock || date.getPossibleOffsets().length > 1);
+}
+
 function weekdayPlural(start: DateTime): string {
   const name = start.setLocale('es').toFormat('cccc');
   return /[ao]$/.test(name) ? `${name}s` : name;

@@ -6,6 +6,7 @@ import {
   defaultRepeatUntil,
   describeRepeat,
   repeatStarts,
+  shiftedRepeatStarts,
 } from './eventRecurrence';
 
 // EVT-SERIES-001: later dates keep the event's local hour in its own zone.
@@ -51,6 +52,13 @@ describe('event recurrence', () => {
     const latest = thursday.plus({ milliseconds: MAX_REPEAT_SPAN_DAYS * 86_400_000 });
     expect(starts.every((date) => date <= latest)).toBe(true);
     expect(local(starts).at(-1)).toBe('2028-01-20T20:00');
+  });
+
+  it('finds the dates a daylight-saving change moves off the event hour', () => {
+    const night = DateTime.fromISO('2027-03-07T02:30', { zone: 'America/New_York' });
+    const { starts } = repeatStarts(night, { frequency: 'weekly', until: '2027-03-21' });
+    expect(local(shiftedRepeatStarts(night, starts))).toEqual(['2027-03-14T03:30']);
+    expect(shiftedRepeatStarts(thursday, repeatStarts(thursday, { frequency: 'weekly', until: '2027-12-31' }).starts)).toEqual([]);
   });
 
   it('describes the rule in words and suggests three months', () => {
