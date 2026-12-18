@@ -240,13 +240,16 @@ let passed=false;
     await report.getByText(/Canción artist2 · 1 fans adquiridos · 1 retenidos a 30 días · 1 regresos al estreno · 1 escuchas/).waitFor();
     checks.push('Four-song native Records session with rights, real audio/video, 30 seconds of playback, retained fan and deduplicated return on synthetic day 30');
     const expectedAudio=await audio.getAttribute('src'),expectedVideo=await video.getAttribute('src');
+    const returned=voter.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/visit')
+      &&r.request().postDataJSON()?.entry===Number(entries[1]),{timeout:20000});
     await premiere.getByRole('link',{name:'Abrir ficha en Records'}).click();
     await voter.waitForURL(/\/records\?session=[0-9a-f-]+$/);
+    assert.equal((await returned).status(),200);
     const selected=voter.locator('.MuiCard-root[tabindex="-1"]').filter({has:voter.locator('video')});
     assert.equal(await selected.locator('video').getAttribute('src'),expectedVideo);
     assert.equal(await selected.locator('audio').getAttribute('src'),expectedAudio);
     await selected.locator('video').evaluate(async el=>{el.muted=true;await el.play();el.pause();});
-    checks.push('Canonical Records URL selected the published session and played the same native master');
+    checks.push('Canonical Records URL selected the published session, counted the fan return for the winning entry and played the same native master');
     const buyers=[prod,fan];
     await Promise.all(buyers.map(async (page,index)=>{
       await page.goto(origin+'/eventos/7002/entradas');

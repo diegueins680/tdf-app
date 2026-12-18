@@ -100,8 +100,16 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
    'finance',g.finance,'production',g.production,'direction',director,'jury',g.jury,
    'budget',CASE WHEN g.finance OR g.production THEN coalesce((SELECT jsonb_agg(to_jsonb(b) ORDER BY b.code) FROM budget b),'[]') ELSE '[]'::jsonb END,
    'scenarios',CASE WHEN g.finance THEN coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY v.name) FROM event_production_scenario v WHERE v.edition=k),'[]') ELSE '[]'::jsonb END,
+   -- Same actual balance as the event finance summary: posted manual entries,
+   -- captured ticket checkouts net of completed refunds, and legacy ticket orders.
    'cashMinor',CASE WHEN g.finance THEN (SELECT coalesce(sum(CASE direction WHEN 'income' THEN amount_cents ELSE -amount_cents END),0)
-      FROM event_finance_entry f WHERE f.event_id=e.event_id AND f.status='posted' AND f.currency='USD') END,
+      FROM event_finance_entry f WHERE f.event_id=e.event_id AND f.status='posted' AND f.currency='USD')
+    + (SELECT coalesce(sum(s.paid_minor-s.refunded_minor),0) FROM event_ticket_checkout_runtime r
+      JOIN commerce_checkout_session s ON s.id=r.checkout_id WHERE r.event_id=e.event_id AND s.paid_minor>0 AND s.currency='USD')
+    + (SELECT coalesce(sum(CASE o.status WHEN 'paid' THEN o.amount_cents ELSE -o.amount_cents END),0) FROM event_ticket_order o
+      WHERE o.event_id=e.event_id AND o.status IN ('paid','refunded') AND o.currency='USD' AND NOT EXISTS(SELECT 1
+        FROM event_ticket_checkout_runtime r JOIN commerce_checkout_session s ON s.id=r.checkout_id
+        WHERE r.order_id=o.id AND r.event_id=e.event_id AND s.paid_minor>0)) END,
    'sponsors',CASE WHEN g.finance THEN coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.name) FROM sponsors s),'[]') ELSE '[]'::jsonb END,
    'items',coalesce((SELECT jsonb_agg(to_jsonb(i)||jsonb_build_object('due',e.festival_day+i.day_offset) ORDER BY i.day_offset,i.code)
     FROM event_production_item i WHERE i.edition=k AND ((g.production OR g.finance) OR
@@ -299,7 +307,8 @@ BEGIN
   INSERT INTO collection_session(collection_id,session_id,sort_order) VALUES(collection.id,session_key,0);
   INSERT INTO record_external_resource(provider_id,external_code,resource_kind,canonical_url,availability,provider_metadata)
     VALUES(provider,'event-session-'||candidate.id,'video',canonical,'available',jsonb_build_object('tdfNative',jsonb_build_object(
-      'artistPartyIds',jsonb_build_array(candidate.artist),'state','ready','sources',sources,'songs',titles,'credits',credits_value))) RETURNING id INTO resource;
+      'artistPartyIds',jsonb_build_array(candidate.artist),'state','ready','sources',sources,'songs',titles,'credits',credits_value,
+      'contest',jsonb_build_object('edition',k,'entry',candidate.id)))) RETURNING id INTO resource;
   INSERT INTO session_external_resource(session_id,resource_id,relation_kind,primary_resource) VALUES(session_key,resource,'primary-video',true);
   INSERT INTO event_production_premiere VALUES(candidate.id,session_key,(b->>'audio')::uuid,(b->>'video')::uuid,titles,credits_value,rights.code,rights.version);
   PERFORM music_contest_act(k,actor_id,true,'publish',jsonb_build_object('entry',candidate.id,'path','/records?session='||session_key));
