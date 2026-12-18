@@ -189,7 +189,7 @@ let passed=false;
     }
     function advance(phase){
       assert.match(process.env.PGDATABASE,/^tdf_production_rehearsal_[a-f0-9]{12}$/);
-      const times={voting:"registration_starts=now()-interval '7 days',registration_ends=now()-interval '6 days',opens_at=now()-interval '5 days'",closed:"closes_at=now()-interval '2 minutes'",decision:"closes_at=now()-interval '3 days'",retention:"show_date=current_date-31"};
+      const times={voting:"registration_starts=now()-interval '7 days',registration_ends=now()-interval '6 days',opens_at=now()-interval '5 days'",closed:"closes_at=now()-interval '2 minutes'",decision:"closes_at=now()-interval '3 days'",retention:"show_date=(now() AT TIME ZONE 'America/Guayaquil')::date-31"};
       assert(Object.hasOwn(times,phase));require('node:child_process').execFileSync('psql',['-Xq','-v','ON_ERROR_STOP=1','-c',"UPDATE music_contest SET "+times[phase]+" WHERE slug='ensayo-festival' AND enabled"]);
     }
     advance('voting');const voter=await persona('fan',390,work);
