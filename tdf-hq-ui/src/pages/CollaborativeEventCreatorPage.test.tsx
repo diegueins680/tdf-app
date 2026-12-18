@@ -113,6 +113,10 @@ describe('CollaborativeEventCreatorPage', () => {
       eventTitle: 'Jam del café', eventDescription: 'Circuito de Jams', eventTypeId: JAM_TYPE_ID,
     });
     expect(localStorage.getItem(key)).toBe(saved);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear otro' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Jam' }).getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Concierto' }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('keeps the catalog default for an ordinary event', async () => {
