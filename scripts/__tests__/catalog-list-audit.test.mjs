@@ -6650,7 +6650,7 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // Earlier assertions compare what precedes them.
 const COMBINED_CONTEST_ENTRIES = [
   ['2026-12-01_music_contest', '088c93b9f418e6553f0192574db9c264ec803c6b'],
-  ['2026-12-02_event_production_studio', '069abfbfa7a2735e0be7811d414587dcde296c21'],
+  ['2026-12-02_event_production_studio', 'c049e44036f048e2ec38674ff2bce9baa0427ba1'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
 function beforeCombinedContests(manifest) {
   assert.deepEqual(manifest.migrations.slice(-COMBINED_CONTEST_ENTRIES.length), COMBINED_CONTEST_ENTRIES);
