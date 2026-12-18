@@ -151,6 +151,7 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     const link = await screen.findByRole('link', { name: 'Registrar una jam' });
     const target = '/social/eventos/nuevo?circuito=jams';
     expect(link.getAttribute('href')).toBe(signedIn ? target : '/login?redirect=' + encodeURIComponent(target));
+    expect(screen.getByRole('link', { name: 'Ver todas las jams' }).getAttribute('href')).toBe('/jams');
   });
 
   it.each(['owner', 'admin'])('links an event %s to management even without ticket sales', async (access) => {
@@ -160,6 +161,13 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Gestionar evento' }));
     expect(adminAccessMock).toHaveBeenCalledWith('238');
     expect((await screen.findByLabelText('Destino protegido')).textContent).toBe('/social/eventos/238');
+  });
+
+  it('shows the studio profile with the previous API response', async () => {
+    profileMock.mockResolvedValue({ ...profile, kind: 'studio', name: 'Estudio anterior' });
+    renderPage('/directorio/tdf-records-estudio');
+    expect(await screen.findByText('Estudio anterior')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Feed' })).toBeNull();
   });
 
   it('routes a public moment discussion to the existing media page', async () => {

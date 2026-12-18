@@ -370,6 +370,7 @@ EventTicketTier
     allowTransfers Bool default=True
     refundPolicy Text default='full'
     refundDeadline UTCTime Maybe
+    requiresRecordingConsent Bool default=False
     createdAt UTCTime default=now()
     updatedAt UTCTime default=now()
     UniqueEventTicketTierCode eventId code
@@ -485,6 +486,17 @@ EventAdminMember
     grantedBy Text
     createdAt UTCTime default=now()
     UniqueEventAdminMember eventId partyId
+    deriving Show Generic
+
+EventOrganizerClaim
+    eventId SocialEventId
+    claimantPartyId Text
+    evidence Text
+    status Text
+    submittedAt UTCTime default=now()
+    reviewerPartyId Text Maybe
+    reviewerNotes Text Maybe
+    reviewedAt UTCTime Maybe
     deriving Show Generic
 
 EventLogisticsPlace

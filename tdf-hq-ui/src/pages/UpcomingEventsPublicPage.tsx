@@ -30,9 +30,12 @@ const resolveEventImageUrl = (value: string | null | undefined): string | undefi
   try { return new URL(value, API_BASE_URL || window.location.origin).toString(); } catch { return undefined; }
 };
 
-const formatEventDate = (value?: string | null) => {
+// The hour on the poster is the hour at the venue, wherever the visitor is.
+const formatEventDate = (value?: string | null, timeZone?: string | null) => {
   if (!value) return 'Fecha por confirmar';
-  const parsed = DateTime.fromISO(value).setLocale('es');
+  const instant = DateTime.fromISO(value).setLocale('es');
+  const local = timeZone ? instant.setZone(timeZone) : instant;
+  const parsed = local.isValid ? local : instant;
   return parsed.isValid ? parsed.toFormat("cccc d 'de' LLLL, HH:mm") : 'Fecha por confirmar';
 };
 
@@ -127,7 +130,7 @@ export default function UpcomingEventsPublicPage() {
   );
 }
 
-function EventCard({ event }: { event: PublicUpcomingEventDTO }) {
+export function EventCard({ event, headingLevel = 'h2' }: { event: PublicUpcomingEventDTO; headingLevel?: 'h2' | 'h3' }) {
   const cardRef = useRef<HTMLAnchorElement>(null);
   const trackFunnel = useTicketFunnel();
   useEffect(() => {
@@ -180,8 +183,8 @@ function EventCard({ event }: { event: PublicUpcomingEventDTO }) {
         }}
       />
       <CardContent sx={{ minWidth: 0, alignSelf: 'center' }}>
-        <Typography variant="h6" component="h2" fontWeight={750}>{event.publicUpcomingEventTitle}</Typography>
-        <Typography color="primary" sx={{ mt: 0.75 }}>{formatEventDate(event.publicUpcomingEventStart)}</Typography>
+        <Typography variant="h6" component={headingLevel} fontWeight={750}>{event.publicUpcomingEventTitle}</Typography>
+        <Typography color="primary" sx={{ mt: 0.75 }}>{formatEventDate(event.publicUpcomingEventStart, event.publicUpcomingEventTimezone)}</Typography>
         {place && <Typography color="text.secondary" sx={{ mt: 0.5 }}>{place}</Typography>}
         {tickets && <Typography fontWeight={700} sx={{ mt: 0.5 }}>{tickets}</Typography>}
         {event.publicUpcomingEventDescription && (

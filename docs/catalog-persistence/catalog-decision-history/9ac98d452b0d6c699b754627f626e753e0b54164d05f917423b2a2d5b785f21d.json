@@ -1,0 +1,35 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "85f51944e76508dc6a75",
+  "reviewed": true,
+  "justification": "Preserve the 286 reviewed migrations of the first combined batch in order and every applied SQL byte; append, in date order, the original SQL of 4 approved pull requests: 2026-11-14_latam_venue_discovery_sources (#760), 2026-11-25_directory_studio_feed (#837), 2026-12-01_ticket_tier_recording_consent (#889), 2026-12-02_listener_charts (#897). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "combined-features-20261215",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 290
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:f1921d088fb77c563dfc76a745cd0a601666506139abdc0918953143fd7d088e"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:6b71cd056af1daad9b39c854c8cf49d2029a43da1e6ffd7016b54544839beba8"
+    },
+    {
+      "$historyRef": "sha256:1d697280264369ccc6609f52f991c1f346def3d5c29d7b5bd33af939398d0a24"
+    },
+    {
+      "$historyRef": "sha256:e7ea4e9d3d489b0d05ab0dce8a51cabc5d8a6aa7106f5ce703a85a2f032400cb"
+    },
+    {
+      "$historyRef": "sha256:c5db2fd2337ae5b728151baa4856103f27ae3b190b96a5c2635868afd72b2b59"
+    }
+  ]
+}

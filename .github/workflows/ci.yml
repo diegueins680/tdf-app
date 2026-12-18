@@ -118,6 +118,12 @@ jobs:
           fi
           python3 scripts/check-new-specification-surfaces.py --base "$SPECIFICATION_BASE_SHA"
 
+      - name: Compare listener chart model with PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-16 postgresql-contrib
+          PG_BIN=/usr/lib/postgresql/16/bin python3 formal/listener-charts/verify.py
+
       - name: Verify private upload persistence across container replacement
         timeout-minutes: 8
         run: python3 scripts/test-persistent-uploads-container.py
@@ -712,6 +718,10 @@ jobs:
         env:
           TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
         run: sh scripts/test-event-ticket-sale.sh
+      - name: Verify reviewed claims on events without an organizer
+        env:
+          TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
+        run: sh scripts/test-event-organizer-claim.sh
       - name: Chat recipient notifications and repeated messages
         env:
           TDF_CHAT_NOTIFICATION_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
@@ -1151,6 +1161,7 @@ jobs:
 
       - name: Create production baseline fixture
         run: |
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -f tdf-hq/test/sql/community_referrals.sql
           psql "$PGURL" -v ON_ERROR_STOP=1 -f scripts/__tests__/fixtures/production-schema-20260814.sql
           psql "$PGURL" -v ON_ERROR_STOP=1 -f scripts/__tests__/fixtures/catalog-production-source-fixture.sql
 

@@ -75,6 +75,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/music/artists/{artistPartyId}/songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listArtistProfileSongs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/listeners/{partyId}/top-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSharedListenerChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/me/top-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyListenerChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/me/top-songs/published": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setMyListenerChartPublished"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/music/artists/{artistPartyId}/featured-track": {
         parameters: {
             query?: never;
@@ -7036,6 +7100,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/directory/profiles/{profile}/feed/{resource}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public slug for reads or managed profile UUID for writes. */
+                profile: string;
+                /** @description Image ID for reads or client-generated post ID for writes. */
+                resource: string;
+            };
+            cookie?: never;
+        };
+        get: operations["readDirectoryFeedImage"];
+        put: operations["publishDirectoryFeedPost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["editDirectoryFeedPost"];
+        trace?: never;
+    };
     "/directory/profiles/{slug}": {
         parameters: {
             query?: never;
@@ -8491,6 +8576,57 @@ export interface paths {
         };
         /** Read a specific notification target with current resource authorization */
         get: operations["getDirectoryNotificationContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community-referrals/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get the signed-in party's reusable invitation code */
+        post: operations["issueCommunityReferralCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community-referrals/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attribute the current new account to an inviter */
+        post: operations["claimCommunityReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community-referrals/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get aggregate referral and activation counts as an administrator */
+        get: operations["getCommunityReferralSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12053,6 +12189,13 @@ export interface components {
             /** Format: date-time */
             salesEnd?: string | null;
             transfersAllowed: boolean;
+            /** @description Buying this tier requires accepting the storefront recordingConsent. Older API versions omit it and require none. */
+            recordingConsentRequired?: boolean;
+        };
+        PublicEventTicketRecordingConsent: {
+            consentVersion: string;
+            /** @description Exact wording the buyer accepts; consentVersion identifies it. */
+            consentText: string;
         };
         PublicEventTicketPolicy: {
             policyVersion: string;
@@ -12093,6 +12236,8 @@ export interface components {
             imageUrl?: string | null;
             tiers: components["schemas"]["PublicEventTicketTier"][];
             policy: components["schemas"]["PublicEventTicketPolicy"] | null;
+            /** @description Current recording consent wording, present when a listed tier requires it. */
+            recordingConsent?: components["schemas"]["PublicEventTicketRecordingConsent"] | null;
             checkoutAvailable: boolean;
             unavailableReason?: string | null;
         };
@@ -12114,6 +12259,8 @@ export interface components {
             billingIdType?: "consumidor_final" | "cedula" | "ruc" | "pasaporte";
             billingIdNumber?: string;
             billingName?: string;
+            /** @description consentVersion of the storefront recordingConsent the buyer ticked. Required for tiers with recordingConsentRequired; ignored for other tiers. */
+            recordingConsentVersion?: string;
         };
         PublicEventTicketQuote: {
             policyVersion: string;
@@ -13280,6 +13427,13 @@ export interface components {
             paymentMethod: "card" | "bank_redirect" | "deuna_qr" | "payphone_wallet";
             buyerPhone?: string;
             buyerCountryCode?: string;
+            buyerGivenName?: string;
+            buyerSurname?: string;
+            /** Format: email */
+            buyerEmail?: string;
+            /** @enum {string} */
+            buyerDocumentType?: "cedula" | "ruc" | "passport";
+            buyerDocument?: string;
         };
         PaymentSession: {
             /** Format: uuid */
@@ -13302,6 +13456,13 @@ export interface components {
             outcomeCertainty: "not_contacted" | "rejected_before_creation" | "confirmed_no_charge" | "ambiguous" | "succeeded";
             /** @description True only when the provider is known not to have created a charge. */
             canRetryOrFallback: boolean;
+            /** @description Merchant reference sent to the provider; present on the authorized status read. */
+            reference?: string | null;
+            /** Format: int64 */
+            amountMinor?: number | null;
+            currency?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
         };
         PayPhoneNotificationAck: {
             Response: boolean;
@@ -17023,6 +17184,32 @@ export interface components {
              */
             token: string;
         };
+        MusicTrackSearchSource: {
+            /** Format: uuid */
+            assetId: string;
+            /** @enum {string} */
+            role: "stream_audio" | "preview_audio";
+            mediaType: string;
+            technicalMetadata: {
+                bitrate_kbps?: number;
+                loudness_lufs?: number;
+            };
+        };
+        ProfileSong: {
+            /** Format: uuid */
+            trackId: string;
+            /** Format: uuid */
+            recordingId: string;
+            /** Format: uuid */
+            releaseId: string;
+            /** Format: uuid */
+            releaseVersionId: string;
+            title: string;
+            displayArtist: string;
+            /** Format: int64 */
+            durationMs: number | null;
+            sources: components["schemas"]["MusicTrackSearchSource"][];
+        };
         AssignedTrialRequest: {
             requestId: number;
             studentId: number | null;
@@ -17450,6 +17637,12 @@ export interface components {
             kind: components["schemas"]["DirectoryProfileKind"];
             name: string;
             slug: string;
+            feed?: {
+                /** Format: uuid */
+                id: string;
+                caption: string;
+                images: string[];
+            }[];
             bio?: string | null;
             experience?: string | null;
             creditsSummary?: string | null;
@@ -18508,17 +18701,6 @@ export interface components {
             rating: number;
             body?: string | null;
         };
-        MusicTrackSearchSource: {
-            /** Format: uuid */
-            assetId: string;
-            /** @enum {string} */
-            role: "stream_audio" | "preview_audio";
-            mediaType: string;
-            technicalMetadata: {
-                bitrate_kbps?: number;
-                loudness_lufs?: number;
-            };
-        };
         MusicTrackSearchHit: {
             /** Format: uuid */
             trackId: string;
@@ -18554,6 +18736,22 @@ export interface components {
         };
     };
     responses: {
+        /** @description Current rolling top ten playable recordings for this viewer */
+        Chart: {
+            headers: {
+                /** @description private, no-store */
+                "Cache-Control"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    published: boolean;
+                    songs: (components["schemas"]["ProfileSong"] & {
+                        playCount: number;
+                    })[];
+                };
+            };
+        };
         /** @description Not found or not publicly eligible */
         NotFound: {
             headers: {
@@ -18823,6 +19021,115 @@ export interface operations {
             };
             /** @description Venice could not answer */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listArtistProfileSongs: {
+        parameters: {
+            query?: {
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                artistPartyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Playable recordings in artist listening order */
+            200: {
+                headers: {
+                    /** @description private, no-store */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSong"][];
+                };
+            };
+            /** @description Invalid pagination or artist */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unlisted artist or public music unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSharedListenerChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Chart"];
+            /** @description No published chart */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyListenerChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Chart"];
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setMyListenerChartPublished: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": boolean;
+            };
+        };
+        responses: {
+            /** @description Visibility saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -35989,6 +36296,98 @@ export interface operations {
             };
         };
     };
+    readDirectoryFeedImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public slug for reads or managed profile UUID for writes. */
+                profile: string;
+                /** @description Image ID for reads or client-generated post ID for writes. */
+                resource: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Raster image data URL */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Image unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publishDirectoryFeedPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public slug for reads or managed profile UUID for writes. */
+                profile: string;
+                /** @description Image ID for reads or client-generated post ID for writes. */
+                resource: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    caption: string;
+                    images: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    editDirectoryFeedPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public slug for reads or managed profile UUID for writes. */
+                profile: string;
+                /** @description Image ID for reads or client-generated post ID for writes. */
+                resource: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    caption: string;
+                    published: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getPublicDirectoryProfile: {
         parameters: {
             query?: never;
@@ -39305,6 +39704,119 @@ export interface operations {
             };
             /** @description Resource unavailable to this account */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    issueCommunityReferralCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Referral code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    claimCommunityReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    referralToken: string;
+                    consentToAttribution: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted or previously accepted for the same inviter */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request or missing consent */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ineligible account or code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCommunityReferralSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All-time totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        referredAccounts: number;
+                        /** Format: int64 */
+                        activatedAccounts: number;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrator required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

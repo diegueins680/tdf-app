@@ -26,12 +26,14 @@ const EventAdminInvitationAcceptPanel = lazy(() => import('../components/events/
 const EventCommunityEntry = lazy(() => import('./EventCommunityEntry'));
 const SocialEventWorkspacePage = lazy(() => import('../pages/SocialEventWorkspacePage'));
 const FanClubPage = lazy(() => import('../pages/FanClubPage'));
+const SharedChartPage = lazy(() => import('../features/listening/ProfileSongs'));
 const FanHubPage = lazy(() => import('../pages/FanHubPage'));
 const FeedbackPage = lazy(() => import('../pages/FeedbackPage'));
 const GoogleDriveCallbackPage = lazy(() => import('../pages/GoogleDriveCallbackPage'));
 const InscripcionPage = lazy(() => import('../pages/inscripcion/InscripcionPage'));
 const InstagramCallbackPage = lazy(() => import('../pages/InstagramCallbackPage'));
 const InventoryScanPage = lazy(() => import('../pages/InventoryScanPage'));
+const JamCircuitPage = lazy(() => import('../pages/JamCircuitPage'));
 const LiveSessionPublicPage = lazy(() => import('../pages/LiveSessionPublicPage'));
 const LoginPage = lazy(() => import('../pages/LoginPage'));
 const MarketplaceOrderTrackingPage = lazy(() => import('../pages/MarketplaceOrderTrackingPage'));
@@ -52,6 +54,7 @@ const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 const PublicBookingPage = lazy(() => import('../pages/PublicBookingPage'));
 const PublicBookingOrderTrackingPage = lazy(() => import('../pages/PublicBookingOrderTrackingPage'));
 const PublicReputationRightsPage = lazy(() => import('../pages/PublicReputationRightsPage'));
+const SecurityPage = lazy(() => import('../pages/SecurityPage'));
 const PublicEventTicketsPage = lazy(() => import('../pages/PublicEventTicketsPage'));
 const ProviderPaymentReturnPage = lazy(() => import('../pages/ProviderPaymentReturnPage'));
 const PublicWhatsAppConsentPage = lazy(() => import('../pages/PublicWhatsAppConsentPage'));
@@ -60,6 +63,7 @@ const InteractionPage = lazy(() => import('../pages/InteractionPage'));
 const RecordsPublicPage = lazy(() => import('../pages/RecordsPublicPage'));
 const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'));
 const TrialsPage = lazy(() => import('../pages/TrialsPage'));
+const TechnologiesPage = lazy(() => import('../pages/TechnologiesPage'));
 const TdfPlatformPage = lazy(() => import('../pages/TdfPlatformPage'));
 
 const DJ_BOOTH_SERVICE_CODE = 'dj-booth-practice';
@@ -99,9 +103,12 @@ export function renderPublicRoutes() {
   return (
     <>
       <Route path="/" element={<RootLandingRedirect />} />
+      <Route path="/perfil/:partyId/canciones" element={<PublicBranding><SharedChartPage /></PublicBranding>} />
       <Route path="/instagram" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/ig" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/tdf" element={<PublicBranding><TdfPlatformPage /></PublicBranding>} />
+      <Route path="/tecnologia" element={<PublicBranding><TechnologiesPage /></PublicBranding>} />
+      <Route path="/technology" element={<Navigate to="/tecnologia?lang=en" replace />} />
       <Route path="/comercio" element={<PublicBranding><CommerceHubPage /></PublicBranding>} />
       <Route path="/commerce" element={<Navigate to="/comercio" replace />} />
       <Route path="/distribucion" element={<PublicBranding><DistributionLandingPage /></PublicBranding>} />
@@ -117,6 +124,7 @@ export function renderPublicRoutes() {
       </Route>
       <Route path="/eventos/:eventId/entradas" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
       <Route path="/eventos/:eventId/orden/:orderId" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
+      <Route path="/jams" element={<PublicBranding><JamCircuitPage /></PublicBranding>} />
       <Route path="/mis-entradas" element={<PublicBranding><MyTicketsPage /></PublicBranding>} />
       <Route path="/pagos/retorno" element={<PublicBranding><ProviderPaymentReturnPage /></PublicBranding>} />
       <Route path="/venues/:venueId" element={<PublicBranding><DirectoryPublicDetailPage kind="venue" /></PublicBranding>} />
@@ -154,6 +162,8 @@ export function renderPublicRoutes() {
       <Route path="/app" element={<PublicBranding><MobileAppPage /></PublicBranding>} />
       <Route path="/cuenta/eliminar" element={<PublicBranding><AccountDeletionPage /></PublicBranding>} />
       <Route path="/feedback" element={<PublicBranding><FeedbackPage /></PublicBranding>} />
+      {/* Public: checkout links its terms and privacy policy here for buyers without an account. */}
+      <Route path="/seguridad" element={<PublicBranding><SecurityPage /></PublicBranding>} />
       <Route path="/privacidad" element={<PublicBranding><PublicReputationRightsPage /></PublicBranding>} />
       <Route path="/apelaciones" element={<PublicBranding><PublicReputationRightsPage view="appeal" /></PublicBranding>} />
       <Route path="/reputacion/como-se-calcula" element={<PublicBranding><PublicReputationRightsPage view="calculation" /></PublicBranding>} />

@@ -13,7 +13,8 @@ translation covers four pinned regions:
     worker writes for each result.
 
 The first pinned region also includes the module imports. The Datafast recovery
-import supports a separate background poll. Hosted event dispositions, leases
+import supports a separate background poll, and so do the PayPhone reversal
+worker's exports and imports. Hosted event dispositions, leases
 and dead-letter writes in these four regions are unchanged.
 
 A retry that only waits for the shared query budget (prrBudgetDeferred) is
@@ -71,7 +72,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RECON = 'tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs'
 WORKER = 'tdf-hq/src/TDF/Commerce/ProviderEventWorker.hs'
 REGIONS = (
-    (RECON, 'processProviderEventWith\n', 'data QueryFailure = ', 'f96f4dae6985d510b1f1d960143ff51aa7ca95fc0ead416ddcb4f0a5523ff831'),
+    (RECON, 'processProviderEventWith\n', 'data QueryFailure = ', '0062ed4bf94477b6524cdfe3f1718d97bfcfea206c66629f5caacf845a8ef35a'),
     (RECON, 'recordDeadLetterReview\n  :: ProviderEvent.ProviderEventReference', 'retry :: Text -> Maybe', '4670eec7367b0788b5baf10781a98c187354eceaf06a057ef746f168421a4344'),
     (WORKER, 'processHostedPayload\n', 'applyOutcome\n', 'd8a0d29ff6d32cd779683cd65a96993830639d32dcf82af916bd2f3dca9e6cd9'),
     (WORKER, 'markRetry\n', 'validateStoredPaypalEvent\n', '2ad6c5d3c190880f77235206412c98d8bef6dc61010d8a39792c2bc03a21d7aa'),

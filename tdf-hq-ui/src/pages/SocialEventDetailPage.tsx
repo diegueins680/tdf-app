@@ -37,6 +37,7 @@ import TicketPricePreview from '../components/events/TicketPricePreview';
 import EventPreparationPanel from '../components/events/EventPreparationPanel';
 import EventLineupEditor from '../components/events/EventLineupEditor';
 import EventAdminsCard from '../components/events/EventAdminsCard';
+import EventOrganizerClaimCard from '../components/events/EventOrganizerClaimCard';
 import EventCourtesyTicketsCard from '../components/events/EventCourtesyTicketsCard';
 import { useSaveTicketTier } from '../components/events/useSaveTicketTier';
 import EventTicketSaleCard from '../components/events/EventTicketSaleCard';
@@ -56,6 +57,7 @@ interface MomentDraft { caption: string; mediaKind: 'media' | 'audio' | 'text'; 
 const emptyMomentDraft: MomentDraft = { caption: '', mediaKind: 'media', mediaUrl: '', file: null };
 const emptyTicketDraft = {
   name: 'General', price: '', quantity: '100', editing: null as SocialTicketTierDTO | null, active: true,
+  recordingConsent: false,
 };
 interface PublicationAttempt { eventId: string; scope: string; draft: MomentDraft; extended: boolean; ready: boolean; isCurrentOwner: () => boolean }
 interface OwnMomentAction { id: string; mode: 'edit' | 'delete'; caption: string; updatedAt: string }
@@ -237,6 +239,7 @@ export default function SocialEventDetailPage() {
       quantity: String(tier.ticketTierQuantityTotal),
       editing: tier,
       active: tier.ticketTierActive,
+      recordingConsent: tier.ticketTierRequiresRecordingConsent === true,
     });
   };
   const ticketTierMutation = useSaveTicketTier(
@@ -259,6 +262,8 @@ export default function SocialEventDetailPage() {
         ticketTierQuantityTotal: quantity,
         ticketTierQuantitySold: original?.ticketTierQuantitySold ?? 0,
         ticketTierActive: ticketDraft.active,
+        // Drafts saved before this option existed have no value: keep it off.
+        ticketTierRequiresRecordingConsent: ticketDraft.recordingConsent === true,
       };
     },
     {
@@ -293,6 +298,9 @@ export default function SocialEventDetailPage() {
   // with scheduling access, as before), not to every signed-in visitor.
   const showPlanningLink = canPlanLogistics
     && (canManageEvent || (session?.modules ?? []).some((module) => module.toLowerCase() === 'scheduling'));
+  // An event without an organizer can be claimed; the server reviews the claim
+  // before assigning it (EVT-ORGANIZER-CLAIM-001).
+  const eventLacksOrganizer = Boolean(event) && !event?.eventOrganizerPartyId?.trim();
   const canShareTickets = ticketStorefrontPrerequisitesMet
     && storefrontQuery.data?.checkoutAvailable === true;
   const ticketPurchaseUrl = typeof window === 'undefined'
@@ -591,6 +599,13 @@ export default function SocialEventDetailPage() {
                   checked={ticketDraft.active}
                   onChange={(_, active) => setTicketDraft({ ...ticketDraft, active })}
                 />} />}
+                <FormControlLabel
+                  label="Requiere autorización de grabación (p. ej. entrada de músico en una jam)"
+                  control={<Switch
+                    checked={ticketDraft.recordingConsent === true}
+                    onChange={(_, recordingConsent) => setTicketDraft({ ...ticketDraft, recordingConsent })}
+                  />}
+                />
                 <TicketPricePreview price={ticketPrice} currency={editing?.ticketTierCurrency ?? event?.eventCurrency ?? preferredCurrency} locale={locale} />
               </>}
             </Stack>
@@ -614,6 +629,13 @@ export default function SocialEventDetailPage() {
           key={`admins:${editorScope}`}
           eventId={eventId}
           access={adminAccess}
+          accountScope={accountScope}
+          formatDate={(value) => formatDate(value, locale, event.eventTimezone ?? timezone)}
+        />}
+
+        {event && session?.partyId && eventLacksOrganizer && <EventOrganizerClaimCard
+          key={`organizer-claim:${editorScope}`}
+          eventId={eventId}
           accountScope={accountScope}
           formatDate={(value) => formatDate(value, locale, event.eventTimezone ?? timezone)}
         />}

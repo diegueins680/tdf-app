@@ -1,3 +1,4 @@
+import { StudioFeed } from '../components/directory/StudioFeed';
 import MarkdownText from '../components/MarkdownText';
 import { InteractionPanel } from '../features/interactions/InteractionPanel';
 import {
@@ -50,7 +51,7 @@ import EventRsvpControls from '../components/events/EventRsvpControls';
 import VenueEventAgenda from '../components/events/VenueEventAgenda';
 import EventRsvpFeed from '../components/events/EventRsvpFeed';
 import EventTournamentSection from '../components/events/EventTournamentSection';
-import { jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
+import { jamCircuitPath, jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canonicalEventUrl } from '../utils/eventSharing';
 import { resolveDirectoryPreviewImage } from '../services/directoryPreviewImage';
 import ExpandablePreviewImage from '../components/directory/ExpandablePreviewImage';
@@ -496,10 +497,15 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                 <VenueEventAgenda venueId={identifier} locale={displayLocale} heading={english ? 'Upcoming events' : 'Próximos eventos'} />
               )}
               {kind === 'event' && mentionsJamCircuit(detailDescription) && (
-                <Button component={RouterLink} variant="outlined" sx={{ alignSelf: 'flex-start' }}
-                  to={session ? jamRegistrationPath : buildLoginRedirectPath(jamRegistrationPath)}>
-                  {english ? 'Register a jam' : 'Registrar una jam'}
-                </Button>
+                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+                  <Button component={RouterLink} variant="outlined"
+                    to={session ? jamRegistrationPath : buildLoginRedirectPath(jamRegistrationPath)}>
+                    {english ? 'Register a jam' : 'Registrar una jam'}
+                  </Button>
+                  <Button component={RouterLink} to={jamCircuitPath}>
+                    {english ? 'See all jams' : 'Ver todas las jams'}
+                  </Button>
+                </Stack>
               )}
 
               {kind === 'event' && (
@@ -546,6 +552,9 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                 </Stack>
               )}
 
+              {kind === 'profile' && profileKind === 'studio' && Array.isArray(value['feed']) && targetId && <StudioFeed key={targetId} profile={targetId} slug={identifier} name={title} signedIn={Boolean(session)}
+                posts={rows(value['feed']).flatMap(p => typeof p['id'] === 'string' && typeof p['caption'] === 'string' && Array.isArray(p['images']) && p['images'].every((id): id is string => typeof id === 'string') ? [{ id: p['id'], caption: p['caption'], images: p['images'] }] : [])}
+                refresh={() => detail.refetch()} />}
               {kind !== 'venue' && targetId && <InteractionPanel kind={kind === 'profile' ? 'directory_profile' : kind} entityKey={targetId} />}
               {kind === 'profile' && <ProfileReviews slug={identifier} profileId={targetId} authenticated={Boolean(session)} />}
 

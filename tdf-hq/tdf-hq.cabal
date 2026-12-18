@@ -103,6 +103,8 @@ library
     TDF.AppleSignIn
     TDF.VideoCampaigns
     TDF.Auth.AccountName
+    TDF.Auth.GooglePicture
+    TDF.Auth.ProviderPicture
     TDF.Auth.SessionUser
     TDF.Server.PrivateReport
     TDF.CampaignAutomation
@@ -209,6 +211,7 @@ library
     TDF.Services.InstagramMessaging
     TDF.Services.FacebookMessaging
     TDF.Services.EventDiscovery
+    TDF.Services.EventDiscoveryLinkedData
     TDF.Services.YouTube
     TDF.Services.RecordsIngestion
     TDF.Server.RecordsIngestion
@@ -225,6 +228,7 @@ library
     TDF.Seed
     TDF.Server
     TDF.Server.CommerceOperations
+    TDF.Server.CommunityReferrals
     TDF.Server.PaymentCapabilities
     TDF.Server.PaymentAvailability
     TDF.Server.ProviderExecution
@@ -252,6 +256,8 @@ library
     TDF.Models.EventTournament
     TDF.Server.EventAttendees
     TDF.Server.TicketSalesWindow
+    TDF.Server.EventOrganizerClaim
+    TDF.Server.SocialEventMetadataVisibility
     TDF.Server.SocialEventsHandlers
     TDF.Server.SocialEventsTaxonomy
     TDF.Server.SocialArtistOwnership
@@ -261,6 +267,7 @@ library
     TDF.Server.Directory
     TDF.Server.DirectoryStore
     TDF.Server.PayPhoneArtistTips
+    TDF.Server.DirectoryFeed
     TDF.Server.Taxonomy
     TDF.Taxonomy.Filter
     TDF.Taxonomy.GenreSuggestion
@@ -498,6 +505,7 @@ test-suite tdf-hq-test
     TDF.EventTicketSaleSpec
     TDF.EventTournamentBracketSpec
     TDF.EventTournamentSpec
+    TDF.EventOrganizerClaimSpec
     TDF.EventOrganizerSpec
     TDF.InvoiceDatilSpec
     TDF.TicketManualReviewSpec
