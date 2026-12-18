@@ -6645,7 +6645,8 @@ async function manifestBeforeTaxonomyIndexRepair(file) {
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
-// Fourth combined batch of 2026-12-15: #890 and #892 are the newest appends, after the third combined batch.
+// Fourth combined batch of 2026-12-15: #890 and #892 are the newest appends. Protected main appended the
+// Jam event type after the third combined batch while this batch was open, so the batch follows it.
 // Earlier assertions compare what precedes them.
 const COMBINED_CONTEST_ENTRIES = [
   ['2026-12-01_music_contest', '088c93b9f418e6553f0192574db9c264ec803c6b'],
@@ -6662,10 +6663,13 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-test('the fourth combined batch appends its SQL and preserves every catalog review', async () => {
+test('the fourth combined batch appends its SQL after the Jam event type and preserves every catalog review', async () => {
   const file = 'scripts/production-migrations.json';
+  // Protected main when the batch was resynchronised, and the batch head reviewed before it.
+  const base = '19837c52930c493bb39c18a41791327e61d4f900';
+  const batch = 'b6ed012162e37ecbe25dd5914ea0189856621f72';
   // The revision the pull requests were combined on, and the head of each reviewed branch.
-  const base = '2248197028b59443068a3208fe31da7d7413b00f';
+  const combinedOn = '2248197028b59443068a3208fe31da7d7413b00f';
   const branches = {
     'event-music-contest-20261201': '6bc9d14ab2510710709f03d3a0b71b802870673b',
     'event-production-studio-20261202': '84d8017c359f29af920b29a3c933cf419a5c0c2d',
@@ -6684,13 +6688,60 @@ test('the fourth combined batch appends its SQL and preserves every catalog revi
   const current = combinedContestsDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
   assert.deepEqual(current.previousDecision, await reviewAt(base));
+  const batchReview = await reviewAt(batch);
+  assert.equal(batchReview.reviewBatch, 'combined-contests-20261215');
+  assert.deepEqual(current.concurrentReviewHistory, [batchReview]);
+  assert.deepEqual(batchReview.previousDecision, await reviewAt(combinedOn));
   const reviews = [];
-  for (const [batch, head] of Object.entries(branches)) {
+  for (const [name, head] of Object.entries(branches)) {
     const review = await reviewAt(head);
-    assert.equal(review.reviewBatch, batch);
+    assert.equal(review.reviewBatch, name);
     reviews.push(review);
   }
-  assert.deepEqual(current.concurrentReviewHistory, reviews);
+  assert.deepEqual(batchReview.concurrentReviewHistory, reviews);
+});
+
+// EVT-CREATE-ENTRY-001: the Jam event type migration is appended after the third combined
+// batch, before the fourth. Earlier assertions compare the manifest and the decision chain
+// that precede it.
+const JAM_EVENT_TYPE_BATCH = 'jam-event-type-20261216';
+const JAM_EVENT_TYPE_ID = '2026-12-16_jam_event_type';
+const JAM_EVENT_TYPE_COMMIT = '409562196f1932493386ce761602bf49b6914685';
+const JAM_EVENT_TYPE_ENTRY = Object.freeze({
+  id: JAM_EVENT_TYPE_ID, path: `tdf-hq/sql/${JAM_EVENT_TYPE_ID}.sql`, introducedBy: JAM_EVENT_TYPE_COMMIT,
+});
+function beforeJamEventType(manifest) {
+  const prefix = beforeCombinedContests(manifest);
+  assert.deepEqual(prefix.migrations.at(-1), JAM_EVENT_TYPE_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
+}
+function jamEventTypeDecision(decisions) {
+  const tip = combinedContestsDecision(decisions).previousDecision;
+  assert.equal(tip.reviewBatch, JAM_EVENT_TYPE_BATCH);
+  return tip;
+}
+
+test('the Jam event type appends its original SQL and keeps both manifest reviews', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the branch was resynchronised, and the branch head reviewed before it.
+  const base = '756b845fdf7ceecff2e1eecaf1922a3a48c57e49';
+  const branch = 'e48121a7b08faaa5c7367be6d00240380b1384ab';
+  const parent = await integrationParent(base, file);
+  const manifest = beforeCombinedContests(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, JAM_EVENT_TYPE_ENTRY] });
+  await integrationExec('git', ['merge-base', '--is-ancestor', JAM_EVENT_TYPE_COMMIT, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, JAM_EVENT_TYPE_ENTRY.path), 'utf8'),
+    await integrationSource(JAM_EVENT_TYPE_COMMIT, JAM_EVENT_TYPE_ENTRY.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const reviewAt = async ref => expandAtRevision(await integrationParent(ref, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = jamEventTypeDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  const branchReview = await reviewAt(branch);
+  assert.equal(branchReview.reviewBatch, JAM_EVENT_TYPE_BATCH);
+  assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
 });
 
 // Third combined batch of 2026-12-15: #745, #875 and the saved chat messages backend are the newest
@@ -6700,13 +6751,13 @@ const COMBINED_EVENT_ENTRIES = [
   ['2026-11-30_community_referrals', 'e67d8cfbc06f7d47ada1cea99eaeccadcdaa3aaf'],
   ['2026-12-07_chat_self_messages', '20c26fd6d8d6ab56629a007609c331a431b2c6aa'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
-function beforeCombinedEvents(manifest) {
-  const prefix = beforeCombinedContests(manifest);
-  assert.deepEqual(prefix.migrations.slice(-COMBINED_EVENT_ENTRIES.length), COMBINED_EVENT_ENTRIES);
-  return { ...prefix, migrations: prefix.migrations.slice(0, -COMBINED_EVENT_ENTRIES.length) };
+function beforeCombinedEvents(current) {
+  const manifest = beforeJamEventType(current);
+  assert.deepEqual(manifest.migrations.slice(-COMBINED_EVENT_ENTRIES.length), COMBINED_EVENT_ENTRIES);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -COMBINED_EVENT_ENTRIES.length) };
 }
 function combinedEventsDecision(decisions) {
-  const tip = combinedContestsDecision(decisions).previousDecision;
+  const tip = jamEventTypeDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'combined-events-20261215');
   return tip;
 }
@@ -6720,7 +6771,7 @@ test('the third combined batch appends its original SQL and preserves every cata
     'community-referrals-20261130': '124effc4df3c7f73ecdc0b94689051de626f7e95',
   };
   const parent = await integrationParent(base, file);
-  const manifest = beforeCombinedContests(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeJamEventType(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_EVENT_ENTRIES] });
   for (const added of COMBINED_EVENT_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
