@@ -251,6 +251,7 @@ library
     TDF.Server.RecentEventMoments
     TDF.Server.PublicEventTicketSummary
     TDF.Server.EventTicketSale
+    TDF.Server.EventSeries
     TDF.Server.EventTournament
     TDF.Events.TournamentBracket
     TDF.Models.EventTournament
@@ -503,6 +504,7 @@ test-suite tdf-hq-test
     TDF.TicketConfirmationSpec
     TDF.EventAdminDelegationSpec
     TDF.EventTicketSaleSpec
+    TDF.EventSeriesSpec
     TDF.EventTournamentBracketSpec
     TDF.EventTournamentSpec
     TDF.EventOrganizerClaimSpec
