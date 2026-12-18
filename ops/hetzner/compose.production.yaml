@@ -88,6 +88,9 @@ services:
       RADIO_PUBLIC_BASE: https://api.tdfrecords.net/live
       HQ_ASSETS_DIR: /data/assets
       TDF_INTERNAL_FEEDBACK_UPLOAD_ROOT: /data/assets/.internal-feedback
+      # The edge's fixed address below. Only that peer may supply the buyer
+      # address in X-TDF-Client-IP (PAY-DATAFAST-001, PAY-HOSTED-SESSION-001).
+      DATAFAST_TRUSTED_PROXY_IPS: 10.213.47.2
       TZ: America/Guayaquil
     mem_limit: 512m
     cap_drop: [ALL]
@@ -113,7 +116,9 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-    networks: [outbound]
+    networks:
+      outbound:
+        ipv4_address: 10.213.47.2
 secrets:
   postgres_password:
     file: ./postgres_password
@@ -131,4 +136,11 @@ volumes:
 networks:
   database:
     internal: true
+  # The edge has the one fixed address; other containers draw from ip_range,
+  # so none can take it. Changing these values recreates the network.
   outbound:
+    ipam:
+      config:
+        - subnet: 10.213.47.0/28
+          ip_range: 10.213.47.8/29
+          gateway: 10.213.47.1

@@ -51,6 +51,30 @@ and cannot be used for release preparation. Correct the independently verified
 deployment configuration through the reviewed recovery lane before retrying;
 do not relax the canonical identity checks to obtain a passing receipt.
 
+### Edge address and trusted proxy
+
+The API accepts the buyer network address in `X-TDF-Client-IP` only from peers
+listed in `DATAFAST_TRUSTED_PROXY_IPS`. `compose.production.yaml` therefore
+gives the `outbound` network its own subnet (`10.213.47.0/28`), pins `edge` to
+`10.213.47.2`, leaves `10.213.47.8/29` for dynamically addressed containers,
+and sets `DATAFAST_TRUSTED_PROXY_IPS` on `api` to the same address. The release
+validator refuses the file if the two differ.
+
+Applying this for the first time recreates `tdf-production_outbound`, so `api`
+and `edge` are briefly down. It has not been exercised on the production host.
+Before applying, on the host:
+
+1. Confirm nothing else uses the range: `docker network inspect $(docker network ls -q) --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}} {{end}}'`
+   and `ip route`. If `10.213.47.0/28` overlaps, choose another private /28
+   and change the subnet, range, gateway, `ipv4_address` and
+   `DATAFAST_TRUSTED_PROXY_IPS` together.
+2. Apply in a planned window through the reviewed operations lane. Compose has
+   to recreate the network, which needs `api` and `edge` detached from it; the
+   database, its network and the external certificate volumes are not involved.
+3. Afterwards check `docker inspect` shows `edge` at `10.213.47.2` on
+   `tdf-production_outbound`, the public health endpoint answers, and a
+   PlaceToPay session request carries the buyer's address.
+
 ### Release engineering checkpoint, 10 November 2026
 
 The public API returned healthy database status and backend revision

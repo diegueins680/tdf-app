@@ -25550,7 +25550,7 @@
       "confidence": "Descriptive: derived from code reading, not from an owner specification or a proof.",
       "ambiguity": [
         "The lookup token is verified by SQL equality on its SHA-256 hash rather than a constant-time compare in the handler.",
-        "Until DATAFAST_TRUSTED_PROXY_IPS lists the production reverse proxy, PlaceToPay still receives the proxy address instead of the buyer address (the payment is not refused, unlike Datafast)."
+        "ops/hetzner/compose.production.yaml pins the edge to 10.213.47.2 on the outbound network and lists that address in DATAFAST_TRUSTED_PROXY_IPS (the release validator requires the two to match). Until that file is applied on the production host, which recreates the outbound network, PlaceToPay still receives the proxy address instead of the buyer address (the payment is not refused, unlike Datafast). Not verified against the running host."
       ],
       "conformance": {
         "classification": "IMPLEMENTED BUT UNSPECIFIED",
