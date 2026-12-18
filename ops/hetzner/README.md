@@ -64,10 +64,13 @@ Applying this for the first time recreates `tdf-production_outbound`, so `api`
 and `edge` are briefly down. It has not been exercised on the production host.
 Before applying, on the host:
 
-1. Confirm nothing else uses the range: `docker network inspect $(docker network ls -q) --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}} {{end}}'`
-   and `ip route`. If `10.213.47.0/28` overlaps, choose another private /28
-   and change the subnet, range, gateway, `ipv4_address` and
-   `DATAFAST_TRUSTED_PROXY_IPS` together.
+1. Confirm nothing else uses the range with the read-only preflight, from the
+   repository root: `ssh -i /absolute/private/key root@HOST python3 - < ops/hetzner/check-edge-subnet.py`.
+   It runs only `docker network ls`, `docker network inspect` and `ip route`,
+   prints the subnets in use and exits 0 when `10.213.47.0/28` is free. If it
+   reports a conflict, choose another private /28 and change the subnet, range,
+   gateway, `ipv4_address`, `DATAFAST_TRUSTED_PROXY_IPS` and the constants in
+   the script together (a test keeps the script and the compose file equal).
 2. Apply in a planned window through the reviewed operations lane. Compose has
    to recreate the network, which needs `api` and `edge` detached from it; the
    database, its network and the external certificate volumes are not involved.
