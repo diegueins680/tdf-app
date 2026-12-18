@@ -13,12 +13,12 @@ async function readDirectory(env) {
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const result = await readPublicJson(env, `/directory/search?limit=${PAGE_SIZE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
     if (!Array.isArray(result?.items)) throw new Error('The public directory is unavailable.');
-    items.push(...result.items);
+    items.push(...result.items, ...(Array.isArray(result.sponsoredItems) ? result.sponsoredItems : []));
     if (!result.nextCursor || result.nextCursor === cursor) return items;
     cursor = result.nextCursor;
   }
-  console.warn(`Sitemap stopped after ${items.length} directory entries.`);
-  return items;
+  // A partial list would drop pages from search; the handler answers 503 instead.
+  throw new Error(`The directory has more than ${MAX_PAGES * PAGE_SIZE} entries; the sitemap needs splitting.`);
 }
 
 async function readArtistSlugs(env) {
@@ -33,6 +33,7 @@ async function readArtistSlugs(env) {
 function directoryPath(item, slugs) {
   if (item.type === 'event') return `/eventos/${item.id}`;
   if (item.type === 'venue') return `/venues/${item.id}`;
+  if (item.type === 'classified') return item.slug ? `/clasificados/${encodeURIComponent(item.slug)}` : '';
   const path = String(item.canonicalPath ?? '');
   const artistId = /^\/artista\/(\d+)$/.exec(path)?.[1];
   return artistId ? artistPath(artistId, slugs.get(artistId)) : path;

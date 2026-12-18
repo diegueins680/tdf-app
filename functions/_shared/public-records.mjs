@@ -5,6 +5,8 @@ import { readPublicJson } from './page-preview.mjs';
 
 const SAFE_SLUG = /^[\p{L}\p{N}](?:[\p{L}\p{N}._-]{0,118}[\p{L}\p{N}])?$/u;
 const SAFE_ID = /^[1-9][0-9]{0,18}$/;
+// The classified table's own rule: derived listings add "-perfil" to a profile slug.
+const SAFE_CLASSIFIED_SLUG = /^[a-z0-9][a-z0-9-]{1,159}$/;
 const ORGANIZATION_KIND = /^(?:organization|company|venue|studio|agency|label|distributor|school|project)$/;
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -140,7 +142,7 @@ export async function loadVenue(env, id) {
 }
 
 export async function loadClassified(env, slug) {
-  if (!SAFE_SLUG.test(slug)) return null;
+  if (!SAFE_CLASSIFIED_SLUG.test(slug)) return null;
   const classified = await readPublicJson(env, `/directory/classifieds/${encodeURIComponent(slug)}`);
   return classified ? classifiedPage(classified, slug) : null;
 }

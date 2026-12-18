@@ -7,6 +7,7 @@ import { onRequestGet as cityRequest } from '../../functions/conciertos/[city].j
 import { onRequestGet as directoryRequest } from '../../functions/directorio/[slug].js';
 import { onRequestGet as venueRequest } from '../../functions/venues/[venueId].js';
 import { onRequestGet as sitemapRequest } from '../../functions/sitemap.xml.js';
+import { onRequestGet as classifiedRequest } from '../../functions/clasificados/[slug].js';
 import { citySlug } from '../../functions/_shared/city-events.mjs';
 import { summarize } from '../../functions/_shared/page-preview.mjs';
 import { artistPath } from '../../functions/_shared/public-records.mjs';
@@ -100,13 +101,27 @@ test('a venue without a picture uses the TDF icon and a small card', async () =>
 });
 
 test('a city page lists its events in date order; a city with nothing on is not indexed', async () => {
+  const asked = [];
   api({ '/social-events/upcoming': upcoming });
+  const answer = globalThis.fetch;
+  globalThis.fetch = async (input) => { asked.push(new URL(input).searchParams.get('city')); return answer(input); };
   const body = await (await cityRequest(context('/conciertos/samborondon', { city: 'samborondon' }))).text();
   assert.match(body, /<title>Conciertos y eventos en Samborondón · TDF Records<\/title>/);
   const links = [...body.matchAll(/<a href="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(links, ['/eventos/1', '/eventos/2']);
   const empty = await (await cityRequest(context('/conciertos/loja', { city: 'loja' }))).text();
   assert.match(empty, /name="robots" content="noindex,follow"/);
+  // The city is filtered by the API before its 200-event limit.
+  assert.deepEqual(asked, ['samborondon', 'loja']);
+});
+
+test('a listing derived from a long profile slug still has its page', async () => {
+  const slug = `${'a'.repeat(120)}-perfil`;
+  api({ [`/directory/classifieds/${slug}`]: { title: 'Banda disponible', description: 'Shows en vivo.' } });
+  const response = await classifiedRequest(context(`/clasificados/${slug}`, { slug }));
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /<title>Banda disponible · TDF Records<\/title>/);
+  assert.equal((await classifiedRequest(context('/clasificados/Mal_Slug', { slug: 'Mal_Slug' }))).status, 404);
 });
 
 test('the sitemap lists every public page once, at its canonical address', async () => {
@@ -116,7 +131,9 @@ test('the sitemap lists every public page once, at its canonical address', async
       items: [
         { type: 'profile', canonicalPath: '/artista/590' }, { type: 'profile', canonicalPath: '/artista/7' },
         { type: 'event', id: '1' }, { type: 'profile', canonicalPath: null }, { type: 'profile', canonicalPath: '//evil.test/x' },
+        { type: 'classified', slug: 'se-busca-bajista', canonicalPath: null },
       ],
+      sponsoredItems: [{ type: 'profile', canonicalPath: '/directorio/patrocinado' }],
       nextCursor: 'next',
     },
     '/fans/artists': [{ apArtistId: 590, apSlug: 'skanka' }],
@@ -126,7 +143,7 @@ test('the sitemap lists every public page once, at its canonical address', async
   assert.equal(response.status, 200);
   const paths = pathsInSitemap(await response.text());
   assert.equal(new Set(paths).size, paths.length);
-  for (const path of ['/inicio', '/jams', '/artista/skanka', '/artista/7', '/eventos/1', '/eventos/3', '/venues/56', '/conciertos/samborondon']) {
+  for (const path of ['/inicio', '/jams', '/artista/skanka', '/artista/7', '/eventos/1', '/eventos/3', '/venues/56', '/conciertos/samborondon', '/clasificados/se-busca-bajista', '/directorio/patrocinado']) {
     assert.ok(paths.includes(path), path);
   }
   assert.ok(!paths.some((path) => path.includes('590') || path.includes('evil')));
@@ -135,6 +152,12 @@ test('the sitemap lists every public page once, at its canonical address', async
 test('a sitemap that cannot be complete is not published', async (t) => {
   t.mock.method(console, 'error', () => {});
   api({ '/directory/search': 500, '/social-events/upcoming': upcoming });
+  assert.equal((await sitemapRequest(context('/sitemap.xml'))).status, 503);
+  // More pages than one request may read: refuse rather than drop the rest.
+  let page = 0;
+  globalThis.fetch = async (input) => (new URL(input).pathname === '/directory/search'
+    ? Response.json({ items: [{ type: 'event', id: String(page += 1) }], nextCursor: `c${page}` })
+    : Response.json(upcoming));
   assert.equal((await sitemapRequest(context('/sitemap.xml'))).status, 503);
 });
 

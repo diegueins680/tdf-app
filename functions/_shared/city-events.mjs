@@ -13,8 +13,14 @@ export function citySlug(name) {
 
 const SAFE_CITY = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 
-export function readUpcomingEvents(env) {
-  return readPublicJson(env, `/social-events/upcoming?limit=200&startAfter=${encodeURIComponent(new Date().toISOString())}`);
+/** The API matches cities by part of the name, ignoring accents; callers keep exact slug matches. */
+export function cityQuery(slug) {
+  return String(slug ?? '').replace(/-/g, ' ');
+}
+
+export function readUpcomingEvents(env, city) {
+  const filter = city ? `&city=${encodeURIComponent(city)}` : '';
+  return readPublicJson(env, `/social-events/upcoming?limit=200${filter}&startAfter=${encodeURIComponent(new Date().toISOString())}`);
 }
 
 /** Cities that have something on, with how many events; order follows the agenda. */
@@ -33,7 +39,8 @@ export function citiesWithEvents(events) {
 
 export async function loadCityEvents(env, slug) {
   if (!SAFE_CITY.test(slug)) return null;
-  const city = citiesWithEvents(await readUpcomingEvents(env)).find((candidate) => candidate.slug === slug);
+  // Filtered before the API's 200-event limit, so a quiet city is not crowded out.
+  const city = citiesWithEvents(await readUpcomingEvents(env, cityQuery(slug))).find((candidate) => candidate.slug === slug);
   // Nothing on: the page stays useful to a visitor, and is kept out of search.
   if (!city) {
     return {

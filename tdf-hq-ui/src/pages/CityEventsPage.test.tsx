@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { PublicUpcomingEventDTO } from '../api/socialEvents';
 
-const listPublicUpcomingEvents = jest.fn<() => Promise<PublicUpcomingEventDTO[]>>();
+const listPublicUpcomingEvents = jest.fn<(opts?: { city?: string }) => Promise<PublicUpcomingEventDTO[]>>();
 const analytics = { ready: true, capture: jest.fn() };
 jest.unstable_mockModule('../analytics/useAnalytics', () => ({ useAnalytics: () => analytics }));
 jest.unstable_mockModule('../api/socialEvents', () => ({
@@ -48,6 +48,18 @@ describe('CityEventsPage', () => {
     expect(screen.getByRole('link', { name: 'Eventos en Quito' }).getAttribute('href')).toBe('/conciertos/quito');
     expect(document.title).toBe('Conciertos y eventos en Samborondón · TDF Records');
     expect(document.querySelector('script[type="application/ld+json"]')?.textContent).toContain('/eventos/1');
+    expect(listPublicUpcomingEvents).toHaveBeenCalledWith(expect.objectContaining({ city: 'samborondon' }));
+  });
+
+  it('finds a city whose events fall outside the national agenda', async () => {
+    const santoDomingo = event('9', 'Santo Domingo', '2031-01-01T01:00:00Z');
+    // The API's own city match is loose; the page keeps the exact city.
+    const nearby = event('8', 'Santo Domingo de los Tsáchilas', '2031-01-01T01:00:00Z');
+    listPublicUpcomingEvents.mockImplementation(async (opts) => (opts?.city === 'santo domingo' ? [santoDomingo, nearby] : [event('3', 'Quito', '2030-01-02T01:00:00Z')]));
+    renderCity('santo-domingo');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Conciertos y eventos en Santo Domingo' })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Evento 9']);
+    expect(await screen.findByRole('link', { name: 'Eventos en Quito' })).toBeTruthy();
   });
 
   it('says so when nothing is on, and asks not to be indexed', async () => {

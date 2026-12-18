@@ -4,23 +4,31 @@ import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/ma
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { SocialEventsAPI } from '../api/socialEvents';
 import { useMetaTags } from '../hooks/useMetaTags';
-import { citiesWithEvents, cityEventsPath } from '../utils/cityEvents';
+import { citiesWithEvents, cityEventsPath, cityQuery } from '../utils/cityEvents';
 import { EventCard } from './UpcomingEventsPublicPage';
 
-// The public listing returns at most 200 upcoming events. Cities are matched
-// here, by address, so /conciertos/samborondon finds "Samborondón".
+// The public listing returns at most 200 upcoming events, so the city's own
+// events are requested by city first. The API matches part of a name, ignoring
+// accents, and the page keeps exact matches: /conciertos/samborondon finds
+// "Samborondón". The national agenda only supplies links to other cities.
 const PUBLIC_UPCOMING_LIMIT = 200;
 
 export default function CityEventsPage() {
   const slug = (useParams<{ city: string }>().city ?? '').toLowerCase();
   const startAfter = useMemo(() => new Date().toISOString(), []);
   const eventsQuery = useQuery({
+    queryKey: ['public-upcoming-events', 'city', slug, startAfter],
+    queryFn: ({ signal }) => SocialEventsAPI.listPublicUpcomingEvents({ city: cityQuery(slug), startAfter, limit: PUBLIC_UPCOMING_LIMIT, signal }),
+    enabled: slug !== '',
+    staleTime: 60_000,
+  });
+  const agendaQuery = useQuery({
     queryKey: ['public-upcoming-events', 'by-city', startAfter],
     queryFn: ({ signal }) => SocialEventsAPI.listPublicUpcomingEvents({ startAfter, limit: PUBLIC_UPCOMING_LIMIT, signal }),
     staleTime: 60_000,
   });
-  const cities = useMemo(() => citiesWithEvents(eventsQuery.data ?? []), [eventsQuery.data]);
-  const city = cities.find((candidate) => candidate.slug === slug);
+  const city = useMemo(() => citiesWithEvents(eventsQuery.data ?? []).find((candidate) => candidate.slug === slug), [eventsQuery.data, slug]);
+  const cities = useMemo(() => citiesWithEvents(agendaQuery.data ?? []), [agendaQuery.data]);
   const events = useMemo(() => [...(city?.events ?? [])].sort((a, b) =>
     Date.parse(a.publicUpcomingEventStart) - Date.parse(b.publicUpcomingEventStart)), [city]);
   const otherCities = cities.filter((candidate) => candidate.slug !== slug);

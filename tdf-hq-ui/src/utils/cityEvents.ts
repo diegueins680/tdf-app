@@ -13,6 +13,11 @@ export function citySlug(name: string | null | undefined): string {
 
 export const cityEventsPath = (slug: string) => `/conciertos/${slug}`;
 
+/** The API matches cities by part of the name, ignoring accents; callers keep exact slug matches. */
+export function cityQuery(slug: string): string {
+  return slug.replace(/-/g, ' ');
+}
+
 export interface CityEvents {
   slug: string;
   name: string;
