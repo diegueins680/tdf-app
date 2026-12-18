@@ -690,6 +690,7 @@ import qualified TDF.WhatsAppRedeliverySpec as WhatsAppRedeliverySpec
 import qualified TDF.ServerSpec as ServerSpec
 import qualified TDF.ServerExtraSpec as ServerExtraSpec
 import qualified TDF.ServerFanClubSpec as ServerFanClubSpec
+import qualified TDF.Trials.SlotSuggestionsSpec as SlotSuggestionsSpec
 import qualified TDF.Fans.FeedAffinitySpec as FeedAffinitySpec
 import qualified TDF.Social.DiscoverAffinitySpec as DiscoverAffinitySpec
 import qualified TDF.Fans.ArtistRecommendationsSpec as ArtistRecommendationsSpec
@@ -18785,6 +18786,7 @@ main = hspec $ do
     ServerProposalsSpec.spec
     ServerExtraSpec.spec
     ServerFanClubSpec.spec
+    SlotSuggestionsSpec.spec
     FeedAffinitySpec.spec
     DiscoverAffinitySpec.spec
     ArtistRecommendationsSpec.spec

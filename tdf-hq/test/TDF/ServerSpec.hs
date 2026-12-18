@@ -16415,6 +16415,7 @@ marketplaceTestConfig seedFlag =
         , stripePublishableKey = Nothing
         , stripeWebhookSecret = Nothing
         , contextualReputationEnabled = False
+        , lessonSlotSuggestionsEnabled = False
         , directorySemanticSearchEnabled = False
         , publicReputationProjectionEnabled = False
         , singleFeatureOnboardingExperimentEnabled = False
