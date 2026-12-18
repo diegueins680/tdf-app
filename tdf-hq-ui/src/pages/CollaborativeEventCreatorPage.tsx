@@ -416,7 +416,9 @@ function EventCreator({ jam }: { jam: boolean }) {
   };
 
   const startAnotherEvent = () => {
-    setDraft(buildInitialCollaborativeEventDraft(DateTime.now().setZone(timezone)));
+    // The next circuit jam starts as a Jam again, like the first one.
+    const next = buildInitialCollaborativeEventDraft(DateTime.now().setZone(timezone));
+    setDraft(jamEventTypeId ? { ...next, eventTypeId: jamEventTypeId } : next);
     setArtFile(null);
     setArtProblem('');
     setVenueInput('');
