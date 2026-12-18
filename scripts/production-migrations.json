@@ -1491,6 +1491,11 @@
       "id": "2026-12-07_chat_self_messages",
       "path": "tdf-hq/sql/2026-12-07_chat_self_messages.sql",
       "introducedBy": "20c26fd6d8d6ab56629a007609c331a431b2c6aa"
+    },
+    {
+      "id": "2026-12-16_jam_event_type",
+      "path": "tdf-hq/sql/2026-12-16_jam_event_type.sql",
+      "introducedBy": "409562196f1932493386ce761602bf49b6914685"
     }
   ]
 }
