@@ -33572,6 +33572,43 @@
       }
     },
     {
+      "id": "91efb316e79f702284ca",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Changing this synthetic session fixture can stop the account menu tests from representing the session contract.",
+      "justification": "SessionMenu.test.tsx session fixture with fixed SessionUser property names, used to check the profile picture in the account menu. Test input, not a role catalog or grant authority.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "google-profile-picture-20261217",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/SessionMenu.test.tsx",
+        "line": 8,
+        "kind": "object-registry",
+        "name": "session",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "c69e134df4d1454ca0d6",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_item",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "The database constrains record kinds used by imports, jury assignments, recording rights, and publication. Users edit individual records within these kinds. Adding a kind requires its authorization and import behavior to be reviewed.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 42,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 9
+      }
+    },
+    {
       "id": "32f3095ebe6f0fb8ee99",
       "classification": "security-system-registry",
       "disposition": "retain-authoritative-schema",
@@ -33587,6 +33624,24 @@
         "kind": "sql-check-values",
         "name": "CHECK IN",
         "valueCount": 3
+      }
+    },
+    {
+      "id": "48b0d303fcfed1f4db17",
+      "classification": "security-system-registry",
+      "disposition": "retain-contract-vocabulary-with-runtime-database-authority",
+      "specializedModel": "Production studio forms and event_production_act",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "Client options cover budget sides, an empty selector value and the edition roles. PostgreSQL rechecks the actor and edition and controls which operations are valid.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
+        "line": 68,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 6
       }
     },
     {
@@ -33617,39 +33672,141 @@
       ]
     },
     {
-      "id": "48b0d303fcfed1f4db17",
-      "classification": "security-system-registry",
-      "disposition": "retain-contract-vocabulary-with-runtime-database-authority",
-      "specializedModel": "Production studio forms and event_production_act",
-      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "id": "55566c0e1105e8479bea",
+      "classification": "governed-reference-data",
+      "disposition": "retain-as-database-authoritative-state-machine",
+      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "The five named work states drive review and action ownership. Blockage is independent.",
       "reviewed": true,
-      "justification": "Client options cover budget sides, an empty selector value and the edition roles. PostgreSQL rechecks the actor and edition and controls which operations are valid.",
-      "reviewMethod": "schema-and-consumer-review",
-      "reviewBatch": "event-production-studio-20261202",
+      "reviewBatch": "music-production-workspace",
       "evidence": {
-        "file": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
-        "line": 68,
-        "kind": "jsx-option-values",
-        "name": "JSX value attributes",
+        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+        "line": 29,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "f8d0e346ad4accebd9d9",
+      "classification": "governed-reference-data",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "The project format is limited to the three release formats required by the production workflow.",
+      "reviewed": true,
+      "reviewBatch": "music-production-workspace",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+        "line": 7,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "e722a8aabfa8fea9cfc0",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_lead.stage and canonical order projection",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The five user-specified stages are persisted per canonical event/contact in event_crm_lead and audited in event_crm_audit. These client decoders and localized labels project that persisted contract. Reserved/paid require existing order and payment evidence; adding a label grants no transition authority.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventCrm.ts",
+        "line": 4,
+        "kind": "array",
+        "name": "crmStages",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "dbc4c82928e194bd4a13",
+      "classification": "security-system-registry",
+      "disposition": "canonical-contract",
+      "specializedModel": "notification_destination_registry",
+      "priority": "P1-integrity",
+      "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
+      "justification": "Generated copy of the web destinations: adds only event_agreement, reviewed in #700, to the registry that already includes course_registration. A positive event ID opens the agreements page, with an agreement key only when it is a UUID. Every earlier destination is unchanged.",
+      "reviewed": true,
+      "evidence": {
+        "file": "tdf-mobile/src/navigation/notificationTarget.ts",
+        "line": 15,
+        "kind": "switch-cases",
+        "name": "notification.nTargetType",
+        "valueCount": 18
+      },
+      "reviewBatch": "combined-workspaces-20261215",
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "previousDecision": {
+        "$historyRef": "sha256:9aaca5933d178c6ecfd349cf8a40f9325aa00fd6b7649e585111ea03837ee55b"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:6c3488a647faa27716b8bb21417e1ccb1220edaabf8e694b8ca4e4c7d16185a5"
+        },
+        {
+          "$historyRef": "sha256:ac6e23757a88afce4cf62cfe2c5abf119edf7f1f3792c81ef9c708688c7ef5a0"
+        }
+      ]
+    },
+    {
+      "id": "e90725d348a4d5f5eb52",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P1-contract",
+      "risk": "Changing states independently of the SQL commands, response codec and clients can admit stale acceptance or mutate frozen evidence.",
+      "justification": "The six SQL CHECK states are the closed transition protocol for account acceptance, independently guarded by SQL commands, typed response validation and the bounded model. They are not user-configurable categories or an administrator-maintained business catalog. Adding a state requires coordinated code, contract and negative tests.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-03_event_agreements.sql",
+        "line": 24,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
         "valueCount": 6
       }
     },
     {
-      "id": "c69e134df4d1454ca0d6",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-authoritative-schema",
-      "specializedModel": "event_production_item",
-      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "id": "16f18fa0f0f72da70388",
+      "classification": "security-system-registry",
+      "disposition": "retain-as-database-authoritative-state-machine",
+      "specializedModel": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Role choices mirror the project-scoped membership constraints enforced at every API transition.",
       "reviewed": true,
-      "justification": "The database constrains record kinds used by imports, jury assignments, recording rights, and publication. Users edit individual records within these kinds. Adding a kind requires its authorization and import behavior to be reviewed.",
-      "reviewMethod": "schema-and-consumer-review",
-      "reviewBatch": "event-production-studio-20261202",
+      "reviewBatch": "music-production-workspace",
       "evidence": {
-        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
-        "line": 42,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 9
+        "file": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
+        "line": 55,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes"
+      }
+    },
+    {
+      "id": "b9edbd241f2d53063e0c",
+      "classification": "security-system-registry",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
+      "priority": "P1-security",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventCrmPage.tsx",
+        "line": 31,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 8
       }
     },
     {
@@ -33672,52 +33829,6 @@
       }
     },
     {
-      "id": "a6c3327fa6106f8db5b3",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-validated-persisted-projection",
-      "specializedModel": "event_crm_transport_slot",
-      "priority": "P2-scoped",
-      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
-      "justification": "Trip existence, schedule, location, confirmed capacity and evidence live in event_crm_transport_slot. The direction discriminator distinguishes the two required legs; no schedules or capacities are hard-coded in production. Joint transport checkout remains disabled.",
-      "reviewed": true,
-      "reviewMethod": "manual-scoped-contract-review",
-      "reviewBatch": "event-crm-20261107",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
-        "line": 125,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 2
-      }
-    },
-    {
-      "id": "6560fb5fbc6a2969ca2e",
-      "classification": "dynamic-business-catalog",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P1-cross-platform",
-      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "Adds only the 'Producciones musicales' link reviewed in #784 to the sidebar array; every other label and route is unchanged, and access stays enforced by the server.",
-      "reviewed": true,
-      "evidence": {
-        "file": "tdf-hq-ui/src/components/SidebarNav.tsx",
-        "line": 169,
-        "kind": "array",
-        "name": "items",
-        "valueCount": 19
-      },
-      "reviewBatch": "combined-workspaces-20261215",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "previousDecision": {
-        "$historyRef": "sha256:0ebab1a95050a4ba9eed3ab624d16565633a9203fe226b0e9cfe7b131afa61fe"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:49ba767d7e862c1f1bad54ab2dd0503efe51401a67ad8f897e231ba3ec66030c"
-        }
-      ]
-    },
-    {
       "id": "a5d14038ea0bfaf220b8",
       "classification": "security-system-registry",
       "disposition": "retain-as-database-authoritative-state-machine",
@@ -33732,6 +33843,127 @@
         "line": 13,
         "kind": "sql-check-values",
         "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "b340caaf41a8c8517e6b",
+      "classification": "security-system-registry",
+      "disposition": "canonical-contract",
+      "specializedModel": "notification_destination_registry",
+      "priority": "P1-integrity",
+      "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
+      "justification": "Adds only the event_agreement destination reviewed in #700 to the registry that already includes course_registration: a positive event ID opens /social/eventos/{id}/acuerdos, with an agreement key only when it is a UUID. Every earlier destination is unchanged, and the page keeps its own authorization.",
+      "reviewed": true,
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/notificationTarget.ts",
+        "line": 14,
+        "kind": "switch-cases",
+        "name": "notification.nTargetType",
+        "valueCount": 18
+      },
+      "reviewBatch": "combined-workspaces-20261215",
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "previousDecision": {
+        "$historyRef": "sha256:bfc21ca5171b88a088883e4d4173a5f2a9ca093ba15775b0c51c6c6e06d2480c"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:6c47589b3d1466800fd3aa5210622b124a37c2ff0c9b5dd882248da77741cc97"
+        }
+      ]
+    },
+    {
+      "id": "4a686510f308c8e34c98",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
+      "justification": "Spanish presentation labels for the closed persisted acceptance protocol, with all six SQL states handled. Labels cannot create transitions or grant acceptance and are not configurable business categories.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventAgreementsPage.tsx",
+        "line": 21,
+        "kind": "object-registry",
+        "name": "states"
+      }
+    },
+    {
+      "id": "55b96c95deaa4c70a01f",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The immutable audit provenance discriminator distinguishes authenticated human changes from canonical order projections. It is a fixed attribution protocol and cannot confer permissions or replace the financial verifier audit.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
+        "line": 95,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "f93459f0bbd07e8366d6",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-test-fixture",
+      "risk": "Changing child-process encoding or the isolated mock environment can invalidate provisioning privacy and filesystem-permission controls.",
+      "justification": "This exact object is test-only spawnSync options: UTF8 encoding plus the private temporary PATH/SQL-capture environment for a mocked psql executable. The values encoding/env are Node process mechanics, not selectable event/provider/role catalog values; lexical consumers of those generic words do not establish shared business authority. The original immutable source test remains byte-exact4408 and executed in the eight passing Node provisioning/model controls; no real database credential is provisioned.",
+      "reviewed": true,
+      "reviewMethod": "manual-source-review",
+      "reviewBatch": "event-watch-current-main-20261107",
+      "evidence": {
+        "file": "scripts/event-watch-client.test.mjs",
+        "line": 43,
+        "kind": "object-registry",
+        "name": "options",
+        "valueCount": 2,
+        "sourceFileSha256": "1145f1974d5f79a792ca4ac6593cef113d05cf57320fc407845a637a7523ea28"
+      }
+    },
+    {
+      "id": "f4be444b13582f3086d8",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
+      "justification": "Closed wire-protocol states exactly mirror the SQL CHECK and transition guards; changes require coordinated server, codec and client revisions. This union is not a user-maintained category list.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-agreements-2026-11-03",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventWorkspace.ts",
+        "line": 19,
+        "kind": "literal-union",
+        "name": "AgreementState"
+      }
+    },
+    {
+      "id": "c18bbf4cf5e600a6ad14",
+      "classification": "security-system-registry",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
+      "priority": "P1-security",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventCrmPage.tsx",
+        "line": 8,
+        "kind": "object-registry",
+        "name": "roleNames",
+        "valueCount": 4
       }
     },
     {
@@ -33770,36 +34002,6 @@
       ]
     },
     {
-      "id": "dbc4c82928e194bd4a13",
-      "classification": "security-system-registry",
-      "disposition": "canonical-contract",
-      "specializedModel": "notification_destination_registry",
-      "priority": "P1-integrity",
-      "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Generated copy of the web destinations: adds only event_agreement, reviewed in #700, to the registry that already includes course_registration. A positive event ID opens the agreements page, with an agreement key only when it is a UUID. Every earlier destination is unchanged.",
-      "reviewed": true,
-      "evidence": {
-        "file": "tdf-mobile/src/navigation/notificationTarget.ts",
-        "line": 15,
-        "kind": "switch-cases",
-        "name": "notification.nTargetType",
-        "valueCount": 18
-      },
-      "reviewBatch": "combined-workspaces-20261215",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "previousDecision": {
-        "$historyRef": "sha256:9aaca5933d178c6ecfd349cf8a40f9325aa00fd6b7649e585111ea03837ee55b"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:6c3488a647faa27716b8bb21417e1ccb1220edaabf8e694b8ca4e4c7d16185a5"
-        },
-        {
-          "$historyRef": "sha256:ac6e23757a88afce4cf62cfe2c5abf119edf7f1f3792c81ef9c708688c7ef5a0"
-        }
-      ]
-    },
-    {
       "id": "0b56e6ee7d6dc787dd7f",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33818,69 +34020,21 @@
       }
     },
     {
-      "id": "aac23ded6b1018d3ce61",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-validated-persisted-projection",
-      "specializedModel": "event_crm_lead.stage and canonical order projection",
-      "priority": "P2-scoped",
-      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
-      "justification": "The five user-specified stages are persisted per canonical event/contact in event_crm_lead and audited in event_crm_audit. These client decoders and localized labels project that persisted contract. Reserved/paid require existing order and payment evidence; adding a label grants no transition authority.",
-      "reviewed": true,
-      "reviewMethod": "manual-scoped-contract-review",
-      "reviewBatch": "event-crm-20261107",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
-        "line": 75,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 5
-      }
-    },
-    {
-      "id": "b889f826397bf9e63e46",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P2-scoped",
-      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
-      "justification": "Synthetic authenticated-session and permissions fixtures exercise invitation preview without creating real users or granting production authority. The test literals define expected protocol responses only.",
-      "reviewed": true,
-      "reviewMethod": "manual-scoped-contract-review",
-      "reviewBatch": "event-crm-20261107",
-      "evidence": {
-        "file": "tdf-hq-ui/src/pages/EventTeamInvitationPage.test.tsx",
-        "line": 6,
-        "kind": "object-registry",
-        "name": "session",
-        "valueCount": 2
-      }
-    },
-    {
-      "id": "b340caaf41a8c8517e6b",
-      "classification": "security-system-registry",
-      "disposition": "canonical-contract",
-      "specializedModel": "notification_destination_registry",
+      "id": "56deb78efea67a292eee",
+      "classification": "governed-reference-data",
+      "disposition": "retain-as-database-authoritative-state-machine",
+      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
       "priority": "P1-integrity",
-      "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
-      "justification": "Adds only the event_agreement destination reviewed in #700 to the registry that already includes course_registration: a positive event ID opens /social/eventos/{id}/acuerdos, with an agreement key only when it is a UUID. Every earlier destination is unchanged, and the page keeps its own authorization.",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Feedback kinds control exact-version decision uniqueness, permission and completion.",
       "reviewed": true,
+      "reviewBatch": "music-production-workspace",
       "evidence": {
-        "file": "tdf-hq-ui/src/components/notificationTarget.ts",
-        "line": 14,
-        "kind": "switch-cases",
-        "name": "notification.nTargetType",
-        "valueCount": 18
-      },
-      "reviewBatch": "combined-workspaces-20261215",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "previousDecision": {
-        "$historyRef": "sha256:bfc21ca5171b88a088883e4d4173a5f2a9ca093ba15775b0c51c6c6e06d2480c"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:6c47589b3d1466800fd3aa5210622b124a37c2ff0c9b5dd882248da77741cc97"
-        }
-      ]
+        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+        "line": 63,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
     },
     {
       "id": "8c1cdb19c8a4449c99e5",
@@ -33902,45 +34056,6 @@
       }
     },
     {
-      "id": "f93459f0bbd07e8366d6",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-test-fixture",
-      "risk": "Changing child-process encoding or the isolated mock environment can invalidate provisioning privacy and filesystem-permission controls.",
-      "justification": "This exact object is test-only spawnSync options: UTF8 encoding plus the private temporary PATH/SQL-capture environment for a mocked psql executable. The values encoding/env are Node process mechanics, not selectable event/provider/role catalog values; lexical consumers of those generic words do not establish shared business authority. The original immutable source test remains byte-exact4408 and executed in the eight passing Node provisioning/model controls; no real database credential is provisioned.",
-      "reviewed": true,
-      "reviewMethod": "manual-source-review",
-      "reviewBatch": "event-watch-current-main-20261107",
-      "evidence": {
-        "file": "scripts/event-watch-client.test.mjs",
-        "line": 43,
-        "kind": "object-registry",
-        "name": "options",
-        "valueCount": 2,
-        "sourceFileSha256": "1145f1974d5f79a792ca4ac6593cef113d05cf57320fc407845a637a7523ea28"
-      }
-    },
-    {
-      "id": "b9edbd241f2d53063e0c",
-      "classification": "security-system-registry",
-      "disposition": "retain-validated-persisted-projection",
-      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
-      "priority": "P1-security",
-      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
-      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
-      "reviewed": true,
-      "reviewMethod": "manual-scoped-contract-review",
-      "reviewBatch": "event-crm-20261107",
-      "evidence": {
-        "file": "tdf-hq-ui/src/pages/EventCrmPage.tsx",
-        "line": 31,
-        "kind": "jsx-option-values",
-        "name": "JSX value attributes",
-        "valueCount": 8
-      }
-    },
-    {
       "id": "2b4caba9e22f62c920c8",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33956,205 +34071,6 @@
         "line": 5,
         "kind": "object-registry",
         "name": "plan"
-      }
-    },
-    {
-      "id": "f4be444b13582f3086d8",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
-      "justification": "Closed wire-protocol states exactly mirror the SQL CHECK and transition guards; changes require coordinated server, codec and client revisions. This union is not a user-maintained category list.",
-      "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "event-agreements-2026-11-03",
-      "evidence": {
-        "file": "tdf-hq-ui/src/api/eventWorkspace.ts",
-        "line": 19,
-        "kind": "literal-union",
-        "name": "AgreementState"
-      }
-    },
-    {
-      "id": "4a686510f308c8e34c98",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P3-retain",
-      "risk": "Uncoordinated changes can break document codecs, account isolation, protocol rendering or navigation tests.",
-      "justification": "Spanish presentation labels for the closed persisted acceptance protocol, with all six SQL states handled. Labels cannot create transitions or grant acceptance and are not configurable business categories.",
-      "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "event-agreements-2026-11-03",
-      "evidence": {
-        "file": "tdf-hq-ui/src/pages/EventAgreementsPage.tsx",
-        "line": 21,
-        "kind": "object-registry",
-        "name": "states"
-      }
-    },
-    {
-      "id": "f8d0e346ad4accebd9d9",
-      "classification": "governed-reference-data",
-      "disposition": "retain-authoritative-schema",
-      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "The project format is limited to the three release formats required by the production workflow.",
-      "reviewed": true,
-      "reviewBatch": "music-production-workspace",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
-        "line": 7,
-        "kind": "sql-check-values",
-        "name": "CHECK IN"
-      }
-    },
-    {
-      "id": "49d8703aff2bf3ca66c3",
-      "classification": "security-system-registry",
-      "disposition": "retain-validated-persisted-projection",
-      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
-      "priority": "P1-security",
-      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
-      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
-      "reviewed": true,
-      "reviewMethod": "manual-scoped-contract-review",
-      "reviewBatch": "event-crm-20261107",
-      "evidence": {
-        "file": "tdf-hq-ui/src/pages/EventTeamInvitationPage.tsx",
-        "line": 8,
-        "kind": "object-registry",
-        "name": "roles",
-        "valueCount": 3
-      }
-    },
-    {
-      "id": "56deb78efea67a292eee",
-      "classification": "governed-reference-data",
-      "disposition": "retain-as-database-authoritative-state-machine",
-      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "Feedback kinds control exact-version decision uniqueness, permission and completion.",
-      "reviewed": true,
-      "reviewBatch": "music-production-workspace",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
-        "line": 63,
-        "kind": "sql-check-values",
-        "name": "CHECK IN"
-      }
-    },
-    {
-      "id": "55b96c95deaa4c70a01f",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P2-scoped",
-      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
-      "justification": "The immutable audit provenance discriminator distinguishes authenticated human changes from canonical order projections. It is a fixed attribution protocol and cannot confer permissions or replace the financial verifier audit.",
-      "reviewed": true,
-      "reviewMethod": "manual-scoped-contract-review",
-      "reviewBatch": "event-crm-20261107",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
-        "line": 95,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 2
-      }
-    },
-    {
-      "id": "b2e587a4db45dafa2a4e",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-with-justification",
-      "specializedModel": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "Editable starting stages supplied by the project brief. Each production stores its own task stages and durations.",
-      "reviewed": true,
-      "reviewBatch": "music-production-workspace",
-      "evidence": {
-        "file": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
-        "line": 41,
-        "kind": "array",
-        "name": "defaultStages"
-      }
-    },
-    {
-      "id": "e90725d348a4d5f5eb52",
-      "classification": "genuine-technical-constant",
-      "disposition": "retain-in-code",
-      "specializedModel": "technical_constant_allowlist",
-      "priority": "P1-contract",
-      "risk": "Changing states independently of the SQL commands, response codec and clients can admit stale acceptance or mutate frozen evidence.",
-      "justification": "The six SQL CHECK states are the closed transition protocol for account acceptance, independently guarded by SQL commands, typed response validation and the bounded model. They are not user-configurable categories or an administrator-maintained business catalog. Adding a state requires coordinated code, contract and negative tests.",
-      "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "event-agreements-2026-11-03",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-11-03_event_agreements.sql",
-        "line": 24,
-        "kind": "sql-check-values",
-        "name": "CHECK IN",
-        "valueCount": 6
-      }
-    },
-    {
-      "id": "e722a8aabfa8fea9cfc0",
-      "classification": "dynamic-business-catalog",
-      "disposition": "retain-validated-persisted-projection",
-      "specializedModel": "event_crm_lead.stage and canonical order projection",
-      "priority": "P2-scoped",
-      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
-      "justification": "The five user-specified stages are persisted per canonical event/contact in event_crm_lead and audited in event_crm_audit. These client decoders and localized labels project that persisted contract. Reserved/paid require existing order and payment evidence; adding a label grants no transition authority.",
-      "reviewed": true,
-      "reviewMethod": "manual-scoped-contract-review",
-      "reviewBatch": "event-crm-20261107",
-      "evidence": {
-        "file": "tdf-hq-ui/src/api/eventCrm.ts",
-        "line": 4,
-        "kind": "array",
-        "name": "crmStages",
-        "valueCount": 5
-      }
-    },
-    {
-      "id": "c18bbf4cf5e600a6ad14",
-      "classification": "security-system-registry",
-      "disposition": "retain-validated-persisted-projection",
-      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
-      "priority": "P1-security",
-      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
-      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
-      "reviewed": true,
-      "reviewMethod": "manual-scoped-contract-review",
-      "reviewBatch": "event-crm-20261107",
-      "evidence": {
-        "file": "tdf-hq-ui/src/pages/EventCrmPage.tsx",
-        "line": 8,
-        "kind": "object-registry",
-        "name": "roleNames",
-        "valueCount": 4
-      }
-    },
-    {
-      "id": "55566c0e1105e8479bea",
-      "classification": "governed-reference-data",
-      "disposition": "retain-as-database-authoritative-state-machine",
-      "specializedModel": "tdf-hq/sql/2026-11-18_production_workspace.sql",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "The five named work states drive review and action ownership. Blockage is independent.",
-      "reviewed": true,
-      "reviewBatch": "music-production-workspace",
-      "evidence": {
-        "file": "tdf-hq/sql/2026-11-18_production_workspace.sql",
-        "line": 29,
-        "kind": "sql-check-values",
-        "name": "CHECK IN"
       }
     },
     {
@@ -34195,6 +34111,44 @@
       }
     },
     {
+      "id": "aac23ded6b1018d3ce61",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_lead.stage and canonical order projection",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The five user-specified stages are persisted per canonical event/contact in event_crm_lead and audited in event_crm_audit. These client decoders and localized labels project that persisted contract. Reserved/paid require existing order and payment evidence; adding a label grants no transition authority.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
+        "line": 75,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 5
+      }
+    },
+    {
+      "id": "a6c3327fa6106f8db5b3",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_transport_slot",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "Trip existence, schedule, location, confirmed capacity and evidence live in event_crm_transport_slot. The direction discriminator distinguishes the two required legs; no schedules or capacities are hard-coded in production. Joint transport checkout remains disabled.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-07_event_crm.sql",
+        "line": 125,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
       "id": "fcddf805e688ed32ae26",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -34210,6 +34164,88 @@
         "line": 112,
         "kind": "jsx-option-values",
         "name": "JSX value attributes"
+      }
+    },
+    {
+      "id": "6560fb5fbc6a2969ca2e",
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "navigation_item, navigation_item_permission",
+      "priority": "P1-cross-platform",
+      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
+      "justification": "Adds only the 'Producciones musicales' link reviewed in #784 to the sidebar array; every other label and route is unchanged, and access stays enforced by the server.",
+      "reviewed": true,
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/SidebarNav.tsx",
+        "line": 169,
+        "kind": "array",
+        "name": "items",
+        "valueCount": 19
+      },
+      "reviewBatch": "combined-workspaces-20261215",
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "previousDecision": {
+        "$historyRef": "sha256:0ebab1a95050a4ba9eed3ab624d16565633a9203fe226b0e9cfe7b131afa61fe"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:49ba767d7e862c1f1bad54ab2dd0503efe51401a67ad8f897e231ba3ec66030c"
+        }
+      ]
+    },
+    {
+      "id": "b889f826397bf9e63e46",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P2-scoped",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "Synthetic authenticated-session and permissions fixtures exercise invitation preview without creating real users or granting production authority. The test literals define expected protocol responses only.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTeamInvitationPage.test.tsx",
+        "line": 6,
+        "kind": "object-registry",
+        "name": "session",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "49d8703aff2bf3ca66c3",
+      "classification": "security-system-registry",
+      "disposition": "retain-validated-persisted-projection",
+      "specializedModel": "event_crm_membership, event_crm_invitation and current event authorization",
+      "priority": "P1-security",
+      "risk": "Client projections must not become independent role, workflow, payment or inventory authority.",
+      "justification": "The explicit event role contract persists membership and invitations, with current organizer/coordinator/sales/verifier checks on the server. UI role labels, permissions and bounded account/email/manual-payment controls are projections; they do not independently grant financial power or activate a provider.",
+      "reviewed": true,
+      "reviewMethod": "manual-scoped-contract-review",
+      "reviewBatch": "event-crm-20261107",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/EventTeamInvitationPage.tsx",
+        "line": 8,
+        "kind": "object-registry",
+        "name": "roles",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "b2e587a4db45dafa2a4e",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-with-justification",
+      "specializedModel": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Editable starting stages supplied by the project brief. Each production stores its own task stages and durations.",
+      "reviewed": true,
+      "reviewBatch": "music-production-workspace",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+        "line": 41,
+        "kind": "array",
+        "name": "defaultStages"
       }
     },
     {
@@ -34248,23 +34284,6 @@
         "kind": "object-registry",
         "name": "permissions",
         "valueCount": 6
-      }
-    },
-    {
-      "id": "16f18fa0f0f72da70388",
-      "classification": "security-system-registry",
-      "disposition": "retain-as-database-authoritative-state-machine",
-      "specializedModel": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
-      "priority": "P1-integrity",
-      "risk": "Changes alter an application contract or its controls.",
-      "justification": "Role choices mirror the project-scoped membership constraints enforced at every API transition.",
-      "reviewed": true,
-      "reviewBatch": "music-production-workspace",
-      "evidence": {
-        "file": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
-        "line": 55,
-        "kind": "jsx-option-values",
-        "name": "JSX value attributes"
       }
     }
   ],
