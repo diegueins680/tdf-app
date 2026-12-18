@@ -33617,27 +33617,24 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "072b6a2896c96e20d161",
+      "id": "87916fbf27d7526ea09e",
       "reviewed": true,
-      "justification": "Preserve the 290 reviewed migrations of the second combined batch in order and every applied SQL byte; append, in date order, the original SQL of three accepted changes: 2026-11-13_event_organizer_claim (#745), 2026-11-30_community_referrals (#875), 2026-12-07_chat_self_messages (saved chat messages). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-events-20261215",
+      "justification": "Keep the reviewed migration sequence of protected main 572f7649d765cdd663617ab184d436501ddacb3b unchanged and in order, ending with the school schedule occupancy migration (SCHOOL-SLOT-SUGGESTION-001), and append 2026-12-17_social_event_series (EVT-SERIES-001) as the last entry. Its SQL is the immutable file introduced by 0d36f414bcc12b7ea4c3de10705bf0e3db432433, which creates the empty social_event_series and social_event_series_member tables and touches no table the occupancy migration reads or writes. Retain the branch's own review of that append as concurrent review history.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "event-series-main-integration-20261218",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 293
+        "valueCount": 296
       },
       "previousDecision": {
-        "$historyRef": "sha256:9ac98d452b0d6c699b754627f626e753e0b54164d05f917423b2a2d5b785f21d"
+        "$historyRef": "sha256:3545dcc2abd4ac0ec73709005f81db7d054aad7744dc9a72255c96e20893c397"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:056ed4e5b87fbe43d148e98120707567b170d002701b686ec01b0751ead1abbf"
-        },
-        {
-          "$historyRef": "sha256:5b6387d41c3b26d1354a4f1fb5d2569d5dd700bd9a2a85812f430f77086ff9cc"
+          "$historyRef": "sha256:0f8c2480e52a3267d0960488fda5c291a4fee647c2300d9848529f5a6428df01"
         }
       ]
     },
@@ -33661,29 +33658,29 @@
       }
     },
     {
-      "id": "64ae2b2ffa95c09af60a",
+      "id": "a7db299b52472f18d253",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
-      "justification": "The 96 typed web methods are exactly the union of two reviews of the same 91: the 95-method review that adds the four organizer-claim methods of #745, and the 92-method review on main that adds listRefundQueue (EVT-TICKET-REFUND-QUEUE-001). No method changed; the keys are typed HTTP dispatch and the server decides every authorization. The organizer-claim review is kept as previousDecision and the refund-queue review whole in concurrentReviewHistory.",
+      "justification": "The 97 typed web methods retain the previous 96, including the refund queue and the organizer claims, and add repeatEvent, which asks the server to copy an event to later dates as one series. The server checks that the caller manages the event, refuses imported events and an event that already repeats, and validates every date.",
       "reviewed": true,
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "tdf-technologies-20261216",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "event-series-20261217",
       "evidence": {
         "file": "tdf-hq-ui/src/api/socialEvents.ts",
-        "line": 754,
+        "line": 765,
         "kind": "object-registry",
         "name": "SocialEventsAPI",
-        "valueCount": 96
+        "valueCount": 97
       },
       "previousDecision": {
-        "$historyRef": "sha256:7f994a97d5ebe8bdbe5e1afe9f69f60d9ebb579f7ab3a62c0a15b9eecebe6809"
+        "$historyRef": "sha256:c6086c9d4f6ceb6eede74b6b89cb18f0064a6570c4c2b0093ff0afc31d25a0de"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:c4d9a0004557c6e49d6ce9493be79e93e8f53912bf7f199aad7fce6979f96426"
+          "$historyRef": "sha256:67d98260c96c7b5b9886dd56556165b3db4a24145a9bd541d23c90afbb76720b"
         }
       ]
     },
@@ -33802,6 +33799,28 @@
       }
     },
     {
+      "id": "4a14692812f0fabd7619",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong rule computes wrong dates in the form; the server stores only the resulting instants and validates their order, count and span.",
+      "justification": "These three values name the date calculations the event form implements (every week, every two weeks, the same weekday of each month). They are code behaviour rather than business data: the server persists no frequency, only the dates of each event, so there is nothing to govern in a catalog.",
+      "reviewed": true,
+      "reviewMethod": "source-review",
+      "reviewBatch": "event-series-20261217",
+      "evidence": {
+        "file": "tdf-hq-ui/src/utils/eventRecurrence.ts",
+        "line": 8,
+        "kind": "literal-union",
+        "name": "EventRepeatFrequency",
+        "valueCount": 3,
+        "consumerCount": 8,
+        "exactDuplicateIds": [],
+        "similarCandidateIds": []
+      }
+    },
+    {
       "id": "91efb316e79f702284ca",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33818,6 +33837,44 @@
         "kind": "object-registry",
         "name": "session",
         "valueCount": 5
+      }
+    },
+    {
+      "id": "9fdb0ec5ae8a74351177",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Treating these discriminants as an editable catalog would let a stored value name a table or subject kind the projection triggers do not write, so an occupied teacher, student or room could escape the exclusion constraint.",
+      "justification": "Individually reviewed closed SQL discriminant of the schedule occupancy calendar (SCHOOL-SLOT-SUGGESTION-001): source_kind names the three tables whose triggers project into school_schedule_occupancy (class_session, trial_assignment, resource_allocation). Only the migration's own trigger functions write these values; nobody selects, labels or edits them.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "lesson-slot-suggestions-2026-11-21",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-21_school_schedule_occupancy.sql",
+        "line": 19,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "49d8db98a585f3249995",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Treating these discriminants as an editable catalog would let a stored value name a table or subject kind the projection triggers do not write, so an occupied teacher, student or room could escape the exclusion constraint.",
+      "justification": "Individually reviewed closed SQL discriminant of the schedule occupancy calendar (SCHOOL-SLOT-SUGGESTION-001): subject_kind names what a calendar row occupies (teacher, student, resource) and is one of the columns of the exclusion constraint. Only the migration's own trigger functions write these values; nobody selects, labels or edits them.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "lesson-slot-suggestions-2026-11-21",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-11-21_school_schedule_occupancy.sql",
+        "line": 23,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
       }
     }
   ],
