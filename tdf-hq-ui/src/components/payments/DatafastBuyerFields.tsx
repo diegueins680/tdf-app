@@ -36,6 +36,11 @@ export const emptyDatafastBuyerForm = (): DatafastBuyerForm => ({
 });
 
 const digitsOnly = (value: string): string => value.replace(/\D/g, '');
+/** Digits to validate and send; a nine-digit cédula gets its dropped leading zero back, as the API does. */
+const documentDigits = (form: DatafastBuyerForm): string => {
+  const digits = digitsOnly(form.document);
+  return form.documentType === 'cedula' && digits.length === 9 ? `0${digits}` : digits;
+};
 const hasControl = (value: string): boolean => [...value].some((character) => {
   const code = character.charCodeAt(0);
   return code < 32 || code === 127;
@@ -43,7 +48,7 @@ const hasControl = (value: string): boolean => [...value].some((character) => {
 
 export const datafastBuyerErrors = (form: DatafastBuyerForm, english = false): DatafastBuyerErrors => {
   const errors: DatafastBuyerErrors = {};
-  const document = digitsOnly(form.document);
+  const document = documentDigits(form);
   if (form.documentType === 'cedula' ? !validCedula(document) : !validRuc(document)) {
     errors.document = form.documentType === 'cedula'
       ? (english ? 'The ID number (cédula) is not valid.' : 'La cédula no es válida.')
@@ -70,7 +75,7 @@ export const toDatafastBuyerDetails = (form: DatafastBuyerForm): DatafastBuyerDe
   const postcode = form.postcode.trim();
   return {
     documentType: form.documentType,
-    document: digitsOnly(form.document),
+    document: documentDigits(form),
     street: form.street.trim(),
     ...(middleName ? { middleName } : {}),
     ...(postcode ? { postcode } : {}),

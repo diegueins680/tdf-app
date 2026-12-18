@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T23:33:36.589Z",
+  "generatedAt": "2026-12-18T03:20:42.456Z",
   "repositoryRoot": ".",
   "filesScanned": 3177,
   "candidateCount": 1603,
@@ -38449,7 +38449,7 @@
       "domain": "payments-finance",
       "kind": "jsx-option-values",
       "name": "JSX value attributes",
-      "line": 134,
+      "line": 139,
       "values": [
         "cedula",
         "ruc"
@@ -38457,7 +38457,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        134
+        139
       ],
       "consumerCount": 26,
       "backendConsumers": [

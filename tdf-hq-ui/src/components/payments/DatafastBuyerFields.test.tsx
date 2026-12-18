@@ -31,6 +31,14 @@ describe('Datafast buyer details', () => {
     });
   });
 
+  it('restores the leading zero a buyer dropped from a cédula', () => {
+    const base = { ...emptyDatafastBuyerForm(), street: 'Quito' };
+    expect(prepareDatafastBuyer({ ...base, document: '912345675' }).buyer?.document).toBe('0912345675');
+    expect(datafastBuyerErrors({ ...base, document: '912345674' }).document).toBeDefined();
+    expect(datafastBuyerErrors({ ...base, document: '12345675' }).document).toBeDefined();
+    expect(datafastBuyerErrors({ ...base, documentType: 'ruc', document: '912345675' }).document).toBeDefined();
+  });
+
   it('bounds the optional middle name and postcode', () => {
     const base = { ...emptyDatafastBuyerForm(), document: CEDULA, street: 'Quito' };
     expect(datafastBuyerErrors({ ...base, middleName: 'A' }).middleName).toBeDefined();
