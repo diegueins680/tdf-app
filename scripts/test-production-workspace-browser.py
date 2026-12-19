@@ -323,7 +323,7 @@ def main():
         base_env={k:os.environ[k] for k in ['PATH','LANG','HOME','LD_LIBRARY_PATH'] if k in os.environ}
         start([str(binary),'+RTS','-N2','-RTS'],dict(base_env,DATABASE_URL=f'postgresql://postgres:{password}@127.0.0.1:{port}/production_test',
             APP_PORT=str(api_port),APP_ENV='test',DEFAULT_LOCALE='es',RUN_MIGRATIONS='false',RESET_DB='false',SEED_DB='false',HQ_ASSETS_DIR=str(ROOT/'tdf-hq/assets'),
-            ALLOWED_ORIGINS=web,ALLOW_ALL_ORIGINS='false',EVENT_DISCOVERY_ENABLED='false'),tmp,api+'/health','api.log')
+            ALLOWED_ORIGINS=web,ALLOW_ALL_ORIGINS='false',EVENT_DISCOVERY_ENABLED='false',CONTENT_STORAGE_UPLOADS_ENABLED='true'),tmp,api+'/health','api.log')
         start([str(ROOT/'node_modules/.bin/vite'),'--host','127.0.0.1','--port',str(web_port),'--strictPort'],
               dict(base_env,VITE_API_BASE=api),ROOT/'tdf-hq-ui',web,'vite.log')
         with sync_playwright() as pw:
