@@ -6657,6 +6657,27 @@
               "module": "Data.Text.Internal",
               "name": "Text"
             }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Optional"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "Data.Text.Internal",
+              "name": "Text"
+            }
           }
         ],
         "bodies": [
