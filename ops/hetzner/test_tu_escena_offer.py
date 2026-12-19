@@ -250,6 +250,38 @@ class OutreachTest(unittest.TestCase):
                     t.join()
                 self.assertEqual(sorted(results), ["cupo_completo"] * 3 + ["ok"])
 
+    def test_details_are_validated_kept_apart_and_counted_by_country(self):
+        outreach.reserve(self.db, "ana", "o", "artista", NOON)
+        self.assertEqual(outreach.describe(self.db, [("@Ana", {"country": "co", "city": " Bogotá ",
+                                                               "kind": "Banda", "thread": "123"})], "o", NOON),
+                         {"actualizados": 1})
+        row = self.db.execute("SELECT * FROM details WHERE profile='ana'").fetchone()
+        self.assertEqual((row["country"], row["city"], row["kind"], row["thread"]), ("CO", "Bogotá", "banda", "123"))
+        self.assertEqual(outreach.summary(self.db, NOON)["por_pais"], {"CO": 1})
+        for given, reason in (({"country": "COL"}, "pais_invalido"), ({"kind": "pintor"}, "kind_desconocido"),
+                              ({"thread": "t1"}, "hilo_invalido"), ({"color": "rojo"}, "campo_desconocido")):
+            self.refused(reason, outreach.describe, [("ana", given)], "o", NOON)
+        # A backfill fills only what is empty; an empty value clears a field.
+        outreach.describe(self.db, [("ana", {"country": "PE", "source": "cartel"})], "carga", NOON, fill=True)
+        outreach.describe(self.db, [("ana", {"thread": ""})], "o", NOON)
+        row = self.db.execute("SELECT * FROM details WHERE profile='ana'").fetchone()
+        self.assertEqual((row["country"], row["source"], row["thread"]), ("CO", "cartel", None))
+        # Reconciling an attempt as absent drops the invitation but keeps what is known.
+        outreach.lose(self.db, "ana", NOON)
+        outreach.reconcile(self.db, "ana", "absent", NOON)
+        self.assertNotIn("ana", outreach.entries(self.db))
+        self.assertIsNotNone(self.db.execute("SELECT 1 FROM details WHERE profile='ana'").fetchone())
+
+    def test_report_counts_sent_refusals_and_accounts(self):
+        outreach.load(self.db, [("a", "sent", None), ("b", "sent", None), ("c", "refused", None)], "carga", NOON)
+        outreach.describe(self.db, [("a", {"country": "EC", "city": "Quito", "account_id": "7"}),
+                                    ("c", {"country": "PE"})], "carga", NOON)
+        found = outreach.report(self.db)
+        self.assertEqual(found["country"]["EC"], {"enviadas": 1, "rechazos": 0, "cuentas": 1})
+        self.assertEqual(found["country"]["PE"], {"enviadas": 0, "rechazos": 1, "cuentas": 0})
+        self.assertEqual(found["country"]["?"]["enviadas"], 1)
+        self.assertEqual(found["city"]["Quito, EC"]["cuentas"], 1)
+
     def test_command_line_checks_a_draft_and_keeps_the_ledger(self):
         with tempfile.TemporaryDirectory() as folder:
             draft = os.path.join(folder, "draft.txt")
@@ -259,6 +291,9 @@ class OutreachTest(unittest.TestCase):
             self.assertEqual(outreach.main(base + ["check", "artista", draft]), 0)
             self.assertEqual(outreach.main(base + ["check", "fan", draft]), 1)
             self.assertEqual(outreach.main(base + ["status"]), 0)
+            self.assertEqual(outreach.main(base + ["describe", "ana", "--country", "pe", "--city", "Lima"]), 0)
+            self.assertEqual(outreach.main(base + ["describe", "ana", "--country", "Perú"]), 1)
+            self.assertEqual(outreach.main(base + ["report"]), 0)
             self.assertEqual(outreach.main(["--ledger", base[1], "--operator", "", "confirm", "a"]), 1)
 
 

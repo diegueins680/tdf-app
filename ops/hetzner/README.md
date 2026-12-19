@@ -424,6 +424,17 @@ printf 'usuario,sent,2026-12-13\n' | python3 tu_escena_outreach.py load   # perf
 
 La fecha solo hace falta para las invitaciones del día en curso, que cuentan para el cupo. La carga desde el CRM fecha hoy los contactos creados hoy; para el resto de invitaciones de hoy, cargar después la lista con su fecha: un perfil cargado sin fecha la recibe entonces. Conviene hacer la primera carga antes de las 08:00, cuando aún no hay invitaciones del día.
 
+Cada perfil puede llevar datos aparte de su invitación (tabla `details`): país (código ISO de dos letras), ciudad, tipo, fuente del candidato, plantilla, hilo de Instagram, contacto del CRM y la cuenta creada después de la invitación con su fecha. Sirven para comparar países, fuentes y plantillas; no cambian las reglas de admisión. `status` muestra los perfiles del día por país.
+
+```sh
+python3 tu_escena_outreach.py describe usuario --country CO --city Bogotá --kind banda --source cartel --template estandar --thread 1234 --crm-id 1300
+python3 tu_escena_outreach.py describe usuario --account-id 1400 --account-day 2026-12-20   # la persona creó su cuenta
+printf '{"profile":"usuario","country":"PE"}\n' | python3 tu_escena_outreach.py describe --fill   # solo campos vacíos
+python3 tu_escena_outreach.py report    # enviadas, rechazos y cuentas por país, ciudad, tipo, fuente y plantilla
+```
+
+Tipos: artista, banda, dj, productor, musico, espacio, colectivo, medio, festival, sello, estudio, otro. Fuentes: cartel, seguidores, etiqueta, busqueda, recomendacion, crm, otro. Plantillas: estandar, historial. Un campo vacío (`--city ""`) lo borra.
+
 El registro está en `/var/lib/tdf-tu-escena/outreach.sqlite3` o en la ruta de `TU_ESCENA_OUTREACH_LEDGER`. El cupo solo se cumple entre operadores que usan el mismo archivo.
 
 Pruebas: `python3 -m unittest discover -s ops/hetzner -p 'test_tu_escena_*.py'`. Modelos y comprobaciones contra el código: `formal/campaign/README.md`.
