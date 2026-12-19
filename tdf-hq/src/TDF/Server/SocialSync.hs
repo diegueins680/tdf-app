@@ -5,7 +5,6 @@
 module TDF.Server.SocialSync
   ( socialSyncServer
   , publicArtistPosts
-  , insertSocialPostIdentity
   , validateSocialSyncArtistPartyId
   , validateSocialSyncArtistProfileId
   , validateSocialSyncPlatform
@@ -55,6 +54,7 @@ import           TDF.API.SocialSyncAPI
 import           TDF.Auth                   (AuthedUser, hasSocialSyncAccess)
 import           TDF.DB                     (Env(..))
 import           TDF.DTO.SocialSyncDTO
+import           TDF.Cron (insertSocialPostIdentity)
 import           TDF.Models
 import qualified TDF.PublicUrl              as PublicUrl
   ( hasAmbiguousPublicUrlPath
@@ -780,10 +780,3 @@ publicArtistPosts artistId = do
       pure (ArtistSocialPost platform link (socialSyncPostSummary post) (socialSyncPostPostedAt post))
 
 -- ON CONFLICT serializes concurrent cron and manual writers of the same identity.
-insertSocialPostIdentity :: UTCTime -> Text -> Text -> Text -> SqlPersistT IO Bool
-insertSocialPostIdentity now platform postId source = do
-  rows <- rawSql
-    "INSERT INTO social_sync_post (platform, external_post_id, ingest_source, created_at, updated_at, fetched_at) VALUES (?,?,?,?,?,?) ON CONFLICT (platform, external_post_id) DO NOTHING RETURNING id"
-    [toPersistValue platform, toPersistValue postId, toPersistValue source,
-     toPersistValue now, toPersistValue now, toPersistValue now]
-  pure (not (null (rows :: [Single Int64])))

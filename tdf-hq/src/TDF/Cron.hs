@@ -3,6 +3,7 @@
 {-# LANGUAGE NamedFieldPuns #-}
 module TDF.Cron
   ( startCoursePaymentReminderJob
+  , insertSocialPostIdentity
   , startCourseFollowUpReminderJob
   , courseFollowUpReminderBody
   , startEventDiscoveryJob
@@ -95,7 +96,6 @@ import qualified TDF.ModelsExtra         as ME
 import           TDF.Models
 import           TDF.Services.InstagramMessaging (sendInstagramText)
 import           TDF.Services.FacebookMessaging (sendFacebookText)
-import           TDF.Server.SocialSync (insertSocialPostIdentity)
 import           TDF.Services.InstagramSync (InstagramMedia(..), fetchUserMedia)
 import           TDF.Services.EventDiscovery
   ( DiscoverySyncStats(..)
@@ -1952,3 +1952,12 @@ replyWhatsAppConversation cfg pool waEnv acc senderId = do
               case sendResult of
                 Left _ -> pure acc
                 Right _ -> pure (acc + 1)
+
+-- Claims a provider post identity; True when this call created the row.
+insertSocialPostIdentity :: UTCTime -> Text -> Text -> Text -> SqlPersistT IO Bool
+insertSocialPostIdentity now platform postId source = do
+  rows <- rawSql
+    "INSERT INTO social_sync_post (platform, external_post_id, ingest_source, created_at, updated_at, fetched_at) VALUES (?,?,?,?,?,?) ON CONFLICT (platform, external_post_id) DO NOTHING RETURNING id"
+    [toPersistValue platform, toPersistValue postId, toPersistValue source,
+     toPersistValue now, toPersistValue now, toPersistValue now]
+  pure (not (null (rows :: [Single Int64])))
