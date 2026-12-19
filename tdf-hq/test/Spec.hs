@@ -27,7 +27,7 @@ import Data.Text (Text)
 import qualified Data.Text
 import qualified Data.Text.Encoding as TE
 import qualified Data.UUID as UUID
-import Data.Time (UTCTime (..), addDays, addUTCTime, fromGregorian, secondsToDiffTime)
+import Data.Time (UTCTime (..), getCurrentTime, addDays, addUTCTime, fromGregorian, secondsToDiffTime)
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import Data.Word (Word8)
 import Database.Persist (Entity (..), Key, PersistValue (..), insert, insert_, insertKey, selectList)
@@ -244,7 +244,7 @@ import TDF.DTO.SocialEventsDTO
 import TDF.DTO.SocialSyncDTO
     ( SocialSyncIngestRequest (..),
       SocialSyncIngestResponse (..),
-      SocialSyncPostDTO (..),
+      ArtistSocialPost (..), SocialSyncPostDTO (..),
       SocialSyncPostIn (..),
       maxSocialSyncIngestPosts )
 import TDF.Models.SocialEventsModels
@@ -483,7 +483,7 @@ import TDF.Services.InstagramMessaging
 import TDF.Services.FacebookMessaging (sendFacebookText)
 import qualified TDF.Services.Stripe as Stripe
 import TDF.Server.SocialSync
-    ( socialSyncServer,
+    ( publicArtistPosts, socialSyncServer,
       validateSocialSyncArtistPartyId,
       validateSocialSyncExternalPostId,
       validateSocialSyncArtistProfileId,
@@ -11674,10 +11674,73 @@ main = hspec $ do
             assertInvalid "artistProfileId must be a positive integer" validateSocialSyncArtistProfileId "7.0"
             assertInvalid "artistProfileId must be a positive integer" validateSocialSyncArtistProfileId "-1"
 
+    describe "public artist social posts" $ do
+        it "requires a strict administrator to import or read internal post details" $ do
+            let artist = socialSyncAdminUser { auRoles = [Artist], auModules = modulesForRoles [Artist] }
+                env = error "a forbidden request must fail before database access"
+                rejection result = either (Just . errHTTPCode) (const Nothing) result
+            listed <- runExceptT $ runReaderT (socialSyncListHandlerFor artist Nothing Nothing Nothing Nothing Nothing) env
+            imported <- runExceptT $ runReaderT (socialSyncIngestHandlerFor artist (SocialSyncIngestRequest [])) env
+            rejection listed `shouldBe` Just 403
+            rejection imported `shouldBe` Just 403
+
+        it "returns only recent, explicitly public posts for the requested artist" $ do
+            now <- getCurrentTime
+            rows <- runNoLoggingT $ do
+                pool <- createSqlitePool ":memory:" 1
+                liftIO $ runSqlPool (do
+                    initializeSocialSyncSchema
+                    artist <- insertSocialSyncPartyFixture 28 "Artist"
+                    other <- insertSocialSyncPartyFixture 29 "Another artist"
+                    _ <- insertSocialSyncArtistProfileFixture 7 artist
+                    otherProfile <- insertSocialSyncArtistProfileFixture 8 other
+                    let row key = (mkSocialSyncPost "instagram" key Nothing now)
+                            { socialSyncPostArtistPartyId = Just artist
+                            , socialSyncPostSourcePublic = True
+                            , socialSyncPostPermalink = Just ("https://www.instagram.com/p/" <> key <> "/")
+                            }
+                    insert_ (row "included")
+                    insert_ ((row "older") { socialSyncPostPostedAt = Just (addUTCTime (-7200) now) })
+                    insert_ ((row "query") { socialSyncPostPermalink = Just "https://www.instagram.com/p/query/?tracking=value" })
+                    insert_ ((row "private") { socialSyncPostSourcePublic = False })
+                    insert_ ((row "stale") { socialSyncPostFetchedAt = addUTCTime (-172801) now })
+                    insert_ ((row "other") { socialSyncPostArtistPartyId = Just other })
+                    insert_ ((row "mismatch") { socialSyncPostArtistProfileId = Just otherProfile })
+                    insert_ ((row "no-link") { socialSyncPostPermalink = Nothing })
+                    publicArtistPosts artist) pool
+            map aspPermalink rows `shouldBe` ["https://www.instagram.com/p/included/", "https://www.instagram.com/p/older/"]
+
+        it "publishes a confirmed import and withdraws it when visibility is no longer confirmed" $ do
+            let input public = eitherDecode (if public
+                    then "{\"posts\":[{\"platform\":\"tiktok\",\"externalPostId\":\"123\",\"artistPartyId\":\"28\",\"permalink\":\"https://www.tiktok.com/@artist/video/123\",\"sourcePublic\":true,\"caption\":\"Public show\"}]}"
+                    else "{\"posts\":[{\"platform\":\"tiktok\",\"externalPostId\":\"123\",\"artistPartyId\":\"28\",\"sourcePublic\":false}]}")
+            case (input True, input False) of
+                (Right publish, Right withdraw) -> runNoLoggingT $ do
+                    pool <- createSqlitePool ":memory:" 1
+                    liftIO $ runSqlPool initializeSocialSyncSchema pool
+                    artist <- liftIO $ runSqlPool (insertSocialSyncPartyFixture 28 "Artist") pool
+                    _ <- liftIO $ runSqlPool (insertSocialSyncArtistProfileFixture 7 artist) pool
+                    let env = Env pool (error "unused configuration")
+                        ingest batch = liftIO $ runExceptT $
+                            runReaderT (socialSyncIngestHandlerFor socialSyncAdminUser batch) env
+                        readFeed = liftIO $ runSqlPool (publicArtistPosts artist) pool
+                    first <- ingest publish
+                    liftIO $ fmap ssirInserted first `shouldBe` Right 1
+                    published <- readFeed
+                    liftIO $ map aspSummary published `shouldBe` [Just "Public show"]
+                    replay <- ingest publish
+                    liftIO $ fmap ssirUpdated replay `shouldBe` Right 1
+                    _ <- ingest withdraw
+                    hidden <- readFeed
+                    liftIO $ length hidden `shouldBe` 0
+                _ -> expectationFailure "Invalid social visibility test inputs"
+
     describe "social sync platform validation" $ do
         it "normalizes supported post platforms before querying or persisting rows" $ do
             validateSocialSyncPlatform " Instagram " `shouldBe` Right "instagram"
             validateSocialSyncPlatform "FACEBOOK" `shouldBe` Right "facebook"
+            validateSocialSyncPlatform " TikTok " `shouldBe` Right "tiktok"
+            validateSocialSyncPlatform "LINKEDIN" `shouldBe` Right "linkedin"
 
         it "rejects blank or unsupported platforms instead of storing typoed post identities" $ do
             let assertInvalid raw =
@@ -11938,6 +12001,7 @@ main = hspec $ do
                         , sspLikeCount = Nothing
                         , sspCommentCount = Nothing
                         , sspShareCount = Nothing
+                        , sspSourcePublic = Nothing
                         , sspViewCount = Nothing
                         }
                 request =
@@ -11976,6 +12040,7 @@ main = hspec $ do
                         , sspLikeCount = Nothing
                         , sspCommentCount = Nothing
                         , sspShareCount = Nothing
+                        , sspSourcePublic = Nothing
                         , sspViewCount = Nothing
                         }
                 request =
@@ -12011,6 +12076,7 @@ main = hspec $ do
                             , sspLikeCount = Just (-1)
                             , sspCommentCount = Nothing
                             , sspShareCount = Nothing
+                            , sspSourcePublic = Nothing
                             , sspViewCount = Nothing
                             }
                         ]
@@ -12047,6 +12113,7 @@ main = hspec $ do
                             , sspLikeCount = Nothing
                             , sspCommentCount = Nothing
                             , sspShareCount = Nothing
+                            , sspSourcePublic = Nothing
                             , sspViewCount = Nothing
                             }
                         ]
@@ -12079,6 +12146,7 @@ main = hspec $ do
                             , sspLikeCount = Nothing
                             , sspCommentCount = Nothing
                             , sspShareCount = Nothing
+                            , sspSourcePublic = Nothing
                             , sspViewCount = Nothing
                             }
                         ]
@@ -12112,6 +12180,7 @@ main = hspec $ do
                             , sspLikeCount = Nothing
                             , sspCommentCount = Nothing
                             , sspShareCount = Nothing
+                            , sspSourcePublic = Nothing
                             , sspViewCount = Nothing
                             }
                         ]
@@ -12140,6 +12209,7 @@ main = hspec $ do
                         , sspLikeCount = Nothing
                         , sspCommentCount = Nothing
                         , sspShareCount = Nothing
+                        , sspSourcePublic = Nothing
                         , sspViewCount = Nothing
                         }
                 invalidPost =
@@ -12156,6 +12226,7 @@ main = hspec $ do
                         , sspLikeCount = Nothing
                         , sspCommentCount = Nothing
                         , sspShareCount = Nothing
+                        , sspSourcePublic = Nothing
                         , sspViewCount = Nothing
                         }
                 request = SocialSyncIngestRequest [validPost, invalidPost]
@@ -12189,6 +12260,7 @@ main = hspec $ do
                             , sspLikeCount = Nothing
                             , sspCommentCount = Nothing
                             , sspShareCount = Nothing
+                            , sspSourcePublic = Nothing
                             , sspViewCount = Nothing
                             }
                         ]
@@ -12224,6 +12296,7 @@ main = hspec $ do
                             , sspLikeCount = Nothing
                             , sspCommentCount = Nothing
                             , sspShareCount = Nothing
+                            , sspSourcePublic = Nothing
                             , sspViewCount = Nothing
                             }
                         ]
@@ -12258,6 +12331,7 @@ main = hspec $ do
                             , sspLikeCount = Nothing
                             , sspCommentCount = Nothing
                             , sspShareCount = Nothing
+                            , sspSourcePublic = Nothing
                             , sspViewCount = Nothing
                             }
                         ]
@@ -19083,6 +19157,7 @@ initializeSocialSyncSchema = do
         \\"like_count\" INTEGER NULL,\
         \\"comment_count\" INTEGER NULL,\
         \\"share_count\" INTEGER NULL,\
+        \\"source_public\" BOOLEAN NOT NULL DEFAULT FALSE,\
         \\"view_count\" INTEGER NULL,\
         \\"created_at\" TIMESTAMP NOT NULL,\
         \\"updated_at\" TIMESTAMP NOT NULL,\
@@ -19295,5 +19370,6 @@ mkSocialSyncPost platform externalPostId tags postedAt =
         , socialSyncPostShareCount = Nothing
         , socialSyncPostViewCount = Nothing
         , socialSyncPostCreatedAt = postedAt
+        , socialSyncPostSourcePublic = False
         , socialSyncPostUpdatedAt = postedAt
         }

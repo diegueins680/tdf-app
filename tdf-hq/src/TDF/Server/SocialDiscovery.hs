@@ -29,6 +29,9 @@ import           TDF.Models
 maxDiscoveryPosts :: Int
 maxDiscoveryPosts = 100
 
+discoveryPlatforms :: [Text]
+discoveryPlatforms = ["instagram", "tiktok", "linkedin"]
+
 candidateFetchLimit :: Int
 candidateFetchLimit = 500
 
@@ -50,7 +53,7 @@ socialDiscoveryServer user = listHandler :<|> reviewHandler
       ensureAccess
       statusFilter <- validateStatusFilter mStatus
       limit <- validateLimit mLimit
-      rows <- withPool $ selectList [SocialSyncPostPlatform ==. "instagram"]
+      rows <- withPool $ selectList [SocialSyncPostPlatform <-. discoveryPlatforms]
         [Desc SocialSyncPostPostedAt, Desc SocialSyncPostFetchedAt, LimitTo candidateFetchLimit]
       candidates <- traverse toDiscoveryDTO rows
       pure $ take limit $ filter (matchesStatus statusFilter) candidates
@@ -62,7 +65,7 @@ socialDiscoveryServer user = listHandler :<|> reviewHandler
       case post of
         Nothing -> throwError err404 { errBody = "Discovered post not found" }
         Just entity
-          | socialSyncPostPlatform (entityVal entity) /= "instagram" ->
+          | socialSyncPostPlatform (entityVal entity) `notElem` discoveryPlatforms ->
               throwError err404 { errBody = "Discovered post not found" }
           | null (detectEventTerms (socialSyncPostCaption (entityVal entity))) ->
               throwError err409 { errBody = "Post is not an event candidate" }

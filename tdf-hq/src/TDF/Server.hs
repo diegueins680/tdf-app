@@ -205,7 +205,7 @@ import TDF.Server.CommunityReferrals (communityReferralsServer)
 import qualified TDF.ServerAuth as AuthServer
 import           TDF.ServerInstagramOAuth (instagramOAuthServer)
 import           TDF.ServerInternships (internshipsServer)
-import           TDF.Server.SocialSync (socialSyncServer)
+import           TDF.Server.SocialSync (publicArtistPosts, socialSyncServer)
 import           TDF.Server.SocialDiscovery (socialDiscoveryServer)
 import qualified Data.Map.Strict            as Map
 import           TDF.ServerFuture (futureServer)
@@ -1201,6 +1201,9 @@ artistPublicServer =
   :<|> searchArtists
   :<|> artistPublicProfile
   :<|> artistProfileById
+  :<|> (\artistId -> do
+          valid <- either throwError pure (validatePositiveIdField "artistId" artistId)
+          runDB (publicArtistPosts (toSqlKey valid)))
   where
     listArtists :: AppM [ArtistProfileDTO]
     listArtists = do
@@ -4011,6 +4014,7 @@ protectedServer user =
   :<|> notificationDeliveryServer user
   :<|> (assistantChatServer user :<|> chatkitSessionServer user)
   :<|> tidalAgentServer user
+  :<|> socialSyncServer user -- historical double-prefix routes
   :<|> socialSyncServer user
   :<|> socialDiscoveryServer user
   :<|> metaBackfillServer user
