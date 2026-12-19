@@ -155,8 +155,15 @@ def scenario(browser, api, web, actors, offering):
         card.get_by_text('Entregar versión de audio').click()
         card.get_by_label('Número de versión').fill(str(number))
         card.locator('input[type=file]').set_input_files(dict(name=f'mezcla-v{number}.wav',mimeType='audio/wav',buffer=tone))
-        with pg.expect_response(lambda res: res.url.endswith('/actions') and res.request.method=='POST',timeout=45000) as posted:
-            card.get_by_role('button',name='Compartir entrega').click()
+        uploads=[]
+        pg.on('response',lambda res: uploads.append(res) if res.url.endswith('/drive/upload') else None)
+        try:
+            with pg.expect_response(lambda res: res.url.endswith('/actions') and res.request.method=='POST',timeout=45000) as posted:
+                card.get_by_role('button',name='Compartir entrega').click()
+        except Exception as failure:
+            # Name the failing step: the upload, the page's message, or a missing save.
+            seen=[(res.status,res.text()[:350]) for res in uploads]
+            raise AssertionError(f'delivery v{number} not saved; uploads={seen} alerts={card.locator(".MuiAlert-root").all_inner_texts()}') from failure
         assert posted.value.status==200,posted.value.text()
         pg.close()
         return mix('Artista')['versions'][0]['id']
