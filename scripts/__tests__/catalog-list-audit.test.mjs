@@ -6686,16 +6686,53 @@ const COMBINED_CONTEST_ENTRIES = [
   ['2026-12-01_music_contest', '088c93b9f418e6553f0192574db9c264ec803c6b'],
   ['2026-12-02_event_production_studio', 'c049e44036f048e2ec38674ff2bce9baa0427ba1'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
-function beforeCombinedContests(manifest) {
+function beforeCombinedContests(current) {
+  const manifest = beforeArtistSocialPublication(current);
   assert.deepEqual(manifest.migrations.slice(-COMBINED_CONTEST_ENTRIES.length), COMBINED_CONTEST_ENTRIES);
   return { ...manifest, migrations: manifest.migrations.slice(0, -COMBINED_CONTEST_ENTRIES.length) };
 }
 function combinedContestsDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = artistSocialPublicationDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'combined-contests-20261215');
   return tip;
 }
+
+// SOCIAL-STAFF-TOOLS-001: the artist social publication migration (#968) is the newest append,
+// after the fourth combined batch. Earlier assertions compare what precedes it.
+const ARTIST_SOCIAL_PUBLICATION_ENTRY = Object.freeze({
+  id: '2026-12-07_artist_social_publication',
+  path: 'tdf-hq/sql/2026-12-07_artist_social_publication.sql',
+  introducedBy: 'c78f1dab405e9f82a6d71b9d5de0b3d91e2aea18',
+});
+function beforeArtistSocialPublication(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), ARTIST_SOCIAL_PUBLICATION_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function artistSocialPublicationDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'artist-social-posts-20261219');
+  return tip;
+}
+
+test('the artist social publication appends its original SQL after protected main and keeps its review', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when #968 was last synchronised.
+  const main = '9858578b21c95a0c2e1791af6beeba06fc20c246';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const parent = await integrationParent(main, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ARTIST_SOCIAL_PUBLICATION_ENTRY] });
+  const entry = ARTIST_SOCIAL_PUBLICATION_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(main, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', main + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = artistSocialPublicationDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+});
 
 test('the fourth combined batch appends its SQL after the event series and preserves every catalog review', async () => {
   const file = 'scripts/production-migrations.json';
@@ -6712,7 +6749,7 @@ test('the fourth combined batch appends its SQL after the event series and prese
     'event-production-studio-20261202': '84d8017c359f29af920b29a3c933cf419a5c0c2d',
   };
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeArtistSocialPublication(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_CONTEST_ENTRIES] });
   for (const added of COMBINED_CONTEST_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
