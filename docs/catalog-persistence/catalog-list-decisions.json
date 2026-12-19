@@ -33550,28 +33550,6 @@
       }
     },
     {
-      "id": "763cc00e487ccb9d1b88",
-      "classification": "security-system-registry",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P0-security",
-      "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
-      "justification": "Compared the generated mirror with the 167-entry reviewed registry. It adds two entries generated from tdf-hq/assets/feature-registry.json: public.technologies (/tecnologia, public, opened on the web from mobile) and crm.technology-leads (/crm/tecnologia, the existing CRM leads permissions copied unchanged). All former feature entries and permissions remain identical.",
-      "reviewed": true,
-      "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "tdf-technologies-20261216",
-      "evidence": {
-        "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
-        "line": 55,
-        "kind": "array",
-        "name": "mobileFeatureRegistry",
-        "valueCount": 169
-      },
-      "previousDecision": {
-        "$historyRef": "sha256:4e055fe5c11c9af4d5cf3e8c2cbd7cdbab3fd2c2463499f4644b91639d70d01e"
-      }
-    },
-    {
       "id": "1dd67d08740c39221ac4",
       "classification": "genuine-technical-constant",
       "disposition": "retain-in-code",
@@ -33630,32 +33608,6 @@
         "name": "CHECK IN",
         "valueCount": 4
       }
-    },
-    {
-      "classification": "security-system-registry",
-      "disposition": "retain-reviewed-deployment-manifest",
-      "specializedModel": "production migration manifest and applied migration ledger",
-      "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "87916fbf27d7526ea09e",
-      "reviewed": true,
-      "justification": "Keep the reviewed migration sequence of protected main 572f7649d765cdd663617ab184d436501ddacb3b unchanged and in order, ending with the school schedule occupancy migration (SCHOOL-SLOT-SUGGESTION-001), and append 2026-12-17_social_event_series (EVT-SERIES-001) as the last entry. Its SQL is the immutable file introduced by 0d36f414bcc12b7ea4c3de10705bf0e3db432433, which creates the empty social_event_series and social_event_series_member tables and touches no table the occupancy migration reads or writes. Retain the branch's own review of that append as concurrent review history.",
-      "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "event-series-main-integration-20261218",
-      "evidence": {
-        "file": "scripts/production-migrations.json",
-        "line": 3,
-        "kind": "json-array",
-        "name": "migrations",
-        "valueCount": 296
-      },
-      "previousDecision": {
-        "$historyRef": "sha256:3545dcc2abd4ac0ec73709005f81db7d054aad7744dc9a72255c96e20893c397"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:0f8c2480e52a3267d0960488fda5c291a4fee647c2300d9848529f5a6428df01"
-        }
-      ]
     },
     {
       "id": "fdcd43a8e0078343fde4",
@@ -33895,6 +33847,113 @@
         "name": "CHECK IN",
         "valueCount": 3
       }
+    },
+    {
+      "id": "bef8c546d25aa7c887c1",
+      "classification": "security-system-registry",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "navigation_item, navigation_item_permission",
+      "priority": "P0-security",
+      "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
+      "justification": "Compared the generated mirror with both reviewed registries: the 169-entry review with the TDF Technologies entries (now main) and the 168-entry review with the music contest page. The 170 entries are exactly their union; every entry and permission is identical to the review that introduced it. The main review is kept as previousDecision and the contest review whole in concurrentReviewHistory.",
+      "reviewed": true,
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "combined-contests-20261215",
+      "evidence": {
+        "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+        "line": 55,
+        "kind": "array",
+        "name": "mobileFeatureRegistry",
+        "valueCount": 170
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:3f1d38f187935343a29df28f379ec916268c7911e0f2d1347567a639bc8d781d"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:a67666ce85a3c7dd2f95094c0fad90dae72fcbb0ba008232e46351efb604df07"
+        }
+      ]
+    },
+    {
+      "id": "32f3095ebe6f0fb8ee99",
+      "classification": "security-system-registry",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_assignment",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "These role codes select specific authorization branches for an edition. A new role needs an explicit permission rule and a migration.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 13,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "c69e134df4d1454ca0d6",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "event_production_item",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "The database constrains record kinds used by imports, jury assignments, recording rights, and publication. Users edit individual records within these kinds. Adding a kind requires its authorization and import behavior to be reviewed.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+        "line": 42,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 9
+      }
+    },
+    {
+      "id": "48b0d303fcfed1f4db17",
+      "classification": "security-system-registry",
+      "disposition": "retain-contract-vocabulary-with-runtime-database-authority",
+      "specializedModel": "Production studio forms and event_production_act",
+      "risk": "Incorrect classification can expose records across roles or bypass a required production approval.",
+      "reviewed": true,
+      "justification": "Client options cover budget sides, an empty selector value and the edition roles. PostgreSQL rechecks the actor and edition and controls which operations are valid.",
+      "reviewMethod": "schema-and-consumer-review",
+      "reviewBatch": "event-production-studio-20261202",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
+        "line": 68,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 6
+      }
+    },
+    {
+      "classification": "security-system-registry",
+      "disposition": "retain-reviewed-deployment-manifest",
+      "specializedModel": "production migration manifest and applied migration ledger",
+      "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+      "id": "0c0679fec3d4d9beb1ee",
+      "reviewed": true,
+      "justification": "Preserve the 296 reviewed migrations of protected main c1a3f82b8a8c6aba1b0d795c60be7a5deef7b7c5 in order and every applied SQL byte, ending with 2026-11-21_school_schedule_occupancy and 2026-12-17_social_event_series, which protected main appended while this batch was open; append after them, unchanged, the original SQL of the two accepted contest pull requests as the batch review describes: 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). Neither reads or writes the school schedule occupancy or the event series tables. The protected-main review is kept unchanged as previousDecision; the batch review of the same two appends is kept unchanged in concurrentReviewHistory.",
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "combined-contests-20261215",
+      "evidence": {
+        "file": "scripts/production-migrations.json",
+        "line": 3,
+        "kind": "json-array",
+        "name": "migrations",
+        "valueCount": 298
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:f51b846e4cc244330b7db41df96197e7124550ac50ce5e482d2d7cb83724cbf2"
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:bb3fd3502404616ab99a460d8f03178f9342d9ccc8f370a1755c0285443fbf71"
+        }
+      ]
     }
   ],
   "sourceContextHistory": [

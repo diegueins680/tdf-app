@@ -233,6 +233,7 @@ import Database.PostgreSQL.Simple (SqlError (..))
 import TDF.API.SocialEventsAPI
 import qualified TDF.Ticketing.Admission as Admission
 import TDF.Ticketing.Issuance (finalizePaidTicketOrder, issueMissingTicketsForOrder)
+import TDF.Ticketing.ParticipantArtist (tierCodeWithoutImplicitParticipant)
 import qualified TDF.Server.EventAdminDelegation as EventAdmin
 import TDF.Server.RecentEventMoments (recentMomentsServer)
 import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPublicEventCard)
@@ -6644,10 +6645,8 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         when (T.null conceptVal) $ throwError err400{errBody = "concept is required"}
         when (amountVal <= 0) $ throwError err400{errBody = "amountCents must be greater than 0"}
         budgetLineKey <- resolveBudgetLineKey envPool eventKey (efeBudgetLineId dto)
-        liftIO $
-            runSqlPool
-                ( update
-                    entryKey
+        result <- liftIO $ try $ runSqlPool
+                (update entryKey
                     [ EventFinanceEntryBudgetLineId =. budgetLineKey
                     , EventFinanceEntryDirection =. directionVal
                     , EventFinanceEntrySource =. sourceVal
@@ -6661,9 +6660,11 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                     , EventFinanceEntryOccurredAt =. efeOccurredAt dto
                     , EventFinanceEntryRecordedByPartyId =. Just currentPartyId
                     , EventFinanceEntryUpdatedAt =. now
-                    ]
-                )
-                envPool
+                    ]) envPool
+        case result of
+            Left e | sqlState e == "PT409" -> throwError err409{errBody = "Void the sponsorship credit and record its correction under a new reference."}
+                   | otherwise -> liftIO (throwIO e)
+            Right () -> pure ()
         mUpdated <- liftIO $ runSqlPool (getEntity entryKey) envPool
         updated <- maybe (throwError err500{errBody = "Could not update finance entry"}) pure mUpdated
         either (throwError . financeInvariantServerError) pure (financeEntryEntityToDTOEither updated)
@@ -8873,7 +8874,7 @@ validateFinanceEntryCurrencyInput defaultCurrency rawCurrency =
 validateTicketTierCodeInput :: T.Text -> T.Text -> Either ServerError T.Text
 validateTicketTierCodeInput rawTierName rawCode =
     let source = fromMaybe (T.strip rawTierName) (cleanMaybeText (Just rawCode))
-        normalized = normalizeTicketTierCode source
+        normalized = tierCodeWithoutImplicitParticipant (cleanMaybeText (Just rawCode)) (normalizeTicketTierCode source)
      in if not (T.any isAlphaNum source)
             then Left err400{errBody = "ticket tier code must include at least one letter or digit"}
             else

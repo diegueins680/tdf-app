@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 573,
-    "named": 491,
+    "total": 574,
+    "named": 492,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 573
+    "covered": 574
   },
   "routes": [
     {
@@ -1091,6 +1091,14 @@
       "basis": "named",
       "requirements": [
         "GROWTH-VERIFIED-REFERRALS-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/contests/{edition}/{action}",
+      "basis": "named",
+      "requirements": [
+        "EVENT-MUSIC-CONTEST-001"
       ]
     },
     {
