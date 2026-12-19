@@ -380,8 +380,8 @@ validateBankRefundReference raw
     clean = T.strip raw
     isAsciiAlphaNum c = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
 
--- | Complete a requested refund of a bank-transfer ticket order after staff
--- returned the money. The completing party must differ from the requester
+-- | Complete a requested refund of a bank-transfer or cash ticket order after
+-- staff returned the money. The completing party must differ from the requester
 -- (RefundStore), and only the event organizer or an administrator may act.
 -- Ticket invalidation and inventory release follow the canonical projection.
 completeBankTransferTicketRefund
@@ -408,8 +408,8 @@ completeBankTransferTicketRefund reviewer eventKey requestKey providerRefund now
         ([Single organizer], Just existing)
           | not (mrStrictAdmin reviewer || organizer == Just (T.pack (show (mrPartyId reviewer)))) ->
               pure (Left "Only the event organizer or an administrator may complete this refund")
-          | Refund.rrProvider existing /= "bank_transfer" ->
-              pure (Left "Only bank-transfer payments are refunded manually; use refund approval")
+          | Refund.rrProvider existing `notElem` ["bank_transfer","cash"] ->
+              pure (Left "Only bank-transfer and cash payments are refunded manually; use refund approval")
           | otherwise -> do
               approved <- Refund.approveRefundForProcessing ref (mrPartyId reviewer) now
               case approved of
@@ -421,7 +421,7 @@ completeBankTransferTicketRefund reviewer eventKey requestKey providerRefund now
                     , Refund.vrAmountMinor = Refund.rrAmountMinor existing
                     , Refund.vrCurrency = Refund.rrCurrency existing
                     , Refund.vrOccurredAt = now
-                    , Refund.vrCorrelationId = "event-ticket-refund:" <> Refund.refundReferenceId ref <> ":bank_transfer:manual"
+                    , Refund.vrCorrelationId = "event-ticket-refund:" <> Refund.refundReferenceId ref <> ":" <> Refund.rrProvider existing <> ":manual"
                     }
                   pure (Right ())
         _ -> pure (Left "Refund request does not belong to this event")

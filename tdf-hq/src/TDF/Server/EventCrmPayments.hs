@@ -20,6 +20,7 @@ import Database.Persist.Sql (Single(..),SqlPersistT,rawSql,rawExecute,toSqlKey)
 import qualified TDF.Commerce.CheckoutStore as C
 import qualified TDF.Server.TicketManualPayments as Manual
 import TDF.Server.SocialEventsHandlers (finalizePaidTicketOrder)
+import TDF.Server.EventTicketCheckout (ticketUnverifiedCaptureRefusal)
 
 -- No new payment/sale ledger. The claim is existing manual evidence for one
 -- canonical order; confirmation uses the existing verified-payment and issuance.
@@ -98,41 +99,54 @@ manualCrmCommand event actor key body = do
                 let checkout=C.CheckoutReference checkoutId
                     methodProvider=provider method
                     correlation="event-crm-manual:"<>T.pack(show orderId)
-                existing <- rawSql
-                  "SELECT id::text FROM commerce_payment_attempt WHERE checkout_id=?::uuid AND operation='manual_verify' AND provider=? ORDER BY created_at DESC"
-                  [PersistText checkoutId,PersistText method] :: SqlPersistT IO [Single Text]
-                attemptResult <- case existing of
-                  [Single attempt] -> pure (Right (C.PaymentAttemptReference attempt))
-                  [] | method=="cash" -> case C.resolveCheckoutEnvironment (Just (T.unpack environment)) of
-                    Left _ -> pure (Left "invalid_environment")
-                    Right env -> C.beginPaymentAttempt C.PaymentAttemptCreation
-                      { C.pacCheckout=checkout,C.pacProvider=methodProvider,C.pacEnvironment=env
-                      , C.pacOperation=C.OperationManualVerify,C.pacAmountMinor=amount,C.pacCurrency=currency
-                      , C.pacMerchantRef="tdf-manual-settlement",C.pacIdempotencyKey="crm-manual-"<>T.pack(show orderId)
-                      , C.pacCreatedAt=now,C.pacCorrelationId=correlation }
-                  _ -> pure (Left "Select bank transfer through the existing checkout first")
-                case attemptResult of
-                  Left _ -> pure (Left "manual_method_not_ready")
-                  Right attempt -> do
-                    -- Only an unsubmitted/rejected claim may be changed. A pending
-                    -- review or verified capture must first be reconciled explicitly.
-                    existingEvidence <- rawSql "SELECT status FROM commerce_manual_payment_evidence WHERE payment_attempt_id=?::uuid FOR UPDATE"
-                      [PersistText (C.paymentAttemptReferenceId attempt)] :: SqlPersistT IO [Single Text]
-                    if any (\(Single s) -> s `notElem` ["awaiting_evidence","rejected"]) existingEvidence then pure (Left "evidence_already_submitted") else do
-                      C.recordManualPaymentSelection checkout attempt methodProvider correlation now
-                      rawExecute "UPDATE commerce_manual_payment_evidence SET status='submitted',customer_reference=?,submitted_amount_minor=?,currency=?,submitted_at=?,submitted_by=?,sale_occurred_at=?,reviewed_by=NULL,reviewed_at=NULL,review_notes=NULL WHERE payment_attempt_id=?::uuid"
-                        [PersistText reference,PersistInt64 amount,PersistText currency,PersistUTCTime now,PersistInt64 actor,PersistUTCTime occurred,PersistText(C.paymentAttemptReferenceId attempt)]
-                      pure (Right (object ["orderId" .= orderId,"submitted" .= True,"paid" .= False]))
+                -- A failed checkout may hide a PayPal capture that charged the
+                -- buyer but could not be verified. As on the bank-transfer
+                -- path, refuse another rail until that capture is reconciled.
+                unverified <- ticketUnverifiedCaptureRefusal checkout
+                if unverified /= Nothing then pure (Left "paypal_capture_unverified") else do
+                 existing <- rawSql
+                   "SELECT id::text FROM commerce_payment_attempt WHERE checkout_id=?::uuid AND operation='manual_verify' AND provider=? ORDER BY created_at DESC"
+                   [PersistText checkoutId,PersistText method] :: SqlPersistT IO [Single Text]
+                 attemptResult <- case existing of
+                   [Single attempt] -> pure (Right (C.PaymentAttemptReference attempt))
+                   [] | method=="cash" -> case C.resolveCheckoutEnvironment (Just (T.unpack environment)) of
+                     Left _ -> pure (Left "invalid_environment")
+                     Right env -> C.beginPaymentAttempt C.PaymentAttemptCreation
+                       { C.pacCheckout=checkout,C.pacProvider=methodProvider,C.pacEnvironment=env
+                       , C.pacOperation=C.OperationManualVerify,C.pacAmountMinor=amount,C.pacCurrency=currency
+                       , C.pacMerchantRef="tdf-manual-settlement",C.pacIdempotencyKey="crm-manual-"<>T.pack(show orderId)
+                       , C.pacCreatedAt=now,C.pacCorrelationId=correlation }
+                   _ -> pure (Left "Select bank transfer through the existing checkout first")
+                 case attemptResult of
+                   Left _ -> pure (Left "manual_method_not_ready")
+                   Right attempt -> do
+                     -- Only an unsubmitted/rejected claim may be changed. A pending
+                     -- review or verified capture must first be reconciled explicitly.
+                     existingEvidence <- rawSql "SELECT status FROM commerce_manual_payment_evidence WHERE payment_attempt_id=?::uuid FOR UPDATE"
+                       [PersistText (C.paymentAttemptReferenceId attempt)] :: SqlPersistT IO [Single Text]
+                     if any (\(Single s) -> s `notElem` ["awaiting_evidence","rejected"]) existingEvidence then pure (Left "evidence_already_submitted") else do
+                       C.recordManualPaymentSelection checkout attempt methodProvider correlation now
+                       rawExecute "UPDATE commerce_manual_payment_evidence SET status='submitted',customer_reference=?,submitted_amount_minor=?,currency=?,submitted_at=?,submitted_by=?,sale_occurred_at=?,reviewed_by=NULL,reviewed_at=NULL,review_notes=NULL WHERE payment_attempt_id=?::uuid"
+                         [PersistText reference,PersistInt64 amount,PersistText currency,PersistUTCTime now,PersistInt64 actor,PersistUTCTime occurred,PersistText(C.paymentAttemptReferenceId attempt)]
+                       pure (Right (object ["orderId" .= orderId,"submitted" .= True,"paid" .= False]))
             _ -> pure (Left "order_evidence_required")
     review orderId method details = case parseEither (withObject "Review" $ \o -> (,) <$> o .: "action" <*> o .: "notes") details of
       Left _ -> pure (Left "invalid_request")
       Right (rawAction,rawNotes) -> case (Manual.parseManualReviewAction rawAction,Manual.validateManualReviewNotes rawNotes) of
         (Right action,Right notes) -> do
           now <- liftIO getCurrentTime
-          result <- Manual.reviewCrmTicketManualPayment (provider method) (Manual.ManualReviewer actor False)
-            (toSqlKey event) (toSqlKey orderId) action notes now (void (finalizePaidTicketOrder now (toSqlKey orderId)))
-          pure $ case result of
-            Left _ -> Left "manual_review_refused"
-            Right paid -> Right (object ["orderId" .= orderId,"paid" .= paid])
+          -- Approval settles the order, so the same unverified-capture guard
+          -- applies; a rejection remains possible.
+          checkouts <- rawSql "SELECT checkout_id::text FROM event_ticket_checkout_runtime WHERE event_id=? AND order_id=?"
+            [PersistInt64 event,PersistInt64 orderId] :: SqlPersistT IO [Single Text]
+          unverified <- case (action,checkouts) of
+            (Manual.ManualApprove,[Single checkoutId]) -> ticketUnverifiedCaptureRefusal (C.CheckoutReference checkoutId)
+            _ -> pure Nothing
+          if unverified /= Nothing then pure (Left "paypal_capture_unverified") else do
+           result <- Manual.reviewCrmTicketManualPayment (provider method) (Manual.ManualReviewer actor False)
+             (toSqlKey event) (toSqlKey orderId) action notes now (void (finalizePaidTicketOrder now (toSqlKey orderId)))
+           pure $ case result of
+             Left _ -> Left "manual_review_refused"
+             Right paid -> Right (object ["orderId" .= orderId,"paid" .= paid])
         _ -> pure (Left "invalid_request")
     jsonParam=PersistText . TE.decodeUtf8 . BL.toStrict . encode

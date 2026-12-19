@@ -154,5 +154,29 @@ check('private draft keeps price windows and unknown trip capacities without sel
 if(process.env.TDF_EVENT_CRM_BROWSER==='1'){
  const {runCrmBrowser}=await import('./event-crm-browser.mjs');await runCrmBrowser({base,token,cmd,sql,request,invite,checks});
 }
+// A PayPal capture that may have charged the buyer but could not be verified
+// blocks a second settlement on the cash rail, as it does for bank transfer.
+const uncertain=await request('/public/events/7001/ticket-orders',{key:`crm-unverified-${randomUUID()}`,body:{tierId:7001,quantity:1,buyerName:'Captura incierta sintética',buyerEmail:'unverified@example.invalid',termsAccepted:true}});
+assert.equal(uncertain.status,201,'Canonical public checkout must create the order');
+const uncertainId=uncertain.data.orderId;
+sql(`INSERT INTO commerce_payment_attempt(checkout_id,provider,environment,operation,status,amount_minor,currency,merchant_account_ref,idempotency_key,failure_code)
+ SELECT checkout_id,'paypal','sandbox','capture','failed',2000,'USD','synthetic-paypal-merchant','crm-unverified-capture-${uncertainId}','paypal_capture_unverified'
+ FROM event_ticket_checkout_runtime WHERE order_id=${uncertainId}`);
+sql(`UPDATE commerce_checkout_session SET status='failed' WHERE id=(SELECT checkout_id FROM event_ticket_checkout_runtime WHERE order_id=${uncertainId})`);
+const uncertainClaim=await cmd(7101,{operation:'manual.submit',orderId:uncertainId,provider:'cash',reference:`TEST-cash-${uncertainId}`,occurredAt:new Date().toISOString(),amountMinor:2000});
+check('an unverified PayPal capture refuses a cash claim and records no cash attempt',
+ uncertainClaim.status===409&&uncertainClaim.data.code==='paypal_capture_unverified'&&
+ sql(`SELECT count(*) FROM commerce_payment_attempt a JOIN event_ticket_checkout_runtime r ON r.checkout_id=a.checkout_id WHERE r.order_id=${uncertainId} AND a.provider='cash'`)==='0'&&
+ sql(`SELECT status FROM event_ticket_order WHERE id=${uncertainId}`)==='pending');
+
+// A settled cash sale is refunded through the same canonical manual refund.
+const soldBeforeCashRefund=Number(sql('SELECT quantity_sold FROM event_ticket_tier WHERE id=7001'));
+const cashRefundRequest=await request(`/social-events/events/7001/ticket-orders/${orders[0]}/refund`,{actor:7101,body:{refundRequestReason:'Synthetic verified cash refund',refundRequestAmountCents:2000}});
+assert.equal(cashRefundRequest.status,200,'A cash order must join the canonical refund request');
+const cashRefunded=await request(`/social-events/events/7001/refunds/${cashRefundRequest.data.refundId}/bank-transfer-complete`,{actor:existingAdmin,body:{brcReference:'TEST-CASH-REFUND'}});
+check('a cash sale is refunded canonically and releases its inventory once',
+ cashRefunded.status===200&&sql(`SELECT stage FROM event_crm_lead WHERE order_id=${orders[0]}`)==='closed_lost'&&
+ Number(sql('SELECT quantity_sold FROM event_ticket_tier WHERE id=7001'))===soldBeforeCashRefund-1);
+
 writeFileSync(path.join(process.env.TDF_EVENT_CRM_ARTIFACTS,'http-results.json'),JSON.stringify({passed:checks.length,checks,synthetic:true,externalProviderCalls:0,realInvitations:0},null,2)+'\n');
 console.log(JSON.stringify({passed:checks.length,failed:0,synthetic:true}));
