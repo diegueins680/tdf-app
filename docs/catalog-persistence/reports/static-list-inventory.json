@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T19:51:55.608Z",
+  "generatedAt": "2026-12-19T22:17:54.983Z",
   "repositoryRoot": ".",
-  "filesScanned": 3225,
+  "filesScanned": 3232,
   "candidateCount": 1613,
   "byClassification": {
     "dynamic-business-catalog": 1071,
@@ -5838,7 +5838,7 @@
       "lines": [
         326
       ],
-      "consumerCount": 1418,
+      "consumerCount": 1419,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -6126,7 +6126,7 @@
       "lines": [
         803
       ],
-      "consumerCount": 1417,
+      "consumerCount": 1418,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -6585,7 +6585,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 181,
+      "consumerCount": 182,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
@@ -6652,6 +6652,7 @@
         "tdf-hq-ui/src/components/reviews/ExperienceReviews.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
         "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
+        "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
         "tdf-hq-ui/src/hooks/useMetaTags.ts",
         "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
         "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
@@ -9942,7 +9943,7 @@
       "lines": [
         106
       ],
-      "consumerCount": 1417,
+      "consumerCount": 1418,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -10595,7 +10596,7 @@
       "lines": [
         601
       ],
-      "consumerCount": 1922,
+      "consumerCount": 1926,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -16665,7 +16666,7 @@
       "lines": [
         175
       ],
-      "consumerCount": 94,
+      "consumerCount": 95,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-02_ddex_catalog_core.sql",
         "tdf-hq/sql/2026-08-13_distribution_accounting_core.sql",
@@ -16748,6 +16749,7 @@
         ".github/workflows/ci.yml",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/fixtures/provider-domain-fixtures.sql",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/startup-gates-postgres.mjs",
         "scripts/audit-formal-methods.mjs",
         "scripts/interactions/test-api.py",
@@ -21450,7 +21452,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 47,
+      "consumerCount": 48,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-17_service_booking_manual_payments.sql",
         "tdf-hq/sql/2026-11-06_music_legacy_source_compatibility.sql",
@@ -21497,6 +21499,7 @@
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/migration-batch-postgres.mjs",
         "scripts/__tests__/production-release.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/torrent-worker-routing.test.mjs",
         "scripts/lib/operations_conformance.py",
         "scripts/lib/production-release.mjs",
@@ -23220,7 +23223,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1337,
+      "consumerCount": 1343,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -23863,7 +23866,7 @@
       "lines": [
         22
       ],
-      "consumerCount": 53,
+      "consumerCount": 54,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/sql/2026-12-02_music_neighborhood.sql",
@@ -23918,6 +23921,7 @@
         "tdf-mobile/src/features/interactions/InteractionBar.tsx"
       ],
       "automationConsumers": [
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/check-route-requirements.py",
         "scripts/identity-reconciliation.mjs",
         "scripts/lib/production-release.mjs",
@@ -25061,7 +25065,7 @@
       "lines": [
         79
       ],
-      "consumerCount": 99,
+      "consumerCount": 100,
       "backendConsumers": [
         "tdf-hq/docs/openapi/interactions.yaml",
         "tdf-hq/docs/openapi/reviews.yaml",
@@ -25155,6 +25159,7 @@
       ],
       "automationConsumers": [
         "scripts/__tests__/catalog-list-audit.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/check-route-requirements.py",
         "scripts/identity-reconciliation.mjs",
@@ -30163,7 +30168,7 @@
       "lines": [
         765
       ],
-      "consumerCount": 92,
+      "consumerCount": 94,
       "backendConsumers": [
         "tdf-hq/src/TDF/API.hs",
         "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
@@ -34578,7 +34583,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1287,
+      "consumerCount": 1293,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -34876,7 +34881,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 1287,
+      "consumerCount": 1293,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -36233,7 +36238,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 1287,
+      "consumerCount": 1293,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -36762,7 +36767,7 @@
       "lines": [
         2
       ],
-      "consumerCount": 37,
+      "consumerCount": 38,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-09_admin_operations_control_center.sql",
         "tdf-hq/src/TDF/API.hs",
@@ -36802,6 +36807,7 @@
         "tdf-mobile/src/features/interactions/InteractionBar.tsx"
       ],
       "automationConsumers": [
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/check-route-requirements.py",
         "scripts/identity-reconciliation.mjs",
         "scripts/lib/production-release.mjs",
@@ -41910,7 +41916,7 @@
       "lines": [
         24
       ],
-      "consumerCount": 873,
+      "consumerCount": 878,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/config/default.env.example",
@@ -42958,7 +42964,7 @@
       "lines": [
         145
       ],
-      "consumerCount": 408,
+      "consumerCount": 409,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -43107,6 +43113,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/artist-enrichment.mjs",
@@ -43148,8 +43155,7 @@
         "scripts/test-friend-suggestions-sql.py",
         "scripts/test-guarded-release.py",
         "scripts/test-hetzner-backup.py",
-        "scripts/test-hetzner-restore.py",
-        "scripts/test-isolated-application-canary.py"
+        "scripts/test-hetzner-restore.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -43246,7 +43252,7 @@
       "lines": [
         169
       ],
-      "consumerCount": 408,
+      "consumerCount": 409,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -43395,6 +43401,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/artist-enrichment.mjs",
@@ -43436,8 +43443,7 @@
         "scripts/test-friend-suggestions-sql.py",
         "scripts/test-guarded-release.py",
         "scripts/test-hetzner-backup.py",
-        "scripts/test-hetzner-restore.py",
-        "scripts/test-isolated-application-canary.py"
+        "scripts/test-hetzner-restore.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -43522,7 +43528,7 @@
       "lines": [
         193
       ],
-      "consumerCount": 408,
+      "consumerCount": 409,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -43671,6 +43677,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/artist-enrichment.mjs",
@@ -43712,8 +43719,7 @@
         "scripts/test-friend-suggestions-sql.py",
         "scripts/test-guarded-release.py",
         "scripts/test-hetzner-backup.py",
-        "scripts/test-hetzner-restore.py",
-        "scripts/test-isolated-application-canary.py"
+        "scripts/test-hetzner-restore.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -43800,7 +43806,7 @@
       "lines": [
         205
       ],
-      "consumerCount": 408,
+      "consumerCount": 409,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -43949,6 +43955,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/artist-enrichment.mjs",
@@ -43990,8 +43997,7 @@
         "scripts/test-friend-suggestions-sql.py",
         "scripts/test-guarded-release.py",
         "scripts/test-hetzner-backup.py",
-        "scripts/test-hetzner-restore.py",
-        "scripts/test-isolated-application-canary.py"
+        "scripts/test-hetzner-restore.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -44090,7 +44096,7 @@
       "lines": [
         219
       ],
-      "consumerCount": 408,
+      "consumerCount": 409,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -44239,6 +44245,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/artist-enrichment.mjs",
@@ -44280,8 +44287,7 @@
         "scripts/test-friend-suggestions-sql.py",
         "scripts/test-guarded-release.py",
         "scripts/test-hetzner-backup.py",
-        "scripts/test-hetzner-restore.py",
-        "scripts/test-isolated-application-canary.py"
+        "scripts/test-hetzner-restore.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -44364,7 +44370,7 @@
       "lines": [
         245
       ],
-      "consumerCount": 408,
+      "consumerCount": 409,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -44513,6 +44519,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/artist-enrichment.mjs",
@@ -44554,8 +44561,7 @@
         "scripts/test-friend-suggestions-sql.py",
         "scripts/test-guarded-release.py",
         "scripts/test-hetzner-backup.py",
-        "scripts/test-hetzner-restore.py",
-        "scripts/test-isolated-application-canary.py"
+        "scripts/test-hetzner-restore.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -44640,7 +44646,7 @@
       "lines": [
         255
       ],
-      "consumerCount": 408,
+      "consumerCount": 409,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -44789,6 +44795,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/artist-enrichment.mjs",
@@ -44830,8 +44837,7 @@
         "scripts/test-friend-suggestions-sql.py",
         "scripts/test-guarded-release.py",
         "scripts/test-hetzner-backup.py",
-        "scripts/test-hetzner-restore.py",
-        "scripts/test-isolated-application-canary.py"
+        "scripts/test-hetzner-restore.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -50529,7 +50535,7 @@
       "lines": [
         15
       ],
-      "consumerCount": 236,
+      "consumerCount": 237,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -50663,6 +50669,7 @@
         "scripts/__tests__/directory-search-plan-parity.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/archive/create-manual-shows.py",
         "scripts/baseline-studio-audit-staging-migrations.mjs",
@@ -59029,7 +59036,7 @@
       "lines": [
         4451
       ],
-      "consumerCount": 307,
+      "consumerCount": 308,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -59186,6 +59193,7 @@
         "scripts/__tests__/navigation-http-runtime.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/studio-internship-audit.test.mjs",
         "scripts/__tests__/ui-validation-bundle.test.mjs",
         "scripts/capture-feature-audit-visuals.mjs",
@@ -59210,8 +59218,7 @@
         "scripts/lib/logical-correctness-audit.mjs",
         "scripts/lib/music-browser-probe.mjs",
         "scripts/lib/operations_conformance.py",
-        "scripts/lib/ticket_door_conformance.py",
-        "scripts/lib/verification-evidence.mjs"
+        "scripts/lib/ticket_door_conformance.py"
       ],
       "apiAndIntegrationConsumers": [
         "tdf-hq-ui/src/api/admin.ts",
@@ -59502,7 +59509,7 @@
       "lines": [
         4460
       ],
-      "consumerCount": 307,
+      "consumerCount": 308,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -59659,6 +59666,7 @@
         "scripts/__tests__/navigation-http-runtime.mjs",
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/studio-internship-audit.test.mjs",
         "scripts/__tests__/ui-validation-bundle.test.mjs",
         "scripts/capture-feature-audit-visuals.mjs",
@@ -59683,8 +59691,7 @@
         "scripts/lib/logical-correctness-audit.mjs",
         "scripts/lib/music-browser-probe.mjs",
         "scripts/lib/operations_conformance.py",
-        "scripts/lib/ticket_door_conformance.py",
-        "scripts/lib/verification-evidence.mjs"
+        "scripts/lib/ticket_door_conformance.py"
       ],
       "apiAndIntegrationConsumers": [
         "tdf-hq-ui/src/api/admin.ts",
@@ -67333,7 +67340,7 @@
       "lines": [
         157
       ],
-      "consumerCount": 1444,
+      "consumerCount": 1445,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -67628,7 +67635,7 @@
       "lines": [
         65
       ],
-      "consumerCount": 46,
+      "consumerCount": 47,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/taxonomy.yaml",
@@ -67661,6 +67668,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
+        "tdf-hq-ui/src/pages/CityEventsPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
         "tdf-hq-ui/src/pages/DirectorySearchPage.tsx"
       ],
@@ -67807,7 +67815,7 @@
       "lines": [
         447
       ],
-      "consumerCount": 1340,
+      "consumerCount": 1346,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -68157,7 +68165,7 @@
       "lines": [
         202
       ],
-      "consumerCount": 140,
+      "consumerCount": 141,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -68277,6 +68285,7 @@
       "automationConsumers": [
         "scripts/__tests__/event-preview.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/archive/import-nocturna-event.sh",
         "scripts/capture-music-directory-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -68321,7 +68330,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "switch-cases",
       "name": "key",
-      "line": 351,
+      "line": 372,
       "values": [
         "marketplace.offer.termsDuration",
         "marketplace.offer.termsEquipment",
@@ -68330,7 +68339,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        351
+        372
       ],
       "consumerCount": 3,
       "backendConsumers": [],
@@ -68484,7 +68493,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "jsx-option-values",
       "name": "JSX value attributes",
-      "line": 422,
+      "line": 424,
       "values": [
         "__nearby",
         "list",
@@ -68497,7 +68506,7 @@
       "valueCount": 7,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        422
+        424
       ],
       "consumerCount": 10,
       "backendConsumers": [
@@ -70751,7 +70760,7 @@
       "lines": [
         419
       ],
-      "consumerCount": 1420,
+      "consumerCount": 1421,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -77847,7 +77856,7 @@
         208,
         223
       ],
-      "consumerCount": 372,
+      "consumerCount": 373,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/lessons-and-receipts.yaml",
@@ -77991,6 +78000,7 @@
         "scripts/__tests__/navigation-http-runtime.mjs",
         "scripts/__tests__/onboarding-real-browser.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/studio-feed-http.mjs",
         "scripts/__tests__/test-child-completion.test.mjs",
         "scripts/__tests__/ux-review-real-browser.mjs",
@@ -78017,8 +78027,7 @@
         "scripts/interactions/test-api.py",
         "scripts/lib/auth_throttle_http.py",
         "scripts/lib/compiled-api-surface.mjs",
-        "scripts/lib/continuous-improvement-loop.mjs",
-        "scripts/lib/discovery.mjs"
+        "scripts/lib/continuous-improvement-loop.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/__tests__/instagram-token-workflows.test.mjs",
@@ -78218,7 +78227,7 @@
       "lines": [
         1069
       ],
-      "consumerCount": 426,
+      "consumerCount": 427,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -79517,7 +79526,7 @@
         110,
         119
       ],
-      "consumerCount": 623,
+      "consumerCount": 624,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-03_create_contracts.sql",
@@ -79685,6 +79694,7 @@
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
         "scripts/__tests__/public-catalog-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/tdf-backend-migrate-trial-to-lesson.sql",
         "scripts/artist-enrichment.mjs",
@@ -79716,8 +79726,7 @@
         "scripts/merge-admission.py",
         "scripts/music-media-health.py",
         "scripts/prepare-event-draft.mjs",
-        "scripts/privacy-request-ledger.py",
-        "scripts/production-catalog-inventory.mjs"
+        "scripts/privacy-request-ledger.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/lib/music-ddex-enqueue-probe.mjs",
@@ -83091,7 +83100,7 @@
       "lines": [
         40
       ],
-      "consumerCount": 1438,
+      "consumerCount": 1439,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -85182,7 +85191,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1429,
+      "consumerCount": 1430,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -85482,7 +85491,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 422,
+      "consumerCount": 423,
       "backendConsumers": [
         "tdf-hq/app/SlotSuggestionsOracle.hs",
         "tdf-hq/config/default.env.example",
@@ -85632,6 +85641,7 @@
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/persistent-uploads.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/startup-gates-postgres.mjs",
         "scripts/__tests__/studio-internship-audit.test.mjs",
         "scripts/__tests__/verification-evidence.test.mjs",
@@ -85655,8 +85665,7 @@
         "scripts/lib/postgres-test-database.sh",
         "scripts/lib/production-release.mjs",
         "scripts/lib/public_routes_conformance.py",
-        "scripts/lib/verification-evidence.mjs",
-        "scripts/load-payment-test-schema.sh"
+        "scripts/lib/verification-evidence.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/diagnose-instagram.mjs",
@@ -86689,7 +86698,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 1287,
+      "consumerCount": 1293,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -86989,7 +86998,7 @@
       "lines": [
         43
       ],
-      "consumerCount": 1287,
+      "consumerCount": 1293,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -87573,7 +87582,7 @@
       "lines": [
         101
       ],
-      "consumerCount": 694,
+      "consumerCount": 696,
       "backendConsumers": [
         "tdf-hq/app/SlotSuggestionsOracle.hs",
         "tdf-hq/docs/openapi/api.yaml",
@@ -87768,6 +87777,7 @@
         "scripts/__tests__/production-release.test.mjs",
         "scripts/__tests__/provider-rollback.test.mjs",
         "scripts/__tests__/public-catalog-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/startup-gates-postgres.mjs",
         "scripts/__tests__/studio-internship-audit.test.mjs",
         "scripts/__tests__/thumbnail-failure-diagnostics.test.mjs",
@@ -87779,8 +87789,7 @@
         "scripts/catalog-list-audit.mjs",
         "scripts/check-architecture-boundaries.mjs",
         "scripts/check-browser-vendor.mjs",
-        "scripts/check-build-trust.mjs",
-        "scripts/check-generated-api.mjs"
+        "scripts/check-build-trust.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/check-generated-api.mjs",
@@ -90861,7 +90870,7 @@
       "lines": [
         46
       ],
-      "consumerCount": 236,
+      "consumerCount": 237,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -90995,6 +91004,7 @@
         "scripts/__tests__/directory-search-plan-parity.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-api-schema.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/archive/create-manual-shows.py",
         "scripts/baseline-studio-audit-staging-migrations.mjs",
@@ -98713,7 +98723,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 344,
+      "consumerCount": 345,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/lessons-and-receipts.yaml",
@@ -98855,6 +98865,7 @@
         "scripts/__tests__/navigation-http-runtime.mjs",
         "scripts/__tests__/onboarding-real-browser.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/studio-feed-http.mjs",
         "scripts/__tests__/test-child-completion.test.mjs",
         "scripts/__tests__/ux-review-real-browser.mjs",
@@ -98881,8 +98892,7 @@
         "scripts/interactions/test-api.py",
         "scripts/lib/auth_throttle_http.py",
         "scripts/lib/compiled-api-surface.mjs",
-        "scripts/lib/continuous-improvement-loop.mjs",
-        "scripts/lib/discovery.mjs"
+        "scripts/lib/continuous-improvement-loop.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/__tests__/instagram-token-workflows.test.mjs",
@@ -102652,7 +102662,7 @@
       "lines": [
         118
       ],
-      "consumerCount": 531,
+      "consumerCount": 532,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -107274,7 +107284,7 @@
       "lines": [
         1
       ],
-      "consumerCount": 417,
+      "consumerCount": 418,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-12_ticketing_runtime_schema.sql",
         "tdf-hq/sql/2026-08-07_label_project_notes_backfill_apply.sql",
@@ -107440,6 +107450,7 @@
         "scripts/__tests__/operations-api-schema.test.mjs",
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/persistent-uploads.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/__tests__/ui-worker-memory.test.mjs",
         "scripts/artist-enrichment.mjs",
@@ -107480,8 +107491,7 @@
         "scripts/prepare-content-storage-reconciliation.mjs",
         "scripts/prepare-event-draft.mjs",
         "scripts/prepare-hetzner-release.mjs",
-        "scripts/production-catalog-inventory.mjs",
-        "scripts/production-release.mjs"
+        "scripts/production-catalog-inventory.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/lib/instagram-token-lifecycle.mjs",
@@ -107600,7 +107610,7 @@
       "lines": [
         1
       ],
-      "consumerCount": 418,
+      "consumerCount": 419,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-12_ticketing_runtime_schema.sql",
         "tdf-hq/sql/2026-08-07_label_project_notes_backfill_apply.sql",
@@ -107767,6 +107777,7 @@
         "scripts/__tests__/payment-query-report-contract.test.mjs",
         "scripts/__tests__/persistent-uploads.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/__tests__/ui-worker-memory.test.mjs",
         "scripts/artist-enrichment.mjs",
@@ -107806,8 +107817,7 @@
         "scripts/prepare-content-storage-reconciliation.mjs",
         "scripts/prepare-event-draft.mjs",
         "scripts/prepare-hetzner-release.mjs",
-        "scripts/production-catalog-inventory.mjs",
-        "scripts/run-event-raci-browser.mjs"
+        "scripts/production-catalog-inventory.mjs"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/lib/instagram-token-lifecycle.mjs",
@@ -108600,7 +108610,7 @@
       "lines": [
         3036
       ],
-      "consumerCount": 410,
+      "consumerCount": 411,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -108702,8 +108712,8 @@
         "tdf-hq-ui/src/features/growth/growthCohortReport.test.ts",
         "tdf-hq-ui/src/features/growth/growthCohortReport.ts",
         "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
-        "tdf-hq-ui/src/pages/CmsAdminPage.test.tsx",
-        "tdf-hq-ui/src/pages/CmsAdminPage.tsx"
+        "tdf-hq-ui/src/pages/CityEventsPage.tsx",
+        "tdf-hq-ui/src/pages/CmsAdminPage.test.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/src/api/auth.ts",
@@ -108870,7 +108880,7 @@
         3759,
         3861
       ],
-      "consumerCount": 429,
+      "consumerCount": 430,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -109392,7 +109402,7 @@
       "lines": [
         8682
       ],
-      "consumerCount": 548,
+      "consumerCount": 549,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/config/default.env.example",
@@ -110256,7 +110266,7 @@
       "lines": [
         12502
       ],
-      "consumerCount": 1242,
+      "consumerCount": 1243,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/SlotSuggestionsOracle.hs",
@@ -113968,7 +113978,7 @@
       "lines": [
         15837
       ],
-      "consumerCount": 1418,
+      "consumerCount": 1419,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -114744,7 +114754,7 @@
       "lines": [
         16224
       ],
-      "consumerCount": 482,
+      "consumerCount": 483,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/user-roles.yaml",
@@ -115027,7 +115037,7 @@
       "lines": [
         16281
       ],
-      "consumerCount": 1418,
+      "consumerCount": 1419,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -115380,7 +115390,7 @@
       "lines": [
         17235
       ],
-      "consumerCount": 688,
+      "consumerCount": 689,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-03_create_contracts.sql",
@@ -115556,6 +115566,7 @@
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
         "scripts/__tests__/public-catalog-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/test_instagram_discovery_reader.py",
         "scripts/android-beta-email.py",
         "scripts/archive/import-nocturna-event.sh",
@@ -115586,8 +115597,7 @@
         "scripts/lib/music_payment_conformance.py",
         "scripts/lib/operations_conformance.py",
         "scripts/lib/production-release.mjs",
-        "scripts/lib/ticket_door_conformance.py",
-        "scripts/load-payment-test-schema.sh"
+        "scripts/lib/ticket_door_conformance.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/__tests__/test_instagram_discovery_reader.py",
@@ -115667,7 +115677,7 @@
       "lines": [
         17250
       ],
-      "consumerCount": 639,
+      "consumerCount": 640,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-03_create_contracts.sql",
@@ -115836,6 +115846,7 @@
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
         "scripts/__tests__/public-catalog-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/tdf-backend-migrate-trial-to-lesson.sql",
         "scripts/artist-enrichment.mjs",
@@ -115866,8 +115877,7 @@
         "scripts/load-payment-test-schema.sh",
         "scripts/mail-deliverability-monitor.py",
         "scripts/merge-admission.py",
-        "scripts/music-media-health.py",
-        "scripts/prepare-event-draft.mjs"
+        "scripts/music-media-health.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/lib/music-ddex-enqueue-probe.mjs",
@@ -116171,7 +116181,7 @@
       "lines": [
         17296
       ],
-      "consumerCount": 665,
+      "consumerCount": 666,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-03_create_contracts.sql",
@@ -116344,6 +116354,7 @@
         "scripts/__tests__/production-catalog-inventory.test.mjs",
         "scripts/__tests__/production-release.test.mjs",
         "scripts/__tests__/public-catalog-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/tdf-backend-migrate-trial-to-lesson.sql",
         "scripts/artist-enrichment.mjs",
@@ -116372,8 +116383,7 @@
         "scripts/lib/music_payment_conformance.py",
         "scripts/lib/operations_conformance.py",
         "scripts/lib/production-release.mjs",
-        "scripts/load-payment-test-schema.sh",
-        "scripts/mail-deliverability-monitor.py"
+        "scripts/load-payment-test-schema.sh"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/lib/music-ddex-enqueue-probe.mjs",
@@ -117215,7 +117225,7 @@
         18762,
         18814
       ],
-      "consumerCount": 1417,
+      "consumerCount": 1418,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -119090,7 +119100,7 @@
       "lines": [
         20315
       ],
-      "consumerCount": 1417,
+      "consumerCount": 1418,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -119383,7 +119393,7 @@
       "lines": [
         20323
       ],
-      "consumerCount": 413,
+      "consumerCount": 414,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/interactions.yaml",
@@ -119532,6 +119542,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/artist-enrichment.mjs",
@@ -119573,8 +119584,7 @@
         "scripts/test-friend-suggestions-sql.py",
         "scripts/test-guarded-release.py",
         "scripts/test-hetzner-backup.py",
-        "scripts/test-hetzner-restore.py",
-        "scripts/test-isolated-application-canary.py"
+        "scripts/test-hetzner-restore.py"
       ],
       "apiAndIntegrationConsumers": [
         "scripts/verify-datafast-cart.py",
@@ -119750,7 +119760,7 @@
       "lines": [
         20351
       ],
-      "consumerCount": 1234,
+      "consumerCount": 1235,
       "backendConsumers": [
         "tdf-hq/app/Main.hs",
         "tdf-hq/app/SlotSuggestionsOracle.hs",
@@ -120135,7 +120145,7 @@
       "lines": [
         20394
       ],
-      "consumerCount": 1430,
+      "consumerCount": 1431,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -120442,7 +120452,7 @@
       "lines": [
         837
       ],
-      "consumerCount": 189,
+      "consumerCount": 190,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
@@ -120577,6 +120587,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/fixtures/provider-domain-fixtures.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/test_instagram_discovery_reader.py",
         "scripts/archive/import-nocturna-event.sh",
         "scripts/artist-enrichment.mjs",
@@ -120754,7 +120765,7 @@
       "lines": [
         254
       ],
-      "consumerCount": 132,
+      "consumerCount": 133,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_catalog_canonical_schema.sql",
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
@@ -120849,6 +120860,7 @@
       ],
       "automationConsumers": [
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/import-nocturna-event.sh",
@@ -123167,7 +123179,7 @@
       "lines": [
         43
       ],
-      "consumerCount": 80,
+      "consumerCount": 81,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_rollback.sql",
@@ -123240,6 +123252,7 @@
       "automationConsumers": [
         "scripts/__tests__/event-preview.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/archive/import-nocturna-event.sh",
         "scripts/build-catalog-decisions.mjs",
         "scripts/capture-music-directory-visuals.mjs",
@@ -136821,7 +136834,7 @@
       "lines": [
         275
       ],
-      "consumerCount": 189,
+      "consumerCount": 190,
       "backendConsumers": [
         "tdf-hq/sql/2025-11-04_academy.sql",
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
@@ -136956,6 +136969,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/fixtures/provider-domain-fixtures.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/test_instagram_discovery_reader.py",
         "scripts/archive/import-nocturna-event.sh",
         "scripts/artist-enrichment.mjs",
@@ -137899,7 +137913,7 @@
       "lines": [
         379
       ],
-      "consumerCount": 135,
+      "consumerCount": 136,
       "backendConsumers": [
         "tdf-hq/sql/001_multi_role_migration.sql",
         "tdf-hq/sql/002_party_booking_enhancements.sql",
@@ -138002,6 +138016,7 @@
         "scripts/__tests__/event-preview.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/operations-worker-tick-postgres.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/archive/import-nocturna-event.sh",
         "scripts/capture-music-directory-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -140466,7 +140481,7 @@
       "lines": [
         749
       ],
-      "consumerCount": 105,
+      "consumerCount": 106,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_music_directory_backfill_rollback.sql",
         "tdf-hq/sql/2026-08-16_music_directory_verified_reviews.sql",
@@ -140564,6 +140579,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/directory-search-plan-parity.mjs",
         "scripts/__tests__/identity-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/capture-music-directory-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/lib/production-release.mjs",
@@ -140624,7 +140640,7 @@
         797,
         1036
       ],
-      "consumerCount": 172,
+      "consumerCount": 173,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -140742,6 +140758,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/import-nocturna-event.sh",
@@ -141032,7 +141049,7 @@
       "lines": [
         816
       ],
-      "consumerCount": 126,
+      "consumerCount": 127,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -141147,6 +141164,7 @@
         "scripts/__tests__/fixtures/artist-management-claim.sql",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/archive/import-nocturna-event.sh",
         "scripts/capture-music-directory-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -141446,7 +141464,7 @@
       "lines": [
         853
       ],
-      "consumerCount": 83,
+      "consumerCount": 84,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -141523,6 +141541,7 @@
         "scripts/__tests__/event-preview.test.mjs",
         "scripts/__tests__/fixtures/artist-management-claim.sql",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/archive/import-nocturna-event.sh",
         "scripts/artist-image-download.mjs",
         "scripts/capture-music-directory-visuals.mjs",
@@ -142342,7 +142361,7 @@
       "lines": [
         905
       ],
-      "consumerCount": 185,
+      "consumerCount": 186,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -142464,6 +142483,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/import-nocturna-event.sh",
@@ -144763,7 +144783,7 @@
       "lines": [
         22
       ],
-      "consumerCount": 185,
+      "consumerCount": 186,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -144885,6 +144905,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/identity-http-runtime.mjs",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/import-nocturna-event.sh",
@@ -149659,7 +149680,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 129,
+      "consumerCount": 130,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_catalog_canonical_schema.sql",
         "tdf-hq/sql/2026-08-14_catalog_foundation_seed.sql",
@@ -149751,6 +149772,7 @@
       ],
       "automationConsumers": [
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/import-nocturna-event.sh",
@@ -175224,7 +175246,7 @@
       "lines": [
         208
       ],
-      "consumerCount": 179,
+      "consumerCount": 180,
       "backendConsumers": [
         "tdf-hq/sql/002_party_booking_enhancements.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -175340,6 +175362,7 @@
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
         "scripts/__tests__/music-worker-heartbeat-shutdown.test.mjs",
         "scripts/__tests__/public-catalog-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/__tests__/ticket-admission-model.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/archive/import-nocturna-event.sh",
@@ -184815,7 +184838,7 @@
       "lines": [
         39
       ],
-      "consumerCount": 87,
+      "consumerCount": 88,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-14_music_directory_backfill_rollback.sql",
         "tdf-hq/sql/2026-08-14_music_directory_core.sql",
@@ -184901,6 +184924,7 @@
         "scripts/__tests__/directory-saved-search-http.mjs",
         "scripts/__tests__/directory-search-plan-parity.mjs",
         "scripts/__tests__/identity-http-runtime.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/capture-music-directory-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
         "scripts/lib/production-release.mjs",
@@ -184952,7 +184976,7 @@
       "lines": [
         229
       ],
-      "consumerCount": 93,
+      "consumerCount": 94,
       "backendConsumers": [
         "tdf-hq/sql/2026-05-28_artist_tipping.sql",
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
@@ -185041,6 +185065,7 @@
       "automationConsumers": [
         "scripts/__tests__/event-preview.test.mjs",
         "scripts/__tests__/fixtures/production-schema-20260814.sql",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/archive/import-nocturna-event.sh",
         "scripts/capture-music-directory-visuals.mjs",
         "scripts/catalog-list-audit.mjs",
@@ -197410,7 +197435,7 @@
       "lines": [
         2564
       ],
-      "consumerCount": 167,
+      "consumerCount": 168,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/sql/2025-10-21_packages_lessons_receipts.sql",
@@ -197478,6 +197503,7 @@
         "tdf-hq-ui/src/contexts/LocalePreferencesContext.tsx",
         "tdf-hq-ui/src/features/contests/ContestManagement.tsx",
         "tdf-hq-ui/src/features/contests/ProductionStudio.tsx",
+        "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
         "tdf-hq-ui/src/hooks/useMetaTags.ts",
         "tdf-hq-ui/src/i18n/locales/authEntry.en.ts",
         "tdf-hq-ui/src/i18n/locales/authEntry.es.ts",
@@ -197512,8 +197538,7 @@
         "tdf-hq-ui/src/pages/SocialEventsPage.finance.test.tsx",
         "tdf-hq-ui/src/pages/bookingsPageLogic.ts",
         "tdf-hq-ui/src/player/publicMusicTrack.ts",
-        "tdf-hq-ui/src/services/cartSummary.ts",
-        "tdf-hq-ui/src/utils/studioGallery.ts"
+        "tdf-hq-ui/src/services/cartSummary.ts"
       ],
       "mobileConsumers": [
         "tdf-mobile/src/api/events.ts",
@@ -197801,7 +197826,7 @@
       "lines": [
         30
       ],
-      "consumerCount": 189,
+      "consumerCount": 190,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-11_social_event_workflow_cutover_apply.sql",
@@ -197882,6 +197907,7 @@
         "tdf-hq-ui/src/mobile/MobileApp.test.tsx",
         "tdf-hq-ui/src/mobile/distribution.test.ts",
         "tdf-hq-ui/src/mobile/distribution.ts",
+        "tdf-hq-ui/src/pages/CityEventsPage.test.tsx",
         "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.test.tsx",
         "tdf-hq-ui/src/pages/CommerceHubPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
@@ -199503,7 +199529,7 @@
       "lines": [
         48
       ],
-      "consumerCount": 767,
+      "consumerCount": 768,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -201670,7 +201696,7 @@
       "lines": [
         444
       ],
-      "consumerCount": 358,
+      "consumerCount": 362,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/directory.yaml",
@@ -201818,6 +201844,7 @@
         "scripts/__tests__/music-worker-upload.test.mjs",
         "scripts/__tests__/operations-ended-events-postgres.mjs",
         "scripts/__tests__/persona-test-program.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/archive/change-venue-to-domo.py",
         "scripts/archive/create-manual-shows.py",
         "scripts/archive/create-verde70-events.py",
@@ -201909,7 +201936,7 @@
       "lines": [
         1258
       ],
-      "consumerCount": 1417,
+      "consumerCount": 1418,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -202281,7 +202308,7 @@
       "lines": [
         80
       ],
-      "consumerCount": 99,
+      "consumerCount": 100,
       "backendConsumers": [
         "tdf-hq/docs/openapi/interactions.yaml",
         "tdf-hq/docs/openapi/reviews.yaml",
@@ -202375,6 +202402,7 @@
       ],
       "automationConsumers": [
         "scripts/__tests__/catalog-list-audit.test.mjs",
+        "scripts/__tests__/seo-previews.test.mjs",
         "scripts/android-beta-email.py",
         "scripts/check-route-requirements.py",
         "scripts/identity-reconciliation.mjs",
@@ -202785,7 +202813,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 46,
+      "consumerCount": 47,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/taxonomy.yaml",
@@ -202818,6 +202846,7 @@
         "tdf-hq-ui/src/components/taxonomyFilters/useTaxonomyFilters.ts",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
+        "tdf-hq-ui/src/pages/CityEventsPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts",
         "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
         "tdf-hq-ui/src/pages/DirectorySearchPage.tsx"
@@ -203722,17 +203751,17 @@
       "recommendedClassification": "security-system-registry",
       "lines": [
         2840,
-        5494,
-        5503,
-        5512,
-        5521,
-        5530,
-        9061,
-        9070,
-        9079,
-        9088,
-        9097,
-        9106
+        5496,
+        5505,
+        5514,
+        5523,
+        5532,
+        9063,
+        9072,
+        9081,
+        9090,
+        9099,
+        9108
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -204057,7 +204086,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 3379,
+      "line": 3381,
       "values": [
         "Admin",
         "Manager",
@@ -204066,35 +204095,35 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        3379,
-        3898,
-        3990,
-        4000,
-        4089,
-        4165,
-        4172,
-        4179,
-        4268,
-        4636,
-        4732,
-        4739,
-        5140,
-        5162,
-        5172,
-        5278,
-        5300,
-        5770,
-        6479,
-        6732,
-        6756,
-        6767,
-        10397,
-        10407,
-        10417,
-        11861,
-        11873,
-        11885,
-        11897
+        3381,
+        3900,
+        3992,
+        4002,
+        4091,
+        4167,
+        4174,
+        4181,
+        4270,
+        4638,
+        4734,
+        4741,
+        5142,
+        5164,
+        5174,
+        5280,
+        5302,
+        5772,
+        6481,
+        6734,
+        6758,
+        6769,
+        10399,
+        10409,
+        10419,
+        11863,
+        11875,
+        11887,
+        11899
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -204190,7 +204219,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modulesAny",
-      "line": 3384,
+      "line": 3386,
       "values": [
         "Admin",
         "Ops"
@@ -204198,31 +204227,31 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        3384,
-        6559,
-        6572,
-        6585,
-        6598,
-        6608,
-        6621,
-        6634,
-        6713,
-        6726,
-        6737,
-        6750,
-        6761,
-        6772,
-        6785,
-        6862,
-        6875,
-        6888,
-        6901,
-        9696,
-        9709,
-        9722,
-        9799,
-        9812,
-        9825
+        3386,
+        6561,
+        6574,
+        6587,
+        6600,
+        6610,
+        6623,
+        6636,
+        6715,
+        6728,
+        6739,
+        6752,
+        6763,
+        6774,
+        6787,
+        6864,
+        6877,
+        6890,
+        6903,
+        9698,
+        9711,
+        9724,
+        9801,
+        9814,
+        9827
       ],
       "consumerCount": 50,
       "backendConsumers": [
@@ -204307,7 +204336,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 3534,
+      "line": 3536,
       "values": [
         "Admin",
         "Manager"
@@ -204315,8 +204344,8 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        3534,
-        6604
+        3536,
+        6606
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -204412,7 +204441,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4437,
+      "line": 4439,
       "values": [
         "Admin",
         "Manager",
@@ -204421,7 +204450,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4437
+        4439
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -204516,7 +204545,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 4576,
+      "line": 4578,
       "values": [
         "Teacher",
         "Admin",
@@ -204527,7 +204556,7 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4576
+        4578
       ],
       "consumerCount": 64,
       "backendConsumers": [
@@ -204633,7 +204662,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4588,
+      "line": 4590,
       "values": [
         "Teacher",
         "Admin",
@@ -204644,9 +204673,9 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4588,
-        4600,
-        4623
+        4590,
+        4602,
+        4625
       ],
       "consumerCount": 62,
       "backendConsumers": [
@@ -204750,7 +204779,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 4612,
+      "line": 4614,
       "values": [
         "Admin",
         "Manager",
@@ -204760,20 +204789,20 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4612,
-        4710,
-        4721,
-        4813,
-        4824,
-        4835,
-        4843,
-        4918,
-        4929,
-        4940,
-        4948,
-        5022,
-        5033,
-        5044
+        4614,
+        4712,
+        4723,
+        4815,
+        4826,
+        4837,
+        4845,
+        4920,
+        4931,
+        4942,
+        4950,
+        5024,
+        5035,
+        5046
       ],
       "consumerCount": 58,
       "backendConsumers": [
@@ -204878,7 +204907,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 4699,
+      "line": 4701,
       "values": [
         "Admin",
         "Manager",
@@ -204888,10 +204917,10 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        4699,
-        4802,
-        4907,
-        5011
+        4701,
+        4804,
+        4909,
+        5013
       ],
       "consumerCount": 60,
       "backendConsumers": [
@@ -204998,7 +205027,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5106,
+      "line": 5108,
       "values": [
         "Intern",
         "Admin",
@@ -205008,9 +205037,9 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5106,
-        5244,
-        10340
+        5108,
+        5246,
+        10342
       ],
       "consumerCount": 65,
       "backendConsumers": [
@@ -205117,7 +205146,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5117,
+      "line": 5119,
       "values": [
         "Intern",
         "Admin",
@@ -205127,16 +205156,16 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5117,
-        5128,
-        5150,
-        5255,
-        5266,
-        5288,
-        10351,
-        10362,
-        10374,
-        10385
+        5119,
+        5130,
+        5152,
+        5257,
+        5268,
+        5290,
+        10353,
+        10364,
+        10376,
+        10387
       ],
       "consumerCount": 63,
       "backendConsumers": [
@@ -205241,7 +205270,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5364,
+      "line": 5366,
       "values": [
         "Admin",
         "StudioManager",
@@ -205250,7 +205279,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5364
+        5366
       ],
       "consumerCount": 56,
       "backendConsumers": [
@@ -205344,7 +205373,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5374,
+      "line": 5376,
       "values": [
         "Admin",
         "StudioManager",
@@ -205353,8 +205382,8 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5374,
-        5384
+        5376,
+        5386
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -205446,7 +205475,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5394,
+      "line": 5396,
       "values": [
         "Admin",
         "StudioManager"
@@ -205454,17 +205483,17 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5394,
-        5403,
-        5412,
-        5421,
-        5606,
-        5615,
-        5624,
-        5633,
-        5643,
-        5652,
-        5661
+        5396,
+        5405,
+        5414,
+        5423,
+        5608,
+        5617,
+        5626,
+        5635,
+        5645,
+        5654,
+        5663
       ],
       "consumerCount": 51,
       "backendConsumers": [
@@ -205553,7 +205582,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5485,
+      "line": 5487,
       "values": [
         "Admin",
         "Webmaster"
@@ -205561,8 +205590,8 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5485,
-        9052
+        5487,
+        9054
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -205655,7 +205684,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5597,
+      "line": 5599,
       "values": [
         "Admin",
         "StudioManager"
@@ -205663,7 +205692,7 @@
       "valueCount": 2,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5597
+        5599
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -205754,7 +205783,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5738,
+      "line": 5740,
       "values": [
         "Admin",
         "Manager",
@@ -205765,12 +205794,12 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5738,
-        6542,
-        6696,
-        6845,
-        9679,
-        9782
+        5740,
+        6544,
+        6698,
+        6847,
+        9681,
+        9784
       ],
       "consumerCount": 57,
       "backendConsumers": [
@@ -205865,7 +205894,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 5833,
+      "line": 5835,
       "values": [
         "Artist",
         "Artista",
@@ -205874,10 +205903,10 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5833,
-        13391
+        5835,
+        13393
       ],
-      "consumerCount": 99,
+      "consumerCount": 100,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_dry_run.sql",
@@ -205920,6 +205949,7 @@
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/MusicSearchResults.test.tsx",
         "tdf-hq-ui/src/features/records/RecordDescription.test.tsx",
+        "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.tsx",
@@ -205953,8 +205983,7 @@
         "tdf-hq-ui/src/player/publicMusicTrack.test.ts",
         "tdf-hq-ui/src/routes/AppShell.test.tsx",
         "tdf-hq-ui/src/session/SessionContext.test.ts",
-        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx",
-        "tdf-hq-ui/src/utils/__tests__/roles.test.ts"
+        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -206009,7 +206038,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5841,
+      "line": 5843,
       "values": [
         "Artist",
         "Artista",
@@ -206018,18 +206047,18 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5841,
-        5848,
-        5856,
-        5864,
-        5872,
-        13399,
-        13407,
-        13415,
-        13423,
-        13431
+        5843,
+        5850,
+        5858,
+        5866,
+        5874,
+        13401,
+        13409,
+        13417,
+        13425,
+        13433
       ],
-      "consumerCount": 97,
+      "consumerCount": 98,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_dry_run.sql",
@@ -206072,6 +206101,7 @@
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/MusicSearchResults.test.tsx",
         "tdf-hq-ui/src/features/records/RecordDescription.test.tsx",
+        "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.tsx",
@@ -206105,8 +206135,7 @@
         "tdf-hq-ui/src/player/publicMusicTrack.test.ts",
         "tdf-hq-ui/src/routes/AppShell.test.tsx",
         "tdf-hq-ui/src/session/SessionContext.test.ts",
-        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx",
-        "tdf-hq-ui/src/utils/__tests__/roles.test.ts"
+        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -206159,7 +206188,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 5957,
+      "line": 5959,
       "values": [
         "Admin",
         "Manager",
@@ -206170,12 +206199,12 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        5957,
-        5974,
-        6138,
-        6150,
-        6162,
-        6174
+        5959,
+        5976,
+        6140,
+        6152,
+        6164,
+        6176
       ],
       "consumerCount": 54,
       "backendConsumers": [
@@ -206267,7 +206296,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 6126,
+      "line": 6128,
       "values": [
         "Admin",
         "Manager",
@@ -206278,7 +206307,7 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6126
+        6128
       ],
       "consumerCount": 56,
       "backendConsumers": [
@@ -206372,7 +206401,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 6242,
+      "line": 6244,
       "values": [
         "Admin",
         "StudioManager",
@@ -206382,7 +206411,7 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6242
+        6244
       ],
       "consumerCount": 53,
       "backendConsumers": [
@@ -206470,7 +206499,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6253,
+      "line": 6255,
       "values": [
         "Admin",
         "StudioManager",
@@ -206480,12 +206509,12 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6253,
-        6264,
-        6275,
-        6286,
-        6297,
-        6308
+        6255,
+        6266,
+        6277,
+        6288,
+        6299,
+        6310
       ],
       "consumerCount": 51,
       "backendConsumers": [
@@ -206571,7 +206600,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 6377,
+      "line": 6379,
       "values": [
         "Admin",
         "Manager",
@@ -206589,7 +206618,7 @@
       "valueCount": 12,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6377
+        6379
       ],
       "consumerCount": 64,
       "backendConsumers": [
@@ -206691,7 +206720,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6394,
+      "line": 6396,
       "values": [
         "Admin",
         "Manager",
@@ -206709,8 +206738,8 @@
       "valueCount": 12,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6394,
-        6410
+        6396,
+        6412
       ],
       "consumerCount": 62,
       "backendConsumers": [
@@ -206810,7 +206839,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6427,
+      "line": 6429,
       "values": [
         "Admin",
         "Manager",
@@ -206827,8 +206856,8 @@
       "valueCount": 11,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6427,
-        6442
+        6429,
+        6444
       ],
       "consumerCount": 62,
       "backendConsumers": [
@@ -206927,7 +206956,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6458,
+      "line": 6460,
       "values": [
         "Admin",
         "Manager",
@@ -206942,7 +206971,7 @@
       "valueCount": 9,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6458
+        6460
       ],
       "consumerCount": 58,
       "backendConsumers": [
@@ -207036,7 +207065,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6471,
+      "line": 6473,
       "values": [
         "Admin",
         "Manager",
@@ -207046,7 +207075,7 @@
       "valueCount": 4,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6471
+        6473
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -207140,7 +207169,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 6552,
+      "line": 6554,
       "values": [
         "Admin",
         "Manager",
@@ -207151,26 +207180,26 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        6552,
-        6565,
-        6578,
-        6591,
-        6614,
-        6627,
-        6706,
-        6719,
-        6743,
-        6778,
-        6855,
-        6868,
-        6881,
-        6894,
-        9689,
-        9702,
-        9715,
-        9792,
-        9805,
-        9818
+        6554,
+        6567,
+        6580,
+        6593,
+        6616,
+        6629,
+        6708,
+        6721,
+        6745,
+        6780,
+        6857,
+        6870,
+        6883,
+        6896,
+        9691,
+        9704,
+        9717,
+        9794,
+        9807,
+        9820
       ],
       "consumerCount": 55,
       "backendConsumers": [
@@ -207263,7 +207292,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 10817,
+      "line": 10819,
       "values": [
         "Admin",
         "Manager",
@@ -207276,11 +207305,11 @@
       "valueCount": 7,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10817,
-        10833,
-        10979,
-        10995,
-        11011
+        10819,
+        10835,
+        10981,
+        10997,
+        11013
       ],
       "consumerCount": 60,
       "backendConsumers": [
@@ -207381,7 +207410,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modulesAny",
-      "line": 10826,
+      "line": 10828,
       "values": [
         "Admin",
         "CRM",
@@ -207390,11 +207419,11 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10826,
-        10842,
-        10988,
-        11004,
-        11020
+        10828,
+        10844,
+        10990,
+        11006,
+        11022
       ],
       "consumerCount": 59,
       "backendConsumers": [
@@ -207497,7 +207526,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 10967,
+      "line": 10969,
       "values": [
         "Admin",
         "Manager",
@@ -207510,7 +207539,7 @@
       "valueCount": 7,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        10967
+        10969
       ],
       "consumerCount": 62,
       "backendConsumers": [
@@ -207613,7 +207642,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 11082,
+      "line": 11084,
       "values": [
         "Admin",
         "Artist",
@@ -207622,9 +207651,9 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11082
+        11084
       ],
-      "consumerCount": 99,
+      "consumerCount": 100,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_dry_run.sql",
@@ -207667,6 +207696,7 @@
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/MusicSearchResults.test.tsx",
         "tdf-hq-ui/src/features/records/RecordDescription.test.tsx",
+        "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.tsx",
@@ -207700,8 +207730,7 @@
         "tdf-hq-ui/src/player/publicMusicTrack.test.ts",
         "tdf-hq-ui/src/routes/AppShell.test.tsx",
         "tdf-hq-ui/src/session/SessionContext.test.ts",
-        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx",
-        "tdf-hq-ui/src/utils/__tests__/roles.test.ts"
+        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -207756,7 +207785,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 11090,
+      "line": 11092,
       "values": [
         "Admin",
         "Artist",
@@ -207765,11 +207794,11 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11090,
-        11097,
-        11105
+        11092,
+        11099,
+        11107
       ],
-      "consumerCount": 97,
+      "consumerCount": 98,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_dry_run.sql",
@@ -207812,6 +207841,7 @@
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/MusicSearchResults.test.tsx",
         "tdf-hq-ui/src/features/records/RecordDescription.test.tsx",
+        "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.tsx",
@@ -207845,8 +207875,7 @@
         "tdf-hq-ui/src/player/publicMusicTrack.test.ts",
         "tdf-hq-ui/src/routes/AppShell.test.tsx",
         "tdf-hq-ui/src/session/SessionContext.test.ts",
-        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx",
-        "tdf-hq-ui/src/utils/__tests__/roles.test.ts"
+        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -207899,7 +207928,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 11442,
+      "line": 11444,
       "values": [
         "Admin",
         "Manager",
@@ -207910,10 +207939,10 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11442,
-        11534
+        11444,
+        11536
       ],
-      "consumerCount": 100,
+      "consumerCount": 101,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_dry_run.sql",
@@ -207957,6 +207986,7 @@
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/MusicSearchResults.test.tsx",
         "tdf-hq-ui/src/features/records/RecordDescription.test.tsx",
+        "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.tsx",
@@ -207990,8 +208020,7 @@
         "tdf-hq-ui/src/player/publicMusicTrack.test.ts",
         "tdf-hq-ui/src/routes/AppShell.test.tsx",
         "tdf-hq-ui/src/session/SessionContext.test.ts",
-        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx",
-        "tdf-hq-ui/src/utils/__tests__/roles.test.ts"
+        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -208045,7 +208074,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "rolesAny",
-      "line": 11452,
+      "line": 11454,
       "values": [
         "Admin",
         "Manager",
@@ -208056,13 +208085,13 @@
       "valueCount": 5,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11452,
-        11461,
-        11470,
-        11544,
-        11553
+        11454,
+        11463,
+        11472,
+        11546,
+        11555
       ],
-      "consumerCount": 98,
+      "consumerCount": 99,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_dry_run.sql",
@@ -208106,6 +208135,7 @@
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.test.tsx",
         "tdf-hq-ui/src/features/discovery/MusicSearchResults.test.tsx",
         "tdf-hq-ui/src/features/records/RecordDescription.test.tsx",
+        "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
         "tdf-hq-ui/src/pages/AccessRequestsPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.test.tsx",
         "tdf-hq-ui/src/pages/AdminUsersPage.tsx",
@@ -208139,8 +208169,7 @@
         "tdf-hq-ui/src/player/publicMusicTrack.test.ts",
         "tdf-hq-ui/src/routes/AppShell.test.tsx",
         "tdf-hq-ui/src/session/SessionContext.test.ts",
-        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx",
-        "tdf-hq-ui/src/utils/__tests__/roles.test.ts"
+        "tdf-hq-ui/src/session/SessionProvider.personalData.test.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/directory/manage.tsx",
@@ -208192,7 +208221,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "requiredRoles",
-      "line": 11853,
+      "line": 11855,
       "values": [
         "Admin",
         "Manager",
@@ -208201,7 +208230,7 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11853
+        11855
       ],
       "consumerCount": 56,
       "backendConsumers": [
@@ -208299,7 +208328,7 @@
       "domain": "security-authorization",
       "kind": "array",
       "name": "modulesAny",
-      "line": 11866,
+      "line": 11868,
       "values": [
         "Admin",
         "Ops",
@@ -208308,10 +208337,10 @@
       "valueCount": 3,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        11866,
-        11878,
-        11890,
-        11902
+        11868,
+        11880,
+        11892,
+        11904
       ],
       "consumerCount": 52,
       "backendConsumers": [
@@ -209860,7 +209889,7 @@
       "lines": [
         409
       ],
-      "consumerCount": 531,
+      "consumerCount": 532,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
