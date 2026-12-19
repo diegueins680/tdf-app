@@ -265,6 +265,65 @@ describe('SocialEventDetailPage ticket sharing', () => {
     view.unmount();
   });
 
+  it('creates a musician tier whose buyers are listed as event artists', async () => {
+    activeSession = { partyId: 7 };
+    getEventAdminAccessMock.mockResolvedValue({ eaaEventId: '121', eaaAccess: 'owner' });
+    listTicketTiersMock.mockResolvedValue([]);
+    getTicketSaleMock.mockImplementation(async () => saleEligibility(false));
+    createTicketTierMock.mockResolvedValue({ ...tierFixture, ticketTierCode: 'MUSICO' });
+    const view = renderPage();
+    await screen.findByRole('button', { name: 'Crear tipo de entrada' });
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Precio (USD)' }), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /Entrada de músico/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear tipo de entrada' }));
+
+    await waitFor(() => expect(createTicketTierMock).toHaveBeenCalledWith('121', expect.objectContaining({
+      ticketTierPriceCents: 500, ticketTierCode: 'MUSICO',
+    })));
+    view.unmount();
+  });
+
+  it('does not give the musician code to a tier that is only named Musico', async () => {
+    activeSession = { partyId: 7 };
+    getEventAdminAccessMock.mockResolvedValue({ eaaEventId: '121', eaaAccess: 'owner' });
+    listTicketTiersMock.mockResolvedValue([]);
+    getTicketSaleMock.mockImplementation(async () => saleEligibility(false));
+    createTicketTierMock.mockResolvedValue({ ...tierFixture, ticketTierCode: 'MUSICO-GENERAL' });
+    const view = renderPage();
+    await screen.findByRole('button', { name: 'Crear tipo de entrada' });
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Musico' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Precio (USD)' }), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear tipo de entrada' }));
+
+    await waitFor(() => expect(createTicketTierMock).toHaveBeenCalledWith('121', expect.objectContaining({
+      ticketTierPriceCents: 500, ticketTierCode: 'MUSICO-GENERAL',
+    })));
+    view.unmount();
+  });
+
+  it('does not give the musician code to a typed MUSICO code without the switch', async () => {
+    activeSession = { partyId: 7 };
+    getEventAdminAccessMock.mockResolvedValue({ eaaEventId: '121', eaaAccess: 'owner' });
+    listTicketTiersMock.mockResolvedValue([]);
+    getTicketSaleMock.mockImplementation(async () => saleEligibility(false));
+    createTicketTierMock.mockResolvedValue({ ...tierFixture, ticketTierCode: 'musico-GENERAL' });
+    const view = renderPage();
+    await screen.findByRole('button', { name: 'Crear tipo de entrada' });
+
+    const tierForm = screen.getByRole('textbox', { name: 'Nombre' }).closest<HTMLElement>('.MuiStack-root');
+    if (!tierForm) throw new Error('missing tier form');
+    fireEvent.change(within(tierForm).getByRole('textbox', { name: 'Código' }), { target: { value: 'musico' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Precio (USD)' }), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear tipo de entrada' }));
+
+    await waitFor(() => expect(createTicketTierMock).toHaveBeenCalledWith('121', expect.objectContaining({
+      ticketTierPriceCents: 500, ticketTierCode: 'musico-GENERAL',
+    })));
+    view.unmount();
+  });
+
   it('lets the organizer require recording consent on a tier and shows the stored setting when editing', async () => {
     activeSession = { partyId: 7 };
     getEventAdminAccessMock.mockResolvedValue({ eaaEventId: '121', eaaAccess: 'owner' });
