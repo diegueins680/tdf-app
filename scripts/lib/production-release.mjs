@@ -241,6 +241,22 @@ export function validateProductionCompose(yaml) {
   if (flag('EVENT_DISCOVERY_AUTO_PUBLISH') !== 'false') {
     throw new Error('compose.production.yaml must stage EVENT_DISCOVERY_AUTO_PUBLISH false during rollout.');
   }
+  // The api accepts the buyer address header only from the edge, so the one
+  // trusted proxy must be exactly the address the edge is pinned to.
+  const edge = composeServiceLines(yaml, 'edge');
+  const edgeAddresses = edge.childrenOf(edge.childrenOf(edge.rows, 'networks', 4), 'outbound', 6)
+    .flatMap((row) => {
+      const address = row.indent === 8 ? row.text.match(/^ipv4_address:\s+(\S.*)$/) : null;
+      return address ? [composeScalar(address[1])] : [];
+    });
+  const trustedProxies = String(env.get('DATAFAST_TRUSTED_PROXY_IPS') ?? '').trim();
+  const edgeAddressIsExact = edgeAddresses.length === 1
+    && /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/.test(edgeAddresses[0]);
+  if (!edgeAddressIsExact || trustedProxies !== edgeAddresses[0]) {
+    throw new Error(
+      'compose.production.yaml must set DATAFAST_TRUSTED_PROXY_IPS to the single fixed ipv4_address of the edge service on the outbound network.',
+    );
+  }
   if (!uploadRootIsDurable) {
     throw new Error(
       'compose.production.yaml must place TDF_INTERNAL_FEEDBACK_UPLOAD_ROOT in the reserved private subtree beneath a mounted volume.',
@@ -254,6 +270,7 @@ export function validateProductionCompose(yaml) {
     eventDiscoveryEnabled: false,
     eventDiscoveryAutoPublish: false,
     internalFeedbackUploadRoot: normalizedUploadRoot,
+    trustedEdgeProxyAddress: trustedProxies,
   };
 }
 
