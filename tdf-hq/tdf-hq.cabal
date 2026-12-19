@@ -119,6 +119,7 @@ library
     TDF.Ticketing.Admission
     TDF.Ticketing.Wallet
     TDF.Ticketing.Issuance
+    TDF.Ticketing.ParticipantArtist
     TDF.Ticketing.Refund
     TDF.Ticketing.Confirmation
     TDF.Ticketing.LookupToken

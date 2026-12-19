@@ -4942,7 +4942,8 @@
         "tdf-mobile/src/api/events.ts",
         "tdf-mobile/src/components/tickets/TicketCheckInScanner.tsx",
         "tdf-mobile/src/components/tickets/TicketDoorCheckInEntry.tsx",
-        "tdf-mobile/src/lib/ticketCheckInScan.ts"
+        "tdf-mobile/src/lib/ticketCheckInScan.ts",
+        "tdf-hq/src/TDF/Ticketing/ParticipantArtist.hs"
       ],
       "tests": [
         "tdf-mobile/__tests__/MyTicketsScreen.test.tsx",
