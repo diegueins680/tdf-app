@@ -25,6 +25,7 @@ module TDF.API.SocialEventsAPI (
     EventAdminRoutes,
     EventTicketSaleRoutes,
     EventOrganizerClaimRoutes,
+    EventSeriesRoutes,
     IdParam,
     EventImageUploadForm (..),
     EventMemoryMediaUploadForm (..),
@@ -80,6 +81,8 @@ import TDF.DTO.SocialEventsDTO (
     EventOrganizerClaimDecisionDTO,
     EventOrganizerClaimReviewDTO,
     EventOrganizerClaimStateDTO,
+    EventRepeatDTO,
+    EventSeriesDTO,
     ArtistDTO,
     ArtistFollowRequest,
     ArtistFollowerDTO,
@@ -727,6 +730,10 @@ type EventOrganizerClaimRoutes =
         :<|> "organizer-claims" :> Get '[JSON] [EventOrganizerClaimReviewDTO]
         :<|> "organizer-claims" :> Capture "claimId" Text :> "decision" :> ReqBody '[JSON] EventOrganizerClaimDecisionDTO :> Post '[JSON] EventOrganizerClaimReviewDTO
 
+-- EVT-SERIES-001: the event's manager copies it to later dates, as one series.
+type EventSeriesRoutes =
+    "events" :> Capture "eventId" Text :> "repeat" :> ReqBody '[JSON] EventRepeatDTO :> Post '[JSON] EventSeriesDTO
+
 type SocialEventsAPI =
     EventsRoutes
         :<|> EventCitiesRoutes
@@ -746,3 +753,4 @@ type SocialEventsAPI =
         :<|> EventOrganizerClaimRoutes
         :<|> MemoryInvitationRoutes
         :<|> EventTicketSaleRoutes
+        :<|> EventSeriesRoutes

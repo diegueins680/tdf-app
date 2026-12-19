@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "bd201fcf749fe77335b4ab3e29c2df9000f42c90101ccc7e68502e1c77d54f8c",
+    "tdf-hq/tdf-hq.cabal": "5e208ecaf2778bf4fe2aa33bac84d645bd8ee5f4d902142649346fe806429b62",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1504,10 +1504,28 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "49f9e31a7c2b2a0de0984ea52247bc7ed0a165c4",
+      "previousSha256": "4ea24db9159ee808751a1af0d1f112e1bc2f452735be82cca0fda86e6d2b3a23",
+      "currentSha256": "8fd1faab085d73cd1c648bbce9b2d6bd7c7b0e5e2281c1ea139ba10e0b4afe08",
+      "change": "Register the library module TDF.Server.EventSeries and the test module TDF.EventSeriesSpec (event series).",
+      "semanticReview": "The file differs from the reviewed version only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
       "reviewedAgainst": "572f7649d765cdd663617ab184d436501ddacb3b",
       "previousSha256": "940cac45f69b44f26d80426cf0168cf62a92d30f0cc17b9536502a607bd56f3d",
-      "currentSha256": "bd201fcf749fe77335b4ab3e29c2df9000f42c90101ccc7e68502e1c77d54f8c",
-      "change": "Register the library modules TDF.Commerce.DatafastBuyer and TDF.DTO.DatafastBuyer and the test module TDF.Commerce.DatafastBuyerSpec (Datafast phase-two buyer fields, PR #948) on protected main, which now includes PR #810.",
+      "currentSha256": "25980aec60c93ed609eff8a6e3ff5a8c1ee1e12f82bd85138cbdffa4d5e5f577",
+      "change": "Reconcile protected main 572f7649d with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
+      "semanticReview": "The merged file is protected main's version plus the two lines this branch added and reviewed above: TDF.Server.EventSeries in the library's other-modules and TDF.EventSeriesSpec in the test suite. No line is removed. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c1a3f82b8a8c6aba1b0d795c60be7a5deef7b7c5",
+      "previousSha256": "25980aec60c93ed609eff8a6e3ff5a8c1ee1e12f82bd85138cbdffa4d5e5f577",
+      "currentSha256": "5e208ecaf2778bf4fe2aa33bac84d645bd8ee5f4d902142649346fe806429b62",
+      "change": "Register the library modules TDF.Commerce.DatafastBuyer and TDF.DTO.DatafastBuyer and the test module TDF.Commerce.DatafastBuyerSpec (Datafast phase-two buyer fields, PR #948) on protected main, which now includes PR #949.",
       "semanticReview": "The merged file differs from main's reviewed version only by those three module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }

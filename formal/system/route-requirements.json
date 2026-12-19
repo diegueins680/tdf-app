@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 572,
-    "named": 490,
+    "total": 573,
+    "named": 491,
     "path-named": 0,
     "reviewed": 82,
     "unspecified": 0,
-    "covered": 572
+    "covered": 573
   },
   "routes": [
     {
@@ -4057,6 +4057,14 @@
         "EVT-TICKET-001"
       ],
       "note": "EVT-TICKET-001 specifies this handler's admission, inventory, transfer, refund-claim or legacy Stripe initialization rule (handler read 2026-11-07; see social-events-routes.md)."
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/repeat",
+      "basis": "named",
+      "requirements": [
+        "EVT-SERIES-001"
+      ]
     },
     {
       "method": "DELETE",
