@@ -20,11 +20,14 @@ for (const locale of ['es', 'en']) {
       } });
       if (path === '/session/preferences') return route.fulfill({ json: preferences });
       if (path === '/health') return route.fulfill({ json: { status: 'ok', db: 'ok' } });
-      if (path === '/social-events/events') return route.fulfill({ json: [{
+      const event = {
         eventId: '9999', eventOrganizerPartyId: '999', eventTitle: 'Synthetic Checkout',
         eventStart: '2030-12-01T20:00:00Z', eventArtists: [], eventPublicListable: true,
         eventTicketPurchaseEnabled: true, eventCurrency: 'USD',
-      }] });
+      };
+      if (path === '/social-events/events') return route.fulfill({ json: [event] });
+      if (path === '/social-events/events/9999') return route.fulfill({ json: event });
+      if (path === '/social-events/events/9999/ticket-sale') return route.fulfill({ status: 403, json: {} });
       if (path === '/social-events/events/9999/ticket-tiers') return route.fulfill({ json: [{
         ticketTierId: '9999', ticketTierEventId: '9999', ticketTierCode: 'GENERAL',
         ticketTierName: 'General', ticketTierPriceCents: 500, ticketTierCurrency: 'USD',
@@ -37,7 +40,15 @@ for (const locale of ['es', 'en']) {
       if (path.startsWith('/catalogs/')) return route.fulfill({ json: { catalogs: [], items: [] } });
       return route.fulfill({ json: [] });
     });
-    await page.goto('/social/eventos');
+    await page.goto('/social/eventos?city=Quito');
+    const card = page.getByRole('link', { name: 'Ver evento Synthetic Checkout', exact: true });
+    await expect(card).toBeVisible();
+    await expect(page.getByText('Invitar', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Comprar con tarjeta' })).toHaveCount(0);
+    await expect(page.getByText('Finanzas del evento', { exact: true })).toHaveCount(0);
+    await card.click();
+    await expect(page).toHaveURL(/\/social\/eventos\/9999$/);
+    await expect(page.locator('a[href="/social/eventos?city=Quito"]')).toHaveAccessibleName('Eventos');
     await page.getByRole('button', { name: 'Comprar con tarjeta' }).click();
     const dialog = page.getByRole('dialog');
     const name = dialog.getByLabel(locale === 'es' ? 'Tu nombre' : 'Your Name', { exact: false });

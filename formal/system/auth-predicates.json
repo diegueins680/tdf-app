@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "25980aec60c93ed609eff8a6e3ff5a8c1ee1e12f82bd85138cbdffa4d5e5f577"
+    "tdf-hq/tdf-hq.cabal": "5e208ecaf2778bf4fe2aa33bac84d645bd8ee5f4d902142649346fe806429b62"
   },
   "obligations": [
     {
@@ -1332,6 +1332,15 @@
       "currentSha256": "25980aec60c93ed609eff8a6e3ff5a8c1ee1e12f82bd85138cbdffa4d5e5f577",
       "change": "Reconcile protected main 572f7649d with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
       "semanticReview": "The merged file is protected main's version plus the two lines this branch added and reviewed above: TDF.Server.EventSeries in the library's other-modules and TDF.EventSeriesSpec in the test suite. No line is removed. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c1a3f82b8a8c6aba1b0d795c60be7a5deef7b7c5",
+      "previousSha256": "25980aec60c93ed609eff8a6e3ff5a8c1ee1e12f82bd85138cbdffa4d5e5f577",
+      "currentSha256": "5e208ecaf2778bf4fe2aa33bac84d645bd8ee5f4d902142649346fe806429b62",
+      "change": "Register the library modules TDF.Commerce.DatafastBuyer and TDF.DTO.DatafastBuyer and the test module TDF.Commerce.DatafastBuyerSpec (Datafast phase-two buyer fields, PR #948) on protected main, which now includes PR #949.",
+      "semanticReview": "The merged file differs from main's reviewed version only by those three module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]
