@@ -15,6 +15,7 @@ const VideoCampaignsPage = lazy(() => import('../pages/VideoCampaignsPage'));
 const ArtistOnboardingPage = lazy(() => import('../pages/ArtistOnboardingPage'));
 const ArtistPublicPage = lazy(() => import('../pages/ArtistPublicPage'));
 const CourseProductionLandingPage = lazy(() => import('../pages/CourseProductionLandingPage'));
+const CityEventsPage = lazy(() => import('../pages/CityEventsPage'));
 const CommerceHubPage = lazy(() => import('../pages/CommerceHubPage'));
 const DatafastReturnPage = lazy(() => import('../pages/DatafastReturnPage'));
 const DonationPage = lazy(() => import('../pages/DonationPage'));
@@ -129,6 +130,8 @@ export function renderPublicRoutes() {
       </Route>
       <Route path="/eventos/:eventId/entradas" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
       <Route path="/eventos/:eventId/orden/:orderId" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
+      <Route path="/conciertos" element={<Navigate to="/social/eventos" replace />} />
+      <Route path="/conciertos/:city" element={<PublicBranding><CityEventsPage /></PublicBranding>} />
       <Route path="/jams" element={<PublicBranding><JamCircuitPage /></PublicBranding>} />
       <Route path="/mis-entradas" element={<PublicBranding><MyTicketsPage /></PublicBranding>} />
       <Route path="/pagos/retorno" element={<PublicBranding><ProviderPaymentReturnPage /></PublicBranding>} />

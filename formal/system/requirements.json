@@ -9894,6 +9894,108 @@
       }
     },
     {
+      "id": "WEB-SEO-001",
+      "title": "Public pages describe themselves to search engines and link previews",
+      "domain": "WEB",
+      "statement": "Every public page (artists, directory profiles, venues, events, classifieds, city agendas and the fixed public pages) is served with its own title, description, canonical address and share preview before any script runs. The sitemap lists every public page once at its canonical address. Pages that do not exist answer 404, and sign-in, payment and order pages ask not to be indexed.",
+      "authority": "Owner instruction of 2026-12-16: implement the recommended search visibility, link previews, full sitemap and city event pages following SEO best practices",
+      "source": "docs/web/search-visibility.md",
+      "contract": "docs/web/search-visibility.md",
+      "actors": [
+        "Visitor",
+        "Search engine crawler",
+        "Link-preview crawler"
+      ],
+      "preconditions": [
+        "The public API returns only records that are visible without an account"
+      ],
+      "inputs": [
+        "Request path",
+        "Public API records"
+      ],
+      "state": {
+        "boundary": "Cloudflare Pages Functions and the web metadata hook",
+        "authority": "Public API visibility rules"
+      },
+      "allowedTransitions": [
+        "Public record -> app page with its metadata",
+        "Unknown or withdrawn record -> app page with 404 and noindex",
+        "Unavailable API -> app page with 503 and noindex"
+      ],
+      "forbiddenTransitions": [
+        "Metadata of a record the public API does not return",
+        "Caching the name or image of a record that can be withdrawn",
+        "Publishing a sitemap built from an incomplete listing",
+        "Indexing a city page without upcoming events"
+      ],
+      "effects": [
+        "Page metadata and structured data",
+        "Sitemap"
+      ],
+      "authorization": "Public; requests to the API carry no credentials.",
+      "privacy": "Only fields already public are repeated; tracking parameters are removed from artist links.",
+      "concurrency": "Stateless.",
+      "idempotency": "Output is a pure function of the path and the public records.",
+      "failure": "The visitor always receives the app; crawlers receive a truthful status.",
+      "recovery": "The next request reads the public API again.",
+      "observability": "A truncated or unavailable sitemap is written to the function log.",
+      "property": "Two addresses of one artist name one canonical address, the sitemap has no duplicates, and the edge and the browser agree on city and artist addresses.",
+      "implementation": [
+        "functions/_middleware.js",
+        "functions/_shared/city-events.mjs",
+        "functions/_shared/page-preview.mjs",
+        "functions/_shared/public-pages.mjs",
+        "functions/_shared/public-records.mjs",
+        "functions/_shared/sitemap.mjs",
+        "functions/a/[slugOrId].js",
+        "functions/artista/[slugOrId].js",
+        "functions/clasificados/[slug].js",
+        "functions/conciertos/[city].js",
+        "functions/conciertos/index.js",
+        "functions/directorio/[slug].js",
+        "functions/sitemap.xml.js",
+        "functions/venues/[venueId].js",
+        "scripts/quality-repo.sh",
+        "tdf-hq-ui/public/sitemap.xml",
+        "tdf-hq-ui/src/hooks/useEdgeMetadataReset.ts",
+        "tdf-hq-ui/src/hooks/useMetaTags.ts",
+        "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
+        "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
+        "tdf-hq-ui/src/i18n/locales/publicBooking.es.ts",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx",
+        "tdf-hq-ui/src/pages/CityEventsPage.tsx",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
+        "tdf-hq-ui/src/pages/JamCircuitPage.tsx",
+        "tdf-hq-ui/src/pages/NotFoundPage.tsx",
+        "tdf-hq-ui/src/pages/UpcomingEventsPublicPage.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq-ui/src/utils/artistProfilePath.ts",
+        "tdf-hq-ui/src/utils/cityEvents.ts"
+      ],
+      "tests": [
+        "scripts/__tests__/seo-previews.test.mjs",
+        "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
+        "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
+        "tdf-hq-ui/src/pages/CityEventsPage.test.tsx",
+        "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
+        "tdf-hq-ui/src/utils/artistProfilePath.test.ts"
+      ],
+      "formalModels": [],
+      "verification": "Node tests of the edge functions; React tests of the city page and metadata hook; the production build served locally with the Cloudflare runtime against public data.",
+      "evidence": "scripts/__tests__/seo-previews.test.mjs; tdf-hq-ui/src/pages/CityEventsPage.test.tsx; tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
+      "status": "specified and implemented",
+      "critical": false,
+      "confidence": "Edge handlers are exercised directly; indexing by search engines is outside TDF's control.",
+      "ambiguity": [
+        "Events without a city do not appear on any city page."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Search engine indexing is verified after release."
+      }
+    },
+    {
       "id": "OPS-CI-REGISTRY-001",
       "title": "Public CI image pulls and authenticated release publication",
       "domain": "OPS",
