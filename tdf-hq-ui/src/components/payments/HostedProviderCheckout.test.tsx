@@ -60,7 +60,7 @@ const continueToPlaceToPay = () => fireEvent.click(screen.getByRole('button', { 
 const startPlaceToPayCard = () => {
   const formShown = () => Boolean(screen.queryByLabelText(/Número de documento/));
   if (!formShown()) {
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · Placetopay/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ }));
     if (!formShown()) return;
   }
   fillPlaceToPayBuyer();
@@ -209,7 +209,7 @@ describe('HostedProviderCheckout', () => {
     createMock.mockResolvedValue(succeeded);
     render(<HostedProviderCheckout checkout={context} offeredMethods={[]} disabled
       onPaymentConfirmed={confirmed} />);
-    expect(screen.queryByRole('button', { name: /Tarjeta · Placetopay/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Recuperar pago original' }));
     expect(await screen.findByText('Pago confirmado.')).toBeTruthy();
     expect(createMock).toHaveBeenCalledWith(checkoutId, context.lookupToken, key,
@@ -435,7 +435,7 @@ describe('HostedProviderCheckout', () => {
     createMock.mockResolvedValue({ ...succeeded, checkoutId: newId });
     render(<HostedProviderCheckout offeredMethods={['placetopay_card']}
       prepareCheckout={prepareCheckout} pendingReturnPathPrefix="/mezcla-mastering/pedido/" />);
-    const button = await screen.findByRole('button', { name: /Tarjeta · Placetopay/ });
+    const button = await screen.findByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ });
     await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
     startPlaceToPayCard();
     await waitFor(() => expect(prepareCheckout).toHaveBeenCalledTimes(1));
@@ -479,7 +479,7 @@ describe('HostedProviderCheckout', () => {
     expect(await screen.findByText(/El enlace de pago ya no está disponible/)).toBeTruthy();
     expect(screen.queryByText(/Completa el pago en la página/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Continuar con el pago' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Tarjeta · Placetopay' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Tarjeta, transferencia o DeUna! · Placetopay' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar estado del pago' }));
     expect(await screen.findByText('Pago confirmado.')).toBeTruthy();
     expect(getMock.mock.calls).toEqual(Array(2).fill([checkoutId, attemptId, context.lookupToken]));
@@ -603,7 +603,7 @@ describe('payment failure alternatives', () => {
       availabilityUnknown paymentFailure={{ needsVerification: false }} />);
     expect(screen.getByText(/No pudimos consultar otros medios de pago/)).toBeTruthy();
     expect(screen.queryByText(/No hay otro medio habilitado/)).toBeNull();
-    const method = screen.getByRole('button', { name: /Tarjeta · Placetopay/ });
+    const method = screen.getByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ });
     expect(method.hasAttribute('disabled')).toBe(true);
     fireEvent.click(method);
     expect(createMock).not.toHaveBeenCalled();
@@ -640,7 +640,7 @@ describe('Placetopay certification requirements', () => {
 
   it('requires every buyer field and both consents before creating a session', async () => {
     render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card']} />);
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · Placetopay/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ }));
     expect(createMock).not.toHaveBeenCalled();
     continueToPlaceToPay();
     expect(createMock).not.toHaveBeenCalled();
@@ -706,7 +706,7 @@ describe('Placetopay certification requirements', () => {
     createMock.mockReturnValue(new Promise(() => undefined));
     render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card']} />);
     startPlaceToPayCard();
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · Placetopay/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ }));
     await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
     expect(createMock.mock.calls[0]?.[3]).toEqual({
       provider: 'placetopay',

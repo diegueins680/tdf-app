@@ -930,8 +930,8 @@ describe('PublicEventTicketsPage verified payment boundary', () => {
       paymentStatus: 'awaiting_payment', paymentMethods: ['placetopay_card'],
     }));
     await renderTracking('/eventos/41/orden/92');
-    await waitForExpectation(() => expect(container.textContent).toContain('Tarjeta · Placetopay'));
-    const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes('Tarjeta · Placetopay'));
+    await waitForExpectation(() => expect(container.textContent).toContain('Tarjeta, transferencia o DeUna! · Placetopay'));
+    const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes('Tarjeta, transferencia o DeUna! · Placetopay'));
     if (!button) throw new Error('Hosted payment button missing');
     // The first tap asks for the buyer details and consents Placetopay requires.
     await act(async () => fireEvent.click(button));
