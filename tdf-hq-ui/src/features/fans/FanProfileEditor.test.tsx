@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { useState, type RefObject } from 'react';
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { FanProfileUpdate } from '../../api/types';
 import { FanProfileEditor } from './FanProfileEditor';
@@ -25,7 +25,6 @@ function FanProfileEditorHarness({
 
   return (
     <FanProfileEditor
-      avatarInputRef={{ current: null } as RefObject<HTMLInputElement>}
       displayNameFallback="Ada"
       genreCatalogError={genreCatalogError}
       genreCatalogReady={genreCatalogReady}
@@ -37,7 +36,7 @@ function FanProfileEditorHarness({
       profileDraft={draft}
       saving={false}
       setProfileDraft={setDraft}
-      onAvatarFileChange={() => undefined}
+      onPhotoSaved={() => undefined}
       onSave={onSave}
     />
   );
@@ -57,13 +56,24 @@ describe('FanProfileEditor', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it('clears the avatar URL from the draft', () => {
+  it('removes the photo from the draft', () => {
     render(<FanProfileEditorHarness />);
 
+    expect(screen.getByRole('button', { name: 'Cambiar foto' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Quitar' }));
 
-    expect(screen.getByLabelText('Avatar (pega enlace o sube)').value).toBe('');
     expect(screen.queryByRole('button', { name: 'Quitar' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Agregar foto' })).toBeTruthy();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('opens the photo editor instead of taking pasted links', () => {
+    render(<FanProfileEditorHarness />);
+
+    expect(screen.queryByPlaceholderText('https://...')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar foto de perfil' }));
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('blocks profile writes when the canonical genre catalog is unavailable', () => {
