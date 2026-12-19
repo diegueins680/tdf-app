@@ -62,6 +62,7 @@ import           TDF.Commerce.CheckoutStore
   , checkoutEnvironmentText
   , paymentProviderText
   )
+import           TDF.Commerce.ProviderAdapter.PayPhone (payPhoneButtonReferencePrefix)
 
 newtype ProviderEventReference = ProviderEventReference
   { providerEventReferenceId :: Text
@@ -417,10 +418,15 @@ payPhoneEvidence = A.withObject "PayPhone evidence" $ \envelope -> do
     >>= safeEvidenceText 128
   unless (transactionId > 0 && validReference 128 reference) (fail "Invalid binding")
   store <- optionalEvidenceText envelope "StoreId" 128
+  -- PayPhone's notification and the buyer's return report the same Button
+  -- payment under one event ID, but only PayPhone sends StoreId. Both must
+  -- retain the same evidence, or the later one is refused as a conflict. The
+  -- HTTP boundary has already checked StoreId against this merchant.
+  let retainedStore = if payPhoneButtonReferencePrefix `T.isPrefixOf` reference then KM.empty else store
   -- Callback status is untrusted and unused: only the bound IDs trigger a query.
   pure $ Object (KM.fromList
     [ ("TransactionId", A.toJSON transactionId), ("ClientTransactionId", String reference) ]
-    <> store)
+    <> retainedStore)
 
 safeEvidenceText :: Int -> Text -> Parser Text
 safeEvidenceText maxLength value = do
