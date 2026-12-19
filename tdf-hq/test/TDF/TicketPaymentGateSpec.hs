@@ -36,6 +36,7 @@ import TDF.Test.DisposablePostgres (isDisposablePostgresUrl)
 import TDF.API.ProviderExecution (PaymentSessionCreateDTO(..))
 import TDF.API.Types (DatafastCheckoutDTO)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
+import TDF.DTO.DatafastBuyer (DatafastBuyerDetails(..), DatafastCheckoutRequest(..))
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import TDF.Auth (AuthedUser(..), modulesForRoles)
@@ -519,13 +520,19 @@ run pool action = do
 -- even if an unrelated shell happens to contain merchant credentials.
 type DatafastRequestProbe = DatafastClientRequest :> Post '[PlainText] Text
 
+-- | Valid synthetic buyer details, so the sales gate is what decides the result.
+gateBuyer :: DatafastCheckoutRequest
+gateBuyer = DatafastCheckoutRequest (Just DatafastBuyerDetails
+  { dbdDocumentType = "cedula", dbdDocument = "1710034065", dbdMiddleName = Nothing
+  , dbdStreet = "Av. Amazonas N24-03", dbdPostcode = Nothing, dbdCountry = Nothing })
+
 runDatafastCreate :: ConnectionPool -> Order -> IO (Either ServerError DatafastCheckoutDTO)
 runDatafastCreate pool order = do
   captured <- newIORef Nothing
   let handler :: DatafastClientRequest -> Handler Text
       handler request = do
         result <- liftIO $ run pool
-          (datafastCreate (oEvent order) (oOrder order) (Just (oToken order)) request)
+          (datafastCreate (oEvent order) (oOrder order) (Just (oToken order)) gateBuyer request)
         liftIO (writeIORef captured (Just result))
         pure "captured"
       app = serve (Proxy :: Proxy DatafastRequestProbe) handler

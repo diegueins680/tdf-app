@@ -3226,7 +3226,12 @@ paths:
       summary: Create a bound Datafast course checkout
       operationId: createCourseDatafastCheckout
       security: [ ]
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Hosted Datafast checkout resource
           content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckout' } } }
@@ -7993,7 +7998,12 @@ paths:
       security: [ ]
       parameters:
         - $ref: '#/components/parameters/OrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Bound Datafast hosted checkout resource
           content:
@@ -8836,7 +8846,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PublicBookingId'
         - $ref: '#/components/parameters/OrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Bound Datafast hosted-checkout resource
           content:
@@ -9152,7 +9167,12 @@ paths:
         - $ref: '#/components/parameters/PublicEventId'
         - $ref: '#/components/parameters/PublicEventTicketOrderId'
         - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Bound Datafast hosted checkout
           content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckout' } } }
@@ -9331,7 +9351,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PublicDomoQuoteId'
         - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Bound Datafast hosted checkout
           content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckout' } } }
@@ -13551,6 +13576,9 @@ components:
         mcrRentalTermsAccepted: { type: boolean, description: Must be true for a rental and omitted for a sale. }
         mcrIdentityDocumentType: { type: string, enum: [cedula, passport, ruc], description: Required for a rental and omitted for a sale. }
         mcrIdentityDocumentNumber: { type: string, minLength: 5, maxLength: 32, writeOnly: true, description: Validated for rental handoff and discarded after retaining only its type and last four characters. }
+        mcrDatafastBuyer:
+          $ref: '#/components/schemas/DatafastBuyerDetails'
+          description: Read only by the Datafast route; required for a fresh Dataweb checkout.
     MarketplaceOrderItem:
       type: object
       required: [moiListingId, moiTitle, moiQuantity, moiUnitPriceUsdCents, moiSubtotalCents, moiUnitPriceDisplay, moiSubtotalDisplay]
@@ -14329,6 +14357,23 @@ components:
       properties:
         Response: { type: boolean }
         ErrorCode: { type: string, pattern: '^[0-9]{3}$' }
+    DatafastCheckoutRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        buyer: { $ref: '#/components/schemas/DatafastBuyerDetails' }
+    DatafastBuyerDetails:
+      type: object
+      additionalProperties: false
+      description: Dataweb phase-two buyer fields. Required for a fresh Datafast checkout; never defaulted.
+      required: [documentType, document, street]
+      properties:
+        documentType: { type: string, enum: [cedula, ruc] }
+        document: { type: string, minLength: 9, maxLength: 17, description: 'Cédula (10 digits; a dropped leading zero is restored) or 13-digit RUC (first 10 digits sent)' }
+        middleName: { type: string, minLength: 2, maxLength: 50 }
+        street: { type: string, minLength: 1, maxLength: 100 }
+        postcode: { type: string, maxLength: 10 }
+        country: { type: string, pattern: '^[A-Za-z]{2}$', description: ISO 3166-1 alpha-2; defaults to EC }
     DatafastCheckout:
       type: object
       required: [dcOrderId, dcCheckoutId, dcWidgetUrl, dcAmount, dcCurrency, dcLookupToken]
