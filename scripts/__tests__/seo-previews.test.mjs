@@ -126,6 +126,8 @@ test('a listing derived from a long profile slug still has its page', async () =
 
 test('the sitemap lists every public page once, at its canonical address', async () => {
   api({
+    // Listings derived from a profile only appear when classifieds are asked for by name.
+    '/directory/search?limit=50&entityType=classified': { items: [{ type: 'classified', slug: 'banda-perfil' }], nextCursor: null },
     '/directory/search?limit=50&cursor=next': { items: [{ type: 'venue', id: '56' }], nextCursor: null },
     '/directory/search': {
       items: [
@@ -136,17 +138,46 @@ test('the sitemap lists every public page once, at its canonical address', async
       sponsoredItems: [{ type: 'profile', canonicalPath: '/directorio/patrocinado' }],
       nextCursor: 'next',
     },
-    '/fans/artists': [{ apArtistId: 590, apSlug: 'skanka' }],
+    // 8 has a directory profile, so search lists only that; 9 chose an app address as slug.
+    '/fans/artists': [{ apArtistId: 590, apSlug: 'skanka' }, { apArtistId: 8, apSlug: 'con-perfil' }, { apArtistId: 9, apSlug: 'crear' }],
     '/social-events/upcoming': upcoming,
   });
   const response = await sitemapRequest(context('/sitemap.xml'));
   assert.equal(response.status, 200);
   const paths = pathsInSitemap(await response.text());
   assert.equal(new Set(paths).size, paths.length);
-  for (const path of ['/inicio', '/jams', '/artista/skanka', '/artista/7', '/eventos/1', '/eventos/3', '/venues/56', '/conciertos/samborondon', '/clasificados/se-busca-bajista', '/directorio/patrocinado']) {
+  for (const path of ['/inicio', '/jams', '/artista/skanka', '/artista/7', '/eventos/1', '/eventos/3', '/venues/56', '/conciertos/samborondon', '/clasificados/se-busca-bajista', '/directorio/patrocinado',
+    '/clasificados/banda-perfil', '/artista/con-perfil', '/artista/9']) {
     assert.ok(paths.includes(path), path);
   }
-  assert.ok(!paths.some((path) => path.includes('590') || path.includes('evil')));
+  assert.ok(!paths.some((path) => path.includes('590') || path.includes('evil') || path === '/artista/crear'));
+});
+
+test('the sitemap reads the agenda past its 200-event pages', async () => {
+  const asked = [];
+  const event = (id, start, city = 'Quito') => ({ publicUpcomingEventId: String(id), publicUpcomingEventCity: city, publicUpcomingEventStart: start });
+  // A long event (0) runs into the second page; Loja only appears after the first 200.
+  const first = [event(0, '2030-01-01T00:00:00Z'), ...Array.from({ length: 199 }, (_, i) => event(i + 1, '2030-01-02T00:00:00Z'))];
+  const second = [event(0, '2030-01-01T00:00:00Z'), event(199, '2030-01-02T00:00:00Z'), event(500, '2030-03-01T00:00:00Z', 'Loja')];
+  globalThis.fetch = async (input) => {
+    const url = new URL(input);
+    if (url.pathname === '/social-events/upcoming') {
+      asked.push(url.searchParams.get('startAfter'));
+      return Response.json(asked.length === 1 ? first : second);
+    }
+    return Response.json(url.pathname === '/fans/artists' ? [] : { items: [], nextCursor: null });
+  };
+  const paths = pathsInSitemap(await (await sitemapRequest(context('/sitemap.xml'))).text());
+  assert.ok(paths.includes('/conciertos/loja'));
+  assert.ok(paths.includes('/eventos/500'));
+  assert.equal(asked[1], '2030-01-02T00:00:00Z');
+  assert.equal(paths.filter((path) => path === '/eventos/0').length, 1);
+});
+
+test('an artist whose slug is an app address keeps the numeric one', () => {
+  assert.equal(artistPath(9, 'crear'), '/artista/9');
+  assert.equal(artistPath(9, 'Crear'), '/artista/9');
+  assert.equal(artistPath(9, 'crear-banda'), '/artista/crear-banda');
 });
 
 test('a sitemap that cannot be complete is not published', async (t) => {
@@ -157,7 +188,7 @@ test('a sitemap that cannot be complete is not published', async (t) => {
   let page = 0;
   globalThis.fetch = async (input) => (new URL(input).pathname === '/directory/search'
     ? Response.json({ items: [{ type: 'event', id: String(page += 1) }], nextCursor: `c${page}` })
-    : Response.json(upcoming));
+    : Response.json(new URL(input).pathname === '/fans/artists' ? [] : upcoming));
   assert.equal((await sitemapRequest(context('/sitemap.xml'))).status, 503);
 });
 

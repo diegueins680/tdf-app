@@ -19,7 +19,15 @@ export function useMetaTags({ title, description, ogImage, ogType = 'website', c
     // Set document title
     document.title = pageTitle;
 
-    // Helper to set or create meta tag
+    // The tags this page writes are its own: they leave with it, so the next
+    // page never inherits its description or canonical address.
+    const owned = new Set<Element>();
+    const claim = <T extends Element>(tag: T): T => {
+      tag.removeAttribute('data-tdf-page-preview');
+      tag.removeAttribute('data-tdf-event-preview');
+      owned.add(tag);
+      return tag;
+    };
     const setMeta = (name: string, content: string, isProperty = false) => {
       const attr = isProperty ? 'property' : 'name';
       let tag = document.querySelector(`meta[${attr}="${name}"]`);
@@ -28,7 +36,7 @@ export function useMetaTags({ title, description, ogImage, ogType = 'website', c
         tag.setAttribute(attr, name);
         document.head.appendChild(tag);
       }
-      tag.setAttribute('content', content);
+      claim(tag).setAttribute('content', content);
     };
 
     if (description) setMeta('description', description);
@@ -49,7 +57,7 @@ export function useMetaTags({ title, description, ogImage, ogType = 'website', c
         link.rel = 'canonical';
         document.head.appendChild(link);
       }
-      link.href = canonical;
+      claim(link).href = canonical;
     }
     // The page metadata written at the edge describes the first page only. Once
     // the app describes a page itself, or moves to another, keep one version.
@@ -67,10 +75,10 @@ export function useMetaTags({ title, description, ogImage, ogType = 'website', c
       script.textContent = JSON.stringify(structuredData);
     }
 
-    // Cleanup on unmount
     return () => {
       document.title = 'TDF Records';
       document.querySelector('script[data-tdf-structured-data="true"]')?.remove();
+      owned.forEach((tag) => tag.remove());
     };
   }, [title, description, ogImage, ogType, canonical, structuredData, robots, pending]);
 }

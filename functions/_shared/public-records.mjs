@@ -12,10 +12,14 @@ const ORGANIZATION_KIND = /^(?:organization|company|venue|studio|agency|label|di
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 const join = (parts, separator) => parts.filter(Boolean).join(separator);
 
+// Addresses under /artista/ that are app pages, not artists (publicRoutes.tsx).
+const RESERVED_ARTIST_SLUGS = new Set(['crear']);
+
 /** The readable address when the artist has one; the numeric id otherwise. */
 export function artistPath(artistId, slug) {
   const candidate = text(slug);
-  return `/artista/${encodeURIComponent(SAFE_SLUG.test(candidate) && !/^\d+$/.test(candidate) ? candidate : String(artistId))}`;
+  const readable = SAFE_SLUG.test(candidate) && !/^\d+$/.test(candidate) && !RESERVED_ARTIST_SLUGS.has(candidate.toLowerCase());
+  return `/artista/${encodeURIComponent(readable ? candidate : String(artistId))}`;
 }
 
 function profileLinks(values) {

@@ -9957,6 +9957,7 @@
         "functions/venues/[venueId].js",
         "scripts/quality-repo.sh",
         "tdf-hq-ui/public/sitemap.xml",
+        "tdf-hq-ui/src/hooks/useEdgeMetadataReset.ts",
         "tdf-hq-ui/src/hooks/useMetaTags.ts",
         "tdf-hq-ui/src/i18n/locales/directorySearch.en.ts",
         "tdf-hq-ui/src/i18n/locales/directorySearch.es.ts",
@@ -9977,7 +9978,8 @@
         "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
         "tdf-hq-ui/src/hooks/useMetaTags.test.tsx",
         "tdf-hq-ui/src/pages/CityEventsPage.test.tsx",
-        "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx"
+        "tdf-hq-ui/src/pages/CourseProductionLandingPage.test.tsx",
+        "tdf-hq-ui/src/utils/artistProfilePath.test.ts"
       ],
       "formalModels": [],
       "verification": "Node tests of the edge functions; React tests of the city page and metadata hook; the production build served locally with the Cloudflare runtime against public data.",
