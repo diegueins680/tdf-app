@@ -25076,7 +25076,9 @@
         "tdf-hq/src/TDF/DTO/SocialSyncDTO.hs",
         "tdf-hq/sql/2026-12-07_artist_social_publication.sql",
         "tdf-hq-ui/src/components/ArtistSocialPosts.tsx",
-        "scripts/setup-instagram-discovery-reader.py"
+        "scripts/setup-instagram-discovery-reader.py",
+        "tdf-hq-ui/src/components/PartyRelatedPopover.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
