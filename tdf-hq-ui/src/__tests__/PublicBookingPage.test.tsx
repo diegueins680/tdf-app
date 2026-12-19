@@ -410,7 +410,31 @@ describe('PublicBookingPage', () => {
       const button = Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === label);
       expect(button).toBeDefined();
       await act(async () => button!.click());
-      expect(executor).toHaveBeenCalledWith(order.booking.bookingId, order.lookupToken);
+      if (method === 'datafast') {
+        // Datafast first asks for the buyer's document and address (dialog portal).
+        const typeInto = (label: RegExp, value: string) => {
+          const labelElement = Array.from(document.body.querySelectorAll('label'))
+            .find((candidate) => label.test(candidate.textContent ?? ''));
+          const input = labelElement ? document.getElementById(labelElement.htmlFor) as HTMLInputElement | null : null;
+          expect(input).not.toBeNull();
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+          setter.call(input, value);
+          input!.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        await act(async () => {
+          typeInto(/Número de documento|ID number/, '1710034065');
+          typeInto(/^Dirección|^Address/, 'Av. Amazonas N34');
+          await flushPromises();
+        });
+        const continueButton = Array.from(document.body.querySelectorAll('button'))
+          .find((candidate) => /^(Continuar|Continue)$/.test(candidate.textContent ?? ''));
+        expect(continueButton).toBeDefined();
+        await act(async () => { continueButton!.click(); await flushPromises(); });
+        expect(executor).toHaveBeenCalledWith(order.booking.bookingId, order.lookupToken,
+          { documentType: 'cedula', document: '1710034065', street: 'Av. Amazonas N34', country: 'EC' });
+      } else {
+        expect(executor).toHaveBeenCalledWith(order.booking.bookingId, order.lookupToken);
+      }
       expect(getOrder).toHaveBeenCalledWith(order.booking.bookingId, order.lookupToken);
       expect(createPublicCheckoutMock).not.toHaveBeenCalled();
       expect(createPublicMock).not.toHaveBeenCalled();

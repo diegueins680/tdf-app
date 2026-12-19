@@ -784,6 +784,8 @@ seedDomainFoundation = do
       ]
     eventTypes =
       [ ("party", "Fiesta", "Party"), ("concert", "Concierto", "Concert")
+      -- A new code takes its list position only where it is first inserted.
+      , ("jam", "Jam", "Jam")
       , ("festival", "Festival", "Festival"), ("conference", "Conferencia", "Conference")
       , ("showcase", "Showcase", "Showcase"), ("meeting", "Reunión", "Meeting")
       , ("workshop", "Taller", "Workshop"), ("recording-session", "Sesión de grabación", "Recording session")
