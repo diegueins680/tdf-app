@@ -27485,7 +27485,7 @@
     {
       "id": "PAY-DATAFAST-001",
       "title": "Shared Dataweb metadata, immutable cart and transport-owned customer IP",
-      "statement": "New Datafast checkout creation requires configured merchant MID, TID, PSERV and USER_DATA2, sends the same validated protocol metadata in every domain, preserves UTF-8 form values and does not make existing payment status configuration depend on creation metadata. Ticket payment creation retains the validated optional phone saved at order creation; absent or invalid stored phones stay absent. Both Datafast request builders preserve supplied buyer name tokens without placeholder names or duplicated single-name surnames. Fresh gateway requests additionally project ordered canonical checkout lines into Dataweb cart fields only when the stored parent currency/total, exact integer line products and sum agree; nonzero economic adjustments, invalid provider text/field bounds and unsupported currency refuse the request without inventing prices or VAT classification. Fresh creation in all seven domains requires a verified transport-derived customer IP before allocating a payment attempt; client JSON and untrusted forwarded headers cannot supply it.",
+      "statement": "New Datafast checkout creation requires configured merchant MID, TID, PSERV and USER_DATA2, sends the same validated protocol metadata in every domain, preserves UTF-8 form values and does not make existing payment status configuration depend on creation metadata. Ticket payment creation retains the validated optional phone saved at order creation; absent or invalid stored phones stay absent. Both Datafast request builders preserve supplied buyer name tokens without placeholder names or duplicated single-name surnames. Fresh gateway requests additionally project ordered canonical checkout lines into Dataweb cart fields only when the stored parent currency/total, exact integer line products and sum agree; nonzero economic adjustments, invalid provider text/field bounds and unsupported currency refuse the request without inventing prices or VAT classification. Fresh creation in all seven domains requires a verified transport-derived customer IP before allocating a payment attempt; client JSON and untrusted forwarded headers cannot supply it. Every fresh Dataweb checkout in the seven creation paths additionally requires phase-two buyer details (cédula or 13-digit RUC projected to the 10-digit IDCARD document, address, optional middle name and postcode, ISO country) validated before a provider attempt exists; missing or invalid details return HTTP 400 without echoing values, never become placeholders and are not persisted, while reopening a saved checkout accepts an empty body. merchantCustomerId is a SHA-256 pseudonym of the buyer email. The SHOPPER_VAL_BASE0/BASEIMP/IVA breakdown is emitted only when the owner sets DATAFAST_TAX_PROJECTION=untaxed_base0, and only for checkouts already proven to carry zero tax, discount and fee.",
       "domain": "PAY",
       "authority": "User request to finish Datafast payments and prepare onboarding; published Datafast Dataweb field requirements.",
       "source": "User request 2026-10-29; https://developers.datafast.com.ec/Index.aspx",
@@ -27503,7 +27503,8 @@
       "inputs": [
         "Required merchant configuration, optional protocol version, UTF-8 checkout form fields",
         "Canonical checkout parent and ordered immutable line descriptions, quantities and unit amounts",
-        "Opaque WAI socket provenance, dedicated proxy header occurrences and bounded explicit exact-peer proxy configuration"
+        "Opaque WAI socket provenance, dedicated proxy header occurrences and bounded explicit exact-peer proxy configuration",
+        "Phase-two buyer document type and number, address, optional middle name, postcode and country supplied for a fresh checkout"
       ],
       "state": {
         "boundary": "Pure metadata admission and create-versus-status configuration; no additional lifecycle states."
@@ -27532,7 +27533,7 @@
         "After payment admission, a newly committed saved checkout supersedes an earlier fresh-creation decision; disappearance of a previously saved resource is a conflict, never fresh request authority without IP preflight."
       ],
       "authorization": "Existing customer, merchant, capability and payment-attempt authorization is unchanged; this contract grants no provider activation.",
-      "privacy": "Merchant values and customer payloads are not verification receipts; synthetic test values only. Client address exists transiently for the gateway request, without new local persistence or logging.",
+      "privacy": "Merchant values and customer payloads are not verification receipts; synthetic test values only. Client address exists transiently for the gateway request, without new local persistence or logging. Buyer document and address exist transiently for the one gateway request; they are not stored or logged, and the email reaches Dataweb only as a SHA-256 pseudonym.",
       "concurrency": "Recheck saved provider resources after checkout-row admission waits; a native storefront case observes the blocked reader and concurrently published binding. No universal exactly-once gateway or cross-process configuration-rotation proof is introduced.",
       "idempotency": "Existing operation identities, attempt locks and replay behavior remain unchanged.",
       "failure": "Reject invalid metadata before creating a provider attempt or contacting the gateway.",
@@ -27568,7 +27569,28 @@
         "tdf-hq/src/TDF/Commerce/DatafastStatus.hs",
         "tdf-hq/src/TDF/Commerce/ProviderReconciliation.hs",
         "tdf-hq/src/TDF/Server/ProviderTransport.hs",
-        "ops/hetzner/inspect-runtime.py"
+        "ops/hetzner/inspect-runtime.py",
+        "tdf-hq/src/TDF/Commerce/DatafastBuyer.hs",
+        "tdf-hq/src/TDF/API/Types.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/datafastBuyer.ts",
+        "tdf-hq-ui/src/components/payments/DatafastBuyerFields.tsx",
+        "tdf-hq-ui/src/api/bookings.ts",
+        "tdf-hq-ui/src/api/courses.ts",
+        "tdf-hq-ui/src/api/domoQuotes.ts",
+        "tdf-hq-ui/src/api/eventTickets.ts",
+        "tdf-hq-ui/src/api/serviceStorefront.ts",
+        "tdf-hq-ui/src/components/payments/datafastWidgetOptions.ts",
+        "tdf-hq-ui/src/api/marketplace.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/pages/DomoQuoteCheckoutPage.tsx",
+        "tdf-hq-ui/src/pages/PublicEventTicketsPage.tsx",
+        "tdf-hq-ui/src/pages/PublicBookingPage.tsx",
+        "tdf-hq-ui/src/pages/CourseProductionLandingPage.tsx",
+        "tdf-hq-ui/src/pages/MarketplacePage.tsx",
+        "tdf-hq-ui/src/pages/MixingMasteringPage.tsx",
+        "docs/payments/operator-runbooks.md",
+        "tdf-hq/src/TDF/DTO/DatafastBuyer.hs"
       ],
       "tests": [
         "tdf-hq/test/TDF/Commerce/DatafastConfigSpec.hs",
@@ -27582,7 +27604,14 @@
         "scripts/verify-datafast-client-ip.py",
         "scripts/__tests__/compiled-api-surface.test.mjs",
         "tdf-hq/test/TDF/TicketPaymentGateSpec.hs",
-        "scripts/test-hetzner-inspection.py"
+        "scripts/test-hetzner-inspection.py",
+        "tdf-hq/test/TDF/Commerce/DatafastBuyerSpec.hs",
+        "tdf-hq-ui/src/components/payments/DatafastBuyerFields.test.tsx",
+        "tdf-hq-ui/src/api/datafastBuyer.test.ts",
+        "tdf-hq-ui/src/pages/MixingMasteringPage.test.tsx",
+        "tdf-hq-ui/src/__tests__/PublicBookingPage.test.tsx",
+        "tdf-hq/test/TDF/Server/PaymentAuditSpec.hs",
+        "tdf-hq-ui/src/components/payments/datafastWidgetOptions.test.ts"
       ],
       "formalModels": [],
       "verification": "Local Hspec field/UTF-8 cases and SQLite-backed runtime availability tests; no whole-system proof or provider certification. Immutable cart Hspec examples and generated conservation cases cover exact cents, provider field bounds, UTF-8 and refusals; current PostgreSQL/compiled integration evidence is recorded separately. The compiled PostgreSQL reader additionally exercises new and legacy bound references, independent immutable-field faults, read-only replay and behavior-changing source controls; this is not an all-domain handler or settlement execution proof. Transport provenance has actual Servant/WAI examples, generated spoofing cases and six assertion-rejecting source controls. The native storefront route additionally checks pre-attempt refusal, authorization precedence and cached reuse without provider HTTP; other domains retain compiler/type wiring scope. Two direct recheck cases cover latest-resource selection and missing-cache refusal. A native storefront interleaving observes a real PostgreSQL lock waiter and reuses the concurrently published binding without changing its financial snapshot. Existing PostgreSQL ticket sales-gate cases obtain the opaque request argument through its real WAI/Servant combinator; a loopback peer without a forwarded assertion cannot authorize a fresh gateway request. Closed-sales refusals remain authoritative. The isolated restore suite covers concurrent claims, both references, reversal, wrong amount, expired holds, course seats, service bookings and Domo deposits using a synthetic reporting transport.",
@@ -27591,8 +27620,8 @@
       "critical": true,
       "confidence": "Scoped local contract only; actual merchant sandbox and all-domain request qualification remain unverified.",
       "ambiguity": [
-        "Structured buyer identity, delivery address handling, authoritative tax fields and actual proxy installation/provider IP certification remain outstanding; local transport admission does not establish a fully certifiable payload.",
-        "No production activation, credentialed sandbox transaction, 3DS result or charge is established.",
+        "Buyer document and address are now required and projected, but authoritative tax fields remain owner-gated (DATAFAST_TAX_PROJECTION) and actual proxy installation/provider IP certification remain outstanding; local transport admission does not establish a fully certifiable payload.",
+        "A credentialed sandbox run with the full field set (operator laboratory page, 2026-12-17: one approval 000.100.112, one reserved-amount decline 800.100.152) showed no 3DS challenge; no application-level sandbox transaction, production activation or charge is established.",
         "Free-text first/rest name projection is not structured or verified legal identity; provider handling of incomplete or single-name profiles remains unqualified."
       ],
       "conformance": {

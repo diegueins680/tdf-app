@@ -140,6 +140,8 @@ library
     TDF.Commerce.DatafastStatus
     TDF.Commerce.ProviderRuntimeConfig
     TDF.Commerce.DatafastConfig
+    TDF.Commerce.DatafastBuyer
+    TDF.DTO.DatafastBuyer
     TDF.Commerce.DatafastClientIP
     TDF.Commerce.TicketBuyerContact
     TDF.Commerce.ProviderAdapter
@@ -492,6 +494,7 @@ test-suite tdf-hq-test
     TDF.Commerce.CheckoutMoneySpec
     TDF.Commerce.PaymentArithmeticSpec
     TDF.Commerce.DatafastConfigSpec
+    TDF.Commerce.DatafastBuyerSpec
     TDF.Commerce.BuyerNetworkAddressSpec
     TDF.Commerce.DatafastClientIPSpec
     TDF.EmailHeadersSpec

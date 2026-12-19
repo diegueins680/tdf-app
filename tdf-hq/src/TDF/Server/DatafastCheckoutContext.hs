@@ -4,7 +4,7 @@
 {-# LANGUAGE NamedFieldPuns #-}
 module TDF.Server.DatafastCheckoutContext
   ( loadDatafastCartParameters, recheckDatafastCheckout, loadDatafastClientIP
-  , loadServiceDatafastCheckoutReuse ) where
+  , loadDatafastFreshCheckout, loadServiceDatafastCheckoutReuse ) where
 
 import Control.Monad (unless, when)
 import Control.Monad.IO.Class (liftIO)
@@ -20,6 +20,7 @@ import Database.Persist.Sql (Single(..), SqlPersistT, rawSql, runSqlPool)
 import Servant (Handler, err400, err404, err409, err503, errBody, throwError)
 import System.Environment (lookupEnv)
 import qualified TDF.Commerce.CheckoutStore as Checkout
+import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 import qualified TDF.Commerce.DatafastConfig as DatafastConfig
 import qualified TDF.ModelsExtra as ME
@@ -61,19 +62,27 @@ loadDatafastCartParameters checkout expectedCents expectedCurrency = do
             [ DatafastConfig.DatafastCartLine description quantity unit
             | (Single description, Single quantity, Single unit, _) <- rows
             ]
-      either reject pure (DatafastConfig.datafastCartParameters amount currency linesToSend)
+      cart <- either reject pure (DatafastConfig.datafastCartParameters amount currency linesToSend)
+      -- Zero tax columns do not establish a 0% VAT sale; only the owner's
+      -- explicit fiscal declaration lets the untaxed checkout become base 0.
+      projection <- liftIO (lookupEnv "DATAFAST_TAX_PROJECTION")
+      taxes <- case DatafastConfig.parseDatafastTaxProjection projection of
+        Left message -> throwError err503 { errBody = BL.fromStrict (TE.encodeUtf8 message) }
+        Right False -> pure []
+        Right True -> either reject pure (DatafastConfig.datafastUntaxedTaxParameters amount)
+      pure (cart <> taxes)
     _ -> reject "Dataweb requires one canonical checkout snapshot"
 
 
 recheckDatafastCheckout
   :: AppM (Maybe saved)
-  -> Either saved ClientIP.DatafastClientIP
-  -> AppM (Either saved ClientIP.DatafastClientIP)
+  -> Either saved fresh
+  -> AppM (Either saved fresh)
 recheckDatafastCheckout reload preflight = do
   latest <- reload
   case (latest, preflight) of
     (Just saved, _) -> pure (Left saved)
-    (Nothing, Right clientIP) -> pure (Right clientIP)
+    (Nothing, Right fresh) -> pure (Right fresh)
     (Nothing, Left _) -> throwError err409
       { errBody = "Saved Datafast checkout is no longer available" }
 
@@ -88,6 +97,19 @@ loadServiceDatafastCheckoutReuse orderId = do
   pure $ if status == "datafast_pending"
     then ME.serviceStorefrontOrderDatafastCheckoutId current else Nothing
 
+
+-- | Preflight for a fresh Dataweb checkout: buyer details Datafast requires
+-- and the transport-verified client address, both before any provider attempt.
+loadDatafastFreshCheckout
+  :: DatafastBuyer.DatafastCheckoutRequest -> ClientIP.DatafastClientRequest
+  -> AppM DatafastBuyer.DatafastFreshCheckout
+loadDatafastFreshCheckout request clientRequest = do
+  buyer <- either
+    (\message -> throwError err400 { errBody = BL.fromStrict (TE.encodeUtf8 message) })
+    pure (DatafastBuyer.requireDatafastBuyer request)
+  clientIP <- loadDatafastClientIP clientRequest
+  pure DatafastBuyer.DatafastFreshCheckout
+    { DatafastBuyer.dfcClientIP = clientIP, DatafastBuyer.dfcBuyer = buyer }
 
 loadDatafastClientIP :: ClientIP.DatafastClientRequest -> AppM ClientIP.DatafastClientIP
 loadDatafastClientIP request = do

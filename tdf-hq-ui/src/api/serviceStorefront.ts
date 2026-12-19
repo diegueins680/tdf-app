@@ -1,5 +1,6 @@
 import { get, post, put } from './client';
 import type { components } from './generated/types';
+import { datafastCheckoutBody, type DatafastBuyerDetails } from './datafastBuyer';
 
 export type ServiceRefundRecovery = components['schemas']['ServiceStorefrontRefundRecovery'];
 
@@ -117,14 +118,14 @@ export const ServiceStorefront = {
       { headers: lookupHeaders(lookupToken) },
     ),
 
-  createDatafastCheckout: (orderId: string, lookupToken: string) =>
+  createDatafastCheckout: (orderId: string, lookupToken: string, buyer?: DatafastBuyerDetails) =>
     post<{
       dcOrderId: string;
       dcCheckoutId: string;
       dcWidgetUrl: string;
       dcAmount: string;
       dcCurrency: string;
-    }>(`/services/storefront/order/${orderId}/datafast/checkout`, {}, {
+    }>(`/services/storefront/order/${orderId}/datafast/checkout`, datafastCheckoutBody(buyer), {
       headers: lookupHeaders(lookupToken),
     }),
 
