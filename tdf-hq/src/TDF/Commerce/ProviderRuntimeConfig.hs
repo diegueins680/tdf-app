@@ -56,11 +56,18 @@ loadRuntimeProviderAdapter environment provider = case provider of
       validatedCardMethods <- cardMethods
       validatedBankMethods <- bankMethods
       validatedDeunaMethods <- deunaMethods
-      let methodMappings = catMaybes
-            [ (MethodCard,) <$> validatedCardMethods
-            , (MethodBankRedirect,) <$> validatedBankMethods
-            , (MethodDeunaQr,) <$> validatedDeunaMethods
-            ]
+      -- The card option is Placetopay's single checkout choice: without
+      -- PLACETOPAY_CARD_PAYMENT_METHODS it sends no paymentMethod, and the
+      -- buyer picks card, bank transfer or DeUna on Placetopay's page.
+      -- Placetopay enables those per site; it gives merchants no codes to
+      -- send. Bank redirect and DeUna are separate choices only when their
+      -- restriction codes are configured.
+      let methodMappings =
+            (MethodCard, validatedCardMethods)
+              : catMaybes
+                  [ (MethodBankRedirect,) . Just <$> validatedBankMethods
+                  , (MethodDeunaQr,) . Just <$> validatedDeunaMethods
+                  ]
       adapter <- firstAdapterError (placeToPayAdapter PlaceToPayConfig
         { ptpEnvironment = environment
         , ptpLogin = validatedLogin
