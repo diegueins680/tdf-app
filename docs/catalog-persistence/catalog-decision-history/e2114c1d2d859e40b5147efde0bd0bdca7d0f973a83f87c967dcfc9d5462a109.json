@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "cc8f0c71da9f83274966",
+  "reviewed": true,
+  "justification": "Preserve the 290 reviewed migrations of protected main in order and every applied SQL byte; append only 2026-12-16_jam_event_type, authored at 409562196f1932493386ce761602bf49b6914685, which inserts the Jam event type into the published event-types catalog when no row with that code exists and then bumps that catalog's cache revision. It changes no existing row and no publication or sale authority. The protected-main review is kept unchanged as previousDecision; the branch review of the same append is kept unchanged in concurrentReviewHistory.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "jam-event-type-20261216",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 294
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:f8c32e84531920483a0baed7314f712c319cd68a09cdc0fb76e5d5557e24d733"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:65d796a4257a52d9974369403c5153a813ea92c169788b801a2a7a5156db647d"
+    }
+  ]
+}

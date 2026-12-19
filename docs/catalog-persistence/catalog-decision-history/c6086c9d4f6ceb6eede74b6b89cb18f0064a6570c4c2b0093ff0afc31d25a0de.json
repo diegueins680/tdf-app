@@ -1,0 +1,27 @@
+{
+  "id": "64ae2b2ffa95c09af60a",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
+  "justification": "The 96 typed web methods are exactly the union of two reviews of the same 91: the 95-method review that adds the four organizer-claim methods of #745, and the 92-method review on main that adds listRefundQueue (EVT-TICKET-REFUND-QUEUE-001). No method changed; the keys are typed HTTP dispatch and the server decides every authorization. The organizer-claim review is kept as previousDecision and the refund-queue review whole in concurrentReviewHistory.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "tdf-technologies-20261216",
+  "evidence": {
+    "file": "tdf-hq-ui/src/api/socialEvents.ts",
+    "line": 754,
+    "kind": "object-registry",
+    "name": "SocialEventsAPI",
+    "valueCount": 96
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:7f994a97d5ebe8bdbe5e1afe9f69f60d9ebb579f7ab3a62c0a15b9eecebe6809"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:c4d9a0004557c6e49d6ce9493be79e93e8f53912bf7f199aad7fce6979f96426"
+    }
+  ]
+}

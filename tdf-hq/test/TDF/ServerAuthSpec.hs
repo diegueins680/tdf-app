@@ -4,6 +4,7 @@ module TDF.ServerAuthSpec (spec) where
 
 import qualified Data.ByteString.Lazy.Char8 as BL8
 import qualified Data.Aeson as A
+import Control.Monad (forM_)
 import Data.Char (chr)
 import Data.Int (Int64)
 import Data.Either (isLeft, isRight)
@@ -52,6 +53,7 @@ import TDF.ServerAuth
   , validateLoginRequest
   , validateGoogleIdTokenInfo
   , validateGoogleTokenExpiry
+  , sanitizeGoogleProfilePicture
   , validatePasswordChangeUsernameInput
   , validatePasswordResetToken
   , validateOptionalSignupClaimArtistId
@@ -689,6 +691,28 @@ googleIdTokenInputSpec = describe "validateGoogleIdTokenInput" $ do
 
 googleTokenInfoSpec :: Spec
 googleTokenInfoSpec = describe "validateGoogleIdTokenInfo" $ do
+  it "keeps only an https Google-hosted picture from the token" $ do
+    let pictureOf raw =
+          either (const Nothing) gpPicture
+            (validateGoogleIdTokenInfo (Just "client-id") googleTokenInfo { gitPicture = raw })
+    pictureOf Nothing `shouldBe` Nothing
+    pictureOf (Just "https://lh3.googleusercontent.com/a/ACg8oc=s96-c")
+      `shouldBe` Just "https://lh3.googleusercontent.com/a/ACg8oc=s96-c"
+    pictureOf (Just "  https://lh3.googleusercontent.com/a/x  ")
+      `shouldBe` Just "https://lh3.googleusercontent.com/a/x"
+    forM_
+      [ "   "
+      , "http://lh3.googleusercontent.com/a/x"
+      , "https://example.com/me.png"
+      , "https://googleusercontent.com.example.com/a"
+      , "https://googleusercontent.com/a"
+      , "https://x@lh3.googleusercontent.com/a"
+      , "https://lh3.googleusercontent.com:8443/a"
+      , "https://lh3.googleusercontent.com/a b"
+      , "https://lh3.googleusercontent.com/" <> T.replicate 2100 "a"
+      ] $ \raw -> do
+        pictureOf (Just raw) `shouldBe` Nothing
+        sanitizeGoogleProfilePicture (Just raw) `shouldBe` Nothing
   it "requires explicit boolean-like Google email_verified values before account fallback creation" $ do
     let decodeTokenInfo raw =
           A.eitherDecode (BL8.pack raw) :: Either String GoogleIdTokenInfo
