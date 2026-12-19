@@ -17,6 +17,7 @@ export default function JamCircuitPage() {
   useMetaTags({
     title: jamCircuitName,
     description: 'Próximas jams abiertas a músicos y público. ¿Tienes un espacio? Registra tu jam.',
+    canonical: `${window.location.origin}/jams`,
   });
   const { session } = useSession();
   const startAfter = useMemo(() => new Date().toISOString(), []);

@@ -8,12 +8,16 @@ interface MetaTags {
   canonical?: string;
   structuredData?: Record<string, unknown>;
   robots?: string;
+  /** The data is still loading: keep the metadata the page arrived with instead of a placeholder. */
+  pending?: boolean;
 }
 
-export function useMetaTags({ title, description, ogImage, ogType = 'website', canonical, structuredData, robots = 'index,follow' }: MetaTags) {
+export function useMetaTags({ title, description, ogImage, ogType = 'website', canonical, structuredData, robots = 'index,follow,max-image-preview:large', pending = false }: MetaTags) {
   useEffect(() => {
+    if (pending) return undefined;
+    const pageTitle = title === 'TDF Records' ? title : `${title} · TDF Records`;
     // Set document title
-    document.title = `${title} · TDF Records`;
+    document.title = pageTitle;
 
     // Helper to set or create meta tag
     const setMeta = (name: string, content: string, isProperty = false) => {
@@ -28,12 +32,12 @@ export function useMetaTags({ title, description, ogImage, ogType = 'website', c
     };
 
     if (description) setMeta('description', description);
-    setMeta('og:title', `${title} · TDF Records`, true);
+    setMeta('og:title', pageTitle, true);
     if (description) setMeta('og:description', description, true);
     setMeta('og:type', ogType, true);
     if (ogImage) setMeta('og:image', ogImage, true);
     setMeta('twitter:card', ogImage ? 'summary_large_image' : 'summary');
-    setMeta('twitter:title', `${title} · TDF Records`);
+    setMeta('twitter:title', pageTitle);
     if (description) setMeta('twitter:description', description);
     if (ogImage) setMeta('twitter:image', ogImage);
     setMeta('robots', robots);
@@ -47,6 +51,11 @@ export function useMetaTags({ title, description, ogImage, ogType = 'website', c
       }
       link.href = canonical;
     }
+    // The page metadata written at the edge describes the first page only. Once
+    // the app describes a page itself, or moves to another, keep one version.
+    const edgeData = document.querySelectorAll('script[data-tdf-page-preview], script[data-tdf-event-preview]');
+    const edgePath = document.documentElement.dataset['tdfPreviewPath'] ??= window.location.pathname;
+    if (structuredData || edgePath !== window.location.pathname) edgeData.forEach((script) => script.remove());
     if (structuredData) {
       let script = document.querySelector<HTMLScriptElement>('script[data-tdf-structured-data="true"]');
       if (!script) {
@@ -63,5 +72,5 @@ export function useMetaTags({ title, description, ogImage, ogType = 'website', c
       document.title = 'TDF Records';
       document.querySelector('script[data-tdf-structured-data="true"]')?.remove();
     };
-  }, [title, description, ogImage, ogType, canonical, structuredData, robots]);
+  }, [title, description, ogImage, ogType, canonical, structuredData, robots, pending]);
 }
