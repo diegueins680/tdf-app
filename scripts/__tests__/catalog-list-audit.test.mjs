@@ -6679,6 +6679,69 @@ test('school schedule occupancy appends its original SQL after the protected man
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
+// Fourth combined batch of 2026-12-15: #890 and #892 are the newest appends. Protected main appended the
+// Jam event type, then the school schedule occupancy and the event series, while this batch was open,
+// so the batch follows them. Earlier assertions compare what precedes them.
+const COMBINED_CONTEST_ENTRIES = [
+  ['2026-12-01_music_contest', '088c93b9f418e6553f0192574db9c264ec803c6b'],
+  ['2026-12-02_event_production_studio', 'c049e44036f048e2ec38674ff2bce9baa0427ba1'],
+].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
+function beforeCombinedContests(manifest) {
+  assert.deepEqual(manifest.migrations.slice(-COMBINED_CONTEST_ENTRIES.length), COMBINED_CONTEST_ENTRIES);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -COMBINED_CONTEST_ENTRIES.length) };
+}
+function combinedContestsDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'combined-contests-20261215');
+  return tip;
+}
+
+test('the fourth combined batch appends its SQL after the event series and preserves every catalog review', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the batch was last resynchronised, and the batch head reviewed before it.
+  const base = 'c1a3f82b8a8c6aba1b0d795c60be7a5deef7b7c5';
+  const batch = 'edc6c4aaf56ca7ada40b4f7df555de90d1c8b3cf';
+  // The previous resynchronisation (after the Jam event type) and the batch head reviewed before that one.
+  const jamBase = '19837c52930c493bb39c18a41791327e61d4f900';
+  const earlierBatch = 'b6ed012162e37ecbe25dd5914ea0189856621f72';
+  // The revision the pull requests were combined on, and the head of each reviewed branch.
+  const combinedOn = '2248197028b59443068a3208fe31da7d7413b00f';
+  const branches = {
+    'event-music-contest-20261201': '6bc9d14ab2510710709f03d3a0b71b802870673b',
+    'event-production-studio-20261202': '84d8017c359f29af920b29a3c933cf419a5c0c2d',
+  };
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_CONTEST_ENTRIES] });
+  for (const added of COMBINED_CONTEST_ENTRIES) {
+    await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+    assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  }
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const reviewAt = async ref => expandAtRevision(await integrationParent(ref, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = combinedContestsDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  const batchReview = await reviewAt(batch);
+  assert.equal(batchReview.reviewBatch, 'combined-contests-20261215');
+  assert.deepEqual(current.concurrentReviewHistory, [batchReview]);
+  assert.deepEqual(batchReview.previousDecision, await reviewAt(jamBase));
+  const earlierReview = await reviewAt(earlierBatch);
+  assert.equal(earlierReview.reviewBatch, 'combined-contests-20261215');
+  assert.deepEqual(batchReview.concurrentReviewHistory, [earlierReview]);
+  assert.deepEqual(earlierReview.previousDecision, await reviewAt(combinedOn));
+  const reviews = [];
+  for (const [name, head] of Object.entries(branches)) {
+    const review = await reviewAt(head);
+    assert.equal(review.reviewBatch, name);
+    reviews.push(review);
+  }
+  assert.deepEqual(earlierReview.concurrentReviewHistory, reviews);
+});
+
 // EVT-SERIES-001: the event series migration is the newest append, after the Jam event
 // type. Earlier assertions compare the manifest and the decision chain that precede it.
 const EVENT_SERIES_BATCH = 'event-series-20261217';
@@ -6687,7 +6750,8 @@ const EVENT_SERIES_COMMIT = '0d36f414bcc12b7ea4c3de10705bf0e3db432433';
 const EVENT_SERIES_ENTRY = Object.freeze({
   id: EVENT_SERIES_ID, path: `tdf-hq/sql/${EVENT_SERIES_ID}.sql`, introducedBy: EVENT_SERIES_COMMIT,
 });
-function beforeEventSeries(manifest) {
+function beforeEventSeries(current) {
+  const manifest = beforeCombinedContests(current);
   assert.deepEqual(manifest.migrations.at(-1), EVENT_SERIES_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
@@ -6696,8 +6760,7 @@ function beforeEventSeries(manifest) {
 // previousDecision and the branch's own review as concurrent history.
 const EVENT_SERIES_INTEGRATION_BATCH = 'event-series-main-integration-20261218';
 function eventSeriesIntegrationDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = combinedContestsDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, EVENT_SERIES_INTEGRATION_BATCH);
   assert.equal(tip.evidence.valueCount, tip.previousDecision.evidence.valueCount + 1);
   assert.equal(tip.concurrentReviewHistory.length, 1);
@@ -6714,7 +6777,7 @@ test('the event series appends after protected main and keeps both manifest revi
   // Protected main after the school schedule occupancy merge, and the branch head reviewed before it.
   const main = '572f7649d765cdd663617ab184d436501ddacb3b';
   const branch = '04a625f745f19aab3abcbb3d7be45052a01e9885';
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeCombinedContests(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, EVENT_SERIES_ENTRY] });
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
@@ -7602,9 +7665,15 @@ test('current mobile chart mirror matches its generator and rejects the prior ma
     assert.equal(selected.length, ids.size);
     const current = selected.find(row => row.evidence?.name === 'mobileFeatureRegistry');
     assert.ok(current);
-    assert.equal(current.id, '763cc00e487ccb9d1b88');
-    assert.equal(current.previousDecision.id, '3baa702d1eb216383091');
-    const taxonomy = current.previousDecision.previousDecision;
+    // TDF Technologies (#876, now main) and the contest page (#890) combine; both reviews stay whole.
+    assert.equal(current.id, 'bef8c546d25aa7c887c1');
+    assert.deepEqual(current.concurrentReviewHistory.map(row => row.id), ['de6bc66e20e07d80472c']);
+    assert.deepEqual(current.concurrentReviewHistory[0].concurrentReviewHistory.map(row => row.id), ['7b7480e7aa65b42d86ec']);
+    assert.equal(current.previousDecision.id, '763cc00e487ccb9d1b88');
+    const charts = current.previousDecision.previousDecision;
+    assert.equal(charts.id, '3baa702d1eb216383091');
+    assert.equal(current.concurrentReviewHistory[0].previousDecision.id, '3baa702d1eb216383091');
+    const taxonomy = charts.previousDecision;
     assert.equal(taxonomy.id, 'd2149b0cbd417238e171');
     assert.equal(taxonomy.previousDecision.id, '105fd7b2786498f6bb56');
     assert.equal(taxonomy.previousDecision.previousDecision.id, 'ea29c6e8a6cd165802a8');
