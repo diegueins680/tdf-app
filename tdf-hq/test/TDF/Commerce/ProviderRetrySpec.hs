@@ -5,7 +5,7 @@ module TDF.Commerce.ProviderRetrySpec (spec) where
 
 import Data.List (intercalate, isPrefixOf, nub)
 import Data.Proxy (Proxy(..))
-import Network.HTTP.Types (status200, status404, status503)
+import Network.HTTP.Types (status200, status400, status404, status503)
 import qualified Network.Wai as Wai
 import qualified Network.Wai.Test as WaiTest
 import qualified TDF.API.ServiceStorefront as StorefrontAPI
@@ -2724,7 +2724,12 @@ datafastClientFixture pool = do
   pure (orderId, token, checkout)
 
 datafastClientHttp :: ConnectionPool -> Text -> Text -> IO WaiTest.SResponse
-datafastClientHttp pool orderId token = do
+datafastClientHttp pool orderId token = datafastClientHttpBody pool orderId token
+  -- Valid synthetic buyer details, so the network preflight decides the result.
+  "{\"buyer\":{\"documentType\":\"cedula\",\"document\":\"1710034065\",\"street\":\"Av. Amazonas N24-03\"}}"
+
+datafastClientHttpBody :: ConnectionPool -> Text -> Text -> BL.ByteString -> IO WaiTest.SResponse
+datafastClientHttpBody pool orderId token body = do
   config <- Config.loadConfig
   let proxy = Proxy :: Proxy StorefrontAPI.ServiceStorefrontPublicAPI
       app = serve proxy (hoistServer proxy
@@ -2737,7 +2742,7 @@ datafastClientHttp pool orderId token = do
         , Wai.requestHeaders = [("X-Order-Lookup-Token",TE.encodeUtf8 token),
             ("X-TDF-Client-IP","1.1.1.1"), ("Content-Type","application/json")]
         }
-  WaiTest.runSession (WaiTest.srequest (WaiTest.SRequest request "{}")) app
+  WaiTest.runSession (WaiTest.srequest (WaiTest.SRequest request body)) app
 
 datafastCreationRows :: Checkout.CheckoutReference -> SqlPersistT IO [Single Text]
 datafastCreationRows checkout = rawSql
@@ -2808,6 +2813,14 @@ datafastClientPreflightSpec = describe "Dataweb client IP HTTP preflight" $ do
         "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id=?::uuid"
         [PersistText (Checkout.checkoutReferenceId checkout)]) pool :: IO [Single Int64]
       counts `shouldBe` [Single 0]
+
+  it "refuses a fresh checkout without buyer details before any payment attempt" $ \pool ->
+    withCompletionEnvironment $ do
+      (orderId, token, checkout) <- datafastClientFixture pool
+      before <- runSqlPool (datafastCreationRows checkout) pool
+      response <- datafastClientHttpBody pool orderId token "{}"
+      WaiTest.simpleStatus response `shouldBe` status400
+      runSqlPool (datafastCreationRows checkout) pool `shouldReturn` before
 
   it "preserves order lookup authorization before network preflight" $ \pool ->
     withCompletionEnvironment $ do

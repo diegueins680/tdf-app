@@ -11,6 +11,7 @@
 
 module TDF.Server where
 
+import qualified TDF.MusicContest as Contest
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import qualified TDF.VideoCampaigns as VideoCampaigns
@@ -200,6 +201,7 @@ import qualified TDF.Services.Stripe as Stripe
 import           TDF.DTO.SocialEventsDTO (StripePaymentIntentDTO(..))
 import           TDF.ServerExtra (bandsServer, facebookServer, facebookWebhookServer, instagramServer, instagramWebhookServer, inventoryPublicServer, inventoryServer, loadBandForParty, paymentsServer, pipelinesServer, roomsPublicServer, roomsServer, serviceCatalogPublicServer, serviceCatalogServer, sessionsServer)
 import qualified TDF.ServerExtra as ServerExtra
+import TDF.Server.CommunityReferrals (communityReferralsServer)
 import qualified TDF.ServerAuth as AuthServer
 import           TDF.ServerInstagramOAuth (instagramOAuthServer)
 import           TDF.ServerInternships (internshipsServer)
@@ -752,11 +754,11 @@ nt :: Env -> AppM a -> Handler a
 nt env x = runReaderT x env
 
 server :: Env -> ServerT API AppM
-server env =
-  let Env{envConfig} = env
-      assetsRoot = assetsRootDir envConfig
+server env@Env{envConfig} =
+  let assetsRoot = assetsRootDir envConfig
   in
        versionServer
+  :<|> Contest.musicContestServer
   :<|> health
   :<|> mcpServer
   :<|> AuthServer.sessionServer
@@ -4029,6 +4031,7 @@ protectedServer user =
   :<|> CatalogServer.catalogServer user
   :<|> serviceStorefrontAdminServer user
   :<|> accessRequestsServer user
+  :<|> communityReferralsServer user
   :<|> AuthServer.artistInvitationsServer user
   :<|> navigationPreferencesServer user
   :<|> DirectoryServer.directoryProtectedServer user
@@ -8060,7 +8063,7 @@ normalizeDmPair a b =
 
 ensureCanChatWith :: AuthedUser -> PartyId -> AppM ()
 ensureCanChatWith user otherPartyId = do
-  if hasRole Admin user
+  if otherPartyId == auPartyId user || hasRole Admin user
     then pure ()
     else do
       let me = auPartyId user
@@ -8132,27 +8135,14 @@ chatGetOrCreateDM user otherPartyId = do
   when (otherPartyId <= 0) $ throwBadRequest "Invalid party id"
   let me = auPartyId user
       otherKey = toSqlKey otherPartyId :: PartyId
-  when (me == otherKey) $
-    throwBadRequest "No puedes chatear contigo mismo"
   mOther <- runDB $ get otherKey
   when (isNothing mOther) $ throwError err404
   ensureCanChatWith user otherKey
   let (a, b) = normalizeDmPair me otherKey
   now <- liftIO getCurrentTime
-  existing <- runDB $ getBy (UniqueChatThread a b)
-  case existing of
-    Just (Entity tid thread) -> do
-      mLast <- runDB $ selectFirst [ChatMessageThreadId ==. tid] [Desc ChatMessageId]
-      pure (chatThreadToDTO otherKey tid thread mOther mLast)
-    Nothing -> do
-      let thread = ChatThread
-            { chatThreadDmPartyA = a
-            , chatThreadDmPartyB = b
-            , chatThreadCreatedAt = now
-            , chatThreadUpdatedAt = now
-            }
-      tid <- runDB $ insert thread
-      pure (chatThreadToDTO otherKey tid thread mOther Nothing)
+  Entity tid thread <- runDB $ upsertBy (UniqueChatThread a b) (ChatThread a b now now) []
+  mLast <- runDB $ selectFirst [ChatMessageThreadId ==. tid] [Desc ChatMessageId]
+  pure (chatThreadToDTO otherKey tid thread mOther mLast)
 
 chatListMessages :: AuthedUser -> Int64 -> Maybe Int -> Maybe Int64 -> Maybe Int64 -> AppM [ChatMessageDTO]
 chatListMessages user threadId mLimit mBeforeId mAfterId = do
@@ -10841,9 +10831,9 @@ bindServiceBookingProviderResource
 createPublicBookingDatafastCheckout
   :: Int64
   -> Maybe Text
-  -> ClientIP.DatafastClientRequest
+  -> ServiceStorefront.DatafastCheckoutRequest -> ClientIP.DatafastClientRequest
   -> AppM DatafastCheckoutDTO
-createPublicBookingDatafastCheckout rawBookingId mLookupToken clientRequest = do
+createPublicBookingDatafastCheckout rawBookingId mLookupToken datafastRequest clientRequest = do
   context <- requireServiceBookingPaymentContext rawBookingId mLookupToken
   when (sbpcCheckoutStatus context == "paid") $
     throwError err409 { errBody = "This booking deposit is already paid" }
@@ -10854,7 +10844,7 @@ createPublicBookingDatafastCheckout rawBookingId mLookupToken clientRequest = do
   existing <- loadServiceBookingProviderBinding
     context Checkout.ProviderDatafast (ServiceStorefront.sdfEntityId datafast) "checkout"
   preflight <- maybe
-    (Right <$> ServiceStorefront.loadDatafastClientIP clientRequest) (pure . Left) existing
+    (Right <$> ServiceStorefront.loadDatafastFreshCheckout datafastRequest clientRequest) (pure . Left) existing
   attempt <- beginServiceBookingPaymentAttempt
     context Checkout.ProviderDatafast Checkout.OperationCreate
     (ServiceStorefront.sdfEntityId datafast) "create"
@@ -10867,9 +10857,9 @@ createPublicBookingDatafastCheckout rawBookingId mLookupToken clientRequest = do
       , normalizeBaseUrl (ServiceStorefront.sdfBaseUrl datafast)
           <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack storedCheckoutId
       )
-    Right clientIP -> ServiceStorefront.requestDatafastCheckoutForService
+    Right fresh -> ServiceStorefront.requestDatafastCheckoutForService
       (sbpcCheckout context)
-      attempt clientIP
+      attempt fresh
       (fromIntegral (sbpcDepositMinor context))
       (sbpcCurrency context)
       (sbpcBuyerName context)
@@ -16624,7 +16614,7 @@ createDatafastCheckout rawId mIdempotency payload clientRequest = do
   preflight <- case ME.marketplaceOrderDatafastCheckoutId preflightOrder of
     Just storedCheckoutId -> Left <$> either throwError pure
       (validateStoredDatafastCheckoutId storedCheckoutId)
-    Nothing -> Right <$> ServiceStorefront.loadDatafastClientIP clientRequest
+    Nothing -> Right <$> ServiceStorefront.loadDatafastFreshCheckout (ServiceStorefront.DatafastCheckoutRequest (mcrDatafastBuyer payload)) clientRequest
   attemptResult <- liftIO $ flip runSqlPool envPool $
     PaymentRuntime.beginPaymentAttempt Checkout.PaymentAttemptCreation
       { Checkout.pacCheckout = msccCheckout context
@@ -16651,10 +16641,10 @@ createDatafastCheckout rawId mIdempotency payload clientRequest = do
         , normalizeBaseUrl (dfBaseUrl dfEnv)
             <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack validatedCheckoutId
         )
-    Right clientIP ->
+    Right fresh ->
       requestDatafastCheckout
         (msccCheckout context)
-        attempt clientIP
+        attempt fresh
         (msccTotalCents context)
         (msccCurrency context)
         (ME.marketplaceOrderBuyerName order)
@@ -17150,8 +17140,8 @@ captureLegacyPaypalOrder orderKey order paypalOrderId = do
   either throwError pure $
     requireLoadedMarketplacePublicOrderResponse "Marketplace order" mDto
 
-requestDatafastCheckout :: Checkout.CheckoutReference -> Checkout.PaymentAttemptReference -> ClientIP.DatafastClientIP -> Int -> Text -> Text -> Text -> Maybe Text -> AppM (Text, String)
-requestDatafastCheckout checkout attempt clientIP totalCents currency name email mPhone = do
+requestDatafastCheckout :: Checkout.CheckoutReference -> Checkout.PaymentAttemptReference -> ServiceStorefront.DatafastFreshCheckout -> Int -> Text -> Text -> Text -> Maybe Text -> AppM (Text, String)
+requestDatafastCheckout checkout attempt fresh totalCents currency name email mPhone = do
   dfEnv <- loadDatafastCheckoutEnv
   cartParameters <- ServiceStorefront.loadDatafastCartParameters checkout totalCents currency
   let manager = sharedProviderManager
@@ -17171,7 +17161,7 @@ requestDatafastCheckout checkout attempt clientIP totalCents currency name email
         ]
       phoneParam = maybe [] (\p -> [("customer.phone", TE.encodeUtf8 p)]) mPhone
       testModeParam = maybe [] (\tm -> [("testMode", TE.encodeUtf8 tm)]) (dfTestMode dfEnv)
-      allParams = baseParams <> ClientIP.datafastClientIPParameters clientIP
+      allParams = baseParams <> ServiceStorefront.datafastFreshParameters email fresh
         <> phoneParam <> testModeParam <> dfExtraParams dfEnv <> cartParameters
       body = RequestBodyBS (renderSimpleQuery False allParams)
       baseUrlClean = normalizeBaseUrl (dfBaseUrl dfEnv)

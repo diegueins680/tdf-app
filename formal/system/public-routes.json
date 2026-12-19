@@ -237,6 +237,11 @@
   },
   {
    "method": "GET",
+   "path": "/contests/{edition}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/directory/classifieds/{slug}",
    "boundary": "public-read"
   },

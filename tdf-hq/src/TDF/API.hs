@@ -6,6 +6,8 @@
 
 module TDF.API where
 
+import TDF.MusicContest (MusicContestAPI)
+import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import qualified TDF.API.Chat as Chat
@@ -391,6 +393,7 @@ type BookingPublicAPI =
   :<|> "bookings" :> "public" :> "orders" :> Capture "bookingId" Int64
          :> "datafast" :> "checkout"
          :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
          :> DatafastClientRequest :> Post '[JSON] DatafastCheckoutDTO
   :<|> "bookings" :> "public" :> "orders" :> Capture "bookingId" Int64
          :> "datafast" :> "status"
@@ -609,6 +612,11 @@ type AccessRequestsAPI =
          :> ReqBody '[JSON] FeatureAccessRequestCancel
          :> Patch '[JSON] FeatureAccessRequestDTO
 
+type CommunityReferralsAPI =
+       "code" :> Post '[JSON] Text
+  :<|> "claim" :> ReqBody '[JSON] CommunityReferralClaim :> PostNoContent
+  :<|> "summary" :> Get '[JSON] CommunityReferralSummary
+
 type ArtistInvitationsAPI =
        Get '[JSON] [ArtistInvitationLinkDTO]
   :<|> ReqBody '[JSON] ArtistInvitationLinkCreate :> Post '[JSON] ArtistInvitationLinkIssued
@@ -681,6 +689,7 @@ type ProtectedAPI =
   :<|> "catalog" :> CatalogAPI
   :<|> ServiceStorefrontAdminAPI
   :<|> "access-requests" :> AccessRequestsAPI
+  :<|> "community-referrals" :> CommunityReferralsAPI
   :<|> "artist-invitations" :> ArtistInvitationsAPI
   :<|> "navigation" :> "preferences" :> NavigationPreferencesAPI
   :<|> DirectoryProtectedAPI
@@ -695,6 +704,7 @@ type ProtectedAPI =
 
 type API =
        VersionAPI
+  :<|> MusicContestAPI
   :<|> "health" :> HealthAPI
   :<|> "mcp" :> McpAPI
   :<|> SessionAPI

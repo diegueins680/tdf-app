@@ -7,6 +7,7 @@ import { useSession } from '../session/SessionContext';
 import { defaultLandingPath } from '../utils/loginRouting';
 import RouteLoadingFallback from './RouteLoadingFallback';
 
+const MusicContestPage = lazy(() => import('../pages/MusicContestPage'));
 const MobileAppPage = lazy(() => import('../pages/MobileAppPage'));
 const MyTicketsPage = lazy(() => import('../pages/MyTicketsPage'));
 const AccountDeletionPage = lazy(() => import('../pages/AccountDeletionPage'));
@@ -63,6 +64,7 @@ const InteractionPage = lazy(() => import('../pages/InteractionPage'));
 const RecordsPublicPage = lazy(() => import('../pages/RecordsPublicPage'));
 const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'));
 const TrialsPage = lazy(() => import('../pages/TrialsPage'));
+const TechnologiesPage = lazy(() => import('../pages/TechnologiesPage'));
 const TdfPlatformPage = lazy(() => import('../pages/TdfPlatformPage'));
 
 const DJ_BOOTH_SERVICE_CODE = 'dj-booth-practice';
@@ -106,6 +108,10 @@ export function renderPublicRoutes() {
       <Route path="/instagram" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/ig" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/tdf" element={<PublicBranding><TdfPlatformPage /></PublicBranding>} />
+      <Route path="/concursos/:edition" element={<PublicBranding><MusicContestPage /></PublicBranding>} />
+      <Route path="/spacetrip" element={<Navigate to="/concursos/spacetrip-2027" replace />} />
+      <Route path="/tecnologia" element={<PublicBranding><TechnologiesPage /></PublicBranding>} />
+      <Route path="/technology" element={<Navigate to="/tecnologia?lang=en" replace />} />
       <Route path="/comercio" element={<PublicBranding><CommerceHubPage /></PublicBranding>} />
       <Route path="/commerce" element={<Navigate to="/comercio" replace />} />
       <Route path="/distribucion" element={<PublicBranding><DistributionLandingPage /></PublicBranding>} />

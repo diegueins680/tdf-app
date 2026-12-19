@@ -4,6 +4,64 @@
  */
 
 export interface paths {
+    "/contests/{edition}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+            };
+            cookie?: never;
+        };
+        /** Public edition, official entries and per-genre ranking */
+        get: operations["getMusicContest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contests/{edition}/desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+            };
+            cookie?: never;
+        };
+        /** Actor's application and observations, or organizer's reconciliation desk */
+        get: operations["getMusicContestDesk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contests/{edition}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit an authenticated contest action */
+        post: operations["updateMusicContest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/social-events/tickets": {
         parameters: {
             query?: never;
@@ -1135,6 +1193,26 @@ export interface paths {
         put?: never;
         /** @description Requires school authorization. Creates a new student contact and applies the existing student policy. Retries are scoped to the authenticated actor; shared email cannot adopt another person. */
         post: operations["createSchoolStudent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trials/v1/class-sessions/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest the best feasible slots for one new lesson
+         * @description SCHOOL-SLOT-SUGGESTION-001. Read-only advice for one lesson of a teacher, a student and a subject. A suggestion is not a reservation: creating the lesson re-validates and the schedule exclusion constraint answers 409 when the slot was taken meanwhile. Slots lie on a 30-minute grid inside 08:00-22:00 America/Guayaquil, at least 12 hours ahead, inside one of the teacher's availability windows for the subject and room, while the student holds an open unexpired package for the subject, and overlap no commitment of the teacher, the student or the room. Order: inside a preferred window, fewest idle minutes added to the teacher's day, room priority, start. One suggestion per start instant. Out-of-range parameters are refused, not clamped. Requires school access; a teacher may ask only for their own lessons with their own students. Answers 404 while LESSON_SLOT_SUGGESTIONS_ENABLED is off (the default).
+         */
+        get: operations["suggestLessonSlots"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8564,6 +8642,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/community-referrals/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get the signed-in party's reusable invitation code */
+        post: operations["issueCommunityReferralCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community-referrals/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attribute the current new account to an inviter */
+        post: operations["claimCommunityReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community-referrals/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get aggregate referral and activation counts as an administrator */
+        get: operations["getCommunityReferralSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/artist-invitations": {
         parameters: {
             query?: never;
@@ -12621,6 +12750,8 @@ export interface components {
             mcrIdentityDocumentType?: "cedula" | "passport" | "ruc";
             /** @description Validated for rental handoff and discarded after retaining only its type and last four characters. */
             mcrIdentityDocumentNumber?: string;
+            /** @description Read only by the Datafast route; required for a fresh Dataweb checkout. */
+            mcrDatafastBuyer?: components["schemas"]["DatafastBuyerDetails"];
         };
         MarketplaceOrderItem: {
             /** Format: uuid */
@@ -13396,6 +13527,21 @@ export interface components {
         PayPhoneNotificationAck: {
             Response: boolean;
             ErrorCode: string;
+        };
+        DatafastCheckoutRequest: {
+            buyer?: components["schemas"]["DatafastBuyerDetails"];
+        };
+        /** @description Dataweb phase-two buyer fields. Required for a fresh Datafast checkout; never defaulted. */
+        DatafastBuyerDetails: {
+            /** @enum {string} */
+            documentType: "cedula" | "ruc";
+            /** @description Cédula (10 digits; a dropped leading zero is restored) or 13-digit RUC (first 10 digits sent) */
+            document: string;
+            middleName?: string;
+            street: string;
+            postcode?: string;
+            /** @description ISO 3166-1 alpha-2; defaults to EC */
+            country?: string;
         };
         DatafastCheckout: {
             dcOrderId: string;
@@ -17084,6 +17230,27 @@ export interface components {
             /** Format: date-time */
             revokedAt: string | null;
         };
+        LessonSlotSuggestion: {
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            /** Format: int64 */
+            roomId: number;
+            roomName: string;
+            /** @description The request named preferred windows and this slot lies inside one. */
+            insidePreferred: boolean;
+            /** @description Minutes to the teacher's nearest commitment that day; null when the day is otherwise empty. */
+            teacherGapMinutes: number | null;
+        };
+        LessonSlotSuggestions: {
+            /**
+             * Format: date-time
+             * @description Instant of the snapshot. The slots were free then; they are not held.
+             */
+            computedAt: string;
+            suggestions: components["schemas"]["LessonSlotSuggestion"][];
+        };
         ArtistInvitationLinkIssued: {
             invitation: components["schemas"]["ArtistInvitationLink"];
             /**
@@ -18752,6 +18919,171 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getMusicContest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Score computed at the server cutoff, in Ecuador time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        title: string;
+                        venue: string;
+                        /** Format: date */
+                        showDate: string;
+                        genres: string[];
+                        /** Format: date-time */
+                        registrationStarts: string;
+                        /** Format: date-time */
+                        registrationEnds: string;
+                        /** Format: date-time */
+                        opens: string;
+                        /** Format: date-time */
+                        closes: string;
+                        /** Format: date-time */
+                        asOf: string;
+                        /** @enum {string} */
+                        phase: "draft" | "upcoming" | "registration" | "admission" | "voting" | "closed";
+                        terms: string;
+                        feeMinor: number;
+                        eventId?: number | null;
+                        tierId?: number | null;
+                        ranking: {
+                            id?: number;
+                            artist?: number;
+                            artist_name?: string;
+                            genre?: string;
+                            song?: string;
+                            /** Format: uuid */
+                            media?: string;
+                            media_type?: string;
+                            credits?: string;
+                            position?: number;
+                            fans?: number;
+                            reactions?: number;
+                            points?: number;
+                            winner?: boolean;
+                            reason?: string | null;
+                            session_path?: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Edition unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMusicContestDesk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped by the authenticated account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries?: {
+                            [key: string]: unknown;
+                        }[];
+                        supported?: number[];
+                        observations?: {
+                            [key: string]: unknown;
+                        }[];
+                        /** @description Edition-scoped production desk */
+                        studio?: {
+                            [key: string]: unknown;
+                        } | null;
+                        cohorts?: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description Session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateMusicContest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition: string;
+                action: "configure" | "apply" | "receipt" | "renew" | "approve" | "react" | "observe" | "resolve" | "withdraw" | "exclude" | "restore" | "winner" | "publish" | "visit" | "listen" | "studio-create" | "studio-capacity" | "studio-budget" | "studio-scenario" | "studio-sponsor" | "studio-sign" | "studio-credit" | "studio-grant" | "studio-item" | "studio-import";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Committed action */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved?: boolean;
+                    };
+                };
+            };
+            /** @description Invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ineligible action or changed contest state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listCurrentHolderTickets: {
         parameters: {
             query?: never;
@@ -23142,6 +23474,73 @@ export interface operations {
             };
         };
     };
+    suggestLessonSlots: {
+        parameters: {
+            query: {
+                teacherId: number;
+                studentId: number;
+                subjectId: number;
+                roomId?: number;
+                durationMinutes?: number;
+                from?: string;
+                days?: number;
+                limit?: number;
+                /** @description Start of a preferred window; paired by position with preferredEnd. */
+                preferredStart?: string[];
+                preferredEnd?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suggestions, best first; empty when no slot is feasible */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonSlotSuggestions"];
+                };
+            };
+            /** @description Missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Caller may not schedule this teacher or student */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Feature disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Room is not a room or is not allowed for the subject */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMusicNeighborhood: {
         parameters: {
             query?: {
@@ -26539,7 +26938,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Hosted Datafast checkout resource */
             200: {
@@ -26549,6 +26953,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Course order not found */
             404: {
@@ -33648,7 +34059,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted checkout resource */
             200: {
@@ -33658,6 +34074,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Order not found or lookup token invalid */
             404: {
@@ -35310,7 +35733,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted-checkout resource */
             200: {
@@ -35320,6 +35748,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Booking order not found */
             404: {
@@ -38152,7 +38587,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted checkout */
             200: {
@@ -38162,6 +38602,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Order not found or lookup token does not match */
             404: {
@@ -38589,7 +39036,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted checkout */
             200: {
@@ -38599,6 +39051,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Quote not found or lookup token does not match */
             404: {
@@ -39545,6 +40004,119 @@ export interface operations {
             };
             /** @description Resource unavailable to this account */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    issueCommunityReferralCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Referral code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    claimCommunityReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    referralToken: string;
+                    consentToAttribution: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted or previously accepted for the same inviter */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request or missing consent */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ineligible account or code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCommunityReferralSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All-time totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        referredAccounts: number;
+                        /** Format: int64 */
+                        activatedAccounts: number;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrator required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

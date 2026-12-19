@@ -1,0 +1,29 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "a607f7a9eb05f94e2a9c",
+  "reviewed": true,
+  "justification": "Append 2026-12-02_event_production_studio after the complete 281-entry protected manifest. Preserve the parent decision and the reviewed source branch.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "event-production-studio-20261202",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 282
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:2c13739c44d1a2a8748ff981aa010bbf7e4dcda6976d8a8684586ef1aad5e3d6"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:edbad2f14c8e66aacf9c6b306559ceb842f86a2f00d2e4f1d92b158e36cc54a0"
+    },
+    {
+      "$historyRef": "sha256:07033a3cc0cd8ec70b61918c76f00d315039b03347da4e2f26b8ae7b65a02429"
+    }
+  ]
+}

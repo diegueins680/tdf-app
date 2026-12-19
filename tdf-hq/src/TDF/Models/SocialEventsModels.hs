@@ -467,6 +467,18 @@ EventLogisticsMember
     UniqueEventLogisticsMember eventId partyId
     deriving Show Generic
 
+-- EVT-SERIES-001: events created together as dates of one repeating event.
+SocialEventSeries sql=social_event_series
+    organizerPartyId Text
+    createdAt UTCTime default=now()
+    deriving Show Generic
+
+SocialEventSeriesMember sql=social_event_series_member
+    seriesId SocialEventSeriesId
+    eventId SocialEventId
+    UniqueSocialEventSeriesMember eventId
+    deriving Show Generic
+
 EventAdminInvitation
     eventId SocialEventId
     tokenSha256 Text
@@ -486,6 +498,17 @@ EventAdminMember
     grantedBy Text
     createdAt UTCTime default=now()
     UniqueEventAdminMember eventId partyId
+    deriving Show Generic
+
+EventOrganizerClaim
+    eventId SocialEventId
+    claimantPartyId Text
+    evidence Text
+    status Text
+    submittedAt UTCTime default=now()
+    reviewerPartyId Text Maybe
+    reviewerNotes Text Maybe
+    reviewedAt UTCTime Maybe
     deriving Show Generic
 
 EventLogisticsPlace

@@ -51,6 +51,7 @@ module TDF.ServerAuth
   , validatePasswordChangeUsernameInput
   , validateGoogleIdTokenInput
   , validateGoogleIdTokenInfo
+  , sanitizeGoogleProfilePicture
   , validateGoogleTokenExpiry
   , validateAuthPassword
   , validateCurrentPasswordInput
@@ -170,6 +171,8 @@ import TDF.Internationalization
   )
 import qualified TDF.Email.Service as EmailSvc
 import qualified TDF.LogBuffer as LogBuf
+import TDF.Auth.GooglePicture (sanitizeGoogleProfilePicture)
+import TDF.Auth.ProviderPicture (adoptProviderPictureIfMissing)
 import TDF.Models
 import qualified TDF.Models as M
 import qualified TDF.ModelsExtra as ME
@@ -240,6 +243,9 @@ data ProviderProfile = ProviderProfile
   , ppSubject :: Text
   , ppEmail :: Maybe Text
   , ppDisplayName :: Text
+  , ppPicture :: Maybe Text
+    -- ^ Provider profile picture, already validated; adopted only by a TDF
+    -- profile that has no picture of its own.
   } deriving (Eq, Show)
 
 -- | Per-provider naming for the shared external-identity login flow. Every
@@ -1315,7 +1321,7 @@ buildSessionResponse cfg mResolvedUsername AuthedUser{..} = do
     , sessionModules = map moduleName (Set.toList auModules)
     , sessionFeatureFlags =
         [ "CONTEXTUAL_REPUTATION_ENABLED" | contextualReputationEnabled cfg ]
-          <> ["EVENT_DISCOVERY_ENABLED" | eventDiscoveryEnabled cfg]
+          <> ["EVENT_DISCOVERY_ENABLED" | eventDiscoveryEnabled cfg] <> ["LESSON_SLOT_SUGGESTIONS_ENABLED" | lessonSlotSuggestionsEnabled cfg]
     , sessionPreferences = preferences
     }
 
@@ -2393,7 +2399,7 @@ validateGoogleIdTokenInfo mExpectedClientId info
                 , gpSubject = gitSub info
                 , gpEmail = normalizedEmail
                 , gpName = normalizedName
-                , gpPicture = gitPicture info
+                , gpPicture = sanitizeGoogleProfilePicture (gitPicture info)
                 }
            in Right profile
   where
@@ -2440,6 +2446,7 @@ completeGoogleLogin ttl creationIntent acceptedTermsVersion marketingConsent req
       , ppSubject = gpSubject
       , ppEmail = Just gpEmail
       , ppDisplayName = initialAccountName gpName
+      , ppPicture = gpPicture
       }
 
 completeAppleLogin :: SessionTokenTtl -> Maybe Bool -> Maybe Text -> Maybe Bool -> Maybe Text -> Maybe LoginRequest -> AppleProfile -> SqlPersistT IO (Either Text LoginResponse)
@@ -2450,6 +2457,7 @@ completeAppleLogin ttl creationIntent acceptedTermsVersion marketingConsent requ
       , ppSubject = apSubject
       , ppEmail = apEmail
       , ppDisplayName = appleDisplayName profile
+      , ppPicture = Nothing
       }
 
 -- | Shared external-identity flow: an already bound subject gets a session, an
@@ -2472,6 +2480,7 @@ completeProviderLogin ttl ProviderLoginSpec{..} creationIntent acceptedTermsVers
               for_ requestedOnboardingIntent $ \intentValue -> do
                 now <- liftIO getCurrentTime
                 void (storeOnboardingIntent (userCredentialPartyId cred) intentValue now)
+              adoptProviderPictureIfMissing (userCredentialPartyId cred) ppPicture
               sessionToken <-
                 createReusableSessionToken
                   ttl
@@ -2536,6 +2545,7 @@ completeProviderLogin ttl ProviderLoginSpec{..} creationIntent acceptedTermsVers
                         , userCredentialActive = True
                         }
                       bindGoogleCredential ppIssuer ppSubject credentialId "new-account"
+                      adoptProviderPictureIfMissing pid ppPicture
                       sessionToken <-
                         createReusableSessionToken ttl pid (Just (plsSessionLabelPrefix <> providerUsername))
                       mUser <- loadAuthedUser sessionToken
