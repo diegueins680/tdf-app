@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useMetaTags } from '../hooks/useMetaTags';
 import { useQuietPublicShell } from '../utils/publicShellQuiet';
 
 export default function NotFoundPage() {
@@ -9,7 +9,7 @@ export default function NotFoundPage() {
   const location = useLocation();
   const [copyStatus, setCopyStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const fallbackPath = '/inicio';
-  useDocumentTitle('Página no encontrada');
+  useMetaTags({ title: 'Página no encontrada', robots: 'noindex,follow' });
   // A missing page is no place to recruit app testers.
   useQuietPublicShell();
 

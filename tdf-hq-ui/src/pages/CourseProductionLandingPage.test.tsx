@@ -346,7 +346,7 @@ describe('CourseProductionLandingPage', () => {
       expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe('Programa presencial de 8 niveles.');
       expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content'))
         .toBe('https://www.tdfrecords.net/assets/tdf-ui/guillermo-diaz-bateria.jpg');
-      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index,follow');
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index,follow,max-image-preview:large');
       const headings = container.querySelectorAll('h1');
       expect(headings).toHaveLength(1);
       expect(headings[0]?.textContent).toBe('Curso de Bateria con Guillermo Diaz');
