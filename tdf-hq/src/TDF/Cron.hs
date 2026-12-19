@@ -33,6 +33,7 @@ import           Control.Applicative    ((<|>))
 import           Control.Monad           (foldM, forM_, forever, void, when)
 import           Control.Monad.IO.Class  (liftIO)
 import           Data.Foldable           (for_)
+import           Data.Int                (Int64)
 import           Data.List                  (find, nub, sortOn)
 import qualified Data.Map.Strict         as Map
 import           Data.Maybe              (catMaybes, fromMaybe, isJust, isNothing, listToMaybe)
