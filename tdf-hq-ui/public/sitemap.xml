@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixed pages only. functions/sitemap.xml.js adds artists, events, venues, cities and listings. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.tdfrecords.net/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://www.tdfrecords.net/inicio</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://www.tdfrecords.net/buscar</loc><changefreq>hourly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://www.tdfrecords.net/inicio</loc></url>
+  <url><loc>https://www.tdfrecords.net/buscar</loc></url>
+  <url><loc>https://www.tdfrecords.net/social/eventos</loc></url>
+  <url><loc>https://www.tdfrecords.net/jams</loc></url>
+  <url><loc>https://www.tdfrecords.net/tdf</loc></url>
+  <url><loc>https://www.tdfrecords.net/comercio</loc></url>
+  <url><loc>https://www.tdfrecords.net/distribucion</loc></url>
+  <url><loc>https://www.tdfrecords.net/reservar</loc></url>
+  <url><loc>https://www.tdfrecords.net/mezcla-mastering</loc></url>
+  <url><loc>https://www.tdfrecords.net/trials</loc></url>
+  <url><loc>https://www.tdfrecords.net/records</loc></url>
+  <url><loc>https://www.tdfrecords.net/marketplace</loc></url>
+  <url><loc>https://www.tdfrecords.net/fans</loc></url>
+  <url><loc>https://www.tdfrecords.net/domo-del-pululahua</loc></url>
 </urlset>
