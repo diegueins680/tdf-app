@@ -634,6 +634,17 @@ export interface EventTicketSaleTermsDTO {
   etstRefundPolicy: string;
   etstTermsSummary: string;
 }
+/** EVT-SERIES-001: one date of a repeating event; the original comes first. */
+export interface EventSeriesDateDTO {
+  esdEventId: string;
+  esdStart: string;
+}
+
+export interface EventSeriesDTO {
+  esSeriesId: string;
+  esDates: EventSeriesDateDTO[];
+}
+
 export interface EventTicketSaleDTO {
   etsEventId: string;
   /** Derived by the server: `none`, `requested`, `approved` or `declined`. */
@@ -789,6 +800,9 @@ export const SocialEventsAPI = {
     await putUnknown(`/social-events/events/${encodeURIComponent(eventId)}`, payload) as SocialEventDTO,
   deleteEvent: async (eventId: string) =>
     await delUnknown(`/social-events/events/${encodeURIComponent(eventId)}`),
+  /** Copies the event to the later dates (ISO instants) as one series. */
+  repeatEvent: async (eventId: string, starts: string[]) =>
+    await postUnknown(`/social-events/events/${encodeURIComponent(eventId)}/repeat`, { erStarts: starts }) as EventSeriesDTO,
   uploadEventImage: async (eventId: string, file: File, name?: string) => {
     const form = new FormData();
     form.append('file', file);
