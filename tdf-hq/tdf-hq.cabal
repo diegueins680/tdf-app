@@ -30,6 +30,7 @@ library
     TDF.API.InternAudit
     TDF.API.Future
     TDF.API.LiveSessions
+    TDF.MusicContest
     TDF.API.Feedback
     TDF.API.Payments
     TDF.API.PaymentCapabilities

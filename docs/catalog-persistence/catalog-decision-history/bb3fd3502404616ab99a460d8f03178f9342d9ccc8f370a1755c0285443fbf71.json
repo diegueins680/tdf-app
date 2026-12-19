@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "6b700920ebaffc9071cb",
+  "reviewed": true,
+  "justification": "Preserve the 294 reviewed migrations of protected main in order and every applied SQL byte, ending with 2026-12-16_jam_event_type, which protected main appended after the third combined batch while this batch was open; append after it, unchanged, the original SQL of two accepted pull requests (the second with attachment locks added while combining, then ticket checkout and refund money in the production desk balance and the contest entry in the Records premiere metadata, both from review): 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). Neither reads the Jam event type row: the production studio looks up only the concert event type. The protected-main review is kept unchanged as previousDecision; the batch review of the same two appends is kept unchanged in concurrentReviewHistory.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "combined-contests-20261215",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 296
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:e2114c1d2d859e40b5147efde0bd0bdca7d0f973a83f87c967dcfc9d5462a109"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:b3cbc596ea4572d820538be241040b21ab408d7d74b1f52a5823f9e66655d52d"
+    }
+  ]
+}

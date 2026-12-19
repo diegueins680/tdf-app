@@ -6,6 +6,7 @@
 
 module TDF.API where
 
+import TDF.MusicContest (MusicContestAPI)
 import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
@@ -705,6 +706,7 @@ type ProtectedAPI =
 
 type API =
        VersionAPI
+  :<|> MusicContestAPI
   :<|> "health" :> HealthAPI
   :<|> "mcp" :> McpAPI
   :<|> SessionAPI

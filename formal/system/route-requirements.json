@@ -1095,6 +1095,14 @@
     },
     {
       "method": "POST",
+      "path": "/contests/{edition}/{action}",
+      "basis": "named",
+      "requirements": [
+        "EVENT-MUSIC-CONTEST-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/contracts",
       "basis": "named",
       "requirements": [
