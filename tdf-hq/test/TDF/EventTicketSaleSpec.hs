@@ -287,7 +287,7 @@ handlersFor actor =
     _events :<|> _cities :<|> _sources :<|> _research :<|> _venues :<|> _artists :<|> _rsvps
       :<|> _invitations :<|> _moments :<|> _live :<|> _tickets :<|> _budget :<|> _finance
       :<|> _logistics :<|> _admins :<|> _claims :<|> _memory :<|> _workspace
-      :<|> (saleH :<|> requestH :<|> queueH :<|> approveH :<|> declineH) ->
+      :<|> (saleH :<|> requestH :<|> queueH :<|> approveH :<|> declineH) :<|> _series ->
         SaleHandlers saleH requestH queueH approveH declineH
 
 sale, request :: AuthedUser -> Int64 -> App EventTicketSaleDTO

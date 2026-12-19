@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-12-17T16:12:00Z",
+  "previousEvidence": "distribution-2026-12-13.json",
+  "publishedManifest": "https://www.tdfrecords.net/mobile-distribution.json",
+  "ios": {
+    "method": "App Store Connect in Safari, signed in as the account holder, then anonymous HTTPS GET of the public listing",
+    "appStoreConnect": "Version 1.0.1 (build 35) was approved by App Review and showed Pending Developer Release; it was released on 2026-12-17 (~15:25 UTC) to 174 countries or regions and now shows Ready for Distribution.",
+    "listingUrl": "https://apps.apple.com/app/tdf-records-mobile/id6779786470",
+    "listingChecks": {
+      "ec": "200, title 'App TDF Records Mobile - App Store', version 1.0.1",
+      "us": "200, title 'TDF Records Mobile App - App Store'"
+    },
+    "searchApi": "itunes.apple.com/lookup still returned 0 results at check time; the search index lags the listing.",
+    "availability": "174 countries or regions; China mainland excluded.",
+    "testFlight": "The public TestFlight invitation stays open for beta builds but is no longer the /app destination.",
+    "validUntil": "2026-12-24T16:12:00Z"
+  },
+  "android": {
+    "method": "Google Play Console dashboard, signed in as the developer account owner",
+    "release": "1.0.1 (24) on Closed testing - Alpha",
+    "optedInTesters": 10,
+    "testersNeededForProductionAccess": 12,
+    "productionAccess": "not yet available",
+    "optInUrl": "https://play.google.com/apps/testing/com.tdf.records",
+    "validUntil": "2026-12-24T14:15:00Z"
+  }
+}

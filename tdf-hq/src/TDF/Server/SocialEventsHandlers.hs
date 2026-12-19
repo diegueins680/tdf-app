@@ -237,6 +237,7 @@ import qualified TDF.Server.EventAdminDelegation as EventAdmin
 import TDF.Server.RecentEventMoments (recentMomentsServer)
 import TDF.Server.PublicEventTicketSummary (PublicEventCardMetadata (..), loadPublicEventCard)
 import qualified TDF.Server.EventTicketSale as EventTicketSale
+import qualified TDF.Server.EventSeries as EventSeries
 import TDF.Server.EventAdminDelegation (eventNotOrganizerError, eventWithoutOrganizerError, isEventManager, isTicketTierSaleOpen, requireEventManager, ticketTierEntityToDTO)
 import qualified TDF.Server.EventOrganizerClaim as EventClaim
 import qualified TDF.Ticketing.Inventory as TicketInventory
@@ -2277,6 +2278,9 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
         :<|> eventWorkspaceServer user
         :<|> EventTicketSale.eventTicketSaleServer user currentPartyId
             (EventTicketSale.EventTicketSaleDeps parseVisibleEventKey lockSocialEventForMutation)
+        :<|> EventSeries.eventSeriesServer currentPartyId (EventSeries.EventSeriesDeps parseVisibleEventKey lockSocialEventForMutation
+            (either (const Nothing) emImageUrl . decodeStoredEventMetadata) (\stored url -> either (const Nothing)
+                (\meta -> Just (encodeEventMetadata meta{emImageUrl = Just url})) (decodeStoredEventMetadata stored)))
   where
     currentPartyId :: T.Text
     currentPartyId = renderPartyId user
@@ -3321,6 +3325,7 @@ socialEventsServerWithStripeRefund issueStripeRefund user =
                 deleteWhere [EventLogisticsMemberEventId ==. eventKey]
                 deleteWhere [EventLogisticsPlanEventId ==. eventKey]
                 deleteWhere [ExternalEventRefEventId ==. eventKey]
+                deleteWhere [SocialEventSeriesMemberEventId ==. eventKey]
                 delete eventKey
                 pure (Right ())
 

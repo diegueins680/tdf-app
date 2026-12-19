@@ -50,6 +50,8 @@ import { sessionContactDefaults } from '../session/sessionContactDefaults';
 import { env } from '../utils/env';
 import { useTicketFunnel } from '../analytics/useTicketFunnel';
 import { findExternalTicketLink, localizeTicketUnavailableReason } from '../utils/externalTicketing';
+import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const makeIdempotencyKey = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -118,6 +120,7 @@ export default function PublicEventTicketsPage() {
   const navigate = useNavigate();
   const { locale, timezone } = useLocalePreferences();
   const english = locale.toLowerCase().startsWith('en');
+  const datafastBuyerPrompt = useDatafastBuyerPrompt(english);
   const checkoutPrefill = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const prefilledTierId = checkoutPrefill.get('tierId') ?? '';
   const prefilledQuantity = checkoutPrefill.get('quantity') ?? '1';
@@ -435,6 +438,8 @@ export default function PublicEventTicketsPage() {
   const handleDatafast = async () => {
     setAttemptedPaymentMethod('datafast');
     if (!checkout || !checkoutLookupToken) return;
+    const buyer = await datafastBuyerPrompt.requestBuyer();
+    if (!buyer) return;
     setPaymentBusy(true);
     setMessage(null);
     try {
@@ -442,6 +447,7 @@ export default function PublicEventTicketsPage() {
         checkout.eventId,
         checkout.orderId,
         checkoutLookupToken,
+        buyer,
       );
       trackFunnel('payment_initiated', { eventId: checkout.eventId, quantity: checkout.quote.quantity,
         provider: 'datafast', privateScope: `order:${checkout.orderId}` });
@@ -528,7 +534,7 @@ export default function PublicEventTicketsPage() {
   useEffect(() => {
     if (!datafastOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: english ? 'en' : 'es', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions(english ? 'en' : 'es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;
@@ -1035,6 +1041,7 @@ export default function PublicEventTicketsPage() {
         </Stack>
       </Container>
 
+      {datafastBuyerPrompt.dialog}
       <Dialog open={datafastOpen} onClose={() => setDatafastOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>{english ? 'Pay with Datafast' : 'Pagar con Datafast'}</DialogTitle>
         <DialogContent dividers>

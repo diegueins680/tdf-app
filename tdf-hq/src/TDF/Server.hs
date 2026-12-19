@@ -10839,9 +10839,9 @@ bindServiceBookingProviderResource
 createPublicBookingDatafastCheckout
   :: Int64
   -> Maybe Text
-  -> ClientIP.DatafastClientRequest
+  -> ServiceStorefront.DatafastCheckoutRequest -> ClientIP.DatafastClientRequest
   -> AppM DatafastCheckoutDTO
-createPublicBookingDatafastCheckout rawBookingId mLookupToken clientRequest = do
+createPublicBookingDatafastCheckout rawBookingId mLookupToken datafastRequest clientRequest = do
   context <- requireServiceBookingPaymentContext rawBookingId mLookupToken
   when (sbpcCheckoutStatus context == "paid") $
     throwError err409 { errBody = "This booking deposit is already paid" }
@@ -10852,7 +10852,7 @@ createPublicBookingDatafastCheckout rawBookingId mLookupToken clientRequest = do
   existing <- loadServiceBookingProviderBinding
     context Checkout.ProviderDatafast (ServiceStorefront.sdfEntityId datafast) "checkout"
   preflight <- maybe
-    (Right <$> ServiceStorefront.loadDatafastClientIP clientRequest) (pure . Left) existing
+    (Right <$> ServiceStorefront.loadDatafastFreshCheckout datafastRequest clientRequest) (pure . Left) existing
   attempt <- beginServiceBookingPaymentAttempt
     context Checkout.ProviderDatafast Checkout.OperationCreate
     (ServiceStorefront.sdfEntityId datafast) "create"
@@ -10865,9 +10865,9 @@ createPublicBookingDatafastCheckout rawBookingId mLookupToken clientRequest = do
       , normalizeBaseUrl (ServiceStorefront.sdfBaseUrl datafast)
           <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack storedCheckoutId
       )
-    Right clientIP -> ServiceStorefront.requestDatafastCheckoutForService
+    Right fresh -> ServiceStorefront.requestDatafastCheckoutForService
       (sbpcCheckout context)
-      attempt clientIP
+      attempt fresh
       (fromIntegral (sbpcDepositMinor context))
       (sbpcCurrency context)
       (sbpcBuyerName context)
@@ -16622,7 +16622,7 @@ createDatafastCheckout rawId mIdempotency payload clientRequest = do
   preflight <- case ME.marketplaceOrderDatafastCheckoutId preflightOrder of
     Just storedCheckoutId -> Left <$> either throwError pure
       (validateStoredDatafastCheckoutId storedCheckoutId)
-    Nothing -> Right <$> ServiceStorefront.loadDatafastClientIP clientRequest
+    Nothing -> Right <$> ServiceStorefront.loadDatafastFreshCheckout (ServiceStorefront.DatafastCheckoutRequest (mcrDatafastBuyer payload)) clientRequest
   attemptResult <- liftIO $ flip runSqlPool envPool $
     PaymentRuntime.beginPaymentAttempt Checkout.PaymentAttemptCreation
       { Checkout.pacCheckout = msccCheckout context
@@ -16649,10 +16649,10 @@ createDatafastCheckout rawId mIdempotency payload clientRequest = do
         , normalizeBaseUrl (dfBaseUrl dfEnv)
             <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack validatedCheckoutId
         )
-    Right clientIP ->
+    Right fresh ->
       requestDatafastCheckout
         (msccCheckout context)
-        attempt clientIP
+        attempt fresh
         (msccTotalCents context)
         (msccCurrency context)
         (ME.marketplaceOrderBuyerName order)
@@ -17148,8 +17148,8 @@ captureLegacyPaypalOrder orderKey order paypalOrderId = do
   either throwError pure $
     requireLoadedMarketplacePublicOrderResponse "Marketplace order" mDto
 
-requestDatafastCheckout :: Checkout.CheckoutReference -> Checkout.PaymentAttemptReference -> ClientIP.DatafastClientIP -> Int -> Text -> Text -> Text -> Maybe Text -> AppM (Text, String)
-requestDatafastCheckout checkout attempt clientIP totalCents currency name email mPhone = do
+requestDatafastCheckout :: Checkout.CheckoutReference -> Checkout.PaymentAttemptReference -> ServiceStorefront.DatafastFreshCheckout -> Int -> Text -> Text -> Text -> Maybe Text -> AppM (Text, String)
+requestDatafastCheckout checkout attempt fresh totalCents currency name email mPhone = do
   dfEnv <- loadDatafastCheckoutEnv
   cartParameters <- ServiceStorefront.loadDatafastCartParameters checkout totalCents currency
   let manager = sharedProviderManager
@@ -17169,7 +17169,7 @@ requestDatafastCheckout checkout attempt clientIP totalCents currency name email
         ]
       phoneParam = maybe [] (\p -> [("customer.phone", TE.encodeUtf8 p)]) mPhone
       testModeParam = maybe [] (\tm -> [("testMode", TE.encodeUtf8 tm)]) (dfTestMode dfEnv)
-      allParams = baseParams <> ClientIP.datafastClientIPParameters clientIP
+      allParams = baseParams <> ServiceStorefront.datafastFreshParameters email fresh
         <> phoneParam <> testModeParam <> dfExtraParams dfEnv <> cartParameters
       body = RequestBodyBS (renderSimpleQuery False allParams)
       baseUrlClean = normalizeBaseUrl (dfBaseUrl dfEnv)

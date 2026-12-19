@@ -1,0 +1,10 @@
+{
+  "id": "d70c24ae12db9be824b4",
+  "classification": "governed-reference-data",
+  "disposition": "migrate-and-remove-authority-from-code",
+  "specializedModel": "content_category, tag",
+  "priority": "P2-domain",
+  "risk": "Standards drift, provider rejection, invalid external codes, or incompatible client caches.",
+  "justification": "The dataset must be database-authoritative and updated through a versioned standards/provider import rather than independent code allowlists.",
+  "reviewed": true
+}

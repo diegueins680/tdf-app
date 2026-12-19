@@ -128,6 +128,12 @@ productionVersionsInstalled = do
   rows <- rawSql "SELECT to_regclass('production_version') IS NOT NULL" []
   pure (rows == [Single True])
 
+-- Storage-only installations may predate the music contest migration.
+musicContestsInstalled :: SqlPersistT IO Bool
+musicContestsInstalled = do
+  rows <- rawSql "SELECT to_regclass('music_contest_entry') IS NOT NULL" []
+  pure (rows == [Single True])
+
 liveReferenceSql :: Text
 liveReferenceSql = "EXISTS(SELECT 1 FROM content_storage_reference ref WHERE ref.file_id=file.id AND ((ref.resource_kind='course_receipt' AND EXISTS(SELECT 1 FROM course_registration_receipt receipt WHERE receipt.id=ref.resource_id)) OR (ref.resource_kind='course_follow_up' AND EXISTS(SELECT 1 FROM course_registration_follow_up follow_up WHERE follow_up.id=ref.resource_id)) OR (ref.resource_kind='payment' AND EXISTS(SELECT 1 FROM payment WHERE payment.id=ref.resource_id))))"
 
@@ -264,10 +270,12 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
           [(Single sharing,Single mime,Single False)] -> do
             installed <- productionFilesInstalled
             versions <- productionVersionsInstalled
+            contests <- musicContestsInstalled
             let studioReference = (if installed then " OR event_production_file_bound(file.id)" else "")
                   <> (if versions then " OR EXISTS(SELECT 1 FROM production_version version WHERE version.file_id=file.id)" else "")
+                contestReference = if contests then " OR EXISTS(SELECT 1 FROM music_contest_entry entry WHERE entry.media=file.id)" else ""
             references <- rawSql
-              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND (" <> liveReferenceSql <> " OR EXISTS(SELECT 1 FROM directory_feed_image image WHERE image.file_id=file.id) OR EXISTS(SELECT 1 FROM music_contest_entry entry WHERE entry.media=file.id)" <> studioReference <> ")")
+              ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND (" <> liveReferenceSql <> " OR EXISTS(SELECT 1 FROM directory_feed_image image WHERE image.file_id=file.id)" <> contestReference <> studioReference <> ")")
               [PersistText identifier] :: SqlPersistT IO [Single Int64]
             if not (null references) then pure (Left (storageError err409 "storage_file_in_use")) else do
               -- Persist intent before bytes; an uncertain deletion retains quota.
