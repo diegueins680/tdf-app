@@ -139,6 +139,33 @@ it('records a server read receipt once per newest message (MSG-DELIVERY-001)', a
   await act(async () => { await client.refetchQueries({ queryKey: ['chat-messages', 1, 10] }); });
   await waitFor(() => expect(markThreadRead).toHaveBeenLastCalledWith(10, 2));
 });
+it('opens saved messages without friends, selects the personal thread and sends to it', async () => {
+  const personal = { ...thread, ctThreadId: 11, ctOtherPartyId: partyId, ctOtherDisplayName: 'Mi perfil' };
+  const note = { ...message, cmThreadId: 11, cmSenderPartyId: partyId, cmBody: 'Mi nota' };
+  let notes: ChatMessageDTO[] = [];
+  listMessages.mockImplementation(async (id) => id === 11 ? notes : [message]);
+  sendMessage.mockImplementationOnce(async () => {
+    notes = [note];
+    return note;
+  });
+  getOrCreateDmThread.mockImplementationOnce(async () => {
+    listThreads.mockResolvedValue([thread, personal]);
+    return personal;
+  });
+  setup();
+  await screen.findByText('Private body');
+  fireEvent.click(screen.getByRole('button', { name: 'Nuevo chat' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Mensajes guardados' }));
+  await waitFor(() => expect(listMessages).toHaveBeenLastCalledWith(11, { limit: 80 }));
+  expect(getOrCreateDmThread).toHaveBeenCalledWith(1);
+  expect(screen.getByTestId('badge').textContent).toBe('0');
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Escribe un mensaje' }), { target: { value: 'Mi nota' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
+  await waitFor(() => expect(sendMessage).toHaveBeenCalledWith(11, 'Mi nota'));
+  await screen.findByText('Mi nota');
+  expect(markThreadRead).not.toHaveBeenCalledWith(11, expect.anything());
+});
+
 it('keeps the API send contract and trims through its existing adapter', async () => {
   setup(); await screen.findByText('Private body');
   fireEvent.change(screen.getByRole('textbox', { name: 'Escribe un mensaje' }), { target: { value: 'Booking follow-up' } });
