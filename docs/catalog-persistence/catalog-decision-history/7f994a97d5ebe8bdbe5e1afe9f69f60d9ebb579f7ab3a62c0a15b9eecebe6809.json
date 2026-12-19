@@ -1,0 +1,25 @@
+{
+  "id": "56ca420b1b57adc59900",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
+  "justification": "The 95 typed web methods retain the 91 reviewed on the integration branch and add the four organizer-claim methods reviewed in #745 (getEventOrganizerClaim, submitEventOrganizerClaim, listEventOrganizerClaims, decideEventOrganizerClaim). The keys are typed HTTP dispatch, not a business catalog; server checks remain authoritative. Both prior reviews are kept unchanged.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "combined-events-20261215",
+  "evidence": {
+    "file": "tdf-hq-ui/src/api/socialEvents.ts",
+    "line": 743,
+    "valueCount": 95
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:2e47b1928514abc912a6ead8f5a27857fcba8a39e6dbbbabccc8170e5a22140b"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:58deba741e530031c60a820f97c3a7af70041f99fd2da94028480c5cc32ebe7d"
+    }
+  ]
+}

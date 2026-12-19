@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "957d2dc5249bd3702ac63d9b608af21bca91486a32fba906df652fe8c819851b"
+    "tdf-hq/tdf-hq.cabal": "ea76982b8c52192cd1d4bc0bb153f5eca32da8ec7561cec73c1ba45929d0be83"
   },
   "obligations": [
     {
@@ -1274,6 +1274,77 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "756b845fdf7ceecff2e1eecaf1922a3a48c57e49",
+      "previousSha256": "7f0d692e7aeb8c66c3510fe532b7415b0a94c59c2c34b2ed07d8368e14e56816",
+      "currentSha256": "eb6a5529f1b1099ffc7ace33d8e2195a4c0abaf11fabd693ffc42c2921a6b26a",
+      "change": "Register the library module TDF.Server.SocialEventMetadataVisibility (events list visibility).",
+      "semanticReview": "The file differs from the reviewed version only by that module line. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "reviewedAgainst": "c4107c5230ac481290dafee4355dbea65033c81c",
+      "previousSha256": "7f0d692e7aeb8c66c3510fe532b7415b0a94c59c2c34b2ed07d8368e14e56816",
+      "currentSha256": "998a457a89e253d049f4061b2604b2b3d182c013cd2e73db7fc317c05e1d0e42",
+      "change": "Register the library modules TDF.Auth.GooglePicture and TDF.Auth.ProviderPicture.",
+      "semanticReview": "The file differs from the reviewed version only by those module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "76b306e73acb25dfb95f7b14972217fa8138fb0f",
+      "previousSha256": "eb6a5529f1b1099ffc7ace33d8e2195a4c0abaf11fabd693ffc42c2921a6b26a",
+      "currentSha256": "4ea24db9159ee808751a1af0d1f112e1bc2f452735be82cca0fda86e6d2b3a23",
+      "change": "Combine main's TDF.Server.SocialEventMetadataVisibility registration with this branch's TDF.Auth.GooglePicture and TDF.Auth.ProviderPicture registrations.",
+      "semanticReview": "The merged file differs from main's reviewed version only by the two TDF.Auth module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "087f5aa8ae4fb728b4ecbc5a6009d60674f1fcee",
+      "previousSha256": "353808e96b8b95472153fb591befb4e27804ff0dfeb06e5a6928a172d7e75ae8",
+      "currentSha256": "8d5d516ff54bc7389f5ecc8c8c4e6084815a2e0654b10f8ae4bf0c957c53fb38",
+      "change": "Register the TDF.Trials.SlotSuggestions library module, its TDF.Trials.SlotSuggestionsSpec test module and the tdf-slot-suggestions-oracle verification executable on protected main 087f5aa8a.",
+      "semanticReview": "The Cabal file differs from protected main's by exactly fifteen added lines: the TDF.Trials.SlotSuggestions entry in the library's other-modules, the TDF.Trials.SlotSuggestionsSpec entry in the test suite's other-modules, and one new executable stanza, tdf-slot-suggestions-oracle (app/SlotSuggestionsOracle.hs), which depends only on base, tdf-hq, aeson, bytestring, text and time, all already dependencies of the package. The library module holds a pure slot search and one read-only query, imports nothing from this package and is imported only by TDF.Trials.Server and the oracle; the test module imports only that module. No dependency, flag or build option of an existing component changes, so the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "19837c52930c493bb39c18a41791327e61d4f900",
+      "previousSha256": "4ea24db9159ee808751a1af0d1f112e1bc2f452735be82cca0fda86e6d2b3a23",
+      "currentSha256": "940cac45f69b44f26d80426cf0168cf62a92d30f0cc17b9536502a607bd56f3d",
+      "change": "Reconcile protected main 19837c529 with this branch's reviewed tdf-hq/tdf-hq.cabal changes and register the TDF.Trials.SlotSuggestionsHandler library module.",
+      "semanticReview": "The merged file is protected main's version plus sixteen added lines and no removed line. Fifteen are the lines this branch added and reviewed above: the TDF.Trials.SlotSuggestions library module, the TDF.Trials.SlotSuggestionsSpec test module and the tdf-slot-suggestions-oracle executable stanza. The sixteenth is the TDF.Trials.SlotSuggestionsHandler entry in the library's other-modules: that module holds the lesson slot suggestions route handler and the schedule-conflict error mapping, kept out of TDF.Trials.Server so that module stays within its size limit. It adds no dependency, flag or build option, and it is imported only by TDF.Trials.Server, so the conditional authentication and recovery import, binding and translation context is unchanged.",
+      "qualification": "This review covers the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "49f9e31a7c2b2a0de0984ea52247bc7ed0a165c4",
+      "previousSha256": "4ea24db9159ee808751a1af0d1f112e1bc2f452735be82cca0fda86e6d2b3a23",
+      "currentSha256": "8fd1faab085d73cd1c648bbce9b2d6bd7c7b0e5e2281c1ea139ba10e0b4afe08",
+      "change": "Register the library module TDF.Server.EventSeries and the test module TDF.EventSeriesSpec (event series).",
+      "semanticReview": "The file differs from the reviewed version only by those two module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "572f7649d765cdd663617ab184d436501ddacb3b",
+      "previousSha256": "940cac45f69b44f26d80426cf0168cf62a92d30f0cc17b9536502a607bd56f3d",
+      "currentSha256": "25980aec60c93ed609eff8a6e3ff5a8c1ee1e12f82bd85138cbdffa4d5e5f577",
+      "change": "Reconcile protected main 572f7649d with this branch's reviewed tdf-hq/tdf-hq.cabal changes.",
+      "semanticReview": "The merged file is protected main's version plus the two lines this branch added and reviewed above: TDF.Server.EventSeries in the library's other-modules and TDF.EventSeriesSpec in the test suite. No line is removed. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c1a3f82b8a8c6aba1b0d795c60be7a5deef7b7c5",
+      "previousSha256": "25980aec60c93ed609eff8a6e3ff5a8c1ee1e12f82bd85138cbdffa4d5e5f577",
+      "currentSha256": "5e208ecaf2778bf4fe2aa33bac84d645bd8ee5f4d902142649346fe806429b62",
+      "change": "Register the library modules TDF.Commerce.DatafastBuyer and TDF.DTO.DatafastBuyer and the test module TDF.Commerce.DatafastBuyerSpec (Datafast phase-two buyer fields, PR #948) on protected main, which now includes PR #949.",
+      "semanticReview": "The merged file differs from main's reviewed version only by those three module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
       "reviewedAgainst": "08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84",
       "previousSha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
       "currentSha256": "9a8dbc71cff260e9e68b9ec879a0a79c590a6832e3c23e6bbfba2aa81c5c8d4a",
@@ -1288,6 +1359,42 @@
       "currentSha256": "957d2dc5249bd3702ac63d9b608af21bca91486a32fba906df652fe8c819851b",
       "change": "Register the library module TDF.MusicContest (#890).",
       "semanticReview": "The combined file differs from the reviewed previous batch only by those module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "76b306e73acb25dfb95f7b14972217fa8138fb0f",
+      "previousSha256": "eb6a5529f1b1099ffc7ace33d8e2195a4c0abaf11fabd693ffc42c2921a6b26a",
+      "currentSha256": "152a22a3c150bb4dd7b94dae475913bd76f3d9b8e7fa3722b430573a8299be16",
+      "change": "Join main's TDF.Server.SocialEventMetadataVisibility line with batch 5's TDF.MusicContest line.",
+      "semanticReview": "The merged file differs from the reviewed main version only by the TDF.MusicContest exposed-module line. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "4899855e8918e69479dc5e7f3c30e46a4b231bbb",
+      "previousSha256": "4ea24db9159ee808751a1af0d1f112e1bc2f452735be82cca0fda86e6d2b3a23",
+      "currentSha256": "8162640b6a14de27c07037330e9ba74984c629e968a3fe7e848fcbf50b3f1a92",
+      "change": "Join main's reviewed manifest with batch 5's TDF.MusicContest exposed-module line.",
+      "semanticReview": "The merged file differs from main's reviewed version only by the TDF.MusicContest exposed-module line. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c1a3f82b8a8c6aba1b0d795c60be7a5deef7b7c5",
+      "previousSha256": "25980aec60c93ed609eff8a6e3ff5a8c1ee1e12f82bd85138cbdffa4d5e5f577",
+      "currentSha256": "887800d846adc00c8a2d06022f2f3b85c26f05f9c3e306fb791f0c3804d87b21",
+      "change": "Join the reviewed manifest of c1a3f82b8 with the library module TDF.MusicContest.",
+      "semanticReview": "The merged file differs from the reviewed version of c1a3f82b8 only by the library module TDF.MusicContest. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "3b7d2f2215fcb8928585bdf1bd74bd6b5848378b",
+      "previousSha256": "5e208ecaf2778bf4fe2aa33bac84d645bd8ee5f4d902142649346fe806429b62",
+      "currentSha256": "ea76982b8c52192cd1d4bc0bb153f5eca32da8ec7561cec73c1ba45929d0be83",
+      "change": "Join the reviewed manifest of 3b7d2f221 with the library module TDF.MusicContest.",
+      "semanticReview": "The merged file differs from the reviewed version of 3b7d2f221 only by the library module TDF.MusicContest. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]

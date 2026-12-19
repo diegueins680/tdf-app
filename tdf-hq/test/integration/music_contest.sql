@@ -10,7 +10,7 @@ CREATE TABLE genre(code text PRIMARY KEY, active boolean);
 CREATE TABLE social_event(id bigint PRIMARY KEY);
 CREATE TABLE event_ticket_tier(id bigint PRIMARY KEY,event_id bigint,code text,is_active boolean,currency text, price_cents int,allow_transfers boolean);
 CREATE TABLE event_ticket_order(id bigint PRIMARY KEY,status text);
-CREATE TABLE content_storage_upload(id uuid PRIMARY KEY,owner_party_id bigint,media_type text,visibility text,destination text,status text);
+CREATE TABLE content_storage_upload(id uuid PRIMARY KEY,owner_party_id bigint,media_type text,visibility text,destination text,status text,deleted_at timestamptz);
 CREATE TABLE commerce_checkout_session(id uuid PRIMARY KEY,status text,paid_minor int,total_minor int,refunded_minor int);
 CREATE TABLE event_ticket_checkout_runtime(order_id bigint PRIMARY KEY,event_id bigint,tier_id bigint,quantity int,
  unit_price_minor int,net_face_value_minor int,currency text,checkout_id uuid,lookup_token_hash text,create_idempotency_key text);
@@ -27,6 +27,15 @@ SELECT music_contest_act('ensayo',8,true,'configure',jsonb_build_object('title',
  'opens',now()+interval '2 day','closes',now()+interval '4 day','registrationStarts',now()-interval '1 day',
  'registrationEnds',now()+interval '1 day','genres',array['rock'],'terms',repeat('Condiciones ',5),'tierId',5,'eventId',9));
 INSERT INTO content_storage_upload SELECT md5(n::text)::uuid,n,'audio/mpeg','public','tdf','completed' FROM generate_series(1,2)n;
+-- A deleted upload cannot be bound to a candidature.
+INSERT INTO content_storage_upload VALUES(md5('deleted')::uuid,1,'audio/mpeg','public','tdf','completed',now());
+DO $$ BEGIN
+ PERFORM music_contest_act('ensayo',1,false,'apply',jsonb_build_object('genre','rock','song','Borrada','media',md5('deleted'),
+   'credits','Composición propia','terms',repeat('Condiciones ',5),'consent',true,'members',array[6]));
+ RAISE EXCEPTION USING ERRCODE='XX000', MESSAGE='Deleted upload accepted';
+EXCEPTION WHEN raise_exception THEN
+ PERFORM ensure(SQLERRM='Selecciona audio o video público de tu cuenta TDF.','deleted upload refused: '||SQLERRM);
+END $$;
 DO $$ DECLARE n int; form jsonb; BEGIN FOR n IN 1..2 LOOP
  form:=jsonb_build_object('genre','rock','song','Canción '||n,'media',md5(n::text),'credits','Composición propia',
  'terms',repeat('Condiciones ',5),'consent',true,'members',array[6]);
@@ -75,7 +84,8 @@ SELECT music_contest_act('ensayo',8,true,'publish','{"entry":2,"path":"/records?
 SELECT music_contest_act('ensayo',3,false,'visit','{"entry":2}');
 SELECT music_contest_act('ensayo',3,false,'listen','{"entry":2}');
 SELECT music_contest_act('ensayo',3,false,'listen','{"entry":2}');
-UPDATE music_contest SET show_date=current_date-31 WHERE slug='ensayo';
+-- The D+30 cutoff is midnight in Ecuador, so take the date there (not the session time zone).
+UPDATE music_contest SET show_date=(now() AT TIME ZONE 'America/Guayaquil')::date-31 WHERE slug='ensayo';
 SELECT ensure((SELECT (q->>'retained')::int=0 AND (q->>'returned')::int=1 AND (q->>'listened')::int=1 FROM jsonb_array_elements(music_contest_desk('ensayo',8,true)->'cohorts') q WHERE q->>'id'='2'),'D+30 and deduplicated returns');
 SELECT ensure(jsonb_array_length(music_contest_desk('ensayo',3,false)->'cohorts')=0,'private cohort report');
 SELECT ensure((SELECT jsonb_array_length(snapshot)=2 FROM music_contest_winner),'category snapshot');

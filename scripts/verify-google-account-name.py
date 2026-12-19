@@ -18,6 +18,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = ROOT / 'tdf-hq/src/TDF/ServerAuth.hs'
 HELPER = ROOT / 'tdf-hq/src/TDF/Auth/AccountName.hs'
+PICTURE = ROOT / 'tdf-hq/src/TDF/Auth/GooglePicture.hs'
 TEST = ROOT / 'tdf-hq/test/TDF/Auth/GoogleProfileNameSpec.hs'
 FUNCTIONS = [
     'normalizeAuthEmailAddress', 'maxAuthEmailAddressChars',
@@ -42,12 +43,13 @@ import Data.Time.Clock.POSIX (utcTimeToPOSIXSeconds)
 import GHC.Generics (Generic)
 import Text.Read (readMaybe)
 import TDF.Auth.AccountName (initialAccountName)
+import TDF.Auth.GooglePicture (sanitizeGoogleProfilePicture)
 '''
 
 # Explicit review boundaries for the effectful control flow and provider policy.
 # These hashes supplement the derived name projection; they do not prove SQL or
 # HTTP refinement. Any change to either block needs a new correspondence review.
-SHARED_LOGIN_SHA256 = 'abc2eec8b8b013006051787f7180ecdd73ddf0f6b5252b6a40b8f5aa7df0a76a'
+SHARED_LOGIN_SHA256 = 'c0f88262be1761e13cba63b55046259d8d0b24f17b0c8c2d6d947684f1994e1e'
 GOOGLE_POLICY_SHA256 = '424142fce7ad71ceaa52ba98616bee88d2d6b7102a846b5d05bc8c549f2b7dd5'
 
 
@@ -84,7 +86,8 @@ def caller_projection(source):
     match = re.fullmatch(
         r'ProviderProfile\n      \{ ppIssuer = gpIssuer\n'
         r'      , ppSubject = gpSubject\n      , ppEmail = Just gpEmail\n'
-        r'      , ppDisplayName = (?P<name>[^\n]+)\n      \}', record)
+        r'      , ppDisplayName = (?P<name>[^\n]+)\n'
+        r'      , ppPicture = gpPicture\n      \}', record)
     if match is None or match['name'] != 'initialAccountName gpName':
         raise ValueError('Unsupported Google public-name constructor')
     shared = function_block(source, 'completeProviderLogin')
@@ -132,7 +135,7 @@ def extract(source):
 
 
 def run():
-    inputs = [SERVER, HELPER, TEST, ROOT/'tdf-hq/test/TDF/Auth/AccountNameSpec.hs',
+    inputs = [SERVER, HELPER, PICTURE, TEST, ROOT/'tdf-hq/test/TDF/Auth/AccountNameSpec.hs',
               Path(__file__).resolve(), ROOT/'tdf-hq/stack.yaml',
               ROOT/'tdf-hq/stack.yaml.lock', ROOT/'tdf-hq/tdf-hq.cabal']
     snapshot = {p: p.read_bytes() for p in inputs}
@@ -158,6 +161,7 @@ def run():
             auth = directory / 'TDF/Auth'
             auth.mkdir(parents=True)
             (auth / 'AccountName.hs').write_text(current_helper)
+            (auth / 'GooglePicture.hs').write_bytes(snapshot[PICTURE])
             (auth / 'GoogleProfileValidation.hs').write_text(extract(current))
             original_assertion = '          initialAccountName (gpName profile) `shouldBe` maybe "Cuenta TDF" id expectedName\n'
             if test.decode().count(original_assertion) != 1:

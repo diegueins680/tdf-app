@@ -495,6 +495,17 @@ export interface RefundRequestDTO {
   refundRequestReason?: string | null;
 }
 
+/** One ticket refund request in the cross-event approval queue. */
+export interface RefundQueueItemDTO {
+  rqiRefund: RefundDTO;
+  rqiEventId: string;
+  rqiEventTitle: string;
+  rqiBuyerName?: string | null;
+  rqiBuyerEmail?: string | null;
+  rqiRequestedByYou: boolean;
+  rqiCanApprove: boolean;
+}
+
 export interface RefundDTO {
   refundId?: string | null;
   refundOrderId?: string | null;
@@ -623,6 +634,17 @@ export interface EventTicketSaleTermsDTO {
   etstRefundPolicy: string;
   etstTermsSummary: string;
 }
+/** EVT-SERIES-001: one date of a repeating event; the original comes first. */
+export interface EventSeriesDateDTO {
+  esdEventId: string;
+  esdStart: string;
+}
+
+export interface EventSeriesDTO {
+  esSeriesId: string;
+  esDates: EventSeriesDateDTO[];
+}
+
 export interface EventTicketSaleDTO {
   etsEventId: string;
   /** Derived by the server: `none`, `requested`, `approved` or `declined`. */
@@ -778,6 +800,9 @@ export const SocialEventsAPI = {
     await putUnknown(`/social-events/events/${encodeURIComponent(eventId)}`, payload) as SocialEventDTO,
   deleteEvent: async (eventId: string) =>
     await delUnknown(`/social-events/events/${encodeURIComponent(eventId)}`),
+  /** Copies the event to the later dates (ISO instants) as one series. */
+  repeatEvent: async (eventId: string, starts: string[]) =>
+    await postUnknown(`/social-events/events/${encodeURIComponent(eventId)}/repeat`, { erStarts: starts }) as EventSeriesDTO,
   uploadEventImage: async (eventId: string, file: File, name?: string) => {
     const form = new FormData();
     form.append('file', file);
@@ -955,6 +980,8 @@ export const SocialEventsAPI = {
   // Refunds
   requestRefund: async (eventId: string, orderId: string, data: RefundRequestDTO) =>
     await postUnknown(`/social-events/events/${encodeURIComponent(eventId)}/ticket-orders/${encodeURIComponent(orderId)}/refund`, data) as RefundDTO,
+  listRefundQueue: async (status?: 'pending' | 'all') =>
+    await getUnknown(`/social-events/refunds${buildQuery({ status })}`) as RefundQueueItemDTO[],
   listRefunds: async (eventId: string) =>
     await getUnknown(`/social-events/events/${encodeURIComponent(eventId)}/refunds`) as RefundDTO[],
   approveRefund: async (eventId: string, refundId: string) =>

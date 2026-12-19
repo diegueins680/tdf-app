@@ -37,7 +37,7 @@ spec = do
         let env = Env pool (error "Contact replay must not send mail or read provider credentials")
             buyer = "Audit Buyer" :: Text
             email = "audit@example.test" :: Text
-            payload = MarketplaceCheckoutReq buyer email Nothing (Just "pickup") Nothing Nothing Nothing Nothing
+            payload = MarketplaceCheckoutReq buyer email Nothing (Just "pickup") Nothing Nothing Nothing Nothing Nothing
             cart = "a5400000-0000-4000-8000-000000000010" :: Text
             digest = marketplaceSha256Text . TE.decodeUtf8 . BL.toStrict . encode $ object
               [ "cart_id" .= cart, "buyer_name" .= buyer, "buyer_email" .= email

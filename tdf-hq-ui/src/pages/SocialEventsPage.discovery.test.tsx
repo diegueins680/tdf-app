@@ -14,7 +14,7 @@ const getArtistOption = jest.fn<(id: string) => Promise<SocialArtistDTO>>();
 const listVenues = jest.fn<() => Promise<SocialVenueDTO[]>>();
 const getVenue = jest.fn<(venueId: string, signal?: AbortSignal) => Promise<SocialVenueDTO>>();
 jest.unstable_mockModule('../api/socialEvents', () => ({ SocialEventsAPI: {
-  listRecentMoments,
+  listRecentMoments, listRefundQueue: empty, listBudgetLines: empty, listFinanceEntries: empty, getFinanceSummary: empty,
   listEvents, listVenues, getVenue, listInvitations: empty, listTicketTiers: empty, listTicketOrders: empty,
   listArtists: listArtistOptions,
   getArtist: getArtistOption,
@@ -62,6 +62,7 @@ function mount(path = '/social/eventos') {
   return render(<MemoryRouter initialEntries={[path]}><QueryClientProvider client={client}><SocialEventsPage /><Location /></QueryClientProvider></MemoryRouter>);
 }
 beforeEach(() => {
+  empty.mockClear();
   listRecentMoments.mockReset().mockResolvedValue([]);
   listEvents.mockReset().mockResolvedValue([]);
   listArtistOptions.mockReset().mockResolvedValue(artists);
@@ -71,6 +72,23 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); client?.clear(); });
 
+it('links the summary and calendar to the event without reading or showing operational data', async () => {
+  listEvents.mockResolvedValue([{
+    ...future(17), eventOrganizerPartyId: '42', eventImageUrl: '/poster.jpg', eventVenueId: '8',
+    eventBudgetCents: 5000, eventDescription: 'Descripción completa',
+  }]);
+  mount('/social/eventos?city=Quito');
+  const card = await screen.findByRole('link', { name: 'Ver evento Evento 17' });
+  expect(card.getAttribute('href')).toBe('/social/eventos/17');
+  expect((await screen.findByRole('link', { name: 'Evento 17' })).getAttribute('href')).toBe('/social/eventos/17');
+  expect(card.querySelector('img')?.getAttribute('src')).toBe('/poster.jpg');
+  expect(card.querySelector('time')?.getAttribute('datetime')).toBe(future(17).eventStart);
+  await waitFor(() => expect(card.textContent).toContain('Sala 8'));
+  expect(screen.queryByText(/Descripción completa|Presupuesto general|Invitar|Órdenes del evento|Comprar con tarjeta/)).toBeNull();
+  expect(empty).not.toHaveBeenCalled();
+  expect(listRecentMoments).not.toHaveBeenCalled();
+});
+
 it('shows a still video preview linked to the exact moment for signed-in visitors', async () => {
   listRecentMoments.mockResolvedValue([{
     recentEventId: '240', recentEventTitle: 'Jueves de Jam', recentMomentId: '5',
@@ -78,6 +96,7 @@ it('shows a still video preview linked to the exact moment for signed-in visitor
     recentPreviewKind: 'video', recentPreviewUrl: 'https://media.example.test/jam.mp4',
   }]);
   mount();
+  fireEvent.click(screen.getByRole('button', { name: 'Actividad y solicitudes' }));
   const card = await screen.findByRole('link', { name: /Jueves de Jam/ });
   expect(card.getAttribute('href')).toBe('/social/eventos/240?moment=5');
   expect(card.querySelector('video')?.autoplay).toBe(false);

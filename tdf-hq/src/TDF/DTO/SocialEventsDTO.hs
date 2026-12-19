@@ -54,6 +54,7 @@ module TDF.DTO.SocialEventsDTO (
     TicketPurchaseWithPromoDTO (..),
     RefundRequestDTO (..),
     RefundDTO (..),
+    RefundQueueItemDTO (..),
     RejectionReasonDTO (..),
     TicketManualPaymentDTO (..),
     TicketManualPaymentReviewDTO (..),
@@ -81,6 +82,9 @@ module TDF.DTO.SocialEventsDTO (
     EventCourtesyTicketDTO (..),
     EventTicketSaleDTO (..),
     EventTicketSaleRequestDTO (..),
+    EventRepeatDTO (..),
+    EventSeriesDTO (..),
+    EventSeriesDateDTO (..),
     EventTicketSaleTermsDTO (..),
     EventTicketSaleTierDTO (..),
     EventOrganizerClaimDTO (..),
@@ -1496,6 +1500,23 @@ data RefundDTO = RefundDTO
 instance ToJSON RefundDTO
 instance FromJSON RefundDTO
 
+-- | One ticket refund request in the cross-event approval queue. The caller can
+-- approve it only when they manage the event (organizer or strict admin), the
+-- request is pending, and someone else requested it.
+data RefundQueueItemDTO = RefundQueueItemDTO
+    { rqiRefund :: RefundDTO
+    , rqiEventId :: Text
+    , rqiEventTitle :: Text
+    , rqiBuyerName :: Maybe Text
+    , rqiBuyerEmail :: Maybe Text
+    , rqiRequestedByYou :: Bool
+    , rqiCanApprove :: Bool
+    }
+    deriving (Show, Eq, Generic)
+
+instance ToJSON RefundQueueItemDTO
+instance FromJSON RefundQueueItemDTO
+
 data RejectionReasonDTO = RejectionReasonDTO
     { rrReason :: Text
     }
@@ -1986,6 +2007,31 @@ data EventTicketSaleRequestDTO = EventTicketSaleRequestDTO
     deriving (Show, Eq, Generic)
 instance ToJSON EventTicketSaleRequestDTO
 instance FromJSON EventTicketSaleRequestDTO
+
+-- EVT-SERIES-001: the later dates of a repeating event, as instants.
+newtype EventRepeatDTO = EventRepeatDTO
+    { erStarts :: [UTCTime]
+    }
+    deriving (Show, Eq, Generic)
+instance ToJSON EventRepeatDTO
+instance FromJSON EventRepeatDTO
+
+data EventSeriesDateDTO = EventSeriesDateDTO
+    { esdEventId :: Text
+    , esdStart :: UTCTime
+    }
+    deriving (Show, Eq, Generic)
+instance ToJSON EventSeriesDateDTO
+instance FromJSON EventSeriesDateDTO
+
+-- | Every date of the series in order, the original first.
+data EventSeriesDTO = EventSeriesDTO
+    { esSeriesId :: Text
+    , esDates :: [EventSeriesDateDTO]
+    }
+    deriving (Show, Eq, Generic)
+instance ToJSON EventSeriesDTO
+instance FromJSON EventSeriesDTO
 
 -- Reviewed claims on an event without an organizer. The claimant sees the
 -- state of their own claim; evidence and review notes go to reviewers only.

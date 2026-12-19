@@ -77,4 +77,19 @@ print(f"""DO $$ DECLARE ledger_id bigint; desk jsonb; refused boolean:=false; BE
     RAISE EXCEPTION 'A voided credit was restored';
   EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
 END $$;""")
+# Ticket money settles outside the manual ledger. The production cash balance
+# must still match the event finance summary: paid orders count, refunds subtract,
+# pending orders and other currencies do not count.
+print("""DO $$ DECLARE desk jsonb; event_key bigint; tier_key bigint; BEGIN
+  SELECT event_id INTO STRICT event_key FROM event_production_edition WHERE slug='refinement-fixture';
+  INSERT INTO event_ticket_tier(event_id,code,name,price_cents,currency,quantity_total,quantity_sold,is_active)
+    VALUES(event_key,'general','General',500,'USD',10,0,true) RETURNING id INTO tier_key;
+  INSERT INTO event_ticket_order(event_id,tier_id,quantity,amount_cents,currency,status,purchased_at) VALUES
+    (event_key,tier_key,1,500,'USD','paid',now()),(event_key,tier_key,1,500,'USD','paid',now()),
+    (event_key,tier_key,1,300,'USD','refunded',now()),(event_key,tier_key,1,700,'USD','pending',now()),
+    (event_key,tier_key,1,900,'EUR','paid',now());
+  SELECT event_production_desk('refinement-fixture',actor,true,false) INTO desk FROM principals;
+  IF (desk->>'cashMinor')::bigint IS DISTINCT FROM 2+500+500-300
+    THEN RAISE EXCEPTION 'Ticket settlements counted incorrectly in the production cash balance: %',desk->>'cashMinor'; END IF;
+END $$;""")
 print("ROLLBACK; SELECT '7 states; all 70 concrete transitions match' AS result;")
