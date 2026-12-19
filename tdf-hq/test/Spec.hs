@@ -62,6 +62,7 @@ import qualified TDF.EmailHeadersSpec as EmailHeadersSpec
 import qualified TDF.TicketConfirmationSpec as TicketConfirmationSpec
 import qualified TDF.EventAdminDelegationSpec as EventAdminDelegationSpec
 import qualified TDF.EventTicketSaleSpec as EventTicketSaleSpec
+import qualified TDF.EventSeriesSpec as EventSeriesSpec
 import qualified TDF.EventTournamentBracketSpec as EventTournamentBracketSpec
 import qualified TDF.EventTournamentSpec as EventTournamentSpec
 import qualified TDF.EventOrganizerClaimSpec as EventOrganizerClaimSpec
@@ -689,6 +690,7 @@ import qualified TDF.WhatsAppRedeliverySpec as WhatsAppRedeliverySpec
 import qualified TDF.ServerSpec as ServerSpec
 import qualified TDF.ServerExtraSpec as ServerExtraSpec
 import qualified TDF.ServerFanClubSpec as ServerFanClubSpec
+import qualified TDF.Trials.SlotSuggestionsSpec as SlotSuggestionsSpec
 import qualified TDF.Fans.FeedAffinitySpec as FeedAffinitySpec
 import qualified TDF.Social.DiscoverAffinitySpec as DiscoverAffinitySpec
 import qualified TDF.Fans.ArtistRecommendationsSpec as ArtistRecommendationsSpec
@@ -956,6 +958,7 @@ main = hspec $ do
     EventOrganizerSpec.spec
     EventAdminDelegationSpec.spec
     EventTicketSaleSpec.spec
+    EventSeriesSpec.spec
     EventTournamentBracketSpec.spec
     EventTournamentSpec.spec
     EventOrganizerClaimSpec.spec
@@ -18784,6 +18787,7 @@ main = hspec $ do
     ServerProposalsSpec.spec
     ServerExtraSpec.spec
     ServerFanClubSpec.spec
+    SlotSuggestionsSpec.spec
     FeedAffinitySpec.spec
     DiscoverAffinitySpec.spec
     ArtistRecommendationsSpec.spec

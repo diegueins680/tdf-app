@@ -4067,6 +4067,14 @@
       "note": "EVT-TICKET-001 specifies this handler's admission, inventory, transfer, refund-claim or legacy Stripe initialization rule (handler read 2026-11-07; see social-events-routes.md)."
     },
     {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/repeat",
+      "basis": "named",
+      "requirements": [
+        "EVT-SERIES-001"
+      ]
+    },
+    {
       "method": "DELETE",
       "path": "/social-events/events/{eventId}/rsvp",
       "basis": "named",
