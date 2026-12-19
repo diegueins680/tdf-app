@@ -1,9 +1,11 @@
--- Preflight for the first PayPhone Botón card charge in production.
+-- Preflight for PayPhone Botón card payments in production.
 --
 -- Read-only companion to docs/revenue/operaciones/cobros.md, section C. It
--- lists every database gate between the current state and the private USD 1.00
--- ticket trial, in the order the server checks them, and says which are still
--- closed. It changes nothing: the transaction is READ ONLY and rolls back.
+-- lists every database gate for the private USD 1.00 ticket trial and for the
+-- public card route, in the order the server checks them, and says which are
+-- still closed. ops/hetzner/payphone-card-public-evidence.sql records the
+-- production evidence that opens gates 9 and 10 for the public. It changes
+-- nothing: the transaction is READ ONLY and rolls back.
 --
 --   psql -X -v ON_ERROR_STOP=1 -f payphone-card-trial-preflight.sql
 --
@@ -87,7 +89,7 @@ WITH account AS (
     coalesce(max(card.verification_status), 'no row'),
     coalesce(bool_and(card.verification_status IN ('sandbox_verified', 'production_verified')), FALSE),
     coalesce(bool_and(card.verification_status = 'production_verified'), FALSE),
-    'Record the 17 November sandbox evidence as sandbox_verified; production_verified after the real charge and its reversal'
+    'Record the 17 November sandbox evidence as sandbox_verified; production_verified after the real charge and its reversal (payphone-card-public-evidence.sql)'
   FROM (VALUES (1, 'one_time'), (2, 'server_verification')) AS required(position, capability)
   LEFT JOIN card ON card.capability = required.capability
   GROUP BY required.position, required.capability

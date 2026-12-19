@@ -76,6 +76,13 @@ Comprobación antes de ofrecerlo al público, con aprobación del dueño para un
 4. Reversar ese pago y verificar el resultado.
 5. Después de verificar el reverso, registrar la evidencia de producción de las capacidades comprobadas. Para abrir el Botón al público, retirar el ajuste privado en todas las instancias y confirmar que `GET /commerce/payment-capabilities` con `paymentMethod=card` y `productFlow=event_ticket` devuelve una ruta.
 
+Estado al 19 de diciembre de 2026: la prueba privada se hizo el 15 de diciembre (pedido 13). PayPhone aprobó el cobro de USD 1,00 y el dueño lo anuló ese mismo día en PayPhone Business. Producción no devuelve todavía una ruta de tarjeta al público. Para abrirla, en este orden:
+
+1. Registrar el reverso del pedido 13 en TDF: activar `COMMERCE_PAYPHONE_TICKET_REFUNDS_ENABLED=true`; el comprador o un organizador pide la devolución del pedido completo y otra persona, organizador o administrador, la aprueba. TDF vuelve a consultar a PayPhone, registra la devolución y cierra la revisión de reverso abierta.
+2. Ejecutar `ops/hetzner/payphone-card-public-evidence.sql` con `-v verified_by=<nombre>`. Sin `-v apply=1` solo muestra la evidencia y lo que cambiaría. Se niega si la cuenta de PayPhone no está lista, si ningún pedido de entradas pagado con tarjeta por PayPhone tiene su devolución completa registrada en TDF, o si queda abierta alguna revisión de reverso de PayPhone. Con `-v apply=1` marca `card/one_time` y `card/server_verification` como `production_verified`.
+3. Retirar `PAYPHONE_CARD_TRIAL_CHECKOUT_ID` en todas las instancias de la API y reiniciarlas. Mientras esté definida en cualquiera, la tarjeta solo se ofrece a ese checkout.
+4. Confirmar que la consulta pública de capacidades con `paymentMethod=card` y `productFlow=event_ticket` devuelve una ruta para un monto normal, por ejemplo `amountMinor=1500`.
+
 Después:
 
 1. Enviar a PayPhone el formulario de autorización de split, modalidad «al día siguiente». El borrador está en el proyecto privado; faltan los datos legales de TDF.
@@ -169,6 +176,13 @@ Check before offering it to the public, with the owner's approval for a real cha
 3. Verify the charge was applied once and the receipt arrived.
 4. Reverse that payment and verify the result.
 5. After verifying the reversal, record the production evidence for the capabilities exercised. To open the Button to the public, remove the private setting on every instance and confirm that `GET /commerce/payment-capabilities` with `paymentMethod=card` and `productFlow=event_ticket` returns a route.
+
+Status on December 19, 2026: the private trial ran on December 15 (order 13). PayPhone approved the USD 1.00 charge and the owner voided it the same day in PayPhone Business. Production does not yet return a card route to the public. To open it, in this order:
+
+1. Record order 13's reversal in TDF: set `COMMERCE_PAYPHONE_TICKET_REFUNDS_ENABLED=true`; the buyer or an organizer requests the whole-order refund and a different organizer or admin approves it. TDF re-reads PayPhone, records the refund and closes the open reversal review.
+2. Run `ops/hetzner/payphone-card-public-evidence.sql` with `-v verified_by=<name>`. Without `-v apply=1` it only shows the evidence and what would change. It refuses if the PayPhone account is not ready, if no ticket order paid by card through PayPhone has its full refund recorded in TDF, or if any PayPhone reversal review is still open. With `-v apply=1` it marks `card/one_time` and `card/server_verification` as `production_verified`.
+3. Remove `PAYPHONE_CARD_TRIAL_CHECKOUT_ID` on every API instance and restart them. While it is set on any of them, cards are offered only to that checkout.
+4. Confirm that the public capability lookup with `paymentMethod=card` and `productFlow=event_ticket` returns a route for an ordinary amount, for example `amountMinor=1500`.
 
 After that:
 
