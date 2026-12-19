@@ -5,7 +5,7 @@ module TDF.ContentStorage
   ( readFeedRaster, contentStorageServer, storeManagedUpload, storageError, managedImageExtension
   , bindExternalDriveAttempt, requireUploadsEnabled, bindReference
   , storageFileIdFromUrl, publicObjectAllowed, runReferenceMutation, requireReference
-  , publicRootSafe, publicRequestSafe ) where
+  , publicRootSafe, publicRequestSafe, readStoredObject ) where
 
 import Control.Monad (forM_, unless, when)
 import Control.Monad.IO.Class (MonadIO, liftIO)
@@ -122,6 +122,12 @@ productionFilesInstalled = do
   rows <- rawSql "SELECT to_regclass('event_production_edition') IS NOT NULL" []
   pure (rows == [Single True])
 
+-- The music production workspace also arrives in its own migration.
+productionVersionsInstalled :: SqlPersistT IO Bool
+productionVersionsInstalled = do
+  rows <- rawSql "SELECT to_regclass('production_version') IS NOT NULL" []
+  pure (rows == [Single True])
+
 -- Storage-only installations may predate the music contest migration.
 musicContestsInstalled :: SqlPersistT IO Bool
 musicContestsInstalled = do
@@ -235,21 +241,8 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
               :: SqlPersistT IO [(Single Text,Single Text,Single Text,Single Int64)]
             case rows of
               [(Single sharing,Single mime,Single expectedHash,Single expectedSize)] -> do
-                outcome <- liftIO $ Safe.tryAny $ do
-                  validateRoots (assetsRootDir cfg)
-                  let path = storedFilePath (assetsRootDir cfg) (UUID.toText fileId) sharing mime
-                  symbolic <- pathIsSymbolicLink path
-                  when symbolic (Safe.throwIO (userError "Invalid stored file"))
-                  actualSize <- getFileSize path
-                  unless (actualSize == fromIntegral expectedSize)
-                    (Safe.throwIO (userError "Stored file size failed"))
-                  -- Force the complete read and integrity check while session,
-                  -- permission and object locks are still held.
-                  bytes <- BS.readFile path
-                  unless (fromIntegral (BS.length bytes) == expectedSize && digest (BL.fromStrict bytes) == expectedHash)
-                    (Safe.throwIO (userError "Stored file integrity failed"))
-                  pure (BL.fromStrict bytes)
-                pure (either (const (Left (storageError err503 "storage_integrity_failed"))) Right outcome)
+                -- Read while session, permission and object locks are still held.
+                liftIO (readStoredObject (assetsRootDir cfg) fileId sharing mime expectedHash expectedSize)
               _ -> pure (Left err404)
       result <- runDB $ withCurrentAuthSession user $ do
         own <- readAuthorized False False
@@ -276,8 +269,10 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
         case found of
           [(Single sharing,Single mime,Single False)] -> do
             installed <- productionFilesInstalled
+            versions <- productionVersionsInstalled
             contests <- musicContestsInstalled
-            let studioReference = if installed then " OR event_production_file_bound(file.id)" else ""
+            let studioReference = (if installed then " OR event_production_file_bound(file.id)" else "")
+                  <> (if versions then " OR EXISTS(SELECT 1 FROM production_version version WHERE version.file_id=file.id)" else "")
                 contestReference = if contests then " OR EXISTS(SELECT 1 FROM music_contest_entry entry WHERE entry.media=file.id)" else ""
             references <- rawSql
               ("SELECT 1::bigint FROM content_storage_upload file WHERE file.id=?::uuid AND (" <> liveReferenceSql <> " OR EXISTS(SELECT 1 FROM directory_feed_image image WHERE image.file_id=file.id)" <> contestReference <> studioReference <> ")")
@@ -308,6 +303,24 @@ contentStorageServer user = account :<|> setDestination :<|> listFiles :<|> read
           runDB (rawExecute "UPDATE content_storage_upload SET deleted_at=COALESCE(deleted_at,clock_timestamp()) WHERE id=?::uuid AND owner_party_id=? AND status='cancelled'"
             [PersistText identifier,PersistInt64 owner])
           pure NoContent
+
+-- Callers authorize the row and hold its lock; the complete read and the
+-- integrity check finish before that transaction ends.
+readStoredObject :: FilePath -> UUID -> Text -> Text -> Text -> Int64 -> IO (Either ServerError BL.ByteString)
+readStoredObject publicRoot fileId sharing mime expectedHash expectedSize = do
+  outcome <- Safe.tryAny $ do
+    validateRoots publicRoot
+    let path = storedFilePath publicRoot (UUID.toText fileId) sharing mime
+    symbolic <- pathIsSymbolicLink path
+    when symbolic (Safe.throwIO (userError "Invalid stored file"))
+    actualSize <- getFileSize path
+    unless (actualSize == fromIntegral expectedSize)
+      (Safe.throwIO (userError "Stored file size failed"))
+    bytes <- BS.readFile path
+    unless (fromIntegral (BS.length bytes) == expectedSize && digest (BL.fromStrict bytes) == expectedHash)
+      (Safe.throwIO (userError "Stored file integrity failed"))
+    pure (BL.fromStrict bytes)
+  pure (either (const (Left (storageError err503 "storage_integrity_failed"))) Right outcome)
 
 -- The caller authorizes a specific storage row before requesting its private bytes.
 readFeedRaster :: UUID -> Text -> Int64 -> Text -> AppM BS.ByteString

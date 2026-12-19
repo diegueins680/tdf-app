@@ -12,6 +12,7 @@ import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import qualified TDF.API.Chat as Chat
 import TDF.API.NotificationDelivery (NotificationDeliveryAPI)
+import TDF.API.EventWatch (EventWatchAPI)
 import TDF.VideoCampaigns (VideoCampaignAPI)
 import TDF.API.FanFollowing (FollowArtistAPI, UnfollowArtistAPI)
 import TDF.API.SocialRelationships (FollowersAPI, FollowingAPI, FriendsAPI, SuggestionsAPI, AddFriendAPI, RemoveFriendAPI, VCardAPI)
@@ -73,6 +74,7 @@ import           TDF.API.Calendar    (CalendarAPI)
 import           TDF.API.Marketplace (MarketplaceAPI, MarketplaceAdminAPI)
 import           TDF.API.Merch (MerchPublicAPI, MerchProtectedAPI)
 import           TDF.API.MusicRelease (MusicReleasePublicAPI, MusicReleaseProtectedAPI)
+import           TDF.API.Production (ProductionAPI)
 import           TDF.API.Label (LabelAPI)
 import           TDF.API.Services (ServiceCatalogAPI, ServiceCatalogPublicAPI)
 import           TDF.API.SocialEventsAPI (SocialEventsAPI)
@@ -91,6 +93,7 @@ import           TDF.API.Taxonomy (TaxonomyPublicAPI, TaxonomyProtectedAPI)
 import           TDF.API.Reviews (ReviewsPublicAPI, ReviewsProtectedAPI)
 import           TDF.Operations.API (OperationsAPI)
 import           TDF.EventOperations.API (EventOperationsAPI)
+import           TDF.EventOperations.CrmAPI (EventCrmAPI)
 
 -- Compiler-derived API syntax, not a claim about handler authorization or JSON
 -- instance behavior. No custom parser of Haskell source or catch-all route rule.
@@ -679,6 +682,7 @@ type ProtectedAPI =
   :<|> AdsAdminAPI
   :<|> AcademyAccountAPI
   :<|> "admin" :> CoursesAdminAPI
+  :<|> ProductionAPI
   :<|> "label" :> LabelAPI
   :<|> "calendar" :> CalendarAPI
   :<|> CmsAdminAPI
@@ -697,6 +701,7 @@ type ProtectedAPI =
   :<|> MerchProtectedAPI
   :<|> OperationsAPI
   :<|> EventOperationsAPI
+  :<|> EventCrmAPI
   :<|> CommerceOperationsAPI
   :<|> ReviewsProtectedAPI
   :<|> MusicReleaseProtectedAPI
@@ -707,6 +712,7 @@ type API =
   :<|> MusicContestAPI
   :<|> "health" :> HealthAPI
   :<|> "mcp" :> McpAPI
+  :<|> EventWatchAPI
   :<|> SessionAPI
   :<|> "login"  :> LoginAPI
   :<|> "login"  :> "google" :> GoogleLoginAPI
