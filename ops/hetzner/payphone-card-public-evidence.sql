@@ -12,8 +12,9 @@
 --   1. the PayPhone production account is ready, enabled, with an approved
 --      contract, validated credentials and a store identifier;
 --   2. at least one production event-ticket checkout was paid by card through
---      PayPhone (a succeeded attempt bound to a PayPhone sale), and that same
---      checkout's whole charge was refunded through TDF's refund path
+--      PayPhone (a succeeded attempt whose payment intent is a card payment,
+--      bound to a PayPhone sale; a PayPhone wallet payment does not count),
+--      and that same checkout's whole charge was refunded through TDF's refund path
 --      (a succeeded commerce_refund for the full attempt amount), so the
 --      reversal is recorded in TDF and not only in PayPhone Business;
 --   3. no PayPhone production external_reversal_detected exception is still
@@ -55,6 +56,10 @@ JOIN commerce_payment_attempt attempt
  AND attempt.provider = 'payphone'
  AND attempt.environment = 'production'
  AND attempt.status = 'succeeded'
+JOIN commerce_payment_intent intent
+  ON intent.id = attempt.payment_intent_id
+ AND intent.checkout_id = checkout.id
+ AND intent.payment_method = 'card'
 JOIN commerce_provider_binding binding
   ON binding.payment_attempt_id = attempt.id
  AND binding.provider = 'payphone'
@@ -153,7 +158,13 @@ WHERE account.provider = 'payphone' AND account.environment = 'production'
   AND capability.payment_method = 'card'
 ORDER BY capability.capability;
 
+-- Commit only when apply is exactly 1: \if :{?apply} would also commit apply=0.
 \if :{?apply}
+SELECT :'apply' = '1' AS apply_confirmed \gset
+\else
+\set apply_confirmed false
+\endif
+\if :apply_confirmed
 COMMIT;
 \echo 'Applied. Now remove PAYPHONE_CARD_TRIAL_CHECKOUT_ID on every API instance and restart them.'
 \else
