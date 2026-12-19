@@ -21,6 +21,7 @@ module TDF.Server.EventTicketCheckout
   , ticketUnverifiedCaptureRefusal
   ) where
 
+import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import           Control.Exception
@@ -1419,9 +1420,10 @@ createPublicEventTicketDatafastCheckout
   :: Int64
   -> Int64
   -> Maybe Text
+  -> DatafastBuyer.DatafastCheckoutRequest
   -> ClientIP.DatafastClientRequest
   -> AppM APITypes.DatafastCheckoutDTO
-createPublicEventTicketDatafastCheckout rawEventId rawOrderId mLookupToken clientRequest = do
+createPublicEventTicketDatafastCheckout rawEventId rawOrderId mLookupToken datafastRequest clientRequest = do
   context <- requireTicketPaymentContext rawEventId rawOrderId mLookupToken
   requireTicketSalesOpen context
   when (tpcCheckoutStatus context == "paid") $
@@ -1433,7 +1435,8 @@ createPublicEventTicketDatafastCheckout rawEventId rawOrderId mLookupToken clien
   existing <- loadTicketProviderBinding context Checkout.ProviderDatafast
     (ServiceStorefront.sdfEntityId datafast) "checkout"
   preflight <- maybe
-    (Right <$> ServiceStorefront.loadDatafastClientIP clientRequest) (pure . Left) existing
+    (Right <$> ServiceStorefront.loadDatafastFreshCheckout datafastRequest clientRequest)
+    (pure . Left) existing
   attempt <- beginSalesGatedTicketPaymentAttempt context Checkout.ProviderDatafast
     Checkout.OperationCreate (ServiceStorefront.sdfEntityId datafast) "create"
   checkoutRequest <- ServiceStorefront.recheckDatafastCheckout
@@ -1445,9 +1448,9 @@ createPublicEventTicketDatafastCheckout rawEventId rawOrderId mLookupToken clien
       , stripTrailingSlash (ServiceStorefront.sdfBaseUrl datafast)
           <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack storedCheckoutId
       )
-    Right clientIP -> ServiceStorefront.requestDatafastCheckoutForService
+    Right fresh -> ServiceStorefront.requestDatafastCheckoutForService
       (tpcCheckout context)
-      attempt clientIP
+      attempt fresh
       (fromIntegral (tpcAmountMinor context))
       (tpcCurrency context)
       (tpcBuyerName context)

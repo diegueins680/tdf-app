@@ -1,6 +1,7 @@
 import { del, get, patch, post } from './client';
 import type { components } from './generated/types';
 import type { DatafastCheckoutDTO, PaypalCreateDTO } from './types';
+import { datafastCheckoutBody, type DatafastBuyerDetails } from './datafastBuyer';
 
 export type CourseMetadata = components['schemas']['CourseMetadata'] & {
   remaining?: number | null;
@@ -236,10 +237,15 @@ export const Courses = {
       `${courseBase(normalizeCourseSlug(slug))}/registrations/${requirePositiveInteger(registrationId, 'registrationId')}`,
       lookupHeaders(lookupToken),
     ),
-  createDatafastCheckout: (slug: string, registrationId: number, lookupToken: string) =>
+  createDatafastCheckout: (
+    slug: string,
+    registrationId: number,
+    lookupToken: string,
+    buyer?: DatafastBuyerDetails,
+  ) =>
     post<DatafastCheckoutDTO>(
       `${courseBase(normalizeCourseSlug(slug))}/registrations/${requirePositiveInteger(registrationId, 'registrationId')}/datafast/checkout`,
-      {},
+      datafastCheckoutBody(buyer),
       lookupHeaders(lookupToken),
     ),
   confirmDatafastStatus: (

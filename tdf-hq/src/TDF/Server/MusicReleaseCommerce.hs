@@ -14,6 +14,7 @@ module TDF.Server.MusicReleaseCommerce
   , recordMusicVerifiedPayment
   ) where
 
+import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import Control.Monad (unless)
@@ -255,8 +256,10 @@ listMusicEntitlements user = do
     "SELECT jsonb_build_object('id',entitlement.id,'releaseVersionId',entitlement.release_version_id,'assetId',entitlement.asset_id,'sourceKind',entitlement.source_kind,'purchaseOrderId',entitlement.purchase_order_id,'status',entitlement.status,'maxDownloads',entitlement.max_downloads,'downloadCount',(SELECT count(*) FROM music_download_event event WHERE event.entitlement_id=entitlement.id),'expiresAt',entitlement.expires_at,'grantedAt',entitlement.granted_at,'revokedAt',entitlement.revoked_at) FROM music_entitlement entitlement WHERE entitlement.buyer_party_id=? ORDER BY entitlement.granted_at DESC"
     [PersistInt64 (currentPartyId user)]
 
-createMusicDatafastCheckout :: AuthedUser -> UUID -> Maybe Text -> ClientIP.DatafastClientRequest -> AppM Value
-createMusicDatafastCheckout user orderId idempotencyHeader clientRequest = do
+createMusicDatafastCheckout
+  :: AuthedUser -> UUID -> Maybe Text -> DatafastBuyer.DatafastCheckoutRequest
+  -> ClientIP.DatafastClientRequest -> AppM Value
+createMusicDatafastCheckout user orderId idempotencyHeader datafastRequest clientRequest = do
   requireCommerceFeature
   idempotencyKey <- requireIdempotencyKey idempotencyHeader
   context <- loadPurchaseContext user orderId
@@ -267,18 +270,18 @@ createMusicDatafastCheckout user orderId idempotencyHeader clientRequest = do
   case existing of
     Just (providerId, _) -> datafastCheckoutJson context datafast providerId
     Nothing -> do
-      clientIP <- Provider.loadDatafastClientIP clientRequest
+      fresh <- Provider.loadDatafastFreshCheckout datafastRequest clientRequest
       now <- liftIO getCurrentTime
       attempt <- beginAttempt context checkout Checkout.ProviderDatafast (Provider.sdfEnvironment datafast)
         (Provider.sdfEntityId datafast) Checkout.OperationCreate idempotencyKey now
       checkoutRequest <- Provider.recheckDatafastCheckout
-        (providerBinding (purchaseCheckoutId context) "datafast" "checkout") (Right clientIP)
+        (providerBinding (purchaseCheckoutId context) "datafast" "checkout") (Right fresh)
       case checkoutRequest of
         Left (providerId, _) -> datafastCheckoutJson context datafast providerId
-        Right verifiedIP -> do
+        Right verified -> do
           amount <- safeIntAmount (purchaseAmountMinor context)
           (providerId, widgetUrl) <- Provider.requestDatafastCheckoutForService
-            checkout attempt verifiedIP amount (purchaseCurrency context)
+            checkout attempt verified amount (purchaseCurrency context)
             (purchaseBuyerName context) (purchaseBuyerEmail context) Nothing
             `catchError` failAttempt checkout attempt Checkout.ProviderDatafast "datafast_create" now
           bindResult <- runDB $ Checkout.bindProviderResource Checkout.ProviderBindingCreation

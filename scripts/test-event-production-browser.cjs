@@ -189,7 +189,7 @@ let passed=false;
     }
     function advance(phase){
       assert.match(process.env.PGDATABASE,/^tdf_production_rehearsal_[a-f0-9]{12}$/);
-      const times={voting:"registration_starts=now()-interval '7 days',registration_ends=now()-interval '6 days',opens_at=now()-interval '5 days'",closed:"closes_at=now()-interval '2 minutes'",decision:"closes_at=now()-interval '3 days'",retention:"show_date=current_date-31"};
+      const times={voting:"registration_starts=now()-interval '7 days',registration_ends=now()-interval '6 days',opens_at=now()-interval '5 days'",closed:"closes_at=now()-interval '2 minutes'",decision:"closes_at=now()-interval '3 days'",retention:"show_date=(now() AT TIME ZONE 'America/Guayaquil')::date-31"};
       assert(Object.hasOwn(times,phase));require('node:child_process').execFileSync('psql',['-Xq','-v','ON_ERROR_STOP=1','-c',"UPDATE music_contest SET "+times[phase]+" WHERE slug='ensayo-festival' AND enabled"]);
     }
     advance('voting');const voter=await persona('fan',390,work);
@@ -240,13 +240,16 @@ let passed=false;
     await report.getByText(/Canción artist2 · 1 fans adquiridos · 1 retenidos a 30 días · 1 regresos al estreno · 1 escuchas/).waitFor();
     checks.push('Four-song native Records session with rights, real audio/video, 30 seconds of playback, retained fan and deduplicated return on synthetic day 30');
     const expectedAudio=await audio.getAttribute('src'),expectedVideo=await video.getAttribute('src');
+    const returned=voter.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/visit')
+      &&r.request().postDataJSON()?.entry===Number(entries[1]),{timeout:20000});
     await premiere.getByRole('link',{name:'Abrir ficha en Records'}).click();
     await voter.waitForURL(/\/records\?session=[0-9a-f-]+$/);
+    assert.equal((await returned).status(),200);
     const selected=voter.locator('.MuiCard-root[tabindex="-1"]').filter({has:voter.locator('video')});
     assert.equal(await selected.locator('video').getAttribute('src'),expectedVideo);
     assert.equal(await selected.locator('audio').getAttribute('src'),expectedAudio);
     await selected.locator('video').evaluate(async el=>{el.muted=true;await el.play();el.pause();});
-    checks.push('Canonical Records URL selected the published session and played the same native master');
+    checks.push('Canonical Records URL selected the published session, counted the fan return for the winning entry and played the same native master');
     const buyers=[prod,fan];
     await Promise.all(buyers.map(async (page,index)=>{
       await page.goto(origin+'/eventos/7002/entradas');

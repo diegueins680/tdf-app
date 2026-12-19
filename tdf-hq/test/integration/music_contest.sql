@@ -84,7 +84,8 @@ SELECT music_contest_act('ensayo',8,true,'publish','{"entry":2,"path":"/records?
 SELECT music_contest_act('ensayo',3,false,'visit','{"entry":2}');
 SELECT music_contest_act('ensayo',3,false,'listen','{"entry":2}');
 SELECT music_contest_act('ensayo',3,false,'listen','{"entry":2}');
-UPDATE music_contest SET show_date=current_date-31 WHERE slug='ensayo';
+-- The D+30 cutoff is midnight in Ecuador, so take the date there (not the session time zone).
+UPDATE music_contest SET show_date=(now() AT TIME ZONE 'America/Guayaquil')::date-31 WHERE slug='ensayo';
 SELECT ensure((SELECT (q->>'retained')::int=0 AND (q->>'returned')::int=1 AND (q->>'listened')::int=1 FROM jsonb_array_elements(music_contest_desk('ensayo',8,true)->'cohorts') q WHERE q->>'id'='2'),'D+30 and deduplicated returns');
 SELECT ensure(jsonb_array_length(music_contest_desk('ensayo',3,false)->'cohorts')=0,'private cohort report');
 SELECT ensure((SELECT jsonb_array_length(snapshot)=2 FROM music_contest_winner),'category snapshot');

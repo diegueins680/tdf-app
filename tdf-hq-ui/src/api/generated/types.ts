@@ -1199,6 +1199,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trials/v1/class-sessions/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest the best feasible slots for one new lesson
+         * @description SCHOOL-SLOT-SUGGESTION-001. Read-only advice for one lesson of a teacher, a student and a subject. A suggestion is not a reservation: creating the lesson re-validates and the schedule exclusion constraint answers 409 when the slot was taken meanwhile. Slots lie on a 30-minute grid inside 08:00-22:00 America/Guayaquil, at least 12 hours ahead, inside one of the teacher's availability windows for the subject and room, while the student holds an open unexpired package for the subject, and overlap no commitment of the teacher, the student or the room. Order: inside a preferred window, fewest idle minutes added to the teacher's day, room priority, start. One suggestion per start instant. Out-of-range parameters are refused, not clamped. Requires school access; a teacher may ask only for their own lessons with their own students. Answers 404 while LESSON_SLOT_SUGGESTIONS_ENABLED is off (the default).
+         */
+        get: operations["suggestLessonSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/social/v2/neighborhood": {
         parameters: {
             query?: never;
@@ -12730,6 +12750,8 @@ export interface components {
             mcrIdentityDocumentType?: "cedula" | "passport" | "ruc";
             /** @description Validated for rental handoff and discarded after retaining only its type and last four characters. */
             mcrIdentityDocumentNumber?: string;
+            /** @description Read only by the Datafast route; required for a fresh Dataweb checkout. */
+            mcrDatafastBuyer?: components["schemas"]["DatafastBuyerDetails"];
         };
         MarketplaceOrderItem: {
             /** Format: uuid */
@@ -13505,6 +13527,21 @@ export interface components {
         PayPhoneNotificationAck: {
             Response: boolean;
             ErrorCode: string;
+        };
+        DatafastCheckoutRequest: {
+            buyer?: components["schemas"]["DatafastBuyerDetails"];
+        };
+        /** @description Dataweb phase-two buyer fields. Required for a fresh Datafast checkout; never defaulted. */
+        DatafastBuyerDetails: {
+            /** @enum {string} */
+            documentType: "cedula" | "ruc";
+            /** @description Cédula (10 digits; a dropped leading zero is restored) or 13-digit RUC (first 10 digits sent) */
+            document: string;
+            middleName?: string;
+            street: string;
+            postcode?: string;
+            /** @description ISO 3166-1 alpha-2; defaults to EC */
+            country?: string;
         };
         DatafastCheckout: {
             dcOrderId: string;
@@ -17192,6 +17229,27 @@ export interface components {
             redeemedByName: string | null;
             /** Format: date-time */
             revokedAt: string | null;
+        };
+        LessonSlotSuggestion: {
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            /** Format: int64 */
+            roomId: number;
+            roomName: string;
+            /** @description The request named preferred windows and this slot lies inside one. */
+            insidePreferred: boolean;
+            /** @description Minutes to the teacher's nearest commitment that day; null when the day is otherwise empty. */
+            teacherGapMinutes: number | null;
+        };
+        LessonSlotSuggestions: {
+            /**
+             * Format: date-time
+             * @description Instant of the snapshot. The slots were free then; they are not held.
+             */
+            computedAt: string;
+            suggestions: components["schemas"]["LessonSlotSuggestion"][];
         };
         ArtistInvitationLinkIssued: {
             invitation: components["schemas"]["ArtistInvitationLink"];
@@ -23416,6 +23474,73 @@ export interface operations {
             };
         };
     };
+    suggestLessonSlots: {
+        parameters: {
+            query: {
+                teacherId: number;
+                studentId: number;
+                subjectId: number;
+                roomId?: number;
+                durationMinutes?: number;
+                from?: string;
+                days?: number;
+                limit?: number;
+                /** @description Start of a preferred window; paired by position with preferredEnd. */
+                preferredStart?: string[];
+                preferredEnd?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suggestions, best first; empty when no slot is feasible */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonSlotSuggestions"];
+                };
+            };
+            /** @description Missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Caller may not schedule this teacher or student */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Feature disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Room is not a room or is not allowed for the subject */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMusicNeighborhood: {
         parameters: {
             query?: {
@@ -26813,7 +26938,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Hosted Datafast checkout resource */
             200: {
@@ -26823,6 +26953,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Course order not found */
             404: {
@@ -33922,7 +34059,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted checkout resource */
             200: {
@@ -33932,6 +34074,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Order not found or lookup token invalid */
             404: {
@@ -35584,7 +35733,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted-checkout resource */
             200: {
@@ -35594,6 +35748,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Booking order not found */
             404: {
@@ -38426,7 +38587,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted checkout */
             200: {
@@ -38436,6 +38602,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Order not found or lookup token does not match */
             404: {
@@ -38863,7 +39036,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted checkout */
             200: {
@@ -38873,6 +39051,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Quote not found or lookup token does not match */
             404: {
