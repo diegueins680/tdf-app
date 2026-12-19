@@ -11810,7 +11810,9 @@
         ".github/workflows/ci.yml",
         "tdf-mobile/src/navigation/notificationTarget.ts",
         "tdf-hq-ui/src/components/NotificationBell.tsx",
-        "tdf-hq/sql/2026-12-07_chat_self_messages.sql"
+        "tdf-hq/sql/2026-12-07_chat_self_messages.sql",
+        "tdf-hq-ui/src/hooks/useChatUnreadCount.ts",
+        "tdf-hq-ui/src/utils/chatReadState.ts"
       ],
       "tests": [
         "scripts/test-chat-notifications.sh",
