@@ -7,6 +7,7 @@ import { useSession } from '../session/SessionContext';
 import { defaultLandingPath } from '../utils/loginRouting';
 import RouteLoadingFallback from './RouteLoadingFallback';
 
+const MusicContestPage = lazy(() => import('../pages/MusicContestPage'));
 const MobileAppPage = lazy(() => import('../pages/MobileAppPage'));
 const MyTicketsPage = lazy(() => import('../pages/MyTicketsPage'));
 const AccountDeletionPage = lazy(() => import('../pages/AccountDeletionPage'));
@@ -108,6 +109,8 @@ export function renderPublicRoutes() {
       <Route path="/instagram" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/ig" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/tdf" element={<PublicBranding><TdfPlatformPage /></PublicBranding>} />
+      <Route path="/concursos/:edition" element={<PublicBranding><MusicContestPage /></PublicBranding>} />
+      <Route path="/spacetrip" element={<Navigate to="/concursos/spacetrip-2027" replace />} />
       <Route path="/tecnologia" element={<PublicBranding><TechnologiesPage /></PublicBranding>} />
       <Route path="/technology" element={<Navigate to="/tecnologia?lang=en" replace />} />
       <Route path="/comercio" element={<PublicBranding><CommerceHubPage /></PublicBranding>} />

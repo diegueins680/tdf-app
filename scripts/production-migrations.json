@@ -1506,6 +1506,16 @@
       "id": "2026-12-17_social_event_series",
       "path": "tdf-hq/sql/2026-12-17_social_event_series.sql",
       "introducedBy": "0d36f414bcc12b7ea4c3de10705bf0e3db432433"
+    },
+    {
+      "id": "2026-12-01_music_contest",
+      "path": "tdf-hq/sql/2026-12-01_music_contest.sql",
+      "introducedBy": "088c93b9f418e6553f0192574db9c264ec803c6b"
+    },
+    {
+      "id": "2026-12-02_event_production_studio",
+      "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
+      "introducedBy": "c049e44036f048e2ec38674ff2bce9baa0427ba1"
     }
   ]
 }
