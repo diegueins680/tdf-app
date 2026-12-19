@@ -1,0 +1,20 @@
+{
+  "id": "bbc14fbfd88f7311d6c3",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
+  "justification": "The 92 typed web methods retain the previous 91 and add repeatEvent, which asks the server to copy an event to later dates as one series. The server checks that the caller manages the event, refuses imported events and an event that already repeats, and validates every date.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "event-series-20261217",
+  "evidence": {
+    "file": "tdf-hq-ui/src/api/socialEvents.ts",
+    "line": 717,
+    "valueCount": 92
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:2e47b1928514abc912a6ead8f5a27857fcba8a39e6dbbbabccc8170e5a22140b"
+  }
+}
