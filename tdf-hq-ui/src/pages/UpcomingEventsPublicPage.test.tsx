@@ -61,7 +61,7 @@ describe('UpcomingEventsPublicPage', () => {
   it('keeps the agenda available when recent moments cannot load', async () => {
     listRecentMoments.mockRejectedValue(new Error('offline'));
     renderPage();
-    expect(await screen.findByText('No hay eventos próximos para esa ciudad.')).toBeTruthy();
+    expect(await screen.findByText('No hay eventos próximos publicados en la agenda TDF para esa ciudad.')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Momentos recientes' })).toBeNull();
   });
 
