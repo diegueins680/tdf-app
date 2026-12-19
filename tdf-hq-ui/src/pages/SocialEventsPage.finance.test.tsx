@@ -15,43 +15,15 @@ const createObjectURL = jest.fn<(blob: Blob) => string>(() => 'blob:synthetic');
 jest.unstable_mockModule('@tanstack/react-query', () => ({
   useQueryClient: () => ({}),
   useMutation: () => ({ mutate: jest.fn(), isPending: false }),
-  useQuery: ({ queryKey }: { queryKey: string[] }) => ({
-    data: queryKey[0] === 'social-events' ? [displayedEvent] : queryKey[1] === 'event-types' ? { items: [] } : [],
-    isSuccess: true, isLoading: false, error: null,
-  }),
-  useQueries: ({ queries }: { queries: { queryKey: string[] }[] }) => queries.map(({ queryKey }) => {
+  useQuery: ({ queryKey }: { queryKey: string[] }) => {
     if (queryKey[0] === 'social-budget-lines') return budget;
     if (queryKey[0] === 'social-finance-entries') return entries;
-    return { data: queryKey[0] === 'social-finance-summary' ? summary : [], error: null, isLoading: false };
-  }),
+    return { data: summary, error: null, isLoading: false };
+  },
 }));
-jest.unstable_mockModule('../session/SessionContext', () => ({ useSession: () => ({ session: { partyId: '42', roles: [], modules: [] } }) }));
-jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({ useLocalePreferences: () => ({ locale: 'en-US' }) }));
-jest.unstable_mockModule('../analytics/useTicketFunnel', () => ({ useTicketFunnel: () => jest.fn() }));
 jest.unstable_mockModule('../api/socialEvents', () => ({ SocialEventsAPI: {} }));
 jest.unstable_mockModule('../api/contracts', () => ({ ContractsAPI: {} }));
-jest.unstable_mockModule('../api/catalogs', () => ({ Catalogs: {} }));
-jest.unstable_mockModule('../components/StripeCheckoutModal', () => ({ StripeCheckoutModal: () => null }));
-jest.unstable_mockModule('../components/party-selector/PartySelector', () => ({ UserSelector: () => null }));
-jest.unstable_mockModule('../components/events/EventRsvpControls', () => ({ default: () => null }));
-jest.unstable_mockModule('../components/events/EventManualPaymentsPanel', () => ({ default: () => null }));
-jest.unstable_mockModule('../components/events/EventTaxDocumentsPanel', () => ({ default: () => null }));
-jest.unstable_mockModule('../components/RefundManagementPanel', () => ({ RefundManagementPanel: () => null }));
-jest.unstable_mockModule('@mui/x-date-pickers/DateCalendar', () => ({ DateCalendar: () => null }));
-// TAX-FILTER-001: shared filter options and the profile-city default are not under test here.
-jest.unstable_mockModule('../api/taxonomy', () => ({
-  Taxonomy: {
-    filterOptions: jest.fn(async () => ({ countries: [], regions: [], cities: [], genres: [] })),
-    radioFacets: jest.fn(async () => ({})), musicReleaseFacets: jest.fn(async () => ({})), eventFacets: jest.fn(async () => ({})),
-    myGenreSuggestions: jest.fn(async () => []), checkGenreSuggestion: jest.fn(), submitGenreSuggestion: jest.fn(),
-  },
-  appendTaxonomyParams: (params: URLSearchParams, selection?: Record<string, string[]>) => {
-    Object.entries(selection ?? {}).forEach(([key, values]) => (values ?? []).forEach((value) => params.append(key, value)));
-    return params;
-  },
-}));
-jest.unstable_mockModule('../components/taxonomyFilters/useProfileCityDefault', () => ({ useProfileCityDefault: () => undefined }));
-const { default: SocialEventsPage } = await import('./SocialEventsPage');
+const { default: EventFinancePanel } = await import('./EventFinancePanel');
 
 const readCsvBlob = (blob: Blob) => new Promise<string>((resolve, reject) => {
   const reader = new FileReader();
@@ -103,7 +75,7 @@ describe('actual event finance export button', () => {
   it.each(['budget', 'entries'])('blocks a failed %s query instead of exporting an empty substitute', field => {
     const state = { error: new Error('precisión') };
     if (field === 'budget') budget = state; else entries = state;
-    render(<MemoryRouter><SocialEventsPage /></MemoryRouter>);
+    render(<MemoryRouter><EventFinancePanel event={displayedEvent} eventId="7" sessionPartyId="42" /></MemoryRouter>);
     const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Exportar CSV' });
     expect(button.disabled).toBe(true);
     fireEvent.click(button);
@@ -111,23 +83,23 @@ describe('actual event finance export button', () => {
   });
   it.each(['budget', 'entries'])('blocks a pending %s query', field => {
     if (field === 'budget') budget = { isLoading: true }; else entries = { isLoading: true };
-    render(<MemoryRouter><SocialEventsPage /></MemoryRouter>);
+    render(<MemoryRouter><EventFinancePanel event={displayedEvent} eventId="7" sessionPartyId="42" /></MemoryRouter>);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Exportar CSV' }).disabled).toBe(true);
   });
   it.each(['budget', 'entries'])('blocks stale data after a failed %s refetch', field => {
     if (field === 'budget') budget.error = new Error('precisión'); else entries.error = new Error('precisión');
-    render(<MemoryRouter><SocialEventsPage /></MemoryRouter>);
+    render(<MemoryRouter><EventFinancePanel event={displayedEvent} eventId="7" sessionPartyId="42" /></MemoryRouter>);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Exportar CSV' }).disabled).toBe(true);
   });
   it('shows a precision error and never downloads unsafe cached finance data', () => {
     summary = { ...summary, efsNetCents: 9007199254740992 };
-    render(<MemoryRouter><SocialEventsPage /></MemoryRouter>);
+    render(<MemoryRouter><EventFinancePanel event={displayedEvent} eventId="7" sessionPartyId="42" /></MemoryRouter>);
     fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Exportar CSV' }));
     expect(screen.getByText(/excede la precisión/)).toBeTruthy();
     expect(createObjectURL).not.toHaveBeenCalled(); expect(download).not.toHaveBeenCalled();
   });
   it('exports when both lists successfully contain zero rows', () => {
-    render(<MemoryRouter><SocialEventsPage /></MemoryRouter>);
+    render(<MemoryRouter><EventFinancePanel event={displayedEvent} eventId="7" sessionPartyId="42" /></MemoryRouter>);
     const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Exportar CSV' });
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
@@ -144,7 +116,7 @@ describe('actual event finance export button', () => {
       efeOccurredAt: '2030-01-01T12:00:00Z',
     };
     entries = { data: [entry], error: null };
-    render(<MemoryRouter><SocialEventsPage /></MemoryRouter>);
+    render(<MemoryRouter><EventFinancePanel event={displayedEvent} eventId="7" sessionPartyId="42" /></MemoryRouter>);
     fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Exportar CSV' }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(download).toHaveBeenCalledTimes(1);

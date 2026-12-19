@@ -1,6 +1,7 @@
 import { get, post } from './client';
 import type { components } from './generated/types';
 import type { DatafastCheckoutDTO, PaypalCreateDTO } from './types';
+import { datafastCheckoutBody, type DatafastBuyerDetails } from './datafastBuyer';
 
 export type PublicDomoStorefront = components['schemas']['PublicDomoStorefront'];
 export type PublicDomoQuoteCreateRequest = components['schemas']['PublicDomoQuoteCreateRequest'];
@@ -33,10 +34,10 @@ export const DomoQuotes = {
       { termsAccepted: true },
       lookupHeaders(lookupToken),
     ),
-  createDatafastCheckout: (quoteId: string, lookupToken: string) =>
+  createDatafastCheckout: (quoteId: string, lookupToken: string, buyer?: DatafastBuyerDetails) =>
     post<DatafastCheckoutDTO>(
       `${quoteBase(quoteId)}/datafast/checkout`,
-      {},
+      datafastCheckoutBody(buyer),
       lookupHeaders(lookupToken),
     ),
   confirmDatafastStatus: (quoteId: string, resourcePath: string, lookupToken: string) => {
