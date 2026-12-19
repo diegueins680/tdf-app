@@ -19,6 +19,7 @@ module TDF.Routes.EventTickets
   , PublicEventTicketsAPI
   ) where
 
+import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import           Data.Aeson
@@ -218,6 +219,7 @@ type PublicEventTicketsAPI =
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
          :> Capture "orderId" Int64 :> "datafast" :> "checkout"
          :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
          :> DatafastClientRequest :> Post '[JSON] APITypes.DatafastCheckoutDTO
   :<|> "public" :> "events" :> Capture "eventId" Int64 :> "ticket-orders"
          :> Capture "orderId" Int64 :> "datafast" :> "status"
