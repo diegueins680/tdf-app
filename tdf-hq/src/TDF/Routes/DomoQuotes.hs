@@ -16,6 +16,7 @@ module TDF.Routes.DomoQuotes
   , PublicDomoQuotesAPI
   ) where
 
+import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import           Data.Aeson
@@ -175,6 +176,7 @@ type PublicDomoQuotesAPI =
   :<|> "public" :> "domo" :> "quotes" :> Capture "quoteId" Text
          :> "datafast" :> "checkout"
          :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
          :> DatafastClientRequest :> Post '[JSON] APITypes.DatafastCheckoutDTO
   :<|> "public" :> "domo" :> "quotes" :> Capture "quoteId" Text
          :> "datafast" :> "status"

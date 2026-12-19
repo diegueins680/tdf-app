@@ -12750,6 +12750,8 @@ export interface components {
             mcrIdentityDocumentType?: "cedula" | "passport" | "ruc";
             /** @description Validated for rental handoff and discarded after retaining only its type and last four characters. */
             mcrIdentityDocumentNumber?: string;
+            /** @description Read only by the Datafast route; required for a fresh Dataweb checkout. */
+            mcrDatafastBuyer?: components["schemas"]["DatafastBuyerDetails"];
         };
         MarketplaceOrderItem: {
             /** Format: uuid */
@@ -13525,6 +13527,21 @@ export interface components {
         PayPhoneNotificationAck: {
             Response: boolean;
             ErrorCode: string;
+        };
+        DatafastCheckoutRequest: {
+            buyer?: components["schemas"]["DatafastBuyerDetails"];
+        };
+        /** @description Dataweb phase-two buyer fields. Required for a fresh Datafast checkout; never defaulted. */
+        DatafastBuyerDetails: {
+            /** @enum {string} */
+            documentType: "cedula" | "ruc";
+            /** @description Cédula (10 digits; a dropped leading zero is restored) or 13-digit RUC (first 10 digits sent) */
+            document: string;
+            middleName?: string;
+            street: string;
+            postcode?: string;
+            /** @description ISO 3166-1 alpha-2; defaults to EC */
+            country?: string;
         };
         DatafastCheckout: {
             dcOrderId: string;
@@ -26921,7 +26938,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Hosted Datafast checkout resource */
             200: {
@@ -26931,6 +26953,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Course order not found */
             404: {
@@ -34030,7 +34059,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted checkout resource */
             200: {
@@ -34040,6 +34074,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Order not found or lookup token invalid */
             404: {
@@ -35692,7 +35733,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted-checkout resource */
             200: {
@@ -35702,6 +35748,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Booking order not found */
             404: {
@@ -38534,7 +38587,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted checkout */
             200: {
@@ -38544,6 +38602,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Order not found or lookup token does not match */
             404: {
@@ -38971,7 +39036,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatafastCheckoutRequest"];
+            };
+        };
         responses: {
             /** @description Bound Datafast hosted checkout */
             200: {
@@ -38981,6 +39051,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DatafastCheckout"];
                 };
+            };
+            /** @description Missing or invalid buyer document or address for a fresh Datafast checkout */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Quote not found or lookup token does not match */
             404: {

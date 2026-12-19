@@ -1,6 +1,7 @@
 import { get, post, put } from './client';
 import type { BookingDTO, DatafastCheckoutDTO, PaypalCreateDTO } from './types';
 import { decodeLegacyServiceOfferingId } from './services';
+import { datafastCheckoutBody, type DatafastBuyerDetails } from './datafastBuyer';
 
 const requirePositiveInteger = (value: number, field: string): number => {
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -287,10 +288,10 @@ export const Bookings = {
       `/bookings/public/orders/${requirePositiveInteger(bookingId, 'bookingId')}`,
       { headers: { 'X-Order-Lookup-Token': lookupToken } },
     ),
-  createPublicDatafastCheckout: (bookingId: number, lookupToken: string) =>
+  createPublicDatafastCheckout: (bookingId: number, lookupToken: string, buyer?: DatafastBuyerDetails) =>
     post<DatafastCheckoutDTO>(
       `/bookings/public/orders/${requirePositiveInteger(bookingId, 'bookingId')}/datafast/checkout`,
-      {},
+      datafastCheckoutBody(buyer),
       publicBookingLookupHeaders(lookupToken),
     ),
   confirmPublicDatafastStatus: (

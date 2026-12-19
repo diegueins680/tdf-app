@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "887800d846adc00c8a2d06022f2f3b85c26f05f9c3e306fb791f0c3804d87b21"
+    "tdf-hq/tdf-hq.cabal": "ea76982b8c52192cd1d4bc0bb153f5eca32da8ec7561cec73c1ba45929d0be83"
   },
   "obligations": [
     {
@@ -1336,6 +1336,15 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "c1a3f82b8a8c6aba1b0d795c60be7a5deef7b7c5",
+      "previousSha256": "25980aec60c93ed609eff8a6e3ff5a8c1ee1e12f82bd85138cbdffa4d5e5f577",
+      "currentSha256": "5e208ecaf2778bf4fe2aa33bac84d645bd8ee5f4d902142649346fe806429b62",
+      "change": "Register the library modules TDF.Commerce.DatafastBuyer and TDF.DTO.DatafastBuyer and the test module TDF.Commerce.DatafastBuyerSpec (Datafast phase-two buyer fields, PR #948) on protected main, which now includes PR #949.",
+      "semanticReview": "The merged file differs from main's reviewed version only by those three module lines. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
       "reviewedAgainst": "08ecff176bdd8b0ddd2f6b4e74ff9d3164f17a84",
       "previousSha256": "f23ee725b7f364eedc58fc169bb481621b2358e98c2e3559050220538f0d7d35",
       "currentSha256": "9a8dbc71cff260e9e68b9ec879a0a79c590a6832e3c23e6bbfba2aa81c5c8d4a",
@@ -1377,6 +1386,15 @@
       "currentSha256": "887800d846adc00c8a2d06022f2f3b85c26f05f9c3e306fb791f0c3804d87b21",
       "change": "Join the reviewed manifest of c1a3f82b8 with the library module TDF.MusicContest.",
       "semanticReview": "The merged file differs from the reviewed version of c1a3f82b8 only by the library module TDF.MusicContest. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "3b7d2f2215fcb8928585bdf1bd74bd6b5848378b",
+      "previousSha256": "5e208ecaf2778bf4fe2aa33bac84d645bd8ee5f4d902142649346fe806429b62",
+      "currentSha256": "ea76982b8c52192cd1d4bc0bb153f5eca32da8ec7561cec73c1ba45929d0be83",
+      "change": "Join the reviewed manifest of 3b7d2f221 with the library module TDF.MusicContest.",
+      "semanticReview": "The merged file differs from the reviewed version of 3b7d2f221 only by the library module TDF.MusicContest. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]

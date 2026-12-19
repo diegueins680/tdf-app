@@ -47,6 +47,11 @@ export default function SecurityPage() {
               integraciones (Google, etc.) solo almacenamos lo mínimo para proveer la funcionalidad y puedes
               revocar acceso en cualquier momento.
             </Typography>
+            <Typography>
+              Cuando pagas con tarjeta a través de Datafast, el procesador de tarjetas exige tu número de
+              cédula o RUC y una dirección de facturación. Los enviamos solo a Datafast para autorizar ese
+              pago; TDF no los guarda en tu cuenta ni en el pedido.
+            </Typography>
           </LegalDisclosure>
         </Box>
         <Box id="terminos" sx={{ scrollMarginTop: 80 }}>
@@ -88,7 +93,7 @@ export default function SecurityPage() {
               <Typography variant="subtitle2" color="text.secondary">
                 Última actualización:
               </Typography>
-              <Typography>02 de diciembre de 2025</Typography>
+              <Typography>17 de diciembre de 2026</Typography>
             </Box>
           </Stack>
         </CardContent>
