@@ -943,6 +943,18 @@ notificationInboxSpec = describe "minimized notification inbox" $ do
       storeNotification pool creation { Event.pecRawPayload = later
         , Event.pecProviderResource = Just "9999" } >>= (`shouldSatisfy` isLeft)
 
+  it "accepts a PayPhone redelivery of a Button event stored with its StoreId" $ \pool -> do
+    let body storeId extra = encodeStrict (A.object
+          ([ "TransactionId" A..= (1234 :: Int), "ClientTransactionId" A..= ("TDFC-synthetic" :: Text)
+           , "StoreId" A..= (storeId :: Text) ] <> extra))
+        status = ["StatusCode" A..= (3 :: Int)]
+    creation <- newNotification Checkout.ProviderPayPhone
+    historical <- insertHistoricalNotification pool creation { Event.pecRawPayload = body "synthetic-store" [] }
+    replay <- storeNotification pool creation { Event.pecRawPayload = body "synthetic-store" status } >>= requireRight
+    Event.pesReference replay `shouldBe` historical
+    Event.pesInserted replay `shouldBe` False
+    storeNotification pool creation { Event.pecRawPayload = body "other-store" status } >>= (`shouldSatisfy` isLeft)
+
   it "rejects changed monetary evidence, metadata, resource and trust on replay" $ \pool -> do
     creation <- newNotification Checkout.ProviderPayPal
     _ <- storeNotification pool creation >>= requireRight
