@@ -1977,6 +1977,35 @@ queryRecoverySpec = describe "durable missed-callback recovery" $ do
             :: IO [Single (Maybe Text)]
           tokens `shouldBe` [Single expected]
 
+      it "brings only a watched Placetopay check forward, and only within its bound" $ \pool ->
+        withQueryRecovery pool provider $ \merchant -> do
+          payment <- reconciliationFixtureWithMerchant merchant pool provider
+          _ <- runSqlPool (Execution.enqueueProviderQueries provider Checkout.CheckoutSandbox) pool
+          queryJobState pool payment `shouldReturn` ("pending",0)
+          [Single operationId] <- runSqlPool (rawSql
+            "SELECT id::text FROM commerce_provider_operation WHERE payment_attempt_id=?::uuid"
+            [paymentAttemptParameter payment]) pool :: IO [Single Text]
+          let ref = Execution.ProviderOperationReference operationId
+              placeToPay = provider == Checkout.ProviderPlaceToPay
+              delay = runSqlPool (rawSql
+                "SELECT EXTRACT(EPOCH FROM next_attempt_at-created_at)::float8\
+                \ FROM commerce_provider_query_job WHERE operation_id=?::uuid"
+                [PersistText operationId]) pool :: IO [Single Double]
+          runSqlPool (Execution.expediteWatchedPlaceToPayQuery ref) pool `shouldReturn` placeToPay
+          [Single seconds] <- delay
+          if placeToPay
+            then seconds `shouldSatisfy` (\d -> d >= 15 && d < 25)
+            else seconds `shouldSatisfy` (>= 29)
+          -- Already at its bound: a second read moves nothing.
+          runSqlPool (Execution.expediteWatchedPlaceToPayQuery ref) pool `shouldReturn` False
+          -- Past the watched checks, the ordinary backoff stands.
+          runSqlPool (rawExecute
+            "UPDATE commerce_provider_query_job SET attempt_count=?,\
+            \ next_attempt_at=clock_timestamp()+INTERVAL '1 hour' WHERE operation_id=?::uuid"
+            [PersistInt64 (fromIntegral Execution.watchedPlaceToPayQueryAttempts), PersistText operationId]) pool
+          runSqlPool (Execution.expediteWatchedPlaceToPayQuery ref) pool `shouldReturn` False
+          assertQueryUnpaid pool payment
+
       it "rechecks the kill switch after the provider responds" $ \pool ->
         withQueryRecovery pool provider $ \merchant -> do
           payment <- reconciliationFixtureWithMerchant merchant pool provider
