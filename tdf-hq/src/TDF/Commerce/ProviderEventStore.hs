@@ -62,6 +62,7 @@ import           TDF.Commerce.CheckoutStore
   , checkoutEnvironmentText
   , paymentProviderText
   )
+import           TDF.Commerce.ProviderAdapter.PayPhone (payPhoneButtonReferencePrefix)
 
 newtype ProviderEventReference = ProviderEventReference
   { providerEventReferenceId :: Text
@@ -231,6 +232,16 @@ persistProviderEvent evidenceType signatureVerified ProviderEventCreation{..} re
           -- Only a validated original-body projection can authorize that hash.
           legacyProjectionHash = either (const payloadHash) sha256Hex
             (projectProviderEventPayload pecProvider pecRawPayload)
+          -- Button events stored before StoreId was dropped hash it too. An
+          -- exact redelivery must still find that row.
+          legacyButtonHash
+            | pecProvider == ProviderPayPhone = either (const payloadHash) sha256Hex $ do
+                value <- either (const (Left "Invalid PayPhone evidence")) Right
+                  (eitherDecodeStrict' pecRawPayload)
+                retained <- either (const (Left "Invalid PayPhone evidence")) Right
+                  (parseEither payPhoneEvidenceWithStore value)
+                pure (BL.toStrict (A.encode retained)) :: Either Text ByteString
+            | otherwise = payloadHash
       inserted <- (rawSql
         "INSERT INTO commerce_provider_event_inbox (\
         \ id, provider, environment, merchant_account_ref, provider_event_id,\
@@ -265,7 +276,7 @@ persistProviderEvent evidenceType signatureVerified ProviderEventCreation{..} re
             \ WHERE provider = ? AND environment = ? AND merchant_account_ref = ?\
             \ AND provider_event_id = ? AND event_type = ?\
             \ AND signature_verified = ? AND evidence_type = ?\
-            \ AND (payload_sha256 = ? OR payload_sha256 = ? OR payload_sha256 = ?)\
+            \ AND payload_sha256 IN (?, ?, ?, ?)\
             \ AND provider_resource_id IS NOT DISTINCT FROM ?\
             \ AND provider_created_at IS NOT DISTINCT FROM ?"
             [ PersistText (paymentProviderText pecProvider)
@@ -280,6 +291,7 @@ persistProviderEvent evidenceType signatureVerified ProviderEventCreation{..} re
             -- original row. Never rewrite that row or relax immutable metadata.
             , PersistText legacyPayloadHash
             , PersistText legacyProjectionHash
+            , PersistText legacyButtonHash
             , maybe PersistNull PersistText pecProviderResource
             , maybe PersistNull PersistUTCTime pecProviderCreatedAt
             ] :: SqlPersistT IO [Single Text])
@@ -410,8 +422,21 @@ placeToPayEvidence = A.withObject "PlaceToPay evidence" $ \envelope -> do
     [ "requestId" .= requestId, "signature" .= signature
     , "status" .= A.object ["status" .= status, "date" .= date] ]
 
+-- PayPhone's notification and the buyer's return report the same Button payment
+-- under one event ID, but only PayPhone sends StoreId. Both must retain the same
+-- evidence, or the later one is refused as a conflict. The HTTP boundary has
+-- already checked StoreId against this merchant.
 payPhoneEvidence :: Value -> Parser Value
-payPhoneEvidence = A.withObject "PayPhone evidence" $ \envelope -> do
+payPhoneEvidence value = do
+  retained <- payPhoneEvidenceWithStore value
+  pure $ case retained of
+    Object fields
+      | Just (String reference) <- KM.lookup "ClientTransactionId" fields
+      , payPhoneButtonReferencePrefix `T.isPrefixOf` reference -> Object (KM.delete "StoreId" fields)
+    _ -> retained
+
+payPhoneEvidenceWithStore :: Value -> Parser Value
+payPhoneEvidenceWithStore = A.withObject "PayPhone evidence" $ \envelope -> do
   transactionId <- (envelope .: "TransactionId" <|> envelope .: "id") :: Parser Int64
   reference <- (envelope .: "ClientTransactionId" <|> envelope .: "clientTransactionID")
     >>= safeEvidenceText 128
