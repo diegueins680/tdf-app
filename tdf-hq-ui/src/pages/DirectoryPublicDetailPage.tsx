@@ -235,22 +235,43 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
   // The shell stops promoting TDF Mobile beside "this is not here".
   useQuietPublicShell(failed);
 
+  const metaLocation = record(value['location']);
+  const city = text(metaLocation?.['city']);
+  const venueName = text(record(value['venue'])?.['name']);
+  const countryCode = text(metaLocation?.['countryCode']);
+  const address = city
+    ? { address: { '@type': 'PostalAddress', addressLocality: city, ...(countryCode ? { addressCountry: countryCode } : {}) } }
+    : {};
+  const namesCity = Boolean(city && title.toLocaleLowerCase('es').includes(city.toLocaleLowerCase('es')));
+  const metaTitle = kind === 'venue' && city && !namesCity ? `${title}, ${city}` : title;
+  const metaDescription = kind === 'venue' && detail.data
+    ? `Próximos conciertos y eventos en ${city ? `${title}, ${city}` : title}. Consulta fechas y entradas en TDF Records.`
+    : description;
+
   useMetaTags({
-    title: failed ? (kind === 'event' ? 'Evento no encontrado' : 'Contenido no disponible') : title,
-    description: eventSummary ?? description,
+    pending: detail.isLoading,
+    title: failed ? (kind === 'event' ? 'Evento no encontrado' : 'Contenido no disponible') : metaTitle,
+    description: eventSummary ?? metaDescription,
     ...(failed ? { robots: 'noindex,follow' } : {}),
     canonical,
     ogImage: absolutePreviewImage,
     ogType: kind === 'profile' ? 'profile' : 'website',
-    structuredData: {
+    structuredData: detail.data && !failed ? {
       '@context': 'https://schema.org',
       '@type': schemaType,
       name: title,
-      description,
+      description: metaDescription,
       url: canonical,
+      ...(kind === 'event' ? {
+        startDate: text(value['startTime']),
+        ...(text(value['endTime']) ? { endDate: text(value['endTime']) } : {}),
+        eventStatus: `https://schema.org/${eventCancelled ? 'EventCancelled' : 'EventScheduled'}`,
+        eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+        ...(venueName || city ? { location: { '@type': 'Place', name: venueName ?? city, ...address } } : {}),
+      } : kind === 'venue' ? address : {}),
       ...(absolutePreviewImage ? { image: absolutePreviewImage } : {}),
       ...(reviewAverage && reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: reviewAverage, reviewCount } } : {}),
-    },
+    } : undefined,
   });
 
   const share = async () => {

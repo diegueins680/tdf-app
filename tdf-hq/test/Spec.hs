@@ -3012,7 +3012,7 @@ main = hspec $ do
                 , PlaceToPayAdapter.ptpLogin = "test-login"
                 , PlaceToPayAdapter.ptpSecretKey = "test-secret"
                 , PlaceToPayAdapter.ptpPaymentMethods =
-                    [(ProviderCapabilities.MethodCard, "visa,master")]
+                    [(ProviderCapabilities.MethodCard, Just "visa,master")]
                 })
             payPhone = fromRight (error "valid PayPhone fixture config")
               (PayPhoneAdapter.payPhoneAdapter PayPhoneAdapter.PayPhoneConfig
@@ -3068,6 +3068,24 @@ main = hspec $ do
             show summary `shouldNotContain` "test-secret"
             Data.Text.length (PlaceToPayAdapter.placeToPayReference
               "c07196fb-aedf-4a8d-ac50-0f97291c29f9") `shouldBe` 32
+
+        it "lets the buyer choose on Placetopay's page when the site sets no restriction" $ do
+            let open = fromRight (error "valid unrestricted PlaceToPay config")
+                  (PlaceToPayAdapter.placeToPayAdapter PlaceToPayAdapter.PlaceToPayConfig
+                    { PlaceToPayAdapter.ptpEnvironment = CheckoutStore.CheckoutSandbox
+                    , PlaceToPayAdapter.ptpLogin = "test-login"
+                    , PlaceToPayAdapter.ptpSecretKey = "test-secret"
+                    , PlaceToPayAdapter.ptpPaymentMethods =
+                        [(ProviderCapabilities.MethodCard, Nothing)]
+                    })
+                request = fromRight (error "valid unrestricted PlaceToPay create")
+                  (ProviderAdapter.adapterBuildCreate open adapterContext createPayment)
+                body = maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            body `shouldNotContain` "paymentMethod"
+            body `shouldContain` "\"buyer\""
+            isLeft (ProviderAdapter.adapterBuildCreate open adapterContext createPayment
+              { ProviderAdapter.cpPaymentMethod = ProviderCapabilities.MethodDeunaQr
+              }) `shouldBe` True
 
         it "sends the PlaceToPay buyer structure required for certification" $ do
             let request = fromRight (error "valid PlaceToPay create fixture")
@@ -16257,6 +16275,10 @@ main = hspec $ do
                 `shouldBe` Right "VIP-PASS"
             validateTicketTierCodeInput "General Admission" "   "
                 `shouldBe` Right "GENERAL-ADMISSION"
+            -- The musician code lists buyers as event artists, so only an
+            -- explicit code may select it; a tier named Musico does not.
+            validateTicketTierCodeInput "Musico" "   " `shouldBe` Right "MUSICO-GENERAL"
+            validateTicketTierCodeInput "Musico" "musico" `shouldBe` Right "MUSICO"
 
             let assertInvalid rawName rawCode expected =
                     case validateTicketTierCodeInput rawName rawCode of
