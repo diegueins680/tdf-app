@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T17:32:18.519Z",
+  "generatedAt": "2026-12-21T17:46:20.332Z",
   "repositoryRoot": ".",
-  "filesScanned": 3300,
+  "filesScanned": 3302,
   "candidateCount": 1640,
   "byClassification": {
     "dynamic-business-catalog": 1091,
@@ -69202,7 +69202,7 @@
       "lines": [
         65
       ],
-      "consumerCount": 47,
+      "consumerCount": 48,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/taxonomy.yaml",
@@ -69237,7 +69237,8 @@
         "tdf-hq-ui/src/features/discovery/CommunityDiscovery.tsx",
         "tdf-hq-ui/src/pages/CityEventsPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-        "tdf-hq-ui/src/pages/DirectorySearchPage.tsx"
+        "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
+        "tdf-hq-ui/src/pages/QuitoStadiumAgendaLink.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/directory.tsx",
@@ -71652,7 +71653,7 @@
       "domain": "events-ticketing",
       "kind": "array",
       "name": "sourceTypes",
-      "line": 36,
+      "line": 38,
       "values": [
         "{value=ical, label=Venue iCalendar}",
         "{value=json, label=Venue JSON}",
@@ -71664,7 +71665,7 @@
       "valueCount": 6,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        36
+        38
       ],
       "consumerCount": 1,
       "backendConsumers": [],
@@ -208060,7 +208061,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 47,
+      "consumerCount": 48,
       "backendConsumers": [
         "tdf-hq/docs/openapi/directory.yaml",
         "tdf-hq/docs/openapi/taxonomy.yaml",
@@ -208096,7 +208097,8 @@
         "tdf-hq-ui/src/pages/CityEventsPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.test.ts",
         "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
-        "tdf-hq-ui/src/pages/DirectorySearchPage.tsx"
+        "tdf-hq-ui/src/pages/DirectorySearchPage.tsx",
+        "tdf-hq-ui/src/pages/QuitoStadiumAgendaLink.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/app/(tabs)/directory.tsx",
