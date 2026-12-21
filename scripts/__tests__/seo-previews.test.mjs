@@ -6,6 +6,7 @@ import { onRequestGet as artistRequest } from '../../functions/artista/[slugOrId
 import { onRequestGet as cityRequest } from '../../functions/conciertos/[city].js';
 import { onRequestGet as directoryRequest } from '../../functions/directorio/[slug].js';
 import { onRequestGet as venueRequest } from '../../functions/venues/[venueId].js';
+import { onRequest as eventRequest } from '../../functions/eventos/[eventId].js';
 import { onRequestGet as sitemapRequest } from '../../functions/sitemap.xml.js';
 import { onRequestGet as classifiedRequest } from '../../functions/clasificados/[slug].js';
 import { citySlug } from '../../functions/_shared/city-events.mjs';
@@ -178,6 +179,32 @@ test('an artist whose slug is an app address keeps the numeric one', () => {
   assert.equal(artistPath(9, 'crear'), '/artista/9');
   assert.equal(artistPath(9, 'Crear'), '/artista/9');
   assert.equal(artistPath(9, 'crear-banda'), '/artista/crear-banda');
+});
+
+test('a page survives one failed read of the API, and asks no more than twice', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const pages = [
+    ['artist', () => artistRequest(context('/artista/590', { slugOrId: '590' })), artist],
+    ['event', () => eventRequest(context('/eventos/270', { eventId: '270' })), { id: 270, isPublic: true, title: 'Rhapsody', startTime: '2030-01-01T01:00:00Z' }],
+  ];
+  const lost = [() => new Response('error code: 1016', { status: 530 }), () => { throw new TypeError('Network connection lost.'); }];
+  for (const [name, request, record] of pages) {
+    for (const fail of lost) {
+      let calls = 0;
+      globalThis.fetch = async () => ((calls += 1) === 1 ? fail() : Response.json(record));
+      assert.equal((await request()).status, 200, name);
+      assert.equal(calls, 2);
+      calls = 0;
+      globalThis.fetch = async () => { calls += 1; return fail(); };
+      assert.equal((await request()).status, 503, name);
+      assert.equal(calls, 2);
+    }
+    // A clear answer is final.
+    let calls = 0;
+    globalThis.fetch = async () => { calls += 1; return new Response('', { status: 404 }); };
+    assert.equal((await request()).status, 404, name);
+    assert.equal(calls, 1);
+  }
 });
 
 test('a sitemap that cannot be complete is not published', async (t) => {

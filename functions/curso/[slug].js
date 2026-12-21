@@ -1,4 +1,5 @@
 import { injectCoursePreview, isSafeCourseSlug, renderCourseMetadata } from '../_shared/course-preview.mjs';
+import { fetchPublicApi } from '../_shared/page-preview.mjs';
 
 // Share previews for /curso/:slug. The preview is an enhancement: whatever
 // goes wrong (unknown course, API down, unexpected payload) the visitor still
@@ -12,10 +13,7 @@ export async function onRequest(context) {
   }
   const fallback = assetResponse.clone();
   try {
-    const apiBase = String(context.env.PUBLIC_API_BASE ?? 'https://api.tdfrecords.net').replace(/\/$/, '');
-    const courseResponse = await fetch(`${apiBase}/public/courses/${slug}`, {
-      headers: { Accept: 'application/json', 'User-Agent': 'tdf-pages-course-preview/1.0' },
-    });
+    const courseResponse = await fetchPublicApi(context.env, `/public/courses/${slug}`, 'tdf-pages-course-preview/1.0');
     if (!courseResponse.ok) return fallback;
     const preview = renderCourseMetadata(await courseResponse.json(), slug);
     const html = injectCoursePreview(await assetResponse.text(), preview);
