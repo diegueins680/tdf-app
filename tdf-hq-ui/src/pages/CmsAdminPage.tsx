@@ -23,6 +23,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { Cms, type CmsContentDTO, type CmsContentIn } from '../api/cms';
 import { Catalogs, type AuthoredContent, type CatalogItem } from '../api/catalogs';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import ApiErrorNotice, { ApiLoadingNotice } from '../components/ApiErrorNotice';
 import { SessionGate } from '../components/SessionGate';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -447,7 +448,7 @@ export default function CmsAdminPage() {
         setPayload('{}');
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No pudimos traer el contenido en vivo.';
+      const msg = friendlyErrorMessage(err, 'No pudimos traer el contenido en vivo.');
       setLiveFetchError(msg);
     } finally {
       setLoadingLiveOnDemand(false);
@@ -1137,7 +1138,7 @@ export default function CmsAdminPage() {
                   {editingSourceChipLabel && <Chip label={editingSourceChipLabel} size="small" color="info" />}
                   {createMutation.isError && (
                     <Alert severity="error" sx={{ flexGrow: 1 }}>
-                      {createMutation.error instanceof Error ? createMutation.error.message : 'Error al crear.'}
+                      {friendlyErrorMessage(createMutation.error, 'Error al crear.')}
                     </Alert>
                   )}
                   {createMutation.isSuccess && <Alert severity="success">Versión creada.</Alert>}

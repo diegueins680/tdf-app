@@ -41,6 +41,7 @@ import {
 } from '../api/invoices';
 import { Sessions, type SessionDTO } from '../api/sessions';
 import type { PartySelectorOption } from '../api/partySelector';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { PartySelector } from './party-selector/PartySelector';
 import LazyPaginatedList from './LazyPaginatedList';
 import { useCurrency } from '../contexts/CurrencyContext';
@@ -238,7 +239,7 @@ export default function SessionInvoiceGeneratorCard() {
       await qc.invalidateQueries({ queryKey: ['session-invoices', selectedSession?.sessionId ?? 'none'] });
     },
     onError: (error, payload) => {
-      setFormError(error.message);
+      setFormError(friendlyErrorMessage(error));
       // Keep the key for ordinary retries; offer the verified reset only for
       // a request that issues to SRI.
       setUnresolvedAfterError(issueAttempt.current !== null && payload.issueSri !== false);
@@ -686,7 +687,7 @@ export default function SessionInvoiceGeneratorCard() {
               Cargando facturas de la sesión…
             </Typography>
           ) : sessionInvoicesQuery.isError ? (
-            <Alert severity="error">{sessionInvoicesQuery.error.message}</Alert>
+            <Alert severity="error">{friendlyErrorMessage(sessionInvoicesQuery.error)}</Alert>
           ) : (sessionInvoicesQuery.data ?? []).length === 0 ? (
             <Alert severity="info">Esta sesión todavía no tiene facturas vinculadas.</Alert>
           ) : (

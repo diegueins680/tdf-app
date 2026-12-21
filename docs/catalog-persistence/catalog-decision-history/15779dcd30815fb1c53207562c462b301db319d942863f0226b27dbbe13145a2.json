@@ -1,0 +1,20 @@
+{
+  "id": "0b3ac92723c2ac4f484a",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
+  "justification": "Reviewed all 90 transport method keys: the four additions (getTicketSale, requestTicketSale, listTicketSaleRequests, decideTicketSaleRequest) call the five authenticated paid ticket sale request and approval routes of EVT-TICKET-SALE-001. The keys are typed HTTP dispatch, not a selectable or business catalog; persisted event_ticket_checkout_policy rows and the server's manager and strict-administrator checks remain authoritative. The prior 86-method review is retained as previousDecision.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "event-ticket-sale-approval-20261115",
+  "evidence": {
+    "file": "tdf-hq-ui/src/api/socialEvents.ts",
+    "line": 686,
+    "valueCount": 90
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:cf7a34b682a2a356a011442838242cfa344fe4f73f8daee7f88b401d030079e5"
+  }
+}

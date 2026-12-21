@@ -2,6 +2,7 @@ import { Box, Button, Container, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getAnalyticsClient } from '../analytics/posthog';
+import WelcomeGallery from './WelcomeGallery';
 
 /** Public exploration has no dependency on a profile, location or catalog response. */
 export default function PublicWelcome() {
@@ -53,7 +54,7 @@ export default function PublicWelcome() {
             </Button>
           </Stack>
           <Box component="figure" sx={{ flex: 1, m: 0, width: '100%', maxWidth: { xs: 440, md: 460 } }}>
-            <Box component="img" src="/assets/tdf-ui/esteban-munoz.jpg" alt={t('directorySearch.welcomeImageAlt')} width={640} height={640} decoding="async" sx={{ display: 'block', width: '100%', height: 'auto', borderRadius: 3 }} />
+            <WelcomeGallery />
             <Typography component="figcaption" sx={{ mt: 1.5, color: '#cbd5e1', lineHeight: 1.6 }}>
               {t('directorySearch.welcomeImageCaption')}
             </Typography>

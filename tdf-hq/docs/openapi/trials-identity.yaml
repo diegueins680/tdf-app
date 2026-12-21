@@ -77,6 +77,70 @@ paths:
         '400': {description: Invalid input or missing retry key.}
         '409': {description: The accepted request has different details.}
         '422': {description: No suitable teacher availability.}
+  /trials/v1/trial-requests/mine:
+    get:
+      operationId: listMyAssignedTrialRequests
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Trial requests currently assigned to the signed-in teacher, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/AssignedTrialRequest'}
+        '403': {description: School access required.}
+  /trials/v1/trial-requests/{id}/detail:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: integer}}
+    get:
+      operationId: getTrialRequestContactDetail
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Student contact information and notes for this request, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contactEmail, contactPhone, followUp]
+                properties:
+                  contactEmail: {type: string, nullable: true}
+                  contactPhone: {type: string, nullable: true}
+                  followUp:
+                    type: array
+                    items:
+                      type: object
+                      required: [authorName, recordedAt, message]
+                      properties:
+                        authorName: {type: string}
+                        recordedAt: {type: string, format: date-time}
+                        message: {type: string}
+        '403': {description: School access required.}
+        '404': {description: Unknown request or not assigned to the teacher.}
+  /trials/v1/trial-requests/{id}/follow-up/{key}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: integer}}
+      - {in: path, name: key, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: saveTrialRequestFollowUp
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties:
+                body: {type: string, minLength: 1, maxLength: 2000}
+      responses:
+        '200': {description: Note recorded or identical note already saved.}
+        '400': {description: Invalid note.}
+        '403': {description: School access required.}
+        '404': {description: Unknown request or not assigned to the teacher.}
+        '409': {description: Note key already used for different text.}
   /trials/v1/students:
     post:
       operationId: createSchoolStudent
@@ -115,3 +179,26 @@ paths:
         '401': {description: Authentication required.}
         '403': {description: School access required.}
         '409': {description: The accepted request has different details.}
+components:
+  schemas:
+    AssignedTrialRequest:
+      type: object
+      required: [requestId, studentId, studentName, assignedTeacherId, subjectId, subjectName, status, preferred, createdAt, notes]
+      properties:
+        requestId: {type: integer}
+        studentId: {type: integer, nullable: true}
+        studentName: {type: string, nullable: true}
+        assignedTeacherId: {type: integer, nullable: true}
+        subjectId: {type: integer}
+        subjectName: {type: string, nullable: true}
+        status: {type: string}
+        createdAt: {type: string, format: date-time, nullable: true}
+        notes: {type: string, nullable: true}
+        preferred:
+          type: array
+          items:
+            type: object
+            required: [startAt, endAt]
+            properties:
+              startAt: {type: string, format: date-time}
+              endAt: {type: string, format: date-time}

@@ -24,6 +24,8 @@ module TDF.API.SocialEventsAPI (
     LogisticsRoutes,
     EventAdminRoutes,
     EventTicketSaleRoutes,
+    EventOrganizerClaimRoutes,
+    EventSeriesRoutes,
     IdParam,
     EventImageUploadForm (..),
     EventMemoryMediaUploadForm (..),
@@ -63,6 +65,7 @@ import System.FilePath (takeExtension)
 import TDF.DTO.TicketPaymentReceipt (TicketPaymentReceipt)
 
 import TDF.API.EventResearchAPI (EventResearchRoutes)
+import TDF.Contracts.EventWorkspaceAPI (EventWorkspaceAPI)
 
 import TDF.DTO.SocialEventsDTO (
     EventAdminAccessDTO,
@@ -74,6 +77,13 @@ import TDF.DTO.SocialEventsDTO (
     EventCourtesyTicketDTO,
     EventTicketSaleDTO,
     EventTicketSaleRequestDTO,
+    EventOrganizerClaimCreateDTO,
+    EventOrganizerClaimDTO,
+    EventOrganizerClaimDecisionDTO,
+    EventOrganizerClaimReviewDTO,
+    EventOrganizerClaimStateDTO,
+    EventRepeatDTO,
+    EventSeriesDTO,
     ArtistDTO,
     ArtistFollowRequest,
     ArtistFollowerDTO,
@@ -83,6 +93,7 @@ import TDF.DTO.SocialEventsDTO (
     DiscoverySourceDTO,
     DiscoverySourceWriteDTO,
     EventDTO,
+    RecentMomentDTO,
     PublicUpcomingEventDTO,
     EventFinanceEntryDTO,
     EventFinanceSummaryDTO,
@@ -107,6 +118,7 @@ import TDF.DTO.SocialEventsDTO (
     InvitationUpdateDTO,
     PromoCodeDTO,
     RefundDTO,
+    RefundQueueItemDTO,
     RefundRequestDTO,
     RejectionReasonDTO,
     TicketManualPaymentDTO,
@@ -142,6 +154,10 @@ type PublicUpcomingEventsAPI =
         :> QueryParam "startAfter" UTCTime
         :> QueryParam "limit" Int
         :> Get '[JSON] [PublicUpcomingEventDTO]
+
+    :<|> "social-events" :> "recent-moments" :> Get '[JSON] RecentMomentResponse
+
+type RecentMomentResponse = Headers '[Header "Cache-Control" Text] [RecentMomentDTO]
 
 type IdParam = Capture "id" Text
 
@@ -541,6 +557,8 @@ type MomentsRoutes =
         :<|> "events" :> Capture "eventId" Text :> "moments" :> Capture "momentId" Text :> ReqBody '[JSON] EventMomentEditDTO :> Put '[JSON] EventMomentDTO
         :<|> "events" :> Capture "eventId" Text :> "moments" :> Capture "momentId" Text :> DeleteNoContent
 
+    :<|> "me" :> "recent-moments" :> Get '[JSON] RecentMomentResponse
+
 type LiveBroadcastsRoutes =
     "events" :> Capture "eventId" Text :> "live-broadcasts" :> Get '[JSON] [EventLiveBroadcastDTO]
         :<|> "events" :> Capture "eventId" Text :> "live-broadcasts" :> ReqBody '[JSON] EventLiveBroadcastCreateDTO :> Post '[JSON] EventLiveBroadcastDTO
@@ -599,6 +617,8 @@ type TicketsRoutes =
             :> "reject"
             :> ReqBody '[JSON] RejectionReasonDTO
             :> Post '[JSON] RefundDTO
+        -- Ticket refund requests across the events the caller manages
+        :<|> "refunds" :> QueryParam "status" Text :> Get '[JSON] [RefundQueueItemDTO]
         -- Manual bank transfer review
         :<|> "events" :> Capture "eventId" Text :> "manual-payments" :> Get '[JSON] [TicketManualPaymentDTO]
         :<|> "events"
@@ -644,6 +664,7 @@ type TicketsRoutes =
         :<|> "events" :> Capture "eventId" Text :> "waitlist" :> Capture "entryId" Text :> DeleteNoContent
         -- QR Codes
         :<|> "events" :> Capture "eventId" Text :> "tickets" :> Capture "ticketId" Text :> "qr" :> Get '[JSON] TicketWithQRDTO
+        :<|> "tickets" :> Get '[JSON] [TicketDTO]
 
 type BudgetRoutes =
     "events" :> Capture "eventId" Text :> "budget-lines" :> Get '[JSON] [EventBudgetLineDTO]
@@ -702,6 +723,18 @@ type EventTicketSaleRoutes =
         :<|> "ticket-sale-requests" :> Capture "requestId" Text :> "approve" :> Post '[JSON] EventTicketSaleDTO
         :<|> "ticket-sale-requests" :> Capture "requestId" Text :> "decline" :> Post '[JSON] EventTicketSaleDTO
 
+-- Reviewed claims on an event without an organizer (EVT-ORGANIZER-CLAIM-001).
+-- The two collection routes are for strict administrators.
+type EventOrganizerClaimRoutes =
+    "events" :> Capture "eventId" Text :> "organizer-claim" :> Get '[JSON] EventOrganizerClaimStateDTO
+        :<|> "events" :> Capture "eventId" Text :> "organizer-claims" :> ReqBody '[JSON] EventOrganizerClaimCreateDTO :> Post '[JSON] EventOrganizerClaimDTO
+        :<|> "organizer-claims" :> Get '[JSON] [EventOrganizerClaimReviewDTO]
+        :<|> "organizer-claims" :> Capture "claimId" Text :> "decision" :> ReqBody '[JSON] EventOrganizerClaimDecisionDTO :> Post '[JSON] EventOrganizerClaimReviewDTO
+
+-- EVT-SERIES-001: the event's manager copies it to later dates, as one series.
+type EventSeriesRoutes =
+    "events" :> Capture "eventId" Text :> "repeat" :> ReqBody '[JSON] EventRepeatDTO :> Post '[JSON] EventSeriesDTO
+
 type SocialEventsAPI =
     EventsRoutes
         :<|> EventCitiesRoutes
@@ -718,5 +751,8 @@ type SocialEventsAPI =
         :<|> FinanceRoutes
         :<|> LogisticsRoutes
         :<|> EventAdminRoutes
+        :<|> EventOrganizerClaimRoutes
         :<|> MemoryInvitationRoutes
+        :<|> EventWorkspaceAPI
         :<|> EventTicketSaleRoutes
+        :<|> EventSeriesRoutes

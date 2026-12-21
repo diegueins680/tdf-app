@@ -1,3 +1,4 @@
+import { claimMedia, releaseMedia } from '../player/mediaPlayback';
 import { logger } from '../utils/logger';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -17,6 +18,7 @@ import StopIcon from '@mui/icons-material/Stop';
 import GraphicEqIcon from '@mui/icons-material/GraphicEq';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { generateTidalCode } from '../services/tidalAgent';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 function freqFromMidi(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
@@ -30,6 +32,7 @@ function hashPrompt(prompt: string): number {
 }
 
 export default function MusicMakerPage() {
+  useDocumentTitle('Creador musical');
   const [prompt, setPrompt] = useState('melodía minimal con pads y percusión suave');
   const [isPlaying, setIsPlaying] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -47,6 +50,7 @@ export default function MusicMakerPage() {
         clearInterval(intervalRef.current);
       }
       if (audioCtxRef.current) {
+        releaseMedia(audioCtxRef.current);
         audioCtxRef.current.close().catch((err) => logger.warn('No se pudo cerrar el AudioContext', err));
       }
     };
@@ -80,6 +84,7 @@ export default function MusicMakerPage() {
     }
     if (!audioCtxRef.current) return;
     const ctx = audioCtxRef.current;
+    claimMedia(ctx, stopPlayback);
     void ctx.resume();
 
     const seed = hashPrompt(prompt);
@@ -105,6 +110,10 @@ export default function MusicMakerPage() {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.suspend();
+      releaseMedia(audioCtxRef.current);
+    }
     setIsPlaying(false);
   };
 
@@ -123,7 +132,7 @@ export default function MusicMakerPage() {
       <Stack spacing={2} maxWidth={800} mx="auto">
         <Stack direction="row" spacing={1} alignItems="center">
           <GraphicEqIcon color="primary" />
-          <Typography variant="h4" fontWeight={800}>
+          <Typography component="h1" variant="h4" fontWeight={800}>
             Creador musical
           </Typography>
         </Stack>

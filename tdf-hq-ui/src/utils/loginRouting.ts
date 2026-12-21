@@ -13,17 +13,20 @@ import {
 
 const LOGIN_ROUTE = '/login';
 const URL_BASE = 'https://tdf.local';
-const PUBLIC_EVENT_RETURN_ROUTE = /^\/eventos\/[1-9]\d{0,18}$/;
+const PUBLIC_EVENT_RETURN_ROUTE = /^\/(?:eventos\/[1-9]\d{0,18}|concursos\/[a-z0-9][a-z0-9-]{1,79})$/;
 const ARTIST_INVITATION_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NIL_UUID = '00000000-0000-0000-0000-000000000000';
 
 /**
- * Comunidad (artist discovery) is the default authenticated landing for every
- * account when no stronger intent exists: no safe accessible return path and
- * no explicit onboarding intent. Role workspaces stay one click away in the
- * navigation; see pickLandingPath for the role-priority workspace.
+ * Comunidad (artist discovery) is the default authenticated landing for fans,
+ * artists and customers when no stronger intent exists: no safe accessible
+ * return path and no explicit onboarding intent. Team accounts land on their
+ * workspace instead; see defaultLandingPath.
  */
 export const COMMUNITY_LANDING_PATH = '/fans';
+
+/** Roles whose daily work happens in a workspace, not in Comunidad. */
+const TEAM_ROLE = /^(admin|manager|studiomanager|reception|accounting|engineer|teacher|webmaster)$/;
 
 export type OnboardingIntent =
   | 'events'
@@ -130,8 +133,21 @@ export function resolvePostAuthPath(
     case 'professional_tools':
       return '/herramientas/creador-musical';
     default:
-      return COMMUNITY_LANDING_PATH;
+      return defaultLandingPath(roles, modules);
   }
+}
+
+/**
+ * Where an account lands when nothing more specific was asked for: the role
+ * workspace for team accounts, Comunidad for everyone else.
+ */
+export function defaultLandingPath(roles: readonly string[] | undefined, modules?: readonly string[]): string {
+  const normalizedRoles = normalizeAccessRoles(roles);
+  if (!normalizedRoles.some((role) => TEAM_ROLE.test(role))) return COMMUNITY_LANDING_PATH;
+  const workspace = pickLandingPath(normalizedRoles, modules);
+  // A team account with no workspace it can open is still signed in: Comunidad
+  // beats the guest start page.
+  return workspace === '/inicio' ? COMMUNITY_LANDING_PATH : workspace;
 }
 
 export function pickLandingPath(roles: readonly string[], modules?: readonly string[]): string {

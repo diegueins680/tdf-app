@@ -31,7 +31,7 @@ it('submits evidence for the resolved profile without claiming immediate access'
   await screen.findByText(/El acceso requiere una aprobación verificada/);
   expect(prepareArtistClaim).toHaveBeenCalledWith(77);
   expect(claim).toHaveBeenCalledWith({ profileId: profile.id, claimType: 'administration', evidence: [{ description }] }, expect.any(String));
-  expect(screen.getByRole('link', { name: 'Mis perfiles y clasificados' })).toHaveAttribute('href', '/mis-clasificados');
+  expect(screen.getByRole('link', { name: 'Mis perfiles y anuncios' })).toHaveAttribute('href', '/mis-clasificados');
 });
 
 it('requires evidence and keeps the same idempotency key after an uncertain response', async () => {

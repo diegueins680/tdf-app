@@ -11,6 +11,7 @@ import { loadSessionSnapshot } from '../api/session';
 import { useSession } from '../session/SessionContext';
 import { LegalDisclosure } from '../components/legal/LegalDisclosure';
 import { buildLoginRedirectPath } from '../utils/loginRouting';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 function DeletionForm({ partyId, username, onAuthenticationLost }: { partyId: number; username: string; onAuthenticationLost: () => void }) {
   const { t, i18n } = useTranslation();
@@ -45,12 +46,13 @@ function DeletionForm({ partyId, username, onAuthenticationLost }: { partyId: nu
     <FormControlLabel control={<Checkbox checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />} label={t('accountDeletion.confirm')} />
     {(catalogs.isError || (catalogs.isSuccess && (!categoryId || !severityId))) && <Alert severity="error">{t('accountDeletion.unavailable')} <Button onClick={() => void catalogs.refetch()}>{t('accountDeletion.retry')}</Button></Alert>}
     {mutation.isError && <Alert severity="error">{t('accountDeletion.error')}</Alert>}
-    <Button type="submit" color="error" variant="contained" disableRipple sx={theme => ({ bgcolor: 'error.dark', color: 'common.white', transition: 'none', '&:hover': { bgcolor: 'error.dark' }, '&.Mui-disabled': { bgcolor: theme.palette.mode === 'dark' ? 'grey.800' : 'grey.300', color: 'text.primary' } })} disabled={!confirmed || !categoryId || !severityId || mutation.isPending}>{t(mutation.isPending ? 'accountDeletion.sending' : 'accountDeletion.submit')}</Button>
+    <Button type="submit" color="error" variant="contained" disableRipple sx={theme => ({ bgcolor: '#b91c1c', color: 'common.white', transition: 'none', '&:hover': { bgcolor: '#b91c1c' }, '&.Mui-disabled': { bgcolor: theme.palette.mode === 'dark' ? 'grey.800' : 'grey.300', color: 'text.primary' } })} disabled={!confirmed || !categoryId || !severityId || mutation.isPending}>{t(mutation.isPending ? 'accountDeletion.sending' : 'accountDeletion.submit')}</Button>
   </Stack>;
 }
 
 export default function AccountDeletionPage() {
   const { t, i18n } = useTranslation();
+  useDocumentTitle(t('accountDeletion.title'));
   const { session, loading, logout } = useSession();
   const formEnabled = isAccountDeletionFormEnabled();
   const [reauthenticationRequired, setReauthenticationRequired] = useState(false);
@@ -67,7 +69,7 @@ export default function AccountDeletionPage() {
     return () => robots.remove();
   }, []);
   const authenticated = !reauthenticationRequired && !!session && !!identity.data && identity.data.partyId === session.partyId;
-  return <Stack spacing={3} sx={{ maxWidth: 760, mx: 'auto', '& .MuiButtonBase-root': { minHeight: 44 }, '& .Mui-focusVisible': { outline: '3px solid currentColor', outlineOffset: 3 } }}>
+  return <Stack spacing={3} sx={{ maxWidth: 760, mx: 'auto', '& .MuiButtonBase-root': { minHeight: 46 }, '& .Mui-focusVisible': { outline: '3px solid currentColor', outlineOffset: 3 } }}>
     <Stack direction="row" spacing={1} justifyContent="flex-end" aria-label={t('app.language')}>
       <Button aria-pressed={i18n.language.startsWith('es')} onClick={() => void i18n.changeLanguage('es')}>Español</Button>
       <Button aria-pressed={i18n.language.startsWith('en')} onClick={() => void i18n.changeLanguage('en')}>English</Button>

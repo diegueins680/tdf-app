@@ -24,7 +24,7 @@ export function useChatUnreadCount(opts: { enabled?: boolean } = {}) {
     void readVersion;
     const threads = enabled && !threadsQuery.isError ? threadsQuery.data ?? [] : [];
     const map = loadChatReadMap(session?.partyId ?? 0);
-    return countUnreadThreads(threads, map);
+    return countUnreadThreads(threads, map, session?.partyId);
   }, [enabled, session?.partyId, readVersion, threadsQuery.data, threadsQuery.isError]);
 
   return { unreadCount, threadsQuery };

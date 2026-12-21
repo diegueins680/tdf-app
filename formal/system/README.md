@@ -15,10 +15,13 @@ Historical green results are not current-candidate evidence.
 
 - [event-organizer-assignment.md](event-organizer-assignment.md): events without an organizer are never taken by the first caller; single conditional assignment to a strict administrator, bounded model, three negative controls and PostgreSQL concurrency tests.
 
+- [event-organizer-claim.md](event-organizer-claim.md): an event without an organizer is claimed with evidence, like an artist profile without an account; only a strict administrator other than the claimant approves, and approval assigns the claimant through the single conditional assignment (EVT-ORGANIZER-CLAIM-001); PostgreSQL tests, no model, owner confirmation of the limits pending.
+
 - [event-planning-ux.md](event-planning-ux.md): explicit event clocks, standard ticket fee estimates and bounded poster retry/session checks; delegated management is specified separately below.
 
 - [event-admin-delegation.md](event-admin-delegation.md): organizer-issued single-use links that make one account administrator of one event, what that administrator can and cannot do, and courtesy tickets (EVT-ADMIN-DELEGATION-001); PostgreSQL tests, no model, owner confirmation of the limits pending.
 - [event-ticket-sale-approval.md](event-ticket-sale-approval.md): an event manager's request to sell paid tickets under fixed standard terms and its approval or decline by a strict administrator (EVT-TICKET-SALE-001); PostgreSQL tests, no model.
+- [event-series.md](event-series.md): an event manager copies an event to later dates as one series of ordinary events, and the web creator's weekly, fortnightly or monthly dates (EVT-SERIES-001); PostgreSQL and Jest tests, no model.
 
 - [assurance-report.md](assurance-report.md): generated four-state proof matrix, replayable source-derived SMT evidence (including payment-validator preconditions) and explicit blocked release decision.
 - [receipt-admission.md](receipt-admission.md): source-bound consumer replay for every SMT suite, false-proof/refutation controls and an auditable synthetic counterexample.
@@ -31,14 +34,19 @@ Historical green results are not current-candidate evidence.
 - [follow-response-recovery.md](follow-response-recovery.md): reconcile ambiguous follow/unfollow responses with current account-scoped server truth and no automatic write replay.
 
 - [campaign-server.md](campaign-server.md): scoped multiuser campaign authority, durable execution, real-media drafts and explicit external provider/backup limitations.
+- [tu-escena-conectada-offer.md](tu-escena-conectada-offer.md): what the Tu Escena Conectada campaign offers each segment, how invitations are sent and answered, and what is charged; bounded models and code checks in `formal/campaign/`.
 
 ## Executable gates
+
+- [event-watch-service-auth.md](event-watch-service-auth.md): isolated short-lived
+  service credentials, revocation and bounded event ingestion; runtime release
+  obligations remain explicit.
 
 These checks make drift fail CI; run them before changing a mapped surface.
 
 | Gate | Enforces |
 |---|---|
-| `scripts/specification-inventory.py --check`, `scripts/specification-conformance.py --check` | Source discovery, requirement register, traceability and fingerprints are current |
+| `scripts/specification-inventory.py`, `scripts/specification-conformance.py` | Source discovery, requirement register and traceability are valid and regenerate from the candidate source; the two outputs are not committed |
 | `scripts/check-new-specification-surfaces.py --base SHA` | Every changed material file maps to a requirement |
 | `node scripts/inspect-compiled-api.mjs` (CI, after build) | Served Servant routes equal `compiled-api-surface.json` |
 | `scripts/check-public-routes.py` | Every unauthenticated compiled route has a reviewed boundary (AUTH-PUBLIC-001) |
@@ -105,10 +113,10 @@ These checks make drift fail CI; run them before changing a mapped surface.
 - [requirements.json](requirements.json): stable normative obligations, contracts,
   actors, guards, effects, failure/recovery boundaries, implementation, tests,
   models, confidence and unresolved questions. Historical status is separate.
-- [inventory.json](inventory.json): generated source discovery, candidate clauses,
+- `inventory.json` (generated, not committed; `python3 scripts/specification-inventory.py`): source discovery, candidate clauses,
   model configurations, exact Mobile pin and implementation fingerprints.
   Discovery does not make a clause an approved product requirement.
-- [traceability.json](traceability.json): generated bidirectional mappings,
+- `traceability.json` (generated, not committed; `python3 scripts/specification-conformance.py`, after the inventory): bidirectional mappings,
   unmapped implementation, untested requirements, critical formal gaps, domain
   state machines, resolved OpenAPI operations and feature capability predicates.
 - [authority-decisions.json](authority-decisions.json): competing sources and their
@@ -356,8 +364,8 @@ git submodule update --init --checkout --recursive
 python3 -m pip install -r formal/system/requirements-verification.txt
 python3 scripts/specification-inventory.py
 python3 scripts/specification-conformance.py
-python3 scripts/specification-inventory.py --check
-python3 scripts/specification-conformance.py --check
+python3 scripts/specification-inventory.py
+python3 scripts/specification-conformance.py
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-specification-inventory.py
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-specification-conformance.py
 npm run generate:api

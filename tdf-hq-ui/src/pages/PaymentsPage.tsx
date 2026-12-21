@@ -16,6 +16,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   TextField,
@@ -43,6 +44,9 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { EmptyState } from '../components/PageShell';
 import { PartySelector } from '../components/party-selector/PartySelector';
 import type { PartySelectorOption } from '../api/partySelector';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { friendlyErrorMessage } from '../api/errorMessage';
+import { paymentMethodLabel } from '../utils/statusLabels';
 
 const PAYMENT_METHODS = ['Produbanco', 'Bank', 'Cash', 'Card', 'Crypto', 'Other'] as const;
 const CONCEPT_PRESETS = ['Honorarios', 'Adelanto', 'Licencia', 'Reembolso', 'Otros'];
@@ -137,6 +141,10 @@ export function PaymentForm({
   const [error, setError] = useState<string | null>(null);
   const [fieldHints, setFieldHints] = useState<{ party?: string; date?: string }>({});
   const [amountTouched, setAmountTouched] = useState(false);
+  const [prefilledFromLastPayment, setPrefilledFromLastPayment] = useState(false);
+  const [reviewPayload, setReviewPayload] = useState<PaymentCreate | null>(null);
+  // The draft exactly as it was reviewed: a receipt that finishes uploading during the confirmation is not part of it.
+  const reviewedDraft = useRef<typeof recovery.value | null>(null);
   const amountInput = useRef<HTMLInputElement>(null);
   const amountValue = useMemo(() => {
     try {
@@ -144,7 +152,7 @@ export function PaymentForm({
       if (cents === null || cents === 0) throw new Error('Ingresa un monto mayor que cero.');
       return { cents, error: null };
     } catch (failure) {
-      return { cents: null, error: failure instanceof Error ? failure.message : 'Revisa el monto.' };
+      return { cents: null, error: friendlyErrorMessage(failure, 'Revisa el monto.') };
     }
   }, [amount]);
   const amountError = amountTouched || amount !== '' ? amountValue.error : null;
@@ -179,19 +187,21 @@ export function PaymentForm({
 
   const lastPrefilledParty = useRef<number | null>(null);
   useEffect(() => {
-    if (!selectedParty) { lastPrefilledParty.current = null; return; }
+    if (!selectedParty) { lastPrefilledParty.current = null; setPrefilledFromLastPayment(false); return; }
     if (lastPrefilledParty.current === selectedParty.partyId) return;
     lastPrefilledParty.current = selectedParty.partyId;
+    setPrefilledFromLastPayment(false);
     // Background queries and reload recovery must not replace edited values.
     // The explicit copy-last-payment action remains available below.
     if (!currentRecovery.current.restored && lastPaymentForParty) {
       setConcept((prev) => lastPaymentForParty.payConcept ?? prev);
       setMethod(lastPaymentForParty.payMethod);
       setCurrency(lastPaymentForParty.payCurrency);
-      setReference(lastPaymentForParty.payReference ?? 'N/A');
+      // The reference identifies one transfer or receipt, so it is never copied from an earlier payment.
       setPeriod((prev) => lastPaymentForParty.payPeriod ?? prev);
+      setPrefilledFromLastPayment(true);
     }
-  }, [selectedParty, lastPaymentForParty, setConcept, setMethod, setCurrency, setReference, setPeriod]);
+  }, [selectedParty, lastPaymentForParty, setConcept, setMethod, setCurrency, setPeriod]);
 
   const mutation = useMutation<PaymentDTO, Error, { body: PaymentCreate; submittedDraft: typeof recovery.value; isCurrentOwner: () => boolean }>({
     mutationFn: (request) => {
@@ -213,7 +223,7 @@ export function PaymentForm({
       onCreated();
       setToast('Pago registrado');
     },
-    onError: (err, request) => { if (request.isCurrentOwner()) setError(err.message); },
+    onError: (err, request) => { if (request.isCurrentOwner()) setError(friendlyErrorMessage(err, 'No se pudo registrar el pago.')); },
   });
 
   const resetPaymentMutation = mutation.reset;
@@ -238,12 +248,12 @@ export function PaymentForm({
     }
     const parsedOrderId = parseOptionalPositiveInt(orderId);
     if (parsedOrderId === 'invalid') {
-      setError('Orden inválida: usa un ID numérico positivo o déjalo vacío.');
+      setError('Orden inválida: usa un número positivo o deja el campo vacío.');
       return;
     }
     const parsedInvoiceId = parseOptionalPositiveInt(invoiceId);
     if (parsedInvoiceId === 'invalid') {
-      setError('Factura inválida: usa un ID numérico positivo o déjalo vacío.');
+      setError('Factura inválida: usa un número positivo o deja el campo vacío.');
       return;
     }
     const conceptValue = concept.trim() || 'Honorarios';
@@ -263,8 +273,23 @@ export function PaymentForm({
       pcPeriod: periodValue,
       pcAttachmentUrl: attachmentUrl.trim() || null,
     };
-    mutation.mutate({ body: payload, submittedDraft: recovery.value, isCurrentOwner: recovery.isCurrentOwner });
+    // Nothing is sent until the person confirms the summary.
+    reviewedDraft.current = recovery.value;
+    setReviewPayload(payload);
   };
+  const confirmReviewedPayment = () => {
+    if (!reviewPayload) return;
+    mutation.mutate({ body: reviewPayload, submittedDraft: reviewedDraft.current ?? recovery.value, isCurrentOwner: recovery.isCurrentOwner });
+    setReviewPayload(null);
+  };
+  const reviewSummary = reviewPayload
+    ? `Contacto: ${selectedParty?.displayName ?? `ID ${reviewPayload.pcPartyId}`}
+Monto: ${formatMoney(reviewPayload.pcAmountCents / 100, reviewPayload.pcCurrency)} (${reviewPayload.pcCurrency})
+Método: ${paymentMethodLabel(reviewPayload.pcMethod)}
+Concepto: ${reviewPayload.pcConcept ?? 'Honorarios'}
+Referencia: ${reviewPayload.pcReference ?? 'Sin referencia'}
+Fecha de pago: ${reviewPayload.pcPaidAt}`
+    : '';
 
   return (
     <Card variant="outlined">
@@ -329,7 +354,7 @@ export function PaymentForm({
           </Grid>
           <Grid item xs={12} md={4}>
             <TextField
-              label="Metodo"
+              label="Método"
               select
               fullWidth
               value={method}
@@ -337,7 +362,7 @@ export function PaymentForm({
             >
               {PAYMENT_METHODS.map((m) => (
                 <MenuItem key={m} value={m}>
-                  {m}
+                  {paymentMethodLabel(m)}
                 </MenuItem>
               ))}
             </TextField>
@@ -379,7 +404,7 @@ export function PaymentForm({
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label="Factura (ID opcional)"
+                  label="Factura (número, opcional)"
                   placeholder="Vincula con factura si aplica"
                 />
               )}
@@ -396,7 +421,7 @@ export function PaymentForm({
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label="Orden (ID opcional)"
+                  label="Orden (número, opcional)"
                   placeholder="Vincula con orden si aplica"
                 />
               )}
@@ -432,6 +457,11 @@ export function PaymentForm({
             </Stack>
           </Grid>
         </Grid>
+        {prefilledFromLastPayment && (
+          <Alert severity="info" sx={{ mt: 2 }} onClose={() => setPrefilledFromLastPayment(false)}>
+            Copiamos concepto, método, moneda y periodo del último pago de este contacto; revísalos. La referencia no se copia.
+          </Alert>
+        )}
         <Button
           startIcon={<AddCircleIcon />}
           variant="contained"
@@ -453,7 +483,7 @@ export function PaymentForm({
         )}
         {lastPaymentForParty && (
           <Alert severity="info" sx={{ mt: 2 }}>
-            Último pago de este contacto: {formatMoney(lastPaymentForParty.payAmountCents / 100, lastPaymentForParty.payCurrency)} · {lastPaymentForParty.payMethod}.{' '}
+            Último pago de este contacto: {formatMoney(lastPaymentForParty.payAmountCents / 100, lastPaymentForParty.payCurrency)} · {paymentMethodLabel(lastPaymentForParty.payMethod)}.{' '}
             <Button
               size="small"
               onClick={() => {
@@ -466,7 +496,6 @@ export function PaymentForm({
                 setCurrency(lastPaymentForParty.payCurrency);
                 setMethod(lastPaymentForParty.payMethod);
                 setConcept(lastPaymentForParty.payConcept ?? concept);
-                setReference(lastPaymentForParty.payReference ?? 'N/A');
                 setPeriod(lastPaymentForParty.payPeriod ?? period);
               }}
             >
@@ -474,6 +503,16 @@ export function PaymentForm({
             </Button>
           </Alert>
         )}
+        <ConfirmDialog
+          open={Boolean(reviewPayload)}
+          severity="info"
+          title="Revisa el pago antes de registrarlo"
+          description={reviewSummary}
+          confirmLabel="Confirmar y guardar"
+          cancelLabel="Volver a editar"
+          onClose={() => setReviewPayload(null)}
+          onConfirm={confirmReviewedPayment}
+        />
         <Snackbar
           open={Boolean(toast)}
           autoHideDuration={2200}
@@ -546,7 +585,7 @@ export default function PaymentsPage() {
             InputLabelProps={{ shrink: true }}
           />
           <TextField
-            label="Metodo"
+            label="Método"
             size="small"
             select
             value={methodFilter}
@@ -555,7 +594,7 @@ export default function PaymentsPage() {
             <MenuItem value="all">(Todos)</MenuItem>
             {PAYMENT_METHODS.map((m) => (
               <MenuItem key={m} value={m}>
-                {m}
+                {paymentMethodLabel(m)}
               </MenuItem>
             ))}
           </TextField>
@@ -604,7 +643,7 @@ export default function PaymentsPage() {
                 <Typography variant="body2" color="text.secondary">
                   {partyFilter
                     ? `Filtrando por ${partyFilter.displayName} · ID ${partyFilter.partyId}`
-                    : 'Ultimos 200 pagos'}
+                    : 'Últimos 200 pagos'}
                 </Typography>
               </Box>
               {paymentsQuery.isFetching && <Typography variant="body2">Cargando...</Typography>}
@@ -620,6 +659,7 @@ export default function PaymentsPage() {
                 items={filteredPayments}
                 pagination={{ itemLabel: 'pagos', initialRowsPerPage: 25, resetKey: paymentPaginationResetKey }}
                 renderItems={(visiblePayments) => (
+                  <TableContainer sx={{ overflowX: 'auto' }}>
                   <Table size="small">
                     <TableHead>
                       <TableRow>
@@ -628,7 +668,7 @@ export default function PaymentsPage() {
                         <TableCell>Fecha</TableCell>
                         <TableCell>Periodo</TableCell>
                         <TableCell>Monto</TableCell>
-                        <TableCell>Metodo</TableCell>
+                        <TableCell>Método</TableCell>
                         <TableCell>Referencia</TableCell>
                         <TableCell>Comprobante</TableCell>
                       </TableRow>
@@ -645,7 +685,7 @@ export default function PaymentsPage() {
                             <TableCell>{pay.payPaidAt.split(' ')[0]}</TableCell>
                             <TableCell>{pay.payPeriod ?? '-'}</TableCell>
                             <TableCell>{formatMoney(pay.payAmountCents / 100, pay.payCurrency)}</TableCell>
-                            <TableCell>{pay.payMethod}</TableCell>
+                            <TableCell>{paymentMethodLabel(pay.payMethod)}</TableCell>
                             <TableCell>{pay.payReference ?? '-'}</TableCell>
                             <TableCell>
                               {pay.payAttachment ? (
@@ -667,6 +707,7 @@ export default function PaymentsPage() {
                       ))}
                     </TableBody>
                   </Table>
+                  </TableContainer>
                 )}
               />
             )}

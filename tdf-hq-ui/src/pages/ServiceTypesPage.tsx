@@ -21,6 +21,7 @@ import {
   Select,
   Stack,
   Table,
+  TableContainer,
   TableBody,
   TableCell,
   TableHead,
@@ -35,6 +36,7 @@ import type { RoomDTO, ServiceCatalogDTO } from '../api/types';
 import { mergeServiceTypes, type ServiceType } from '../utils/serviceTypesStore';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { formatPriceCentsInput, parseOptionalPriceCents } from '../utils/priceInput';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const SERVICE_QUERY_KEY = ['service-catalog', 'admin'] as const;
 const SERVICE_ITEMS_QUERY_KEY = ['catalog', 'services', 'admin-items'] as const;
@@ -319,7 +321,7 @@ export default function ServiceTypesPage() {
   };
   const priceError = useMemo(() => {
     try { parseOptionalPriceCents(form.price); return null; }
-    catch (error) { return error instanceof Error ? error.message : 'Ingresa un precio válido.'; }
+    catch (error) { return friendlyErrorMessage(error, 'Ingresa un precio válido.'); }
   }, [form.price]);
   const priceCurrency = currenciesQuery.data?.items.find((item) => item.id === form.currencyId)?.code;
   const formValid = !priceError && Boolean(
@@ -364,7 +366,8 @@ export default function ServiceTypesPage() {
               items={services}
               pagination={{ itemLabel: 'servicios', initialRowsPerPage: 25 }}
               renderItems={(visibleServices) => (
-                <Table size="small" aria-label="Servicios canónicos">
+                <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small" aria-label="Servicios canónicos">
                   <TableHead><TableRow>
                     <TableCell>Servicio</TableCell><TableCell>Categoría</TableCell><TableCell>Precio</TableCell>
                     <TableCell>Duración</TableCell><TableCell>Ingeniería</TableCell><TableCell>Recursos</TableCell>
@@ -383,6 +386,7 @@ export default function ServiceTypesPage() {
                     </TableRow>
                   ))}</TableBody>
                 </Table>
+</TableContainer>
               )}
             />
           )}
@@ -395,7 +399,8 @@ export default function ServiceTypesPage() {
           {revisionsQuery.isLoading ? <CircularProgress size={18} aria-label={t('auditAccessibility.loadingServiceRevisions')} /> : (revisionsQuery.data?.length ?? 0) === 0 ? (
             <Typography variant="body2" color="text.secondary">No hay borradores ni revisiones recientes.</Typography>
           ) : (
-            <Table size="small" aria-label="Revisiones de servicios">
+            <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small" aria-label="Revisiones de servicios">
               <TableHead><TableRow><TableCell>Oferta</TableCell><TableCell>Estado</TableCell><TableCell>Notas de revisión</TableCell><TableCell align="right">Acciones</TableCell></TableRow></TableHead>
               <TableBody>{revisionsQuery.data?.map((revision) => {
                 const notes = reviewNotes[revision.id] ?? '';
@@ -413,6 +418,7 @@ export default function ServiceTypesPage() {
                 );
               })}</TableBody>
             </Table>
+</TableContainer>
           )}
         </CardContent>
       </Card>

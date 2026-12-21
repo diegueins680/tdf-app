@@ -1,4 +1,5 @@
 import MarkdownText from '../components/MarkdownText';
+import { useConfirm } from '../components/useConfirm';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import BugReportOutlinedIcon from '@mui/icons-material/BugReportOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
@@ -41,6 +42,7 @@ import {
   executionEvidenceRequired,
   formatGeneratedSnapshot,
 } from './internAuditPlanLogic';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const STATUS_LABELS: Record<InternExecutionStatus, string> = {
   pending: 'Pendiente',
@@ -69,7 +71,7 @@ const TERMINAL_STATUSES: InternExecutionStatus[] = [
 ];
 
 const errorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error && error.message.trim() ? error.message : fallback;
+  friendlyErrorMessage(error, fallback);
 
 const emptyExecution: InternTestExecutionCreate = {
   itecStatus: 'in_progress',
@@ -109,6 +111,7 @@ function ExecutionHistory({ testCaseId }: { testCaseId: string }) {
 }
 
 export default function InternAuditPlanPage() {
+  const { confirm, confirmDialog } = useConfirm();
   const { planId = '' } = useParams();
   const { session } = useSession();
   const queryClient = useQueryClient();
@@ -294,7 +297,11 @@ export default function InternAuditPlanPage() {
                     variant="contained"
                     color="warning"
                     onClick={() => {
-                      if (window.confirm('Activar asignará la tarea y generará las notificaciones configuradas. ¿Continuar?')) activatePlan.mutate();
+                      void confirm({
+                        title: `¿Activar el plan de auditoría (${plan.iapEnvironment})?`,
+                        description: 'Activar asignará la tarea y generará las notificaciones configuradas.',
+                        confirmLabel: 'Activar plan',
+                      }).then((confirmed) => { if (confirmed) activatePlan.mutate(); });
                     }}
                     disabled={activatePlan.isPending}
                   >
@@ -306,7 +313,11 @@ export default function InternAuditPlanPage() {
                     variant="contained"
                     color="success"
                     onClick={() => {
-                      if (window.confirm('Aprobar la revisión final y completar esta auditoría. ¿Continuar?')) completePlan.mutate(undefined);
+                      void confirm({
+                        title: `¿Completar la auditoría (${plan.iapEnvironment})?`,
+                        description: 'Se aprobará la revisión final y la auditoría quedará completada.',
+                        confirmLabel: 'Aprobar y completar',
+                      }).then((confirmed) => { if (confirmed) completePlan.mutate(undefined); });
                     }}
                     disabled={completePlan.isPending}
                   >
@@ -336,9 +347,11 @@ export default function InternAuditPlanPage() {
                       onClick={() => {
                         const justification = completionExceptionJustification.trim();
                         if (!justification) return;
-                        if (window.confirm('Completar con excepción dejará una aprobación permanente y auditable. ¿Continuar?')) {
-                          completePlan.mutate(justification);
-                        }
+                        void confirm({
+                          title: `¿Completar la auditoría (${plan.iapEnvironment}) con excepción?`,
+                          description: 'Completar con excepción dejará una aprobación permanente y auditable. No se puede modificar después del cierre.',
+                          confirmLabel: 'Completar con excepción',
+                        }).then((confirmed) => { if (confirmed) completePlan.mutate(justification); });
                       }}
                       disabled={completePlan.isPending || !completionExceptionJustification.trim()}
                     >
@@ -460,6 +473,7 @@ export default function InternAuditPlanPage() {
           </Card>
         </Stack>
       )}
+      {confirmDialog}
     </PageShell>
   );
 }

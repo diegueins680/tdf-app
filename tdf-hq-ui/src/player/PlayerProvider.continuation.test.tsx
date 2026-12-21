@@ -12,7 +12,7 @@ jest.unstable_mockModule('../config/queueContinuationRollout', () => ({ isQueueC
 jest.unstable_mockModule('./loadQueueContinuation', () => ({ loadQueueContinuation: jest.fn() }));
 const { PlayerProvider, usePlayer } = await import('./PlayerProvider');
 const { loadQueueContinuation } = await import('./loadQueueContinuation');
-const { PLAYER_TAKEOVER_EVENT, RADIO_TAKEOVER_EVENT } = await import('./types');
+const { PLAYER_LOAD_TRACK_EVENT, PLAYER_TAKEOVER_EVENT, RADIO_TAKEOVER_EVENT } = await import('./types');
 
 const track = (id: string): PlayerTrack => ({ id, title: id, artist: 'Synthetic', releaseId: 'release',
   sources: [{ url: `https://media.invalid/${id}.m4a`, quality: 'high', mediaType: 'audio/mp4' }] });
@@ -87,4 +87,21 @@ it.each<[string, () => void]>([
   expect(player.currentTrack?.id).toBe('one');
   expect(takeovers).not.toHaveBeenCalled();
   expect(jest.mocked(HTMLMediaElement.prototype.play).mock.calls.length).toBe(plays);
+});
+
+it('replaces pending recommendations with the selected profile song, then stops at the end', async () => {
+  const audio = await endQueue();
+  const a = track('a'), b = track('b');
+  await act(async () => {
+    window.dispatchEvent(new CustomEvent(PLAYER_LOAD_TRACK_EVENT, {
+      detail: { track: b, queue: [a, b], stopAtEnd: true, startPositionMs: 0 },
+    }));
+  });
+  await waitFor(() => expect(player.currentTrack?.id).toBe('b'));
+  await act(async () => { resolveContinuation([track('stale')]); });
+  await waitFor(() => expect(player.status).toBe('playing'));
+  await act(async () => { audio.dispatchEvent(new Event('ended')); });
+  expect(player.queue.tracks.map(t => t.id)).toEqual(['a', 'b']);
+  expect(player.status).toBe('ended');
+  expect(loadQueueContinuation).toHaveBeenCalledTimes(1);
 });

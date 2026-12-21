@@ -20,7 +20,7 @@ afterEach(() => { cleanup(); create.mockReset(); });
 it.each([
   ['company', CompaniesPage, 'Nueva empresa', 'Nombre comercial'],
   ['lead', LeadsPage, 'Nuevo lead', 'Nombre'],
-  ['contact', ContactDialogHarness, 'Nuevo contacto', 'Nombre / Display'],
+  ['contact', ContactDialogHarness, 'Nuevo contacto', 'Nombre'],
 ] as const)('keeps a pending %s dialog and its retry identity across failed responses', async (_, Page, openLabel, field) => {
   let rejectRequest!: (error: Error) => void;
   create.mockImplementationOnce(() => new Promise((_, reject) => { rejectRequest = reject; }));

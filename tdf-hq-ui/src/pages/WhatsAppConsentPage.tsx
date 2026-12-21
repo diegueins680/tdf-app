@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import {
   Alert,
   Button,
@@ -62,7 +63,7 @@ export default function WhatsAppConsentPage() {
       setResponse(res);
       setStatus(res.status);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error inesperado');
+      setError(friendlyErrorMessage(err, 'Error inesperado'));
     } finally {
       setLoading(false);
     }
@@ -84,7 +85,7 @@ export default function WhatsAppConsentPage() {
       setResponse(res);
       setStatus(res.status);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error inesperado');
+      setError(friendlyErrorMessage(err, 'Error inesperado'));
     } finally {
       setLoading(false);
     }
@@ -101,7 +102,7 @@ export default function WhatsAppConsentPage() {
       const res = await WhatsAppConsentAPI.fetchStatus(phone.trim());
       setStatus(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error inesperado');
+      setError(friendlyErrorMessage(err, 'Error inesperado'));
     } finally {
       setLoading(false);
     }

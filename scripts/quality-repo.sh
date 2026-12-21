@@ -12,6 +12,10 @@ run_npm() {
     npm "$@"
 }
 
+echo "▶ Generating the specification registers (not committed)"
+PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/scripts/specification-inventory.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/scripts/specification-conformance.py"
+
 echo "▶ Verifying repository-wide invariants"
 node "$ROOT/scripts/verify-video-campaign-access.mjs"
 node --test "$ROOT/scripts/__tests__/video-campaign-access.test.mjs"
@@ -72,7 +76,7 @@ git -C "$ROOT" diff --exit-code -- \
   test/internships/studio-audit/test-cases.json
 node --test "$ROOT/scripts/__tests__/studio-internship-audit.test.mjs"
 node --test "$ROOT/scripts/__tests__/local-api-fixture.test.mjs"
-node --test "$ROOT/scripts/__tests__/event-report-crypto.test.mjs" "$ROOT/scripts/__tests__/event-preview.test.mjs" "$ROOT/scripts/__tests__/ticket-page-preview.test.mjs"
+node --test "$ROOT/scripts/__tests__/event-report-crypto.test.mjs" "$ROOT/scripts/__tests__/event-preview.test.mjs" "$ROOT/scripts/__tests__/ticket-page-preview.test.mjs" "$ROOT/scripts/__tests__/seo-previews.test.mjs"
 node --test "$ROOT/scripts/__tests__/app-smart-link.test.mjs"
 run_npm run verify:formal --prefix "$ROOT"
 run_npm run test:auto-loop --prefix "$ROOT"

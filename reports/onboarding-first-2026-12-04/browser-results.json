@@ -1,0 +1,894 @@
+[
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "session return uses the resolved canonical artist identity @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "video library recovery keeps the selected session and never follows @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "artist follow guest return stays local and never mutates @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "shared artist session survives failed signup, retry and confirmed follow @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "shared artist session survives failed login, retry and confirmed follow @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "artist follow requires keyboard consent and keeps intent on failure @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "artist follow already-confirmed state consumes only the resume keys",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "artist follow guest CTA supports the English locale",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "campaign link survives failed signup, retry and explicit follow @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "campaign link survives failed login, retry and explicit follow @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "session return uses the resolved canonical artist identity @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "video library recovery keeps the selected session and never follows @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "artist follow guest return stays local and never mutates @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "shared artist session survives failed signup, retry and confirmed follow @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "shared artist session survives failed login, retry and confirmed follow @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "artist follow requires keyboard consent and keeps intent on failure @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "artist follow already-confirmed state consumes only the resume keys",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "artist follow guest CTA supports the English locale",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "campaign link survives failed signup, retry and explicit follow @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "artist-follow.spec.mjs",
+    "project": "chromium-phone",
+    "title": "campaign link survives failed login, retry and explicit follow @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "email signup asks only for email and password and lands on artist-first Comunidad @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "login returns to the interrupted action @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "login rejects external redirects @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "a returning session opening the site root lands on Comunidad @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "the app shell never stays blank: a failed bundle shows recovery actions @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "a blocked analytics file does not take the app down @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "a stale route chunk retains bounded recovery @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "a persistently missing route stops after one reload with manual recovery @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "a healthy page never shows the blank-screen recovery @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-phone",
+    "title": "email signup asks only for email and password and lands on artist-first Comunidad @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-phone",
+    "title": "login returns to the interrupted action @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-phone",
+    "title": "login rejects external redirects @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-phone",
+    "title": "a returning session opening the site root lands on Comunidad @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-phone",
+    "title": "the app shell never stays blank: a failed bundle shows recovery actions @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-phone",
+    "title": "a blocked analytics file does not take the app down @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-phone",
+    "title": "a stale route chunk retains bounded recovery @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-phone",
+    "title": "a persistently missing route stops after one reload with manual recovery @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "auth-landing.spec.mjs",
+    "project": "chromium-phone",
+    "title": "a healthy page never shows the blank-screen recovery @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "booking-introduction.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "booking introduction is brief and practical details preserve edits @critical @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "booking-introduction.spec.mjs",
+    "project": "chromium-phone",
+    "title": "booking introduction is brief and practical details preserve edits @critical @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "Inscribirme opens the form in view and accepts an Ecuador local mobile @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "successful checkout leaves no dialog and focuses the order @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "Server phone rejection is shown next to the field and a corrected retry succeeds @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "Sticky CTA appears after the hero, opens the form and never covers the page end @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "Signed-in visitors see the sticky CTA above the docked radio bar @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "Deep link ?inscribirme=1 opens the form and closing removes the param @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-phone",
+    "title": "Inscribirme opens the form in view and accepts an Ecuador local mobile @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-phone",
+    "title": "successful checkout leaves no dialog and focuses the order @mobile-flow @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-phone",
+    "title": "Server phone rejection is shown next to the field and a corrected retry succeeds @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-phone",
+    "title": "Sticky CTA appears after the hero, opens the form and never covers the page end @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-phone",
+    "title": "Signed-in visitors see the sticky CTA above the docked radio bar @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "course-enrollment.spec.mjs",
+    "project": "chromium-phone",
+    "title": "Deep link ?inscribirme=1 opens the form and closing removes the param @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "directory-entry.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "Directory remains searchable when city storage denies getter @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "directory-entry.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "Directory remains searchable when city storage denies getItem @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "directory-entry.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "Directory remains searchable when city storage denies setItem @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "directory-entry.spec.mjs",
+    "project": "chromium-phone",
+    "title": "Directory remains searchable when city storage denies getter @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "directory-entry.spec.mjs",
+    "project": "chromium-phone",
+    "title": "Directory remains searchable when city storage denies getItem @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "directory-entry.spec.mjs",
+    "project": "chromium-phone",
+    "title": "Directory remains searchable when city storage denies setItem @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "fanhub-onboarding.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "FanHub recovers reads and explicit keyboard exit without fake first value @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "fanhub-onboarding.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "FanHub does not show already-completed onboarding or submit another exit",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "fanhub-onboarding.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "FanHub rejects a successful HTTP response with no authoritative progress",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "fanhub-onboarding.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "FanHub guest English tips are local presentation, never account completion",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "fanhub-onboarding.spec.mjs",
+    "project": "chromium-phone",
+    "title": "FanHub recovers reads and explicit keyboard exit without fake first value @critical",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "fanhub-onboarding.spec.mjs",
+    "project": "chromium-phone",
+    "title": "FanHub does not show already-completed onboarding or submit another exit",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "fanhub-onboarding.spec.mjs",
+    "project": "chromium-phone",
+    "title": "FanHub rejects a successful HTTP response with no authoritative progress",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "fanhub-onboarding.spec.mjs",
+    "project": "chromium-phone",
+    "title": "FanHub guest English tips are local presentation, never account completion",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-STORAGE keeps login available when browser storage denies operations",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-STORAGE keeps login available when browser storage denies access",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-01-AUTH redirects protected URLs and explains rejected login",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "PW-PER-01-AUTH registers a fictional user through the UI",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "PW-PER-01-AUTH keeps signup labels readable in light theme",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "PW-PER-01-AUTH reports a reset transport failure instead of false success",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "PW-PER-01-DISCOVERY completes public city discovery and preserves search state",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "PW-PER-01-DISCOVERY reflows at an effective 320 CSS pixel viewport",
+    "status": "skipped",
+    "notes": [
+      {
+        "type": "skip",
+        "description": "Phone-specific zoom inspection."
+      }
+    ]
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "PW-PER-01-TICKET-OFFER distinguishes a guest hold from payment and issuance",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "PW-PER-01-DOMO retries one truthful manual request in Ecuador time",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "PW-PER-01-BOOKING keeps legacy confirmation on customer-safe public actions",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "PW-PER-01-MARKETPLACE removes fake notification capture and persistent contact data",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "recovery keeps the result with the submitted address after editing or reopening",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-RESET-OFFLINE es reset confirmation retains language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-LOCALE es signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-RESET-OFFLINE en reset confirmation retains language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-LOCALE en signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-POLICY es policy documents retain language and version",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-POLICY en policy documents retain language and version",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-LOCALE-LOGIN es network preserves the selected language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-LOCALE-LOGIN es unauthorized preserves the selected language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-LOCALE-LOGIN en network preserves the selected language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "@critical PW-PER-LOCALE-LOGIN en unauthorized preserves the selected language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-STORAGE keeps login available when browser storage denies operations",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-STORAGE keeps login available when browser storage denies access",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-01-AUTH redirects protected URLs and explains rejected login",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "PW-PER-01-AUTH registers a fictional user through the UI",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "PW-PER-01-AUTH keeps signup labels readable in light theme",
+    "status": "skipped",
+    "notes": [
+      {
+        "type": "skip",
+        "description": "One desktop theme check is sufficient."
+      }
+    ]
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "PW-PER-01-AUTH reports a reset transport failure instead of false success",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "PW-PER-01-DISCOVERY completes public city discovery and preserves search state",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "PW-PER-01-DISCOVERY reflows at an effective 320 CSS pixel viewport",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "PW-PER-01-TICKET-OFFER distinguishes a guest hold from payment and issuance",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "PW-PER-01-DOMO retries one truthful manual request in Ecuador time",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "PW-PER-01-BOOKING keeps legacy confirmation on customer-safe public actions",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "PW-PER-01-MARKETPLACE removes fake notification capture and persistent contact data",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "recovery keeps the result with the submitted address after editing or reopening",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-RESET-OFFLINE es reset confirmation retains language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-LOCALE es signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-RESET-OFFLINE en reset confirmation retains language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-LOCALE en signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-POLICY es policy documents retain language and version",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-POLICY en policy documents retain language and version",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-LOCALE-LOGIN es network preserves the selected language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-LOCALE-LOGIN es unauthorized preserves the selected language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-LOCALE-LOGIN en network preserves the selected language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-phone",
+    "title": "@critical PW-PER-LOCALE-LOGIN en unauthorized preserves the selected language",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "staff-event-money.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "event money fields accept currency units and associate errors without a financial write @critical @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "staff-event-money.spec.mjs",
+    "project": "chromium-phone",
+    "title": "event money fields accept currency units and associate errors without a financial write @critical @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "ux-dec04-capture.spec.mjs",
+    "project": "chromium-desktop",
+    "title": "recovery and booking contact evidence",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "ux-dec04-capture.spec.mjs",
+    "project": "chromium-phone",
+    "title": "recovery and booking contact evidence",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "booking-introduction.spec.mjs",
+    "project": "chromium-tablet",
+    "title": "booking introduction is brief and practical details preserve edits @critical @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "booking-introduction.spec.mjs",
+    "project": "webkit-iphone",
+    "title": "booking introduction is brief and practical details preserve edits @critical @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "booking-introduction.spec.mjs",
+    "project": "firefox-critical",
+    "title": "booking introduction is brief and practical details preserve edits @critical @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "booking-introduction.spec.mjs",
+    "project": "webkit-critical",
+    "title": "booking introduction is brief and practical details preserve edits @critical @mobile-flow",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-tablet",
+    "title": "@critical PW-PER-LOCALE es signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "chromium-tablet",
+    "title": "@critical PW-PER-LOCALE en signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "firefox-critical",
+    "title": "@critical PW-PER-LOCALE es signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "firefox-critical",
+    "title": "@critical PW-PER-LOCALE en signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "webkit-critical",
+    "title": "@critical PW-PER-LOCALE es signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  },
+  {
+    "file": "persona-public.spec.mjs",
+    "project": "webkit-critical",
+    "title": "@critical PW-PER-LOCALE en signup and recovery retain language and destination",
+    "status": "passed",
+    "notes": []
+  }
+]

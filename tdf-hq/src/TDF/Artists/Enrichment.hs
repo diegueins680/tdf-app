@@ -28,6 +28,8 @@ module TDF.Artists.Enrichment
   ) where
 
 import           Control.Applicative            ((<|>))
+import           Control.Exception              (fromException, throwIO)
+import qualified Control.Exception.Safe         as Safe
 import           Control.Monad                  (forM, forM_, unless, when)
 import           Control.Monad.IO.Class         (liftIO)
 import           Crypto.Hash                    (Digest, SHA256, hash)
@@ -52,6 +54,7 @@ import           Database.Persist.Sql           (SqlBackend, SqlPersistT,
                                                   Single(..), fromSqlKey,
                                                   rawExecute, rawSql, toSqlKey,
                                                   updateWhereCount)
+import           Servant.Server                 (ServerError (..), err500)
 import           Text.Read                      (readMaybe)
 
 import           TDF.API.Admin
@@ -213,67 +216,82 @@ lookupExistingCandidates existingByName normalized = nub
   , partyId <- partyIds
   ]
 
+-- | Run one stage of an enrichment run. An unexpected failure becomes a 500
+-- whose body names only the stage, a fixed label chosen in this module, so the
+-- daily job's log shows where the run stopped. The exception itself is never
+-- rendered: it can carry SQL values or names. A ServerError raised inside the
+-- stage, including a more specific stage label, passes through unchanged.
+enrichmentStage :: Text -> SqlPersistT IO a -> SqlPersistT IO a
+enrichmentStage label action = action `Safe.catchAny` \failure ->
+  case fromException failure :: Maybe ServerError of
+    Just serverError -> liftIO (throwIO serverError)
+    Nothing -> liftIO . throwIO $ err500
+      { errBody = BL.fromStrict (TE.encodeUtf8 ("Artist enrichment failed during " <> label)) }
+
+discoverySource :: Text -> SqlPersistT IO a -> SqlPersistT IO a
+discoverySource source = enrichmentStage ("discovery of " <> source)
+
 discoverArtistReferences :: SqlPersistT IO [DiscoveryReference]
 discoverArtistReferences = do
-  profileRefs <- do
+  profileRefs <- discoverySource "artist_profile" $ do
     rows <- selectList ([] :: [Filter ArtistProfile]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       mkPartyRef "artist_profile" (intKeyText rowId) (artistProfileArtistPartyId row))
-  roleRefs <- do
+  roleRefs <- discoverySource "party_security_role" $ do
     partyIds <- Set.toList . Set.fromList . concat <$>
       traverse selectCanonicalPartyIdsByRole [Artist, Artista]
     catMaybes <$> forM partyIds (\partyId ->
       mkPartyRef "party_security_role" (intKeyText partyId) partyId)
-  releaseRefs <- do
+  releaseRefs <- discoverySource "artist_release" $ do
     rows <- selectList ([] :: [Filter ArtistRelease]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       mkPartyRef "artist_release" (intKeyText rowId) (artistReleaseArtistPartyId row))
-  serviceOrderRefs <- do
+  serviceOrderRefs <- discoverySource "service_order" $ do
     rows <- selectList [ServiceOrderArtistId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       maybe (pure Nothing) (mkPartyRef "service_order.artist_id" (intKeyText rowId))
         (serviceOrderArtistId row))
-  fanFollowRefs <- do
+  fanFollowRefs <- discoverySource "fan_follow" $ do
     rows <- selectList ([] :: [Filter FanFollow]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       mkPartyRef "fan_follow.artist_party_id" (intKeyText rowId) (fanFollowArtistPartyId row))
-  fanClubRefs <- do
+  fanClubRefs <- discoverySource "fan_club" $ do
     rows <- selectList ([] :: [Filter FanClub]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       mkPartyRef "fan_club.artist_party_id" (intKeyText rowId) (fanClubArtistPartyId row))
-  bandRefs <- do
+  bandRefs <- discoverySource "band" $ do
     rows <- selectList ([] :: [Filter ME.Band]) []
     pure
       [ DiscoveryReference "band" (keyText rowId) (ME.bandName row)
           (Just (ME.bandPartyId row)) Nothing
       | Entity rowId row <- rows
       ]
-  bandMemberRefs <- whenTableExists "band_member" $ do
+  bandMemberRefs <- discoverySource "band_member" $ whenTableExists "band_member" $ do
     rows <- selectList ([] :: [Filter ME.BandMember]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       mkPartyRef "band_member.party_id" (keyText rowId) (ME.bandMemberPartyId row))
-  intakeRefs <- do
+  intakeRefs <- discoverySource "live_session_intake" $ do
     rows <- selectList ([] :: [Filter ME.LiveSessionIntake]) []
     pure
       [ DiscoveryReference "live_session_intake.band_name" (keyText rowId)
           (ME.liveSessionIntakeBandName row) Nothing Nothing
       | Entity rowId row <- rows
       ]
-  musicianRefs <- do
+  musicianRefs <- discoverySource "live_session_musician" $ do
     rows <- selectList ([] :: [Filter ME.LiveSessionMusician]) []
     pure
       [ DiscoveryReference "live_session_musician.name" (keyText rowId)
           (ME.liveSessionMusicianName row) (Just (ME.liveSessionMusicianPartyId row)) Nothing
       | Entity rowId row <- rows
       ]
-  pipelineRefs <- do
+  pipelineRefs <- discoverySource "pipeline_card" $ do
     rows <- selectList [ME.PipelineCardArtist !=. Nothing] []
     pure
       [ DiscoveryReference "pipeline_card.artist" (keyText rowId) name Nothing Nothing
       | Entity rowId row <- rows
       , name <- maybeToListText (ME.pipelineCardArtist row)
       ]
-  storefrontRefs <- whenTableExists "service_storefront_order" $ do
+  storefrontRefs <- discoverySource "service_storefront_order" $ whenTableExists "service_storefront_order" $ do
     rows <- selectList [ME.ServiceStorefrontOrderArtistName !=. Nothing] []
     pure
       [ DiscoveryReference "service_storefront_order.artist_name" (keyText rowId)
@@ -281,23 +299,23 @@ discoverArtistReferences = do
       | Entity rowId row <- rows
       , artistName <- maybeToListText (ME.serviceStorefrontOrderArtistName row)
       ]
-  catalogCreditRefs <- whenTableExists "catalog_credit" $ do
+  catalogCreditRefs <- discoverySource "catalog_credit" $ whenTableExists "catalog_credit" $ do
     rows <- rawSql
       "SELECT id::text, party_id::bigint FROM catalog_credit WHERE role IN ('MainArtist','FeaturedArtist','Performer','StudioMusician')"
       [] :: SqlPersistT IO [(Single Text, Single Int64)]
     catMaybes <$> forM rows (\(Single rowId, Single rawPartyId) ->
       mkPartyRef "catalog_credit.party_id" rowId (toSqlKey rawPartyId))
-  promotionRefs <- whenTableExists "artist_promo_slot" $ do
+  promotionRefs <- discoverySource "artist_promo_slot" $ whenTableExists "artist_promo_slot" $ do
     rows <- selectList ([] :: [Filter ArtistPromoSlot]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       mkPartyRef "artist_promo_slot.artist_party_id" (intKeyText rowId)
         (artistPromoSlotArtistPartyId row))
-  engagementRefs <- whenTableExists "engagement_event" $ do
+  engagementRefs <- discoverySource "engagement_event" $ whenTableExists "engagement_event" $ do
     rows <- selectList [EngagementEventTargetArtistId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       maybe (pure Nothing) (mkPartyRef "engagement_event.target_artist_id" (intKeyText rowId))
         (engagementEventTargetArtistId row))
-  socialProfileRefs <- do
+  socialProfileRefs <- discoverySource "social_artist_profile" $ do
     rows <- selectList ([] :: [Filter Social.ArtistProfile]) []
     pure
       [ DiscoveryReference "social_artist_profile" (intKeyText rowId)
@@ -306,7 +324,7 @@ discoverArtistReferences = do
           (Just (fromSqlKey rowId))
       | Entity rowId row <- rows
       ]
-  eventRefs <- do
+  eventRefs <- discoverySource "event_artist" $ do
     rows <- selectList ([] :: [Filter Social.EventArtist]) []
     catMaybes <$> forM rows (\(Entity _ row) -> do
       mArtist <- get (Social.eventArtistArtistId row)
@@ -317,22 +335,22 @@ discoverArtistReferences = do
           (Social.artistProfileName artist)
           (Social.artistProfilePartyId artist >>= partyIdFromText)
           (Just (fromSqlKey (Social.eventArtistArtistId row)))) mArtist)
-  broadcastRefs <- whenTableExists "event_live_broadcast" $ do
+  broadcastRefs <- discoverySource "event_live_broadcast" $ whenTableExists "event_live_broadcast" $ do
     rows <- selectList ([] :: [Filter Social.EventLiveBroadcast]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       mkSocialProfileRef "event_live_broadcast.artist_id" (keyText rowId)
         (Social.eventLiveBroadcastArtistId row))
-  artistGenreRefs <- whenTableExists "artist_genre" $ do
+  artistGenreRefs <- discoverySource "artist_genre" $ whenTableExists "artist_genre" $ do
     rows <- selectList ([] :: [Filter Social.ArtistGenre]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       mkSocialProfileRef "artist_genre.artist_id" (keyText rowId)
         (Social.artistGenreArtistId row))
-  socialArtistFollowRefs <- whenTableExists "artist_follow" $ do
+  socialArtistFollowRefs <- discoverySource "artist_follow" $ whenTableExists "artist_follow" $ do
     rows <- selectList ([] :: [Filter Social.ArtistFollow]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       mkSocialProfileRef "artist_follow.artist_id" (keyText rowId)
         (Social.artistFollowArtistId row))
-  externalRefs <- do
+  externalRefs <- discoverySource "external_artist_ref" $ do
     rows <- selectList ([] :: [Filter Social.ExternalArtistRef]) []
     catMaybes <$> forM rows (\(Entity rowId row) -> do
       mArtist <- get (Social.externalArtistRefArtistId row)
@@ -341,18 +359,18 @@ discoverArtistReferences = do
           (Social.artistProfileName artist)
           (Social.artistProfilePartyId artist >>= partyIdFromText)
           (Just (fromSqlKey (Social.externalArtistRefArtistId row)))) mArtist)
-  syncRefs <- do
+  syncRefs <- discoverySource "social_sync_post.artist_party_id" $ do
     rows <- selectList [SocialSyncPostArtistPartyId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       maybe (pure Nothing) (mkPartyRef "social_sync_post.artist_party_id" (intKeyText rowId))
         (socialSyncPostArtistPartyId row))
-  syncAccountProfileRefs <- do
+  syncAccountProfileRefs <- discoverySource "social_sync_account" $ do
     rows <- selectList [SocialSyncAccountArtistProfileId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       maybe (pure Nothing)
         (mkCoreProfileRef "social_sync_account.artist_profile_id" (intKeyText rowId))
         (socialSyncAccountArtistProfileId row))
-  syncPostProfileRefs <- do
+  syncPostProfileRefs <- discoverySource "social_sync_post.artist_profile_id" $ do
     rows <- selectList [SocialSyncPostArtistProfileId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       maybe (pure Nothing)
@@ -704,9 +722,9 @@ executeRun actor mode ArtistEnrichmentRunRequest{..} (Entity runId _runRow) = do
     , ArtistEnrichmentRunHeartbeatAt =. now
     , ArtistEnrichmentRunErrorSummary =. Nothing
     ]
-  discovered <- discoverArtistReferences
-  persisted <- mapM (persistDiscoveryReference now) discovered
-  existingNames <- existingPartyNames
+  discovered <- enrichmentStage "discovery" discoverArtistReferences
+  persisted <- enrichmentStage "inventory" (mapM (persistDiscoveryReference now) discovered)
+  existingNames <- enrichmentStage "name lookup" existingPartyNames
   let grouped = Map.elems (Map.fromListWith (<>)
         [ (artistInventoryReferenceNormalizedName row, [entity])
         | entity@(Entity _ row) <- persisted
@@ -715,14 +733,15 @@ executeRun actor mode ArtistEnrichmentRunRequest{..} (Entity runId _runRow) = do
         Nothing -> grouped
         Just rawArtistId -> filter (groupContainsArtist (toSqlKey rawArtistId)) grouped
       scopedGroups = maybe filteredGroups (`take` filteredGroups) (boundedBatch aerrBatchSize)
-  counters <- foldGroups actor mode now existingNames scopedGroups
-  profiles <- selectList ([] :: [Filter ArtistProfile]) []
+  counters <- enrichmentStage "matching" (foldGroups actor mode now existingNames scopedGroups)
+  profiles <- enrichmentStage "profile audit" (selectList ([] :: [Filter ArtistProfile]) [])
   let scopedProfiles = case aerrArtistId of
         Nothing -> profiles
         Just rawArtistId -> filter
           ((== toSqlKey rawArtistId) . artistProfileArtistPartyId . entityVal) profiles
-  corrected <- auditProfileSlugs actor mode now scopedProfiles
-  staleProfiles <- auditProfileStaleness now (fromMaybe 90 aerrStaleDays) scopedProfiles
+  corrected <- enrichmentStage "profile slug audit" (auditProfileSlugs actor mode now scopedProfiles)
+  staleProfiles <- enrichmentStage "stale profile audit"
+    (auditProfileStaleness now (fromMaybe 90 aerrStaleDays) scopedProfiles)
   finished <- liftIO getCurrentTime
   let counterJson = jsonText $ object
         [ "referencesDiscovered" .= length discovered
@@ -803,10 +822,12 @@ foldGroups actor mode now existingByName = go (0, 0, 0)
             ]
       case disposition of
         ObsoleteReference -> do
-          setRows rows "obsolete_review" (Just 1)
+          enrichmentStage "matching of obsolete references" $
+            setRows rows "obsolete_review" (Just 1)
           go (matched, created, queued + 1) rest
         NeedsReview reason confidence -> do
-          setRows rows "needs_review" (Just confidence)
+          enrichmentStage "matching for review" $
+            setRows rows "needs_review" (Just confidence)
           let internalPartyIds = nub (mapMaybe
                 (artistInventoryReferenceArtistPartyId . entityVal) rows)
               normalizedName = maybe ""
@@ -819,7 +840,7 @@ foldGroups actor mode now existingByName = go (0, 0, 0)
                 , "match" .= evidence
                 , "candidateArtistId" .= fmap fromSqlKey candidateId
                 ]
-          case candidatePartyIds of
+          enrichmentStage "identity review queue" $ case candidatePartyIds of
             [] -> queueIdentity rows Nothing "tdf_inventory" Nothing Nothing
               (candidateEvidence Nothing) confidence now
             candidates -> forM_ candidates $ \candidateId ->
@@ -827,8 +848,9 @@ foldGroups actor mode now existingByName = go (0, 0, 0)
                 (candidateEvidence (Just candidateId)) confidence now
           go (matched, created, queued + 1) rest
         MatchExisting partyId confidence -> do
-          setRowsArtist rows partyId "matched" confidence
-          when (mode == "production") $ do
+          enrichmentStage "matching of an existing artist" $
+            setRowsArtist rows partyId "matched" confidence
+          when (mode == "production") $ enrichmentStage "profile setup of a matched artist" $ do
             let displayName = maybe "Artist"
                   (artistInventoryReferenceOriginalName . entityVal) (listToMaybe rows)
             existingProfile <- getBy (UniqueArtistProfile partyId)

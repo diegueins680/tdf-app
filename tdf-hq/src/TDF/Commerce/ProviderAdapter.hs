@@ -21,6 +21,7 @@ module TDF.Commerce.ProviderAdapter
   , AdapterContext(..)
   , MoneyBreakdown(..)
   , SplitTransfer(..)
+  , PaymentBuyer(..)
   , CreatePayment(..)
   , ExpectedPayment(..)
   , PaymentLocator(..)
@@ -165,6 +166,16 @@ data SplitTransfer = SplitTransfer
   , stAmountMinor :: Int64
   } deriving (Eq)
 
+-- | Buyer identity for providers whose contract requires it. Values are the
+-- buyer's own trimmed input; each adapter validates what it needs.
+data PaymentBuyer = PaymentBuyer
+  { pbGivenName    :: Text
+  , pbSurname      :: Text
+  , pbEmail        :: Text
+  , pbDocumentType :: Text
+  , pbDocument     :: Text
+  } deriving (Eq, Show)
+
 data CreatePayment = CreatePayment
   { cpPaymentMethod    :: PaymentMethod
   , cpReference        :: Text
@@ -174,6 +185,10 @@ data CreatePayment = CreatePayment
   , cpNotificationUrl  :: Maybe Text
   , cpBuyerPhone       :: Maybe Text
   , cpBuyerCountryCode :: Maybe Text
+  , cpBuyer            :: Maybe PaymentBuyer
+    -- ^ Identity the buyer typed for a provider that requires it (PlaceToPay
+    -- certification). Sent only to that provider; never part of the request
+    -- fingerprint, so persisted operations keep their original identity.
   , cpIpAddress        :: Text
   , cpUserAgent        :: Text
   , cpTransfers        :: [SplitTransfer]
@@ -235,6 +250,10 @@ data ProviderAdapter = ProviderAdapter
   , adapterBuildVoid          :: AdapterContext -> PaymentLocator -> Either AdapterError AdapterRequest
   , adapterBuildRefund        :: AdapterContext -> PaymentMutation -> Either AdapterError AdapterRequest
   , adapterBuildSameDayReverse :: AdapterContext -> PaymentMutation -> Either AdapterError AdapterRequest
+    -- | Post-capture status check of an already verified charge, keyed only
+    -- by the immutable merchant reference. It detects a provider-side
+    -- reversal that no notification announces; it is never capture evidence.
+  , adapterBuildSettledStatusQuery :: AdapterContext -> PaymentLocator -> Either AdapterError ProviderStatusQuery
   , adapterParseResponse      :: AdapterOperation -> PaymentLocator -> Value -> Either AdapterError AdapterResult
   , adapterAssessNotification :: Value -> Either AdapterError NotificationAssessment
   }

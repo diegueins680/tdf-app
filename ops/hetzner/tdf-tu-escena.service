@@ -1,0 +1,15 @@
+[Unit]
+Description=Seguimiento de respuestas de Tu Escena Conectada en Meta y el CRM de TDF
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/tdf/tu-escena/tu_escena_followup.py --deliver
+StateDirectory=tdf-tu-escena
+StateDirectoryMode=0700
+UMask=0077
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes

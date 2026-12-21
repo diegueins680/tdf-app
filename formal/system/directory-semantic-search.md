@@ -31,6 +31,10 @@ rank    = organic + .10*image
 order   = rank DESC, source_updated_at DESC, entity_kind, entity_id
 ```
 
+For an empty query, organic browsing orders designated TDF events by start time
+before the relevance-ordered remainder. The cursor includes this ordering when it
+locates the boundary row.
+
 An embedding pair is *usable* only when all of these hold:
 
 - the flag is on, the configured model has 1536 dimensions, and `q` has at least 3

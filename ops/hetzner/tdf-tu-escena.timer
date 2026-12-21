@@ -1,0 +1,10 @@
+[Unit]
+Description=Seguimiento de Tu Escena cada 15 minutos entre 08:00 y 23:00 de Quito
+
+[Timer]
+OnCalendar=*-*-* 08..22:00/15:00 America/Guayaquil
+AccuracySec=15s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

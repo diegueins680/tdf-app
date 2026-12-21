@@ -117,3 +117,14 @@ describe('SkeletonCards accessibility', () => {
     }
   });
 });
+
+it('renders the page title as the only first-level heading', async () => {
+  const mountNode = document.createElement('div');
+  document.body.appendChild(mountNode);
+  const view = await render(mountNode, <PageShell title="Club de Fans" subtitle="Novedades"><p>Contenido</p></PageShell>);
+  try {
+    const headings = mountNode.querySelectorAll('h1');
+    expect(headings).toHaveLength(1);
+    expect(headings[0]?.textContent).toBe('Club de Fans');
+  } finally { await view.cleanup(); }
+});

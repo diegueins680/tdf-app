@@ -19,6 +19,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Meta } from '../api/meta';
 import { API_BASE_URL } from '../api/client';
 import { formatDateTimeForUser } from '../utils/formatters';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const RESOURCE_LINKS = [
   { label: 'Documentación (Redoc)', href: '/docs' },
@@ -117,8 +118,8 @@ export default function AboutPage() {
 
       {hasMetaError && (
         <Alert severity="error">
-          {versionError instanceof Error ? versionError.message : ''}
-          {healthError instanceof Error ? ` · ${healthError.message}` : ''}
+          {versionError instanceof Error ? friendlyErrorMessage(versionError) : ''}
+          {healthError instanceof Error ? ` · ${friendlyErrorMessage(healthError)}` : ''}
         </Alert>
       )}
 
@@ -229,7 +230,7 @@ export default function AboutPage() {
               <Typography variant="overline">Contacto</Typography>
               <Typography variant="h6">Equipo de producto</Typography>
               <Typography variant="body2" color="text.secondary">
-                Para soporte, escribe a <Link href="mailto:product@tdfrecords.com">product@tdfrecords.com</Link> o
+                Para soporte, escribe a <Link href="mailto:product@tdfrecords.net">product@tdfrecords.net</Link> o
                 abre un ticket en Slack #hq-support.
               </Typography>
               <Chip icon={<GroupsIcon />} label="TDF Ops" size="small" sx={{ alignSelf: 'flex-start', mt: 1 }} />

@@ -2,11 +2,11 @@ import SignupMobileInvitation from '../mobile/SignupMobileInvitation';
 import MobilePromo from '../mobile/MobilePromo';
 import { useMobileTelemetry } from '../mobile/telemetry';
 import { useTranslation } from 'react-i18next';
-import { Box, Button, CircularProgress, Container, Drawer, IconButton, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Container, Divider, Drawer, IconButton, ListSubheader, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import BrandLogo from './BrandLogo';
 import type { ReactNode } from 'react';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { lazyWithReload as lazy } from '../utils/lazyWithReload';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
@@ -20,6 +20,8 @@ import { OfflineBanner } from './OfflineBanner';
 import UpcomingEventsCarousel, { EVENTS_PATH } from './events/UpcomingEventsCarousel';
 import MarketplaceCartButton from './MarketplaceCartButton';
 import { useSession } from '../session/SessionContext';
+import { useOptionalThemeMode } from '../theme/themeModeContext';
+import { PublicShellQuietContext } from '../utils/publicShellQuiet';
 import {
   hasInstagramTrafficSignal,
   readStoredInstagramTraffic,
@@ -47,6 +49,10 @@ const PUBLIC_NAV_ITEMS = [
 // "Más opciones", which is the whole navigation on phones.
 const isHeaderRowPath = (path: string) =>
   path === EVENTS_PATH || path === '/tdf' || path === '/fans' || path === '/marketplace' || path === '/reservar';
+// A phone has room for two of them under the logo: what is on, and booking the studio.
+const isPhoneHeaderPath = (path: string) => path === EVENTS_PATH || path === '/reservar';
+// Paying, holding a ticket or an order, and booking are tasks to finish, not moments to recruit app testers.
+const TASK_ROUTE = /^\/(?:mis-entradas|reservar|reservas)(?:\/|$)|\/(?:orden|carrito|cotizaciones|pedido)(?:\/|$)|\/pago-datafast$/;
 
 interface FooterAction {
   label: string;
@@ -83,6 +89,11 @@ export default function PublicBranding({
   // and the rest of the navigation until the task is over.
   const focusedPurchase = /^\/eventos\/[1-9]\d{0,18}\/(?:entradas$|orden\/)/.test(location.pathname)
     || location.pathname === '/pagos/retorno';
+  // Pages report a dead end (missing artist, withdrawn event, 404) through the context below.
+  const [deadEnds, setDeadEnds] = useState(0);
+  const reportDeadEnd = useCallback((quiet: boolean) => setDeadEnds((count) => Math.max(0, count + (quiet ? 1 : -1))), []);
+  const noPromotion = focusedPurchase || deadEnds > 0 || TASK_ROUTE.test(location.pathname);
+  const themeMode = useOptionalThemeMode();
   const signupInvitation = Boolean(session && (location.state as { mobileInvitation?: boolean } | null)?.mobileInvitation);
   const landingMobilePromo = ['/', '/inicio', '/tdf', '/fans', '/comunidad'].includes(location.pathname);
   const pageMobilePromo = signupInvitation || landingMobilePromo || profileRoute;
@@ -201,7 +212,7 @@ export default function PublicBranding({
           }}
         >
           <Container maxWidth="xl">
-            <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} useFlexGap sx={{ flexWrap: 'wrap', rowGap: { xs: 0.5, md: 2 } }}>
               <Stack direction="row" alignItems="center" spacing={2} sx={{ minWidth: 0 }}>
                 {session && (
                   <Tooltip title={t('authEntry.featureMenu')}>
@@ -230,37 +241,48 @@ export default function PublicBranding({
                     }}
                   />
                 </Box>
-                {!focusedPurchase && <Stack
-                  component="nav"
-                  aria-label={t('authEntry.mainNavigation')}
-                  direction="row"
-                  spacing={0.5}
-                  sx={{ display: { xs: 'none', md: 'flex' }, flexWrap: 'wrap' }}
-                >
-                  {PUBLIC_NAV_ITEMS.filter((item) => isHeaderRowPath(item.to)).map((item) => (
-                    <Button
-                      key={item.to}
-                      component={RouterLink}
-                      {...navItemProps(item)}
-                      aria-current={isActiveNavItem(item.to) ? 'page' : undefined}
-                      sx={{
-                        textTransform: 'none',
-                        color: isActiveNavItem(item.to) ? 'text.primary' : 'text.secondary',
-                        bgcolor: isActiveNavItem(item.to) ? 'action.selected' : 'transparent',
-                        borderColor: isActiveNavItem(item.to) ? 'divider' : 'transparent',
-                        borderWidth: 1,
-                        borderStyle: 'solid',
-                        fontWeight: isActiveNavItem(item.to) ? 700 : 500,
-                        '&:hover': {
-                          bgcolor: isActiveNavItem(item.to) ? 'action.selected' : 'action.hover',
-                        },
-                      }}
-                    >
-                      {t(item.label)}
-                    </Button>
-                  ))}
-                </Stack>}
               </Stack>
+              {!focusedPurchase && <Stack
+                component="nav"
+                aria-label={t('authEntry.mainNavigation')}
+                direction="row"
+                spacing={0.5}
+                useFlexGap
+                sx={{
+                  flexWrap: 'wrap',
+                  // Below md the links take their own row under the logo; from md up they sit beside it.
+                  order: { xs: 3, md: 0 },
+                  flexBasis: { xs: '100%', md: 0 },
+                  flexGrow: { md: 1 },
+                  minWidth: 0,
+                }}
+              >
+                {PUBLIC_NAV_ITEMS.filter((item) => isHeaderRowPath(item.to)).map((item) => (
+                  <Button
+                    key={item.to}
+                    component={RouterLink}
+                    {...navItemProps(item)}
+                    aria-current={isActiveNavItem(item.to) ? 'page' : undefined}
+                    sx={{
+                      display: { xs: isPhoneHeaderPath(item.to) ? 'inline-flex' : 'none', sm: 'inline-flex' },
+                      // ButtonBase removes the outline, which left these links without a keyboard focus ring.
+                      '&.Mui-focusVisible, &:focus-visible': { outline: '3px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+                      textTransform: 'none',
+                      color: isActiveNavItem(item.to) ? 'text.primary' : 'text.secondary',
+                      bgcolor: isActiveNavItem(item.to) ? 'action.selected' : 'transparent',
+                      borderColor: isActiveNavItem(item.to) ? 'divider' : 'transparent',
+                      borderWidth: 1,
+                      borderStyle: 'solid',
+                      fontWeight: isActiveNavItem(item.to) ? 700 : 500,
+                      '&:hover': {
+                        bgcolor: isActiveNavItem(item.to) ? 'action.selected' : 'action.hover',
+                      },
+                    }}
+                  >
+                    {t(item.label)}
+                  </Button>
+                ))}
+              </Stack>}
               <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 1.5 }} sx={{ maxWidth: '100%', minWidth: 0 }}>
                 {!focusedPurchase && <MarketplaceCartButton />}
                 {!focusedPurchase && <IconButton component={RouterLink} to="/buscar" aria-label={t('authEntry.search')} sx={{ minWidth: 44, minHeight: 44 }}><SearchIcon /></IconButton>}
@@ -304,17 +326,33 @@ export default function PublicBranding({
                       component={RouterLink}
                       to={navItemProps(item).to}
                       onClick={() => { navItemProps(item).onClick?.(); setMenuAnchor(null); }}
-                      sx={{ display: focusedPurchase || !(isHeaderRowPath(item.to) || item.to === '/buscar') ? undefined : { md: 'none' } }}
+                      sx={{ display: focusedPurchase || !(isHeaderRowPath(item.to) || item.to === '/buscar') ? undefined : { xs: isPhoneHeaderPath(item.to) ? 'none' : undefined, sm: isHeaderRowPath(item.to) ? 'none' : undefined, md: 'none' } }}
                     >
                       {t(item.label)}
                     </MenuItem>
                   ))}
+                  <MenuItem component={RouterLink} to="/mis-entradas" onClick={() => setMenuAnchor(null)}>
+                    {t('authEntry.myTickets')}
+                  </MenuItem>
                   <MenuItem component={RouterLink} to="/donar" onClick={() => setMenuAnchor(null)}>
                     {t('authEntry.donate')}
                   </MenuItem>
                   <MenuItem component={RouterLink} to="/feedback" onClick={() => setMenuAnchor(null)}>
                     {t('authEntry.sendFeedback')}
                   </MenuItem>
+                  {themeMode && <Divider component="li" />}
+                  {themeMode && <ListSubheader id="public-appearance-label" sx={{ lineHeight: '32px', bgcolor: 'transparent' }}>{t('authEntry.appearance')}</ListSubheader>}
+                  {themeMode?.options.map((option) => (
+                    <MenuItem
+                      key={option.id}
+                      role="menuitemradio"
+                      aria-checked={themeMode.preferenceId === option.id}
+                      selected={themeMode.preferenceId === option.id}
+                      onClick={() => themeMode.setModeById(option.id)}
+                    >
+                      {option.label}
+                    </MenuItem>
+                  ))}
                 </Menu>
               </Stack>
             </Stack>
@@ -348,15 +386,24 @@ export default function PublicBranding({
         id="main-content"
         tabIndex={-1}
         maxWidth="xl"
-        sx={{ py: { xs: showHeader ? 2 : 3, md: showHeader ? 4 : 5 }, minWidth: 0, outline: 'none' }}
+        sx={{
+          py: { xs: showHeader ? 2 : 3, md: showHeader ? 4 : 5 },
+          minWidth: 0,
+          outline: 'none',
+          // Most pages arrive as a short loading state and then grow. A main that always fills the
+          // first screen keeps the footer from being drawn there and then thrown down the page.
+          minHeight: '100vh',
+        }}
       >
-        {location.pathname !== '/cuenta/eliminar' && <SignupMobileInvitation />}
+        <PublicShellQuietContext.Provider value={reportDeadEnd}>
+        {location.pathname !== '/cuenta/eliminar' && !noPromotion && <SignupMobileInvitation />}
         {showInstagramEntryLinks && !focusedPurchase && <InstagramEntryLinks />}
         {!['/login', '/reset', '/cuenta/eliminar'].includes(location.pathname) && !location.pathname.includes('/orden/') && !focusedPurchase && <UpcomingEventsCarousel />}
         {children}
-        {!signupInvitation && landingMobilePromo && <MobilePromo surface={location.pathname === '/tdf' ? 'tdf_landing' : (location.pathname === '/fans' || location.pathname === '/comunidad') ? 'community' : session ? 'authenticated_home' : 'homepage'} />}
-        {!signupInvitation && profileRoute && <MobilePromo surface="profile" />}
-        {!signupInvitation && bannerMobilePromo && <MobilePromo surface="mobile_banner" banner />}
+        </PublicShellQuietContext.Provider>
+        {!signupInvitation && !noPromotion && landingMobilePromo && <MobilePromo surface={location.pathname === '/tdf' ? 'tdf_landing' : (location.pathname === '/fans' || location.pathname === '/comunidad') ? 'community' : session ? 'authenticated_home' : 'homepage'} />}
+        {!signupInvitation && !noPromotion && profileRoute && <MobilePromo surface="profile" />}
+        {!signupInvitation && !noPromotion && bannerMobilePromo && <MobilePromo surface="mobile_banner" banner />}
       </Container>
       <Box
         component="footer"
@@ -370,7 +417,7 @@ export default function PublicBranding({
         <Container maxWidth="xl">
           {/* One invitation per page (audit decision D3): the footer link stands in only where the page
               shows no invitation of its own, and on phones the dismissable banner already covers it. */}
-          {!['/app', '/cuenta/eliminar'].includes(location.pathname) && !focusedPurchase && !pageMobilePromo && (
+          {!['/app', '/cuenta/eliminar'].includes(location.pathname) && !noPromotion && !pageMobilePromo && (
             <MobilePromo surface="footer" compact desktopOnly={bannerMobilePromo} />
           )}
           <Stack

@@ -51,12 +51,26 @@ it('submits feedback only on successful response and keeps failed input', async 
   expect(capture.mock.calls.some(([event]) => event === 'mobile_feedback_submitted')).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Enviar' })); expect(await screen.findByText(/Tu comentario fue recibido/)).toBeTruthy();
 });
-it('persists banner dismissal for 30 days', () => {
+it('invites only where the visitor\'s platform has confirmed open access', async () => {
   Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Android' });
-  const view = mount(<Promo surface="mobile_banner" banner />); fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }));
+  mount(<Promo surface="mobile_banner" banner />);
+  await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/mobile-distribution.json'));
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(screen.queryByText('Quiero participar')).toBeNull();
+  cleanup();
+  Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'iPhone' });
+  mount(<Promo surface="mobile_banner" banner />);
+  expect(await screen.findByText('Quiero participar')).toBeTruthy();
+});
+it('persists banner dismissal for 30 days', async () => {
+  Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'iPhone' });
+  const view = mount(<Promo surface="mobile_banner" banner />); fireEvent.click(await screen.findByRole('button', { name: 'Ahora no' }));
   expect(promoDismissed()).toBe(true); expect(promoDismissed(Date.now() + DISMISS_MS + 1000)).toBe(false);
   expect(localStorage.getItem(DISMISS_KEY)).toBeTruthy(); view.unmount(); mount(<Promo surface="mobile_banner" banner />);
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
   expect(screen.queryByText('Quiero participar')).toBeNull();
+  // The tests below were written against an Android visitor.
+  Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Android' });
 });
 it('allowlists campaign labels and excludes PII and capability parameters', () => {
   expect(campaignTags('?utm_source=instagram&utm_campaign=tu_escena&token=secret&utm_medium=person@example.com&utm_content=creative_a&utm_term=two words')).toEqual({ source: 'instagram', campaign: 'tu_escena', content: 'creative_a' });
@@ -143,9 +157,10 @@ it('shows the App Store badge once iOS is a public App Store listing, in the pag
   await waitFor(() => expect(badgeSrc('https://apps.apple.com/app/id6779786470')).toBe('/badges/app-store-badge-en.svg'));
   fireEvent.click(screen.getByRole('button', { name: 'Android' }));
   await waitFor(() => expect(document.querySelector('a[href^="https://play.google.com"] img')?.getAttribute('src')).toBe('/badges/google-play-badge-en.png'));
+  // A locale without its own copy reads in Spanish (the app's fallback), badge included.
   await act(async () => { await i18n.changeLanguage('fr'); });
-  await waitFor(() => expect(document.querySelector('a[href^="https://play.google.com"] img')?.getAttribute('src')).toBe('/badges/google-play-badge-en.png'));
-  expect(screen.getByRole('link', { name: 'I already have access: open Google Play' })).toBeTruthy();
+  await waitFor(() => expect(document.querySelector('a[href^="https://play.google.com"] img')?.getAttribute('src')).toBe('/badges/google-play-badge-es.png'));
+  expect(screen.getByRole('link', { name: 'Ya tengo acceso: abrir Google Play' })).toBeTruthy();
 });
 
 it.each(['ios', 'android'] as const)('keeps the %s pre-order link as text instead of a download badge', async platform => {

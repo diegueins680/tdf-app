@@ -35,6 +35,7 @@ import { getArtistHeroImage } from '../utils/artistFallbacks';
 import ArtistProfileImage from '../components/ArtistProfileImage';
 import { formatNumberForUser } from '../utils/formatters';
 import StudioGallery from '../components/StudioGallery';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const GENERAL_SIGNUP_PATH = '/login?signup=1';
 const FAN_SIGNUP_PATH = '/login?signup=1&intent=follow_artists&redirect=/fans';
@@ -596,6 +597,7 @@ function ArtistCarousel({
 }
 
 export default function TdfPlatformPage() {
+  useDocumentTitle('Estudio, escuela y comunidad');
   const location = useLocation();
   const { t } = useTranslation();
   const analytics = useAnalytics();

@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-12-11T14:02:45Z",
+  "previousEvidence": "distribution-2026-12-02.json",
+  "publishedManifest": "https://www.tdfrecords.net/mobile-distribution.json",
+  "ios": {
+    "previousValidUntil": "2026-12-09T04:45:00Z",
+    "method": "Anonymous HTTPS GET with an iPhone user agent",
+    "testFlightUrl": "https://testflight.apple.com/join/7k3VE2JJ",
+    "pageTitle": "Join the TDF Records Mobile beta - TestFlight - Apple",
+    "appSpecificJoinActionPresent": true,
+    "fullOrClosedNoticePresent": false,
+    "validUntil": "2026-12-18T14:02:45Z",
+    "limits": "The public page verifies the invitation. The served build, available seat count and completed installations were not measured."
+  },
+  "android": {
+    "previousValidUntil": "2026-12-09T04:50:00Z",
+    "reverified": false
+  }
+}

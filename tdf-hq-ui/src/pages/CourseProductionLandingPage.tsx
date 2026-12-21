@@ -61,6 +61,7 @@ import { Courses } from '../api/courses';
 import type { DatafastCheckoutDTO } from '../api/types';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
 import PublicBrandBar from '../components/PublicBrandBar';
+import { useMetaTags } from '../hooks/useMetaTags';
 import { useCmsContent } from '../hooks/useCmsContent';
 import {
   COURSE_COHORTS,
@@ -84,6 +85,8 @@ import {
   resolveRuntimeCurrency,
   resolveRuntimeFormatOptions,
 } from '../utils/formatters';
+import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const isAbsoluteUrl = (url: string) => /^https?:\/\//i.test(url) || /^data:image\//i.test(url);
 const normalizeCourseSlugs = (slugs: string[]) =>
@@ -199,7 +202,7 @@ const resolvePublicImageUrl = (
 };
 
 const isProductionCourseSlug = (slug?: string) =>
-  !slug || slug === 'produccion-musical' || slug.startsWith('produccion-musical-');
+  !slug || /^produccion-musical(?:-|$)/i.test(slug);
 
 const createCourseIdempotencyKey = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -410,13 +413,14 @@ export default function CourseProductionLandingPage() {
   const pathSlug = useMemo(() => {
     return trimToUndefined(routeSlug);
   }, [routeSlug]);
+  const isProductionRoute = isProductionCourseSlug(pathSlug) || productionSlugs.includes(pathSlug ?? '');
   const availableSlugs = useMemo(() => {
     if (!pathSlug || pathSlug === 'produccion-musical') return productionSlugs;
-    if (isProductionCourseSlug(pathSlug) || productionSlugs.includes(pathSlug)) {
+    if (isProductionRoute) {
       return normalizeCourseSlugs([pathSlug, ...productionSlugs]);
     }
     return [pathSlug];
-  }, [pathSlug, productionSlugs]);
+  }, [isProductionRoute, pathSlug, productionSlugs]);
   const defaultSelectedSlug = useMemo(() => {
     if (pathSlug && pathSlug !== 'produccion-musical') return pathSlug;
     return productionSlugs[0] ?? COURSE_DEFAULTS.slug;
@@ -766,8 +770,27 @@ export default function CourseProductionLandingPage() {
   const dateRangeLabel = buildDateRangeLabel(meta?.sessions);
   const brandLabel = meta?.title ?? 'Cursos TDF';
   const brandTagline = startDateLabel ? `${brandLabel} · ${startDateLabel}` : brandLabel;
-  const heroImageUrl = resolvePublicImageUrl(meta?.instructorAvatarUrl);
+  const isProductionCourse = isProductionRoute || isProductionCourseSlug(meta?.slug ?? selectedSlug);
   const courseTitle = cmsPayload?.hero?.title ?? meta?.title ?? 'el curso';
+  // The tab, a shared link and a search result name the course, not just the site.
+  const coursePageTitle = courseNotFound
+    ? 'Curso no disponible'
+    : cmsPayload?.hero?.title ?? meta?.title ?? 'Cursos TDF';
+  const coursePageDescription = courseNotFound
+    ? undefined
+    : cmsPayload?.hero?.subtitle ?? meta?.subtitle
+      ?? 'Programa presencial de TDF Records con cupos limitados, práctica guiada y seguimiento del instructor.';
+  // Shared links show what the page shows: the studio on the production course, the instructor elsewhere.
+  const shareImageUrl = isProductionCourse
+    ? `${typeof window === 'undefined' ? '' : window.location.origin}/assets/tdf-studio/maps-control-room-1280.webp`
+    : resolvePublicImageUrl(meta?.instructorAvatarUrl);
+  useMetaTags({
+    title: routeRegistrationId ? `Inscripción · ${coursePageTitle}` : coursePageTitle,
+    ...(coursePageDescription ? { description: coursePageDescription } : {}),
+    ...(meta && /^https:\/\//i.test(shareImageUrl) ? { ogImage: shareImageUrl } : {}),
+    // Order pages and missing courses are not listings.
+    ...(routeRegistrationId || courseNotFound ? { robots: 'noindex,follow' } : {}),
+  });
   const priceLabel = metaQuery.isLoading
     ? null
     : formatCurrencyForUser(meta?.price ?? 150, meta?.currency ?? resolveRuntimeCurrency());
@@ -893,12 +916,15 @@ export default function CourseProductionLandingPage() {
     ).toString();
   }, [checkout]);
 
+  const datafastBuyerPrompt = useDatafastBuyerPrompt();
   const handleDatafastPayment = async () => {
     setAttemptedPaymentMethod('datafast');
     if (!checkout || !checkoutLookupToken) {
       setPaymentError('No encontramos el acceso seguro de esta orden.');
       return;
     }
+    const buyer = await datafastBuyerPrompt.requestBuyer();
+    if (!buyer) return;
     setPaymentBusy(true);
     setPaymentError(null);
     try {
@@ -906,6 +932,7 @@ export default function CourseProductionLandingPage() {
         checkout.courseSlug,
         checkout.registrationId,
         checkoutLookupToken,
+        buyer,
       );
       setDatafastCheckout(providerCheckout);
       setDatafastDialogOpen(true);
@@ -947,7 +974,7 @@ export default function CourseProductionLandingPage() {
   useEffect(() => {
     if (!datafastDialogOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: 'es', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions('es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;
@@ -1107,7 +1134,7 @@ export default function CourseProductionLandingPage() {
             onPrimaryClick={openEnrollment}
             primaryCtaRef={setHeroCtaRef}
             whatsappHref={whatsappHref}
-            imageUrl={heroImageUrl}
+            studioPhoto={isProductionCourse}
             loading={metaQuery.isLoading}
             heroOverride={cmsPayload?.hero}
             seatsLabel={seatsLabel}
@@ -1157,7 +1184,7 @@ export default function CourseProductionLandingPage() {
                   />
                 </Box>
               )}
-              <InstructorCard meta={meta} />
+              {!isProductionCourse && <InstructorCard meta={meta} />}
               {meta?.locationLabel && meta?.locationMapUrl && (
                 <LocationCard label={meta.locationLabel} mapUrl={meta.locationMapUrl} />
               )}
@@ -1238,6 +1265,7 @@ export default function CourseProductionLandingPage() {
           inputRefs={fieldInputRefs}
           submitButtonRef={submitButtonRef}
         />
+        {datafastBuyerPrompt.dialog}
         <Dialog
           open={datafastDialogOpen}
           onClose={() => setDatafastDialogOpen(false)}
@@ -1515,7 +1543,7 @@ function Hero({
   onPrimaryClick,
   primaryCtaRef,
   whatsappHref,
-  imageUrl,
+  studioPhoto,
   heroOverride,
   seatsLabel,
   isFull,
@@ -1526,7 +1554,7 @@ function Hero({
   onPrimaryClick: (trigger: HTMLElement) => void;
   primaryCtaRef?: Ref<HTMLButtonElement>;
   whatsappHref: string;
-  imageUrl: string;
+  studioPhoto: boolean;
   heroOverride?: HeroOverrides;
   seatsLabel?: string;
   isFull: boolean;
@@ -1552,20 +1580,45 @@ function Hero({
         p: { xs: 3, sm: 4, md: 5 },
         display: 'flex',
         alignItems: 'flex-end',
-        backgroundImage: `linear-gradient(90deg, rgba(8,12,24,0.96) 0%, rgba(8,12,24,0.86) 48%, rgba(8,12,24,0.42) 100%), url(${imageUrl})`,
-        backgroundSize: 'cover',
-        backgroundPosition: { xs: 'center top', md: 'center right' },
+        position: 'relative',
+        isolation: 'isolate',
+        overflow: 'hidden',
+        backgroundColor: '#080c18',
+        ...(!studioPhoto && {
+          backgroundImage: `linear-gradient(90deg, rgba(8,12,24,0.96) 0%, rgba(8,12,24,0.86) 48%, rgba(8,12,24,0.42) 100%), url(${resolvePublicImageUrl(meta?.instructorAvatarUrl)})`,
+          backgroundSize: 'cover',
+          backgroundPosition: { xs: 'center top', md: 'center right' },
+        }),
         border: '1px solid rgba(255,255,255,0.08)',
         boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
       }}
     >
+      {studioPhoto && (
+        <Box
+          component="picture"
+          sx={{
+            position: 'absolute', inset: 0, zIndex: -1,
+            '& img': { width: '100%', height: '100%', objectFit: 'cover', objectPosition: { xs: '78% center', md: 'center' } },
+            '&::after': {
+              content: '""', position: 'absolute', inset: 0,
+              background: {
+                xs: 'linear-gradient(180deg, rgba(8,12,24,0.12), rgba(8,12,24,0.84) 38%, #080c18 100%)',
+                md: 'linear-gradient(25deg, #080c18 5%, rgba(8,12,24,0.78) 42%, rgba(8,12,24,0.08) 82%)',
+              },
+            },
+          }}
+        >
+          <source media="(max-width: 600px)" srcSet="/assets/tdf-studio/maps-control-room-640.webp" />
+          <img src="/assets/tdf-studio/maps-control-room-1280.webp" alt="Sala de control de TDF Records con monitores y equipos de mezcla" />
+        </Box>
+      )}
       <Stack spacing={2} sx={{ maxWidth: 820 }}>
         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
           <Chip icon={<VerifiedIcon />} label={heroOverride?.badge1 ?? 'Plazas limitadas'} color="default" sx={{ bgcolor: 'rgba(255,255,255,0.12)', color: '#e2e8f0' }} />
           <Chip icon={<HeadsetIcon />} label={heroOverride?.badge2 ?? 'Mentorías incluidas'} sx={{ bgcolor: 'rgba(255,255,255,0.12)', color: '#e2e8f0' }} />
           <Chip icon={<CalendarTodayIcon />} label={badgeDate} sx={{ bgcolor: 'rgba(255,255,255,0.12)', color: '#e2e8f0' }} />
         </Stack>
-        <Typography variant="h3" fontWeight={700} sx={{ color: '#f8fafc' }}>
+        <Typography component="h1" variant="h3" fontWeight={700} sx={{ color: '#f8fafc' }}>
           {title}
         </Typography>
         <Typography variant="h6" sx={{ color: 'rgba(226,232,240,0.85)', maxWidth: 820 }}>

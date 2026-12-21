@@ -35,6 +35,7 @@ jest.unstable_mockModule('../api/courses', () => ({
   Courses: {
     getMetadata: (slug: string) => getMetadataMock(slug),
     upsert: (payload: CourseUpsert) => upsertMock(payload),
+    listCohorts: () => Promise.resolve([{ ccSlug: 'produccion-musical-jun-2026', ccTitle: 'Curso de Producción Musical' }]),
   },
 }));
 
@@ -137,6 +138,12 @@ const clickButton = async (button: HTMLElement) => {
     button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await flushPromises();
   });
+};
+
+// Publishing asks for confirmation first: nothing is sent until the operator accepts.
+const publishCourse = async (container: HTMLElement) => {
+  await clickButton(getButtonByText(container, 'Publicar curso'));
+  await clickButton(getButtonByText(document.body, 'Sí, publicar'));
 };
 
 const getInputByLabelText = (root: ParentNode, labelText: string) => {
@@ -267,7 +274,7 @@ describe('CourseBuilderPage', () => {
         expect(text(container)).toContain('Crear curso');
         expect(text(container)).not.toContain('Slug:');
         expect(text(document.getElementById('detalles'))).not.toContain('Slug (auto)');
-        expect(countLabelsByText(document.getElementById('detalles') ?? container, 'Landing URL')).toBe(1);
+        expect(countLabelsByText(document.getElementById('detalles') ?? container, 'Enlace de la página del curso')).toBe(1);
         expect(text(document.getElementById('detalles'))).toContain('Slug sugerido:');
         expect(text(document.getElementById('detalles'))).toContain('Instructor principal');
         expect(text(document.getElementById('detalles'))).not.toContain('Cargar curso existente');
@@ -277,14 +284,14 @@ describe('CourseBuilderPage', () => {
         expect(text(document.getElementById('temario'))).toContain('Añadir sección');
         expect(text(document.getElementById('publicacion'))).toContain('Revisar y publicar');
         expect(text(document.getElementById('publicacion'))).toContain('Publicar curso');
-        expect(countLabelsByText(container, 'Cargar curso existente (slug)')).toBe(0);
+        expect(countLabelsByText(container, 'Curso existente')).toBe(0);
         expect(getButtonByText(container, 'Cargar existente').getAttribute('aria-expanded')).toBe('false');
       });
 
       await clickButton(getButtonByText(container, 'Cargar existente'));
 
       await waitForExpectation(() => {
-        expect(countLabelsByText(container, 'Cargar curso existente (slug)')).toBe(1);
+        expect(countLabelsByText(container, 'Curso existente')).toBe(1);
         expect(text(container)).toContain(
           'Usa esto solo para editar un curso ya publicado. Para crear uno nuevo, sigue con Detalles.',
         );
@@ -323,7 +330,7 @@ describe('CourseBuilderPage', () => {
         expect(text(container)).not.toContain('Estado: Publicado');
       });
 
-      await clickButton(getButtonByText(container, 'Publicar curso'));
+      await publishCourse(container);
 
       await waitForExpectation(() => {
         expect(upsertMock).toHaveBeenCalledTimes(1);
@@ -375,18 +382,18 @@ describe('CourseBuilderPage', () => {
         expect(text(document.getElementById('publicacion'))).not.toContain('CTA preview');
         expect(text(document.getElementById('publicacion'))).not.toContain('WhatsApp CTA:');
         expect(text(document.getElementById('publicacion'))).toContain(
-          'Publica desde este resumen. Abre el payload técnico solo si necesitas revisar el JSON que se enviará al servidor.',
+          'Publica desde este resumen. Abre los datos técnicos solo si necesitas revisar exactamente lo que se enviará.',
         );
-        expect(countLabelsByText(document.getElementById('publicacion') ?? container, 'Payload técnico')).toBe(0);
-        expect(getButtonByText(document.getElementById('publicacion') ?? container, 'Ver payload técnico')).toBeTruthy();
+        expect(countLabelsByText(document.getElementById('publicacion') ?? container, 'Datos técnicos')).toBe(0);
+        expect(getButtonByText(document.getElementById('publicacion') ?? container, 'Ver datos técnicos')).toBeTruthy();
       });
 
-      await clickButton(getButtonByText(document.getElementById('publicacion') ?? container, 'Ver payload técnico'));
+      await clickButton(getButtonByText(document.getElementById('publicacion') ?? container, 'Ver datos técnicos'));
 
       await waitForExpectation(() => {
         const publishSection = document.getElementById('publicacion') ?? container;
-        expect(countLabelsByText(publishSection, 'Payload técnico')).toBe(1);
-        expect(getButtonByText(publishSection, 'Ocultar payload técnico').getAttribute('aria-expanded')).toBe('true');
+        expect(countLabelsByText(publishSection, 'Datos técnicos')).toBe(1);
+        expect(getButtonByText(publishSection, 'Ocultar datos técnicos').getAttribute('aria-expanded')).toBe('true');
       });
     } finally {
       await cleanup();
@@ -402,7 +409,7 @@ describe('CourseBuilderPage', () => {
       expect(input.value).toBe('25.50');
       await changeInputValue(input, '40,99');
       expect(JSON.parse(window.localStorage.getItem('tdf-course-builder-draft') ?? '{}')).toMatchObject({ priceInput: '40,99', priceCents: 4099 });
-      await clickButton(getButtonByText(container, 'Publicar curso'));
+      await publishCourse(container);
       await waitForExpectation(() => expect(upsertMock).toHaveBeenCalledTimes(1));
       expect(upsertMock.mock.calls[0]?.[0].priceCents).toBe(4099);
       expect(upsertMock.mock.calls[0]?.[0]).not.toHaveProperty('priceInput');
@@ -434,7 +441,7 @@ describe('CourseBuilderPage', () => {
       input = getInputByLabelText(container, 'Precio (USD)');
       expect(input.value).toBe(raw); expect(input.getAttribute('aria-invalid')).toBe('true');
       await changeInputValue(input, '0');
-      await clickButton(getButtonByText(container, 'Publicar curso'));
+      await publishCourse(container);
       await waitForExpectation(() => expect(upsertMock).toHaveBeenCalledTimes(1));
       expect(upsertMock.mock.calls[0]?.[0].priceCents).toBe(0);
     } finally { await view.cleanup(); }
@@ -449,7 +456,7 @@ describe('CourseBuilderPage', () => {
       expect(input.value).toBe(cents === 2550 ? '25.50' : '90071992547409.91');
       expect(JSON.parse(window.localStorage.getItem('tdf-course-builder-draft') ?? '{}').priceCents).toBe(cents);
       expect(getMetadataMock).not.toHaveBeenCalled();
-      await clickButton(getButtonByText(container, 'Publicar curso'));
+      await publishCourse(container);
       await waitForExpectation(() => expect(upsertMock).toHaveBeenCalledTimes(1));
       expect(upsertMock.mock.calls[0]?.[0].priceCents).toBe(cents);
     } finally { await cleanup(); }
@@ -466,7 +473,7 @@ describe('CourseBuilderPage', () => {
       expect(getButtonByText(container, 'Publicar curso').getAttribute('disabled')).not.toBeNull();
       expect(upsertMock).not.toHaveBeenCalled();
       await changeInputValue(input, '25,50');
-      await clickButton(getButtonByText(container, 'Publicar curso'));
+      await publishCourse(container);
       await waitForExpectation(() => expect(upsertMock).toHaveBeenCalledTimes(1));
       expect(upsertMock.mock.calls[0]?.[0].priceCents).toBe(2550);
     } finally { await cleanup(); }
@@ -481,7 +488,7 @@ describe('CourseBuilderPage', () => {
     const container = document.createElement('div'); document.body.appendChild(container);
     const { cleanup } = await renderPage(container);
     try {
-      await clickButton(getButtonByText(container, 'Publicar curso'));
+      await publishCourse(container);
       await waitForExpectation(() => expect(upsertMock).toHaveBeenCalledTimes(1));
       expect(upsertMock.mock.calls[0]?.[0]).toMatchObject({ priceCents: 2550, subtitle: null, format: null, duration: null,
         sessionStartHour: null, sessionDurationHours: null, locationLabel: null, locationMapUrl: null, whatsappCtaUrl: null,
@@ -497,7 +504,7 @@ describe('CourseBuilderPage', () => {
     try {
       const input = getInputByLabelText(container, 'Precio (USD)');
       await changeInputValue(input, '40,99');
-      await clickButton(getButtonByText(container, 'Publicar curso'));
+      await publishCourse(container);
       await changeInputValue(input, '50,50');
       await act(async () => { finish(buildMetadata({ price: 40.99 })); await flushPromises(); });
       expect(input.value).toBe('50,50');
@@ -515,7 +522,7 @@ describe('CourseBuilderPage', () => {
     const { cleanup } = await renderPage(container);
     try {
       await changeInputValue(getInputByLabelText(container, 'Precio (USD)'), '40,99');
-      await clickButton(getButtonByText(container, 'Publicar curso'));
+      await publishCourse(container);
       const replacement = JSON.stringify({ title: 'Otro borrador', slug: 'otro-borrador', priceCents: 5050, priceInput: '50,50' });
       window.localStorage.setItem('tdf-course-builder-draft', replacement);
       await act(async () => { finish(buildMetadata({ price: 40.99 })); await flushPromises(); });

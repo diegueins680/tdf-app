@@ -6,14 +6,17 @@
 
 module TDF.API where
 
+import TDF.MusicContest (MusicContestAPI)
+import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import qualified TDF.API.Chat as Chat
 import TDF.API.NotificationDelivery (NotificationDeliveryAPI)
+import TDF.API.EventWatch (EventWatchAPI)
 import TDF.VideoCampaigns (VideoCampaignAPI)
 import TDF.API.FanFollowing (FollowArtistAPI, UnfollowArtistAPI)
 import TDF.API.SocialRelationships (FollowersAPI, FollowingAPI, FriendsAPI, SuggestionsAPI, AddFriendAPI, RemoveFriendAPI, VCardAPI)
-import TDF.API.SocialProfiles (ProfileListAPI, ProfileGetAPI)
+import TDF.API.SocialProfiles (ProfileListAPI, ProfileGetAPI, PhotoWallAPI)
 import TDF.Social.API (SocialV2API)
 import TDF.Interactions.API (InteractionsAPI, PublicInteractionsAPI)
 import           Control.Applicative ((<|>))
@@ -72,6 +75,7 @@ import           TDF.API.Calendar    (CalendarAPI)
 import           TDF.API.Marketplace (MarketplaceAPI, MarketplaceAdminAPI)
 import           TDF.API.Merch (MerchPublicAPI, MerchProtectedAPI)
 import           TDF.API.MusicRelease (MusicReleasePublicAPI, MusicReleaseProtectedAPI)
+import           TDF.API.Production (ProductionAPI)
 import           TDF.API.Label (LabelAPI)
 import           TDF.API.Services (ServiceCatalogAPI, ServiceCatalogPublicAPI)
 import           TDF.API.SocialEventsAPI (SocialEventsAPI)
@@ -90,6 +94,7 @@ import           TDF.API.Taxonomy (TaxonomyPublicAPI, TaxonomyProtectedAPI)
 import           TDF.API.Reviews (ReviewsPublicAPI, ReviewsProtectedAPI)
 import           TDF.Operations.API (OperationsAPI)
 import           TDF.EventOperations.API (EventOperationsAPI)
+import           TDF.EventOperations.CrmAPI (EventCrmAPI)
 
 -- Compiler-derived API syntax, not a claim about handler authorization or JSON
 -- instance behavior. No custom parser of Haskell source or catch-all route rule.
@@ -190,6 +195,7 @@ type SocialAPI =
   :<|> RemoveFriendAPI
   :<|> ProfileListAPI
   :<|> ProfileGetAPI
+  :<|> PhotoWallAPI
   :<|> SuggestionsAPI
   :<|> SocialV2API
 
@@ -391,6 +397,7 @@ type BookingPublicAPI =
   :<|> "bookings" :> "public" :> "orders" :> Capture "bookingId" Int64
          :> "datafast" :> "checkout"
          :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] DatafastCheckoutRequest
          :> DatafastClientRequest :> Post '[JSON] DatafastCheckoutDTO
   :<|> "bookings" :> "public" :> "orders" :> Capture "bookingId" Int64
          :> "datafast" :> "status"
@@ -585,6 +592,8 @@ type SeedAPI = Header "X-Seed-Token" Text :> Post '[JSON] NoContent
 
 type SessionAPI =
        Header "Authorization" Text :> Header "Cookie" Text :> "session" :> Get '[JSON] (Maybe SessionResponse)
+  :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "reports" :> Capture "statement" Text
+       :> Get '[JSON] (Headers '[Header "Cache-Control" Text] Value)
   :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "logout" :> Post '[JSON] (SessionCookieHeaders NoContent)
   :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "preferences" :> Get '[JSON] LocalePreferencesDTO
   :<|> Header "Authorization" Text :> Header "Cookie" Text :> "session" :> "preferences" :> ReqBody '[JSON] LocalePreferencesUpdate :> Put '[JSON] LocalePreferencesDTO
@@ -608,6 +617,11 @@ type AccessRequestsAPI =
   :<|> Capture "requestId" Int64 :> "cancel"
          :> ReqBody '[JSON] FeatureAccessRequestCancel
          :> Patch '[JSON] FeatureAccessRequestDTO
+
+type CommunityReferralsAPI =
+       "code" :> Post '[JSON] Text
+  :<|> "claim" :> ReqBody '[JSON] CommunityReferralClaim :> PostNoContent
+  :<|> "summary" :> Get '[JSON] CommunityReferralSummary
 
 type ArtistInvitationsAPI =
        Get '[JSON] [ArtistInvitationLinkDTO]
@@ -671,6 +685,7 @@ type ProtectedAPI =
   :<|> AdsAdminAPI
   :<|> AcademyAccountAPI
   :<|> "admin" :> CoursesAdminAPI
+  :<|> ProductionAPI
   :<|> "label" :> LabelAPI
   :<|> "calendar" :> CalendarAPI
   :<|> CmsAdminAPI
@@ -681,6 +696,7 @@ type ProtectedAPI =
   :<|> "catalog" :> CatalogAPI
   :<|> ServiceStorefrontAdminAPI
   :<|> "access-requests" :> AccessRequestsAPI
+  :<|> "community-referrals" :> CommunityReferralsAPI
   :<|> "artist-invitations" :> ArtistInvitationsAPI
   :<|> "navigation" :> "preferences" :> NavigationPreferencesAPI
   :<|> DirectoryProtectedAPI
@@ -688,6 +704,7 @@ type ProtectedAPI =
   :<|> MerchProtectedAPI
   :<|> OperationsAPI
   :<|> EventOperationsAPI
+  :<|> EventCrmAPI
   :<|> CommerceOperationsAPI
   :<|> ReviewsProtectedAPI
   :<|> MusicReleaseProtectedAPI
@@ -695,8 +712,10 @@ type ProtectedAPI =
 
 type API =
        VersionAPI
+  :<|> MusicContestAPI
   :<|> "health" :> HealthAPI
   :<|> "mcp" :> McpAPI
+  :<|> EventWatchAPI
   :<|> SessionAPI
   :<|> "login"  :> LoginAPI
   :<|> "login"  :> "google" :> GoogleLoginAPI

@@ -118,6 +118,18 @@ export default defineConfig({
           ) {
             return 'mui';
           }
+          // Libraries used only by lazy routes. Left in the catch-all `vendor`
+          // chunk they are downloaded on every first visit, including the 404
+          // page; named chunks load with the routes that import them.
+          if (
+            /\/node_modules\/(react-markdown|remark-[^/]+|rehype-[^/]+|micromark[^/]*|mdast-util-[^/]+|hast-util-[^/]+|unist-util-[^/]+|unified|vfile[^/]*|property-information|markdown-table|html-url-attributes|trim-lines|trough|bail|zwitch|longest-streak|ccount|decode-named-character-reference|character-entities[^/]*|space-separated-tokens|comma-separated-tokens|style-to-object|style-to-js|inline-style-parser|estree-util-is-identifier-name)\//.test(id)
+          ) {
+            return 'markdown';
+          }
+          if (/\/node_modules\/(react-hook-form|@hookform)\//.test(id)) return 'forms';
+          if (id.includes('/node_modules/@stripe/')) return 'stripe';
+          if (/\/node_modules\/(react-redux|redux|use-memo-one|raf-schd|css-box-model|tiny-invariant)\//.test(id)) return 'dnd';
+          if (id.includes('/node_modules/preact/')) return 'fullcalendar';
           if (id.includes('@hello-pangea/dnd')) return 'dnd';
           if (id.includes('luxon')) return 'luxon';
           if (id.includes('qrcode')) return 'qrcode';

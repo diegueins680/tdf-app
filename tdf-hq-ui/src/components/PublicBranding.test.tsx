@@ -4,6 +4,7 @@ import { act } from 'react';
 import { waitFor } from '@testing-library/dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expectNoSeriousAccessibilityViolations } from '../test/accessibility';
 
 let activeSession: {
@@ -15,6 +16,9 @@ let activeSession: {
 const logoutMock = jest.fn();
 
 jest.unstable_mockModule('../session/SessionContext', () => ({
+  // The session menu's account dialog loads the API client, which reads these.
+  getStoredSessionToken: () => null,
+  getActiveSession: () => activeSession,
   useSession: () => ({
     session: activeSession,
     loading: false,
@@ -25,6 +29,9 @@ jest.unstable_mockModule('../session/SessionContext', () => ({
 }));
 
 
+
+// The session menu's account dialog has its own suite and needs providers this shell test does not mount.
+jest.unstable_mockModule('./AccountDialog', () => ({ default: () => null }));
 
 jest.unstable_mockModule('./BrandLogo', () => ({
   default: () => <span>TDF Records</span>,
@@ -46,6 +53,19 @@ jest.unstable_mockModule('./NotificationBell', () => ({
 }));
 
 const { default: PublicBranding } = await import('./PublicBranding');
+const { useQuietPublicShell } = await import('../utils/publicShellQuiet');
+const { ThemeModeContext } = await import('../theme/themeModeContext');
+
+// The invitation to TDF Mobile only appears while the published manifest confirms open access.
+const openChannel = { capacity: 'available', verifiedAt: new Date(Date.now() - 60_000).toISOString(), validUntil: new Date(Date.now() + 86_400_000).toISOString() };
+const openDistribution = {
+  ios: { ...openChannel, status: 'testflight_external', url: 'https://testflight.apple.com/join/7k3VE2JJ' },
+  android: { ...openChannel, status: 'closed_testing', admission: 'direct', url: 'https://play.google.com/apps/testing/com.tdf.records' },
+};
+const serveDistribution = (distribution: unknown) => {
+  global.fetch = jest.fn<typeof fetch>().mockResolvedValue({ ok: true, json: async () => distribution } as Response);
+};
+beforeEach(() => serveDistribution(openDistribution));
 
 const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -53,11 +73,13 @@ const renderBranding = async (container: HTMLElement, route: string | { pathname
   let root: Root | null = createRoot(container);
   await act(async () => {
     root?.render(
-      <MemoryRouter initialEntries={[route]}>
-        <PublicBranding>
-          <div>Contenido publico</div>
-        </PublicBranding>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[route]}>
+          <PublicBranding>
+            <div>Contenido publico</div>
+          </PublicBranding>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     await flushPromises();
   });
@@ -439,3 +461,88 @@ it.each(['/eventos/141/entradas', '/eventos/141/orden/9', '/pagos/retorno'])(
     } finally { await view.cleanup(); container.remove(); }
   },
 );
+
+it.each(['/mis-entradas', '/reservar', '/reservas/orden/9', '/tienda/demo/carrito'])(
+  'does not recruit app testers in the middle of a ticket, order or booking task: %s', async (route) => {
+    activeSession = null;
+    const container = document.createElement('div'); document.body.appendChild(container);
+    const view = await renderBranding(container, route);
+    try {
+      await act(async () => { await flushPromises(); await flushPromises(); });
+      expect(container.querySelector('aside[aria-label="TDF Mobile"]')).toBeNull();
+    } finally { await view.cleanup(); container.remove(); }
+  },
+);
+
+it('drops the TDF Mobile invitation when the page reports a dead end, and when the platform has no open access', async () => {
+  activeSession = null;
+  const userAgent = navigator.userAgent;
+  Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Android' });
+  const DeadEnd = () => { useQuietPublicShell(); return <p>No encontramos este artista.</p>; };
+  const mount = async (children: React.ReactNode) => {
+    const container = document.createElement('div'); document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={['/artista/demo']}><PublicBranding>{children}</PublicBranding></MemoryRouter>);
+      await flushPromises(); await flushPromises(); await flushPromises();
+    });
+    return { container, cleanup: async () => { await act(async () => { root.unmount(); await flushPromises(); }); container.remove(); } };
+  };
+  try {
+    const found = await mount(<p>Perfil</p>);
+    await waitFor(() => expect(found.container.querySelector('aside[aria-label="TDF Mobile"]')).not.toBeNull());
+    await found.cleanup();
+
+    const missing = await mount(<DeadEnd />);
+    expect(missing.container.querySelector('aside[aria-label="TDF Mobile"]')).toBeNull();
+    await missing.cleanup();
+
+    serveDistribution({ ...openDistribution, android: { status: 'unavailable', verifiedAt: '2026-01-01', validUntil: '2027-01-01' } });
+    const closed = await mount(<p>Perfil</p>);
+    expect(closed.container.querySelector('aside[aria-label="TDF Mobile"]')).toBeNull();
+    await closed.cleanup();
+  } finally { Object.defineProperty(navigator, 'userAgent', { configurable: true, value: userAgent }); }
+});
+
+it('lists "Mis entradas" under more options and keeps the two phone links in the header navigation', async () => {
+  activeSession = null;
+  const container = document.createElement('div'); document.body.appendChild(container);
+  const view = await renderBranding(container, '/tdf');
+  try {
+    const nav = container.querySelector('header nav[aria-label="Navegación principal"]')!;
+    expect(nav.querySelector('a[href="/social/eventos"]')?.textContent).toBe('Eventos');
+    expect(nav.querySelector('a[href="/reservar"]')?.textContent).toBe('Reservar');
+    const more = container.querySelector<HTMLButtonElement>('button[aria-label="Más opciones"]')!;
+    await act(async () => { more.click(); await flushPromises(); });
+    expect(document.querySelector('[role="menu"] a[href="/mis-entradas"]')?.textContent).toBe('Mis entradas');
+  } finally { await view.cleanup(); container.remove(); }
+});
+
+it('lets a visitor choose light, dark or system appearance from more options', async () => {
+  activeSession = null;
+  const setModeById = jest.fn();
+  const options = [
+    { id: 'mode-system', code: 'system', label: 'Usar configuración del sistema' },
+    { id: 'mode-light', code: 'light', label: 'Tema claro' },
+    { id: 'mode-dark', code: 'dark', label: 'Tema oscuro' },
+  ] as const;
+  const container = document.createElement('div'); document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(
+      <ThemeModeContext.Provider value={{ mode: 'light', preference: 'system', preferenceId: 'mode-system', options, catalogSource: 'emergency', catalogLoading: false, catalogError: false, toggleMode: jest.fn(), setModeById }}>
+        <MemoryRouter initialEntries={['/tdf']}><PublicBranding><p>Contenido</p></PublicBranding></MemoryRouter>
+      </ThemeModeContext.Provider>,
+    );
+    await flushPromises();
+  });
+  try {
+    await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="Más opciones"]')!.click(); await flushPromises(); });
+    const choices = Array.from(document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitemradio"]'));
+    expect(choices.map((choice) => [choice.textContent, choice.getAttribute('aria-checked')])).toEqual([
+      ['Usar configuración del sistema', 'true'], ['Tema claro', 'false'], ['Tema oscuro', 'false'],
+    ]);
+    await act(async () => { choices[2]!.click(); await flushPromises(); });
+    expect(setModeById).toHaveBeenCalledWith('mode-dark');
+  } finally { await act(async () => { root.unmount(); await flushPromises(); }); container.remove(); }
+});

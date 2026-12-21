@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "0c0679fec3d4d9beb1ee",
+  "reviewed": true,
+  "justification": "Preserve the 296 reviewed migrations of protected main c1a3f82b8a8c6aba1b0d795c60be7a5deef7b7c5 in order and every applied SQL byte, ending with 2026-11-21_school_schedule_occupancy and 2026-12-17_social_event_series, which protected main appended while this batch was open; append after them, unchanged, the original SQL of the two accepted contest pull requests as the batch review describes: 2026-12-01_music_contest (#890), 2026-12-02_event_production_studio (#892). Neither reads or writes the school schedule occupancy or the event series tables. The protected-main review is kept unchanged as previousDecision; the batch review of the same two appends is kept unchanged in concurrentReviewHistory.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "combined-contests-20261215",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 298
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:f51b846e4cc244330b7db41df96197e7124550ac50ce5e482d2d7cb83724cbf2"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:bb3fd3502404616ab99a460d8f03178f9342d9ccc8f370a1755c0285443fbf71"
+    }
+  ]
+}

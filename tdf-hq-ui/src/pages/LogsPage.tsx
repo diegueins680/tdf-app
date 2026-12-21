@@ -24,6 +24,7 @@ import { formatTimestampForDisplay } from '../utils/dateTime';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { EmptyState } from '../components/PageShell';
 import SubjectIcon from '@mui/icons-material/Subject';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface LogEntry {
   logTimestamp: string;
@@ -150,13 +151,13 @@ export default function LogsPage() {
             </Button>
           )}
         >
-          No se pudieron cargar los logs: {logsQuery.error instanceof Error ? logsQuery.error.message : 'error desconocido'}
+          No se pudieron cargar los logs. {friendlyErrorMessage(logsQuery.error)}
         </Alert>
       )}
 
       {clearLogsMutation.isError && (
         <Alert severity="error">
-          No se pudieron vaciar los logs: {clearLogsMutation.error instanceof Error ? clearLogsMutation.error.message : 'error desconocido'}
+          No se pudieron vaciar los logs. {friendlyErrorMessage(clearLogsMutation.error)}
         </Alert>
       )}
 

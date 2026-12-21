@@ -30,6 +30,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { Internships } from '../api/internships';
 import { InternAudit } from '../api/internAudit';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import type { InternProjectDTO, InternTaskDTO, InternTaskUpdate } from '../api/types';
 import PageShell, { EmptyState } from '../components/PageShell';
 import { useSession } from '../session/SessionContext';
@@ -86,7 +87,7 @@ const formatDateTime = (value?: string | null) => {
 };
 
 const errorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error && error.message.trim() !== '' ? error.message : fallback;
+  friendlyErrorMessage(error, fallback);
 
 export default function InternTaskDetailPage() {
   const { t } = useTranslation();

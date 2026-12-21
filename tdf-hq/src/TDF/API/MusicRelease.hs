@@ -43,6 +43,7 @@ module TDF.API.MusicRelease
   , MusicUploadConfirmRequest(..)
   ) where
 
+import TDF.Commerce.DatafastBuyer (DatafastCheckoutRequest)
 import TDF.Commerce.DatafastClientIP (DatafastClientRequest)
 
 import Data.Aeson
@@ -105,6 +106,10 @@ type MusicReleasePublicAPI = "music" :>
   :<|> "artists" :> Capture "artistPartyId" Int64 :> "featured-track"
          :> Header "CF-IPCountry" Text
          :> Get '[JSON] (Headers '[Header "Cache-Control" Text] Value)
+  :<|> "artists" :> Capture "artistPartyId" Int64 :> "songs" :> Header "CF-IPCountry" Text
+         :> QueryParam "offset" Int :> Get '[JSON] (Headers '[Header "Cache-Control" Text] [Value])
+  :<|> "listeners" :> Capture "partyId" Int64 :> "top-songs" :> Header "CF-IPCountry" Text
+         :> Get '[JSON] (Headers '[Header "Cache-Control" Text] Value)
   :<|> "legacy" :> Capture "sourceId" Text :> "access"
          :> Get '[JSON] (Headers '[Header "Cache-Control" Text] Value)
   )
@@ -164,6 +169,9 @@ type MusicReleaseProtectedAPI = "music" :>
   :<|> "playlists" :> Capture "playlistId" UUID :> "items" :> Capture "itemId" UUID :> Delete '[JSON] NoContent
   :<|> "me" :> "playback-events" :> Header "CF-IPCountry" Text
          :> ReqBody '[JSON] MusicPlaybackEventRequest :> Post '[JSON] NoContent
+  :<|> "me" :> "top-songs" :> Header "CF-IPCountry" Text
+         :> Get '[JSON] (Headers '[Header "Cache-Control" Text] Value)
+  :<|> "me" :> "top-songs" :> "published" :> ReqBody '[JSON] Bool :> Put '[JSON] NoContent
   :<|> "history" :> Header "CF-IPCountry" Text :> Get '[JSON] [Value]
   :<|> "infringement-reports" :> Header "Idempotency-Key" Text
          :> ReqBody '[JSON] MusicInfringementReportRequest :> PostCreated '[JSON] Value
@@ -176,7 +184,8 @@ type MusicReleaseProtectedAPI = "music" :>
          :> ReqBody '[JSON] MusicPurchaseCreateRequest :> PostCreated '[JSON] Value
   :<|> "purchases" :> Get '[JSON] [Value]
   :<|> "purchases" :> Capture "purchaseId" UUID :> "datafast" :> "checkout"
-         :> Header "Idempotency-Key" Text :> DatafastClientRequest :> Post '[JSON] Value
+         :> Header "Idempotency-Key" Text :> ReqBody '[JSON] DatafastCheckoutRequest
+         :> DatafastClientRequest :> Post '[JSON] Value
   :<|> "purchases" :> Capture "purchaseId" UUID :> "datafast" :> "status"
          :> Header "Idempotency-Key" Text :> ReqBody '[JSON] MusicDatafastStatusRequest :> Post '[JSON] Value
   :<|> "purchases" :> Capture "purchaseId" UUID :> "paypal" :> "create"

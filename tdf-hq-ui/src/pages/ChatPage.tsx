@@ -41,6 +41,7 @@ import LazyPaginatedList from '../components/LazyPaginatedList';
 import type { ChatMessageDTO, ChatThreadDTO } from '../api/types';
 import { useSession } from '../session/SessionContext';
 import { countUnreadThreads, isThreadUnread, loadChatReadMap, markThreadSeen, subscribeToChatReadState } from '../utils/chatReadState';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 // Read receipts stop email/phone reminders, so a transient failure is retried
 // after 1, 2, 4, 8 and 16 seconds before waiting for the next new message.
@@ -68,6 +69,7 @@ interface FriendOption {
 
 type DraftByThread = Record<string, string>;
 
+const SELF_CHAT_LABEL = 'Mensajes guardados';
 const SELECTED_THREAD_STORAGE_KEY = 'tdf-chat-selected-thread-v1';
 
 type ChatPageDisplayContract = Readonly<{
@@ -113,12 +115,13 @@ const storeSelectedThreadId = (threadId: number | null, partyId: number | null) 
 
 interface ThreadListItemProps {
   thread: ChatThreadDTO;
+  isSelf: boolean;
   selected: boolean;
   unread: boolean;
   onSelect: (threadId: number) => void;
 }
 
-function ThreadListItem({ thread, selected, unread, onSelect }: ThreadListItemProps) {
+function ThreadListItem({ thread, isSelf, selected, unread, onSelect }: ThreadListItemProps) {
   const displayName = thread.ctOtherDisplayName.trim() ? thread.ctOtherDisplayName : 'Perfil no disponible';
 
   return (
@@ -136,7 +139,7 @@ function ThreadListItem({ thread, selected, unread, onSelect }: ThreadListItemPr
           primary={
             <Stack direction="row" spacing={1} alignItems="baseline" justifyContent="space-between">
               <Typography fontWeight={700} sx={{ mr: 1 }} noWrap>
-                {displayName}
+                {isSelf ? SELF_CHAT_LABEL : displayName}
                 {unread && <FiberManualRecordIcon sx={{ ml: 1, fontSize: 10, color: 'error.main', verticalAlign: 'middle' }} />}
               </Typography>
               <Typography variant="caption" color="text.secondary" noWrap>
@@ -327,7 +330,7 @@ function ChatWorkspace() {
   const activeProfileQuery = useQuery({
     queryKey: ['social-profile', myPartyId, selectedThread?.ctOtherPartyId],
     queryFn: () => SocialAPI.getProfile(selectedThread!.ctOtherPartyId),
-    enabled: selectedThread !== null && !messagesQuery.isError,
+    enabled: selectedThread !== null && selectedThread.ctOtherPartyId !== myPartyId && !messagesQuery.isError,
     staleTime: 5 * 60_000,
   });
 
@@ -348,7 +351,7 @@ function ChatWorkspace() {
     () => messagesQuery.isError ? threads.filter((thread) => thread.ctThreadId !== selectedThreadId) : threads,
     [messagesQuery.isError, selectedThreadId, threads],
   );
-  const unreadCount = useMemo(() => countUnreadThreads(visibleThreads, readMap), [readMap, visibleThreads]);
+  const unreadCount = useMemo(() => countUnreadThreads(visibleThreads, readMap, myPartyId), [myPartyId, readMap, visibleThreads]);
   const conversationAllowed = selectedThread !== null && !messagesQuery.isError && !threadsQuery.isError;
 
   useEffect(() => {
@@ -371,7 +374,7 @@ function ChatWorkspace() {
 
   useEffect(() => {
     if (!selectedThreadId) return;
-    if (!messagesQuery.data || messagesQuery.isError || !selectedThread) return;
+    if (!messagesQuery.data || messagesQuery.isError || !selectedThread || selectedThread.ctOtherPartyId === myPartyId) return;
     const lastMessageAt = messages[messages.length - 1]?.cmCreatedAt ?? selectedThread?.ctLastMessageAt ?? selectedThread?.ctUpdatedAt;
     if (!lastMessageAt) return;
     markThreadSeen(selectedThreadId, lastMessageAt, myPartyId ?? 0);
@@ -416,11 +419,11 @@ function ChatWorkspace() {
       setNewChatError(null);
       setBannerError(null);
       setUnavailableNotification(false);
+      await qc.invalidateQueries({ queryKey: ['chat-threads', myPartyId] });
       setSelectionNavigation((version) => version + 1);
       setSelectedThreadId(thread.ctThreadId);
-      await qc.invalidateQueries({ queryKey: ['chat-threads', myPartyId] });
     },
-    onError: (err) => setNewChatError(err.message),
+    onError: (err) => setNewChatError(friendlyErrorMessage(err)),
   });
 
   useEffect(() => {
@@ -457,7 +460,7 @@ function ChatWorkspace() {
       return;
     }
     createThreadMutation.mutate(numeric, {
-      onError: (err) => setBannerError(err.message),
+      onError: (err) => setBannerError(friendlyErrorMessage(err)),
     });
   }, [createThreadMutation, location.key, location.search, myPartyId, navigate, notificationAuthorizationPending, qc, threads]);
 
@@ -472,7 +475,7 @@ function ChatWorkspace() {
       await qc.invalidateQueries({ queryKey: ['chat-messages', myPartyId, variables.threadId] });
       await qc.invalidateQueries({ queryKey: ['chat-threads', myPartyId] });
     },
-    onError: (err) => setSendError(err.message),
+    onError: (err) => setSendError(friendlyErrorMessage(err)),
   });
 
   const draft = useMemo(() => {
@@ -519,9 +522,9 @@ function ChatWorkspace() {
   };
 
   const threadsLoading = threadsQuery.isLoading;
-  const threadsError = threadsQuery.isError ? threadsQuery.error.message : null;
+  const threadsError = threadsQuery.isError ? friendlyErrorMessage(threadsQuery.error) : null;
   const messagesLoading = messagesQuery.isLoading;
-  const messagesError = messagesQuery.isError ? messagesQuery.error.message : null;
+  const messagesError = messagesQuery.isError ? friendlyErrorMessage(messagesQuery.error) : null;
 
   const healthChip = useMemo(() => {
     if (healthQuery.isLoading) return <Chip size="small" label="API…" variant="outlined" />;
@@ -541,7 +544,7 @@ function ChatWorkspace() {
             {unreadCount > 0 && <Chip size="small" label={`${unreadCount} sin leer`} color="error" variant="outlined" />}
           </Stack>
           <Typography color="text.secondary">
-            Mensajería 1:1 con tus amigos mutuos.
+            Escríbete a ti mismo o conversa con tus amigos mutuos.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1}>
@@ -652,11 +655,12 @@ function ChatWorkspace() {
                 renderItems={(visibleThreads) => (
                   <List dense disablePadding>
                     {visibleThreads.map((t) => {
-                      const unread = isThreadUnread(t, readMap);
+                      const unread = isThreadUnread(t, readMap, myPartyId);
                       return (
                         <ThreadListItem
                           key={t.ctThreadId}
                           thread={t}
+                          isSelf={t.ctOtherPartyId === myPartyId}
                           selected={t.ctThreadId === selectedThreadId}
                           unread={unread}
                           onSelect={(threadId) => {
@@ -681,6 +685,9 @@ function ChatWorkspace() {
           <CardContent sx={{ display: 'flex', flexDirection: 'column', height: 600 }}>
             <Box sx={{ mb: 1 }}>
               {selectedThread && conversationAllowed ? (() => {
+                if (selectedThread.ctOtherPartyId === myPartyId) {
+                  return <Typography fontWeight={800}>{SELF_CHAT_LABEL}</Typography>;
+                }
                 const threadDisplayName = selectedThread.ctOtherDisplayName.trim();
                 const displayName = threadDisplayName === '' ? 'Perfil no disponible' : threadDisplayName;
                 const profile = activeProfileQuery.data;
@@ -816,6 +823,15 @@ function ChatWorkspace() {
         <DialogTitle>Nuevo chat</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {myPartyId !== null && (
+              <Button
+                variant="outlined"
+                onClick={() => createThreadMutation.mutate(myPartyId)}
+                disabled={createThreadMutation.isPending}
+              >
+                {SELF_CHAT_LABEL}
+              </Button>
+            )}
             <Typography variant="body2" color="text.secondary">
               Busca un amigo mutuo para iniciar un chat. Si no aparece, revisa <strong>Conexiones</strong>.
             </Typography>
@@ -866,7 +882,7 @@ function ChatWorkspace() {
                   </Button>
                 }
               >
-                Agrega un amigo mutuo para chatear.
+                Todavía no tienes amigos mutuos.
               </Alert>
             )}
             {newChatError && <Alert severity="error">{newChatError}</Alert>}

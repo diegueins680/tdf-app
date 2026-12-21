@@ -14,6 +14,7 @@ import {
   Select,
   Stack,
   Table,
+  TableContainer,
   TableBody,
   TableCell,
   TableHead,
@@ -40,6 +41,7 @@ import { useSession } from '../session/SessionContext';
 import { parseDateForDisplay } from '../utils/dateOnly';
 import { hasInternshipsAccess, hasInternshipsAdminAccess, normalizeAccessRoles } from '../utils/accessControl';
 import { formatDateForUser, formatDateTimeForUser } from '../utils/formatters';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 const TASK_STATUS_OPTIONS = [
   { value: 'todo', label: 'Pendiente' },
@@ -412,6 +414,7 @@ export default function InternshipsPage() {
       Internships.updateTodo(todoId, payload),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['internships', 'todos'] }),
   });
+  const [pendingTodoDelete, setPendingTodoDelete] = useState<{ todoId: string; text: string } | null>(null);
   const deleteTodoMutation = useMutation({
     mutationFn: (todoId: string) => Internships.deleteTodo(todoId),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['internships', 'todos'] }),
@@ -994,7 +997,8 @@ export default function InternshipsPage() {
                 {hoursEmptyStateMessage}
               </Alert>
             ) : !showFirstRunAdminHoursEmptyState && (
-              <Table size="small">
+              <TableContainer sx={{ overflowX: 'auto' }}>
+<Table size="small">
                 <TableHead>
                   <TableRow>
                     <TableCell>Pasante</TableCell>
@@ -1023,6 +1027,7 @@ export default function InternshipsPage() {
                   })}
                 </TableBody>
               </Table>
+</TableContainer>
             )}
           </Stack>
         </CardContent>
@@ -1508,7 +1513,7 @@ export default function InternshipsPage() {
                   <Button
                     size="small"
                     color="error"
-                    onClick={() => void deleteTodoMutation.mutateAsync(todo.itdId)}
+                    onClick={() => setPendingTodoDelete({ todoId: todo.itdId, text: todo.itdText })}
                   >
                     Eliminar
                   </Button>
@@ -1672,6 +1677,19 @@ export default function InternshipsPage() {
           </Stack>
         </CardContent>
       </Card>
+      <ConfirmDialog
+        open={Boolean(pendingTodoDelete)}
+        severity="danger"
+        title="¿Eliminar este pendiente?"
+        description={`Se eliminará «${(pendingTodoDelete?.text ?? '').slice(0, 120)}». No se puede deshacer.`}
+        confirmLabel="Eliminar"
+        cancelLabel="Volver"
+        onClose={() => setPendingTodoDelete(null)}
+        onConfirm={() => {
+          if (pendingTodoDelete) void deleteTodoMutation.mutateAsync(pendingTodoDelete.todoId);
+          setPendingTodoDelete(null);
+        }}
+      />
     </Stack>
   );
 }

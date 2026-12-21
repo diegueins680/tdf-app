@@ -82,3 +82,5 @@ unintended.
 **Small defects**
 - Transfer cancel reads its `{transferCode}` segment as the numeric transfer id.
 - Venue creation is not synced to directory search until the venue is edited.
+
+Individual publication under EVT-RESEARCH-001 uses the existing strict-admin materialization route. An administrator submits the reviewed candidate content hash with a publication request. Under lock, the server compares that revision and applies the existing evidence and eligibility checks. The materialization receipt records the approving party and candidate snapshot in the publication transaction. [Event research contract](../../tdf-hq/docs/Event_Research_Ingestion.md)

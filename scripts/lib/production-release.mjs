@@ -564,6 +564,9 @@ export const MUSIC_RUNTIME_FUNCTION_SIGNATURES = Object.freeze([
   'music_media_observe(uuid,text,text)',
   'music_artist_featured_track_eligible(bigint,uuid,bigint,text)',
   'music_set_artist_featured_track(bigint,uuid,bigint,text)',
+  'music_artist_profile_songs(bigint,text,integer)',
+  'music_profile_recordings(bigint,uuid,text)',
+  'music_listener_chart(bigint,bigint,text)',
   'music_can(bigint,bigint,text)',
   'music_checkout_payment_attempt_allowed(uuid)',
   'music_check_ddex_export(uuid)',
@@ -573,7 +576,12 @@ export const MUSIC_RUNTIME_FUNCTION_SIGNATURES = Object.freeze([
   'music_merge_party_identifiers(jsonb,jsonb)',
   'music_minor_units_json(bigint)',
   'music_preview_matches(uuid)',
+  'music_neighborhood(bigint,bigint,text)',
+  'music_neighborhood_save(bigint,text,text,text,boolean,boolean)',
   'music_preview_spec(bigint,bigint,bigint)',
+  'music_contest_page(text)',
+  'music_contest_desk(text,bigint,boolean)',
+  'music_contest_act(text,bigint,boolean,text,jsonb)',
   'music_public_asset_accessible(uuid,text)',
   'music_publish_due(integer)',
   'music_queue_preview_jobs(integer)',
@@ -619,6 +627,15 @@ BEGIN
   -- forward migration does: rollback keeps its ledger row, so verify the live
   -- column and validated exact allowlist before starting the newer application.
   IF to_regclass('public.tdf_schema_migration') IS NOT NULL THEN
+    IF EXISTS (SELECT FROM public.tdf_schema_migration WHERE migration_id='2026-11-18_production_workspace')
+      AND (to_regprocedure('public.production_command(bigint,boolean,uuid,jsonb)') IS NULL
+        OR to_regprocedure('public.production_workspace(bigint)') IS NULL
+        OR to_regprocedure('public.production_visible_version(bigint,uuid)') IS NULL
+        OR to_regclass('public.production_one_decision') IS NULL
+        OR NOT EXISTS(SELECT FROM pg_trigger WHERE tgrelid=to_regclass('public.content_storage_upload')
+          AND tgname='production_version_retention' AND tgenabled IN ('O','A'))) THEN
+      RAISE EXCEPTION 'Production workspace migration is incomplete';
+    END IF;
     IF EXISTS (SELECT 1 FROM public.tdf_schema_migration
       WHERE migration_id='2026-11-07_apple_provider_identity_issuer') THEN
       IF NOT EXISTS (SELECT 1 FROM pg_attribute

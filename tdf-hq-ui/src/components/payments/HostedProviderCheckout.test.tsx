@@ -26,7 +26,7 @@ jest.unstable_mockModule('../../api/providerPaymentSessions', () => ({
   },
 }));
 
-const { default: HostedProviderCheckout } = await import('./HostedProviderCheckout');
+const { default: HostedProviderCheckout, nationalPrefillPhone } = await import('./HostedProviderCheckout');
 const { HOSTED_PAYMENT_METHODS: testHostedMethods } = await import('../../api/providerPaymentSessions');
 const { ApiError } = await import('../../api/client');
 const {
@@ -38,6 +38,33 @@ const context = {
   checkoutId,
   lookupToken: 'secure-checkout-lookup-token',
   returnPath: '/eventos/7/orden/9',
+};
+
+// Placetopay asks for the buyer and both consents on the first tap, then starts.
+const fillPlaceToPayBuyer = () => {
+  const field = (label: RegExp) => screen.getByLabelText<HTMLInputElement>(label);
+  if (field(/Número de documento/).disabled) return;
+  fireEvent.change(field(/Número de documento/), { target: { value: '1710034008' } });
+  fireEvent.change(field(/^Nombre/), { target: { value: 'Ana' } });
+  fireEvent.change(field(/^Apellido/), { target: { value: 'Prueba' } });
+  fireEvent.change(field(/Correo electrónico/), { target: { value: 'ana@example.com' } });
+  fireEvent.change(field(/^Celular/), { target: { value: '0991234567' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: /términos y condiciones/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /políticas de privacidad/ }));
+};
+
+// Choosing the method opens the buyer form and the "Continuar a Placetopay"
+// action below it; a recovery replays at once, with no form.
+const payWithPayPhone = () => screen.getByRole('button', { name: 'Pagar con PayPhone' });
+const continueToPlaceToPay = () => fireEvent.click(screen.getByRole('button', { name: 'Continuar a Placetopay' }));
+const startPlaceToPayCard = () => {
+  const formShown = () => Boolean(screen.queryByLabelText(/Número de documento/));
+  if (!formShown()) {
+    fireEvent.click(screen.getByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ }));
+    if (!formShown()) return;
+  }
+  fillPlaceToPayBuyer();
+  continueToPlaceToPay();
 };
 
 describe('HostedProviderCheckout', () => {
@@ -67,7 +94,7 @@ describe('HostedProviderCheckout', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Billetera PayPhone', exact: true }));
     expect(screen.getByRole('textbox', { name: 'Número PayPhone' })).toBeTruthy();
     expect(createMock).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Tarjeta · PlaceToPay', exact: true }));
+    startPlaceToPayCard();
     await screen.findByText(/no sabemos si el pago se completó/);
     for (const label of ['Tarjeta · Datafast', 'PayPal', 'Transferencia bancaria']) {
       const button = screen.getByRole('button', { name: label, exact: true });
@@ -101,7 +128,7 @@ describe('HostedProviderCheckout', () => {
     );
 
     expect(screen.queryByRole('button', { name: /PayPhone/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · PlaceToPay/ }));
+    startPlaceToPayCard();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(
       'https://checkout-test.placetopay.ec/session/7',
@@ -122,7 +149,7 @@ describe('HostedProviderCheckout', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · PlaceToPay/ }));
+    startPlaceToPayCard();
 
     expect(await screen.findByText(/no sabemos si el pago se completó/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /PayPhone/ }).hasAttribute('disabled')).toBe(true);
@@ -139,7 +166,7 @@ describe('HostedProviderCheckout', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · PlaceToPay/ }));
+    startPlaceToPayCard();
     expect(await screen.findByText(/no sabemos si el pago se completó/)).toBeTruthy();
     const firstIdempotencyKey = createMock.mock.calls[0]?.[2];
     first.unmount();
@@ -154,7 +181,7 @@ describe('HostedProviderCheckout', () => {
 
     expect(await screen.findByText(/no sabemos si el pago se completó/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /PayPhone/ }).hasAttribute('disabled')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · PlaceToPay/ }));
+    startPlaceToPayCard();
     await waitFor(() => expect(createMock).toHaveBeenCalledTimes(2));
     expect(createMock.mock.calls[1]?.[2]).toBe(firstIdempotencyKey);
   });
@@ -182,7 +209,7 @@ describe('HostedProviderCheckout', () => {
     createMock.mockResolvedValue(succeeded);
     render(<HostedProviderCheckout checkout={context} offeredMethods={[]} disabled
       onPaymentConfirmed={confirmed} />);
-    expect(screen.queryByRole('button', { name: /Tarjeta · PlaceToPay/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Recuperar pago original' }));
     expect(await screen.findByText('Pago confirmado.')).toBeTruthy();
     expect(createMock).toHaveBeenCalledWith(checkoutId, context.lookupToken, key,
@@ -241,7 +268,7 @@ describe('HostedProviderCheckout', () => {
     expect(document.activeElement).toBe(phone);
     fireEvent.change(country, { target: { value: '' } });
     fireEvent.change(phone, { target: { value: '123' } });
-    fireEvent.click(wallet);
+    fireEvent.click(payWithPayPhone());
     expect(country.getAttribute('aria-invalid')).toBe('true');
     expect(phone.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(country);
@@ -249,11 +276,11 @@ describe('HostedProviderCheckout', () => {
     expect(locks).not.toContain(true);
     fireEvent.change(country, { target: { value: '593' } });
     expect(document.activeElement).toBe(country);
-    fireEvent.click(wallet);
+    fireEvent.click(payWithPayPhone());
     expect(document.activeElement).toBe(phone);
     expect(phone.value).toBe('123');
     fireEvent.change(phone, { target: { value: '999000111' } });
-    fireEvent.click(wallet);
+    fireEvent.click(payWithPayPhone());
     await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
     expect(createMock.mock.calls[0]?.[3]).toMatchObject({
       buyerCountryCode: '593', buyerPhone: '999000111',
@@ -263,15 +290,16 @@ describe('HostedProviderCheckout', () => {
   it('clears an unused wallet validation error when another offered method is chosen', async () => {
     createMock.mockResolvedValue(succeeded);
     render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card', 'payphone_wallet']} />);
-    const wallet = await screen.findByRole('button', { name: /PayPhone/ });
+    const wallet = await screen.findByRole('button', { name: /Billetera PayPhone/ });
     fireEvent.click(wallet);
-    fireEvent.click(wallet);
+    fireEvent.click(payWithPayPhone());
     const phone = screen.getByRole('textbox', { name: 'Número PayPhone' });
     expect(phone.getAttribute('aria-invalid')).toBe('true');
     expect(createMock).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · PlaceToPay/ }));
+    startPlaceToPayCard();
     await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
-    expect(phone.getAttribute('aria-invalid')).toBe('false');
+    // Choosing Placetopay replaces the wallet fields, so no stale wallet error remains.
+    expect(screen.queryByRole('textbox', { name: 'Número PayPhone' })).toBeNull();
   });
 
   it('keeps the original PayPhone contact frozen during exact recovery', async () => {
@@ -407,9 +435,9 @@ describe('HostedProviderCheckout', () => {
     createMock.mockResolvedValue({ ...succeeded, checkoutId: newId });
     render(<HostedProviderCheckout offeredMethods={['placetopay_card']}
       prepareCheckout={prepareCheckout} pendingReturnPathPrefix="/mezcla-mastering/pedido/" />);
-    const button = await screen.findByRole('button', { name: /Tarjeta · PlaceToPay/ });
+    const button = await screen.findByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ });
     await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
-    fireEvent.click(button);
+    startPlaceToPayCard();
     await waitFor(() => expect(prepareCheckout).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(createMock.mock.calls[0]?.[0]).toBe(newId));
   });
@@ -451,7 +479,7 @@ describe('HostedProviderCheckout', () => {
     expect(await screen.findByText(/El enlace de pago ya no está disponible/)).toBeTruthy();
     expect(screen.queryByText(/Completa el pago en la página/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Continuar con el pago' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Tarjeta · PlaceToPay' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Tarjeta, transferencia o DeUna! · Placetopay' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar estado del pago' }));
     expect(await screen.findByText('Pago confirmado.')).toBeTruthy();
     expect(getMock.mock.calls).toEqual(Array(2).fill([checkoutId, attemptId, context.lookupToken]));
@@ -470,7 +498,8 @@ describe('HostedProviderCheckout', () => {
         .mockResolvedValueOnce({ ...awaiting, state: 'succeeded', redirectUrl: null });
       render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card', 'payphone_wallet']}
         navigateToProvider={jest.fn()} />);
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Tarjeta · PlaceToPay' })); });
+      startPlaceToPayCard();
+      await act(async () => { await Promise.resolve(); });
       await act(async () => { await jest.advanceTimersByTimeAsync(4_000); });
       expect(screen.getByText(/No pudimos actualizar el estado/)).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Continuar con el pago' })).toBeNull();
@@ -496,7 +525,8 @@ describe('HostedProviderCheckout', () => {
       const confirmed = jest.fn();
       render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card']}
         onPaymentConfirmed={confirmed} />);
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Tarjeta · PlaceToPay' })); });
+      startPlaceToPayCard();
+      await act(async () => { await Promise.resolve(); });
       const refresh = screen.getByRole('button', { name: 'Actualizar estado del pago' });
       fireEvent.click(refresh);
       fireEvent.click(refresh);
@@ -540,7 +570,7 @@ describe('payment failure alternatives', () => {
       state: 'failed', outcomeCertainty: 'confirmed_no_charge', canRetryOrFallback: true });
     render(<HostedProviderCheckout checkout={context}
       offeredMethods={['placetopay_card', 'payphone_wallet', 'paypal', 'bank_transfer']} />);
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · PlaceToPay/ }));
+    startPlaceToPayCard();
     await screen.findByText(/Otros medios de pago para esta compra/);
     const alternatives = screen.getAllByRole('listitem').map((item) => item.textContent);
     expect(alternatives).toEqual(['App PayPhone', 'PayPal', 'Transferencia bancaria']);
@@ -559,7 +589,7 @@ describe('payment failure alternatives', () => {
   it('keeps all alternatives locked after a timeout while still listing them', async () => {
     createMock.mockRejectedValue(new Error('timeout after transmission'));
     render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card', 'payphone_wallet']} />);
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta · PlaceToPay/ }));
+    startPlaceToPayCard();
     await screen.findByText(/Otros medios de pago para esta compra/);
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['App PayPhone']);
     const alternative = screen.getByRole('button', { name: /PayPhone/ });
@@ -573,7 +603,7 @@ describe('payment failure alternatives', () => {
       availabilityUnknown paymentFailure={{ needsVerification: false }} />);
     expect(screen.getByText(/No pudimos consultar otros medios de pago/)).toBeTruthy();
     expect(screen.queryByText(/No hay otro medio habilitado/)).toBeNull();
-    const method = screen.getByRole('button', { name: /Tarjeta · PlaceToPay/ });
+    const method = screen.getByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ });
     expect(method.hasAttribute('disabled')).toBe(true);
     fireEvent.click(method);
     expect(createMock).not.toHaveBeenCalled();
@@ -591,3 +621,104 @@ describe('payment failure alternatives', () => {
       { provider: 'placetopay', paymentMethod: 'card' });
   });
 });
+
+describe('Placetopay certification requirements', () => {
+  beforeEach(() => {
+    createMock.mockReset();
+    getMock.mockReset();
+    window.sessionStorage.clear();
+  });
+
+  it('shows the Placetopay logo from its own host, linked, with the accepted card networks', () => {
+    render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card']} />);
+    const logo = screen.getByRole('img', { name: 'Placetopay' });
+    expect(logo.getAttribute('src')).toBe('https://static.placetopay.com/placetopay-logo.svg');
+    expect(logo.closest('a')?.getAttribute('href')).toBe('https://www.placetopay.com/web/');
+    expect(screen.getByRole('img', { name: /Tarjetas aceptadas/ })).toBeTruthy();
+    expect(screen.queryByText(/PlaceToPay/)).toBeNull();
+  });
+
+  it('requires every buyer field and both consents before creating a session', async () => {
+    render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card']} />);
+    fireEvent.click(screen.getByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ }));
+    expect(createMock).not.toHaveBeenCalled();
+    continueToPlaceToPay();
+    expect(createMock).not.toHaveBeenCalled();
+    expect(screen.getByText('La cédula no es válida.')).toBeTruthy();
+    expect(screen.getByText('Ingresa tu nombre, solo con letras.')).toBeTruthy();
+    expect(screen.getByText('Ingresa un correo electrónico válido.')).toBeTruthy();
+    expect(screen.getByText('Acepta los términos y condiciones para pagar.')).toBeTruthy();
+    expect(screen.getByText('Acepta las políticas de privacidad para pagar.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'términos y condiciones' }).getAttribute('href')).toBe('/seguridad#terminos');
+    expect(screen.getByRole('link', { name: 'políticas de privacidad' }).getAttribute('href')).toBe('/seguridad#privacidad');
+    expect(screen.getByRole('link', { name: 'Preguntas frecuentes sobre pagos' }).getAttribute('href'))
+      .toBe('/seguridad#preguntas-frecuentes');
+  });
+
+  it('keeps only the national part of a prefilled Ecuadorian international number', () => {
+    expect(nationalPrefillPhone('+593991234567')).toBe('991234567');
+    expect(nationalPrefillPhone(' +593 99 123 4567 ')).toBe('991234567');
+    expect(nationalPrefillPhone('0991234567')).toBe('0991234567');
+    expect(nationalPrefillPhone('+14155550100')).toBe('14155550100');
+    expect(nationalPrefillPhone(null)).toBe('');
+  });
+
+  it('resends the buyer still on the page when a Placetopay start is retried after a lost response', async () => {
+    createMock.mockRejectedValueOnce(new Error('Synthetic lost response'))
+      .mockReturnValueOnce(new Promise(() => undefined));
+    render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card']} />);
+    startPlaceToPayCard();
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole('button', { name: 'Recuperar pago original' }));
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(2));
+    expect(createMock.mock.calls[1]?.[2]).toBe(createMock.mock.calls[0]?.[2]);
+    expect(createMock.mock.calls[1]?.[3]).toEqual(createMock.mock.calls[0]?.[3]);
+  });
+
+  it('asks again for the buyer when the server never sent a recovered Placetopay start', async () => {
+    const key = loadOrCreatePaymentIdempotencyKey(checkoutId, 'placetopay', 'card');
+    saveProviderPaymentPending({ version: 1, ...context, provider: 'placetopay', paymentMethod: 'card',
+      buyerPhone: '0991234567', buyerCountryCode: '593', createdAt: Date.now() });
+    createMock.mockRejectedValueOnce(new ApiError('PlaceToPay buyer is required.', 400))
+      .mockReturnValueOnce(new Promise(() => undefined));
+    const locks: boolean[] = [];
+    render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card', 'payphone_wallet']}
+      onSafetyLockChange={(locked) => locks.push(locked)} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Recuperar pago original' }));
+    expect(await screen.findByText(/Este pago no se envió a Placetopay/)).toBeTruthy();
+    expect(createMock.mock.calls[0]?.[3]).not.toHaveProperty('buyerDocument');
+    expect(loadProviderPaymentPending(checkoutId)).not.toBeNull();
+    expect(locks.at(-1)).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>(/Número de documento/).disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar pago original' }));
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('La cédula no es válida.')).toBeTruthy();
+    fillPlaceToPayBuyer();
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar pago original' }));
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(2));
+    expect(createMock.mock.calls[1]?.[2]).toBe(key);
+    expect(createMock.mock.calls[1]?.[3]).toMatchObject({
+      buyerPhone: '0991234567', buyerCountryCode: '593', buyerGivenName: 'Ana', buyerDocument: '1710034008',
+    });
+  });
+
+  it('sends the buyer structure once, even when the pay button is pressed repeatedly', async () => {
+    createMock.mockReturnValue(new Promise(() => undefined));
+    render(<HostedProviderCheckout checkout={context} offeredMethods={['placetopay_card']} />);
+    startPlaceToPayCard();
+    fireEvent.click(screen.getByRole('button', { name: /Tarjeta, transferencia o DeUna! · Placetopay/ }));
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+    expect(createMock.mock.calls[0]?.[3]).toEqual({
+      provider: 'placetopay',
+      paymentMethod: 'card',
+      buyerPhone: '0991234567',
+      buyerCountryCode: '593',
+      buyerGivenName: 'Ana',
+      buyerSurname: 'Prueba',
+      buyerEmail: 'ana@example.com',
+      buyerDocumentType: 'cedula',
+      buyerDocument: '1710034008',
+    });
+  });
+});
+

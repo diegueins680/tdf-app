@@ -1,3 +1,5 @@
+import { contests } from '../features/contests/contest';
+import { isPastEvent } from './eventDiscoveryFilters';
 import PaymentMethodChoices, { PaymentMethodButton } from '../components/payments/PaymentMethodChoices';
 import PaymentAlternativesNotice from '../components/payments/PaymentAlternativesNotice';
 import MarkdownText from '../components/MarkdownText';
@@ -26,7 +28,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import RemoveIcon from '@mui/icons-material/Remove';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -48,6 +50,8 @@ import { sessionContactDefaults } from '../session/sessionContactDefaults';
 import { env } from '../utils/env';
 import { useTicketFunnel } from '../analytics/useTicketFunnel';
 import { findExternalTicketLink, localizeTicketUnavailableReason } from '../utils/externalTicketing';
+import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const makeIdempotencyKey = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -65,6 +69,22 @@ const percentage = (basisPoints: number, locale: string): string =>
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(basisPoints / 10_000);
+
+// Mirrors the server's order arithmetic (half-up basis points; additive tax
+// applies to face value plus buyer fee) for a face-value order without a
+// promotional discount. The server total shown before payment is authoritative.
+const roundBasisPoints = (amountMinor: number, basisPoints: number): number =>
+  Math.floor((amountMinor * basisPoints + 5000) / 10_000);
+const estimateTicketTotal = (
+  faceValueMinor: number,
+  policy: { buyerFeeBps: number; taxBps: number; taxIncluded?: boolean | null },
+): { buyerFeeMinor: number; taxMinor: number; totalMinor: number } | null => {
+  if (!Number.isSafeInteger(faceValueMinor) || faceValueMinor <= 0) return null;
+  const buyerFeeMinor = roundBasisPoints(faceValueMinor, policy.buyerFeeBps);
+  const taxMinor = policy.taxIncluded ? 0 : roundBasisPoints(faceValueMinor + buyerFeeMinor, policy.taxBps);
+  const totalMinor = faceValueMinor + buyerFeeMinor + taxMinor;
+  return Number.isSafeInteger(totalMinor) ? { buyerFeeMinor, taxMinor, totalMinor } : null;
+};
 
 const saveLookupToken = (eventId: number, orderId: number, token: string) => {
   try {
@@ -100,6 +120,7 @@ export default function PublicEventTicketsPage() {
   const navigate = useNavigate();
   const { locale, timezone } = useLocalePreferences();
   const english = locale.toLowerCase().startsWith('en');
+  const datafastBuyerPrompt = useDatafastBuyerPrompt(english);
   const checkoutPrefill = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const prefilledTierId = checkoutPrefill.get('tierId') ?? '';
   const prefilledQuantity = checkoutPrefill.get('quantity') ?? '1';
@@ -121,6 +142,8 @@ export default function PublicEventTicketsPage() {
   const [billingIdNumber, setBillingIdNumber] = useState('');
   const [billingName, setBillingName] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
+  // Separate, unticked consent for tiers that require it (a jam's musician ticket).
+  const [recordingConsentAccepted, setRecordingConsentAccepted] = useState(false);
   const [checkout, setCheckout] = useState<PublicEventTicketCheckout | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [paymentBusy, setPaymentBusy] = useState(false);
@@ -157,12 +180,16 @@ export default function PublicEventTicketsPage() {
   const [paypalButtonContainer, setPaypalButtonContainer] = useState<HTMLDivElement | null>(null);
   const paypalClientId = env.read('VITE_PAYPAL_CLIENT_ID') ?? '';
 
+  const queryClient = useQueryClient();
   const storefront = useQuery({
     queryKey: ['public-event-ticket-storefront', eventId],
     queryFn: () => EventTickets.getStorefront(eventId),
     enabled: validEventId,
     retry: false,
   });
+  const pastEvent = storefront.data && isPastEvent({
+    eventStart: storefront.data.startsAt, eventEnd: storefront.data.endsAt,
+  }, Date.now());
   const externalTickets = useMemo(() => findExternalTicketLink(storefront.data?.description), [storefront.data?.description]);
 
   useEffect(() => {
@@ -170,6 +197,12 @@ export default function PublicEventTicketsPage() {
     const firstTier = storefront.data?.tiers[0];
     if (firstTier) setTierId(String(firstTier.tierId));
   }, [storefront.data?.tiers, tierId]);
+
+  // Consent belongs to the tier and wording it was given for; ask again if either changes.
+  const recordingConsentVersion = storefront.data?.recordingConsent?.consentVersion;
+  useEffect(() => {
+    setRecordingConsentAccepted(false);
+  }, [tierId, recordingConsentVersion]);
 
   useEffect(() => {
     const selected = storefront.data?.tiers.find((tier) => String(tier.tierId) === tierId);
@@ -308,6 +341,14 @@ export default function PublicEventTicketsPage() {
       setQuantityError(english ? 'There are not enough tickets left. Choose a smaller quantity.' : 'No quedan suficientes entradas. Elige una cantidad menor.');
       return;
     }
+    const consentRequired = chosenTier.recordingConsentRequired === true;
+    const consent = storefront.data.recordingConsent;
+    if (consentRequired && (!consent || !recordingConsentAccepted)) {
+      setMessage(english
+        ? 'Accept the recording authorization to buy this ticket.'
+        : 'Acepta la autorización de grabación para comprar esta entrada.');
+      return;
+    }
     setQuantityError(null);
     const errors: typeof fieldErrors = {};
     if (!buyerName.trim()) errors.name = english ? 'Enter your full name.' : 'Ingresa tu nombre completo.';
@@ -328,6 +369,7 @@ export default function PublicEventTicketsPage() {
       ...(buyerPhone.trim() ? { buyerPhone: buyerPhone.trim() } : {}),
       ...(promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
       termsAccepted,
+      ...(consentRequired && consent ? { recordingConsentVersion: consent.consentVersion } : {}),
       ...(storefront.data.policy?.taxInvoiceIssued
         ? {
           billingIdType,
@@ -346,10 +388,23 @@ export default function PublicEventTicketsPage() {
     setSubmitting(true);
     setMessage(null);
     try {
+      let checkoutKey = idempotency.current.key;
+      if (chosenTier.code.toLowerCase() === 'contest-registration') {
+        const search = new URLSearchParams(location.search);
+        const edition = search.get('concurso');
+        if (!edition || selectedQuantity !== 1 || promoCode.trim()) {
+          setMessage('Inicia la inscripción desde tu candidatura. Se admite una inscripción por proyecto.');
+          return;
+        }
+        const entries = (await contests.desk(edition)).entries;
+        const entry = entries.find(item => item.id === Number(search.get('candidatura')) && item.checkoutKey);
+        if (!entry?.checkoutKey) { setMessage('Abre tu candidatura para continuar el pago.'); return; }
+        checkoutKey = entry.checkoutKey;
+      }
       const response = await EventTickets.createCheckout(
         eventId,
         payload,
-        idempotency.current.key,
+        checkoutKey,
       );
       if (!response.lookupToken) throw new Error('Secure lookup token missing');
       liveLookup.current = { eventId: response.eventId, orderId: response.orderId, token: response.lookupToken };
@@ -357,6 +412,21 @@ export default function PublicEventTicketsPage() {
       setCheckout(response);
       navigate(`/eventos/${response.eventId}/orden/${response.orderId}`, { replace: false });
     } catch {
+      // The organizer can start requiring the recording authorization, or change
+      // its wording, while this page is open. Reload the ticket details so the
+      // buyer can review the current text instead of retrying the same request.
+      // A failed reload keeps the form and everything the buyer typed.
+      const latest = await EventTickets.getStorefront(eventId).catch(() => null);
+      if (latest) queryClient.setQueryData(['public-event-ticket-storefront', eventId], latest);
+      const latestTier = latest?.tiers.find((tier) => tier.tierId === selectedTierId);
+      if (latestTier?.recordingConsentRequired === true
+          && latest?.recordingConsent?.consentVersion !== payload.recordingConsentVersion) {
+        setRecordingConsentAccepted(false);
+        setMessage(english
+          ? 'This ticket now requires a recording authorization. You have not been charged. Review it and accept it to continue.'
+          : 'Esta entrada ahora requiere una autorización de grabación. No se te cobró nada. Revísala y acéptala para continuar.');
+        return;
+      }
       setMessage(english
         ? 'We could not reserve these tickets. You have not been charged. Try again.'
         : 'No pudimos reservar estas entradas. No se te cobró nada. Inténtalo de nuevo.');
@@ -368,6 +438,8 @@ export default function PublicEventTicketsPage() {
   const handleDatafast = async () => {
     setAttemptedPaymentMethod('datafast');
     if (!checkout || !checkoutLookupToken) return;
+    const buyer = await datafastBuyerPrompt.requestBuyer();
+    if (!buyer) return;
     setPaymentBusy(true);
     setMessage(null);
     try {
@@ -375,6 +447,7 @@ export default function PublicEventTicketsPage() {
         checkout.eventId,
         checkout.orderId,
         checkoutLookupToken,
+        buyer,
       );
       trackFunnel('payment_initiated', { eventId: checkout.eventId, quantity: checkout.quote.quantity,
         provider: 'datafast', privateScope: `order:${checkout.orderId}` });
@@ -461,7 +534,7 @@ export default function PublicEventTicketsPage() {
   useEffect(() => {
     if (!datafastOpen || !datafastCheckout || typeof window === 'undefined') return;
     if (datafastFormRef.current) datafastFormRef.current.innerHTML = '';
-    window.wpwlOptions = { locale: english ? 'en' : 'es', style: 'card' };
+    window.wpwlOptions = datafastWidgetOptions(english ? 'en' : 'es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;
@@ -572,13 +645,20 @@ export default function PublicEventTicketsPage() {
   }
 
   const selectedTier = storefront.data?.tiers.find((tier) => String(tier.tierId) === tierId);
+  const selectedTierNeedsConsent = selectedTier?.recordingConsentRequired === true;
+  const recordingConsent = storefront.data?.recordingConsent ?? null;
   const quantityLimit = Math.min(storefront.data?.policy?.maxTicketsPerOrder ?? 100, selectedTier?.remaining ?? 1);
   const stepQuantity = (delta: number) => {
     const current = Number(quantity);
     const next = (Number.isSafeInteger(current) ? current : 1) + delta;
     setQuantity(String(Math.max(1, Math.min(quantityLimit, next))));
   };
+  // The hint states what this buyer can actually take: the order limit or the stock left, whichever is lower.
+  const quantityHint = Math.max(1, quantityLimit);
   const chosenQuantity = Number(quantity);
+  const estimate = selectedTier && storefront.data?.policy && Number.isSafeInteger(chosenQuantity) && chosenQuantity >= 1
+    ? estimateTicketTotal(selectedTier.unitPriceMinor * chosenQuantity, storefront.data.policy)
+    : null;
   const subtotalLabel = selectedTier && Number.isSafeInteger(chosenQuantity) && chosenQuantity >= 1
     ? `${chosenQuantity} × ${money(selectedTier.unitPriceMinor, selectedTier.currency)} = ${money(selectedTier.unitPriceMinor * chosenQuantity, selectedTier.currency)}`
     : null;
@@ -619,7 +699,7 @@ export default function PublicEventTicketsPage() {
             </Box>
           </Stack> : <Typography component="h1" variant="h4">{english ? 'Your ticket order' : 'Tu orden de entradas'}</Typography>}
 
-          {!checkout && storefront.data && !storefront.data.checkoutAvailable && (
+          {!checkout && storefront.data && !storefront.data.checkoutAvailable && !pastEvent && (
             <Card variant="outlined" data-testid="ticket-checkout-unavailable">
               <CardContent>
                 <Stack spacing={2}>
@@ -692,8 +772,8 @@ export default function PublicEventTicketsPage() {
                       ),
                     }}
                     helperText={quantityError ?? (english
-                      ? `Up to ${storefront.data.policy?.maxTicketsPerOrder ?? 100} tickets per order.`
-                      : `Hasta ${storefront.data.policy?.maxTicketsPerOrder ?? 100} entradas por orden.`)}
+                      ? `Up to ${quantityHint} ${quantityHint === 1 ? 'ticket' : 'tickets'} per order.`
+                      : `Hasta ${quantityHint} ${quantityHint === 1 ? 'entrada' : 'entradas'} por orden.`)}
                   />
                   {subtotalLabel && (
                     <Typography aria-live="polite" data-testid="ticket-subtotal">
@@ -701,7 +781,15 @@ export default function PublicEventTicketsPage() {
                       {storefront.data.policy && storefront.data.policy.buyerFeeBps > 0
                         ? ` + ${english ? 'buyer fee' : 'tarifa al comprador'} ${percentage(storefront.data.policy.buyerFeeBps, locale)}`
                         : ''}
+                      {estimate && estimate.taxMinor > 0 && storefront.data.policy
+                        ? ` + ${english ? 'tax' : 'impuesto'} ${percentage(storefront.data.policy.taxBps, locale)}`
+                        : ''}
                       {'. '}
+                      {estimate && selectedTier && (
+                        <strong data-testid="ticket-estimated-total">
+                          {english ? 'Estimated total' : 'Total estimado'}: {money(estimate.totalMinor, selectedTier.currency)}.{' '}
+                        </strong>
+                      )}
                       {english ? 'You will see the exact total before paying.' : 'Verás el total exacto antes de pagar.'}
                     </Typography>
                   )}
@@ -779,7 +867,6 @@ export default function PublicEventTicketsPage() {
                         </Typography>
                         <Typography variant="body2">
                           {english ? 'Buyer fee' : 'Tarifa al comprador'}: {percentage(storefront.data.policy.buyerFeeBps, locale)} ·{' '}
-                          {english ? 'Organizer fee (deducted from payout)' : 'Tarifa al organizador (descontada del pago)'}: {percentage(storefront.data.policy.organizerFeeBps, locale)} ·{' '}
                           {storefront.data.policy.taxIncluded ? (english ? 'Included tax' : 'Impuesto incluido') : (english ? 'Additional tax' : 'Impuesto adicional')}: {percentage(storefront.data.policy.taxBps, locale)}
                         </Typography>
                         <Typography variant="body2">
@@ -810,9 +897,11 @@ export default function PublicEventTicketsPage() {
                         id="ticket-terms"
                         language={english ? 'en' : 'es'}
                         title={english ? 'Ticket terms' : 'Términos de las entradas'}
-                        summary={`${english ? 'Terms version' : 'Versión de términos'}: ${storefront.data.policy.termsVersion}`}
                       >
                         <MarkdownText variant="body2">{storefront.data.policy.termsSummary}</MarkdownText>
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                          {english ? 'Terms version' : 'Versión de términos'}: {storefront.data.policy.termsVersion}
+                        </Typography>
                       </LegalDisclosure>
                       <LegalDisclosure
                         id="ticket-refund-policy"
@@ -824,10 +913,23 @@ export default function PublicEventTicketsPage() {
                     </Stack>
                   )}
                   <FormControlLabel control={<Checkbox disabled={!storefront.data.policy} checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} inputProps={{ 'aria-describedby': storefront.data.policy ? 'ticket-terms-button ticket-refund-policy-button' : undefined }} />} label={english
-                    ? 'I accept the versioned ticket terms, fees, and refund policy above.'
-                    : 'Acepto los términos versionados, las tarifas y la política de reembolso indicados arriba.'} />
+                    ? 'I accept the ticket terms, fees, and refund policy.'
+                    : 'Acepto los términos, las tarifas y la política de reembolso.'} />
+                  {selectedTierNeedsConsent && (recordingConsent ? (
+                    <FormControlLabel
+                      sx={{ alignItems: 'flex-start' }}
+                      control={<Checkbox required checked={recordingConsentAccepted} onChange={(event) => setRecordingConsentAccepted(event.target.checked)} inputProps={{ 'aria-label': english ? 'Recording authorization (required)' : 'Autorización de grabación (obligatoria)' }} />}
+                      label={<Typography variant="body2" sx={{ pt: 1 }}>{recordingConsent.consentText}</Typography>}
+                    />
+                  ) : (
+                    <Alert severity="warning">
+                      {english
+                        ? 'The recording authorization for this ticket is not available, so checkout cannot continue.'
+                        : 'La autorización de grabación de esta entrada no está disponible, por lo que el checkout no puede continuar.'}
+                    </Alert>
+                  ))}
                   {message && <Alert severity="warning">{message}</Alert>}
-                  <Button type="submit" variant="contained" size="large" disabled={!storefront.data.checkoutAvailable || !termsAccepted || submitting || !selectedTier || selectedTier.remaining <= 0}>
+                  <Button type="submit" variant="contained" size="large" disabled={!storefront.data.checkoutAvailable || !termsAccepted || (selectedTierNeedsConsent && (!recordingConsent || !recordingConsentAccepted)) || submitting || !selectedTier || selectedTier.remaining <= 0}>
                     {submitting ? <CircularProgress size={22} color="inherit" /> : (english ? 'Continue to payment' : 'Continuar al pago')}
                   </Button>
                 </Stack>
@@ -939,6 +1041,7 @@ export default function PublicEventTicketsPage() {
         </Stack>
       </Container>
 
+      {datafastBuyerPrompt.dialog}
       <Dialog open={datafastOpen} onClose={() => setDatafastOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>{english ? 'Pay with Datafast' : 'Pagar con Datafast'}</DialogTitle>
         <DialogContent dividers>

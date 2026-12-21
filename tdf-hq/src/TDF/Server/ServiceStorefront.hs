@@ -21,6 +21,10 @@ module TDF.Server.ServiceStorefront
   , requestDatafastCheckoutForService
   , loadDatafastCartParameters
   , loadDatafastClientIP
+  , loadDatafastFreshCheckout
+  , DatafastBuyer.DatafastCheckoutRequest(..)
+  , DatafastBuyer.DatafastFreshCheckout
+  , DatafastBuyer.datafastFreshParameters
   , recheckDatafastCheckout
   , checkDatafastPaymentStatus
   , validateDatafastSuccessfulPayment
@@ -58,7 +62,8 @@ module TDF.Server.ServiceStorefront
   , providerResponse
   ) where
 
-import TDF.Server.DatafastCheckoutContext (loadDatafastCartParameters, recheckDatafastCheckout, loadDatafastClientIP, loadServiceDatafastCheckoutReuse)
+import TDF.Server.DatafastCheckoutContext (loadDatafastCartParameters, recheckDatafastCheckout, loadDatafastClientIP, loadDatafastFreshCheckout, loadServiceDatafastCheckoutReuse)
+import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import           Control.Monad (when, unless)
@@ -350,8 +355,10 @@ createStripePaymentIntentHandler _ _ =
   throwError err503
     { errBody = "Stripe checkout is not configured for the service storefront. Use an enabled payment provider." }
 
-createDatafastCheckoutHandler :: Text -> Maybe Text -> ClientIP.DatafastClientRequest -> AppM DatafastCheckoutDTO
-createDatafastCheckoutHandler orderIdText mLookupToken clientRequest = do
+createDatafastCheckoutHandler
+  :: Text -> Maybe Text -> DatafastBuyer.DatafastCheckoutRequest -> ClientIP.DatafastClientRequest
+  -> AppM DatafastCheckoutDTO
+createDatafastCheckoutHandler orderIdText mLookupToken datafastRequest clientRequest = do
   Env{..} <- ask
   now <- liftIO getCurrentTime
   
@@ -376,7 +383,7 @@ createDatafastCheckoutHandler orderIdText mLookupToken clientRequest = do
       (dfEnv, _) <- loadServiceDatafastCheckoutEnv
       preflight <- case (status, ME.serviceStorefrontOrderDatafastCheckoutId order) of
         ("datafast_pending", Just existingCheckoutId) -> pure (Left existingCheckoutId)
-        _ -> Right <$> loadDatafastClientIP clientRequest
+        _ -> Right <$> loadDatafastFreshCheckout datafastRequest clientRequest
       (checkout, attempt) <- beginCanonicalPaymentAttempt
         oid order (sdfEnvironment dfEnv) Checkout.ProviderDatafast
         Checkout.OperationCreate (sdfEntityId dfEnv) "create"
@@ -386,8 +393,8 @@ createDatafastCheckoutHandler orderIdText mLookupToken clientRequest = do
         Left existingCheckoutId -> do
           let baseUrlClean = stripTrailingSlash (sdfBaseUrl dfEnv)
           pure (existingCheckoutId, baseUrlClean ++ "/v1/paymentWidgets.js?checkoutId=" ++ T.unpack existingCheckoutId)
-        Right clientIP -> requestDatafastCheckoutForService
-          checkout attempt clientIP totalCents currency buyerName buyerEmail buyerPhone
+        Right fresh -> requestDatafastCheckoutForService
+          checkout attempt fresh totalCents currency buyerName buyerEmail buyerPhone
           `catchError` failCanonicalPaymentAttempt
             checkout attempt Checkout.ProviderDatafast "datafast_checkout_create"
       
@@ -1896,14 +1903,14 @@ loadServiceDatafastCheckoutEnv = do
 requestDatafastCheckoutForService
   :: Checkout.CheckoutReference
   -> Checkout.PaymentAttemptReference  -- ^ Persisted attempt, stable on replay
-  -> ClientIP.DatafastClientIP -- ^ Verified transport-owned customer address
+  -> DatafastBuyer.DatafastFreshCheckout -- ^ Verified client address and buyer details
   -> Int   -- ^ Amount in cents
   -> Text  -- ^ Currency
   -> Text  -- ^ Buyer name
   -> Text  -- ^ Buyer email
   -> Maybe Text  -- ^ Buyer phone
   -> AppM (Text, String)  -- ^ (checkoutId, widgetUrl)
-requestDatafastCheckoutForService checkout attempt clientIP totalCents currency name email mPhone = do
+requestDatafastCheckoutForService checkout attempt fresh totalCents currency name email mPhone = do
   (dfEnv, merchantParameters) <- loadServiceDatafastCheckoutEnv
   cartParameters <- loadDatafastCartParameters checkout totalCents currency
   let manager = ProviderHttp.sharedProviderManager
@@ -1923,7 +1930,7 @@ requestDatafastCheckoutForService checkout attempt clientIP totalCents currency 
         ]
       phoneParam = maybe [] (\p -> [("customer.phone", TE.encodeUtf8 p)]) mPhone
       testModeParam = maybe [] (\tm -> [("testMode", TE.encodeUtf8 tm)]) (sdfTestMode dfEnv)
-      allParams = baseParams <> ClientIP.datafastClientIPParameters clientIP
+      allParams = baseParams <> DatafastBuyer.datafastFreshParameters email fresh
         <> phoneParam <> testModeParam <> merchantParameters <> cartParameters
       body = renderFormBody allParams
       baseUrlClean = stripTrailingSlash (sdfBaseUrl dfEnv)

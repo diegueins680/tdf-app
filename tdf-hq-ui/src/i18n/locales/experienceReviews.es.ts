@@ -1,0 +1,30 @@
+export default {
+  "title": "Reseñas",
+  "ineligible": "No hay una interacción elegible para reseñar.",
+  "empty": "Aún no hay reseñas",
+  "rating": "Calificación de una a cinco estrellas",
+  "comment": "Cuéntanos cómo fue (opcional)",
+  "commentLength": "Escribe al menos 10 caracteres o deja el comentario vacío.",
+  "publishFailed": "No se pudo publicar la reseña.",
+  "publish": "Publicar reseña verificada",
+  "eligibility": "Podrás reseñar después de completar una compra, asistencia o servicio relacionado.",
+  "signIn": "Inicia sesión para publicar una reseña después de completar una interacción.",
+  "loadFailed": "No se pudieron cargar las reseñas.",
+  "verified": "Interacción verificada",
+  "report": "Reportar reseña",
+  "loading": "Cargando…",
+  "more": "Ver más reseñas",
+  "reported": "Gracias. La reseña fue enviada a moderación.",
+  "summary_one": "{{average}} de 5 · {{count}} reseña",
+  "summary_other": "{{average}} de 5 · {{count}} reseñas",
+  "rate_one": "{{count}} estrella",
+  "rate_other": "{{count}} estrellas",
+  "stars": "{{value}} de 5 estrellas",
+  "reportAuthor": "Reportar reseña de {{name}}",
+  "sources": {
+    "event_ticket_order": "Compra de entrada verificada",
+    "marketplace_order": "Pedido de marketplace verificado",
+    "service_booking": "Reserva completada",
+    "service_storefront_order": "Servicio completado"
+  }
+};

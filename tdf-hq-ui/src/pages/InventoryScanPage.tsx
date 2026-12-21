@@ -29,6 +29,8 @@ import {
   getCheckoutDispositionLabel,
 } from '../utils/inventoryCheckout';
 import { firstNonEmptyString } from '../utils/stringValues';
+import { assetStatusLabel } from '../utils/statusLabels';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 const REFRESH_STATE_HELP_TEXT =
   'Si otro operador ya movió este equipo desde otra pantalla, usa Refrescar estado para confirmar qué acción sigue aquí.';
@@ -81,7 +83,7 @@ export default function InventoryScanPage() {
       setError(null);
     } catch (err) {
       setAsset(null);
-      setError(err instanceof Error ? err.message : 'No pudimos cargar el equipo.');
+      setError(friendlyErrorMessage(err, 'No pudimos cargar el equipo.'));
     }
   }, [token]);
 
@@ -98,7 +100,7 @@ export default function InventoryScanPage() {
       setFeedback('Salida registrada correctamente.');
       setFormError(null);
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'No pudimos registrar la salida.'),
+    onError: (err) => setError(friendlyErrorMessage(err, 'No pudimos registrar la salida.')),
   });
 
   const checkinMutation = useMutation({
@@ -110,7 +112,7 @@ export default function InventoryScanPage() {
       setFeedback('Retorno registrado correctamente.');
       setFormError(null);
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'No pudimos registrar el retorno.'),
+    onError: (err) => setError(friendlyErrorMessage(err, 'No pudimos registrar el retorno.')),
   });
 
   const uploadPhoto = async (mode: 'checkout' | 'checkin', file: File) => {
@@ -130,7 +132,7 @@ export default function InventoryScanPage() {
         }));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo subir la foto.');
+      setError(friendlyErrorMessage(err, 'No se pudo subir la foto.'));
     } finally {
       setPhotoUploadPending(null);
     }
@@ -240,7 +242,7 @@ export default function InventoryScanPage() {
                     <Typography variant="h6">{asset.name}</Typography>
                     <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
                       <Chip label={asset.category} size="small" />
-                      <Chip label={`Estado: ${asset.status}`} size="small" />
+                      <Chip label={`Estado: ${assetStatusLabel(asset.status)}`} size="small" />
                       {asset.currentCheckoutDisposition && (
                         <Chip label={getCheckoutDispositionLabel(asset.currentCheckoutDisposition)} size="small" variant="outlined" />
                       )}

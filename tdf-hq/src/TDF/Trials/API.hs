@@ -7,6 +7,7 @@ module TDF.Trials.API where
 
 import Servant
 import Data.Text (Text)
+import Data.UUID (UUID)
 import Data.Time (UTCTime)
 import Data.Aeson (FromJSON (parseJSON), Options, ToJSON, defaultOptions, genericParseJSON, rejectUnknownFields)
 import GHC.Generics (Generic)
@@ -60,6 +61,30 @@ type PrivateTrialsAPI =
   :<|> "students" :> Get '[JSON] [StudentDTO]
   :<|> "students" :> Header "Idempotency-Key" Text :> ReqBody '[JSON] StudentCreate :> PostCreated '[JSON] StudentDTO
   :<|> "students" :> Capture "id" Int :> ReqBody '[JSON] StudentUpdate :> Patch '[JSON] StudentDTO
+  :<|> "trial-requests" :> "mine" :> Get '[JSON] [TrialQueueItem]
+  :<|> "trial-requests" :> Capture "id" Int :> "detail" :> Get '[JSON] TrialContactDetail
+  :<|> "trial-requests" :> Capture "id" Int :> "follow-up" :> Capture "key" UUID
+        :> ReqBody '[JSON] TrialFollowUpInput :> Put '[JSON] NoContent
+  -- Last on purpose: tests destructure this API by position.
+  :<|> "class-sessions" :> "suggestions"
+        :> QueryParam "teacherId" Int :> QueryParam "studentId" Int :> QueryParam "subjectId" Int
+        :> QueryParam "roomId" Int :> QueryParam "durationMinutes" Int
+        :> QueryParam "from" UTCTime :> QueryParam "days" Int :> QueryParam "limit" Int
+        :> QueryParams "preferredStart" UTCTime :> QueryParams "preferredEnd" UTCTime
+        :> Get '[JSON] SlotSuggestionsDTO
+
+data TrialContactDetail = TrialContactDetail
+  { contactEmail :: Maybe Text, contactPhone :: Maybe Text, followUp :: [TrialFollowUpEntry] }
+  deriving (Generic)
+instance ToJSON TrialContactDetail
+
+data TrialFollowUpEntry = TrialFollowUpEntry
+  { authorName :: Text, recordedAt :: UTCTime, message :: Text } deriving (Generic)
+instance ToJSON TrialFollowUpEntry
+
+newtype TrialFollowUpInput = TrialFollowUpInput { body :: Text } deriving (Generic)
+instance FromJSON TrialFollowUpInput where
+  parseJSON = genericParseJSON strictRequestObjectOptions
 
 -- Minimal DTOs for the above (you likely have them elsewhere; these are placeholders)
 data SignupIn = SignupIn { firstName :: Text, lastName :: Text, email :: Text, phone :: Maybe Text, password :: Maybe Text, googleIdToken :: Maybe Text, marketingOptIn :: Bool } deriving (Generic)
@@ -84,6 +109,7 @@ data TrialQueueItem = TrialQueueItem
   { requestId   :: Int
   , studentId   :: Maybe Int
   , studentName :: Maybe Text
+  , assignedTeacherId :: Maybe Int
   , subjectId   :: Int
   , subjectName :: Maybe Text
   , status      :: Text

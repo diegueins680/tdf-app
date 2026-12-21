@@ -471,6 +471,19 @@ export function useSession(): SessionContextValue {
   return context;
 }
 
+/**
+ * Whether the current sign-in is kept on this device after the tab closes.
+ * A sign-in made without "remember me" lives only in sessionStorage.
+ */
+export function isSessionRemembered(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.sessionStorage.getItem(SESSION_STORAGE_KEY) === null;
+  } catch {
+    return true;
+  }
+}
+
 export function getStoredSessionToken(): string | null {
   if (hasLogoutIntent()) return null;
   if (currentSession?.apiToken) {

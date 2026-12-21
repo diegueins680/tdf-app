@@ -3,13 +3,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Alert, Box, Button, Card, CardContent, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { ApiError } from '../../api/client';
 import { SocialEventsAPI, type EventCourtesyTicketDTO, type SocialTicketOrderDTO, type SocialTicketTierDTO } from '../../api/socialEvents';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 
 export const MAX_COURTESY_TICKETS = 10;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const courtesyError = (error: unknown): string => {
   // Local validation already carries a Spanish message.
-  if (!(error instanceof ApiError)) return error instanceof Error ? error.message : 'No se pudieron emitir las cortesías.';
+  if (!(error instanceof ApiError)) return friendlyErrorMessage(error, 'No se pudieron emitir las cortesías.');
   if (error.status === 409) return 'No quedan suficientes entradas disponibles en este tipo. Reduce la cantidad o elige otro.';
   if (error.status === 404) return 'Ese tipo de entrada ya no existe. Actualiza el evento y elige otro.';
   if (error.status === 403) return 'Tu cuenta ya no puede emitir cortesías para este evento.';

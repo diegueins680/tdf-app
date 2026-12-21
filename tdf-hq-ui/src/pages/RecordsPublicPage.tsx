@@ -1,6 +1,8 @@
+import MediaFrame from '../components/MediaFrame';
 import RecordDescription from '../features/records/RecordDescription';
 import SessionVideoPreview from '../components/SessionVideoPreview';
 import { PublicationAnchor, usePublicationSelection, type PublicationSelection } from '../features/interactions/PublicationSelection';
+import { premiereEntry, usePremiereEngagement, type PremiereEntry } from '../features/contests/premiereEngagement';
 import { InteractionPanel } from '../features/interactions/InteractionPanel';
 import RecordThumbnail from '../features/records/RecordThumbnail';
 import { SelectedRecordPublication } from '../features/records/SelectedRecordPublication';
@@ -36,13 +38,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import PublicBrandBar from '../components/PublicBrandBar';
 import {
-  Records,
+  Records, nativeSessionMedia, type NativeSessionMedia,
   type RecordsRecordingDTO,
   type RecordsReleaseDTO,
   type RecordsResourceDTO,
   type RecordsSessionDTO,
 } from '../api/records';
 import { Bookings } from '../api/bookings';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { Rooms } from '../api/rooms';
 import { Admin } from '../api/admin';
 import { Services } from '../api/services';
@@ -53,6 +56,7 @@ import { canAccessPath } from '../utils/accessControl';
 import { STUDIO_WHATSAPP_URL } from '../config/appConfig';
 import EditIcon from '@mui/icons-material/Edit';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const BOOKING_ZONE = 'America/Bogota';
 const DEFAULT_DURATION = 120;
@@ -299,7 +303,7 @@ function _BookingRequestDialog({
       void qc.invalidateQueries({ queryKey: ['bookings'] });
     },
     onError: (err) => {
-      setFormError(err instanceof Error ? err.message : 'No se pudo reservar la sesión.');
+      setFormError(friendlyErrorMessage(err, 'No se pudo reservar la sesión.'));
     },
   });
 
@@ -650,9 +654,10 @@ interface SessionItem {
   id: string;
   title: string;
   guests: string;
-  youtubeId: string;
+  media?: NativeSessionMedia;
   embedUrl?: string;
   resource: RecordsResourceDTO;
+  premiere?: PremiereEntry;
   duration: string;
   description: string;
   url: string;
@@ -724,18 +729,21 @@ const mapRecordsRecording = (recording: RecordsRecordingDTO): RecordingItem | nu
 
 const mapRecordsSession = (session: RecordsSessionDTO): SessionItem | null => {
   const resource = primaryResource(session.resources, 'video');
-  if (resource?.providerCode !== 'youtube') return null;
+  if (!resource) return null;
+  const media = nativeSessionMedia(resource);
+  if (resource.providerCode !== 'youtube' && !media) return null;
   return {
     id: session.id,
     title: session.title,
     guests: session.contributors.map((contributor) => contributor.name).join(', '),
-    youtubeId: resource.externalCode,
+    media,
     resource,
-    embedUrl: resource.availability === 'unavailable' || resource.providerMetadata?.['embeddable'] === false
+    premiere: media ? premiereEntry(resource.providerMetadata) : undefined,
+    embedUrl: media || resource.availability === 'unavailable' || resource.providerMetadata?.['embeddable'] === false
       ? undefined : `https://www.youtube.com/embed/${resource.externalCode}`,
     duration: formatDurationMs(resource.durationMs),
     description: session.description ?? '',
-    url: resource.url,
+    url: media ? `/records?session=${encodeURIComponent(session.id)}` : resource.url,
     sortOrder: session.sortOrder,
   };
 };
@@ -924,17 +932,14 @@ const ReleasesGrid = ({ items, selection }: { items: ReleaseItem[]; selection: P
   />
 );
 
-const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: PublicationSelection }) => (
-  <LazyPaginatedList
-    items={items}
-    pagination={{ itemLabel: 'sesiones', initialRowsPerPage: 6, selectedIndex: selection.index, resetKey: selection.requested }}
-    renderItems={(visibleItems) => (
-      <Grid container spacing={3}>
-        {visibleItems.map((video) => {
-      const sessionHref = video.url ?? `https://www.youtube.com/watch?v=${video.youtubeId}`;
-      return (
-        <Grid item xs={12} md={4} key={video.youtubeId}>
-          <Card component={PublicationAnchor} selected={selection.requested === video.id}
+// A contest premiere counts the fan's return and listen on its canonical Records link too.
+const SessionCard = ({ video, selected, signedIn }: { video: SessionItem; selected: boolean; signedIn: boolean }) => {
+  const sessionHref = video.url;
+  const engagement = usePremiereEngagement(video.premiere, signedIn, selected && !!video.media);
+  const handlers = video.premiere ? engagement : {};
+  return (
+        <Grid item xs={12} md={4}>
+          <Card component={PublicationAnchor} selected={selected}
             sx={{
               height: '100%',
               bgcolor: 'rgba(255,255,255,0.03)',
@@ -946,8 +951,9 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
             }}
           >
             <Box sx={{ position: 'relative', pt: '56.25%', backgroundColor: '#0f1117' }}>
-              {video.embedUrl ? <Box
-                component="iframe"
+              {video.media ? <Box component="video" controls preload="metadata" src={video.media.video} {...handlers}
+                aria-label={video.title} sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+                : video.embedUrl ? <MediaFrame
                 src={video.embedUrl}
                 title={video.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -985,19 +991,32 @@ const SessionsGrid = ({ items, selection }: { items: SessionItem[]; selection: P
               <Typography variant="subtitle2" sx={{ color: 'text.secondary', fontWeight: 700 }}>
                 {video.guests}
               </Typography>
+              {video.media && <Box component="audio" controls preload="none" src={video.media.audio} {...handlers}
+                aria-label={`Audio · ${video.title}`} sx={{ width: '100%' }} />}
               <RecordDescription text={video.description} title={video.title} />
               <InteractionPanel kind="recording_session" entityKey={video.id} />
             </CardContent>
           </Card>
         </Grid>
-      );
-        })}
+  );
+};
+
+const SessionsGrid = ({ items, selection, signedIn }: { items: SessionItem[]; selection: PublicationSelection; signedIn: boolean }) => (
+  <LazyPaginatedList
+    items={items}
+    pagination={{ itemLabel: 'sesiones', initialRowsPerPage: 6, selectedIndex: selection.index, resetKey: selection.requested }}
+    renderItems={(visibleItems) => (
+      <Grid container spacing={3}>
+        {visibleItems.map((video) => (
+          <SessionCard key={video.id} video={video} selected={selection.requested === video.id} signedIn={signedIn} />
+        ))}
       </Grid>
     )}
   />
 );
 
 export default function RecordsPublicPage() {
+  useDocumentTitle('Lanzamientos y sesiones');
   const { t } = useTranslation();
   const recordsFeedQuery = useQuery({
     queryKey: ['records-feed', 'es'],
@@ -1095,7 +1114,7 @@ export default function RecordsPublicPage() {
                 </Tooltip>
               </Stack>
             )}
-            <Typography variant="h2" sx={{ fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.05 }}>
+            <Typography component="h1" variant="h2" sx={{ fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.05 }}>
               {heroTitle}
             </Typography>
             <Typography variant="h6" sx={{ color: 'rgba(226,232,240,0.82)', maxWidth: 640 }}>
@@ -1176,7 +1195,7 @@ export default function RecordsPublicPage() {
                 {sessions.slice(0, 2).map((video) => {
                   const sessionHref = video.url;
                   return (
-                    <Stack key={video.youtubeId} direction="row" spacing={1} alignItems="center">
+                    <Stack key={video.id} direction="row" spacing={1} alignItems="center">
                       <Chip label="Sesión" size="small" sx={{ bgcolor: 'rgba(255,255,255,0.08)' }} />
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>
                         <MuiLink
@@ -1351,7 +1370,7 @@ export default function RecordsPublicPage() {
           ) : sessionsError ? (
             <Alert severity="warning">No pudimos cargar las sesiones publicadas.</Alert>
           ) : sessions.length > 0 ? (
-            <SessionsGrid items={sessions} selection={sessionSelection} />
+            <SessionsGrid items={sessions} selection={sessionSelection} signedIn={!!session} />
           ) : (
             <Alert severity="info">
               No hay sesiones publicadas en esta colección todavía.

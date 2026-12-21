@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 export type MobilePlatform = 'ios' | 'android';
 export type DistributionStatus = 'unavailable' | 'coming_soon' | 'internal_testing' | 'closed_testing' | 'open_testing' | 'testflight_internal' | 'testflight_external' | 'store_preorder' | 'public';
 export interface DistributionChannel {
@@ -55,4 +57,32 @@ export function channelLabel(channel: DistributionChannel, platform: MobilePlatf
   if (channel.status === 'public') return platform === 'ios' ? 'app.storeIos' : 'app.storeAndroid';
   if (channel.status === 'store_preorder') return 'app.preorder';
   return platform === 'ios' ? 'app.testflight' : 'app.testAndroid';
+}
+
+// The invitation promises a way in. It appears only once the published
+// manifest (the same one /app reads) confirms open access for the visitor's
+// own platform; a desktop visitor can pass either channel on to their phone.
+export function useMobileAccessOpen(enabled = true): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!enabled || typeof fetch !== 'function') return undefined;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch('/mobile-distribution.json');
+        if (!response.ok) return;
+        const distribution = validateDistribution(await response.json());
+        const platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints);
+        const now = Date.now();
+        const available = platform === 'desktop'
+          ? availableChannel(distribution.ios, now) || availableChannel(distribution.android, now)
+          : availableChannel(distribution[platform], now);
+        if (!cancelled) setOpen(available);
+      } catch {
+        // No confirmed access: no invitation.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [enabled]);
+  return enabled && open;
 }

@@ -50,16 +50,22 @@ La sesión existente https://youtu.be/uRNyIMLiqU8 se publicó el 28 de octubre a
 
 La campaña se activó en el servidor el 29 de octubre. Las Stories iniciales ya vencidas permanecen bloqueadas para revisión. El próximo Reel está previsto para el 29 de octubre a las 18:30, Quito. Los puntos de medición se conservan a 24/72/168/336 horas desde la publicación real; los resultados todavía no disponibles no se convierten en ceros ni en conversiones atribuidas.
 
-## Capacidad propuesta
+## Planes
 
-| Plan | USD/mes | Espacio | Campañas activas | Minutos exportados/mes |
+| Plan | USD por 30 días | Espacio | Campañas activas | Minutos exportados/mes |
 | --- | ---: | ---: | ---: | ---: |
 | Free | 0 | 5 GB | 1 | 15 |
 | Artist | 9 | 25 GB | 3 | 60 |
 | Pro | 19 | 100 GB | 10 | 180 |
 | Team | 49 | 500 GB | 25 | 600 |
 
-Precios y capacidades son propuestas; no hay facturación ni upgrade automático. El piloto tiene una excepción interna de 25 GB porque su máster supera 5 GB. El host actual tiene capacidad limitada: los tiers mayores requieren provisionamiento y validación de costos antes de venderlos. No se promete espacio físico inexistente.
+Diego decidió el 13 de diciembre de 2026 crear y ofrecer los planes de pago. Especificación: [oferta de Tu Escena Conectada](../../formal/system/tu-escena-conectada-offer.md), sección 4.
+
+Una persona pide un plan en **Mi espacio** por 1 a 12 periodos de 30 días. El panel muestra el monto, un código y las instrucciones de transferencia. La persona transfiere y envía la referencia del banco. Un administrador distinto de quien compra revisa el pago en la misma sección y lo aprueba, o lo rechaza con un motivo. La aprobación activa el plan por los periodos pagados. No hay cobros automáticos ni renovación. Al terminar el periodo la cuenta vuelve al plan gratuito y conserva sus archivos; las cargas nuevas esperan a que el uso quepa en el espacio disponible.
+
+La venta se activa al definir `PLAN_PAYMENT_INSTRUCTIONS` en la configuración del servicio, con el banco, la cuenta y el titular. El despliegue lo toma de `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`, la cuenta que los clientes ya ven al pagar por transferencia, salvo que ya tenga un valor propio. Sin ese valor, el panel muestra los planes como no disponibles y el servidor rechaza las solicitudes. Este flujo no emite factura: la facturación de cada pago aprobado se hace aparte.
+
+El piloto conserva su excepción interna de 25 GB. El host actual tiene capacidad limitada: el servidor rechaza una carga si no queda espacio físico, aunque el plan tenga cuota. Antes de aprobar un plan Pro o Team hay que comprobar el espacio libre del servidor.
 
 ## Verificación y pendientes al 29 de octubre
 

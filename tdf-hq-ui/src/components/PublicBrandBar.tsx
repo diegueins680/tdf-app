@@ -54,7 +54,8 @@ export function PublicBrandBar({ tagline, compact, href = '/records', target }: 
               display: 'block',
             }}
           />
-          <Chip
+          {/* The generic descriptor only stands in when the page gives no tagline of its own. */}
+          {!tagline && <Chip
             size="small"
             label="Lanzamientos · Estudio · Sesiones"
             sx={{
@@ -66,7 +67,7 @@ export function PublicBrandBar({ tagline, compact, href = '/records', target }: 
               fontWeight: 700,
               border: '1px solid rgba(255,255,255,0.14)',
             }}
-          />
+          />}
         </Box>
         {tagline && (
           <Typography

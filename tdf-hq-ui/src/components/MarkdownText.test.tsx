@@ -56,6 +56,16 @@ const ritmo = 1;
     expect(container.textContent).toBe('');
   });
 
+  it('shows the site name for bare addresses in imported text, without endorsing the link', () => {
+    render(<MarkdownText siteNameLinks>{'Entradas: https://www.tickets.example/e/123?utm_source=x y [la venta](https://venta.example/a) javascript:alert(1)'}</MarkdownText>);
+    const bare = screen.getByRole('link', { name: 'tickets.example' });
+    expect(bare).toHaveAttribute('href', 'https://www.tickets.example/e/123?utm_source=x');
+    expect(bare).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+    expect(bare).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'la venta' })).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+  });
+
   it('rejects scripts, HTML handlers, and executable/data URLs', () => {
     const { container } = render(<MarkdownText>{`<script>alert(1)</script>
 

@@ -1,0 +1,20 @@
+{
+  "id": "13247ba3870e17863b67",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Incorrect typed method dispatch can redirect authenticated writes or expose private transfer evidence; server scope and ownership remain authoritative.",
+  "justification": "The 91 typed web methods retain the previous 90 and add listRecentMoments for the public artwork and authenticated media feeds. The server checks moment visibility before ranking and counting.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "recent-event-moments",
+  "evidence": {
+    "file": "tdf-hq-ui/src/api/socialEvents.ts",
+    "line": 702,
+    "valueCount": 91
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:15779dcd30815fb1c53207562c462b301db319d942863f0226b27dbbe13145a2"
+  }
+}

@@ -38,11 +38,14 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { DateTime } from 'luxon';
 import { Bookings, getOrCreatePublicBookingIdempotency } from '../api/bookings';
 import { DomoQuotes, type PublicDomoQuoteCreateRequest } from '../api/domoQuotes';
+import VenueEventAgenda from '../components/events/VenueEventAgenda';
 import { Services } from '../api/services';
 import { PUBLIC_BASE } from '../config/appConfig';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { makeDomoQuoteIdempotencyKey, saveDomoQuoteLookupToken } from '../utils/domoQuoteAccess';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
+const DOMO_VENUE_ID = '7';
 const DOMO_TIMEZONE = (import.meta.env as Record<string, string | undefined> | undefined)?.['VITE_DOMO_TIMEZONE']
   ?? 'America/Guayaquil';
 
@@ -503,7 +506,7 @@ export default function DomoVenuePage() {
         severity: 'error',
         message: authoritativeQuotesAvailable
           ? 'No pudimos crear ni retener la cotización. No asumimos disponibilidad ni pago.'
-          : (err instanceof Error ? err.message : 'No pudimos enviar la solicitud. Intenta nuevamente.'),
+          : friendlyErrorMessage(err, 'No pudimos enviar la solicitud. Intenta nuevamente.'),
       });
     } finally {
       setSubmitting(false);
@@ -720,6 +723,9 @@ export default function DomoVenuePage() {
             >
               Cotizar experiencia
             </Button>
+            <Button href="#agenda" size="large" sx={{ color: '#fff', textTransform: 'none' }}>
+              Ver agenda
+            </Button>
           </Stack>
         </Stack>
 
@@ -732,6 +738,10 @@ export default function DomoVenuePage() {
             Pululahua, Ecuador
           </Typography>
         </Box>
+      </Box>
+
+      <Box sx={{ bgcolor: '#f7f4ed', color: '#1a1a1a', px: { xs: 2, md: 6 }, py: { xs: 4, md: 6 } }}>
+        <VenueEventAgenda venueId={DOMO_VENUE_ID} heading="Agenda del Domo" timeZone={DOMO_TIMEZONE} />
       </Box>
 
       {/* INFO BAND */}

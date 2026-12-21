@@ -168,8 +168,8 @@ test('@critical synthetic administrator can see all-report controls and prepare 
   await page.getByLabel('Justificación de la excepción').fill(
     'Autorización ficticia para omitir el caso pendiente sin afectar producción.',
   );
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Completar con excepción documentada' }).click();
+  await page.getByRole('button', { name: 'Completar con excepción', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'La excepción quedó justificada, aprobada y registrada' })).toBeVisible();
   const report = {
     ifsId: reportId, ifsTitle: 'Conflicto de sala no bloqueado', ifsReportType: 'error', ifsState: 'received',

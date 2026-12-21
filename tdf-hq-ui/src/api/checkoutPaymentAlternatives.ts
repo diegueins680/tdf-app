@@ -1,3 +1,5 @@
+import { env } from '../utils/env';
+import { bookingTrackingMethods } from '../utils/bookingTransferAction';
 import { Bookings } from './bookings';
 import { Courses } from './courses';
 import { DomoQuotes } from './domoQuotes';
@@ -32,9 +34,8 @@ export async function loadCheckoutPaymentAlternatives(reference: CheckoutReferen
   }
   if (booking) {
     const order = await Bookings.getPublicCheckout(Number(booking[1]), lookupToken);
-    // This tracking screen currently executes hosted methods only.
     return order.checkoutId === checkoutId && !closed.has(order.paymentStatus)
-      ? order.paymentMethods.filter((method) => method.startsWith('placetopay_') || method.startsWith('payphone_')) : [];
+      ? bookingTrackingMethods(order, Date.now(), Boolean(env.read('VITE_PAYPAL_CLIENT_ID'))) : [];
   }
   if (tickets) {
     const order = await EventTickets.getCheckout(Number(tickets[1]), Number(tickets[2]), lookupToken);

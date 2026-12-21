@@ -1,8 +1,17 @@
 name: Main integration admission
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed, edited]
+  # GitHub blocks pull_request_target on public repositories unless an Actions
+  # event policy allows it. workflow_run also runs this file from main, and it
+  # fires when a workflow that publishes required checks finishes on a PR head.
+  workflow_run:
+    workflows:
+      - CI
+      - Event operations verification
+      - Social formal and persistence verification
+      - Universal interaction verification
+      - Catalog list authority
+    types: [completed]
   push:
     branches: [main]
   workflow_dispatch:
@@ -15,6 +24,8 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: read
+  checks: read
   contents: read
   pull-requests: read
   statuses: write
@@ -26,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # pull_request_target must never execute source from the PR head.
+      # Every trigger runs this file from main; never check out a PR head.
       - uses: actions/checkout@v7
         with:
           ref: main

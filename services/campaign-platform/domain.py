@@ -8,6 +8,17 @@ PLANS = {
  'artist':{'price':9,'storage':25_000_000_000,'active':3,'render':3600},
  'pro':{'price':19,'storage':100_000_000_000,'active':10,'render':10800},
  'team':{'price':49,'storage':500_000_000_000,'active':25,'render':36000}}
+RANK={'free':0,'artist':1,'pro':2,'team':3}
+def _plans(d,owner,now=None):
+ now=time.time() if now is None else now
+ u=d.execute('SELECT plan,storage_limit FROM users WHERE id=?',(owner,)).fetchone()
+ return u,[r['plan'] for r in d.execute('SELECT plan FROM plan_grants WHERE owner=? AND starts_at<=? AND ends_at>?',(owner,now,now))]
+def plan_of(d,owner,now=None):
+ """The plan in force: the account's own, or the best paid grant running now."""
+ u,paid=_plans(d,owner,now);return max([u['plan']]+paid,key=RANK.__getitem__)
+def storage_of(d,owner,now=None):
+ """An account's own allowance (or its individual exception), raised by a paid grant while it runs."""
+ u,paid=_plans(d,owner,now);return max([u['storage_limit'] or PLANS[u['plan']]['storage']]+[PLANS[p]['storage'] for p in paid])
 PLATFORMS={'youtube','instagram','facebook','tiktok'}
 FORMATS={'youtube':{'video','short','community','comment','collaboration'},'instagram':{'reel','story','carousel','post','message'},'facebook':{'video','reel','story','carousel','post','message'},'tiktok':{'video','photo'}}
 ROLES={'manager':{'read','edit','approve','manage'},'editor':{'read','edit'},'reviewer':{'read','approve'},'viewer':{'read'}}
@@ -154,7 +165,7 @@ class Store:
    if c['status'] in ('cancelled','completed'):raise Denied('Estado terminal.',409)
    if status=='active':
     if c['approved_version']!=c['version'] or not c['rights_confirmed']:raise Denied('Aprueba la versión actual antes de ejecutar.',409)
-    u=d.execute('SELECT * FROM users WHERE id=?',(c['owner'],)).fetchone();cap=PLANS[u['plan']]['active']
+    cap=PLANS[plan_of(d,c['owner'])]['active']
     n=d.execute('SELECT count(*) FROM campaigns WHERE owner=? AND status="active" AND id!=?',(c['owner'],cid)).fetchone()[0]
     if n>=cap:raise Denied('Límite de campañas activas alcanzado.',409)
     for p in d.execute('SELECT * FROM pieces WHERE campaign=? AND status="approved"',(cid,)).fetchall():
@@ -168,12 +179,12 @@ class Store:
   with self.db() as d:return [dict(r) for r in d.execute('SELECT id,platform,external_id,handle,scope,permissions,expires_at,revoked FROM accounts WHERE (owner=? OR scope="tdf") AND (platform!="drive" OR ?)',(actor['id'],int(bool(actor.get('admin')))))]
  def stats(self,actor):
   with self.db() as d:
-   u=dict(d.execute('SELECT * FROM users WHERE id=?',(actor['id'],)).fetchone());limit=u['storage_limit'] or PLANS[u['plan']]['storage'];used=d.execute('SELECT coalesce(sum(reserved),0) FROM assets WHERE owner=?',(actor['id'],)).fetchone()[0];return {'plan':u['plan'],'used_bytes':used,'limit_bytes':limit,'plans':PLANS,'prices_status':'propuesta; sin cobros automáticos','notices':[dict(r) for r in d.execute('SELECT * FROM notices WHERE owner=? ORDER BY created_at DESC LIMIT 100',(actor['id'],))]}
+   plan=plan_of(d,actor['id']);limit=storage_of(d,actor['id']);used=d.execute('SELECT coalesce(sum(reserved),0) FROM assets WHERE owner=?',(actor['id'],)).fetchone()[0];return {'plan':plan,'used_bytes':used,'limit_bytes':limit,'plans':PLANS,'notices':[dict(r) for r in d.execute('SELECT * FROM notices WHERE owner=? ORDER BY created_at DESC LIMIT 100',(actor['id'],))]}
  def reserve_asset(self,actor,cid,name,size,original=False):
   if not isinstance(size,int) or size<=0:raise Denied('Tamaño inválido.')
   aid=uid()
   with self.db(True) as d:
-   c=self.access(d,actor,cid,'edit');u=d.execute('SELECT * FROM users WHERE id=?',(c['owner'],)).fetchone();used=d.execute('SELECT coalesce(sum(reserved),0) FROM assets WHERE owner=?',(c['owner'],)).fetchone()[0];limit=u['storage_limit'] or PLANS[u['plan']]['storage']
+   c=self.access(d,actor,cid,'edit');used=d.execute('SELECT coalesce(sum(reserved),0) FROM assets WHERE owner=?',(c['owner'],)).fetchone()[0];limit=storage_of(d,c['owner'])
    if used+size>limit:raise Denied('La carga supera tu espacio disponible.',409)
    pending=d.execute('SELECT coalesce(sum(max(reserved-uploaded,0)),0) FROM assets WHERE status="uploading"').fetchone()[0]
    if shutil.disk_usage(self.path.parent).free < size+pending+2_000_000_000:raise Denied('El servidor no tiene capacidad libre suficiente para esta carga. Los originales existentes se conservan.',409)

@@ -35,7 +35,9 @@ jest.unstable_mockModule('../contexts/LocalePreferencesContext', () => ({
   useLocalePreferences: () => ({ locale: 'es-EC' }),
 }));
 
-const { default: ProviderPaymentReturnPage } = await import('./ProviderPaymentReturnPage');
+const {
+  default: ProviderPaymentReturnPage, paymentHeading, PLACETOPAY_RETURN_CHECK_MS,
+} = await import('./ProviderPaymentReturnPage');
 
 const resume = () => saveProviderPaymentResume({
   version: 1,
@@ -76,6 +78,16 @@ const renderPage = (
   );
 };
 
+describe('paymentHeading', () => {
+  it('states the outcome once known and says verifying only before then', () => {
+    expect(paymentHeading('succeeded', false)).toBe('Pago aprobado');
+    expect(paymentHeading('confirmed_no_charge', false)).toBe('Pago no realizado');
+    expect(paymentHeading('failed', true)).toBe('Payment not completed');
+    expect(paymentHeading('requires_customer_action', false)).toBe('Verificando el pago');
+    expect(paymentHeading(undefined, true)).toBe('Verifying payment');
+  });
+});
+
 describe('ProviderPaymentReturnPage', () => {
   beforeEach(() => {
     returnMock.mockClear();
@@ -85,6 +97,29 @@ describe('ProviderPaymentReturnPage', () => {
     paypalClientId = '';
     Object.defineProperty(window, 'paypal', { configurable: true, writable: true, value: undefined });
     resume();
+  });
+
+  it('summarizes reference, status, date and amount with its currency after the provider return', async () => {
+    getMock.mockResolvedValue({ ...session('succeeded', false), outcomeCertainty: 'succeeded',
+      reference: 'TDF-0123456789abcdef0123456789ab', amountMinor: 2550, currency: 'USD',
+      updatedAt: '2026-12-14T21:05:00Z' });
+    renderPage();
+    const summary = await screen.findByLabelText('Resumen del pago');
+    expect(summary.textContent).toContain('TDF-0123456789abcdef0123456789ab');
+    expect(summary.textContent).toContain('Aprobada');
+    expect(summary.textContent).toContain('USD 25,50');
+    expect(summary.textContent).toContain('2026');
+    expect(summary.textContent).not.toContain('T21:05');
+  });
+
+  it.each([
+    ['confirmed_no_charge', true, 'Rechazada'],
+    ['failed', false, 'Fallida'],
+    ['processing', false, 'Pendiente'],
+  ])('names the %s state (fallback %s) as %s in the summary', async (state, retry, label) => {
+    getMock.mockResolvedValue(session(state, retry));
+    renderPage();
+    expect((await screen.findByLabelText('Resumen del pago')).textContent).toContain(label);
   });
 
   it('retries delivery of the same return after a network error without starting a new checkout', async () => {
@@ -168,11 +203,46 @@ describe('ProviderPaymentReturnPage', () => {
     ['payphone', 'https://pay.payphonetodoesposible.com/Anonymous/Index', 'origin'],
     ['placetopay', 'https://checkout-test.placetopay.ec/session/test', 'no-referrer'],
   ])('uses the appropriate referrer policy when continuing a %s session', async (provider, redirectUrl, policy) => {
+    jest.useFakeTimers({ advanceTimers: true });
+    saveProviderPaymentResume({ version: 1, checkoutId, attemptId, provider: provider as 'payphone' | 'placetopay',
+      paymentMethod: provider === 'payphone' ? 'payphone_wallet' : 'card',
+      lookupToken: 'secure-checkout-lookup-token', returnPath: '/orden', createdAt: Date.now() });
     getMock.mockResolvedValue({ ...session('requires_customer_action', false), provider, redirectUrl });
     renderPage();
+    await screen.findByLabelText('Resumen del pago');
+    act(() => { jest.advanceTimersByTime(PLACETOPAY_RETURN_CHECK_MS); });
     const link = await screen.findByRole('link', { name: 'Continuar con el pago' });
+    jest.useRealTimers();
     expect(link.getAttribute('href')).toBe(redirectUrl);
     expect(link.getAttribute('referrerpolicy')).toBe(policy);
+  });
+
+  it('checks a Placetopay return before offering to continue the payment', async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    getMock.mockResolvedValue({ ...session('requires_customer_action', false),
+      redirectUrl: 'https://checkout-test.placetopay.ec/session/test' });
+    renderPage();
+    expect(await screen.findByText('Verificando el pago con Placetopay…')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Continuar con el pago' })).toBeNull();
+    getMock.mockResolvedValue({ ...session('succeeded', false), outcomeCertainty: 'succeeded' });
+    act(() => { jest.advanceTimersByTime(4_000); });
+    expect(await screen.findByText('Pago aprobado')).toBeTruthy();
+    expect(screen.queryByText('Verificando el pago con Placetopay…')).toBeNull();
+    act(() => { jest.advanceTimersByTime(PLACETOPAY_RETURN_CHECK_MS); });
+    expect(screen.queryByRole('link', { name: 'Continuar con el pago' })).toBeNull();
+    jest.useRealTimers();
+  });
+
+  it('offers to continue a Placetopay payment the buyer left unpaid once the check window ends', async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    getMock.mockResolvedValue({ ...session('requires_customer_action', false),
+      redirectUrl: 'https://checkout-test.placetopay.ec/session/test' });
+    renderPage();
+    await screen.findByText('Verificando el pago con Placetopay…');
+    act(() => { jest.advanceTimersByTime(PLACETOPAY_RETURN_CHECK_MS); });
+    expect(await screen.findByRole('link', { name: 'Continuar con el pago' })).toBeTruthy();
+    expect(screen.queryByText('Verificando el pago con Placetopay…')).toBeNull();
+    jest.useRealTimers();
   });
 
   it('keeps a claimable prepared session locked when an older server permits fallback', async () => {

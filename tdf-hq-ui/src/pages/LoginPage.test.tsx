@@ -239,6 +239,14 @@ describe('LoginPage Google signup consent flow', () => {
       expect(screen.queryByRole('button', { name: 'Crear cuenta general' })).not.toBeNull();
       expect(screen.queryByRole('link', { name: 'Explorar sin cuenta' })).not.toBeNull();
       expect(screen.queryByRole('button', { name: 'Recuperar acceso' })).not.toBeNull();
+      // The three secondary routes share one quiet line below the primary actions.
+      const secondary = screen.getByTestId('login-secondary-actions');
+      expect(secondary.querySelectorAll('a, button')).toHaveLength(3);
+      expect(secondary.textContent).toBe('Explorar sin cuentaSoy artistaBusco prácticas');
+      expect(secondary.contains(screen.getByRole('button', { name: 'Crear cuenta general' }))).toBe(false);
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Iniciar sesión');
+      expect(document.title).toBe('Iniciar sesión · TDF Records');
       expect(screen.queryByText('Ir a la comunidad')).toBeNull();
       expect(screen.queryByText('Solicitar clase de prueba')).toBeNull();
       expect(screen.queryByText(/Usa tus credenciales/)).toBeNull();

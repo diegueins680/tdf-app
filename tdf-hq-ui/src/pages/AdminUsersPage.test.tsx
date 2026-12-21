@@ -374,7 +374,7 @@ describe('AdminUsersPage', () => {
 
     try {
       await waitForExpectation(() => {
-        expect(container.textContent).toContain('No se pudieron cargar los usuarios: admin users unavailable.');
+        expect(container.textContent).toContain('No se pudieron cargar los usuarios. admin users unavailable');
         expect(container.textContent).not.toContain('Error al cargar usuarios');
         expect(container.textContent).not.toContain(
           ADMIN_USERS_EMPTY_STATE,
@@ -434,7 +434,7 @@ describe('AdminUsersPage', () => {
 
       await waitForExpectation(() => {
         expect(listUsersMock).toHaveBeenCalledTimes(2);
-        expect(container.textContent).toContain('No se pudieron cargar los usuarios: admin users unavailable.');
+        expect(container.textContent).toContain('No se pudieron cargar los usuarios. admin users unavailable');
         expect(getButtonsByText(container, 'Reintentar usuarios')).toHaveLength(1);
         expect(container.querySelector('[data-testid="admin-users-header-actions"]')).toBeNull();
         expect(container.querySelector('button[aria-label="Refrescar lista de usuarios"]')).toBeNull();

@@ -178,7 +178,7 @@ export function InteractionPanel(props: PanelProps) {
     if (container.current) observer.observe(container.current);
     return () => observer.disconnect();
   }, []);
-  return <div ref={container}><InteractionPanelContent {...props} active={active} /></div>;
+  return <div ref={container} data-testid="interaction-panel"><InteractionPanelContent {...props} active={active} /></div>;
 }
 function InteractionPanelContent({ kind, entityKey, focusCommentId, initiallyExpanded = false, beforeActivation, active }: PanelProps & { active: boolean }) {
   const location = useLocation();
@@ -221,15 +221,22 @@ function InteractionPanelContent({ kind, entityKey, focusCommentId, initiallyExp
     onSuccess: (_result, id, previous) => track(id === null ? 'reaction_removed' : previous?.myReactionTypeId ? 'reaction_changed' : 'reaction_added', kind), onSettled: refresh,
   });
   useEffect(() => { if (focusCommentId && context.data) { setExpanded(true); track('comment_deep_link_opened', kind); } }, [focusCommentId, context.data, kind]);
-  if (summary.isPending) return <Typography role="status" variant="caption">Cargando conversación…</Typography>;
+  // The summary is only requested once the panel is near the viewport. Until
+  // then nothing is loading, so nothing says so; the space is held for the
+  // row of controls that replaces it.
+  if (summary.isPending) return <Box sx={{ mt: 1, minHeight: 44 }} data-testid="interaction-panel-placeholder">
+    {summary.isFetching && <Typography role="status" variant="caption">Cargando conversación…</Typography>}
+  </Box>;
   if (summary.isError && summary.error instanceof ApiError && summary.error.status === 404
       && summary.error.message === 'interaction_not_activated') return beforeActivation ?? null;
   if (summary.isError) return unavailable(summary.error) ? null : <Alert severity="warning" action={<Button onClick={() => void summary.refetch()}>Reintentar</Button>}>No se pudo cargar la conversación.</Alert>;
   const data = summary.data; if (!data) return null;
   const roots = unique([...(context.data ? [context.data.root] : []), ...(comments.data?.pages.flatMap((page) => page.items) ?? [])]);
   const totalReactions = data.reactions.reduce((sum, item) => sum + item.count, 0);
+  // The controls row keeps the placeholder's height even when the target offers no
+  // controls, so content below (a card's actions) never moves under a tap.
   return <Stack spacing={1} component="section" aria-label="Reacciones y conversación" sx={{ mt: 1, '& button': { minHeight: 44 } }}>
-    <Stack direction="row" alignItems="center" flexWrap="wrap" gap={0.5}>
+    <Stack direction="row" alignItems="center" flexWrap="wrap" gap={0.5} sx={{ minHeight: 44 }} data-testid="interaction-panel-controls">
       {data.reactable && data.reactions.filter((item) => item.selectable || item.count > 0).map((item) => <Button key={item.id}
         aria-label={`${item.label}: ${item.count}`} aria-pressed={data.myReactionTypeId === item.id}
         variant={data.myReactionTypeId === item.id ? 'outlined' : 'text'} disabled={!data.canReact || reaction.isPending || (!item.selectable && data.myReactionTypeId !== item.id)}

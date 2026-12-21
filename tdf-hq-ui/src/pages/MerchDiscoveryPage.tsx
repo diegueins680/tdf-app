@@ -1,7 +1,7 @@
 import MarkdownText from '../components/MarkdownText';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Box, Card, CardActionArea, CardContent, CardMedia, Chip, CircularProgress, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardActionArea, CardContent, CardMedia, Chip, CircularProgress, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Merch } from '../api/merch';
@@ -43,11 +43,19 @@ export default function MerchDiscoveryPage() {
   if (capabilities.isLoading) return <Box py={8} textAlign="center"><CircularProgress aria-label="Cargando disponibilidad" /></Box>;
   if (capabilities.isError) return <Box py={4}><Alert severity="error">{language === 'en' ? 'We could not verify store availability.' : 'No pudimos verificar la disponibilidad de las tiendas.'}</Alert></Box>;
   if (!capabilities.data?.features.storefronts || !capabilities.data.features.publicCatalog) {
-    return <Box py={4}><Alert severity="info">{language === 'en' ? 'Artist stores are still in a closed pilot.' : 'Las tiendas de artistas siguen en piloto cerrado.'}</Alert></Box>;
+    // The pilot is closed, the shop is not: say what this page will be and where to buy today.
+    return <Stack spacing={2} py={4} alignItems="flex-start">
+      <Typography component="h1" variant="h3" fontWeight={900}>{language === 'en' ? 'Artist merch' : 'Merch de artistas'}</Typography>
+      <Alert severity="info" sx={{ alignSelf: 'stretch' }}>{language === 'en' ? 'Artist stores are still in a closed pilot.' : 'Las tiendas de artistas siguen en piloto cerrado.'}</Alert>
+      <Typography color="text.secondary">
+        {language === 'en' ? 'Meanwhile, the TDF shop is open.' : 'Mientras tanto, la tienda de TDF está abierta.'}
+      </Typography>
+      <Button component={RouterLink} to="/marketplace" variant="contained">{language === 'en' ? 'Go to the TDF shop' : 'Ir a la tienda de TDF'}</Button>
+    </Stack>;
   }
 
   return (
-    <Box component="main" py={{ xs: 3, md: 6 }}>
+    <Box py={{ xs: 3, md: 6 }}>
       <Stack spacing={3}>
         <Box>
           <Typography component="h1" variant="h3" fontWeight={900}>{language === 'en' ? 'Artist merch' : 'Merch de artistas'}</Typography>

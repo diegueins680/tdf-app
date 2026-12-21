@@ -301,6 +301,32 @@ describe('CourseProductionLandingPage', () => {
     getCheckoutMock.mockResolvedValue(buildLeadResponse());
   });
 
+  it.each(['produccion-musical', 'produccion-musical-dic-19-2026'])(
+    'uses the studio photo and omits the instructor profile on %s',
+    async (slug) => {
+      getMetadataMock.mockResolvedValue(buildMetadata({
+        slug,
+        title: 'Curso de Producción Musical',
+        includes: ['Mentorías', 'Certificado de participación'],
+        landingUrl: `https://www.tdfrecords.net/curso/${slug}`,
+      }));
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const { cleanup } = await renderPage(container, `/curso/${slug}`);
+      try {
+        await waitForExpectation(() => {
+          expect(text(container)).toContain('Curso de Producción Musical');
+          expect(container.querySelector('picture img')?.getAttribute('src')).toBe('/assets/tdf-studio/maps-control-room-1280.webp');
+          expect(container.querySelector('picture source')?.getAttribute('srcset')).toBe('/assets/tdf-studio/maps-control-room-640.webp');
+        });
+        await openEnrollmentFromHero(container);
+        expect(document.body.innerHTML).not.toMatch(/Guillermo Diaz|guillermo-diaz|Baterista e instructor|Instructor principal/i);
+      } finally {
+        await cleanup();
+      }
+    },
+  );
+
   it('loads a generic course slug and renders the instructor, photo, and pensum from metadata', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -315,6 +341,15 @@ describe('CourseProductionLandingPage', () => {
         expect(text(container)).toContain('Nivel 8 - Ensamble, performance y proyecto final');
         expect(container.querySelector('img[src="https://www.tdfrecords.net/assets/tdf-ui/guillermo-diaz-bateria.jpg"]')).not.toBeNull();
       });
+      // The tab and a shared link name the course; the hero title is the only h1.
+      expect(document.title).toBe('Curso de Bateria con Guillermo Diaz · TDF Records');
+      expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe('Programa presencial de 8 niveles.');
+      expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content'))
+        .toBe('https://www.tdfrecords.net/assets/tdf-ui/guillermo-diaz-bateria.jpg');
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index,follow,max-image-preview:large');
+      const headings = container.querySelectorAll('h1');
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.textContent).toBe('Curso de Bateria con Guillermo Diaz');
     } finally {
       await cleanup();
     }
@@ -365,6 +400,9 @@ describe('CourseProductionLandingPage', () => {
       await waitForExpectation(() => {
         expect(text(container)).toContain('Este curso no está abierto ahora');
       }, 60);
+      expect(document.title).toBe('Curso no disponible · TDF Records');
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex,follow');
+      expect(container.querySelectorAll('h1')).toHaveLength(1);
       expect(text(container)).not.toContain('150');
       expect(text(container)).not.toContain('Inscribirme');
       expect(document.body.querySelector('[role="dialog"]')).toBeNull();

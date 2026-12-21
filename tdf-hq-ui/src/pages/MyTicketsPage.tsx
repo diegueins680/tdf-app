@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import {
@@ -9,6 +9,7 @@ import {
   CardContent,
   Chip,
   CircularProgress,
+  Collapse,
   Container,
   Link,
   Stack,
@@ -17,6 +18,8 @@ import {
 import { EventTickets } from '../api/eventTickets';
 import { listMyTicketOrders } from '../api/myTicketOrders';
 import { EVENTS_PATH } from '../components/events/UpcomingEventsCarousel';
+import TicketCodeQR from '../components/TicketCodeQR';
+import RequestTicketRefundDialog, { hasRefundInProgress, requestedRefundAmount } from '../components/events/RequestTicketRefundDialog';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { useSession } from '../session/SessionContext';
@@ -32,9 +35,16 @@ interface TicketOrderRow {
   currency: string;
   stage: TicketOrderStage;
   codes: string[];
-  /** Guest orders open their private order page; account orders open the event. */
+  /**
+   * Guest orders open their private order page. Account orders have no lookup key for that
+   * page, so they show their admission QR here and link to the event.
+   */
   href: string;
   canContinuePayment: boolean;
+  /** Account orders can ask for a refund here; guest orders write to the organizer. */
+  canRequestRefund: boolean;
+  /** A refund request is open: the server holds the order's tickets as refund_pending. */
+  refundInProgress: boolean;
 }
 
 const positiveId = (value: string | null | undefined): number | null => {
@@ -48,6 +58,10 @@ export default function MyTicketsPage() {
   const english = locale.toLowerCase().startsWith('en');
   const signedIn = Boolean(session);
   const pageScope = useId();
+  const [qrOpenFor, setQrOpenFor] = useState<string | null>(null);
+  const [refundFor, setRefundFor] = useState<{ row: TicketOrderRow; summary: string } | null>(null);
+  // Order key -> amount the server reserved for the request.
+  const [refundRequested, setRefundRequested] = useState<Map<string, string>>(() => new Map());
   const { identity, isCurrentOwner } = useSessionOwner(session?.partyId ?? null);
 
   useMetaTags({
@@ -102,6 +116,8 @@ export default function MyTicketsPage() {
         href: `/eventos/${ref.eventId}/orden/${ref.orderId}`,
         canContinuePayment: (order.paymentStatus === 'awaiting_payment' || order.paymentStatus === 'holding')
           && order.fulfillmentStatus === 'seat_held' && Date.parse(order.holdExpiresAt) > Date.now(),
+        canRequestRefund: false,
+        refundInProgress: false,
       });
     });
     for (const order of accountOrders.isSuccess ? accountOrders.data : []) {
@@ -111,6 +127,7 @@ export default function MyTicketsPage() {
       const key = `${eventId}:${orderId}`;
       if (byKey.has(key)) continue;
       const stage = ticketOrderStage(order.ticketOrderStatusValue);
+      const refundInProgress = hasRefundInProgress(order.ticketOrderTickets);
       byKey.set(key, {
         key,
         eventId,
@@ -123,6 +140,10 @@ export default function MyTicketsPage() {
           .filter((ticket) => ticket.ticketStatus === 'issued').map((ticket) => ticket.ticketCode) : [],
         href: `/eventos/${eventId}`,
         canContinuePayment: false,
+        // The server refunds only orders whose status is exactly paid, and only
+        // once: an open request already holds the tickets.
+        canRequestRefund: order.ticketOrderStatusValue === 'paid' && !refundInProgress,
+        refundInProgress,
       });
     }
     return [...byKey.values()].sort((left, right) => right.orderId - left.orderId);
@@ -254,6 +275,70 @@ export default function MyTicketsPage() {
                       {(english ? 'Current ticket codes: ' : 'Códigos vigentes: ') + row.codes.join(', ')}
                     </Typography>
                   )}
+                  {row.codes.length > 0 && (
+                    <Box>
+                      <Button
+                        variant="contained"
+                        size="small"
+                        aria-expanded={qrOpenFor === row.key}
+                        aria-controls={`${pageScope}-qr-${row.key}`}
+                        onClick={() => setQrOpenFor((current) => (current === row.key ? null : row.key))}
+                      >
+                        {qrOpenFor === row.key
+                          ? (english ? 'Hide QR' : 'Ocultar QR')
+                          : (english ? 'Show tickets and QR' : 'Ver entradas y QR')}
+                      </Button>
+                      <Collapse in={qrOpenFor === row.key} unmountOnExit>
+                        <Stack id={`${pageScope}-qr-${row.key}`} spacing={2} sx={{ pt: 2 }}>
+                          <Typography variant="body2" color="text.secondary">
+                            {english
+                              ? 'Show one QR per person at the door. Keep them private: each is valid for one admission.'
+                              : 'Muestra un QR por persona al ingresar. Mantenlos privados: cada uno vale para un solo ingreso.'}
+                          </Typography>
+                          {row.codes.map((code) => <TicketCodeQR key={code} code={code} english={english} />)}
+                        </Stack>
+                      </Collapse>
+                    </Box>
+                  )}
+                  {!guestOrder && row.stage === 'pending' && (
+                    <Typography variant="body2" color="text.secondary">
+                      {english
+                        ? 'This order was started in the TDF app. Finish the payment there; your tickets will appear here once it is confirmed.'
+                        : 'Esta orden se inició en la app de TDF. Completa el pago ahí; tus entradas aparecerán aquí cuando se confirme.'}
+                    </Typography>
+                  )}
+                  {row.refundInProgress && !refundRequested.has(row.key) && (
+                    <Alert severity="info">
+                      {english
+                        ? 'Refund in progress. Your tickets are suspended while the organizer reviews it.'
+                        : 'Reembolso en proceso. Tus entradas están suspendidas mientras la organización lo revisa.'}
+                    </Alert>
+                  )}
+                  {(row.canRequestRefund || refundRequested.has(row.key)) && (
+                    refundRequested.has(row.key) ? (
+                      <Alert severity="info">
+                        {english
+                          ? `Refund of ${refundRequested.get(row.key) ?? ''} requested. Your tickets are suspended while the organizer reviews it.`
+                          : `Reembolso de ${refundRequested.get(row.key) ?? ''} solicitado. Tus entradas quedan suspendidas mientras la organización lo revisa.`}
+                      </Alert>
+                    ) : (
+                      <Box>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="warning"
+                          onClick={() => setRefundFor({
+                            row,
+                            summary: `${title} · ${english
+                              ? `${row.quantity} ${row.quantity === 1 ? 'ticket' : 'tickets'}`
+                              : `${row.quantity} ${row.quantity === 1 ? 'entrada' : 'entradas'}`} · ${money(row.totalMinor, row.currency)}`,
+                          })}
+                        >
+                          {english ? 'Request refund' : 'Solicitar reembolso'}
+                        </Button>
+                      </Box>
+                    )
+                  )}
                   <Box>
                     {guestOrder && row.canContinuePayment ? (
                       <Button component={RouterLink} to={row.href} variant="contained" size="small">
@@ -274,6 +359,22 @@ export default function MyTicketsPage() {
             </Card>
           );
         })}
+
+        {refundFor && (
+          <RequestTicketRefundDialog
+            open
+            eventId={String(refundFor.row.eventId)}
+            orderId={String(refundFor.row.orderId)}
+            orderSummary={refundFor.summary}
+            asOrganizer={false}
+            english={english}
+            onClose={() => setRefundFor(null)}
+            onRequested={(refund) => {
+              const key = refundFor.row.key;
+              setRefundRequested((current) => new Map(current).set(key, requestedRefundAmount(refund)));
+            }}
+          />
+        )}
 
         {!signedIn && (
           <Typography variant="body2" color="text.secondary">

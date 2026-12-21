@@ -1194,6 +1194,30 @@
       "conflict": "The startup verifier required checkout.payphone.notifications to exist disabled until approved. PayPhone approved the production notification callback on 2026-12-01 and the flag was enabled, so the verifier rejected the approved state and blocked the next release on 2026-12-02.",
       "authority": "Provider approval of 2026-12-01, the condition the gate was staged for, and the product-owner decision of 2026-11-29 to switch on every payment method (AUTHORITY-100).",
       "resolution": "The verifier still requires the checkout.payphone.notifications production row to exist but accepts it enabled or disabled, and never writes it. checkout.placetopay.webhooks, which has no merchant approval, must still exist disabled. The PostgreSQL sweep and StartupGates.tla move the Payphone gate to the either-state set. Offering PayPhone at checkout stays governed by checkout.payphone and the provider account state, unchanged here."
+    },
+    {
+      "id": "AUTHORITY-102",
+      "sources": [
+        "formal/system/tu-escena-conectada-offer.md",
+        "docs/campaign-platform/operations.md",
+        "ops/hetzner/README.md",
+        "services/campaign-platform/domain.py",
+        "tdf-hq-ui/src/utils/loginRouting.ts"
+      ],
+      "conflict": "The Tu Escena Conectada campaign had no single statement of its offer. Messages sent since October 2026 differed on the closing line, the campaign labels and whether the mobile app could be downloaded; the ally invitation offered only a conversation; the follow-up always answered with the artist address; the 20-a-day rule was enforced by hand; and operations.md called the paid plans proposals with no billing while one recipient had been quoted their prices.",
+      "authority": "Explicit product-owner approval on 2026-12-13 of the claims list derived from the sent messages, sign-up pages and operating instructions, with five decisions: the account and profiles are free with 5 GB and the paid plans are to be created and offered; the mobile app is to be presented as published soon with a request to help test it; an invited profile is written to again only in reply, which keeps the retired opt-out promise; a new account creates its artist profile itself with no staff-granted role; venues, collectives and media outlets can also create profiles.",
+      "resolution": "One contract, formal/system/tu-escena-conectada-offer.md, with four requirements. The offer rules, the invitation ledger and the follow-up share one module of addresses and wording. The ally address leads to self-service organisation profiles. Paid plans are sold for 30-day periods by bank transfer and switched on by another administrator, inside the campaign service, because the unified checkout routes no subscription on any provider; operations.md no longer calls them proposals. Message bodies are proposed wording for the owner to approve before use. Nothing is deployed by this decision."
+    },
+    {
+      "id": "AUTHORITY-VENUE-DISCOVERY-001",
+      "sources": [
+        "docs/Event_Discovery_Cron.md",
+        "formal/system/venue-discovery-sources.md",
+        "tdf-hq/sql/2026-11-14_latam_venue_discovery_sources.sql"
+      ],
+      "conflict": "The discovery document limited registry coverage to Ecuador, stated that no source is enabled by a migration, and excluded reading web pages. The repository owner asked on 2026-11-14 for the events of the most important venues in Quito, Guayaquil, Cuenca, Bogotá, Cali and Medellín to be ingested automatically every day; most of those venues publish events only as schema.org data on venue or ticketing pages.",
+      "authority": "Repository owner request of 2026-11-14.",
+      "resolution": "Extend registry coverage to Colombia, admit a jsonld source type that reads only link targets and schema.org JSON-LD, and seed the verified sources enabled (EVT-VENUE-DISCOVERY-001), except a source whose platform terms prohibit automated access. Imports remain private drafts; publication approval, the pilot allowance and the master switch are unchanged. The terms of TuBoleta, Meet2Go and La Tiquetera were read on 2026-11-15: Meet2Go prohibits robot, crawler and spider access (section 1.10), so its source is seeded disabled until Meet2Go grants written permission; TuBoleta and La Tiquetera state no automated-access rule for their ticketing sites but reserve their content, so republishing their descriptions or images remains an editorial obligation at publication."
     }
   ]
 }

@@ -9,6 +9,7 @@ module TDF.Server.DomoQuoteCheckout
   , deriveDomoLookupToken
   ) where
 
+import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
 
 import           Control.Exception
@@ -1121,8 +1122,9 @@ ensureNoOtherActiveAttempt context provider = do
     throwError (conflict "Another online payment rail is active for this Domo deposit")
 
 createPublicDomoDatafastCheckout
-  :: Text -> Maybe Text -> ClientIP.DatafastClientRequest -> AppM APITypes.DatafastCheckoutDTO
-createPublicDomoDatafastCheckout rawQuoteId mLookupToken clientRequest = do
+  :: Text -> Maybe Text -> DatafastBuyer.DatafastCheckoutRequest -> ClientIP.DatafastClientRequest
+  -> AppM APITypes.DatafastCheckoutDTO
+createPublicDomoDatafastCheckout rawQuoteId mLookupToken datafastRequest clientRequest = do
   context <- requireDomoPaymentContext rawQuoteId mLookupToken
   when (dpcCheckoutStatus context == "paid") $
     throwError (conflict "This Domo deposit is already paid")
@@ -1132,7 +1134,8 @@ createPublicDomoDatafastCheckout rawQuoteId mLookupToken clientRequest = do
   existing <- loadDomoProviderBinding context Checkout.ProviderDatafast
     (ServiceStorefront.sdfEntityId datafast) "checkout"
   preflight <- maybe
-    (Right <$> ServiceStorefront.loadDatafastClientIP clientRequest) (pure . Left) existing
+    (Right <$> ServiceStorefront.loadDatafastFreshCheckout datafastRequest clientRequest)
+    (pure . Left) existing
   attempt <- beginDomoPaymentAttempt context Checkout.ProviderDatafast
     Checkout.OperationCreate (ServiceStorefront.sdfEntityId datafast) "create"
   checkoutRequest <- ServiceStorefront.recheckDatafastCheckout
@@ -1144,9 +1147,9 @@ createPublicDomoDatafastCheckout rawQuoteId mLookupToken clientRequest = do
       , stripTrailingSlash (ServiceStorefront.sdfBaseUrl datafast)
           <> "/v1/paymentWidgets.js?checkoutId=" <> T.unpack storedCheckoutId
       )
-    Right clientIP -> ServiceStorefront.requestDatafastCheckoutForService
+    Right fresh -> ServiceStorefront.requestDatafastCheckoutForService
       (dpcCheckout context)
-      attempt clientIP (fromIntegral (dpcAmountMinor context))
+      attempt fresh (fromIntegral (dpcAmountMinor context))
       (dpcCurrency context) (dpcCustomerName context) (dpcCustomerEmail context)
       (dpcCustomerPhone context)
       `catchError` failDomoPaymentAttempt context attempt

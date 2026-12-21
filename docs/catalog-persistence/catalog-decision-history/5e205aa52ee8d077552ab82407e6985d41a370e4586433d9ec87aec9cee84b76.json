@@ -1,0 +1,22 @@
+{
+  "id": "b6eec25bcfda02af2ca9",
+  "classification": "genuine-technical-constant",
+  "disposition": "retain-in-code",
+  "specializedModel": "technical_constant_allowlist",
+  "priority": "P3-retain",
+  "risk": "Changing the constant could break parsing, transport, security checks, or implementation dispatch.",
+  "justification": "Typed Mobile API methods add getAdminAccess (GET /social-events/events/{id}/admin-access) and checkInTicket (POST /social-events/events/{id}/tickets/check-in) for the door ticket scanner, using the existing authenticated API client; the server decides event administration and ticket admission. This is transport dispatch, never a selectable business catalog.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "mobile-door-ticket-scanner-20261201",
+  "evidence": {
+    "file": "tdf-mobile/src/api/events.ts",
+    "line": 444,
+    "kind": "object-registry",
+    "name": "Events",
+    "valueCount": 33
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:5f1738a2c0779a7cd8eddc7c0fae78b683ce2af8e523b2f8582f1c15461d64b1"
+  }
+}

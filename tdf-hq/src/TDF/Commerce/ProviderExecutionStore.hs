@@ -20,6 +20,10 @@ module TDF.Commerce.ProviderExecutionStore
   , recordCreateResult
   , recordAmbiguousOperation
   , authorizeCreateOperation
+  , loadOperationReceipt
+  , expediteWatchedPlaceToPayQuery
+  , watchedPlaceToPayQueryAttempts
+  , watchedPlaceToPayQuerySpacingSeconds
   , loadAuthorizedCreateOperation
   , loadAuthorizedCreateReplay
   , providerCreateRequestFingerprint
@@ -36,6 +40,7 @@ module TDF.Commerce.ProviderExecutionStore
   , loadQueryClaimPayment
   , lockLiveProviderQuery
   , queryRecoveryReady
+  , queryAuthorityPredicate
   , finishProviderQuery
   , providerQueryRetryDelaySeconds
   , providerQueryOperationTerminal
@@ -238,6 +243,7 @@ queryRecoveryReady provider environment merchantRef = do
     :: SqlPersistT IO [Single Text]
   pure (rows == [Single merchantRef])
 
+-- | Expects the tables aliased as @account@ and @flag@.
 queryAuthorityPredicate :: Text
 queryAuthorityPredicate =
   "flag.enabled AND account.enabled AND account.status='ready'\
@@ -1103,6 +1109,58 @@ reconciledOperationState result = case adapterResultState result of
   AdapterUnknown -> Right ("ambiguous", ProviderAmbiguous)
   AdapterAuthorized -> Left "Provider query returned an unsupported authorization state"
   AdapterReversed -> Left "Provider query returned an unsupported reversal state"
+
+-- | Merchant reference, attempt amount and currency, and the operation's last
+-- change, for a buyer-facing payment summary. Callers authorize first.
+-- | A buyer watching the return page should not wait out the scheduled
+-- backoff (30 s, 60 s, 120 s, ...) of a Placetopay check that ran while they
+-- were still on the provider's page. An authorized read brings the next
+-- scheduled check forward to at most 'watchedPlaceToPayQuerySpacingSeconds'
+-- after the previous one (or after the job was queued, whose first check is
+-- otherwise 30 s away), for the first 'watchedPlaceToPayQueryAttempts'
+-- checks only. It never moves a check earlier than that, never touches a
+-- leased, completed or dead-lettered job, and changes no payment state; the
+-- per-provider query budget still spaces every request to Placetopay.
+watchedPlaceToPayQueryAttempts :: Int
+watchedPlaceToPayQueryAttempts = 6
+
+watchedPlaceToPayQuerySpacingSeconds :: Int
+watchedPlaceToPayQuerySpacingSeconds = 15
+
+expediteWatchedPlaceToPayQuery :: ProviderOperationReference -> SqlPersistT IO Bool
+expediteWatchedPlaceToPayQuery operationRef = do
+  rows <- rawSql
+    "UPDATE commerce_provider_query_job job\
+    \ SET next_attempt_at=GREATEST(COALESCE(job.last_attempt_at,job.created_at)+(? * INTERVAL '1 second'),clock_timestamp())\
+    \ FROM commerce_provider_operation operation\
+    \ WHERE job.operation_id=?::uuid AND operation.id=job.operation_id\
+    \ AND operation.provider='placetopay' AND operation.operation='create'\
+    \ AND operation.outcome_certainty='ambiguous'\
+    \ AND job.status IN ('pending','retry') AND job.attempt_count<?\
+    \ AND job.next_attempt_at>GREATEST(COALESCE(job.last_attempt_at,job.created_at)+(? * INTERVAL '1 second'),clock_timestamp())\
+    \ RETURNING job.operation_id::text"
+    [ PersistInt64 (fromIntegral watchedPlaceToPayQuerySpacingSeconds)
+    , PersistText (providerOperationReferenceId operationRef)
+    , PersistInt64 (fromIntegral watchedPlaceToPayQueryAttempts)
+    , PersistInt64 (fromIntegral watchedPlaceToPayQuerySpacingSeconds)
+    ] :: SqlPersistT IO [Single Text]
+  pure (not (null rows))
+
+loadOperationReceipt
+  :: ProviderOperationReference
+  -> SqlPersistT IO (Maybe (Text, Int64, Text, UTCTime))
+loadOperationReceipt operationRef = do
+  rows <- rawSql
+    "SELECT operation.provider_reference, attempt.amount_minor, attempt.currency, operation.updated_at\
+    \ FROM commerce_provider_operation operation\
+    \ JOIN commerce_payment_attempt attempt ON attempt.id = operation.payment_attempt_id\
+    \ WHERE operation.id = ?::uuid"
+    [PersistText (providerOperationReferenceId operationRef)]
+    :: SqlPersistT IO [(Single Text, Single Int64, Single Text, Single UTCTime)]
+  pure $ case rows of
+    [(Single reference, Single amount, Single currency, Single updatedAt)] ->
+      Just (reference, amount, currency, updatedAt)
+    _ -> Nothing
 
 loadOperationByPreparation
   :: ProviderOperationPreparation

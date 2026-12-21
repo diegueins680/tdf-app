@@ -1,3 +1,5 @@
+import { StudioFeed } from '../components/directory/StudioFeed';
+import { isPastEvent } from './eventDiscoveryFilters';
 import MarkdownText from '../components/MarkdownText';
 import { InteractionPanel } from '../features/interactions/InteractionPanel';
 import {
@@ -15,6 +17,7 @@ import {
   Paper,
   Rating,
   Select,
+  Skeleton,
   Stack,
   TextField,
   Typography,
@@ -34,6 +37,7 @@ import { Link as RouterLink, Navigate, useLocation, useParams } from 'react-rout
 import { Directory, type DirectoryEntityType, type DirectoryReviewEligibility, type DirectoryReviewPage } from '../api/directory';
 import { describeTerms } from '../features/marketplace/offers';
 import { SocialEventsAPI } from '../api/socialEvents';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { EventTickets } from '../api/eventTickets';
 import { findExternalTicketLink, localizeTicketUnavailableReason } from '../utils/externalTicketing';
 import { useMetaTags } from '../hooks/useMetaTags';
@@ -45,9 +49,10 @@ import {
   shouldResumeDirectoryContact,
 } from '../utils/directoryContactRouting';
 import EventRsvpControls from '../components/events/EventRsvpControls';
+import VenueEventAgenda from '../components/events/VenueEventAgenda';
 import EventRsvpFeed from '../components/events/EventRsvpFeed';
 import EventTournamentSection from '../components/events/EventTournamentSection';
-import { jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
+import { jamCircuitPath, jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canonicalEventUrl } from '../utils/eventSharing';
 import { resolveDirectoryPreviewImage } from '../services/directoryPreviewImage';
 import ExpandablePreviewImage from '../components/directory/ExpandablePreviewImage';
@@ -56,6 +61,7 @@ import { useAnalytics } from '../analytics/useAnalytics';
 import { useTicketFunnel } from '../analytics/useTicketFunnel';
 import { captureGrowthEvent } from '../analytics/growthAttribution';
 import { BOTTOM_DOCK_OFFSET } from '../utils/bottomDock';
+import { useQuietPublicShell } from '../utils/publicShellQuiet';
 
 type DetailKind = Exclude<DirectoryEntityType, never>;
 
@@ -169,7 +175,11 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
   }
   const title = text(value['name']) ?? text(value['title']) ?? 'Directorio musical';
   const description = text(value['bio']) ?? text(value['description']) ?? text(value['creditsSummary']) ?? 'Perfil público en TDF.';
-  const externalTickets = kind === 'event' ? findExternalTicketLink(text(value['description'])) : null;
+  const pastEvent = kind === 'event' && (value['workflowStateCode'] === 'completed' || isPastEvent({
+    eventStart: text(value['startTime']) ?? '',
+    eventEnd: text(value['endTime']),
+  }, Date.now()));
+  const externalTickets = kind === 'event' && !pastEvent ? findExternalTicketLink(text(value['description'])) : null;
   const checkoutOpen = storefront.data?.checkoutAvailable === true;
   // The backend resolves the canonical preview image for every entity kind.
   const absolutePreviewImage = resolveDirectoryPreviewImage(
@@ -215,21 +225,58 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
     if (kind === 'event' && detail.data && !detail.isError) trackFunnel('event_view', { eventId: Number(identifier) });
   }, [detail.data, detail.isError, identifier, kind, trackFunnel]);
 
+  // Events created here keep their street address as a first description line.
+  // A preview that opens with "Dirección del evento: …" says nothing about
+  // what or when: lead with the date and the place instead.
+  const eventAddressLine = kind === 'event' ? /^Dirección del evento:[ \t]*(\S[^\r\n]*)/iu.exec(description) : null;
+  const eventPlace = text(record(value['venue'])?.['name']) ?? eventAddressLine?.[1]?.trim();
+  const eventLead = eventDate && eventPlace ? `${eventDate} · ${eventPlace}` : eventDate ?? eventPlace ?? '';
+  const eventBody = (eventAddressLine ? description.slice(eventAddressLine[0].length) : description).trim();
+  const eventSummary = kind === 'event' && detail.data
+    ? (eventLead && eventBody ? `${eventLead}. ${eventBody}` : eventLead || eventBody)
+    : undefined;
+  const failed = Boolean(identifier) && detail.isError;
+  const missing = failed && detail.error instanceof ApiError && (detail.error.status === 404 || detail.error.status === 403);
+  // The shell stops promoting TDF Mobile beside "this is not here".
+  useQuietPublicShell(failed);
+
+  const metaLocation = record(value['location']);
+  const city = text(metaLocation?.['city']);
+  const venueName = text(record(value['venue'])?.['name']);
+  const countryCode = text(metaLocation?.['countryCode']);
+  const address = city
+    ? { address: { '@type': 'PostalAddress', addressLocality: city, ...(countryCode ? { addressCountry: countryCode } : {}) } }
+    : {};
+  const namesCity = Boolean(city && title.toLocaleLowerCase('es').includes(city.toLocaleLowerCase('es')));
+  const metaTitle = kind === 'venue' && city && !namesCity ? `${title}, ${city}` : title;
+  const metaDescription = kind === 'venue' && detail.data
+    ? `Próximos conciertos y eventos en ${city ? `${title}, ${city}` : title}. Consulta fechas y entradas en TDF Records.`
+    : description;
+
   useMetaTags({
-    title,
-    description,
+    pending: detail.isLoading,
+    title: failed ? (kind === 'event' ? 'Evento no encontrado' : 'Contenido no disponible') : metaTitle,
+    description: eventSummary ?? metaDescription,
+    ...(failed ? { robots: 'noindex,follow' } : {}),
     canonical,
     ogImage: absolutePreviewImage,
     ogType: kind === 'profile' ? 'profile' : 'website',
-    structuredData: {
+    structuredData: detail.data && !failed ? {
       '@context': 'https://schema.org',
       '@type': schemaType,
       name: title,
-      description,
+      description: metaDescription,
       url: canonical,
+      ...(kind === 'event' ? {
+        startDate: text(value['startTime']),
+        ...(text(value['endTime']) ? { endDate: text(value['endTime']) } : {}),
+        eventStatus: `https://schema.org/${eventCancelled ? 'EventCancelled' : 'EventScheduled'}`,
+        eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+        ...(venueName || city ? { location: { '@type': 'Place', name: venueName ?? city, ...address } } : {}),
+      } : kind === 'venue' ? address : {}),
       ...(absolutePreviewImage ? { image: absolutePreviewImage } : {}),
       ...(reviewAverage && reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: reviewAverage, reviewCount } } : {}),
-    },
+    } : undefined,
   });
 
   const share = async () => {
@@ -252,11 +299,27 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
     return () => observer.disconnect();
   }, [buyBlock]);
 
-  if (detail.isLoading) return <Stack minHeight="55vh" alignItems="center" justifyContent="center"><CircularProgress aria-label="Cargando perfil del directorio" /></Stack>;
+  // As tall as the first screen, so the footer is not drawn under a spinner and then pushed away.
+  if (detail.isLoading) return <Stack minHeight="100vh" alignItems="center" justifyContent="center"><CircularProgress aria-label="Cargando perfil del directorio" /></Stack>;
   if (detail.isError) {
     const status = detail.error instanceof ApiError ? detail.error.status : undefined;
     if (authenticationFallback && (status === 401 || status === 403 || status === 404)) {
       return <Navigate to={authenticationFallback} replace />;
+    }
+    // A wrong or withdrawn event link is the commonest dead end (shared links
+    // outlive events): say so plainly and point at the events that are on.
+    if (kind === 'event' && missing) {
+      return <Container maxWidth="sm" sx={{ py: 8 }}>
+        <Stack spacing={2} alignItems="flex-start">
+          <Typography component="h1" variant="h4" fontWeight={800}>{english ? 'We couldn’t find this event' : 'No encontramos este evento'}</Typography>
+          <Typography color="text.secondary">
+            {english
+              ? 'The link may be wrong, or the event is no longer published.'
+              : 'Puede que el enlace esté mal escrito o que el evento ya no esté publicado.'}
+          </Typography>
+          <Button component={RouterLink} to="/social/eventos" variant="contained">{english ? 'See events' : 'Ver eventos'}</Button>
+        </Stack>
+      </Container>;
     }
     return <Container maxWidth="md" sx={{ py: 8 }}>
       <Alert severity="error">Este contenido no está publicado, vigente o disponible.</Alert>
@@ -332,17 +395,18 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
     : buildLoginRedirectPath(location.pathname);
 
   return (
-    <Box sx={{ py: { xs: 4, md: 7 }, ...(stickyBuyBar ? { pb: { xs: 14, md: 7 } } : {}) }}>
-      <Container maxWidth="lg">
-        <Stack spacing={3}>
+    <Box sx={{ py: { xs: 1, md: 7 }, ...(stickyBuyBar ? { pb: { xs: 14, md: 7 } } : {}) }}>
+      {/* The public shell already pads the page: a second gutter on phones only narrows the text. */}
+      <Container maxWidth="lg" sx={{ px: { xs: 0, sm: 3 } }}>
+        <Stack spacing={{ xs: 2, md: 3 }}>
           {/* Events are mostly opened from a shared link, so "back" leads to more events, not to a search the visitor never made. */}
           <Button component={RouterLink} to={kind === 'event' ? '/social/eventos' : '/buscar'} startIcon={<ArrowBackIcon />} sx={{ alignSelf: 'flex-start' }}>
             {kind === 'event' ? (english ? 'More events' : 'Más eventos') : 'Volver a buscar'}
           </Button>
-          <Paper variant="outlined" sx={{ p: { xs: 3, md: 5 }, borderRadius: 4 }}>
-            <Stack spacing={3}>
-              <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" gap={3}>
-                <Stack direction={{ xs: 'column', sm: 'row' }} gap={3} sx={{ minWidth: 0 }}>
+          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3, md: 5 }, borderRadius: 4 }}>
+            <Stack spacing={{ xs: 2, md: 3 }}>
+              <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" gap={{ xs: 2, md: 3 }}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} gap={{ xs: 2, md: 3 }} sx={{ minWidth: 0 }}>
                   {/* Always mounted: without media it shows the kind's placeholder. */}
                   <ExpandablePreviewImage
                     kind={kind === 'profile' || kind === 'classified' || kind === 'event' ? kind : 'venue'}
@@ -358,7 +422,7 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                     sx={{
                       width: { xs: '100%', sm: 220 },
                       // A shorter poster on phones keeps an event's buy button in the first screen.
-                      height: { xs: kind === 'event' ? 200 : 300, sm: 220 },
+                      height: { xs: kind === 'event' ? 180 : 300, sm: 220 },
                       aspectRatio: 'auto',
                       ...(kind === 'event' && { objectFit: 'contain' }),
                       borderRadius: 3,
@@ -374,14 +438,14 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                       {eventCancelled && <Chip color="error" label={english ? 'Cancelled' : 'Cancelado'} />}
                       {identityVerification && <Chip color="success" variant="outlined" icon={<VerifiedIcon />} label={english ? 'Verified by TDF' : 'Verificado por TDF'} />}
                     </Stack>
-                    <Typography component="h1" variant="h2" fontWeight={900} sx={{ fontSize: { xs: '2.2rem', md: '3.7rem' } }}>{title}</Typography>
+                    <Typography component="h1" variant="h2" fontWeight={900} sx={{ fontSize: { xs: '1.75rem', sm: '2.2rem', md: '3.7rem' }, lineHeight: { xs: 1.15, md: 1.3 } }}>{title}</Typography>
                     {identityVerifiedNote && <Typography variant="body2" color="text.secondary" mt={0.5}>{identityVerifiedNote}</Typography>}
                     {canManageEvent && (
                       <Button component={RouterLink} to={`/social/eventos/${identifier}`} variant="outlined" sx={{ mt: 1 }}>
                         {english ? 'Manage event' : 'Gestionar evento'}
                       </Button>
                     )}
-                    {eventDate && <Typography variant="h6" color="text.secondary" mt={1}>{eventDate}</Typography>}
+                    {eventDate && <Typography variant="h6" component="p" color="text.secondary" mt={1}>{eventDate}</Typography>}
                     {author && <Typography variant="h6" color="text.secondary" mt={1}>Publicado por {text(author['name'])}</Typography>}
                     {sourceProfile && text(sourceProfile['canonicalUrl']) && (
                       <Button
@@ -393,7 +457,7 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                         Ver perfil
                       </Button>
                     )}
-                    {venue && <Typography variant="h6" color="text.secondary" mt={1}>{text(venue['name'])}</Typography>}
+                    {venue && <Typography variant="h6" component="p" color="text.secondary" mt={{ xs: 0.5, md: 1 }}>{text(venue['name'])}</Typography>}
                   </Box>
                 </Stack>
                 {kind !== 'event' && <Stack direction="row" gap={1} flexWrap="wrap" alignSelf={{ md: 'flex-start' }}>
@@ -436,10 +500,13 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                   <Typography variant="h5" component="h2" fontWeight={800}>Entradas</Typography>
                   <Typography color="text.secondary" mt={1}>{localizeTicketUnavailableReason(storefront.data.unavailableReason, english)}</Typography>
                 </Paper>
+              ) : storefront.isLoading ? (
+                // Holds the place of the ticket block, so the description below does not jump when it arrives.
+                <Skeleton variant="rounded" aria-hidden sx={{ height: { xs: 88, md: 104 }, borderRadius: 3 }} />
               ) : null)}
 
               {kind === 'event' && !eventCancelled && (
-                <EventTournamentSection eventId={identifier} timeZone={text(value['timezone'])} canManage={Boolean(canManageEvent)} />
+                <EventTournamentSection key={identifier} english={english} eventId={identifier} timeZone={text(value['timezone'])} canManage={Boolean(canManageEvent)} />
               )}
 
               {kind === 'event' && publicLocation && (
@@ -451,17 +518,25 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                 </Alert>
               )}
               <Divider />
-              <MarkdownText sx={{ fontSize: '1.08rem', lineHeight: 1.75 }}>{detailDescription}</MarkdownText>
+              <MarkdownText siteNameLinks={kind === 'event'} sx={{ fontSize: '1.08rem', lineHeight: 1.75 }}>{detailDescription}</MarkdownText>
+              {kind === 'venue' && (
+                <VenueEventAgenda venueId={identifier} locale={displayLocale} heading={english ? 'Upcoming events' : 'Próximos eventos'} />
+              )}
               {kind === 'event' && mentionsJamCircuit(detailDescription) && (
-                <Button component={RouterLink} variant="outlined" sx={{ alignSelf: 'flex-start' }}
-                  to={session ? jamRegistrationPath : buildLoginRedirectPath(jamRegistrationPath)}>
-                  {english ? 'Register a jam' : 'Registrar una jam'}
-                </Button>
+                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+                  <Button component={RouterLink} variant="outlined"
+                    to={session ? jamRegistrationPath : buildLoginRedirectPath(jamRegistrationPath)}>
+                    {english ? 'Register a jam' : 'Registrar una jam'}
+                  </Button>
+                  <Button component={RouterLink} to={jamCircuitPath}>
+                    {english ? 'See all jams' : 'Ver todas las jams'}
+                  </Button>
+                </Stack>
               )}
 
               {kind === 'event' && (
                 <Stack spacing={2}>
-                  <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
+                  <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3 }}>
                     <EventRsvpControls
                       eventId={identifier}
                       title={title}
@@ -491,7 +566,7 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                   <Typography id="directory-profile-rsvp-activity" variant="h5" fontWeight={800} mb={1.5}>
                     {english ? 'Activity' : 'Actividad'}
                   </Typography>
-                  <EventRsvpFeed directorySlug={identifier} isSelf={false} locale={displayLocale} />
+                  <EventRsvpFeed directorySlug={identifier} isSelf={false} viewerId={session?.partyId} locale={displayLocale} />
                 </Box>
               )}
 
@@ -503,6 +578,9 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                 </Stack>
               )}
 
+              {kind === 'profile' && profileKind === 'studio' && Array.isArray(value['feed']) && targetId && <StudioFeed key={targetId} profile={targetId} slug={identifier} name={title} signedIn={Boolean(session)}
+                posts={rows(value['feed']).flatMap(p => typeof p['id'] === 'string' && typeof p['caption'] === 'string' && Array.isArray(p['images']) && p['images'].every((id): id is string => typeof id === 'string') ? [{ id: p['id'], caption: p['caption'], images: p['images'] }] : [])}
+                refresh={() => detail.refetch()} />}
               {kind !== 'venue' && targetId && <InteractionPanel kind={kind === 'profile' ? 'directory_profile' : kind} entityKey={targetId} />}
               {kind === 'profile' && <ProfileReviews slug={identifier} profileId={targetId} authenticated={Boolean(session)} />}
 
@@ -672,7 +750,7 @@ function ProfileReviews({ slug, profileId, authenticated }: { slug: string; prof
           </FormControl>
           <Box><Typography component="legend">Calificación</Typography><Rating value={rating} onChange={(_event, value) => setRating(value)} /></Box>
           <TextField label="Comentario opcional" multiline minRows={3} value={body} onChange={(event) => setBody(event.target.value)} inputProps={{ minLength: 10, maxLength: 2000 }} helperText="Si escribes un comentario, usa entre 10 y 2.000 caracteres." error={!validBody} />
-          {create.error && <Alert severity="error">{create.error.message}</Alert>}
+          {create.error && <Alert severity="error">{friendlyErrorMessage(create.error)}</Alert>}
           {create.isSuccess && <Alert severity="success">Reseña publicada y vinculada a la interacción verificada.</Alert>}
           <Button type="submit" variant="contained" disabled={!selected || !rating || !validBody || create.isPending}>{create.isPending ? 'Publicando…' : 'Publicar reseña'}</Button>
         </Stack>

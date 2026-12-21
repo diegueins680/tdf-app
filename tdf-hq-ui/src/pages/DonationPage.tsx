@@ -4,6 +4,7 @@ import { Alert, Box, Button, Card, CardContent, Divider, Stack, TextField, Typog
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
 import { CARDANO_ADDRESS } from '../config/appConfig';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 export default function DonationPage() {
   useMetaTags({
@@ -25,7 +26,7 @@ export default function DonationPage() {
       const url = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(CARDANO_ADDRESS)}`;
       setQrDataUrl(url);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'No pudimos generar el QR.';
+      const message = friendlyErrorMessage(err, 'No pudimos generar el QR.');
       setQrError(message);
     }
   }, []);
@@ -48,11 +49,11 @@ export default function DonationPage() {
               <Typography variant="overline" color="text.secondary">
                 Donaciones cripto
               </Typography>
-              <Typography variant="h4" fontWeight={800}>
+              <Typography component="h1" variant="h4" fontWeight={800}>
                 Apoya con Cardano (ADA)
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                Usamos una dirección de Cardano para contribuciones anónimas. Envía ADA a la dirección única indicada abajo. Si necesitas un comprobante, compártenos el hash de la transacción.
+                Usamos una dirección de Cardano para contribuciones anónimas. Envía ADA a la dirección única indicada abajo. Si necesitas un comprobante, envíanos el identificador de la transacción que te muestra tu billetera.
               </Typography>
             </Stack>
 
@@ -86,27 +87,27 @@ export default function DonationPage() {
                   href={`web+cardano:${CARDANO_ADDRESS}`}
                   sx={{ alignSelf: 'flex-start' }}
                 >
-                  Abrir en wallet
+                  Abrir en mi billetera
                 </Button>
                 <Alert severity="info" variant="outlined">
-                  Usa red Cardano. No envíes otros activos o monedas. Las donaciones son no reembolsables. Revisa fees antes de enviar.
+                  Usa la red Cardano. No envíes otros activos o monedas. Las donaciones no son reembolsables. Revisa la comisión de la red antes de enviar.
                 </Alert>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Typography variant="body2" color="text.secondary">
-                    Memo sugerido:
+                    Nota sugerida:
                   </Typography>
-                  <TextField label="Memo sugerido" value={memoNote} size="small" InputProps={{ readOnly: true }} sx={{ maxWidth: 220 }} />
+                  <TextField label="Nota sugerida" value={memoNote} size="small" InputProps={{ readOnly: true }} sx={{ maxWidth: 220 }} />
                   <Button
                     size="small"
                     variant="outlined"
                     onClick={() => {
                       void navigator.clipboard.writeText(memoNote).then(
-                        () => notifyCopy('Memo copiado'),
-                        () => notifyCopy('No se pudo copiar el memo'),
+                        () => notifyCopy('Nota copiada'),
+                        () => notifyCopy('No se pudo copiar la nota'),
                       );
                     }}
                   >
-                    Copiar memo
+                    Copiar nota
                   </Button>
                 </Stack>
               </Stack>

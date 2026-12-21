@@ -200,6 +200,29 @@ spec = describe "credential-lifecycle-postgresql" $ do
             "SELECT count(*) FROM auth_provider_identity WHERE issuer=? AND subject=?"
             [toPersistValue (gpIssuer sameEmail), toPersistValue subject] :: SqlPersistT IO [Single Int64]) pool
           bindings `shouldBe` [Single 0]
+        it "gives a connected account without a picture its Google picture, and never replaces a chosen one" $ \pool -> do
+          (partyId, _, profile) <- fixture pool
+          let avatar = runSqlPool (rawSql
+                "SELECT avatar_url FROM fan_profile WHERE fan_party_id=?"
+                [toPersistValue partyId] :: SqlPersistT IO [Single (Maybe Text)]) pool
+              googlePicture = "https://lh3.googleusercontent.com/a/synthetic-first=s96-c"
+              laterPicture = "https://lh3.googleusercontent.com/a/synthetic-later=s96-c"
+          -- No fan profile yet: sign-in does not create one just for the picture.
+          runSqlPool (google profile { gpPicture = Just googlePicture }) pool >>= (`shouldSatisfy` isRight)
+          avatar `shouldReturn` []
+          runSqlPool (rawExecute
+            "INSERT INTO fan_profile(fan_party_id,display_name,avatar_url,created_at) VALUES (?,'Synthetic fan','  ',now())"
+            [toPersistValue partyId]) pool
+          runSqlPool (google profile { gpPicture = Just googlePicture }) pool >>= (`shouldSatisfy` isRight)
+          avatar `shouldReturn` [Single (Just googlePicture)]
+          -- A later Google picture does not replace the one already on the profile.
+          runSqlPool (google profile { gpPicture = Just laterPicture }) pool >>= (`shouldSatisfy` isRight)
+          avatar `shouldReturn` [Single (Just googlePicture)]
+          runSqlPool (rawExecute
+            "UPDATE fan_profile SET avatar_url='https://cdn.example.test/chosen.jpg' WHERE fan_party_id=?"
+            [toPersistValue partyId]) pool
+          runSqlPool (google profile { gpPicture = Just laterPicture }) pool >>= (`shouldSatisfy` isRight)
+          avatar `shouldReturn` [Single (Just "https://cdn.example.test/chosen.jpg")]
         it "still creates an Apple account when only a contact without a login shares the email" $ \pool -> do
           profile <- unboundAppleProfile
           guest <- runSqlPool (rawSql

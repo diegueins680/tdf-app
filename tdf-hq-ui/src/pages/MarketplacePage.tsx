@@ -7,7 +7,7 @@ import { resolveApiBase } from '../config/apiBase';
 import { readOptionalBrowserStorage, writeOptionalBrowserPreference, removeOptionalBrowserPreference } from '../utils/optionalBrowserStorage';
 import { useTranslation } from 'react-i18next';
 import { logger } from '../utils/logger';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useMetaTags } from '../hooks/useMetaTags';
 import {
   Alert,
@@ -88,6 +88,8 @@ import {
   type CheckoutRequest,
 } from '../api/marketplace';
 import { formatLastSavedTimestamp, getOrderStatusMeta, isPaidOrderStatus } from '../utils/marketplace';
+import { useDatafastBuyerPrompt } from '../components/payments/DatafastBuyerFields';
+import type { DatafastBuyerDetails } from '../api/datafastBuyer';
 import CreditCardIcon from '@mui/icons-material/CreditCard';
 import { Inventory } from '../api/inventory';
 import GoogleDriveUploadWidget from '../components/GoogleDriveUploadWidget';
@@ -104,6 +106,8 @@ import {
   readSessionPersonalData,
   writeSessionPersonalData,
 } from '../utils/sessionPersonalData';
+import { friendlyErrorMessage } from '../api/errorMessage';
+import { datafastWidgetOptions } from '../components/payments/datafastWidgetOptions';
 
 const API_BASE = resolveApiBase();
 const normalizeGoogleDriveUrl = (url: string): string | null => {
@@ -718,10 +722,7 @@ export default function MarketplacePage() {
     if (datafastFormRef.current) {
       datafastFormRef.current.innerHTML = '';
     }
-    window.wpwlOptions = {
-      locale: 'es',
-      style: 'card',
-    };
+    window.wpwlOptions = datafastWidgetOptions('es');
     const script = document.createElement('script');
     script.src = datafastCheckout.dcWidgetUrl;
     script.async = true;
@@ -873,12 +874,13 @@ export default function MarketplacePage() {
     },
   });
 
-  const datafastCheckoutMutation = useMutation<DatafastCheckoutDTO, Error, void>({
-    mutationFn: async () => {
+  const datafastBuyerPrompt = useDatafastBuyerPrompt();
+  const datafastCheckoutMutation = useMutation<DatafastCheckoutDTO, Error, DatafastBuyerDetails>({
+    mutationFn: async (buyer) => {
       const ensuredCart = await ensureCart();
       return Marketplace.datafastCheckout(
         ensuredCart,
-        checkoutRequest(),
+        { ...checkoutRequest(), mcrDatafastBuyer: buyer },
         getMarketplaceCheckoutIdempotencyKey(ensuredCart, 'datafast'),
       );
     },
@@ -975,7 +977,7 @@ export default function MarketplacePage() {
       void qc.invalidateQueries({ queryKey: ['marketplace-listings'] });
     },
     onError: (err) => {
-      setPhotoError(err instanceof Error ? err.message : 'No se pudo actualizar la foto.');
+      setPhotoError(friendlyErrorMessage(err, 'No se pudo actualizar la foto.'));
       setPendingPhotoUrl(null);
     },
   });
@@ -1397,13 +1399,15 @@ export default function MarketplacePage() {
     checkoutMutation.mutate();
   };
 
-  const handleDatafastCheckout = () => {
+  const handleDatafastCheckout = async () => {
     setDatafastError(null);
     if (checkoutDisabledReason) {
       setDatafastError(checkoutDisabledReason);
       return;
     }
-    datafastCheckoutMutation.mutate();
+    const buyer = await datafastBuyerPrompt.requestBuyer();
+    if (!buyer) return;
+    datafastCheckoutMutation.mutate(buyer);
   };
 
   const handleStripeCheckout = () => {
@@ -1453,7 +1457,7 @@ export default function MarketplacePage() {
     if (paymentMethod === 'stripe') {
       handleStripeCheckout();
     } else if (paymentMethod === 'card') {
-      handleDatafastCheckout();
+      void handleDatafastCheckout();
     } else if (paymentMethod === 'paypal') {
       handlePaypalCheckout();
     } else {
@@ -1486,6 +1490,19 @@ export default function MarketplacePage() {
   const closeImagePreview = () => {
     setImagePreview(null);
   };
+
+  // Zoomable photos behave as buttons: reachable with Tab and opened with Enter or Space.
+  const imageZoomProps = (src: string, alt: string) => ({
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': `Ampliar foto: ${alt}`,
+    onClick: () => openImagePreview(src, alt),
+    onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      openImagePreview(src, alt);
+    },
+  });
 
   const markPhotoUrlBroken = useCallback((url: string) => {
     setBrokenPhotoUrls((prev) => {
@@ -1885,6 +1902,7 @@ export default function MarketplacePage() {
                 <IconButton
                   aria-label="Disminuir cantidad"
                   size="small"
+                  sx={{ minWidth: 44, minHeight: 44 }}
                   onClick={() => handleUpdateQty(item, Math.max(0, item.mciQuantity - 1))}
                   disabled={upsertItemMutation.isPending}
                 >
@@ -1904,6 +1922,7 @@ export default function MarketplacePage() {
                 <IconButton
                   aria-label="Incrementar cantidad"
                   size="small"
+                  sx={{ minWidth: 44, minHeight: 44 }}
                   onClick={() => handleUpdateQty(item, 1)}
                   disabled={upsertItemMutation.isPending || item.mciQuantity >= 1}
                 >
@@ -2275,7 +2294,7 @@ export default function MarketplacePage() {
                                 sx={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'zoom-in' }}
                                 loading="lazy"
                                 onError={() => markPhotoUrlBroken(src)}
-                                onClick={() => openImagePreview(src, item.miTitle)}
+                                {...imageZoomProps(src, item.miTitle)}
                               />
                             );
                           }
@@ -2544,7 +2563,7 @@ export default function MarketplacePage() {
                               onChange={(event) => setRentalIdentityNumber(event.target.value)}
                               inputProps={{ maxLength: 32, autoComplete: 'off' }}
                               error={Boolean(rentalIdentityNumber) && !isValidRentalIdentity}
-                              helperText="Se valida para la entrega y el servidor conserva únicamente tipo y últimos cuatro caracteres."
+                              helperText="Lo usamos para validar la entrega. Solo guardamos el tipo de documento y sus últimos cuatro caracteres."
                               fullWidth
                             />
                             <FormControlLabel
@@ -2683,7 +2702,7 @@ export default function MarketplacePage() {
                                   variant="contained"
                                   onClick={() => {
                                     setDatafastError(null);
-                                    handleDatafastCheckout();
+                                    void handleDatafastCheckout();
                                   }}
                                 >
                                   Reintentar pago
@@ -2692,7 +2711,7 @@ export default function MarketplacePage() {
                                   size="small"
                                   variant="text"
                                   component="a"
-                                  href="mailto:dev@tdfrecords.com"
+                                  href="mailto:dev@tdfrecords.net"
                                 >
                                   Necesito ayuda
                                 </Button>
@@ -2722,7 +2741,7 @@ export default function MarketplacePage() {
                                   size="small"
                                   variant="text"
                                   component="a"
-                                  href="mailto:dev@tdfrecords.com"
+                                  href="mailto:dev@tdfrecords.net"
                                 >
                                   Necesito ayuda
                                 </Button>
@@ -2860,7 +2879,7 @@ export default function MarketplacePage() {
                     cursor: 'zoom-in',
                   }}
                   onError={() => markPhotoUrlBroken(src)}
-                  onClick={() => openImagePreview(src, photoDialogListing?.miTitle ?? 'Foto')}
+                  {...imageZoomProps(src, photoDialogListing?.miTitle ?? 'Foto')}
                 />
               );
             })()}
@@ -2967,6 +2986,7 @@ export default function MarketplacePage() {
           </Button>
         </DialogActions>
       </Dialog>
+      {datafastBuyerPrompt.dialog}
       <Dialog
         open={datafastDialogOpen}
         onClose={() => {
@@ -3091,7 +3111,7 @@ export default function MarketplacePage() {
             />
             {updateRentalTermsMutation.isError && (
               <Alert severity="error">
-                {updateRentalTermsMutation.error?.message ?? 'No se pudieron guardar los términos.'}
+                {updateRentalTermsMutation.error ? friendlyErrorMessage(updateRentalTermsMutation.error, 'No se pudieron guardar los términos.') : 'No se pudieron guardar los términos.'}
               </Alert>
             )}
           </Stack>
@@ -3121,7 +3141,7 @@ export default function MarketplacePage() {
                 {rentalDialogListing.miTitle}
               </Typography>
               <Alert severity="info" variant="outlined">
-                El servidor volverá a calcular el precio y reservará el activo atómicamente. Esta selección todavía no es un pago ni una entrega.
+                Confirmaremos el precio y reservaremos el equipo al continuar. Esta selección todavía no es un pago ni una entrega.
               </Alert>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                 <TextField
@@ -3337,7 +3357,7 @@ export default function MarketplacePage() {
                     alt={selectedListing.miTitle}
                     sx={{ width: '100%', borderRadius: 2, objectFit: 'cover', maxHeight: 260, cursor: 'zoom-in' }}
                     onError={() => markPhotoUrlBroken(src)}
-                    onClick={() => openImagePreview(src, selectedListing.miTitle)}
+                    {...imageZoomProps(src, selectedListing.miTitle)}
                   />
                 );
               })()}
@@ -3418,6 +3438,7 @@ export default function MarketplacePage() {
         open={Boolean(imagePreview)}
         onClose={closeImagePreview}
         maxWidth={false}
+        aria-label={imagePreview ? `Foto ampliada: ${imagePreview.alt}` : 'Foto ampliada'}
         PaperProps={{ sx: { bgcolor: 'transparent', boxShadow: 'none', m: 0 } }}
         BackdropProps={{ sx: { bgcolor: 'rgba(0,0,0,0.85)' } }}
       >

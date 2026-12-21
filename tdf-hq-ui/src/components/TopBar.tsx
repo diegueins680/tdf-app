@@ -44,6 +44,7 @@ import {
 } from '../utils/featureRegistry';
 import appI18n from '../i18n';
 import { getAnalyticsClient } from '../analytics/posthog';
+import { missingAccessLabel } from '../utils/accessLabels';
 
 interface TopBarProps {
   onToggleSidebar?: () => void;
@@ -159,7 +160,7 @@ export default function TopBar({ onToggleSidebar, sidebarOpen = true, toggleButt
             groupIcon: undefined,
             locked: decision.state === 'locked',
             destination: decision.state === 'locked' ? accessRequestPath(feature, 'view') : feature.webRoute!,
-            missingAccess: decision.missingModules[0] ?? decision.missingRoles[0] ?? null,
+            missingAccess: missingAccessLabel(decision.missingModules[0], decision.missingRoles[0]),
           });
         }
       }
@@ -174,7 +175,7 @@ export default function TopBar({ onToggleSidebar, sidebarOpen = true, toggleButt
             destination: accessDecision.state === 'locked'
               ? accessRequestPath(feature, action)
               : feature.quickCreate!.webDestination,
-            missingAccess: accessDecision.missingModules[0] ?? accessDecision.missingRoles[0] ?? null,
+            missingAccess: missingAccessLabel(accessDecision.missingModules[0], accessDecision.missingRoles[0]),
           });
         }
       }
@@ -398,7 +399,7 @@ export default function TopBar({ onToggleSidebar, sidebarOpen = true, toggleButt
             {item.locked ? <LockOutlinedIcon aria-hidden="true" fontSize="small" /> : <AddCircleOutlineIcon aria-hidden="true" fontSize="small" />}
             <ListItemText
               primary={item.label}
-              secondary={item.locked ? `Requiere ${item.missingAccess ?? 'permiso'} · Solicitar acceso` : undefined}
+              secondary={item.locked ? `Requiere ${item.missingAccess ? `acceso a ${item.missingAccess}` : 'permiso'} · Solicitar acceso` : undefined}
             />
           </MenuItem>
         ))}
@@ -481,7 +482,7 @@ export default function TopBar({ onToggleSidebar, sidebarOpen = true, toggleButt
                     {item.locked ? <LockOutlinedIcon aria-hidden="true" sx={{ color: 'text.secondary', mr: 1.5 }} /> : null}
                     <ListItemText
                       primary={item.label}
-                      secondary={item.locked ? `${item.group} · Requiere ${item.missingAccess ?? 'permiso'} · Solicitar acceso` : item.group}
+                      secondary={item.locked ? `${item.group} · Requiere ${item.missingAccess ? `acceso a ${item.missingAccess}` : 'permiso'} · Solicitar acceso` : item.group}
                       primaryTypographyProps={{ fontWeight: idx === quickHighlight ? 700 : 500 }}
                     />
                   </ListItemButton>

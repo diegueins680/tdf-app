@@ -73,6 +73,11 @@
  "routes": [
   {
    "method": "POST",
+   "path": "/integrations/event-watch/token",
+   "boundary": "credential-intake"
+  },
+  {
+   "method": "POST",
    "path": "/NotificacionPago",
    "boundary": "signed-provider-callback"
   },
@@ -237,6 +242,11 @@
   },
   {
    "method": "GET",
+   "path": "/contests/{edition}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/directory/classifieds/{slug}",
    "boundary": "public-read"
   },
@@ -253,6 +263,11 @@
   {
    "method": "GET",
    "path": "/directory/profiles/{slug}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/directory/profiles/{slug}/feed/{file}",
    "boundary": "public-read"
   },
   {
@@ -278,6 +293,11 @@
   {
    "method": "GET",
    "path": "/directory/venues/{venueId}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/directory/venues/{venueId}/upcoming-events",
    "boundary": "public-read"
   },
   {
@@ -577,6 +597,16 @@
   {
    "method": "GET",
    "path": "/music/artists/{artistPartyId}/featured-track",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/music/artists/{artistPartyId}/songs",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/music/listeners/{partyId}/top-songs",
    "boundary": "public-read"
   },
   {
@@ -994,9 +1024,19 @@
    "boundary": "handler-session"
   },
   {
+   "method": "GET",
+   "path": "/session/reports/{statement}",
+   "boundary": "handler-session"
+  },
+  {
    "method": "POST",
    "path": "/signup",
    "boundary": "credential-intake"
+  },
+  {
+   "method": "GET",
+   "path": "/social-events/recent-moments",
+   "boundary": "public-read"
   },
   {
    "method": "POST",

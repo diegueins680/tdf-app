@@ -1,8 +1,15 @@
-import { act } from 'react';
+import { act, Children, isValidElement, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import { LegacyDjBoothRedirect, renderPublicRoutes } from './publicRoutes';
+import { renderProtectedRoutes } from './protectedRoutes';
+
+const routePaths = (node: ReactNode): string[] =>
+  Children.toArray(node).flatMap((child) => {
+    if (!isValidElement<{ path?: string; children?: ReactNode }>(child)) return [];
+    return [...(child.props.path ? [child.props.path] : []), ...routePaths(child.props.children)];
+  });
 
 const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -18,6 +25,12 @@ function LocationProbe() {
 describe('public routes', () => {
   beforeAll(() => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  });
+
+  it('serves the terms, privacy policy and payment FAQ without an account', () => {
+    // Checkout links buyers here before they pay; a login wall would hide the terms they accept.
+    expect(routePaths(renderPublicRoutes())).toContain('/seguridad');
+    expect(routePaths(renderProtectedRoutes())).not.toContain('/seguridad');
   });
 
   it('redirects the legacy events URL before the public wildcard route', async () => {

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { SocialEventsAPI, type TicketTaxDocumentDTO } from '../../api/socialEvents';
+import { friendlyErrorMessage } from '../../api/errorMessage';
 
 const STATUS_LABEL: Record<TicketTaxDocumentDTO['ttdStatus'], string> = {
   pending: 'Pendiente',
@@ -41,7 +42,7 @@ export default function EventTaxDocumentsPanel({ eventId, formatMoney, formatDat
       setError(null);
       queryClient.setQueryData(queryKey, rows);
     },
-    onError: (failure) => setError(failure instanceof Error ? failure.message : 'No se pudo reenviar la factura.'),
+    onError: (failure) => setError(friendlyErrorMessage(failure, 'No se pudo reenviar la factura.')),
   });
 
   if (documents.isLoading || documents.error) return null;

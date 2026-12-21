@@ -72,6 +72,8 @@ jest.unstable_mockModule('../components/directory/OpenStreetMapResults', () => (
 jest.unstable_mockModule('../analytics/posthog', () => ({ getAnalyticsClient: () => ({ capture: analyticsCaptureMock }) }));
 jest.unstable_mockModule('../analytics/onboardingProgress', () => ({ captureFirstValueOnce: captureFirstValueOnceMock }));
 jest.unstable_mockModule('../api/client', () => ({ API_BASE_URL: 'https://api.tdfrecords.net' }));
+// The welcome photo rotation reads the published studio gallery; it has its own test.
+jest.unstable_mockModule('../hooks/useCmsContent', () => ({ useCmsContent: () => ({ data: undefined }) }));
 
 await i18n.use(initReactI18next).init({ lng: 'es', fallbackLng: 'es', interpolation: { escapeValue: false }, resources: { es: { translation: { directorySearch: esDirectory } }, en: { translation: { directorySearch: enDirectory } } } });
 
@@ -406,7 +408,7 @@ describe('DirectorySearchPage', () => {
       await waitFor(() => expect(container.textContent).toContain('Find the people and opportunities that make music'));
       expect(container.querySelector('input')?.value).toBe('music');
       expect(container.textContent).toContain('Service');
-      expect(container.textContent).toContain('Organic results');
+      expect(container.textContent).toMatch(/\d+ results?/);
       await waitFor(() => expect(container.querySelector('img[alt="Photo of Synthetic Bassist"]')).not.toBeNull());
       expect(container.textContent).toContain('Fixture público de prueba.');
       expect(container.textContent).toContain('Quito');
@@ -438,7 +440,7 @@ describe('DirectorySearchPage', () => {
       expect(container.textContent).toContain('Encuentra a la gente y las oportunidades que hacen música');
       expect(container.textContent).toContain('Quito');
       expect(container.textContent).toContain('Servicio');
-      expect(container.textContent).toContain('Resultados orgánicos');
+      expect(container.textContent).toMatch(/\d+ resultados?/);
       await waitFor(() => {
         const profileImage = container.querySelector<HTMLImageElement>('img[alt="Foto de Synthetic Bassist"]');
         expect(profileImage?.src).toBe('https://api.tdfrecords.net/assets/serve/directory/profiles/synthetic-bassist.webp');
@@ -569,7 +571,8 @@ describe('DirectorySearchPage', () => {
       expect(selectedTab?.textContent).toBe('Eventos (1)');
       const tabLabels = Array.from(container.querySelectorAll('[role="tab"]')).map((tab) => tab.textContent);
       expect(tabLabels).toEqual(['Todo (6)', 'Artistas y proyectos', 'Perfiles (3)', 'Clasificados (2)', 'Eventos (1)', 'Venues']);
-      expect(container.textContent).toContain('Resultados orgánicos · 1');
+      expect(container.textContent).toContain('1 resultado');
+      expect(container.textContent).not.toContain('1 resultados');
       expect(container.textContent).not.toContain('Todavía no hay coincidencias');
       expect(container.textContent).toContain('Andes Brewing — La Pradera');
       const expectedDate = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(startsAt));
@@ -775,4 +778,57 @@ describe('DirectorySearchPage', () => {
       else delete (navigator as { geolocation?: unknown }).geolocation;
     }
   }, 15_000);
+});
+
+describe('recurring events in the result list', () => {
+  const jam = (id: string, effectiveAt: string, overrides: Record<string, unknown> = {}) => ({
+    ...eventSearchResponse.items[0]!, id, slug: id, title: 'Jueves de Jam en TDF Estudios', subtitle: 'TDF Estudios', effectiveAt, ...overrides,
+  });
+
+  it('folds consecutive dates of the same event at the same place into its next date', async () => {
+    const { groupRecurringEvents } = await import('./DirectorySearchPage');
+    const groups = groupRecurringEvents([
+      jam('2', '2026-12-17T01:00:00Z'), jam('1', '2026-12-10T01:00:00Z'), jam('3', '2026-12-24T01:00:00Z'),
+      jam('9', '2026-12-31T01:00:00Z', { subtitle: 'Otro lugar' }),
+      { ...searchResponse.items[0]! },
+      jam('4', '2027-01-07T01:00:00Z'),
+    ] as never);
+    expect(groups.map((group) => `${group.item.id}+${group.moreDates}`)).toEqual(['1+2', '9+0', `${searchResponse.items[0]!.id}+0`, '4+0']);
+    expect(groups[0]!.laterDates.map((item) => item.id)).toEqual(['2', '3']);
+  });
+
+  it('shows one card with the remaining dates instead of the same event seven times', async () => {
+    searchMock.mockResolvedValue({
+      items: Array.from({ length: 7 }, (_, week) => jam(String(100 + week), new Date(Date.UTC(2026, 11, 10 + 7 * week, 1)).toISOString())),
+      sponsoredItems: [],
+      facets: { entityTypes: { event: 7 }, cities: [], total: 7 },
+    } as never);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    try {
+      await act(async () => {
+        root.render(<QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={['/buscar?entityType=event']}><DirectorySearchPage /></MemoryRouter>
+        </QueryClientProvider>);
+      });
+      await waitFor(() => expect(container.textContent).toContain('Jueves de Jam en TDF Estudios'));
+      expect(Array.from(container.querySelectorAll('h2')).filter((heading) => heading.textContent === 'Jueves de Jam en TDF Estudios')).toHaveLength(1);
+      expect(container.textContent).toContain('+6 fechas');
+      // Every later date stays one tap away, each with its own link.
+      const toggle = Array.from(container.querySelectorAll('[role="button"]')).find((node) => node.textContent === '+6 fechas') as HTMLElement;
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      await act(async () => { toggle.click(); });
+      const links = Array.from(container.querySelectorAll('ul[aria-label="Otras fechas"] a')).map((link) => link.getAttribute('href'));
+      expect(links).toHaveLength(6);
+      expect(new Set(links).size).toBe(6);
+      expect(links.every((href) => href && !href.includes('100'))).toBe(true);
+      expect(container.textContent).toContain('7 resultados');
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      queryClient.clear();
+    }
+  });
 });

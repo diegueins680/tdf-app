@@ -33,6 +33,7 @@ import {
   canAccessPath,
 } from '../utils/accessControl';
 import { COURSE_REGISTRATIONS_NAV_LABEL } from '../utils/navigationLabels';
+import { BOTTOM_DOCK_OFFSET } from '../utils/bottomDock';
 import { featureGroups, standaloneMenuFeatures } from '../utils/featureRegistry';
 import { defaultMenuGroups } from './sidebarMenuRules';
 
@@ -170,6 +171,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Mi perfil de artista', path: '/mi-artista' },
       { label: 'Tienda', path: '/marketplace' },
       { label: 'Lanzamientos públicos', path: '/records' },
+      { label: 'Producciones musicales', path: '/producciones' },
       { label: 'Reservar estudio', path: '/reservar' },
       { label: 'Agenda de pruebas', path: '/trials' },
       { label: 'Registro live sessions', path: '/live-sessions/registro' },
@@ -209,6 +211,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Creador de reportes', path: '/finanzas/creador-reporte-cuenta' },
       { label: 'Reporte Esteban', path: '/finanzas/reporte-esteban-munoz' },
       { label: 'Reporte David', path: '/finanzas/reporte-david-celaya' },
+      { label: 'Reporte Emanuele', path: '/finanzas/creador-reporte-cuenta?reporte=emanuele-pilo-pais' },
     ],
   },
   {
@@ -336,8 +339,9 @@ function SidebarFrame(props: SidebarFrameProps) {
         display: { xs: open ? 'flex' : 'none', lg: 'flex' },
         position: { xs: 'fixed', lg: 'sticky' },
         zIndex: 1200,
-        height: '100vh',
-        maxHeight: '100vh',
+        height: '100%',
+        maxHeight: '100dvh',
+        pb: `max(${BOTTOM_DOCK_OFFSET}, env(safe-area-inset-bottom, 0px))`,
         top: 0,
         left: 0,
         flexShrink: 0,
@@ -361,7 +365,7 @@ function SidebarSearch(props: SidebarSearchProps) {
 
   return (
     <Stack spacing={2} sx={{ px: 2.5, pt: 3, pb: 2, flexShrink: 0 }}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', letterSpacing: 2 }}>
+      <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 2 }}>
         MENÚ
       </Typography>
       <TextField
@@ -423,7 +427,7 @@ function SectionCaption(props: SectionCaptionProps) {
           {icon}
         </Box>
       ) : null}
-      <Typography variant="caption" sx={{ color: 'text.secondary', letterSpacing: 1 }}>
+      <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1 }}>
         {label}
       </Typography>
     </Stack>
@@ -929,7 +933,11 @@ export default function SidebarNav({ open, onNavigate }: SidebarNavProps) {
         onChange={setFilter}
         onKeyDown={handleSearchKeyDown}
       />
-      <List disablePadding sx={{ flex: 1, overflowY: 'auto', px: 1.5 }}>
+      {/* The list's height can end a fraction of a pixel under the docked bars.
+          The bottom padding keeps space after the last link when scrolled to the
+          end, and the matching scroll padding keeps a link that is scrolled into
+          view (by keyboard focus or scrollIntoView) clear of that edge too. */}
+      <List disablePadding sx={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', px: 1.5, pb: 1, scrollPaddingBottom: '8px' }}>
         {searchQuery ? null : (
           <ShortcutSection
             items={shortcutItems}

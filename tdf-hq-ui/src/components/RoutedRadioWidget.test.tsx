@@ -4,12 +4,16 @@ import { act, Suspense } from 'react';
 import { BrowserRouter, Link } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+jest.unstable_mockModule('../api/musicReleases', () => ({ musicReleases: { listPublic: jest.fn(async () => []) } }));
+jest.unstable_mockModule('../player/assetAccess', () => ({ authorizePlayerAsset: jest.fn() }));
+
 let authenticated = true;
 let loading = false;
 const readSession = () => ({ session: authenticated ? { username: 'listener', partyId: 42 } : null, loading });
 jest.unstable_mockModule('../session/SessionContext', () => ({
   useSession: readSession,
   useOptionalSession: readSession,
+  getStoredSessionToken: () => null,
 }));
 jest.unstable_mockModule('../api/radio', () => ({ RadioAPI: {
   search: jest.fn(async () => [{ rsId: 'fixture', rsName: 'Navigation radio', rsStreamUrl: 'https://radio.test/live' }]),
@@ -124,4 +128,34 @@ it('waits for authentication and removes the player on logout without retaining 
     view.refresh();
     expect(view.container.querySelector('audio')).toBeNull();
   } finally { view.unmount(); view.client.clear(); }
+});
+
+it('keeps the music claim when a release replaces the playing radio on the shared element', async () => {
+  const { PlayerProvider, usePlayer } = await import('../player/PlayerProvider');
+  const { authorizePlayerAsset } = await import('../player/assetAccess');
+  const { claimMedia, ownsMedia } = await import('../player/mediaPlayback');
+  let player: ReturnType<typeof usePlayer> | null = null;
+  function Probe() { player = usePlayer(); return null; }
+  let grant: (value: { url: string }) => void = () => undefined;
+  jest.mocked(authorizePlayerAsset).mockImplementationOnce(() => new Promise((resolve) => { grant = resolve as typeof grant; }) as never);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><BrowserRouter><PlayerProvider>
+    <Probe /><Suspense fallback={null}><RoutedRadioWidget /></Suspense>
+  </PlayerProvider></BrowserRouter></QueryClientProvider>);
+  try {
+    await waitFor(() => expect(screen.getByTestId('radio-docked-status').textContent).toContain('Navigation radio'), { timeout: 10000 });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Reproducir radio' })); });
+    const audio = view.container.querySelector('audio')!;
+    expect(ownsMedia(audio)).toBe(true);
+    await act(async () => {
+      player!.playTrack({ id: 'release-track', title: 'Release', artist: 'Synthetic', releaseId: 'release',
+        sources: [{ url: '', assetId: 'asset-1', quality: 'high', mediaType: 'audio/mp4' }] } as never);
+    });
+    // The switch from radio to music must not drop music's claim on the shared element.
+    expect(ownsMedia(audio)).toBe(true);
+    const plays = play.mock.calls.length;
+    act(() => { claimMedia({}, () => undefined); });
+    await act(async () => { grant({ url: 'https://media.invalid/release.m4a' }); });
+    expect(play).toHaveBeenCalledTimes(plays);
+  } finally { view.unmount(); client.clear(); }
 });

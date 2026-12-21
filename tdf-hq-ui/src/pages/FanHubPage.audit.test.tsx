@@ -574,4 +574,35 @@ describe('FanHubPage authoritative onboarding continuity', () => {
     view.unmount();view.queryClient.clear();
   });
 
+  it('shows a guest the artists and one sign-up card, without empty feature sections or a zero count', async () => {
+    sessionMock = null;
+    const artist: ArtistProfileDTO = { apArtistId: 17, apDisplayName: 'Artista ficticio', apSlug: 'artista-ficticio', apGenreIds: [], apFollowerCount: 0, apHasUserAccount: true };
+    listArtistsMock.mockResolvedValue([artist]);
+    const view = renderPage();
+    await screen.findByText('Empieza aquí');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Comunidad — Conecta con tus artistas');
+    expect(document.title).toBe('Comunidad · TDF Records');
+    expect(screen.queryByText(/^(Experiencias y reservas|Membresías y niveles|Tienda|Radio y audio|Novedades de tus artistas|Artistas que sigues)$/)).toBeNull();
+    expect(screen.queryByRole('heading', { name: '0' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Crear cuenta fan' })).toBeTruthy();
+    // The catalog does not say which artists have a club, so a guest is not sent to a missing one.
+    expect(screen.queryByRole('link', { name: 'Club' })).toBeNull();
+    expect(listMyClubsMock).not.toHaveBeenCalled();
+    view.unmount();view.queryClient.clear();
+  });
+
+  it('links a fan only to clubs known to exist and keeps the shortcut sections for signed-in fans', async () => {
+    const artist: ArtistProfileDTO = { apArtistId: 17, apDisplayName: 'Artista ficticio', apGenreIds: [], apFollowerCount: 0, apHasUserAccount: true };
+    listArtistsMock.mockResolvedValue([artist, { ...artist, apArtistId: 18, apDisplayName: 'Otro artista ficticio' }]);
+    listMyClubsMock.mockResolvedValueOnce([{ fcArtistId: 17 }] as never);
+    const view = renderPage();
+    const club = await screen.findByRole('link', { name: 'Club' });
+    expect(club.getAttribute('href')).toBe('/fans/clubs/17');
+    expect(screen.getAllByRole('link', { name: 'Club' })).toHaveLength(1);
+    expect(screen.getByText('Experiencias y reservas', { exact: true })).toBeTruthy();
+    // A count is a figure, not a section heading.
+    expect(screen.queryByRole('heading', { name: '0' })).toBeNull();
+    view.unmount();view.queryClient.clear();
+  });
+
 });

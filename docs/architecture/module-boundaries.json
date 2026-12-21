@@ -174,8 +174,7 @@
           "tdf-hq-ui/src/pages/FanHubPage.tsx": 2500,
           "tdf-hq-ui/src/pages/MarketplaceOrdersPage.tsx": 2700,
           "tdf-hq-ui/src/pages/MarketplacePage.tsx": 3600,
-          "tdf-hq-ui/src/pages/PublicBookingPage.tsx": 2600,
-          "tdf-hq-ui/src/pages/SocialEventsPage.tsx": 2400
+          "tdf-hq-ui/src/pages/PublicBookingPage.tsx": 2600
         }
       }
     }

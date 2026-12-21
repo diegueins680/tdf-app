@@ -1,3 +1,5 @@
+import MediaFrame from '../components/MediaFrame';
+import { ArtistSongs } from '../features/listening/ProfileSongs';
 import { buildArtistPublicPath } from '../utils/artistIdentity';
 import { invalidateArtistAudience, setArtistFollowing } from '../features/fans/artistAudience';
 import { PublishedReleaseCard } from '../features/releases/PublishedReleaseCard';
@@ -9,6 +11,7 @@ import { InteractionPanel } from '../features/interactions/InteractionPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMetaTags } from '../hooks/useMetaTags';
+import { artistProfilePath } from '../utils/artistProfilePath';
 import {
   Alert,
   Box,
@@ -21,6 +24,7 @@ import {
   Divider,
   Grid,
   Link,
+  Skeleton,
   Stack,
   Typography,
 } from '@mui/material';
@@ -35,6 +39,8 @@ import type { ArtistReleaseDTO } from '../api/types';
 import { getActiveSession, useSession } from '../session/SessionContext';
 import { getArtistHeroImage } from '../utils/artistFallbacks';
 import ArtistProfileImage from '../components/ArtistProfileImage';
+import ArtistProfileShare from '../components/ArtistProfileShare';
+import { isArtistShareVisit } from '../utils/artistSharing';
 import { parseArtistJson, parseArtistTextItems } from '../utils/artistProfileContent';
 import ArtistFansList from '../components/ArtistFansList';
 import ArtistPhotoGallery from '../components/ArtistPhotoGallery';
@@ -43,11 +49,13 @@ import { formatDateForUser } from '../utils/formatters';
 import { getAnalyticsClient } from '../analytics/posthog';
 import { captureFirstValueOnce } from '../analytics/onboardingProgress';
 import { ArtistMerchStores } from '../components/merch/MerchReputationSummary';
+import ArtistTipCard from '../features/fans/ArtistTipCard';
 import { recordVideoConversion, videoAttribution } from '../services/videoAttribution';
 import { VideoCampaigns } from '../api/videoCampaigns';
 import { safeArtistId, buildArtistFollowAuthPath, isArtistFollowResume } from '../utils/artistFollowIntent';
 export { buildArtistFollowAuthPath, isArtistFollowResume } from '../utils/artistFollowIntent';
 import { useTranslation } from 'react-i18next';
+import { useQuietPublicShell } from '../utils/publicShellQuiet';
 
 interface ReleaseCardProps {
   release: ArtistReleaseDTO;
@@ -168,7 +176,7 @@ function ReleaseCard({ release }: ReleaseCardProps) {
 }
 
 export default function ArtistPublicPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { slugOrId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -179,6 +187,8 @@ export default function ArtistPublicPage() {
   const mountedRef = useRef(true);
   const pendingRef = useRef(false);
   const consumedResumeKeyRef = useRef<string | null>(null);
+  const sharedViewRef = useRef<string | null>(null);
+  const sharedFollowsRef = useRef(new Set<string>());
   const [recoveredCommand, setRecoveredCommand] = useState<FollowCommand | null>(null);
   useEffect(() => {
     mountedRef.current = true;
@@ -199,6 +209,16 @@ export default function ArtistPublicPage() {
     queryKey: ['artist-launch-access', viewerId, artistId],
     queryFn: () => VideoCampaigns.list(artistId!),
     enabled: Boolean(hasToken && artistId), retry: false,
+  });
+  // Most artists have no fan club, and the club page answers "not found" for
+  // them whether or not the visitor signs in. Offer the link only once the
+  // public club is known to exist (the club page reuses this cached answer).
+  const clubQuery = useQuery({
+    queryKey: ['fan-club', artistId, 'public'],
+    queryFn: () => Fans.getClub(artistId!),
+    enabled: Boolean(artistId),
+    retry: false,
+    staleTime: 5 * 60_000,
   });
   const profileLink = useMemo(() => {
     const artist = artistQuery.data;
@@ -249,9 +269,22 @@ export default function ArtistPublicPage() {
     getAnalyticsClient().capture('video_campaign_profile_view', { ...videoAttribution(location.search), artistId });
     if (session?.partyId) void recordVideoConversion(location.search, artistId, 'registration').catch(() => undefined);
   }, [artistId, location.search, session?.partyId]);
+  useEffect(() => {
+    if (!artistId || !isArtistShareVisit(location.search)) return;
+    const key = String(artistId);
+    if (sharedViewRef.current === key) return;
+    sharedViewRef.current = key;
+    getAnalyticsClient().capture('artist_shared_viewed', { artist_id: artistId, platform: 'web' });
+  }, [artistId, location.search]);
+
   const acceptConfirmedState = (command: FollowCommand) => {
     if (!command.ownsProfile()) return;
     if (!command.wasFollowing) {
+      const key = `${command.viewerId}:${command.artistId}`;
+      if (isArtistShareVisit(command.attributionSearch) && !sharedFollowsRef.current.has(key)) {
+        sharedFollowsRef.current.add(key);
+        getAnalyticsClient().capture('artist_shared_visit_to_follow', { artist_id: command.artistId, platform: 'web' });
+      }
       void recordVideoConversion(command.attributionSearch, command.artistId, 'follow').catch(() => undefined);
       // The completion endpoint checks actual server event evidence and only
       // its newlyCompleted receipt can emit first-value analytics.
@@ -317,9 +350,16 @@ export default function ArtistPublicPage() {
 
   const releaseSelection = usePublicationSelection('release', releases.map((release) => release.arReleaseId), catalogQuery.isLoading);
 
+  // The shell stops promoting TDF Mobile beside "we could not find this artist".
+  useQuietPublicShell(Boolean(segment) && artistQuery.isError);
+
   useMetaTags({
-    title: artist?.apDisplayName ?? 'Artista',
-    description: artist?.apBio?.slice(0, 160),
+    pending: artistQuery.isLoading,
+    title: artist?.apDisplayName ?? (artistQuery.isError ? 'Artista no encontrado' : 'Artista'),
+    ...(artistQuery.isError ? { robots: 'noindex,follow' } : {}),
+    description: artist ? (artist.apBio?.trim() ? artist.apBio.trim().slice(0, 160) : `Música, videos y eventos de ${artist.apDisplayName} en TDF Records.`) : undefined,
+    // One address per artist: /artista/590, /a/590 and /artista/skanka are the same page.
+    canonical: artist ? `${window.location.origin}${artistProfilePath(artist.apArtistId, artist.apSlug)}` : undefined,
     ogImage: artist?.apHeroImageUrl ?? undefined,
     ogType: 'profile',
   });
@@ -351,9 +391,14 @@ export default function ArtistPublicPage() {
 
   if (artistQuery.isLoading && !artist) {
     return (
-      <Box py={4} display="flex" alignItems="center" gap={1.5}>
-        <CircularProgress size={20} aria-label="Cargando perfil del artista" />
-        <Typography>Cargando perfil...</Typography>
+      // Shaped like the profile it becomes (cover, then text) and as tall as the
+      // first screen, so nothing below is drawn here and then pushed away.
+      <Box sx={{ maxWidth: 1040, mx: 'auto', minHeight: '100vh' }}>
+        <Skeleton variant="rounded" aria-hidden sx={{ height: { xs: 220, md: 280 }, borderRadius: 4 }} />
+        <Box py={3} display="flex" alignItems="center" gap={1.5}>
+          <CircularProgress size={20} aria-label="Cargando perfil del artista" />
+          <Typography>Cargando perfil...</Typography>
+        </Box>
       </Box>
     );
   }
@@ -485,6 +530,7 @@ export default function ArtistPublicPage() {
                     {isFollowing ? 'Dejar de seguir' : resumeFollow ? t('artistFollow.resumeAction') : 'Seguir'}
                   </Button>
                 )}
+                {profileLink && <ArtistProfileShare key={artist.apArtistId} artistId={artist.apArtistId} slug={artist.apSlug} name={artist.apDisplayName} locale={i18n?.language} />}
                 {isSelf && (
                   <Button variant="outlined" component={RouterLink} to="/mi-artista" startIcon={<LaunchIcon />} sx={{ textTransform: 'none' }}>
                     Editar perfil
@@ -495,18 +541,21 @@ export default function ArtistPublicPage() {
                     Crear campaña
                   </Button>
                 )}
-                <Button
-                  variant="outlined"
-                  color="primary"
-                  component={RouterLink}
-                  to={`/fans/clubs/${artist.apArtistId}`}
-                  startIcon={<GroupsIcon />}
-                  sx={{ textTransform: 'none' }}
-                >
-                  Club de Fans
-                </Button>
+                {clubQuery.isSuccess && (
+                  <Button
+                    variant="outlined"
+                    color="primary"
+                    component={RouterLink}
+                    to={`/fans/clubs/${artist.apArtistId}`}
+                    startIcon={<GroupsIcon />}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    Club de Fans
+                  </Button>
+                )}
               </Stack>
             </Stack>
+            <ArtistSongs key={artist.apArtistId} artistId={artist.apArtistId} name={artist.apDisplayName} />
           </Stack>
         </Box>
         </section>
@@ -657,6 +706,7 @@ export default function ArtistPublicPage() {
             )}
 
             <ArtistPhotoGallery artistId={artist.apArtistId} artistName={artist.apDisplayName} />
+            <ArtistTipCard artistId={artist.apArtistId} artistName={artist.apDisplayName} />
 
             <Divider />
             <ArtistMerchStores artistPartyId={artist.apArtistId} />
@@ -680,8 +730,7 @@ export default function ArtistPublicPage() {
                   <Typography component="h2" variant="h6" fontWeight={800} gutterBottom>
                     Escucha en Spotify
                   </Typography>
-                  <Box
-                    component="iframe"
+                  <MediaFrame
                     src={`https://open.spotify.com/embed/artist/${artist.apSpotifyArtistId}?utm_source=generator`}
                     width="100%"
                     height="352"

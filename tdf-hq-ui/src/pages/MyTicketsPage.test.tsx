@@ -13,6 +13,10 @@ let sessionValue: { partyId: number } | null = null;
 jest.unstable_mockModule('../api/eventTickets', () => ({
   EventTickets: { getCheckout: getCheckoutMock, getStorefront: getStorefrontMock },
 }));
+const requestRefundMock = jest.fn<(eventId: string, orderId: string, data: unknown) => Promise<unknown>>();
+jest.unstable_mockModule('../api/socialEvents', () => ({
+  SocialEventsAPI: { requestRefund: requestRefundMock },
+}));
 jest.unstable_mockModule('../api/myTicketOrders', () => ({
   listMyTicketOrders: listMyTicketOrdersMock,
 }));
@@ -148,6 +152,15 @@ describe('MyTicketsPage', () => {
     expect(linkTo('/eventos/41')?.textContent).toBe('Ver el evento');
     expect(container.textContent).toContain('TDF-ABC123');
     expect(linkTo('/login?redirect=%2Fmis-entradas')).toBeNull();
+
+    // The account order has no lookup key for the order page, so its admission QR opens here.
+    const qrToggle = Array.from(container.querySelectorAll('button'))
+      .find((button) => button.textContent === 'Ver entradas y QR');
+    expect(qrToggle).toBeDefined();
+    expect(container.querySelector('canvas')).toBeNull();
+    await act(async () => { qrToggle!.click(); });
+    expect(container.querySelector('[role="img"][aria-label="QR de ingreso de la entrada TDF-ABC123"] canvas')).not.toBeNull();
+    expect(qrToggle!.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('removes cached account ticket codes when the authoritative read is denied', async () => {
@@ -225,5 +238,36 @@ describe('MyTicketsPage', () => {
     await render();
     expect(container.textContent).toContain('TDF-CURRENT');
     expect(container.textContent).not.toContain('TDF-REFUNDED');
+    expect(container.textContent).not.toContain('Solicitar reembolso');
+  });
+
+  it('lets an account buyer request a refund of a paid order', async () => {
+    sessionValue = { partyId: 7 };
+    listMyTicketOrdersMock.mockResolvedValue([accountOrder('TDF-CURRENT')]);
+    requestRefundMock.mockReset().mockResolvedValue({ refundId: '9', refundAmountCents: 1200, refundStatus: 'pending' });
+    await render();
+    const open = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Solicitar reembolso');
+    expect(open).toBeTruthy();
+    await act(async () => { open?.click(); });
+    await flush();
+    const confirm = Array.from(document.body.querySelectorAll('[role="dialog"] button'))
+      .find((b) => b.textContent === 'Solicitar reembolso') as HTMLButtonElement | undefined;
+    expect(confirm).toBeTruthy();
+    await act(async () => { confirm?.click(); });
+    await flush();
+    expect(requestRefundMock).toHaveBeenCalledWith('41', '150', { refundRequestReason: null });
+    expect(container.textContent).toMatch(/Reembolso de [^.]*12[.,]00 solicitado/);
+    expect(container.textContent).toContain('quedan suspendidas');
+  });
+
+  it('does not offer a second refund request while one is in progress', async () => {
+    sessionValue = { partyId: 7 };
+    listMyTicketOrdersMock.mockResolvedValue([{
+      ...accountOrder('TDF-HELD'),
+      ticketOrderTickets: [{ ticketCode: 'TDF-HELD', ticketStatus: 'refund_pending' }],
+    }]);
+    await render();
+    expect(container.textContent).toContain('Reembolso en proceso');
+    expect(container.textContent).not.toContain('Solicitar reembolso');
   });
 });

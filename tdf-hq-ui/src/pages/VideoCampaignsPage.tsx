@@ -12,6 +12,7 @@ import { ApiError } from '../api/client';
 import { getActiveSession, useSession, type SessionUser } from '../session/SessionContext';
 import { getAuthSessionEpoch } from '../auth/authEvents';
 import { hasStrictAdminAccess } from '../utils/accessControl';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { campaignLink, prepareMissingCampaignPieces, emptyVideoCampaign, importedCampaignSchema, safeVideoUrl, validateVideoCampaign,
   type SocialChannel, type VideoCampaign, type VideoCampaignDocument, type VideoPiece } from '../utils/videoCampaign';
 
@@ -71,7 +72,7 @@ function CampaignWorkspace({ session }: { session: SessionUser }) {
       else if (saved) setImportConflict({ plan, saved });
       else { setImportConflict(null); setActive(plan); }
       setImportError('');
-    } catch (e) { if (current()) setImportError(e instanceof Error ? e.message : 'El plan no es válido.'); }
+    } catch (e) { if (current()) setImportError(friendlyErrorMessage(e, 'El plan no es válido.')); }
     finally { if (current()) setImporting(false); }
   };
   const artists = useQuery({ queryKey: ['video-campaign-artists', session.partyId, artistId],
@@ -174,7 +175,7 @@ function CampaignEditor({ session, artistId, artistProfileId, artistName, initia
       setRevision(result.revision); setDoc(result.content); onSaved();
       setNotice(ready ? 'Campaña guardada para revisión. No se ha publicado ni programado.' : 'Borrador guardado. Puedes continuar desde otro dispositivo.');
     } catch (e) {
-      if (current()) setError(e instanceof Error ? e.message : 'No pudimos guardar. Reintenta con el mismo borrador.');
+      if (current()) setError(friendlyErrorMessage(e, 'No pudimos guardar. Reintenta con el mismo borrador.'));
     } finally { flight.current = false; if (current()) setBusy(false); }
   };
   const exportPlan = () => {
@@ -193,7 +194,7 @@ function CampaignEditor({ session, artistId, artistProfileId, artistName, initia
     try {
       await VideoCampaigns.feature(artistId, id, revision);
       if (current()) setNotice('Video destacado actualizado en TDF. La visibilidad del perfil no cambia. No se ha publicado en Instagram ni TikTok.');
-    } catch (e) { if (current()) setError(e instanceof Error ? e.message : 'No pudimos actualizar el video del perfil.'); }
+    } catch (e) { if (current()) setError(friendlyErrorMessage(e, 'No pudimos actualizar el video del perfil.')); }
     finally { flight.current = false; if (current()) setBusy(false); }
   };
   return <Stack spacing={2}>
@@ -238,7 +239,7 @@ function CampaignEditor({ session, artistId, artistProfileId, artistName, initia
             const pieces = prepareMissingCampaignPieces(artistName, doc.channels, doc.pieces);
             patch({ pieces }); setError('');
           } catch (e) {
-            setError(e instanceof Error ? e.message : 'No pudimos preparar el calendario. Las piezas existentes se conservan.');
+            setError(friendlyErrorMessage(e, 'No pudimos preparar el calendario. Las piezas existentes se conservan.'));
           }
         }}>Preparar textos y calendario</Button>
     </>}

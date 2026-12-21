@@ -66,7 +66,7 @@ test(`new participant (${entry.name} session) preserves event intent, recovers a
   const caption = page.getByRole('textbox', { name: 'Describe tu publicación' });
   await caption.fill('Nuestro recuerdo sintético');
   await page.getByRole('button', { name: 'Publicar', exact: true }).click();
-  await expect(page.getByText('Synthetic service unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tuvimos un problema. Inténtalo de nuevo en unos minutos.', { exact: true })).toBeVisible();
   await expect(caption).toHaveValue('Nuestro recuerdo sintético');
   expect(state.moments).toHaveLength(0);
   await page.getByRole('button', { name: 'Publicar', exact: true }).focus();

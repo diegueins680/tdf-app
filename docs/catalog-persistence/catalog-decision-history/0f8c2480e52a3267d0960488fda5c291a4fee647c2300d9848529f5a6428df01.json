@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "f734a4c7ed49e2e43baf",
+  "reviewed": true,
+  "justification": "Preserve the 291 reviewed migrations of this branch's base in order and every applied SQL byte; append only 2026-12-17_social_event_series, authored at 0d36f414bcc12b7ea4c3de10705bf0e3db432433, which creates the empty social_event_series and social_event_series_member tables. It creates no events, changes no existing row and grants no publication or sale authority. The base review is kept unchanged as previousDecision.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "event-series-20261217",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 295
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:e2114c1d2d859e40b5147efde0bd0bdca7d0f973a83f87c967dcfc9d5462a109"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:97bd295d913a2fcc2dae1cd41c0e909837ed05d88e1c4540c228d3f01f04d995"
+    }
+  ]
+}

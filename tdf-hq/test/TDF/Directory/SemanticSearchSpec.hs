@@ -191,7 +191,7 @@ spec = describe "directory semantic search (DIR-SEMANTIC-SEARCH-001)" $ do
         "round(((.40*text_score+.15*semantic_score+.15*CASE WHEN distance_km IS NULL THEN .35 ELSE 1/(1+distance_km/25) END+.10*profile_completeness+.08*least(1,1/(1+extract(epoch from (now()-source_updated_at))/2592000))+.05*availability_score+.07*reputation_score)/5)::numeric,6) organic_score"
       lexical `shouldSatisfy` T.isInfixOf "organic_score+.10*image_score rank_score"
       lexical `shouldSatisfy` T.isInfixOf
-        "ORDER BY rank_score DESC,source_updated_at DESC,entity_kind,entity_id LIMIT ?"
+        "ORDER BY browse_date ASC,rank_score DESC,source_updated_at DESC,entity_kind,entity_id LIMIT ?"
 
     it "clamps the similarity, requires the current text and the same space, and joins by key" $ do
       similaritySql `shouldSatisfy` T.isInfixOf "least(1,greatest(0,"

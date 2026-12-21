@@ -1,6 +1,7 @@
 import { get, post } from './client';
 import type { components } from './generated/types';
 import type { DatafastCheckoutDTO, PaypalCreateDTO } from './types';
+import { datafastCheckoutBody, type DatafastBuyerDetails } from './datafastBuyer';
 
 export type PublicEventTicketTier = components['schemas']['PublicEventTicketTier'];
 export type PublicEventTicketStorefront = components['schemas']['PublicEventTicketStorefront'];
@@ -57,10 +58,15 @@ export const EventTickets = {
   ),
   getCheckout: (eventId: number, orderId: number, lookupToken: string) =>
     get<PublicEventTicketCheckout>(orderBase(eventId, orderId), lookupHeaders(lookupToken)),
-  createDatafastCheckout: (eventId: number, orderId: number, lookupToken: string) =>
+  createDatafastCheckout: (
+    eventId: number,
+    orderId: number,
+    lookupToken: string,
+    buyer?: DatafastBuyerDetails,
+  ) =>
     post<DatafastCheckoutDTO>(
       `${orderBase(eventId, orderId)}/datafast/checkout`,
-      {},
+      datafastCheckoutBody(buyer),
       lookupHeaders(lookupToken),
     ),
   confirmDatafastStatus: (

@@ -340,7 +340,7 @@ describe('PartiesPage', () => {
         clickButton(getButtonsByText(document.body, 'Nuevo contacto')[0]!);
         await flushPromises();
       });
-      const input = getInputByLabelText(document.body, 'Nombre / Display');
+      const input = getInputByLabelText(document.body, 'Nombre');
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
         setter.call(input, 'Retry contact');
@@ -934,7 +934,7 @@ describe('PartiesPage', () => {
       });
       await act(async () => {
         const label = Array.from(document.body.querySelectorAll<HTMLLabelElement>('label')).find(
-          (element) => buttonText(element).trim() === 'Email',
+          (element) => buttonText(element).trim() === 'Correo',
         );
         const field = label ? document.getElementById(label.htmlFor) : null;
         if (!(field instanceof HTMLInputElement)) throw new Error('Email field not found');

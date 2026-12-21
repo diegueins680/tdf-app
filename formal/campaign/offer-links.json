@@ -1,0 +1,77 @@
+{
+  "campaign": "tu_escena_conectada_piloto",
+  "links": [
+    {
+      "name": "artista",
+      "label": "artista_a",
+      "address": "https://www.tdfrecords.net/login?signup=1&intent=artist_profile&roles=Artista&redirect=%2Fmi-artista&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=artista_a",
+      "landing": "/artista/crear"
+    },
+    {
+      "name": "artista",
+      "label": "artista_b",
+      "address": "https://www.tdfrecords.net/login?signup=1&intent=artist_profile&roles=Artista&redirect=%2Fmi-artista&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=artista_b",
+      "landing": "/artista/crear"
+    },
+    {
+      "name": "fan",
+      "label": "fan_a",
+      "address": "https://www.tdfrecords.net/login?signup=1&intent=follow_artists&roles=Fan&redirect=%2Ffans&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=fan_a",
+      "landing": "/fans"
+    },
+    {
+      "name": "fan",
+      "label": "fan_b",
+      "address": "https://www.tdfrecords.net/login?signup=1&intent=follow_artists&roles=Fan&redirect=%2Ffans&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=fan_b",
+      "landing": "/fans"
+    },
+    {
+      "name": "dj_productor",
+      "label": "dj_productor_a",
+      "address": "https://www.tdfrecords.net/login?signup=1&intent=professional_tools&roles=DJ&redirect=%2Ffans&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=dj_productor_a",
+      "landing": "/fans"
+    },
+    {
+      "name": "dj_productor",
+      "label": "dj_productor_b",
+      "address": "https://www.tdfrecords.net/login?signup=1&intent=professional_tools&roles=DJ&redirect=%2Ffans&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=dj_productor_b",
+      "landing": "/fans"
+    },
+    {
+      "name": "musico",
+      "label": "musico_a",
+      "address": "https://www.tdfrecords.net/login?signup=1&redirect=%2Ffans&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=musico_a",
+      "landing": "/fans"
+    },
+    {
+      "name": "musico",
+      "label": "musico_b",
+      "address": "https://www.tdfrecords.net/login?signup=1&redirect=%2Ffans&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=musico_b",
+      "landing": "/fans"
+    },
+    {
+      "name": "aliado",
+      "label": "aliado_a",
+      "address": "https://www.tdfrecords.net/login?signup=1&redirect=%2Fmis-clasificados&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=aliado_a",
+      "landing": "/mis-clasificados"
+    },
+    {
+      "name": "aliado",
+      "label": "aliado_b",
+      "address": "https://www.tdfrecords.net/login?signup=1&redirect=%2Fmis-clasificados&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=aliado_b",
+      "landing": "/mis-clasificados"
+    },
+    {
+      "name": "historial_cuenta",
+      "label": "historial_cuenta",
+      "address": "https://www.tdfrecords.net/login?signup=1&redirect=%2Ffans&utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=historial_cuenta",
+      "landing": "/fans"
+    },
+    {
+      "name": "historial_app",
+      "label": "historial_app",
+      "address": "https://www.tdfrecords.net/app?utm_source=instagram&utm_medium=dm&utm_campaign=tu_escena_conectada_piloto&utm_content=historial_app",
+      "landing": "/app"
+    }
+  ]
+}

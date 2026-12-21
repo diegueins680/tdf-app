@@ -2,6 +2,14 @@
 
 Registro de implementación y distribución. La actualización de analytics siguiente sustituye las observaciones anteriores de PostHog; se conserva el historial con sus horas para trazabilidad.
 
+## iOS publicada en App Store — 17 de diciembre de 2026
+
+Apple aprobó la versión 1.0.1 (35) y se publicó el 17 de diciembre hacia las 15:25 UTC en 174 países o regiones (sin China continental). La ficha pública responde en [App Store](https://apps.apple.com/app/tdf-records-mobile/id6779786470); la búsqueda de Apple aún no la indexaba al comprobarla. `/app` pasa a enlazar la ficha de App Store en lugar de TestFlight. En Play Console la prueba cerrada sigue con 1.0.1 (24) y 10 de los 12 participantes necesarios. Ambas verificaciones valen hasta el 24 de diciembre. [Registro del 17 de diciembre](distribution-2026-12-17.json)
+
+## Invitación de iOS verificada el 11 de diciembre de 2026
+
+El 13 de diciembre se verificaron las dos plataformas. Apple ofrece la beta de TDF Records Mobile desde su invitación pública; la versión y la compilación siguen sin confirmar porque App Store Connect no tenía sesión. En Play Console la prueba cerrada está activa con la versión 1.0.1 (24) y 5 de los 12 participantes necesarios. Ambas verificaciones valen hasta el 20 de diciembre (16:30 UTC en iOS, 16:20 UTC en Android). [Registro del 13 de diciembre](distribution-2026-12-13.json) · [registro del 11 de diciembre](distribution-2026-12-11.json)
+
 ## Reverificación — 2 de diciembre de 2026, ~04:50 UTC
 
 Renovación rutinaria antes del vencimiento del 4 de diciembre. Evidencia: [2 de diciembre](distribution-2026-12-02.json).

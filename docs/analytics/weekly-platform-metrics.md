@@ -51,3 +51,23 @@ isolation and both deadlines are checked, row counts remain unchanged, and the
 owned cluster is stopped. This is not full canonical migration replay or a
 production role/data observation. Source-bound receipt and retained setup failures:
 `reports/weekly-platform-metrics-main-qualification-2026-11-05.json`.
+
+## Optional mature-cohort activation report (schema v2)
+
+The original CLI and schema v1 remain the default. For comparable activation
+rates, opt into a separate aggregate with two **fully observed** signup cohorts:
+
+```sh
+python3 scripts/weekly-platform-metrics.py --cohorts --cutoff 2026-11-30T02:00:00-05:00 > /private/cohort-query.sql
+python3 scripts/weekly-platform-metrics.py --cohorts --cutoff 2026-11-30T02:00:00-05:00 --input /private/cohort-aggregate.json
+```
+
+Current cohort: [cutoff-14d, cutoff-7d); previous: [cutoff-21d, cutoff-14d).
+A positive outcome is a persisted first value with timestamp in the half-open
+168-hour interval beginning at that account's recorded signup. An empty cohort
+has an undefined rate. Report absolute percentage-point change, never a
+division of first values across unrelated signup windows. This is an activation
+proxy, not D7 retention, causal lift, or verified human acquisition. No individual
+IDs are emitted. The same approved read-only operator workflow applies.
+Schema v2 needs its own PostgreSQL and production-role qualification; the v1
+qualification above does not prove it. No production data was accessed here.

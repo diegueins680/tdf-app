@@ -41,6 +41,7 @@ import { SessionGate } from '../components/SessionGate';
 import LazyPaginatedList from '../components/LazyPaginatedList';
 import { buildReleaseStreamingSources } from '../utils/media';
 import { compareReleaseDateValues, formatReleaseDateLabel, parseReleaseTimestamp } from '../utils/releaseDate';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type ReleaseRow = ArtistReleaseDTO & {
   artistName: string;
@@ -148,7 +149,7 @@ export default function LabelReleasesPage() {
     },
     onError: (err: unknown) => {
       setBanner(null);
-      setError(err instanceof Error ? err.message : 'No se pudo guardar el release.');
+      setError(friendlyErrorMessage(err, 'No se pudo guardar el release.'));
     },
   });
 
@@ -156,8 +157,7 @@ export default function LabelReleasesPage() {
   const releases = useMemo(() => releasesQuery.data?.legacy ?? [], [releasesQuery.data]);
   const artistsError = useMemo(() => {
     if (!artistsQuery.isError) return null;
-    if (artistsQuery.error instanceof Error) return artistsQuery.error.message;
-    return 'No pudimos cargar los artistas.';
+    return friendlyErrorMessage(artistsQuery.error, 'No pudimos cargar los artistas.');
   }, [artistsQuery.error, artistsQuery.isError]);
 
   const filteredReleases = useMemo(() => {

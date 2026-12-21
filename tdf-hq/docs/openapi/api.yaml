@@ -9,6 +9,164 @@ servers:
     description: Development server
 
 paths:
+  /contests/{edition}:
+    parameters:
+      - { name: edition, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,79}$' } }
+    get:
+      operationId: getMusicContest
+      summary: Public edition, official entries and per-genre ranking
+      responses:
+        '200':
+          description: Score computed at the server cutoff, in Ecuador time
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [title, venue, showDate, genres, registrationStarts, registrationEnds, opens, closes, phase, feeMinor, asOf, terms, ranking]
+                properties:
+                  title: { type: string }
+                  venue: { type: string }
+                  showDate: { type: string, format: date }
+                  genres: { type: array, items: { type: string } }
+                  registrationStarts: { type: string, format: date-time }
+                  registrationEnds: { type: string, format: date-time }
+                  opens: { type: string, format: date-time }
+                  closes: { type: string, format: date-time }
+                  asOf: { type: string, format: date-time }
+                  phase: { type: string, enum: [draft, upcoming, registration, admission, voting, closed] }
+                  terms: { type: string }
+                  feeMinor: { type: integer, minimum: 1 }
+                  eventId: { type: integer, nullable: true }
+                  tierId: { type: integer, nullable: true }
+                  ranking:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        artist: { type: integer }
+                        artist_name: { type: string }
+                        genre: { type: string }
+                        song: { type: string }
+                        media: { type: string, format: uuid }
+                        media_type: { type: string }
+                        credits: { type: string }
+                        position: { type: integer }
+                        fans: { type: integer }
+                        reactions: { type: integer }
+                        points: { type: integer }
+                        winner: { type: boolean }
+                        reason: { type: string, nullable: true }
+                        session_path: { type: string, nullable: true }
+        '404': { description: Edition unknown }
+  /contests/{edition}/desk:
+    parameters:
+      - { name: edition, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getMusicContestDesk
+      summary: Actor's application and observations, or organizer's reconciliation desk
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Scoped by the authenticated account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries: { type: array, items: { type: object, additionalProperties: true } }
+                  supported: { type: array, items: { type: integer } }
+                  observations: { type: array, items: { type: object, additionalProperties: true } }
+                  studio: { type: object, nullable: true, additionalProperties: true, description: Edition-scoped production desk }
+                  cohorts: { type: array, items: { type: object, additionalProperties: true } }
+        '401': { description: Session required }
+  /contests/{edition}/{action}:
+    parameters:
+      - { name: edition, in: path, required: true, schema: { type: string } }
+      - name: action
+        in: path
+        required: true
+        schema: { type: string, enum: [configure, apply, receipt, renew, approve, react, observe, resolve, withdraw, exclude, restore, winner, publish, visit, listen, studio-create, studio-capacity, studio-budget, studio-scenario, studio-sponsor, studio-sign, studio-credit, studio-grant, studio-item, studio-import] }
+    post:
+      operationId: updateMusicContest
+      summary: Submit an authenticated contest action
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Committed action
+          content:
+            application/json:
+              schema: { type: object, properties: { saved: { type: boolean } } }
+        '400': { description: Invalid field }
+        '401': { description: Invalid session }
+        '409': { description: Ineligible action or changed contest state }
+  /social-events/tickets:
+    get:
+      operationId: listCurrentHolderTickets
+      summary: List tickets currently held by the signed-in party across events
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current holder credentials ordered by descending ticket ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CurrentHolderTicket'
+        '401':
+          description: Authentication required
+  /social/profiles/{partyId}/photos:
+    parameters:
+      - {name: partyId, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+    get:
+      operationId: listProfilePhotos
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: before, in: query, schema: {type: integer, format: int64}}
+      responses:
+        '200':
+          description: Up to 20 visible photo albums, newest first
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ProfilePhotoPost'}}
+    post:
+      operationId: createProfilePhotoPost
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId, caption, fileIds]
+              properties:
+                requestId: {type: string, format: uuid}
+                caption: {type: string, maxLength: 1000}
+                fileIds: {type: array, minItems: 1, maxItems: 12, uniqueItems: true, items: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Created or replayed post ID
+          content: {application/json: {schema: {type: integer, format: int64}}}
+        '400': {description: Invalid photos or caption}
+        '404': {description: Unavailable profile}
+        '409': {description: Request ID already used}
+  /social/profiles/{partyId}/photos/{postId}:
+    parameters:
+      - {name: partyId, in: path, required: true, schema: {type: integer, format: int64}}
+      - {name: postId, in: path, required: true, schema: {type: integer, format: int64}}
+    delete:
+      operationId: removeProfilePhotoPost
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Removed by its author or profile owner}
+        '404': {description: Post unavailable to this account}
   /assistant/chat:
     post:
       operationId: assistantChat
@@ -35,10 +193,36 @@ paths:
         '401': {description: Invalid session}
         '403': {description: AI tooling access required}
         '502': {description: Venice could not answer}
+  /music/artists/{artistPartyId}/songs:
+    $ref: './listener-charts.yaml#/paths/~1music~1artists~1{artistPartyId}~1songs'
+  /music/listeners/{partyId}/top-songs:
+    $ref: './listener-charts.yaml#/paths/~1music~1listeners~1{partyId}~1top-songs'
+  /music/me/top-songs:
+    $ref: './listener-charts.yaml#/paths/~1music~1me~1top-songs'
+  /music/me/top-songs/published:
+    $ref: './listener-charts.yaml#/paths/~1music~1me~1top-songs~1published'
+  /productions:
+    $ref: './productions.yaml#/paths/~1productions'
+  /productions/{project}/actions:
+    $ref: './productions.yaml#/paths/~1productions~1{project}~1actions'
+  /productions/{project}/versions/{version}/audio:
+    $ref: './productions.yaml#/paths/~1productions~1{project}~1versions~1{version}~1audio'
   /music/artists/{artistPartyId}/featured-track:
     $ref: './artist-playback.yaml#/paths/~1music~1artists~1{artistPartyId}~1featured-track'
   /music/me/featured-track:
     $ref: './artist-playback.yaml#/paths/~1music~1me~1featured-track'
+  /event-crm/events/{eventId}:
+    $ref: './event-crm.yaml#/paths/~1event-crm~1events~1{eventId}'
+  /event-crm/events/{eventId}/commands:
+    $ref: './event-crm.yaml#/paths/~1event-crm~1events~1{eventId}~1commands'
+  /event-crm/events/{eventId}/export:
+    $ref: './event-crm.yaml#/paths/~1event-crm~1events~1{eventId}~1export'
+  /event-crm/invitations:
+    $ref: './event-crm.yaml#/paths/~1event-crm~1invitations'
+  /event-crm/email/request:
+    $ref: './event-crm.yaml#/paths/~1event-crm~1email~1request'
+  /event-crm/email/confirm:
+    $ref: './event-crm.yaml#/paths/~1event-crm~1email~1confirm'
   /artists/video-campaigns:
     get:
       operationId: listVideoCampaigns
@@ -1320,8 +1504,64 @@ paths:
     $ref: './trials-identity.yaml#/paths/~1trials~1v1~1signup'
   /trials/v1/trial-requests:
     $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests'
+  /trials/v1/trial-requests/mine:
+    $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests~1mine'
+  /trials/v1/trial-requests/{id}/detail:
+    $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests~1{id}~1detail'
+  /trials/v1/trial-requests/{id}/follow-up/{key}:
+    $ref: './trials-identity.yaml#/paths/~1trials~1v1~1trial-requests~1{id}~1follow-up~1{key}'
   /trials/v1/students:
     $ref: './trials-identity.yaml#/paths/~1trials~1v1~1students'
+  /trials/v1/class-sessions/suggestions:
+    get:
+      tags: [Trials]
+      operationId: suggestLessonSlots
+      summary: Suggest the best feasible slots for one new lesson
+      description: >-
+        SCHOOL-SLOT-SUGGESTION-001. Read-only advice for one lesson of a teacher, a
+        student and a subject. A suggestion is not a reservation: creating the lesson
+        re-validates and the schedule exclusion constraint answers 409 when the slot was
+        taken meanwhile. Slots lie on a 30-minute grid inside 08:00-22:00 America/Guayaquil,
+        at least 12 hours ahead, inside one of the teacher's availability windows for the
+        subject and room, while the student holds an open unexpired package for the
+        subject, and overlap no commitment of the teacher, the student or the room.
+        Order: inside a preferred window, fewest idle minutes added to the teacher's day,
+        room priority, start. One suggestion per start instant. Out-of-range parameters
+        are refused, not clamped. Requires school access; a teacher may ask only for
+        their own lessons with their own students. Answers 404 while
+        LESSON_SLOT_SUGGESTIONS_ENABLED is off (the default).
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: teacherId, in: query, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: studentId, in: query, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: subjectId, in: query, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: roomId, in: query, required: false, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: durationMinutes, in: query, required: false, schema: { type: integer, minimum: 30, maximum: 180, multipleOf: 30, default: 60 } }
+        - { name: from, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: days, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 28, default: 14 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 20, default: 5 } }
+        - name: preferredStart
+          in: query
+          required: false
+          description: Start of a preferred window; paired by position with preferredEnd.
+          schema: { type: array, maxItems: 5, items: { type: string, format: date-time } }
+        - name: preferredEnd
+          in: query
+          required: false
+          schema: { type: array, maxItems: 5, items: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Suggestions, best first; empty when no slot is feasible
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LessonSlotSuggestions' }
+        '400': { description: Missing, malformed or out-of-range parameter }
+        '401': { description: No valid session }
+        '403': { description: Caller may not schedule this teacher or student }
+        '404': { description: Feature disabled, or unknown teacher, student, subject or room }
+        '422': { description: Room is not a room or is not allowed for the subject }
+  /social/v2/neighborhood:
+    $ref: ./social-v2.yaml#/paths/~1social~1v2~1neighborhood
   /social/v2/me:
     $ref: ./social-v2.yaml#/paths/~1social~1v2~1me
   /social/v2/relationships/{partyId}:
@@ -2632,6 +2872,12 @@ paths:
         '401': { description: Current credentials or identifier session are invalid }
         '403': { description: Credential is disabled }
         '500': { description: Transaction failed; no credential or session changes committed }
+  /integrations/event-watch/token:
+    $ref: ./event-watch.yaml#/paths/~1integrations~1event-watch~1token
+  /integrations/event-watch/candidates:
+    $ref: ./event-watch.yaml#/paths/~1integrations~1event-watch~1candidates
+  /integrations/event-watch/import:
+    $ref: ./event-watch.yaml#/paths/~1integrations~1event-watch~1import
   /login:
     post:
       summary: Login with username or email
@@ -2803,6 +3049,31 @@ paths:
               description: Expired session cookie.
               schema:
                 type: string
+  /session/reports/{statement}:
+    get:
+      parameters:
+      - name: statement
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [esteban-munoz, david-celaya, emanuele-pilo-pais]
+      summary: Read the private account statement for its designated readers
+      security:
+      - bearerAuth: []
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Report inputs for the authorized session
+          headers:
+            Cache-Control:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { description: A current session is required }
+        '404': { description: Report unavailable to this account }
+        '503': { description: Private report has not been provisioned }
   /session/preferences:
     get:
       summary: Get locale preferences
@@ -3075,7 +3346,12 @@ paths:
       summary: Create a bound Datafast course checkout
       operationId: createCourseDatafastCheckout
       security: [ ]
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Hosted Datafast checkout resource
           content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckout' } } }
@@ -7915,7 +8191,12 @@ paths:
       security: [ ]
       parameters:
         - $ref: '#/components/parameters/OrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Bound Datafast hosted checkout resource
           content:
@@ -8758,7 +9039,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PublicBookingId'
         - $ref: '#/components/parameters/OrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Bound Datafast hosted-checkout resource
           content:
@@ -8933,12 +9219,14 @@ paths:
   /radio/streams/facets: { $ref: './taxonomy.yaml#/paths/~1radio~1streams~1facets' }
   /music/facets/releases: { $ref: './taxonomy.yaml#/paths/~1music~1facets~1releases' }
   /social-events/events/facets: { $ref: './taxonomy.yaml#/paths/~1social-events~1events~1facets' }
+  /directory/profiles/{profile}/feed/{resource}: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{profile}~1feed~1{resource}' }
   /directory/profiles/{slug}: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{slug}' }
   /directory/party-profiles/{partyId}: { $ref: './directory.yaml#/paths/~1directory~1party-profiles~1{partyId}' }
   /directory/profiles/{slug}/reviews: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{slug}~1reviews' }
   /directory/classifieds/{slug}: { $ref: './directory.yaml#/paths/~1directory~1classifieds~1{slug}' }
   /directory/events/{eventId}: { $ref: './directory.yaml#/paths/~1directory~1events~1{eventId}' }
   /directory/venues/{venueId}: { $ref: './directory.yaml#/paths/~1directory~1venues~1{venueId}' }
+  /directory/venues/{venueId}/upcoming-events: { $ref: './directory.yaml#/paths/~1directory~1venues~1{venueId}~1upcoming-events' }
   /directory/age-assurance: { $ref: './directory.yaml#/paths/~1directory~1age-assurance' }
   /directory/profiles: { $ref: './directory.yaml#/paths/~1directory~1profiles' }
   /directory/profiles/{profileId}: { $ref: './directory.yaml#/paths/~1directory~1profiles~1{profileId}' }
@@ -9029,7 +9317,11 @@ paths:
       summary: Atomically hold ticket inventory and create an immutable guest checkout
       description: Price, discounts, fee allocation, tax, terms version, capacity, and hold expiry are calculated by the server. This operation never marks payment successful or issues a ticket.
       operationId: createPublicEventTicketCheckout
-      security: []
+      # Optional bearer session: a signed-in buyer's order is linked to that account;
+      # otherwise it stays a guest order. Cookies are not read; the email never selects an account.
+      security:
+        - { }
+        - bearerAuth: [ ]
       parameters:
         - $ref: '#/components/parameters/PublicEventId'
         - name: Idempotency-Key
@@ -9072,7 +9364,12 @@ paths:
         - $ref: '#/components/parameters/PublicEventId'
         - $ref: '#/components/parameters/PublicEventTicketOrderId'
         - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Bound Datafast hosted checkout
           content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckout' } } }
@@ -9251,7 +9548,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PublicDomoQuoteId'
         - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody:
+        required: true
+        description: Buyer details Dataweb requires for a fresh checkout. Send {} to reopen a saved checkout.
+        content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckoutRequest' } } }
       responses:
+        '400': { description: Missing or invalid buyer document or address for a fresh Datafast checkout }
         '200':
           description: Bound Datafast hosted checkout
           content: { application/json: { schema: { $ref: '#/components/schemas/DatafastCheckout' } } }
@@ -9580,6 +9882,57 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { description: Authentication required }
         '404': { description: Resource unavailable to this account }
+  /community-referrals/code:
+    post:
+      operationId: issueCommunityReferralCode
+      summary: Get the signed-in party's reusable invitation code
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }]
+      responses:
+        '200':
+          description: Referral code
+          content:
+            application/json:
+              schema: { type: string, format: uuid }
+        '401': { description: Authentication required }
+  /community-referrals/claim:
+    post:
+      operationId: claimCommunityReferral
+      summary: Attribute the current new account to an inviter
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [referralToken, consentToAttribution]
+              properties:
+                referralToken: { type: string, format: uuid }
+                consentToAttribution: { type: boolean }
+      responses:
+        '204': { description: Accepted or previously accepted for the same inviter }
+        '400': { description: Invalid request or missing consent }
+        '401': { description: Authentication required }
+        '409': { description: Ineligible account or code }
+  /community-referrals/summary:
+    get:
+      operationId: getCommunityReferralSummary
+      summary: Get aggregate referral and activation counts as an administrator
+      security: [{ bearerAuth: [] }, { sessionCookie: [] }]
+      responses:
+        '200':
+          description: All-time totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [referredAccounts, activatedAccounts]
+                properties:
+                  referredAccounts: { type: integer, format: int64 }
+                  activatedAccounts: { type: integer, format: int64 }
+        '401': { description: Authentication required }
+        '403': { description: Administrator required }
   /artist-invitations:
     get:
       tags: [Access requests]
@@ -10956,6 +11309,234 @@ paths:
         '503':
           description: Persisted automatic assignment policy is unavailable or inconsistent
 
+  /social-events/events/{eventId}/workspace:
+    get:
+      security:
+      - bearerAuth: []
+      tags:
+      - Event agreements
+      operationId: getEventWorkspace
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Private account-scoped workspace snapshot
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventWorkspaceSnapshot'
+        '400':
+          description: Malformed or overposted command
+        '401':
+          description: Current authenticated session required
+        '403':
+          description: Event organizer or designated recipient required
+        '404':
+          description: No accessible document
+        '409':
+          description: Stale version, incomplete scope or invalid transition
+        '503':
+          description: Migration or document generation temporarily unavailable
+    post:
+      security:
+      - bearerAuth: []
+      tags:
+      - Event agreements
+      operationId: mutateEventWorkspace
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWorkspaceCommand'
+      responses:
+        '200':
+          description: Private account-scoped workspace snapshot
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventWorkspaceSnapshot'
+        '400':
+          description: Malformed or overposted command
+        '401':
+          description: Current authenticated session required
+        '403':
+          description: Event organizer or designated recipient required
+        '404':
+          description: No accessible document
+        '409':
+          description: Stale version, incomplete scope or invalid transition
+        '503':
+          description: Migration or document generation temporarily unavailable
+  /social-events/events/{eventId}/workspace/plan.pdf:
+    get:
+      security:
+      - bearerAuth: []
+      tags:
+      - Event agreements
+      operationId: downloadEventPlan
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Private PDF of the exact document or accepted version and annex
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Malformed or overposted command
+        '401':
+          description: Current authenticated session required
+        '403':
+          description: Event organizer or designated recipient required
+        '404':
+          description: No accessible document
+        '409':
+          description: Stale version, incomplete scope or invalid transition
+        '503':
+          description: Migration or document generation temporarily unavailable
+  /social-events/events/{eventId}/workspace/agreements/{agreementId}/{version}/document.pdf:
+    get:
+      security:
+      - bearerAuth: []
+      tags:
+      - Event agreements
+      operationId: downloadEventAgreement
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Private PDF of the exact document or accepted version and annex
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Malformed or overposted command
+        '401':
+          description: Current authenticated session required
+        '403':
+          description: Event organizer or designated recipient required
+        '404':
+          description: No accessible document
+        '409':
+          description: Stale version, incomplete scope or invalid transition
+        '503':
+          description: Migration or document generation temporarily unavailable
+  /social-events/events/{eventId}/workspace/agreements/{agreementId}/acceptance.pdf:
+    get:
+      security:
+      - bearerAuth: []
+      tags:
+      - Event agreements
+      operationId: downloadEventAgreementAcceptance
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private PDF of the exact document or accepted version and annex
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Malformed or overposted command
+        '401':
+          description: Current authenticated session required
+        '403':
+          description: Event organizer or designated recipient required
+        '404':
+          description: No accessible document
+        '409':
+          description: Stale version, incomplete scope or invalid transition
+        '503':
+          description: Migration or document generation temporarily unavailable
   /music/legacy/{sourceId}/access:
     $ref: './media-health.yaml#/paths/~1music~1legacy~1{sourceId}~1access'
   /music/media-health:
@@ -10969,6 +11550,10 @@ security:
 
 components:
   securitySchemes:
+    eventWatchToken:
+      type: http
+      scheme: bearer
+      description: Isolated opaque event-watch session; never an interactive or administrative token.
     bearerAuth:
       type: http
       scheme: bearer
@@ -11155,6 +11740,31 @@ components:
       description: Stable caller-generated key. Reuse with a different request snapshot is rejected.
       schema: { type: string, minLength: 16, maxLength: 128 }
   schemas:
+    CurrentHolderTicket:
+      type: object
+      required: [ticketId, ticketEventId, ticketTierId, ticketOrderId, ticketCode, ticketStatus]
+      properties:
+        ticketId: {type: string}
+        ticketEventId: {type: string}
+        ticketTierId: {type: string}
+        ticketOrderId: {type: string}
+        ticketCode: {type: string}
+        ticketStatus: {type: string}
+        ticketHolderName: {type: string, nullable: true}
+        ticketHolderEmail: {type: string, nullable: true}
+        ticketCheckedInAt: {type: string, format: date-time, nullable: true}
+        ticketCreatedAt: {type: string, format: date-time, nullable: true}
+        ticketUpdatedAt: {type: string, format: date-time, nullable: true}
+    ProfilePhotoPost:
+      type: object
+      required: [id, authorId, authorName, caption, createdAt, photos]
+      properties:
+        id: {type: integer, format: int64}
+        authorId: {type: integer, format: int64}
+        authorName: {type: string}
+        caption: {type: string}
+        createdAt: {type: string, format: date-time}
+        photos: {type: array, items: {type: string}}
     ChatThreadReadRequest:
       type: object
       additionalProperties: false
@@ -12884,6 +13494,16 @@ components:
         salesStart: { type: string, format: date-time, nullable: true }
         salesEnd: { type: string, format: date-time, nullable: true }
         transfersAllowed: { type: boolean }
+        recordingConsentRequired:
+          type: boolean
+          description: Buying this tier requires accepting the storefront recordingConsent. Older API versions omit it and require none.
+    PublicEventTicketRecordingConsent:
+      type: object
+      additionalProperties: false
+      required: [consentVersion, consentText]
+      properties:
+        consentVersion: { type: string, minLength: 1, maxLength: 80 }
+        consentText: { type: string, minLength: 1, description: Exact wording the buyer accepts; consentVersion identifies it. }
     PublicEventTicketPolicy:
       type: object
       additionalProperties: false
@@ -12939,6 +13559,11 @@ components:
           nullable: true
           allOf:
             - { $ref: '#/components/schemas/PublicEventTicketPolicy' }
+        recordingConsent:
+          nullable: true
+          description: Current recording consent wording, present when a listed tier requires it.
+          allOf:
+            - { $ref: '#/components/schemas/PublicEventTicketRecordingConsent' }
         checkoutAvailable: { type: boolean }
         unavailableReason: { type: string, nullable: true }
     PublicEventTicketCheckoutRequest:
@@ -12959,6 +13584,11 @@ components:
           description: Used only when the policy issues electronic invoices. Consumidor final is accepted up to USD 50; above that an identification is required.
         billingIdNumber: { type: string, minLength: 3, maxLength: 20, pattern: '^[A-Za-z0-9]+$' }
         billingName: { type: string, minLength: 2, maxLength: 300 }
+        recordingConsentVersion:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: consentVersion of the storefront recordingConsent the buyer ticked. Required for tiers with recordingConsentRequired; ignored for other tiers.
     PublicEventTicketQuote:
       type: object
       additionalProperties: false
@@ -13375,6 +14005,9 @@ components:
         mcrRentalTermsAccepted: { type: boolean, description: Must be true for a rental and omitted for a sale. }
         mcrIdentityDocumentType: { type: string, enum: [cedula, passport, ruc], description: Required for a rental and omitted for a sale. }
         mcrIdentityDocumentNumber: { type: string, minLength: 5, maxLength: 32, writeOnly: true, description: Validated for rental handoff and discarded after retaining only its type and last four characters. }
+        mcrDatafastBuyer:
+          $ref: '#/components/schemas/DatafastBuyerDetails'
+          description: Read only by the Datafast route; required for a fresh Dataweb checkout.
     MarketplaceOrderItem:
       type: object
       required: [moiListingId, moiTitle, moiQuantity, moiUnitPriceUsdCents, moiSubtotalCents, moiUnitPriceDisplay, moiSubtotalDisplay]
@@ -14123,6 +14756,11 @@ components:
         paymentMethod: { type: string, enum: [card, bank_redirect, deuna_qr, payphone_wallet] }
         buyerPhone: { type: string, pattern: '^[0-9]{6,15}$' }
         buyerCountryCode: { type: string, pattern: '^[0-9]{1,3}$' }
+        buyerGivenName: { type: string, minLength: 1, maxLength: 60 }
+        buyerSurname: { type: string, minLength: 1, maxLength: 60 }
+        buyerEmail: { type: string, format: email, maxLength: 80 }
+        buyerDocumentType: { type: string, enum: [cedula, ruc, passport] }
+        buyerDocument: { type: string, pattern: '^[0-9A-Za-z]{4,20}$' }
     PaymentSession:
       type: object
       additionalProperties: false
@@ -14137,6 +14775,10 @@ components:
         redirectUrl: { type: string, format: uri, nullable: true, description: Hosted provider URL; treat as a bearer capability and do not log it. }
         outcomeCertainty: { type: string, enum: [not_contacted, rejected_before_creation, confirmed_no_charge, ambiguous, succeeded] }
         canRetryOrFallback: { type: boolean, description: True only when the provider is known not to have created a charge. }
+        reference: { type: string, nullable: true, description: Merchant reference sent to the provider; present on the authorized status read. }
+        amountMinor: { type: integer, format: int64, nullable: true }
+        currency: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time, nullable: true }
     PayPhoneNotificationAck:
       type: object
       additionalProperties: false
@@ -14144,6 +14786,23 @@ components:
       properties:
         Response: { type: boolean }
         ErrorCode: { type: string, pattern: '^[0-9]{3}$' }
+    DatafastCheckoutRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        buyer: { $ref: '#/components/schemas/DatafastBuyerDetails' }
+    DatafastBuyerDetails:
+      type: object
+      additionalProperties: false
+      description: Dataweb phase-two buyer fields. Required for a fresh Datafast checkout; never defaulted.
+      required: [documentType, document, street]
+      properties:
+        documentType: { type: string, enum: [cedula, ruc] }
+        document: { type: string, minLength: 9, maxLength: 17, description: 'Cédula (10 digits; a dropped leading zero is restored) or 13-digit RUC (first 10 digits sent)' }
+        middleName: { type: string, minLength: 2, maxLength: 50 }
+        street: { type: string, minLength: 1, maxLength: 100 }
+        postcode: { type: string, maxLength: 10 }
+        country: { type: string, pattern: '^[A-Za-z]{2}$', description: ISO 3166-1 alpha-2; defaults to EC }
     DatafastCheckout:
       type: object
       required: [dcOrderId, dcCheckoutId, dcWidgetUrl, dcAmount, dcCurrency, dcLookupToken]
@@ -14922,6 +15581,10 @@ components:
         erMaterializationPublish:
           type: boolean
           description: Publish only when the candidate satisfies the approved high-confidence gate.
+        erApprovedPublicationHash:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: Individually approve the candidate revision identified by erCandidateContentHash. Requires publication, strict admin access and all existing source checks.
     EventResearchMaterialization:
       type: object
       additionalProperties: false
@@ -19736,6 +20399,35 @@ components:
         redeemedByPartyId: { type: integer, format: int64, nullable: true }
         redeemedByName: { type: string, nullable: true }
         revokedAt: { type: string, format: date-time, nullable: true }
+    LessonSlotSuggestion:
+      type: object
+      additionalProperties: false
+      required: [startAt, endAt, roomId, roomName, insidePreferred, teacherGapMinutes]
+      properties:
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        roomId: { type: integer, format: int64 }
+        roomName: { type: string }
+        insidePreferred:
+          type: boolean
+          description: The request named preferred windows and this slot lies inside one.
+        teacherGapMinutes:
+          type: integer
+          nullable: true
+          description: Minutes to the teacher's nearest commitment that day; null when the day is otherwise empty.
+    LessonSlotSuggestions:
+      type: object
+      additionalProperties: false
+      required: [computedAt, suggestions]
+      properties:
+        computedAt:
+          type: string
+          format: date-time
+          description: Instant of the snapshot. The slots were free then; they are not held.
+        suggestions:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/LessonSlotSuggestion' }
     ArtistInvitationLinkIssued:
       type: object
       additionalProperties: false
@@ -19746,3 +20438,478 @@ components:
           type: string
           format: uuid
           description: Returned only at issuance; only its SHA-256 digest is stored.
+
+    EventPlanContent:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        overview:
+          type: string
+          maxLength: 50000
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        activities:
+          type: array
+          items:
+            type: object
+            properties:
+              title:
+                type: string
+                maxLength: 4000
+              start:
+                type: string
+                maxLength: 4000
+              end:
+                type: string
+                maxLength: 4000
+              responsible:
+                type: string
+                maxLength: 4000
+              notes:
+                type: string
+                maxLength: 4000
+            required:
+            - title
+            - start
+            - end
+            - responsible
+            - notes
+            additionalProperties: false
+          maxItems: 200
+        budget:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+                minLength: 1
+                maxLength: 200
+              amountCents:
+                type: integer
+                format: int64
+                minimum: 0
+                maximum: 9007199254740991
+                nullable: true
+              basis:
+                type: string
+                maxLength: 2000
+            required:
+            - label
+            - amountCents
+            - basis
+            additionalProperties: false
+          maxItems: 200
+        budgetCapCents:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+          nullable: true
+        deliverables:
+          type: array
+          items:
+            type: string
+          maxItems: 200
+        pending:
+          type: array
+          items:
+            type: string
+          maxItems: 200
+      required:
+      - title
+      - overview
+      - currency
+      - activities
+      - budget
+      - budgetCapCents
+      - deliverables
+      - pending
+      additionalProperties: false
+    EventPlanVersion:
+      type: object
+      required:
+      - event_id
+      - revision
+      - recipient_party_id
+      - content
+      - document_hash
+      - created_by
+      - created_at
+      properties:
+        event_id:
+          type: integer
+          format: int64
+          minimum: 1
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        recipient_party_id:
+          type: integer
+          format: int64
+          minimum: 1
+        content:
+          $ref: '#/components/schemas/EventPlanContent'
+        document_hash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        created_by:
+          type: integer
+          format: int64
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+    EventAgreementDraft:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          maxLength: 100000
+        recipientLegalName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        pendingFields:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+      required:
+      - title
+      - body
+      - recipientLegalName
+      - pendingFields
+      additionalProperties: false
+    EventAgreementVersion:
+      type: object
+      required:
+      - version
+      - content
+      - document_hash
+      - approved_by
+      - approved_at
+      - sent_at
+      - created_at
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+        content:
+          type: object
+          required:
+          - title
+          - body
+          - recipientLegalName
+          - pendingFields
+          - plan
+          properties:
+            title:
+              type: string
+              minLength: 1
+              maxLength: 200
+            body:
+              type: string
+              minLength: 1
+              maxLength: 100000
+            recipientLegalName:
+              type: string
+              minLength: 1
+              maxLength: 160
+            pendingFields:
+              type: array
+              items:
+                type: string
+              maxItems: 100
+            plan:
+              $ref: '#/components/schemas/EventPlanVersion'
+        document_hash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        approved_by:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    EventWorkspaceAction:
+      type: object
+      required:
+      - id
+      - version
+      - actor_party_id
+      - action
+      - comment
+      - created_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+        actor_party_id:
+          type: integer
+          format: int64
+          minimum: 1
+        action:
+          type: string
+        comment:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    EventAgreementAcceptance:
+      type: object
+      nullable: true
+      required:
+      - version
+      - accepted_by
+      - accepted_name
+      - accepted_at
+      - document_hash
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+        accepted_by:
+          type: integer
+          format: int64
+          minimum: 1
+        accepted_name:
+          type: string
+        accepted_at:
+          type: string
+          format: date-time
+        document_hash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    EventAgreement:
+      type: object
+      required:
+      - id
+      - recipient_party_id
+      - current_version
+      - state
+      - parent_id
+      - versions
+      - actions
+      - acceptance
+      properties:
+        id:
+          type: string
+          format: uuid
+        recipient_party_id:
+          type: integer
+          format: int64
+          minimum: 1
+        current_version:
+          type: integer
+          format: int64
+          minimum: 1
+        state:
+          type: string
+          enum:
+          - draft
+          - sent
+          - changes_requested
+          - accepted
+          - rejected
+          - withdrawn
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventAgreementVersion'
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventWorkspaceAction'
+        acceptance:
+          $ref: '#/components/schemas/EventAgreementAcceptance'
+    EventWorkspaceCommand:
+      type: object
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - plan.save
+          - plan.comment
+          - agreement.create
+          - agreement.revise
+          - agreement.approve
+          - agreement.send
+          - agreement.withdraw
+          - agreement.comment
+          - agreement.request_changes
+          - agreement.reject
+          - agreement.accept
+        version:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        agreementId:
+          type: string
+          format: uuid
+        hash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        recipientPartyId:
+          type: string
+          pattern: ^[1-9][0-9]{0,17}$
+        parentId:
+          type: string
+          format: uuid
+        content:
+          oneOf:
+          - $ref: '#/components/schemas/EventPlanContent'
+          - $ref: '#/components/schemas/EventAgreementDraft'
+        comment:
+          type: string
+          maxLength: 4000
+        acceptedName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        consent:
+          type: boolean
+      required:
+      - requestId
+      - action
+      - version
+      additionalProperties: false
+      description: Version-bound command. A repeated requestId replays the same intent;
+        conflicting reuse returns 409. Approval and sending require a complete scope,
+        full integer-cent budget and exact documented cap. Accept requires the authenticated
+        designated recipient and the current approved/sent version; no external email
+        delivery is performed.
+      oneOf:
+      - properties:
+          action:
+            type: string
+            enum:
+            - plan.save
+          content:
+            $ref: '#/components/schemas/EventPlanContent'
+        required:
+        - recipientPartyId
+        - content
+      - properties:
+          action:
+            type: string
+            enum:
+            - plan.comment
+        required:
+        - comment
+      - properties:
+          action:
+            type: string
+            enum:
+            - agreement.create
+          content:
+            $ref: '#/components/schemas/EventAgreementDraft'
+        required:
+        - content
+      - properties:
+          action:
+            type: string
+            enum:
+            - agreement.revise
+          content:
+            $ref: '#/components/schemas/EventAgreementDraft'
+        required:
+        - agreementId
+        - hash
+        - content
+      - properties:
+          action:
+            type: string
+            enum:
+            - agreement.approve
+            - agreement.send
+            - agreement.withdraw
+            - agreement.reject
+        required:
+        - agreementId
+        - hash
+      - properties:
+          action:
+            type: string
+            enum:
+            - agreement.comment
+            - agreement.request_changes
+        required:
+        - agreementId
+        - hash
+        - comment
+      - properties:
+          action:
+            type: string
+            enum:
+            - agreement.accept
+          consent:
+            type: boolean
+            enum:
+            - true
+        required:
+        - agreementId
+        - hash
+        - acceptedName
+        - consent
+    EventWorkspaceSnapshot:
+      type: object
+      required:
+      - eventId
+      - owner
+      - plan
+      - agreements
+      - planComments
+      properties:
+        eventId:
+          type: string
+          pattern: ^[1-9][0-9]*$
+        owner:
+          type: boolean
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/EventPlanVersion'
+          nullable: true
+        agreements:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventAgreement'
+        planComments:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventWorkspaceAction'

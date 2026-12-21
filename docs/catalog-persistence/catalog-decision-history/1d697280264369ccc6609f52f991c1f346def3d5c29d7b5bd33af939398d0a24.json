@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "2187c9c773f0aba54279",
+  "reviewed": true,
+  "justification": "Append the studio feed schema after the reviewed directory migrations. The source revision contains the tested publication and withdrawal functions.",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "studio-feed-20261125",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 272
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:5c2ed3f8ba488e82825dae4662cc0bf3b42279d79414556834d75a33a8637a8a"
+  }
+}

@@ -86,7 +86,9 @@ Keep original-attempt recovery available; hiding a method never proves no charge
 6. Update the provider-account metadata only after contract and credential evidence is reviewed. Production additionally requires the matching `revenue_feature_flag` and a separately authorized change window.
 7. Call `/commerce/payment-capabilities` for each intended flow. An empty `routes` array blocks the checkout UI; it is not a reason to bypass the gate.
 
-Required server-only secret names are `DATAFAST_ENTITY_ID`, `DATAFAST_BEARER_TOKEN`, `DATAFAST_BASE_URL`, PayPal client credentials/merchant/webhook identity, `COMMERCE_EVENT_ENCRYPTION_KEY`, `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`, `PLACETOPAY_LOGIN`, `PLACETOPAY_SECRET_KEY`, `PLACETOPAY_RETURN_URL`, `PLACETOPAY_NOTIFICATION_URL`, `PAYPHONE_TOKEN`, `PAYPHONE_STORE_ID`, and `PAYPHONE_RESPONSE_URL`. PlaceToPay also needs at least one exact site-method mapping in `PLACETOPAY_CARD_PAYMENT_METHODS`, `PLACETOPAY_BANK_PAYMENT_METHODS`, or `PLACETOPAY_DEUNA_PAYMENT_METHODS`; these are comma-separated provider IDs, not secrets, but still belong in environment configuration. Presence alone is not validation. A checkout method requires an enabled account plus exact environment-specific method/capability evidence; a documented capability row is never enough. The shared web/mobile recovery UX is implemented, but PlaceToPay and PayPhone remain absent until credentialed sandbox evidence exists and the exact method rows are explicitly activated.
+Required server-only secret names are `DATAFAST_ENTITY_ID`, `DATAFAST_BEARER_TOKEN`, `DATAFAST_BASE_URL`, PayPal client credentials/merchant/webhook identity, `COMMERCE_EVENT_ENCRYPTION_KEY`, `COMMERCE_BANK_TRANSFER_INSTRUCTIONS`, `PLACETOPAY_LOGIN`, `PLACETOPAY_SECRET_KEY`, `PLACETOPAY_RETURN_URL`, `PLACETOPAY_NOTIFICATION_URL`, `PAYPHONE_TOKEN`, `PAYPHONE_STORE_ID`, and `PAYPHONE_RESPONSE_URL`. PlaceToPay offers one checkout choice (the `card` method, shown as "Tarjeta, transferencia o DeUna!"). Leave `PLACETOPAY_CARD_PAYMENT_METHODS` unset so the session sends no `paymentMethod` and the buyer picks among the methods Placetopay enabled for the site on Placetopay's page; Placetopay (David Rojas, 2026-12-17) enables card, bank transfer and DeUna per site and gives merchants no codes to send. Set it, or `PLACETOPAY_BANK_PAYMENT_METHODS` / `PLACETOPAY_DEUNA_PAYMENT_METHODS`, only to restrict a session to specific provider codes; these are comma-separated provider IDs, not secrets, but still belong in environment configuration. Presence alone is not validation. A checkout method requires an enabled account plus exact environment-specific method/capability evidence; a documented capability row is never enough. The shared web/mobile recovery UX is implemented, but PlaceToPay and PayPhone remain absent until credentialed sandbox evidence exists and the exact method rows are explicitly activated.
+
+Datafast phase two (Dataweb with 3-D Secure) also needs the creation metadata `DATAFAST_MID`, `DATAFAST_TID`, `DATAFAST_PSERV` and `DATAFAST_USER_DATA2`. In the certification sandbox (`DATAFAST_BASE_URL=https://eu-test.oppwa.com`) set `DATAFAST_PSERV=17913101` and `DATAFAST_TEST_MODE=EXTERNAL`, use the MID/TID that Datafast emails with the phase-two credentials, and keep test amounts at or below USD 50 and away from the reserved decline amounts (1, 2, 3, 4, 5, 50, 999, 1000). `DATAFAST_TEST_MODE` must be unset in production. `DATAFAST_TAX_PROJECTION` stays unset until the owner confirms that the untaxed sales routed to Datafast are 0% VAT; setting it to `untaxed_base0` then sends the mandatory `SHOPPER_VAL_BASE0`/`BASEIMP`/`IVA` breakdown. Without it the tax breakdown is omitted and certification will not pass. Every fresh Datafast checkout now requires the buyer's cédula or RUC and address (see `formal/system/datafast-merchant-metadata.md`).
 
 Configure `PLACETOPAY_RETURN_URL` to the environment's HTTPS `/pagos/retorno` route. Test interruption both before and after the create response: the pre-response marker must permit only the exact same provider/method/idempotency key, and the post-response record must restore the exact checkout and attempt without putting the lookup token in the URL. An ambiguous, status-error, processing, or successful attempt must keep Datafast, PayPal, manual bank, and every other hosted rail disabled until the product order reflects the authoritative result. Configure `PAYPHONE_RESPONSE_URL` on the same environment and verify tab/app switching plus durable polling with controlled test users.
 
@@ -202,6 +204,72 @@ the provider request. Existing succeeded refunds and unbound legacy intents are
 not backfilled by replay. Compare checkout and per-attempt succeeded-refund sums
 before rollout; preserve any discrepancy and escalate it for evidence-backed
 resolution. The provider GET recovery command remains unimplemented.
+
+### Placetopay reversals and refunds
+
+TDF does not call Placetopay's reverse or refund API; the adapter refuses both
+operations. For Placetopay certification (guide section 5) TDF declares that
+reversals and refunds are made by staff in the Placetopay administrative
+console, and the analyst is told so by email in the certification thread. A
+reversal is possible only before the day's reconciliation cut-off; after it, a
+refund is needed, subject to the card network's dates. Record the console
+action's reference against the order and follow steps 1, 4, 6 and 7 above.
+
+### PayPhone ticket reversal ("Anular")
+
+PayPhone sends no notification when a charge is reversed, whether the owner
+uses **Anular** in PayPhone Business or TDF calls the reverse API. PayPhone
+allows a reversal only for the whole charge and only on the day of the
+transaction ([reverse](https://docs.payphone.app/reversar-pago)). Every
+switch below is off by default.
+
+TDF never invents a refund from provider evidence alone. An external PayPal
+refund is handled the same way. Every refund needs two different
+authenticated parties: one requests it and another approves it. TDF does not
+fake either party.
+
+- **Detection** (`COMMERCE_PAYPHONE_REVERSAL_RECONCILIATION_ENABLED=true`, plus
+  `checkout.provider_query_recovery` with a ready PayPhone account). Once a
+  minute, a worker checks one PayPhone ticket checkout paid in the last two
+  days. Each checkout is checked at most once every ten minutes. The check is
+  `GET /api/Sale/client/{clientTransactionId}`
+  ([status lookup](https://docs.payphone.app/api-sale)).
+  - If PayPhone reports the charge reversed and a whole-order refund is
+    already `processing`, the worker completes that refund.
+  - Otherwise the worker opens an `external_reversal_detected` exception,
+    keyed by order ID and sale binding. The exception blocks admission at once.
+- **Recording a reversal** (`COMMERCE_PAYPHONE_TICKET_REFUNDS_ENABLED=true`).
+  The buyer or organizer requests a refund of the whole order in the existing
+  ticket refund flow. A different organizer or strict admin approves it.
+  Approval first reads the same status lookup. If the charge is reversed, the
+  approval records it and sends no reverse request. While the reversal
+  exception is open, the request may include tickets that staff already
+  cancelled by hand.
+- **TDF-initiated reverse** (`COMMERCE_PAYPHONE_TICKET_REVERSE_ENABLED=true`
+  as well). If the lookup still shows the charge as approved, approval commits
+  a `processing` refund first. It then sends one same-day
+  `POST /api/Reverse/Client`. A `true` answer completes the refund. Any other
+  answer leaves the refund `processing` and its tickets reserved. Approving
+  again reads PayPhone again and sends no second reverse request.
+
+The worker records a reversal only when the lookup lists exactly one
+transaction for the reference, with the stored amount and currency, status
+code 2, and label `Canceled` when a label is present. PayPhone does not
+document how a reversal appears in this lookup. Treating code 2 on a sale that
+was approved as a reversal is an inference. Confirm it against order 13, the
+first real reversal, before enabling detection in production.
+
+A recorded reversal uses the canonical refund path, in one transaction.
+- Money and records: the refund, intent, checkout, ledger, credit note and
+  audit records are updated.
+- Tickets and order: the runtime moves to `refunded/refunded` and every ticket
+  becomes `refunded`. Seats return to inventory and the order becomes
+  `refunded`.
+- Exception: the order's open reversal exception is resolved.
+
+A replay finds the same evidence ID, `payphone-reversal-<reference>`, and
+changes nothing. Audit event types are `provider_reversal_check`,
+`provider_reversal_recorded` and `provider_reversal_review`.
 
 ## 7. Dispute and chargeback
 

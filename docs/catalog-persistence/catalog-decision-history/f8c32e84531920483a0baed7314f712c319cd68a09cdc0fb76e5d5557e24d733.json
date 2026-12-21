@@ -1,0 +1,29 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "072b6a2896c96e20d161",
+  "reviewed": true,
+  "justification": "Preserve the 290 reviewed migrations of the second combined batch in order and every applied SQL byte; append, in date order, the original SQL of three accepted changes: 2026-11-13_event_organizer_claim (#745), 2026-11-30_community_referrals (#875), 2026-12-07_chat_self_messages (saved chat messages). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "combined-events-20261215",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 293
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:9ac98d452b0d6c699b754627f626e753e0b54164d05f917423b2a2d5b785f21d"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:056ed4e5b87fbe43d148e98120707567b170d002701b686ec01b0751ead1abbf"
+    },
+    {
+      "$historyRef": "sha256:5b6387d41c3b26d1354a4f1fb5d2569d5dd700bd9a2a85812f430f77086ff9cc"
+    }
+  ]
+}

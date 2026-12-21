@@ -43,6 +43,7 @@ import { Catalogs } from '../api/catalogs';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useSession } from '../session/SessionContext';
 import { musicPreviewRangeError } from '../utils/musicPreviewRange';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 type DraftContent = Omit<MusicReleaseContentInput, 'expectedUpdatedAt'>;
 type DraftMetadata = Omit<MusicReleaseMetadataDraft, 'expectedUpdatedAt'>;
@@ -312,7 +313,7 @@ function ReleaseIndex() {
       }, newRef('music-create'));
       navigate(`/label/releases/${created.id}/versions/${created.versionId}?artistPartyId=${artistPartyId}`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'No se pudo crear el lanzamiento.');
+      setError(friendlyErrorMessage(reason, 'No se pudo crear el lanzamiento.'));
     } finally { setCreating(false); }
   };
 
@@ -475,7 +476,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
       if (minor === null) priceError = 'Ingresa un precio en USD.';
       else if (minor === '0') priceError = 'El precio debe ser mayor que cero. Para regalarla, elige Descarga gratuita.';
     } catch (reason) {
-      parseError = reason instanceof Error ? reason.message : 'Ingresa un precio válido.';
+      parseError = friendlyErrorMessage(reason, 'Ingresa un precio válido.');
       priceError = parseError;
     }
     const currencyError = rule.currency?.trim().toUpperCase() === 'USD' ? null : 'Las compras de música están disponibles en USD.';
@@ -513,7 +514,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
       setDirty(false); setStatus('Borrador guardado automáticamente.');
       return true;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'No se pudo guardar el borrador.');
+      setError(friendlyErrorMessage(reason, 'No se pudo guardar el borrador.'));
       setStatus('');
       return false;
     } finally { saving.current = false; setIsSaving(false); }
@@ -652,10 +653,10 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
         const stale = uploadAttempts.current[key];
         if (stale) uploadAttempts.current[key] = { ...stale, idempotencyKey: newRef('music-upload') };
         setUploads((current) => ({ ...current, [key]: { progress: 0, message: '', retryable: true,
-          error: reason instanceof Error ? reason.message : 'La sesión de carga anterior ya no es reutilizable.' } }));
+          error: friendlyErrorMessage(reason, 'La sesión de carga anterior ya no es reutilizable.') } }));
       } else {
         setUploads((current) => ({ ...current, [key]: { progress: 0, message: '', retryable: true,
-          error: reason instanceof Error ? reason.message : 'Falló la carga.' } }));
+          error: friendlyErrorMessage(reason, 'Falló la carga.') } }));
       }
     } finally {
       const attempt = uploadAttempts.current[key];
@@ -683,7 +684,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
       const refreshed = await musicReleases.getVersion(releaseId, versionId); applyVersion(refreshed);
       if (!result.valid) setError(result.errors.map((entry) => `${entry.fieldPath}: ${entry.message}`).join('\n'));
       else setStatus('Validación editorial completa. Ya puedes enviar a revisión.');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo validar.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo validar.')); }
     finally { operationPending.current = false; setActionPending(false); }
   };
 
@@ -702,7 +703,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
       const next = await musicReleases.getVersion(releaseId, versionId);
       applyVersion(next); setStatus(`Estado actualizado: ${next.state}.`); setError(null);
       void invalidateArtistCatalog(queryClient, artistPartyId);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'La transición fue rechazada.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'La transición fue rechazada.')); }
     finally { operationPending.current = false; setActionPending(false); }
   };
 
@@ -722,7 +723,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
       });
       const next = await refreshVersion();
       setReviewField(''); setReviewBody(''); setStatus(`Solicitud registrada; estado actualizado: ${next.state}.`);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo solicitar el cambio.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo solicitar el cambio.')); }
     finally { setActionPending(false); }
   };
 
@@ -731,7 +732,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
     try {
       await musicReleases.resolveComment(releaseId, versionId, commentId);
       await refreshVersion(); setStatus('Solicitud marcada como resuelta; el historial se conserva.');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo resolver la solicitud.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo resolver la solicitud.')); }
     finally { setActionPending(false); }
   };
 
@@ -741,7 +742,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
       const correction = await musicReleases.createCorrection(releaseId, versionId, newRef('music-correction'));
       await queryClient.invalidateQueries({ queryKey: ['music-releases', 'mine'] });
       navigate(`/label/releases/${releaseId}/versions/${correction.id}?artistPartyId=${artistPartyId}`);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo crear la corrección versionada.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo crear la corrección versionada.')); }
     finally { setActionPending(false); }
   };
 
@@ -759,7 +760,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
       await ddexParties.refetch();
       setDdexPartyName(''); setDdexPartyDpid(''); setDdexPartyAuthority(''); setDdexPartyEvidence('');
       setStatus('Parte DDEX registrada con evidencia auditable.');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo registrar la parte DDEX.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo registrar la parte DDEX.')); }
     finally { setActionPending(false); }
   };
 
@@ -771,7 +772,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
         operation: ddexOperation, senderRegistryId: ddexSenderId, recipientRegistryId: ddexRecipientId,
       }, newRef('music-ddex-export'));
       await ddexExports.refetch(); setStatus('Exportación DDEX encolada; actualiza el estado después de que el worker la procese.');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo crear la exportación DDEX.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo crear la exportación DDEX.')); }
     finally { setActionPending(false); }
   };
 
@@ -782,7 +783,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
       const anchor = document.createElement('a');
       anchor.href = access.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
       anchor.click();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo autorizar la descarga DDEX.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo autorizar la descarga DDEX.')); }
     finally { setActionPending(false); }
   };
 
@@ -798,7 +799,7 @@ function ReleaseEditor({ releaseId, versionId }: { releaseId: string; versionId:
       await infringementReports.refetch();
       if (nextStatus === 'actioned' && suspendOnAction && suspensionVersionId === versionId) await refreshVersion();
       setInfringementNotes(''); setStatus(`Reporte actualizado: ${nextStatus}.`);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo actualizar el reporte.'); }
+    } catch (reason) { setError(friendlyErrorMessage(reason, 'No se pudo actualizar el reporte.')); }
     finally { setActionPending(false); }
   };
 

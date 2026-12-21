@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "3853402790f05abaf917",
+  "reviewed": true,
+  "justification": "Append the community referral migration after the 278 reviewed migrations on the integrated growth candidate. The original entries retain their exact contents and order. The new source matches its introduction commit.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "community-referrals-20261130",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 279
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:ef95a54a841334a3ab98be41aa24973b01fec09a4acfadc69e41f54f01c9a85a"
+  }
+}

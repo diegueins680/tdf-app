@@ -1,4 +1,5 @@
 import { getAuthSessionEpoch } from '../auth/authEvents';
+import { useConfirm } from '../components/useConfirm';
 import ArtistProfileLink from '../components/ArtistProfileLink';
 import MarkdownText from '../components/MarkdownText';
 import { useEffect, useMemo, useState } from 'react';
@@ -56,6 +57,7 @@ import { Catalogs, type CatalogItem } from '../api/catalogs';
 import { useOptionalSession } from '../session/SessionContext';
 import { useOwnedTabDraft } from '../session/useOwnedTabDraft';
 import { parseFormMetadata } from '../session/recoverableDraft';
+import { friendlyErrorMessage } from '../api/errorMessage';
 
 interface ArtistFormState {
   partyId: number | null;
@@ -253,7 +255,7 @@ function ArtistQuickNoteEditor({ artist, onBanner }: ArtistQuickNoteEditorProps)
     onError: (err: unknown) => {
       onBanner({
         severity: 'error',
-        message: err instanceof Error ? err.message : 'No se pudo guardar la nota.',
+        message: friendlyErrorMessage(err, 'No se pudo guardar la nota.'),
       });
     },
   });
@@ -544,7 +546,7 @@ export default function LabelArtistsPage() {
     },
     onError: (err: unknown, request) => {
       if (!request.isCurrentOwner()) return;
-      setFormError(err instanceof Error ? err.message : 'No se pudo guardar el perfil.');
+      setFormError(friendlyErrorMessage(err, 'No se pudo guardar el perfil.'));
     },
   });
 
@@ -595,7 +597,7 @@ export default function LabelArtistsPage() {
       ]);
     },
     onError: (err: unknown) => {
-      setPromotionFormError(err instanceof Error ? err.message : 'No se pudo guardar el espacio promocional.');
+      setPromotionFormError(friendlyErrorMessage(err, 'No se pudo guardar el espacio promocional.'));
     },
   });
 
@@ -615,7 +617,7 @@ export default function LabelArtistsPage() {
       ]);
     },
     onError: (err: unknown) => {
-      setBanner({ severity: 'error', message: err instanceof Error ? err.message : 'No se pudo eliminar el espacio promocional.' });
+      setBanner({ severity: 'error', message: friendlyErrorMessage(err, 'No se pudo eliminar el espacio promocional.') });
     },
   });
 
@@ -629,7 +631,7 @@ export default function LabelArtistsPage() {
       });
     },
     onError: (err: unknown) => {
-      setBanner({ severity: 'error', message: err instanceof Error ? err.message : 'No se pudo abrir la vista previa PDF.' });
+      setBanner({ severity: 'error', message: friendlyErrorMessage(err, 'No se pudo abrir la vista previa PDF.') });
     },
   });
 
@@ -640,7 +642,7 @@ export default function LabelArtistsPage() {
       setBanner({ severity: 'success', message: 'PDF de promoción descargado.' });
     },
     onError: (err: unknown) => {
-      setBanner({ severity: 'error', message: err instanceof Error ? err.message : 'No se pudo descargar el PDF de promoción.' });
+      setBanner({ severity: 'error', message: friendlyErrorMessage(err, 'No se pudo descargar el PDF de promoción.') });
     },
   });
 
@@ -725,13 +727,18 @@ export default function LabelArtistsPage() {
     });
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const handlePromotionDelete = (slot: ArtistPromoSlotDTO) => {
     if (!promotionArtistId) return;
-    const confirmed = window.confirm(
-      `Eliminar el espacio de ${slot.apsStartTime} en ${slot.apsMedium} para ${selectedPromotionArtist?.apDisplayName ?? 'este artista'}?`,
-    );
-    if (!confirmed) return;
-    deletePromotionMutation.mutate({ artistId: promotionArtistId, promotionId: slot.apsPromotionId, day: promotionDay });
+    const artistId = promotionArtistId;
+    void confirm({
+      title: '¿Eliminar este espacio de promoción?',
+      description: `Se eliminará el espacio de ${slot.apsStartTime} en ${slot.apsMedium} para ${selectedPromotionArtist?.apDisplayName ?? 'este artista'}.`,
+      confirmLabel: 'Eliminar espacio',
+      severity: 'danger',
+    }).then((confirmed) => {
+      if (confirmed) deletePromotionMutation.mutate({ artistId, promotionId: slot.apsPromotionId, day: promotionDay });
+    });
   };
 
   const handlePromotionPreviewRefresh = () => {
@@ -1527,6 +1534,7 @@ export default function LabelArtistsPage() {
           </Button>
         </DialogActions>
       </Dialog>
+      {confirmDialog}
     </Stack>
     </PageShell>
   );

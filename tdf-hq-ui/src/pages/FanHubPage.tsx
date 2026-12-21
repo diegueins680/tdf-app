@@ -28,6 +28,7 @@ import {
   DialogTitle,
   Grid,
   Link,
+  Skeleton,
   Snackbar,
   Stack,
   TextField,
@@ -54,9 +55,11 @@ import type { ArtistProfileUpsert } from '../api/types';
 import type { DriveFileInfo } from '../services/googleDrive';
 import { Fans } from '../api/fans';
 import { Admin } from '../api/admin';
+import CommunityReferralPanel from '../components/CommunityReferralPanel';
 import { getActiveSession, useSession } from '../session/SessionContext';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { useCmsContent } from '../hooks/useCmsContent';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import StreamingPlayer from '../components/StreamingPlayer';
 import { parseReleaseTimestamp } from '../utils/releaseDate';
 import { slugify } from '../utils/slug';
@@ -88,6 +91,7 @@ import { captureFirstValueOnce } from '../analytics/onboardingProgress';
 import { firstNonEmptyString } from '../utils/stringValues';
 import { PublishedReleaseCard } from '../features/releases/PublishedReleaseCard';
 import { useTranslation } from 'react-i18next';
+import { friendlyErrorMessage } from '../api/errorMessage';
 import { RADIO_TAKEOVER_EVENT } from '../player/types';
 import { useFanHubOnboarding } from '../features/fans/useFanHubOnboarding';
 import FirstFollowStarter, { pickStarterArtists } from '../features/fans/FirstFollowStarter';
@@ -127,7 +131,7 @@ function StatPill({ label, value }: { label: string; value: number }) {
       <Typography variant="caption" color="text.secondary">
         {label}
       </Typography>
-      <Typography variant="h6" fontWeight={800}>
+      <Typography variant="h6" component="p" fontWeight={800}>
         {value}
       </Typography>
     </Box>
@@ -271,6 +275,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
   );
   const isHomeManagerView = location.pathname === '/inicio' && isAuthenticated && canManageReleases;
   const onboarding = useFanHubOnboarding(session, sessionLoading, isHomeManagerView);
+  useDocumentTitle(focusArtist ? 'Mi perfil de artista' : isHomeManagerView ? 'Inicio' : 'Comunidad');
   const radioTargetPath = `${location.pathname}#radio`;
   const loginPath = useMemo(
     () => buildLoginRedirectPath(`${location.pathname}${location.search}${location.hash}`),
@@ -355,6 +360,11 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
     queryFn: Fans.listMyClubs,
     enabled: Boolean(viewerId && isFan && hasAuthToken && !isHomeManagerView),
   });
+
+  const clubArtistIds = useMemo(
+    () => new Set((myClubsQuery.data ?? []).map((club) => club.fcArtistId)),
+    [myClubsQuery.data],
+  );
 
   const artistProfileQuery = useQuery({
     queryKey: ['artist-profile', viewerId],
@@ -441,7 +451,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
     },
     onError: (error, request) => {
       if (!request.isCurrentOwner()) return;
-      setArtistToast(error instanceof Error ? error.message : 'No pudimos guardar tu perfil de artista.');
+      setArtistToast(friendlyErrorMessage(error, 'No pudimos guardar tu perfil de artista.'));
     },
   });
   const enableFanRoleMutation = useMutation({
@@ -645,7 +655,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
       await persistReleaseStream(pendingUploadRelease, publicUrl);
       setReleaseUploadToast('Audio subido y listo para reproducir.');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No pudimos subir el audio a Drive.';
+      const msg = friendlyErrorMessage(err, 'No pudimos subir el audio a Drive.');
       setUploadError(msg);
     } finally {
       setUploadingReleaseId(null);
@@ -685,7 +695,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
       setPendingUploadRelease(null);
       setReleaseLinkDraft('');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No pudimos guardar el enlace.';
+      const msg = friendlyErrorMessage(err, 'No pudimos guardar el enlace.');
       setUploadError(msg);
     } finally {
       setUploadingReleaseId(null);
@@ -704,7 +714,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
         setPendingUploadRelease(null);
         setReleaseLinkDraft('');
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'No pudimos guardar el enlace.';
+        const msg = friendlyErrorMessage(err, 'No pudimos guardar el enlace.');
         setUploadError(msg);
       } finally {
         setUploadingReleaseId(null);
@@ -883,7 +893,8 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
   // The manager hub keeps them at the top as its control panel.
   const hubShortcutSections = (
     <>
-        <Grid container spacing={2}>
+        {/* Guests have nothing to open behind these shortcuts; they get the artists and one sign-up card. */}
+        {(isHomeManagerView || isAuthenticated) && <Grid container spacing={2}>
           {isHomeManagerView ? (
             <>
               <Grid item xs={12} md={3}>
@@ -1130,10 +1141,10 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
               </Grid>
             </>
           )}
-        </Grid>
+        </Grid>}
 
         <Grid container spacing={2}>
-          <Grid item xs={12} md={8}>
+          {isAuthenticated && <Grid item xs={12} md={8}>
             <Stack spacing={2}>
               {canSeeReleaseFeed && canonicalReleaseFeed.length > 0 && (
                 <Card sx={{ p: 3 }} component="section" aria-labelledby="canonical-music-feed-title">
@@ -1189,15 +1200,15 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                 onUploadTrigger={handleUploadTrigger}
               />}
             </Stack>
-          </Grid>
-          <Grid item xs={12} md={4}>
-            <Stack spacing={2} height="100%">
+          </Grid>}
+          <Grid item xs={12} md={isAuthenticated ? 4 : 12}>
+            <Stack spacing={2} height="100%" direction={isAuthenticated ? 'column' : { xs: 'column', md: 'row' }} sx={{ '& > *': { flex: isAuthenticated ? undefined : 1 } }}>
               <Card sx={{ p: 3 }}>
                 <Stack spacing={1.5}>
                   <Typography variant="h6">
                     {!isAuthenticated ? 'Empieza aquí' : canManageReleases ? 'Panel del sello' : 'Panel rápido'}
                   </Typography>
-                  <Stack direction="row" spacing={1} flexWrap="wrap">
+                  {isAuthenticated && <Stack direction="row" spacing={1} flexWrap="wrap">
                     {isHomeManagerView ? (
                       <>
                         <StatPill label="Artistas en hub" value={artists.length} />
@@ -1214,7 +1225,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                         )}
                       </>
                     )}
-                  </Stack>
+                  </Stack>}
                   <Typography variant="body2" color="text.secondary">
                     {!isAuthenticated
                       ? 'Explora artistas, guarda favoritos al crear tu cuenta y vuelve para seguir sus lanzamientos.'
@@ -1251,7 +1262,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                   )}
                 </Stack>
               </Card>
-              <Card sx={{ p: 3 }}>
+              {(isAuthenticated || suggestedArtists.length > 0) && <Card sx={{ p: 3 }}>
                 <Stack spacing={1.5}>
                   <Typography variant="h6">
                     {isHomeManagerView ? 'Atajos de gestión' : !isAuthenticated ? 'Artistas destacados' : 'Sugerencias para seguir'}
@@ -1346,7 +1357,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                     </>
                   )}
                 </Stack>
-              </Card>
+              </Card>}
             </Stack>
           </Grid>
         </Grid>
@@ -1404,7 +1415,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
           />
         )}
         <Stack spacing={1}>
-          <Typography variant="h3" fontWeight={700} color="text.primary">
+          <Typography variant="h3" component="h1" fontWeight={700} color="text.primary">
             {isHomeManagerView ? 'Inicio — Gestión del hub' : cmsPayload?.heroTitle ?? 'Comunidad — Conecta con tus artistas'}
           </Typography>
           <Typography variant="body1" color="text.secondary">
@@ -1585,9 +1596,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
             Solicita el rol Fan para ver el feed y editar tu perfil. Otra persona autorizada debe aprobar el cambio.
             {enableFanRoleMutation.isError && (
               <Typography variant="body2" color="error">
-                {enableFanRoleMutation.error instanceof Error
-                  ? enableFanRoleMutation.error.message
-                  : 'No pudimos activar el rol.'}
+                {friendlyErrorMessage(enableFanRoleMutation.error, 'No pudimos activar el rol.')}
               </Typography>
             )}
           </Alert>
@@ -1973,6 +1982,16 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
             </Stack>
           </Card>
         )}
+        {/* Hold the height of the first rows of artists so nothing below jumps when they arrive. */}
+        {!isHomeManagerView && isLoading && (
+          <Grid container spacing={3} aria-hidden>
+            {Array.from({ length: 4 }, (_, index) => (
+              <Grid item xs={12} md={6} key={index}>
+                <Skeleton variant="rounded" sx={{ height: { xs: 190, md: 420 } }} />
+              </Grid>
+            ))}
+          </Grid>
+        )}
 
         {!isHomeManagerView && showCatalogFallback && (
           <Card sx={{ p: 3, borderRadius: 3 }}>
@@ -2036,6 +2055,8 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
             starterArtists={hasFollows ? [] : suggestedArtists}
           />
         )}
+
+        {!isHomeManagerView && viewerId && !sessionLoading && <CommunityReferralPanel key={viewerId} />}
 
         {!isHomeManagerView && showCatalogFilters && (
           <Stack spacing={1} sx={{ mb: 2 }}>
@@ -2123,7 +2144,8 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                   sx={{
                     height: '100%',
                     display: 'flex',
-                    flexDirection: 'column',
+                    flexDirection: { xs: 'row', md: 'column' },
+                    alignItems: { xs: 'flex-start', md: 'stretch' },
                     overflow: 'hidden',
                     cursor: 'pointer',
                     transition: 'transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease',
@@ -2132,19 +2154,17 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                       boxShadow: 3,
                       borderColor: 'rgba(148,163,184,0.35)',
                     },
-                    '&:focus-visible': {
-                      outline: '2px solid rgba(59,130,246,0.7)',
-                      outlineOffset: 2,
-                    },
                   }}
+                  // Pointer shortcut only: keyboard and assistive technology use the name and picture links inside.
                   onClick={() => { if (artistProfilePath) navigate(artistProfilePath); }}
                 >
                   {displayHeroImage && (
-                    <ArtistProfileLink partyId={artist.apArtistId} slug={artist.apSlug} sx={{ display: 'block' }}>
-                      <ArtistProfileImage artistName={artist.apDisplayName} imageUrl={displayHeroImage} width={640} height={220} sx={{ width: '100%' }} />
+                    <ArtistProfileLink partyId={artist.apArtistId} slug={artist.apSlug} sx={{ display: 'block', flexShrink: 0, pt: { xs: 2, md: 0 }, pl: { xs: 2, md: 0 } }}>
+                      {/* Phones: a small avatar beside the text instead of a full-width cover. */}
+                      <ArtistProfileImage artistName={artist.apDisplayName} imageUrl={displayHeroImage} width={640} height={220} sx={{ width: { xs: 64, md: '100%' }, height: { xs: 64, md: 220 }, borderRadius: { xs: '50%', md: 0 } }} />
                     </ArtistProfileLink>
                   )}
-                  <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  <CardContent sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     <Stack
                       direction={{ xs: 'column', md: 'row' }}
                       spacing={2}
@@ -2156,7 +2176,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                         <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} flexWrap="wrap">
                           <Typography
                             variant="h5"
-                            sx={{ overflowWrap: 'anywhere', minWidth: 0 }}
+                            sx={{ overflowWrap: 'anywhere', minWidth: 0, '@media (max-width:899.95px)': { fontSize: '1.1rem' } }}
                           >
                             <ArtistProfileLink partyId={artist.apArtistId} slug={artist.apSlug}>
                               {artist.apDisplayName}
@@ -2170,7 +2190,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                           </Typography>
                         )}
                         {artist.apBio && (
-                          <MarkdownText inline variant="body2" color="text.secondary">
+                          <MarkdownText inline variant="body2" color="text.secondary" sx={{ '@media (max-width:899.95px)': { display: 'none' } }}>
                             {artist.apBio.length > 180 ? `${artist.apBio.slice(0, 180)}…` : artist.apBio}
                           </MarkdownText>
                         )}
@@ -2227,16 +2247,20 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
                               Último lanzamiento
                             </Button>
                           )}
-                          <Button
-                            variant="text"
-                            size="small"
-                            component={RouterLink}
-                            to={`/fans/clubs/${artist.apArtistId}`}
-                            startIcon={<GroupsIcon />}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            Club
-                          </Button>
+                          {/* Most artists have no club yet, and the catalog does not say which do:
+                              link only to clubs known to exist (those of the artists this fan follows). */}
+                          {clubArtistIds.has(artist.apArtistId) && (
+                            <Button
+                              variant="text"
+                              size="small"
+                              component={RouterLink}
+                              to={`/fans/clubs/${artist.apArtistId}`}
+                              startIcon={<GroupsIcon />}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              Club
+                            </Button>
+                          )}
                         </Stack>
                       </Box>
                       {featuredSources.length > 0 && (
@@ -2319,7 +2343,7 @@ export default function FanHubPage({ focusArtist }: { focusArtist?: boolean }) {
           />
         )}
 
-        {!isHomeManagerView && hubShortcutSections}
+        {!isHomeManagerView && !isLoading && hubShortcutSections}
       </Stack>
       </Box>
       <Dialog open={externalPlayback !== null} onClose={() => setExternalPlayback(null)} aria-labelledby="external-release-playback-title">

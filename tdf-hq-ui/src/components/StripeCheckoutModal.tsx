@@ -241,15 +241,22 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
   const { session } = useSession();
   const [state, dispatch] = useReducer(checkoutModalReducer, initialCheckoutModalState);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [recordingConsentAccepted, setRecordingConsentAccepted] = useState(false);
   const numericEventId = /^[1-9]\d*$/.test(eventId) ? Number(eventId) : null;
   // Events with an approved ticket policy require accepting its terms; the server enforces the same rule.
   const policyQuery = useQuery({
-    queryKey: ['public-event-ticket-policy', numericEventId],
-    queryFn: async () => (await EventTickets.getStorefront(numericEventId!)).policy ?? null,
+    queryKey: ['public-event-ticket-storefront', numericEventId],
+    queryFn: () => EventTickets.getStorefront(numericEventId!),
     enabled: open && numericEventId !== null,
     retry: false,
   });
-  const ticketPolicy = policyQuery.data ?? null;
+  const ticketPolicy = policyQuery.data?.policy ?? null;
+  // Tiers such as a jam's musician ticket also need an explicit, unticked recording consent.
+  const recordingConsentRequired = tier.ticketTierRequiresRecordingConsent === true
+    || (policyQuery.data?.tiers ?? []).some((publicTier) =>
+      String(publicTier.tierId) === tier.ticketTierId && publicTier.recordingConsentRequired === true);
+  const recordingConsent = recordingConsentRequired ? (policyQuery.data?.recordingConsent ?? null) : null;
+  const recordingConsentMissing = recordingConsentRequired && !recordingConsent;
   // A refetch keeps the previous policy on screen, so it counts as loading too.
   const policyLoading = numericEventId !== null && policyQuery.isFetching;
   // An unknown policy is not "no policy": the server may still require acceptance.
@@ -259,6 +266,10 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
   useEffect(() => {
     setTermsAccepted(false);
   }, [ticketPolicyVersion]);
+  const recordingConsentVersion = recordingConsent?.consentVersion ?? null;
+  useEffect(() => {
+    setRecordingConsentAccepted(false);
+  }, [recordingConsentVersion]);
   const [stripeClient, setStripeClient] = useState<Stripe | null>(null);
   const buyerAttempt = useRef(0);
   const buyerPending = useRef(false);
@@ -283,6 +294,7 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
     paymentPending.current = false;
     setReserving(false);
     setTermsAccepted(false);
+    setRecordingConsentAccepted(false);
     if (successTimerRef.current !== null) window.clearTimeout(successTimerRef.current);
     successTimerRef.current = null;
     pendingSuccessOrderIdRef.current = null;
@@ -343,6 +355,13 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
       dispatch({ type: 'buyerSubmitFailed', error: t('checkout.errors.termsRequired') });
       return;
     }
+    if (recordingConsentRequired && (!recordingConsent || !recordingConsentAccepted)) {
+      dispatch({
+        type: 'buyerSubmitFailed',
+        error: t(recordingConsent ? 'checkout.errors.recordingConsentRequired' : 'checkout.errors.recordingConsentUnavailable'),
+      });
+      return;
+    }
 
     buyerPending.current = true;
     const attempt = buyerAttempt.current;
@@ -360,6 +379,7 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
         ticketPurchaseBuyerEmail: email,
         ticketPurchasePromoCode: state.promoCode ?? undefined,
         ...(ticketPolicy ? { ticketPurchaseAcceptedTermsVersion: ticketPolicy.termsVersion } : {}),
+        ...(recordingConsent ? { ticketPurchaseRecordingConsentVersion: recordingConsent.consentVersion } : {}),
       };
 
       // Once sent, this request may reserve inventory even if the dialog closes.
@@ -380,6 +400,13 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
         setTermsAccepted(false);
         void policyQuery.refetch();
         dispatch({ type: 'buyerSubmitFailed', error: t('checkout.errors.termsChanged') });
+        return;
+      }
+      if (err instanceof Error && /recording consent/i.test(err.message)) {
+        // The tier started requiring consent, or its wording changed: show it again unticked.
+        setRecordingConsentAccepted(false);
+        void policyQuery.refetch();
+        dispatch({ type: 'buyerSubmitFailed', error: t('checkout.errors.recordingConsentRequired') });
         return;
       }
       dispatch({
@@ -568,6 +595,25 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
               </Stack>
             )}
 
+            {recordingConsent && (
+              <FormControlLabel
+                control={(
+                  <Checkbox
+                    required
+                    checked={recordingConsentAccepted}
+                    onChange={(event) => setRecordingConsentAccepted(event.target.checked)}
+                    disabled={policyLoading}
+                    inputProps={{ 'aria-label': t('checkout.terms.recordingConsentAria') }}
+                  />
+                )}
+                label={recordingConsent.consentText}
+                sx={{ mt: 1, alignItems: 'flex-start', '& .MuiFormControlLabel-label': { pt: 1 } }}
+              />
+            )}
+            {recordingConsentMissing && !policyLoading && !policyUnavailable && (
+              <Alert severity="warning" sx={{ mt: 2 }}>{t('checkout.errors.recordingConsentUnavailable')}</Alert>
+            )}
+
             {policyUnavailable && (
               <Alert
                 severity="warning"
@@ -642,7 +688,8 @@ export function StripeCheckoutModal({ open, onClose, eventId, eventTitle, tier, 
               type="submit"
               form={BUYER_FORM_ID}
               variant="contained"
-              disabled={state.loading || policyLoading || policyUnavailable || (Boolean(ticketPolicy) && !termsAccepted)}
+              disabled={state.loading || policyLoading || policyUnavailable || (Boolean(ticketPolicy) && !termsAccepted)
+                || (recordingConsentRequired && (!recordingConsent || !recordingConsentAccepted))}
             >
               {state.loading ? <CircularProgress size={CHECKOUT_ACTION_SPINNER_SIZE_PX} /> : t('checkout.actions.continue')}
             </Button>

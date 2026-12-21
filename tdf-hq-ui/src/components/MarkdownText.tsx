@@ -1,3 +1,4 @@
+import { Children, type ReactNode } from 'react';
 import { Typography, type TypographyProps } from '@mui/material';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
@@ -11,15 +12,42 @@ interface MarkdownTextProps extends Omit<TypographyProps, 'children' | 'componen
   /** Content inside a clickable card must not introduce nested links or controls. */
   disableLinks?: boolean;
   mentions?: readonly MarkdownMention[];
+  /** Imported third-party text: bare addresses show their site name and links are not endorsed (nofollow). */
+  siteNameLinks?: boolean;
+}
+
+// A pasted address ("https://tickets.example/e/123?utm=…") reads as noise in
+// a description. Where a surface asks for it, such links show the site name.
+const bareUrlHost = (href: string, children: ReactNode): string | null => {
+  const label = Children.toArray(children).map((child) => (typeof child === 'string' ? child : '\u0000')).join('');
+  if (!/^(?:https?:\/\/|www\.)\S+$/i.test(label)) return null;
+  try {
+    const url = new URL(href);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.hostname.replace(/^www\./i, '') : null;
+  } catch {
+    return null;
+  }
+};
+
+function MarkdownAnchor({ href, children, title, siteNames }: { href?: string; children?: ReactNode; title?: string; siteNames: boolean }) {
+  if (!href) return <>{children}</>;
+  const external = /^(?:https?:)?\/\//i.test(href);
+  const host = siteNames ? bareUrlHost(href, children) : null;
+  return (
+    <a href={href} title={host ? href : title} onClick={(event) => event.stopPropagation()} {...(external
+      ? { target: '_blank', rel: siteNames ? 'noopener noreferrer nofollow' : 'noopener noreferrer' } : {})}>{host ?? children}</a>
+  );
 }
 
 const components: Components = {
-  a: ({ href, children, title }) => href ? (
-    <a href={href} title={title} onClick={(event) => event.stopPropagation()} {...(/^(?:https?:)?\/\//i.test(href)
-      ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{children}</a>
-  ) : <>{children}</>,
+  a: ({ href, children, title }) => <MarkdownAnchor href={href} title={title} siteNames={false}>{children}</MarkdownAnchor>,
   img: ({ src, alt, title }) => src ? <img src={src} alt={alt ?? ''} title={title} loading="lazy" /> : <>{alt}</>,
   table: ({ children }) => <div className="markdown-table"><table>{children}</table></div>,
+};
+
+const siteNameComponents: Components = {
+  ...components,
+  a: ({ href, children, title }) => <MarkdownAnchor href={href} title={title} siteNames>{children}</MarkdownAnchor>,
 };
 
 const inlineComponents: Components = {
@@ -37,7 +65,7 @@ const inlineComponents: Components = {
 };
 
 /** Display authored Markdown without evaluating HTML or accepting executable URLs. */
-export default function MarkdownText({ children, inline = false, disableLinks = false, mentions = [], sx, ...props }: MarkdownTextProps) {
+export default function MarkdownText({ children, inline = false, disableLinks = false, mentions = [], siteNameLinks = false, sx, ...props }: MarkdownTextProps) {
   return (
     <Typography
       {...props}
@@ -66,7 +94,7 @@ export default function MarkdownText({ children, inline = false, disableLinks = 
         // replaces soft line breaks with position-less nodes.
         remarkPlugins={[remarkGfm, markdownMentions(children ?? '', mentions), remarkBreaks]}
         skipHtml
-        components={inline ? inlineComponents : components}
+        components={inline ? inlineComponents : siteNameLinks ? siteNameComponents : components}
         disallowedElements={disableLinks ? ['a', 'input'] : undefined}
         unwrapDisallowed
         urlTransform={(url, key) => {

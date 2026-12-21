@@ -80,7 +80,7 @@ test('an expired server session returns to the login screen', async ({ baseURL }
   } finally { await shell.close(); }
 });
 
-test('insufficient permissions show the 403 page instead of staff tools', async ({ baseURL }) => {
+test('insufficient permissions show the access-denied page instead of staff tools', async ({ baseURL }) => {
   const api = createApiFixture({ account: CUSTOMER_ACCOUNT });
   const shell = await launchShell({ appOrigin: baseURL });
   try {
@@ -89,7 +89,7 @@ test('insufficient permissions show the 403 page instead of staff tools', async 
     await signIn(shell.window, { username: 'fan@example.invalid' });
     await expect(shell.window).not.toHaveURL(/\/login/);
     await shell.window.evaluate(() => { window.history.pushState({}, '', '/operacion/reservas-equipo'); window.dispatchEvent(new PopStateEvent('popstate')); });
-    await expect(shell.window.getByText('ERROR 403')).toBeVisible({ timeout: 20_000 });
+    await expect(shell.window.getByRole('heading', { name: 'No tienes permiso para abrir esta sección' })).toBeVisible({ timeout: 20_000 });
     expect(api.requestsTo('/bookings')).toHaveLength(0);
   } finally { await shell.close(); }
 });

@@ -16,6 +16,7 @@
 import type { PostHog } from 'posthog-js';
 import { env } from '../utils/env';
 import { logger } from '../utils/logger';
+import { cleanReferralLabel, isReferralProperty } from './referralLabel';
 
 function readConfig() {
   return {
@@ -132,6 +133,14 @@ export function redactSensitiveQueryValues(value: string, depth = 0, relativeUrl
       }
       const currentValue = parsed.searchParams.get(key);
       if (currentValue == null) continue;
+      if (isReferralProperty(key)) {
+        const label = cleanReferralLabel(currentValue);
+        if (label !== currentValue) {
+          parsed.searchParams.set(key, label ?? REDACTED_QUERY_VALUE);
+          changed = true;
+        }
+        continue;
+      }
       // Bound work without allowing deeply nested redirect URLs to evade masking.
       const sanitizedValue = depth >= 2 && /[?#]/.test(currentValue)
         ? REDACTED_QUERY_VALUE
@@ -151,6 +160,7 @@ export function redactSensitiveQueryValues(value: string, depth = 0, relativeUrl
 }
 
 const sanitizeAnalyticsValue = (value: unknown, propertyName = ''): unknown => {
+  if (isReferralProperty(propertyName)) return cleanReferralLabel(value) ?? REDACTED_QUERY_VALUE;
   if (typeof value === 'string') {
     // A scalar campaign label may contain "?". Only URL-bearing properties
     // interpret unrooted relative values as URLs; explicit URLs still redact.
@@ -233,6 +243,9 @@ export function getAnalyticsClient(): AnalyticsClient {
     advanced_disable_flags: true,
     before_send: (event) => {
       if (event === null) return null;
+      // Event-team bearer links and private CRM never emit analytics.
+      if (window.location.pathname === "/event-team/accept"
+        || /^\/social\/eventos\/[^/]+\/crm\/?$/.test(window.location.pathname)) return null;
       const projectToken = event.properties?.['token'];
       event.properties = sanitizeAnalyticsProperties(event.properties ?? {});
       // The SDK attaches initial URLs/referrers outside event.properties, and

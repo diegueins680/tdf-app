@@ -75,7 +75,11 @@ test('system media controls follow songs, radio, explicit pause, artist changes 
     await bar.getByRole('button', { name: 'Reproducir radio', exact: true }).click();
     const radioAudio = window.locator('audio[src$="/fixture-radio.wav"]');
     await expect.poll(() => radioAudio.evaluate((element) => !element.paused && element.currentTime > 0.1)).toBe(true);
-    await expect.poll(() => musicAudio.evaluate((element) => element.paused)).toBe(true);
+    // Radio and releases share one managed audio element: once the radio owns
+    // it, the release cannot still be playing anywhere.
+    const managedOwners = () => window.locator('audio[data-managed-playback]').evaluateAll((elements) =>
+      elements.map((element) => [element.dataset.managedPlayback, element.src.endsWith('/fixture-radio.wav')]));
+    await expect.poll(managedOwners).toEqual([['radio', true]]);
     await expect.poll(() => playbackMenu(app)).toEqual([
       { label: 'Emisora sintética · Radio TDF', enabled: false },
       { label: 'Pausar', enabled: true }, { label: 'Siguiente', enabled: true }, { label: 'Anterior', enabled: true },
@@ -86,10 +90,10 @@ test('system media controls follow songs, radio, explicit pause, artist changes 
     expect(await clickPlaybackMenu(app, 'Pausar')).toBe(true);
     await expect(bar.getByRole('button', { name: 'Reproducir radio', exact: true })).toBeVisible();
     await expect.poll(() => radioAudio.evaluate((element) => element.paused)).toBe(true);
-    expect(await musicAudio.evaluate((element) => element.paused)).toBe(true);
+    expect(await managedOwners()).toEqual([['radio', true]]);
     expect(await clickPlaybackMenu(app, 'Reproducir')).toBe(true);
     await expect(bar.getByRole('button', { name: 'Pausar radio', exact: true })).toBeVisible();
     await expect.poll(() => radioAudio.evaluate((element) => !element.paused)).toBe(true);
-    expect(await musicAudio.evaluate((element) => element.paused)).toBe(true);
+    expect(await managedOwners()).toEqual([['radio', true]]);
   } finally { await shell.close(); }
 });

@@ -126,3 +126,11 @@ __pycache__/
 /TOOLS.md
 /memory/
 /docs/campaigns/
+
+# Generated specification registers. CI and scripts/quality-repo.sh regenerate
+# them from source; committing them made every open pull request conflict.
+/formal/system/inventory.json
+/formal/system/traceability.json
+
+# Private account statement exports
+/artifacts/reporte-esteban-munoz-*.pdf

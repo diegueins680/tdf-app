@@ -5,9 +5,9 @@ const LABELS: Record<string, [string, string]> = {
   datafast: ['Tarjeta · Datafast', 'Card · Datafast'],
   paypal: ['PayPal', 'PayPal'],
   bank_transfer: ['Transferencia bancaria', 'Bank transfer'],
-  placetopay_card: ['Tarjeta · PlaceToPay', 'Card · PlaceToPay'],
-  placetopay_bank_redirect: ['Pago bancario en línea · PlaceToPay', 'Online bank payment · PlaceToPay'],
-  placetopay_deuna_qr: ['QR DeUna! · PlaceToPay', 'DeUna! QR · PlaceToPay'],
+  placetopay_card: ['Tarjeta, transferencia o DeUna! · Placetopay', 'Card, bank transfer or DeUna! · Placetopay'],
+  placetopay_bank_redirect: ['Pago bancario en línea · Placetopay', 'Online bank payment · Placetopay'],
+  placetopay_deuna_qr: ['QR DeUna! · Placetopay', 'DeUna! QR · Placetopay'],
   payphone_card: ['Tarjeta · PayPhone', 'Card · PayPhone'],
   payphone_wallet: ['App PayPhone', 'PayPhone app'],
 };

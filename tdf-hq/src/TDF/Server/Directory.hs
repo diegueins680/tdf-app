@@ -16,6 +16,7 @@ module TDF.Server.Directory
   , directoryTaxonomyFacetsSql
   ) where
 
+import qualified TDF.Server.DirectoryFeed as Feed
 import Control.Applicative ((<|>))
 import Control.Concurrent (forkIO, threadDelay)
 import Control.Exception (SomeException, try)
@@ -82,11 +83,13 @@ directoryPublicServer =
   :<|> suggestDirectory
   :<|> directoryTaxonomies
   :<|> publicProfile
+  :<|> Feed.feedImage
   :<|> publicProfileByParty
   :<|> publicProfileReviews
   :<|> publicClassified
   :<|> publicEvent
   :<|> publicVenue
+  :<|> publicVenueUpcomingEvents
 
 searchDirectory mQuery mEntityType mCityId mLatitude mLongitude mRadiusKm
   mProfessionId mServiceId mInstrumentId mGenreId mRemote mAvailable
@@ -258,10 +261,24 @@ searchSql sponsoredOnly =
   -- title match tiers are .24 apart and other signals add at most .12, so the
   -- boost never lifts a result over a better name match. The public `score`
   -- stays the organic score; only the ordering uses the boosted value.
-  "positioned AS (SELECT ranked.*,organic_score+.10*image_score rank_score FROM ranked), " <>
-  "boundary AS (SELECT rank_score,source_updated_at,entity_kind,entity_id FROM positioned WHERE entity_kind||':'||entity_id=?::text), " <>
-  "page AS (SELECT positioned.* FROM positioned WHERE NOT EXISTS (SELECT 1 FROM boundary) OR EXISTS (SELECT 1 FROM boundary b WHERE positioned.rank_score<b.rank_score OR (positioned.rank_score=b.rank_score AND (positioned.source_updated_at<b.source_updated_at OR (positioned.source_updated_at=b.source_updated_at AND (positioned.entity_kind>b.entity_kind OR (positioned.entity_kind=b.entity_kind AND positioned.entity_id>b.entity_id)))))) ORDER BY rank_score DESC,source_updated_at DESC,entity_kind,entity_id LIMIT ?) " <>
-  "SELECT jsonb_build_object('id',entity_id,'type',entity_kind,'slug',slug,'title',title,'subtitle',subtitle,'summary',summary,'profileKind',profile_kind,'canonicalPath',CASE WHEN entity_kind='profile' THEN canonical_path ELSE NULL END,'imageUrl',image_url,'location',jsonb_build_object('cityId',city_id,'city',city_name,'countryCode',country_code,'latitude',public_latitude,'longitude',public_longitude,'precision',location_precision,'distanceKm',CASE WHEN distance_km IS NULL THEN NULL ELSE round(distance_km::numeric,1) END),'modality',jsonb_build_object('onsite',onsite,'remote',remote,'travel',available_to_travel),'taxonomy',jsonb_build_object('professionIds',profession_ids,'serviceIds',service_ids,'instrumentIds',instrument_ids,'genreIds',genre_ids),'score',organic_score,'scoreBreakdown',jsonb_build_object('text',round(text_score::numeric,4),'taxonomy',semantic_score,'proximity',CASE WHEN distance_km IS NULL THEN NULL ELSE round((1/(1+distance_km/25))::numeric,4) END,'quality',profile_completeness,'activityWeight',.08,'availability',availability_score,'reputation',reputation_score,'image',image_score),'sponsored',sponsored,'sponsorDisclosure',sponsor_disclosure,'effectiveAt',effective_at,'expiresAt',expires_at,'sourceProfile',CASE WHEN source_profile_id IS NULL THEN NULL ELSE (SELECT jsonb_build_object('id',profile.id,'slug',profile.slug,'name',profile.public_name,'canonicalUrl','/directorio/'||profile.slug) FROM directory_public_profile profile WHERE profile.id=page.source_profile_id) END,'intent',CASE WHEN entity_kind='classified' THEN (SELECT intent_category.intent FROM classified intent_classified JOIN classified_category intent_category ON intent_category.id=intent_classified.category_id WHERE intent_classified.id::text=page.entity_id) ELSE NULL END,'cursor',entity_kind||':'||entity_id) FROM page"
+  -- In organic browse, TDF dates form the first group in calendar order.
+  -- Every other row has the same infinite date, including all text searches.
+  "positioned AS (SELECT ranked.*,organic_score+.10*image_score rank_score," <>
+  "CASE WHEN NOT sponsored AND entity_kind='event' AND (SELECT q FROM input)='' " <>
+  "AND entity_id IN (SELECT event_id::text FROM directory_tdf_event) " <>
+  "THEN effective_at ELSE 'infinity'::timestamptz END browse_date FROM ranked), " <>
+  "boundary AS (SELECT browse_date,rank_score,source_updated_at,entity_kind,entity_id FROM positioned WHERE entity_kind||':'||entity_id=?::text), " <>
+  "page AS (SELECT p.* FROM positioned p WHERE NOT EXISTS (SELECT 1 FROM boundary) " <>
+  "OR EXISTS (SELECT 1 FROM boundary b WHERE p.browse_date>b.browse_date " <>
+  "OR (p.browse_date=b.browse_date AND (p.rank_score<b.rank_score " <>
+  "OR (p.rank_score=b.rank_score AND (p.source_updated_at<b.source_updated_at " <>
+  "OR (p.source_updated_at=b.source_updated_at AND (p.entity_kind,p.entity_id)>(b.entity_kind,b.entity_id))))))) " <>
+  "ORDER BY " <> directoryPageOrder <> " LIMIT ?) " <>
+  "SELECT jsonb_build_object('id',entity_id,'type',entity_kind,'slug',slug,'title',title,'subtitle',subtitle,'summary',summary,'profileKind',profile_kind,'canonicalPath',CASE WHEN entity_kind='profile' THEN canonical_path ELSE NULL END,'imageUrl',image_url,'location',jsonb_build_object('cityId',city_id,'city',city_name,'countryCode',country_code,'latitude',public_latitude,'longitude',public_longitude,'precision',location_precision,'distanceKm',CASE WHEN distance_km IS NULL THEN NULL ELSE round(distance_km::numeric,1) END),'modality',jsonb_build_object('onsite',onsite,'remote',remote,'travel',available_to_travel),'taxonomy',jsonb_build_object('professionIds',profession_ids,'serviceIds',service_ids,'instrumentIds',instrument_ids,'genreIds',genre_ids),'score',organic_score,'scoreBreakdown',jsonb_build_object('text',round(text_score::numeric,4),'taxonomy',semantic_score,'proximity',CASE WHEN distance_km IS NULL THEN NULL ELSE round((1/(1+distance_km/25))::numeric,4) END,'quality',profile_completeness,'activityWeight',.08,'availability',availability_score,'reputation',reputation_score,'image',image_score),'sponsored',sponsored,'sponsorDisclosure',sponsor_disclosure,'effectiveAt',effective_at,'expiresAt',expires_at,'sourceProfile',CASE WHEN source_profile_id IS NULL THEN NULL ELSE (SELECT jsonb_build_object('id',profile.id,'slug',profile.slug,'name',profile.public_name,'canonicalUrl','/directorio/'||profile.slug) FROM directory_public_profile profile WHERE profile.id=page.source_profile_id) END,'intent',CASE WHEN entity_kind='classified' THEN (SELECT intent_category.intent FROM classified intent_classified JOIN classified_category intent_category ON intent_category.id=intent_classified.category_id WHERE intent_classified.id::text=page.entity_id) ELSE NULL END,'cursor',entity_kind||':'||entity_id) FROM page ORDER BY " <> directoryPageOrder
+
+-- Shared by page selection and the ordered JSON rows returned to both clients.
+directoryPageOrder :: Text
+directoryPageOrder = "browse_date ASC,rank_score DESC,source_updated_at DESC,entity_kind,entity_id"
 
 -- `total` and `cities` describe the current query (its entity type included),
 -- so "Resultados orgánicos · N" is the full match count, not the page size.
@@ -372,6 +389,7 @@ publicProfile slugValue =
     $ "SELECT jsonb_build_object('id',profile.id,'kind',profile.profile_kind,'name',profile.public_name,"
    <> "'slug',profile.slug,'bio',profile.bio,'experience',profile.experience_summary,"
    <> "'creditsSummary',profile.credits_summary,'portfolio',profile.portfolio,'links',profile.links,"
+   <> "'feed',coalesce((SELECT jsonb_agg(jsonb_build_object('id',post.id,'caption',post.caption,'images',post.images) ORDER BY post.created_at DESC,post.id) FROM (SELECT * FROM directory_public_feed WHERE profile_id=profile.id ORDER BY created_at DESC,id LIMIT 30) post),'[]'::jsonb),"
    <> "'equipment',profile.equipment_summary,'rates',CASE WHEN profile.rate_min_minor IS NULL THEN NULL "
    <> "ELSE jsonb_build_object('minMinor',profile.rate_min_minor,'maxMinor',profile.rate_max_minor,'currencyId',profile.currency_id) END,"
    <> "'availability',jsonb_build_object('status',profile.availability_status,'onsite',profile.onsite,'remote',profile.remote,'travel',profile.available_to_travel,'radiusKm',profile.travel_radius_km),"
@@ -444,10 +462,19 @@ publicEvent eventId = jsonOne err404
 publicVenue venueId = jsonOne err404
   "SELECT jsonb_build_object('id',id,'name',name,'capacity',capacity,'location',jsonb_build_object('cityId',city_id,'city',city_name,'countryCode',country_code,'latitude',public_latitude,'longitude',public_longitude,'precision','city'),'imageUrl',(SELECT directory_safe_image_url(directory_try_jsonb_object(source.contact)->>'imageUrl') FROM venue source WHERE source.id=directory_public_venue.id),'canonicalUrl','/venues/'||id::text) FROM directory_public_venue WHERE id=?" [PersistInt64 venueId]
 
+publicVenueUpcomingEvents :: Int64 -> AppM [Value]
+publicVenueUpcomingEvents venueId = jsonRows
+  ( "SELECT jsonb_build_object('id',id::text,'title',title,'startTime',start_time,'timezone',timezone) "
+ <> "FROM directory_public_event WHERE venue_id=? AND coalesce(end_time,start_time + interval '1 day')>now() "
+ <> "ORDER BY start_time,id" )
+  [PersistInt64 venueId]
+
 directoryProtectedServer :: AuthedUser -> ServerT DirectoryProtectedAPI AppM
 directoryProtectedServer user =
        notificationContext user
   :<|> setAgeAssurance user
+  :<|> Feed.publishFeed requireProfileCapability user
+  :<|> Feed.editFeed user
   :<|> listManagedProfiles user
   :<|> createProfile user
   :<|> updateProfile user

@@ -1,5 +1,5 @@
 """Official provider adapters. Credentials never leave the server or enter receipts."""
-import base64, hashlib, json, os, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, json, os, re, time, urllib.error, urllib.parse, urllib.request
 from cryptography.fernet import Fernet
 from domain import Denied, uid
 
@@ -117,6 +117,11 @@ class Providers:
   if platform=='instagram':
    if p['format'] not in ('reel','post','carousel','story') or (p['format']=='story' and p['destination']):raise Denied('Esta pieza requiere publicación asistida para conservar su enlace o función nativa.',409)
    body={'caption':p['copy']}
+   if 'collaborators' in settings:
+    handles=settings['collaborators']
+    if p['format']=='story' or not isinstance(handles,list) or not all(isinstance(h,str) and re.fullmatch(r'[A-Za-z0-9._]{1,30}',h) for h in handles):
+     raise Denied('Revisa los usuarios colaboradores y el formato de Instagram.')
+    if handles:body['collaborators']=handles
    if p['format']=='reel':body.update(media_type='REELS',video_url=media_url,share_to_feed=True)
    elif p['format']=='story':body.update(media_type='STORIES',image_url=media_url)
    elif p['format']=='carousel':

@@ -132,6 +132,22 @@ describe('TrialsPage', () => {
     );
   });
 
+  it('names the page in Spanish with a specific title and one h1', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const { cleanup } = await renderPage(container);
+    try {
+      expect(document.title).toBe('Clase de prueba · TDF Records');
+      const headings = container.querySelectorAll('h1');
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.textContent).toBe('Solicita tu clase de prueba');
+      expect(container.textContent).not.toContain('Trial lesson');
+    } finally {
+      await cleanup();
+      document.body.removeChild(container);
+    }
+  });
+
   it('starts with one preferred slot and progressively reveals optional alternatives', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);

@@ -24,6 +24,7 @@ import urllib.request
 import uuid
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'scripts/lib'))
 HOST = os.environ.get('TDF_BOOKING_TEST_PG_HOST', '127.0.0.1')
 assert HOST == '127.0.0.1' or (HOST == 'postgres' and os.environ.get('CI') == 'true')
 PORT = int(os.environ['TDF_BOOKING_TEST_PG_PORT'])
@@ -165,6 +166,47 @@ try:
     (OUTPUT / 'backend-version.json').write_text(json.dumps(version_info, indent=2) + '\n')
     check('fixture executable revision matches candidate source',
           status == 200 and version_info.get('commit') == revision)
+
+    # One buyer keeps a sibling ticket while the recipient holds tickets at two events.
+    recipient_codes = set()
+    buyer_codes = set()
+    for index in range(2):
+        event = sql(f"""INSERT INTO social_event(organizer_party_id,title,start_time,end_time,event_type_id,workflow_state_id)
+            VALUES ('{actors['admin']}','Wallet fixture',now()+interval '1 day',now()+interval '2 days',
+            (SELECT id FROM event_type WHERE active ORDER BY code LIMIT 1),
+            (SELECT s.id FROM workflow_state s JOIN workflow_definition w ON w.id=s.workflow_id
+             WHERE w.code='social-event-lifecycle' AND s.code='planning' AND s.active LIMIT 1)) RETURNING id""")
+        tier = sql(f"""INSERT INTO event_ticket_tier(event_id,code,name,price_cents,currency,quantity_total,quantity_sold,is_active)
+            VALUES ({event},'WALLET','Wallet',100,'USD',2,2,true) RETURNING id""")
+        order = sql(f"""INSERT INTO event_ticket_order(event_id,tier_id,buyer_party_id,quantity,amount_cents,currency,status,purchased_at)
+            VALUES ({event},{tier},'{actors['admin']}',2,200,'USD','paid',now()) RETURNING id""")
+        for transfer in (False, True):
+            code = 'TDF-' + uuid.uuid4().hex.upper()
+            ticket = sql(f"""INSERT INTO event_ticket(event_id,tier_ref_id,order_ref_id,code,status,current_holder_party_id,original_holder_party_id)
+                VALUES ({event},{tier},{order},'{code}','issued','{actors['admin']}','{actors['admin']}') RETURNING id""")
+            if not transfer:
+                buyer_codes.add(code)
+                continue
+            invitation = uuid.uuid4().hex
+            sql(f"""INSERT INTO ticket_transfer(ticket_id,from_party_id,transfer_code,expires_at)
+                VALUES ({ticket},'{actors['admin']}','{invitation}',now()+interval '1 hour')""")
+            status, body = request(f'/social-events/ticket-transfers/{invitation}/accept',
+                                   token='fixture-artist', method='POST')
+            check(f'wallet fixture transfer commits for event {index + 1}', status == 200)
+            replacement = json.loads(body)['ticketCode']
+            check(f'wallet fixture credential rotates for event {index + 1}', replacement != code)
+            recipient_codes.add(replacement)
+    check('holder wallet requires authentication', request('/social-events/tickets', token=None)[0] == 401)
+    for viewer, expected in [('artist', recipient_codes), ('admin', buyer_codes)]:
+        status, body = request('/social-events/tickets', token='fixture-' + viewer)
+        check('holder wallet returns only current credentials across events for ' + viewer,
+              status == 200 and {row['ticketCode'] for row in json.loads(body)} == expected)
+    # Run after the wallet check: the door fixtures issue more tickets to the same holders.
+    from ticket_door_conformance import check_ticket_door
+    check_ticket_door(sql, request, check, actors)
+
+    from lib.listener_chart_conformance import verify_listener_charts
+    verify_listener_charts(sql, request, check, actor)
 
     # OpenAPI requires bearer authentication for party radio presence. A removed
     # shadow public declaration must never turn listener state into anonymous data.
@@ -420,6 +462,51 @@ try:
     check('non-staff cannot create for foreign customer', status == 403)
     status, body = request('/bookings', create, 'fixture-artist', 'POST')
     check('non-staff omitted customer becomes self', status == 200 and str(json.loads(body)['partyId']) == actors['artist'])
+    # Let readers through and hold both requests at their first booking write.
+    def compete_for_room(day, adjacent=False, move=False):
+        title = 'Room race ' + day
+        existing = booking(owner, title + ' original', '05:00', '06:00') if move else None
+        first_create = {**create, 'cbTitle': title, 'cbStartsAt': day + 'T10:00:00Z',
+                        'cbEndsAt': day + 'T11:00:00Z'}
+        second_create = {**first_create, 'cbStartsAt': day + ('T11:00:00Z' if adjacent else 'T10:30:00Z'),
+                         'cbEndsAt': day + 'T12:00:00Z'}
+        with subprocess.Popen(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-d', NAME],
+                              env=ENV, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as locker:
+            locker.stdin.write("BEGIN; SET LOCAL idle_in_transaction_session_timeout='15s'; LOCK booking IN SHARE MODE; SELECT 'locked';\n")
+            locker.stdin.flush()
+            check('booking write barrier acquired ' + title, locker.stdout.readline().strip() == 'locked')
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as workers:
+                try:
+                    pending = [workers.submit(request, '/bookings', first_create, 'fixture-artist', 'POST')]
+                    if move:
+                        change = {'ubStartsAt': second_create['cbStartsAt'], 'ubEndsAt': second_create['cbEndsAt']}
+                        pending.append(workers.submit(request, '/bookings/' + existing, change, 'fixture-admin', 'PUT'))
+                    else:
+                        pending.append(workers.submit(request, '/bookings', second_create, 'fixture-admin', 'POST'))
+                    for _ in range(120):
+                        if sql("SELECT count(*) FROM pg_locks WHERE database=(SELECT oid FROM pg_database WHERE datname=current_database()) AND relation='booking'::regclass AND mode='RowExclusiveLock' AND NOT granted") == '2':
+                            break
+                        time.sleep(.05)
+                    else:
+                        raise AssertionError('Both requests must reach the booking write barrier')
+                finally:
+                    locker.stdin.write('COMMIT;\n')
+                    locker.stdin.close()
+                    locker.wait(timeout=5)
+                statuses = sorted(f.result()[0] for f in pending)
+        expected = 2 if adjacent else 1
+        check(title + ' HTTP results ' + str(statuses), statuses == ([200, 200] if adjacent else [200, 409]))
+        if move:
+            expected_start = second_create['cbStartsAt'] if pending[1].result()[0] == 200 else '2035-01-01T05:00:00Z'
+            check('move winner or rollback preserves booking and allocation', sql(
+                f"SELECT b.starts_at='{expected_start}' AND b.starts_at=a.starts_at AND b.ends_at=a.ends_at FROM booking b JOIN service_booking_resource_allocation a ON a.booking_id=b.id WHERE b.id={existing}") == 't')
+            expected = int(pending[0].result()[0] == 200)
+        check(title + ' durable new booking count', sql("SELECT count(*) FROM booking WHERE title='" + title + "'") == str(expected))
+        check(title + ' matching reserved room intervals', sql("SELECT count(*) FROM booking b JOIN service_booking_resource_allocation a ON a.booking_id=b.id WHERE title='" + title + "' AND a.resource_id=" + resource + " AND a.allocation_status='reserved' AND b.starts_at=a.starts_at AND b.ends_at=a.ends_at") == str(expected))
+
+    compete_for_room('2035-01-03')
+    compete_for_room('2035-01-04', adjacent=True)
+    compete_for_room('2035-01-05', move=True)
     for payload in ({}, {'ubNotes': None}, {'ubResourceIds': []}, {'ubPartyId': int(owner)}):
         check('invalid update rejected ' + json.dumps(payload), request('/bookings/' + first, payload)[0] == 400)
 
@@ -737,7 +824,8 @@ try:
     check('ordinary external presence remains usable',
           request('/radio/presence', {'rpuStreamUrl': public_url}, method='POST')[0] == 200)
 
-    sys.path.insert(0, str(ROOT / 'scripts/lib'))
+    from event_publication_conformance import verify_event_publication
+    verify_event_publication(request, check, actors['admin'])
     from invoice_receipt_conformance import verify_invoice_receipts
     verify_invoice_receipts(sql, request, check, ENV, NAME, OUTPUT, actors)
     from operations_conformance import verify_operations

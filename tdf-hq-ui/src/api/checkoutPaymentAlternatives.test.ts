@@ -39,8 +39,8 @@ it('preserves a failed lookup as an error instead of inferring availability', as
 });
 
 it('only lists booking methods executable on its original tracking screen', async () => {
-  getBooking.mockResolvedValue({ checkoutId: 'checkout-1', paymentStatus: 'failed', paymentMethods: ['paypal', 'datafast', 'placetopay_card', 'payphone_wallet'] });
-  expect(await loadCheckoutPaymentAlternatives({ ...reference, returnPath: '/reservas/orden/12' })).toEqual(['placetopay_card', 'payphone_wallet']);
+  getBooking.mockResolvedValue({ checkoutId: 'checkout-1', paymentStatus: 'failed', holdExpiresAt: '2099-01-01T00:00:00Z', paymentMethods: ['paypal', 'datafast', 'placetopay_card', 'payphone_wallet', 'bank_transfer'] });
+  expect(await loadCheckoutPaymentAlternatives({ ...reference, returnPath: '/reservas/orden/12' })).toEqual(['datafast', 'placetopay_card', 'payphone_wallet', 'bank_transfer']);
 });
 
 it('reads ticket and Domo alternatives without preparing another checkout', async () => {

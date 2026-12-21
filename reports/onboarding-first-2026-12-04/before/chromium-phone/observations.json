@@ -1,0 +1,20 @@
+{
+  "resetRequests": 1,
+  "recovery": {
+    "text": "Recuperar acceso\nCorreo asociado a tu cuenta *\nCorreo asociado a tu cuenta *\nNo pudimos solicitar el enlace. Revisa tu conexión e inténtalo de nuevo.\n\nTe enviaremos un enlace temporal para que puedas definir una nueva contraseña.\n\nCerrar\nEnviar enlace",
+    "focused": false,
+    "invalid": "false",
+    "timing": {
+      "lcp": 492,
+      "cls": 0
+    }
+  },
+  "booking": {
+    "focused": false,
+    "invalid": "false",
+    "timing": {
+      "lcp": 384,
+      "cls": 0.045359378655193176
+    }
+  }
+}

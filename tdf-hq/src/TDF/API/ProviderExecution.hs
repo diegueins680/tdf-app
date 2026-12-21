@@ -13,7 +13,9 @@ module TDF.API.ProviderExecution
 import           Data.Aeson
   ( FromJSON(..), ToJSON(..), genericParseJSON, genericToJSON, object, (.=) )
 import qualified Data.ByteString.Lazy as BL
+import           Data.Int (Int64)
 import           Data.Text (Text)
+import           Data.Time (UTCTime)
 import           GHC.Generics (Generic)
 import           Servant
 
@@ -26,6 +28,11 @@ data PaymentSessionCreateDTO = PaymentSessionCreateDTO
   , pscPaymentMethod    :: Text
   , pscBuyerPhone       :: Maybe Text
   , pscBuyerCountryCode :: Maybe Text
+  , pscBuyerGivenName   :: Maybe Text
+  , pscBuyerSurname     :: Maybe Text
+  , pscBuyerEmail       :: Maybe Text
+  , pscBuyerDocumentType :: Maybe Text
+  , pscBuyerDocument    :: Maybe Text
   } deriving (Eq, Show, Generic)
 
 instance ToJSON PaymentSessionCreateDTO where
@@ -43,6 +50,11 @@ data PaymentSessionDTO = PaymentSessionDTO
   , pssRedirectUrl     :: Maybe Text
   , pssOutcomeCertainty :: Text
   , pssCanRetryOrFallback :: Bool
+  , pssReference       :: Maybe Text
+    -- ^ Merchant reference sent to the provider, for the buyer's payment summary.
+  , pssAmountMinor     :: Maybe Int64
+  , pssCurrency        :: Maybe Text
+  , pssUpdatedAt       :: Maybe UTCTime
   } deriving (Eq, Show, Generic)
 
 instance ToJSON PaymentSessionDTO where

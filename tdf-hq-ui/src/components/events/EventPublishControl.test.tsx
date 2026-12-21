@@ -155,3 +155,30 @@ describe('EventPublishControl', () => {
     expect(screen.queryByRole('button', { name: 'Publicar evento' })).toBeNull();
   });
 });
+
+// EVT-SERIES-001: the other dates of a series are published with the event.
+describe('EventPublishControl with other dates', () => {
+  it('publishes every date and offers to retry a date that failed', async () => {
+    updateEvent.mockImplementation(async (eventId) => {
+      if (eventId === '224' && updateEvent.mock.calls.length <= 3) throw new Error('Sin conexión');
+      return { ...draft, eventId, eventIsPublic: true, eventPublicListable: true };
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter><EventPublishControl event={draft} promptAfterSave alsoPublish={['223', '224']} /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const publish = await screen.findByRole('button', { name: 'Publicar ahora' });
+    expect(screen.getByRole('dialog', { name: '¿Publicar las 3 fechas?' })).toBeTruthy();
+    await waitFor(() => expect(publish.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(publish);
+    await screen.findByText('Una de las demás fechas no se pudo publicar.');
+    expect(updateEvent.mock.calls.map(([eventId]) => eventId)).toEqual(['222', '223', '224']);
+
+    // The closing dialog hides the page from assistive technology until it is gone.
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(screen.queryByText('Una de las demás fechas no se pudo publicar.')).toBeNull());
+    expect(updateEvent.mock.calls.map(([eventId]) => eventId)).toEqual(['222', '223', '224', '224']);
+  });
+});

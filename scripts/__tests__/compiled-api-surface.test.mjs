@@ -165,8 +165,8 @@ test('compiled declaration gate rejects route, auth, parameter, body, response a
 test('inspection binds captured snapshot bytes and rejects a baseline replacement during admission', t => {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'tdf-api-provenance-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const dir of ['scripts/lib', 'formal/system']) mkdirSync(path.join(root, dir), { recursive: true });
-  for (const file of ['scripts/check-api-availability.mjs', 'scripts/inspect-compiled-api.mjs', 'scripts/lib/compiled-api-surface.mjs', 'scripts/lib/verification-evidence.mjs']) {
+  for (const dir of ['scripts/lib', 'formal/system', 'tdf-hq/docs/openapi']) mkdirSync(path.join(root, dir), { recursive: true });
+  for (const file of ['scripts/check-api-availability.mjs', 'scripts/inspect-compiled-api.mjs', 'scripts/specification-conformance.py', 'scripts/lib/compiled-api-surface.mjs', 'scripts/lib/verification-evidence.mjs']) {
     copyFileSync(new URL(`../../${file}`, import.meta.url), path.join(root, file));
   }
   const description = { schemaVersion: 1, api: sub(symbol('new'), verb()) };
@@ -174,6 +174,8 @@ test('inspection binds captured snapshot bytes and rejects a baseline replacemen
   const baseline = path.join(root, 'formal/system/compiled-api-surface.json');
   writeFileSync(baseline, replacement);
   writeFileSync(path.join(root, 'formal/system/traceability.json'), JSON.stringify({ apiOperations: [] }));
+  // The inspector derives documented operations from the OpenAPI source, never from the register.
+  writeFileSync(path.join(root, 'tdf-hq/docs/openapi/api.yaml'), 'openapi: 3.0.3\npaths: {}\n');
   writeFileSync(path.join(root, 'formal/system/api-availability.json'), JSON.stringify({ schemaVersion: 1, authority: 'fixture', deferredOperations: [] }));
   writeFileSync(path.join(root, 'formal/system/api-response-status.json'), JSON.stringify({ schemaVersion: 1, authority: 'fixture', unavailableOperations: [] }));
   const binary = path.join(root, 'fixture.cjs');

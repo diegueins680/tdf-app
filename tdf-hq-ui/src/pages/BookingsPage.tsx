@@ -21,6 +21,7 @@ import {
   Select,
   Autocomplete,
   Chip,
+  Snackbar,
 } from '@mui/material';
 import FullCalendar from '@fullcalendar/react';
 import esCalendar from '@fullcalendar/core/locales/es';
@@ -51,6 +52,11 @@ import {
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { bookingStatusLabel } from '../utils/bookingStatusLabel';
+import { manualEvidenceStatusLabel } from '../utils/statusLabels';
+import { friendlyErrorMessage } from '../api/errorMessage';
+import { useDiscardChangesGuard } from '../components/useDiscardChangesGuard';
+
+const EDIT_LOCKED_FIELDS_HELP = 'Para cambiar cliente o salas, crea una sesión nueva o duplica esta.';
 
 // FullCalendar v6 auto-injects its styles when the modules load, so importing the
 // CSS bundles directly is unnecessary and breaks with Vite due to missing files.
@@ -247,6 +253,13 @@ export default function BookingsPage() {
   const [serviceLocked, setServiceLocked] = useState(false);
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
   const [duplicateStartInput, setDuplicateStartInput] = useState('');
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const [moveNotice, setMoveNotice] = useState<{
+    bookingId: number;
+    message: string;
+    previousStartsAt: string;
+    previousEndsAt: string;
+  } | null>(null);
   const [roomsManuallyAdjusted, setRoomsManuallyAdjusted] = useState(false);
   const [showOptionalDetails, setShowOptionalDetails] = useState(false);
   const bookingCommerceQuery = useQuery<ServiceBookingCommerceDTO, Error>({
@@ -388,6 +401,22 @@ export default function BookingsPage() {
     setDialogOpen(false);
     setShowOptionalDetails(false);
   }, []);
+  const bookingDialogGuard = useDiscardChangesGuard({
+    open: dialogOpen,
+    snapshot: JSON.stringify({
+      title,
+      notes,
+      startInput,
+      endInput,
+      serviceOfferingId,
+      engineerName,
+      engineerPartyId,
+      customerPartyId,
+      assignedRoomIds,
+      status,
+    }),
+    onClose: handleCloseBookingDialog,
+  });
   const openCreateContactDialog = useCallback(() => {
     setCreateContactError(null);
     setCreateContactOpen(true);
@@ -402,17 +431,18 @@ export default function BookingsPage() {
       setCreateContactForm({ name: '', email: '', phone: '' });
       setCreateContactError(null);
     },
-    onError: (err) => setCreateContactError(err instanceof Error ? err.message : 'No se pudo crear el contacto.'),
+    onError: (err) => setCreateContactError(friendlyErrorMessage(err, 'No se pudo crear el contacto.')),
   });
 
 useEffect(() => {
+  if (mode === 'edit') return;
   if (!serviceOfferingId || rooms.length === 0 || assignedRoomIds.length > 0) return;
   const defaults = defaultRoomsForService(serviceOfferingId);
   if (defaults.length) {
     setAssignedRoomIds(defaults.map((room) => room.roomId));
     setRoomsManuallyAdjusted(false);
   }
-}, [serviceOfferingId, rooms, assignedRoomIds.length, defaultRoomsForService]);
+}, [mode, serviceOfferingId, rooms, assignedRoomIds.length, defaultRoomsForService]);
 
 useEffect(() => {
   if (serviceOfferingId || !defaultService) return;
@@ -543,15 +573,17 @@ const openDialogForRange = (start: Date, end: Date) => {
     const fallback = DateTime.now().setZone(zone).plus({ days: 1 });
     const suggested = base.isValid ? base.plus({ days: 7 }) : fallback;
     setDuplicateStartInput(suggested.toFormat(datetimeFormat));
+    setDuplicateError(null);
     setDuplicateDialogOpen(true);
   };
 
   const confirmDuplicate = () => {
     const newStart = DateTime.fromFormat(duplicateStartInput, datetimeFormat, { zone });
     if (!newStart.isValid) {
-      setFormError('Elige una fecha/hora válida para duplicar.');
+      setDuplicateError('Elige una fecha y hora válidas para la copia.');
       return;
     }
+    setDuplicateError(null);
     const baseStart = DateTime.fromFormat(startInput, datetimeFormat, { zone });
     const baseEnd = DateTime.fromFormat(endInput, datetimeFormat, { zone });
     const durationMinutes =
@@ -609,7 +641,7 @@ const openDialogForRange = (start: Date, end: Date) => {
       void qc.invalidateQueries({ queryKey: ['bookings'] });
     },
     onError: (err) => {
-      setFormError(err instanceof Error ? err.message : 'No se pudo crear la sesión.');
+      setFormError(friendlyErrorMessage(err, 'No se pudo crear la sesión.'));
     },
   });
 
@@ -627,7 +659,7 @@ const openDialogForRange = (start: Date, end: Date) => {
       setAutoAssignMessage('');
     },
     onError: (err) => {
-      setFormError(err instanceof Error ? err.message : 'No se pudo actualizar la sesión.');
+      setFormError(friendlyErrorMessage(err, 'No se pudo actualizar la sesión.'));
     },
   });
 
@@ -653,17 +685,21 @@ const openDialogForRange = (start: Date, end: Date) => {
       setFormError(`Conflicto de horario con: ${list}. Ajusta la hora o las salas.`);
       return;
     }
-    if (!customerPartyId) {
-      setFormError('Selecciona un cliente para la sesión.');
-      return;
-    }
-    if (rooms.length === 0) {
-      setFormError('Todavía no hay salas registradas. Abre Salas y recursos antes de guardar la sesión.');
-      return;
-    }
-    if (assignedRoomIds.length === 0) {
-      setFormError('Asigna al menos una sala para la sesión.');
-      return;
+    // Cliente y salas no se pueden cambiar al editar (la API de actualización no los recibe),
+    // así que solo se exigen al crear.
+    if (mode !== 'edit') {
+      if (!customerPartyId) {
+        setFormError('Selecciona un cliente para la sesión.');
+        return;
+      }
+      if (rooms.length === 0) {
+        setFormError('Todavía no hay salas registradas. Abre Salas y recursos antes de guardar la sesión.');
+        return;
+      }
+      if (assignedRoomIds.length === 0) {
+        setFormError('Asigna al menos una sala para la sesión.');
+        return;
+      }
     }
     const combinedNotes = buildCombinedNotes();
     if (mode === 'edit' && editingId) {
@@ -781,6 +817,9 @@ const openDialogForRange = (start: Date, end: Date) => {
     const startIso = toUtcIso(formatForInput(arg.event.start));
     const endIso = toUtcIso(formatForInput(arg.event.end));
     if (!startIso || !endIso) return;
+    const previous = bookings.find((b) => b.bookingId === bookingId);
+    const movedTo = DateTime.fromJSDate(arg.event.start).setZone(zone).setLocale(locale).toFormat("ccc d LLL, HH:mm");
+    setMoveNotice(null);
     updateMutation.mutate(
       {
         id: bookingId,
@@ -791,8 +830,35 @@ const openDialogForRange = (start: Date, end: Date) => {
       },
       {
         onError: (err) => {
-          setCalendarError(err instanceof Error ? err.message : 'No pudimos mover la sesión.');
+          setCalendarError(friendlyErrorMessage(err, 'No pudimos mover la sesión.'));
           arg.revert?.();
+        },
+        onSuccess: () => {
+          setCalendarError(null);
+          if (previous) {
+            setMoveNotice({
+              bookingId,
+              message: `Sesión movida a ${movedTo}`,
+              previousStartsAt: previous.startsAt,
+              previousEndsAt: previous.endsAt,
+            });
+          }
+        },
+      },
+    );
+  };
+  const undoMove = () => {
+    if (!moveNotice) return;
+    const { bookingId, previousStartsAt, previousEndsAt } = moveNotice;
+    const startIso = DateTime.fromISO(previousStartsAt).toUTC().toISO();
+    const endIso = DateTime.fromISO(previousEndsAt).toUTC().toISO();
+    setMoveNotice(null);
+    if (!startIso || !endIso) return;
+    updateMutation.mutate(
+      { id: bookingId, body: { ubStartsAt: startIso, ubEndsAt: endIso } },
+      {
+        onError: (err) => {
+          setCalendarError(friendlyErrorMessage(err, 'No pudimos deshacer el cambio. Revisa el horario de la sesión.'));
         },
         onSuccess: () => {
           setCalendarError(null);
@@ -828,7 +894,7 @@ const openDialogForRange = (start: Date, end: Date) => {
           {calendarStatusState.message}
         </Alert>
       )}
-      {bookingsQuery.error && <Alert severity="error" sx={{ mb: 1 }}>Error al cargar agenda: {bookingsQuery.error.message}</Alert>}
+      {bookingsQuery.error && <Alert severity="error" sx={{ mb: 1 }}>Error al cargar agenda: {friendlyErrorMessage(bookingsQuery.error)}</Alert>}
       {!showCalendar && calendarStatusState ? (
         <Paper variant="outlined" sx={{ p: 3 }}>
           <Stack spacing={1.5} alignItems="flex-start">
@@ -1061,7 +1127,13 @@ const openDialogForRange = (start: Date, end: Date) => {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={dialogOpen} onClose={handleCloseBookingDialog} maxWidth="sm" fullWidth>
+      <Dialog
+        open={dialogOpen}
+        onClose={bookingDialogGuard.handleDialogClose}
+        maxWidth="sm"
+        fullWidth
+        {...bookingDialogGuard.interactionProps}
+      >
         <DialogTitle>
           {mode === 'edit' ? 'Editar sesión' : 'Nueva sesión en el calendario'}
           {startInput && (
@@ -1097,12 +1169,21 @@ const openDialogForRange = (start: Date, end: Date) => {
                 setSelectedCustomer(party);
                 setCustomerPartyId(party?.partyId ?? null);
               }}
-              field={{ label: 'Cliente', required: true, helperText: 'Busca por nombre o @username. El texto escrito no se guarda como cliente.' }}
+              field={{
+                label: 'Cliente',
+                required: true,
+                disabled: mode === 'edit',
+                helperText: mode === 'edit'
+                  ? EDIT_LOCKED_FIELDS_HELP
+                  : 'Busca por nombre o @username. El texto escrito no se guarda como cliente.',
+              }}
               search={{ context: 'booking', kind: 'any', accountOnly: false }}
             />
-            <Button variant="outlined" size="small" onClick={openCreateContactDialog} sx={{ alignSelf: { xs: 'stretch', sm: 'flex-start' } }}>
-              Crear contacto nuevo
-            </Button>
+            {mode !== 'edit' && (
+              <Button variant="outlined" size="small" onClick={openCreateContactDialog} sx={{ alignSelf: { xs: 'stretch', sm: 'flex-start' } }}>
+                Crear contacto nuevo
+              </Button>
+            )}
             <TextField
               label="Inicio"
               type="datetime-local"
@@ -1138,7 +1219,7 @@ const openDialogForRange = (start: Date, end: Date) => {
                       setRoomsManuallyAdjusted(false);
                       setServiceOfferingId(service.id);
                       const messageParts: string[] = [];
-                      if (!wasRoomsManual || assignedRoomIds.length === 0) {
+                      if (mode !== 'edit' && (!wasRoomsManual || assignedRoomIds.length === 0)) {
                         const defaults = defaultRoomsForService(service.id);
                         if (defaults.length) {
                           setAssignedRoomIds(defaults.map((room) => room.roomId));
@@ -1257,6 +1338,7 @@ const openDialogForRange = (start: Date, end: Date) => {
                   options={rooms}
                   getOptionLabel={(option) => option.rName}
                   value={assignedRooms}
+                  disabled={mode === 'edit'}
                   onChange={(_, value) => {
                     setAssignedRoomIds(value.map((room) => room.roomId));
                     setRoomsManuallyAdjusted(true);
@@ -1271,7 +1353,7 @@ const openDialogForRange = (start: Date, end: Date) => {
                       {...params}
                       label="Salas asignadas"
                       placeholder="Agregar/ajustar salas"
-                      helperText={roomsFieldState.helperText}
+                      helperText={mode === 'edit' ? EDIT_LOCKED_FIELDS_HELP : roomsFieldState.helperText}
                     />
                   )}
                   noOptionsText="No hay salas registradas"
@@ -1317,7 +1399,7 @@ const openDialogForRange = (start: Date, end: Date) => {
                         severity={bookingCommerceQuery.data.manualEvidence.status === 'rejected' ? 'warning' : 'info'}
                         variant="outlined"
                       >
-                        Transferencia: <strong>{bookingCommerceQuery.data.manualEvidence.status}</strong>
+                        Transferencia: <strong>{manualEvidenceStatusLabel(bookingCommerceQuery.data.manualEvidence.status)}</strong>
                         {bookingCommerceQuery.data.manualEvidence.customerReference
                           ? <> · Referencia: <strong>{bookingCommerceQuery.data.manualEvidence.customerReference}</strong></>
                           : null}
@@ -1367,7 +1449,7 @@ const openDialogForRange = (start: Date, end: Date) => {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={handleCloseBookingDialog}>Cancelar</Button>
+          <Button onClick={bookingDialogGuard.requestClose}>Cancelar</Button>
           {mode === 'edit' && (
             <Button onClick={openDuplicateModal} color="inherit">
               Duplicar
@@ -1391,6 +1473,7 @@ const openDialogForRange = (start: Date, end: Date) => {
         <DialogTitle>Duplicar sesión</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={1.5}>
+            {duplicateError && <Alert severity="error">{duplicateError}</Alert>}
             <TextField
               label="Nuevo inicio"
               type="datetime-local"
@@ -1400,17 +1483,32 @@ const openDialogForRange = (start: Date, end: Date) => {
               InputLabelProps={{ shrink: true }}
             />
             <Typography variant="body2" color="text.secondary">
-              Mantendremos salas, cliente e ingeniero. Ajusta la hora final conservando la duración original.
+              Mantendremos salas, cliente e ingeniero, y la duración original. Al continuar, revisa los datos y pulsa
+              «Crear sesión»: la copia no se guarda hasta entonces.
             </Typography>
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDuplicateDialogOpen(false)}>Cancelar</Button>
           <Button variant="contained" onClick={confirmDuplicate}>
-            Aplicar
+            Continuar
           </Button>
         </DialogActions>
       </Dialog>
+      {bookingDialogGuard.discardDialog}
+      <Snackbar
+        open={Boolean(moveNotice)}
+        autoHideDuration={8000}
+        onClose={(_event, reason) => {
+          if (reason !== 'clickaway') setMoveNotice(null);
+        }}
+        message={moveNotice?.message}
+        action={(
+          <Button color="inherit" size="small" onClick={undoMove}>
+            Deshacer
+          </Button>
+        )}
+      />
     </>
   );
 }

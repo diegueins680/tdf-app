@@ -1,13 +1,15 @@
 import { jest } from '@jest/globals';
 jest.unstable_mockModule('../features/interactions/InteractionPanel', () => ({ InteractionPanel: () => null }));
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
+import type { Directory } from '../api/directory';
 import { expectNoSeriousAccessibilityViolations } from '../test/accessibility';
 
 const profileMock = jest.fn<(slug: string) => Promise<Record<string, unknown>>>();
+const venueUpcomingEventsMock = jest.fn<typeof Directory.venueUpcomingEvents>();
 const profileReviewsMock = jest.fn(async () => ({ items: [], nextCursor: null }));
 const reviewEligibilityMock = jest.fn(async () => []);
 const directoryRsvpFeedMock = jest.fn(async () => ({ feedItems: [], feedNextCursor: null }));
@@ -30,6 +32,7 @@ jest.unstable_mockModule('../api/directory', () => ({
     profile: profileMock,
     event: profileMock,
     venue: profileMock,
+    venueUpcomingEvents: venueUpcomingEventsMock,
     profileReviews: profileReviewsMock,
     reviewEligibility: reviewEligibilityMock,
     createReview: jest.fn(),
@@ -73,6 +76,7 @@ const { ApiError } = await import('../api/client');
 jest.unstable_mockModule('../api/client', () => ({ ApiError, API_BASE_URL: 'https://tdf-hq.example.test' }));
 
 const { default: DirectoryPublicDetailPage } = await import('./DirectoryPublicDetailPage');
+const { useMetaTags: metaTagsMock } = await import('../hooks/useMetaTags');
 const { default: appI18n } = await import('../i18n');
 
 const profile = {
@@ -128,6 +132,7 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     sessionMock = null;
     adminAccessMock.mockReset().mockResolvedValue({ eaaAccess: 'none' });
     profileMock.mockReset().mockResolvedValue(profile);
+    venueUpcomingEventsMock.mockReset().mockResolvedValue([]);
     profileReviewsMock.mockReset().mockResolvedValue({ items: [], nextCursor: null });
     reviewEligibilityMock.mockReset().mockResolvedValue([]);
     directoryRsvpFeedMock.mockReset().mockResolvedValue({ feedItems: [], feedNextCursor: null });
@@ -146,6 +151,7 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     const link = await screen.findByRole('link', { name: 'Registrar una jam' });
     const target = '/social/eventos/nuevo?circuito=jams';
     expect(link.getAttribute('href')).toBe(signedIn ? target : '/login?redirect=' + encodeURIComponent(target));
+    expect(screen.getByRole('link', { name: 'Ver todas las jams' }).getAttribute('href')).toBe('/jams');
   });
 
   it.each(['owner', 'admin'])('links an event %s to management even without ticket sales', async (access) => {
@@ -155,6 +161,13 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Gestionar evento' }));
     expect(adminAccessMock).toHaveBeenCalledWith('238');
     expect((await screen.findByLabelText('Destino protegido')).textContent).toBe('/social/eventos/238');
+  });
+
+  it('shows the studio profile with the previous API response', async () => {
+    profileMock.mockResolvedValue({ ...profile, kind: 'studio', name: 'Estudio anterior' });
+    renderPage('/directorio/tdf-records-estudio');
+    expect(await screen.findByText('Estudio anterior')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Feed' })).toBeNull();
   });
 
   it('routes a public moment discussion to the existing media page', async () => {
@@ -388,6 +401,30 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     view.queryClient.clear();
   });
 
+  it.each(['22', '83'])('lists the public schedule for venue %s and links to each event', async (venueId) => {
+    profileMock.mockResolvedValue({ name: 'Sala de conciertos', id: Number(venueId) });
+    venueUpcomingEventsMock.mockResolvedValue([
+      { id: '301', title: 'Concierto de cuerdas', startTime: '2030-06-02T02:00:00Z', timezone: 'Europe/Madrid' },
+      { id: '302', title: 'Jam de verano', startTime: '2030-06-03T19:00:00Z' },
+    ]);
+    renderPage(`/venues/${venueId}`);
+    const agenda = within(await screen.findByRole('region', { name: 'Próximos eventos' }));
+    const first = await agenda.findByRole('link', { name: /Concierto de cuerdas/ });
+    expect(venueUpcomingEventsMock).toHaveBeenCalledWith(venueId, expect.anything());
+    expect(first.querySelector('time')?.textContent).toMatch(/2 de junio.*04:00/);
+    expect(agenda.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/eventos/301', '/eventos/302']);
+  });
+
+  it('keeps venue details available when the agenda fails and retries the same venue', async () => {
+    profileMock.mockResolvedValue({ name: 'Casa de la música' });
+    venueUpcomingEventsMock.mockRejectedValueOnce(new Error('offline'));
+    renderPage('/venues/41');
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Por ahora no hay eventos públicos programados.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Casa de la música' })).toBeTruthy();
+    expect(venueUpcomingEventsMock.mock.calls.map(([id]) => id)).toEqual(['41', '41']);
+  });
+
   it('shows the venue image from the public venue projection', async () => {
     profileMock.mockResolvedValue({
       id: 22,
@@ -473,10 +510,27 @@ describe('canonical public event authentication fallback', () => {
     expect(link.getAttribute('href')).toBe('/social/eventos/141?utm_source=invitation&memoryInvite=synthetic&compose=1#momentos');
   });
 
+  it.each([
+    ['completed', '2026-11-24T05:00:00Z', null, false],
+    ['published', '2026-11-24T05:00:00Z', null, false],
+    ['published', '2026-11-24T05:00:00Z', '2026-11-25T01:00:00Z', false],
+    ['published', '2026-11-24T05:00:00Z', '2026-11-26T01:00:00Z', true],
+    ['published', '2026-11-26T05:00:00Z', null, true],
+  ] as const)('gates the external CTA and retains Momentos for %s, %s to %s', async (workflowStateCode, startTime, endTime, canBuy) => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-25T18:00:00Z'));
+    profileMock.mockResolvedValueOnce({ ...event, id: 261, title: 'The Strokes en Quito',
+      description: 'Fuente: https://www.livenation.lat/event/the-strokes-reality-awaits-quito-tickets-edp1687929',
+      workflowStateCode, startTime, endTime });
+    renderPage('/eventos/261');
+    const moments = await screen.findByRole('link', { name: 'Compartir mis momentos' });
+    expect(moments.getAttribute('href')).toBe('/social/eventos/261?compose=1#momentos');
+    expect(Boolean(screen.queryByRole('link', { name: 'Comprar entradas en Live Nation' }))).toBe(canBuy);
+  });
+
   it('sends buyers to the external vendor when TDF has no storefront for the event', async () => {
     profileMock.mockResolvedValueOnce({
       ...event,
-      id: 211,
+      id: 211, workflowStateCode: 'published', startTime: '2099-08-20T22:00:00Z', endTime: null,
       description: 'Verde 70 en Miami.\nEntradas y detalles: https://www.eventbrite.com/e/verde-70-en-miami-tickets-2001152275325',
     });
     storefrontMock.mockResolvedValueOnce({ eventId: 211, checkoutAvailable: false, tiers: [], policy: null,
@@ -518,5 +572,52 @@ describe('canonical public event authentication fallback', () => {
     expect(await screen.findByText('Las entradas están agotadas.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Ver entradas' })).toBeNull();
     expect(screen.queryByText('Ticket inventory is currently exhausted')).toBeNull();
+  });
+});
+
+describe('public detail dead ends and previews', () => {
+  const lastMetaTags = () => (metaTagsMock as unknown as jest.Mock<(tags: Record<string, unknown>) => void>).mock.calls.at(-1)?.[0];
+  beforeEach(async () => {
+    sessionMock = null;
+    profileMock.mockReset();
+    venueUpcomingEventsMock.mockReset().mockResolvedValue([]);
+    storefrontMock.mockReset().mockRejectedValue(new Error('storefront unavailable'));
+    await appI18n.changeLanguage('es');
+  });
+  afterEach(() => { cleanup(); jest.restoreAllMocks(); });
+
+  it('tells a visitor with a wrong event link what happened and where the events are', async () => {
+    profileMock.mockRejectedValue(new ApiError('Not found', 404));
+    renderPage('/eventos/999999');
+    expect(await screen.findByRole('heading', { level: 1, name: 'No encontramos este evento' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver eventos' }).getAttribute('href')).toBe('/social/eventos');
+    expect(lastMetaTags()).toMatchObject({ title: 'Evento no encontrado', robots: 'noindex,follow' });
+  });
+
+  it('leaves the agenda out when the server has none for the venue, instead of a retry error', async () => {
+    profileMock.mockResolvedValue({ name: 'Casa de la música' });
+    venueUpcomingEventsMock.mockRejectedValue(new ApiError('Not found', 404));
+    renderPage('/venues/7');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Casa de la música' })).toBeTruthy();
+    await waitFor(() => expect(venueUpcomingEventsMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Próximos eventos' })).toBeNull());
+    expect(screen.queryByText(/No pudimos actualizar la agenda/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
+  it('leads the share description with the date and place, and shows site names for pasted addresses', async () => {
+    profileMock.mockResolvedValue({
+      id: 141, title: 'Jueves de Jam', startTime: '2030-06-06T01:00:00Z', timezone: 'America/Guayaquil',
+      venue: { id: 7, name: 'TDF Estudios' },
+      description: 'Dirección del evento: Calle de Prueba 12, Quito\n\nJam abierta. Más información: https://www.passline.example/eventos/jam?utm_source=x',
+    });
+    renderPage('/eventos/141');
+    const link = await screen.findByRole('link', { name: 'passline.example' });
+    expect(link.getAttribute('href')).toBe('https://www.passline.example/eventos/jam?utm_source=x');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+    const tags = lastMetaTags();
+    const description = typeof tags?.['description'] === 'string' ? tags['description'] : '';
+    expect(description).toMatch(/^miércoles, 5 de junio de 2030.* · TDF Estudios\. Jam abierta\./);
+    expect(description).not.toContain('Dirección del evento');
   });
 });

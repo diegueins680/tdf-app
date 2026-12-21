@@ -8,6 +8,8 @@ authorization tests remain required for the implementation.
 The shared gate also runs the [chat mutation boundary](../system/messaging.md),
 with its separately stated sequential scope and two mandatory negative controls.
 
+The [verification report](booking-ticket-lease-verification.md) covers room bookings, ticket admission, and confirmation worker recovery.
+
 ## Toolchain used
 
 The payment-intent expiry boundary additionally runs
