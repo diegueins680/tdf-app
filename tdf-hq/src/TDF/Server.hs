@@ -1203,7 +1203,11 @@ artistPublicServer =
   :<|> artistProfileById
   :<|> (\artistId -> do
           valid <- either throwError pure (validatePositiveIdField "artistId" artistId)
-          runDB (publicArtistPosts (toSqlKey valid)))
+          -- A hidden artist answers exactly like an absent one: an empty list
+          -- (ART-PUBLIC-VISIBILITY-001).
+          runDB $ do
+            listed <- ArtistVisibility.artistPartyPubliclyListed (toSqlKey valid)
+            if listed then publicArtistPosts (toSqlKey valid) else pure [])
   where
     listArtists :: AppM [ArtistProfileDTO]
     listArtists = do
