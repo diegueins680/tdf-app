@@ -34192,6 +34192,450 @@
       "critical": true
     },
     {
+      "id": "MUSIC-PRODUCTION-001",
+      "title": "Private per-song production management",
+      "statement": "GET /productions, POST /productions, POST /productions/{project}/actions and GET /productions/{project}/versions/{version}/audio expose a member-scoped workspace with version-bound review and producer-confirmed planning.",
+      "domain": "MUSIC",
+      "actors": [
+        "Project producer",
+        "Engineer",
+        "Invited artist or client"
+      ],
+      "preconditions": [
+        "Active TDF session, project membership and object-specific role or grant."
+      ],
+      "inputs": [
+        "Song template, dependency, private file revision, version decision, booking reference and proposed dates."
+      ],
+      "state": {
+        "work": "five production statuses, independent blockage",
+        "reviews": "immutable file and terminal decision per review",
+        "schedule": "committed dates, revision and persistent proposal"
+      },
+      "allowedTransitions": [
+        "Publish audio, request changes, publish next revision, approve exact current revision.",
+        "Propose dates, check booking and current plan, confirm as producer."
+      ],
+      "forbiddenTransitions": [
+        "Cycle, stale approval, incompatible decision, foreign file read and stale plan confirmation."
+      ],
+      "effects": [
+        "A shared task updates once for all its songs."
+      ],
+      "authorization": "Project role, team assignment, explicit version grant, active session and booking authority.",
+      "privacy": "Private audio remains in managed storage. A client sees only shared revisions in projects they belong to.",
+      "concurrency": "Graph, publication, decision and plan transitions serialize on the project row. The browser disables further commands until both the pending write and its refreshed projection finish. Project-specific draft state is bound to the selected project identity; switching projects cannot retarget an old invitation, task or timeline draft.",
+      "idempotency": "A prior feedback receipt returns its original result for an identical actor, request, note, kind and revision.",
+      "failure": "403 or 404 for denied access; 409 for stale or conflicting transitions.",
+      "recovery": "Refresh the scoped projection, inspect the recorded decision or recalculate a schedule.",
+      "observability": "Visible per-version history, next owner, causal scheduling proposals and cross-project load.",
+      "authority": "Owner implementation request on 2026-11-18",
+      "source": "formal/production/README.md",
+      "property": "Member-scoped production, acyclic dependencies, exact-version approval, stable decision replay and confirmed scheduling.",
+      "contract": "formal/production/README.md",
+      "implementation": [
+        "tdf-hq-ui/src/components/SidebarNav.tsx",
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx",
+        "tdf-hq-ui/src/pages/LabelProjectsPage.tsx",
+        "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
+        "tdf-hq-ui/src/api/productions.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/productions.yaml",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/API/Production.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Server/Production.hs",
+        "tdf-hq/src/TDF/ContentStorage.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/sql/2026-11-18_production_workspace.sql",
+        "scripts/production-migrations.json",
+        "scripts/lib/production-release.mjs",
+        "tdf-hq-ui/src/features/production/WorkspaceViews.tsx",
+        "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+        "tdf-hq-ui/src/features/production/Review.tsx"
+      ],
+      "tests": [
+        "scripts/verify-production-workspace.sh",
+        "scripts/test-production-workspace.py",
+        "tdf-hq-ui/src/api/productions.test.ts",
+        "scripts/test-production-workspace-browser.py",
+        "scripts/__tests__/catalog-list-audit.test.mjs",
+        ".github/workflows/event-operations-formal.yml",
+        ".github/workflows/event-raci-browser.yml",
+        "tdf-hq-ui/src/pages/ProductionWorkspacePage.test.tsx"
+      ],
+      "formalModels": [
+        "formal/production/decision.cfg",
+        "formal/production/graph.cfg",
+        "formal/production/plan.cfg",
+        "formal/production/read.cfg",
+        "formal/production/review.cfg",
+        "formal/production/Workspace.tla"
+      ],
+      "verification": "TLC explores separate bounded scenarios, with negative controls. PostgreSQL overlapping transactions exercise implementation operations.",
+      "evidence": "See commands and observed scope in the production workspace report.",
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Bounded model and exercised PostgreSQL histories. Release evidence is tracked separately.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The executable model abstracts files, network delivery, authentication and database locking. Deployment requires separate verification."
+      }
+    },
+    {
+      "id": "EVT-AGREEMENT-001",
+      "statement": "Only the designated active account can accept the current sent organizer-approved event agreement; accepted content, its plan annex and evidence remain immutable.",
+      "authority": "approved",
+      "source": "User-approved event agreement workflow; formal/system/event-agreements.md",
+      "property": "authenticated authorized current version and hash with consent and matching name; one immutable acceptance and frozen annex",
+      "contract": "formal/system/event-agreements.md",
+      "implementation": [
+        "tdf-hq/sql/2026-11-03_event_agreements.sql",
+        "tdf-hq/src/TDF/Contracts/EventWorkspace.hs",
+        "tdf-hq/src/TDF/Contracts/EventWorkspaceAPI.hs",
+        "tdf-hq/src/TDF/Contracts/Server.hs",
+        "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq-ui/src/api/eventWorkspace.ts",
+        "tdf-hq-ui/src/pages/EventAgreementsPage.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx",
+        "tdf-hq-ui/src/components/notificationTarget.ts",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        ".github/workflows/event-agreements.yml",
+        ".github/workflows/event-operations-formal.yml",
+        "scripts/production-migrations.json",
+        "docs/catalog-persistence/catalog-list-decisions.json",
+        "formal/system/state-machine-bindings.json",
+        "docs/catalog-persistence/event-agreements-smtp-reconciliation-20261106.json",
+        "tdf-hq/sql/2026-11-07_event_agreement_identity_guards.sql",
+        "tdf-hq/sql/2026-11-07_event_agreement_identity_guards_rollback.sql",
+        "tdf-hq-ui/src/config/eventAgreementsRollout.ts",
+        "tdf-hq-ui/src/vite-env.d.ts"
+      ],
+      "verification": "Actual isolated PostgreSQL migration tests, web response/session regressions, Haskell document and delivery tests in Stack CI, bounded TLC baseline and five negative configurations. Current-main integration additionally exercises archived-reference forward/replay/rollback with actualSQL and exact-true/default-off web rollout controls. The UI switch is not authorization and old bounded model evidence does not prove these additions.",
+      "evidence": "Event agreement persistence CI; web focused tests; account acceptance TLC output; Stack CI. Deployment is independent.",
+      "status": "specified and implemented",
+      "historicalStatus": "new workflow",
+      "critical": true,
+      "title": "Private event proposal and account acceptance",
+      "domain": "EVENT",
+      "actors": [
+        "event organizer",
+        "designated recipient",
+        "unrelated account"
+      ],
+      "preconditions": [
+        "Current authenticated session; event has assigned organizer; production migration installed"
+      ],
+      "inputs": [
+        "Strict action payload; expected version and SHA-256; explicit consent and recipient legal name"
+      ],
+      "state": {
+        "boundary": "formal/system/event-agreements.md",
+        "property": "draft -> approved draft -> sent -> accepted or rejected or changes requested or withdrawn",
+        "states": [
+          "draft",
+          "sent",
+          "changes_requested",
+          "accepted",
+          "rejected",
+          "withdrawn"
+        ],
+        "initial": "draft",
+        "transitions": {
+          "draft": [
+            "sent",
+            "withdrawn"
+          ],
+          "sent": [
+            "changes_requested",
+            "accepted",
+            "rejected",
+            "withdrawn"
+          ],
+          "changes_requested": [
+            "draft",
+            "withdrawn"
+          ],
+          "rejected": [
+            "draft"
+          ],
+          "withdrawn": [
+            "draft"
+          ],
+          "accepted": []
+        }
+      },
+      "allowedTransitions": [
+        "Organizer saves versioned plan and proposals; approves exact complete document and cap; sends it. Recipient accepts, rejects or requests changes. Accepted agreements require a separate amendment."
+      ],
+      "forbiddenTransitions": [
+        "Unsent, stale, unapproved, incomplete or foreign acceptance; direct artist edits; rewriting accepted evidence"
+      ],
+      "effects": [
+        "Atomic persisted commands and in-app notifications; private downloadable plan, proposal and acceptance PDF"
+      ],
+      "authorization": "Current-session check wraps each read or write. Event owner and explicitly assigned recipient only; assignment does not grant event editor rights.",
+      "privacy": "No public legal documents or comments; authenticated no-store downloads; no real artist information in fixtures.",
+      "concurrency": "Event lock before agreement lock serializes revisions, snapshots, acceptance and withdrawal. One acceptance primary key.",
+      "idempotency": "Actor/event/request-bound digest; identical retries reuse original response; clients reread current state; authorization precedes replay.",
+      "failure": "Preserve input on network/stale errors; reject malformed content and incomplete scope/cap; PDF or missing migration returns unavailable, never fake success.",
+      "recovery": "Retry same command key for same intent, refresh current truth; separate version/amendment for changed terms; reviewed SQL deployment.",
+      "observability": "Immutable action history, actor account, exact version and hash, server UTC timestamps and downloadable evidence.",
+      "tests": [
+        "scripts/test-event-agreements.py",
+        "scripts/verify-event-agreements-formal.mjs",
+        "tdf-hq-ui/src/api/eventWorkspace.test.ts",
+        "tdf-hq-ui/src/api/eventWorkspace.fixture.ts",
+        "tdf-hq-ui/src/pages/EventAgreementsPage.test.tsx",
+        "tdf-hq-ui/src/components/notificationTarget.test.ts",
+        "tdf-hq/test/TDF/Contracts/EventWorkspaceSpec.hs",
+        "tdf-hq/test/TDF/Contracts/DeliverySpec.hs",
+        "scripts/__tests__/catalog-list-audit.test.mjs",
+        "scripts/test-event-agreement-identity-guards.py",
+        "scripts/test-event-agreement-runner-safety.py",
+        "tdf-hq-ui/src/config/eventAgreementsRollout.test.ts"
+      ],
+      "formalModels": [
+        "formal/event-operations/EventAgreement.tla",
+        "formal/event-operations/EventAgreement.cfg"
+      ],
+      "confidence": "Bounded lifecycle and actual PostgreSQL guards tested locally; Haskell compile, deployed schema, legal sufficiency and production correspondence require independent evidence.",
+      "ambiguity": [
+        "No certified signature provider or cryptographic identity proof. Event proposals use internal notifications; separate generic contracts retain SMTP delivery. No native acceptance UI. Document recipients and all commercial/legal scope must be verified before real send."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local SQL/UI/model checks do not establish production deployment or full-width refinement; Mobile write authorization and exact Stack CI remain prerequisites."
+      }
+    },
+    {
+      "id": "EVT-CRM-001",
+      "title": "Private event invitations, CRM and canonical payment reconciliation",
+      "domain": "EVT",
+      "statement": "Implement seven-day single-use account-bound event invitations, current event-scoped roles, deduplicated CRM/imports and canonical sales evidence while transport combinations remain disabled pending joint checkout verification.",
+      "authority": "Explicit Diego implementation instruction, private main session 2026-11-07; no authorization for merge, deployment, publication, activation or real invitation.",
+      "source": "docs/events/event-crm.md",
+      "contract": "docs/events/event-crm.md",
+      "actors": [
+        "Canonical event organizer",
+        "Invited coordinator",
+        "Assigned salesperson",
+        "Explicitly delegated payment verifier",
+        "Authenticated invitation recipient"
+      ],
+      "preconditions": [
+        "Existing canonical event and organizer verified before real use",
+        "Private CRM explicitly enabled for the event",
+        "Current authenticated session",
+        "Synthetic local validation until authorized review"
+      ],
+      "inputs": [
+        "Event ID, canonical Party identity or privately confirmed recipient email",
+        "Seven-day invitation token; no raw token persisted",
+        "Versioned CRM commands and idempotency UUID",
+        "Reviewed CSV rows, canonical order and manual payment evidence"
+      ],
+      "state": {
+        "invitation": "pending, accepted or revoked; expires exactly seven days after issue",
+        "membership": "active event-only role or withdrawn",
+        "lead": "one canonical contact/event, assigned owner, workflow stage and follow-up",
+        "payment": "existing checkout/payment/evidence/tickets; no spreadsheet capture",
+        "transport": "known schedule, unknown capacity until confirmed; combination checkout disabled"
+      },
+      "allowedTransitions": [
+        "Current organizer issues coordinator or explicitly designated verifier; coordinator may invite sales only",
+        "Correct account or current verified email previews permissions and accepts atomically once",
+        "Authorized event role updates assigned contacts and canonical logistics",
+        "Import preview resolves ambiguous contacts; repeat confirmation reuses contacts and links",
+        "Independent organizer/delegate verifies existing manual evidence and finalizes canonical order atomically",
+        "Existing refund and cancellation controls release stock and reduce net sales"
+      ],
+      "forbiddenTransitions": [
+        "Use wrong, expired, revoked or already consumed invitation",
+        "Use stale event membership after withdrawal or access another event",
+        "Coordinator/sales changes prices, publication, refunds or higher roles",
+        "Count imported interest or unverified paid claim as a sale",
+        "Allocate transport orders before verified joint ticket/outbound/return inventory",
+        "Persist raw invitation tokens or publish recipient email in shared evidence"
+      ],
+      "effects": [
+        "Additive default-off CRM schema and immutable audit",
+        "Reuse canonical identity, orders, payment evidence, tickets, logistics and waitlist",
+        "No production write or real recipient invitation in validation"
+      ],
+      "authorization": "Exact canonical organizer retains administration; coordinator/sales/verifier scoped to event. Server rechecks current session and membership on every operation and replay. Existing financial independence is retained.",
+      "privacy": "Raw tokens returned only on first issue, fragment-only URL, hashed token/email binding, SMTP proof; no analytics on CRM/invitation screens. Public fixtures are synthetic; actual pilot inventory and screenshots are private.",
+      "concurrency": "Event/control row fence serializes current authority; membership changes advance version to abort stale repeatable-read waiters. Acceptance consumes and grants within one transaction. Canonical checkout locks own stock/payment state.",
+      "idempotency": "Actor/event/UUID command receipts; stable import/contact keys and event/contact uniqueness; canonical payment/refund receipts prevent double capture/release.",
+      "failure": "Invalid identity, session, event, version, evidence, transport or email delivery fails closed. Unknown capacities and absent joint checkout keep combination sales disabled.",
+      "recovery": "Revoke pending invitation or withdraw active membership separately; populated rollback refuses data loss. Existing canonical refunds/cancellation remain authoritative.",
+      "observability": "Synthetic PostgreSQL lock-barrier, HTTP actual-session/checkout, mobile browser, CSV and analytics tests; bounded policy model with eight unsafe variants. No production qualification claim.",
+      "implementation": [
+        ".github/workflows/event-crm.yml",
+        "scripts/production-migrations.json",
+        "tdf-hq-ui/src/analytics/posthog.ts",
+        "tdf-hq-ui/src/api/eventCrm.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/pages/EventCrmPage.tsx",
+        "tdf-hq-ui/src/pages/EventTeamInvitationPage.tsx",
+        "tdf-hq-ui/src/pages/LoginPage.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq-ui/src/utils/videoSource.ts",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/event-crm.yaml",
+        "tdf-hq/sql/2026-11-07_event_crm.sql",
+        "tdf-hq/sql/2026-11-07_event_crm_rollback.sql",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/EventOperations/CrmAPI.hs",
+        "tdf-hq/src/TDF/Server/EventCrmPayments.hs",
+        "tdf-hq/src/TDF/Server/EventCrm.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Server/TicketManualPayments.hs",
+        "tdf-hq/src/TDF/Ticketing/Inventory.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "scripts/__tests__/event-crm-browser.mjs",
+        "scripts/__tests__/event-crm-http.mjs",
+        "scripts/__tests__/event-crm-model.test.mjs",
+        "scripts/test-event-crm-http.py",
+        "scripts/test-event-crm.py",
+        "tdf-hq-ui/src/__tests__/analytics.test.ts",
+        "tdf-hq-ui/src/api/eventCrm.test.ts",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
+        "tdf-hq-ui/src/pages/EventTeamInvitationPage.test.tsx",
+        "tdf-hq/test/EventCrmHttpMain.hs",
+        "tdf-hq/test/integration/event_crm_fixture.sql",
+        "tdf-hq/test/integration/event_crm_http_fixture.sql"
+      ],
+      "formalModels": [
+        "formal/event-operations/event-crm-model.mjs"
+      ],
+      "status": "specified and implemented",
+      "confidence": "Scoped local implementation and executable finite tests; independent review and authorized environment remain pending.",
+      "ambiguity": [
+        "Real organizer/event ID, start time, transport capacities and authorized environment pending private confirmation."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local source/tests only. Joint transport checkout intentionally disabled; real event/account qualification and authorized release remain pending."
+      },
+      "property": "No unauthorized or duplicated role grant, canonical contact link, sale or stock allocation; withdrawing event access fences later reads, writes, exports and retries.",
+      "verification": "Executable bounded policy plus PostgreSQL concurrent acceptance and withdrawal, actual-session HTTP financial lifecycle and real mobile browser.",
+      "evidence": "Private pilot package and sanitized local counts; CI receipts remain separate."
+    },
+    {
+      "id": "AUTH-EVENT-WATCH-001",
+      "title": "Purpose-limited event watch service credentials",
+      "domain": "AUTH",
+      "statement": "An event-watch service may ingest only its server-scoped research candidates. Each commit requires an active unexpired parent client and purpose-specific short-lived session; publication also requires an explicit publication grant and existing research checks. Service credentials never grant interactive administrative authority. Existing-event materialization also requires the current curator and service namespace under retained event/reference locks; a reassigned curator cannot reuse another creator's run.",
+      "authority": "User authorized dedicated event-watch authentication and third-party event imports, 2026-10-21",
+      "source": "tdf-hq/docs/event-watch-service-auth.md",
+      "contract": "formal/system/event-watch-service-auth.md",
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "Source-bound local canonical Stack/GHC9.10.3, focused Hspec and PostgreSQL16.13/HTTP checks passed with controlled original-implementation counterexamples; paired client, current hosted checks and independent review remain.",
+      "state": {
+        "client": [
+          "active",
+          "revoked",
+          "expired"
+        ],
+        "session": [
+          "issued",
+          "expired",
+          "invalidated"
+        ]
+      },
+      "allowedTransitions": [
+        "Operator provisions scoped client",
+        "Current client exchanges secret for session",
+        "Operator rotation invalidates sessions"
+      ],
+      "forbiddenTransitions": [
+        "Service credential becomes interactive administrator",
+        "Expired or revoked session commits an import",
+        "Unscoped client publishes an event"
+      ],
+      "effects": [
+        "Source-backed candidate and optional event/audit commit together",
+        "Client update invalidates its sessions"
+      ],
+      "observability": "Candidate/run audit identifies the curator Party and namespace; credentials and database errors are not exposed.",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Finite actual native/SQL/HTTP controls qualify the exercised paths. No all-schedule, replica-clock or whole-program refinement proof; current paired API, hosted CI and independent review remain merge gates, with operational provisioning/deployment separate."
+      },
+      "actors": [
+        "Event research service",
+        "Credential operator"
+      ],
+      "preconditions": [
+        "Reviewed schema deployed",
+        "Operator provisions a purpose-specific client"
+      ],
+      "inputs": [
+        "Random service credential",
+        "Source-backed event candidate",
+        "Publication intent"
+      ],
+      "authorization": "Separate AuthProtect event-watch context; client namespace and publication scope are checked inside the write transaction. Existing targets require both current event organizer and a retained current-provider reference; separate clients sharing an audit Party do not share authority. A provider-ref-selected target requires that exact reference key still map to the target after its event lock wait; a different alias is insufficient.",
+      "privacy": "Only hashes stored; no secrets in logs, SQL, repository or public configuration.",
+      "concurrency": "Parent/session locks retained through commit; expiry checked after lock waits. Existing event then namespace-reference locks retain both owner and scope through the service transaction.",
+      "idempotency": "Stable client provider and external ID use existing research deduplication and audit receipts. Reused runs retain their historical creator; a changed curator must choose a new run key.",
+      "failure": "Invalid credentials or scope reject; all failed imports roll back; persistence errors sanitized.",
+      "recovery": "Rotate/revoke parent client to invalidate all issued sessions; preserve manually edited materialized events.",
+      "property": "commit implies current service session, current client and permitted publication",
+      "implementation": [
+        "tdf-hq/src/TDF/API/EventWatch.hs",
+        "tdf-hq/src/TDF/Server/EventWatch.hs",
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Server/EventResearch.hs",
+        "tdf-hq/sql/2026-10-21_event_watch_service_auth.sql",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/event-watch.yaml",
+        "tdf-hq/tdf-hq.cabal",
+        "scripts/event-watch-client.mjs",
+        "scripts/production-migrations.json",
+        ".github/workflows/event-watch-auth.yml",
+        "tdf-hq/sql/2026-11-07_event_watch_archived_actor_guard.sql",
+        ".github/workflows/ci.yml"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/EventWatchSpec.hs",
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq/test/sql/event_watch_service_auth.sql",
+        "scripts/event-watch-client.test.mjs",
+        "scripts/test-event-watch-http.py",
+        "scripts/__tests__/event-watch-http-runner.test.mjs",
+        "tdf-hq/test/sql/event_watch_archived_actor.sql"
+      ],
+      "formalModels": [
+        "scripts/event-watch-auth-model.test.mjs"
+      ],
+      "verification": "Original Hspec lifetime/hash/parser and provisioning/model negative controls; complete canonical SQL apply/replay and absent archive-guard negative control; compiled-app HTTP namespace/interactive isolation, publication/pilot eligibility, session retention, rotation/deactivation and expiry during observed row/advisory lock waits. Execution receipts retain their actual source and finite scope. Controlled original implementation fails foreign-event, linked-replay, shared-actor namespace, post-admission ownership-transfer and reused-run creator cases; final implementation must pass the same frozen HTTP harness. A separate actual deleted-reference control exposes stale selection despite enabled pilot/search triggers; the exact mapping is rechecked under a retained share lock.",
+      "evidence": "Candidate-specific test logs; see contract for explicit limits.",
+      "ambiguity": [
+        "Finite controlled transactions do not establish all concurrent schedules, replica clock behavior or physical commit-time expiry measurement.",
+        "Live deployment, edge rate limits, curator provisioning and private job-secret delivery are operational prerequisites not performed by code integration."
+      ]
+    },
+    {
       "id": "MSG-META-TLS-001",
       "title": "Outbound calls to Meta's Graph API complete their TLS handshake",
       "statement": "The API's shared outbound HTTPS client connects to Meta Graph hosts (facebook.com, instagram.com and their subdomains) with TLS 1.2, because the TLS library cannot complete a TLS 1.3 handshake with them. Every other host keeps the library defaults. Certificate validation is unchanged for all hosts.",

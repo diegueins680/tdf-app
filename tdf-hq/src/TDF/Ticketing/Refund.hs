@@ -269,12 +269,13 @@ requestTicketRefundForOrder actor eventKey orderKey requestedAmount reason now =
         pure entity
       Nothing -> do
         -- PayPal refunds are executed by the provider; staff-verified bank
-        -- transfers are returned by staff and completed with the bank reference.
+        -- transfers and cash sales are returned by staff and completed with
+        -- the reference of that return.
         bindings <- rawSql
           "SELECT runtime.checkout_id::text,attempt.id::text,attempt.environment,attempt.merchant_account_ref,\
           \ runtime.checkout_total_minor,runtime.currency,attempt.provider FROM event_ticket_checkout_runtime runtime\
           \ JOIN commerce_payment_attempt attempt ON attempt.checkout_id=runtime.checkout_id\
-          \ WHERE runtime.order_id=? AND runtime.event_id=? AND attempt.provider IN ('paypal','bank_transfer','payphone')\
+          \ WHERE runtime.order_id=? AND runtime.event_id=? AND attempt.provider IN ('paypal','bank_transfer','cash','payphone')\
           \ AND attempt.status='succeeded' AND attempt.currency=runtime.currency\
           \ AND attempt.amount_minor=runtime.checkout_total_minor"
           [toPersistValue orderKey,toPersistValue eventKey]
@@ -283,6 +284,7 @@ requestTicketRefundForOrder actor eventKey orderKey requestedAmount reason now =
             case (providerText :: Text) of
               "paypal" -> pure (checkout,attempt,environment,merchant,total,currency,C.ProviderPayPal)
               "bank_transfer" -> pure (checkout,attempt,environment,merchant,total,currency,C.ProviderBankTransfer)
+              "cash" -> pure (checkout,attempt,environment,merchant,total,currency,C.ProviderCash)
               "payphone" -> pure (checkout,attempt,environment,merchant,total,currency,C.ProviderPayPhone)
               _ -> fail "Refund requires one verified ticket payment"
           _ -> fail "Refund requires one verified ticket payment"

@@ -69,6 +69,8 @@ library
     TDF.API.Label
     TDF.API.Drive
     TDF.API.ContentStorage
+    TDF.API.Production
+    TDF.Server.Production
     TDF.ContentStorage
     TDF.StorageVault
     TDF.DriveOAuthClient
@@ -79,6 +81,8 @@ library
     TDF.API.SocialDiscoveryAPI
     TDF.API.SocialSyncAPI
     TDF.Contracts.API
+    TDF.Contracts.EventWorkspaceAPI
+    TDF.Contracts.EventWorkspace
     TDF.Contracts.Server
     TDF.Contracts.Types
     TDF.Courses.Metadata
@@ -102,6 +106,8 @@ library
     TDF.Artists.Enrichment
     TDF.Auth
     TDF.AppleSignIn
+    TDF.API.EventWatch
+    TDF.Server.EventWatch
     TDF.VideoCampaigns
     TDF.Auth.AccountName
     TDF.Auth.GooglePicture
@@ -203,6 +209,9 @@ library
     TDF.Email.Service
     TDF.FeatureRegistry
     TDF.EventOperations.API
+    TDF.EventOperations.CrmAPI
+    TDF.Server.EventCrm
+    TDF.Server.EventCrmPayments
     TDF.EventOperations.DatabaseBoundary
     TDF.EventOperations.Server
     TDF.EventOperations.Types
@@ -496,6 +505,8 @@ test-suite tdf-hq-test
     TDF.TrialFollowUpSpec
     TDF.TrialIdentitySpec
     TDF.MarketplaceIdentitySpec
+    TDF.Contracts.DeliverySpec
+    TDF.Contracts.EventWorkspaceSpec
     TDF.Commerce.WorkerLoggingSpec
     TDF.Commerce.CheckoutMoneySpec
     TDF.Commerce.PaymentArithmeticSpec
@@ -574,6 +585,7 @@ test-suite tdf-hq-test
     TDF.Services.YouTubeSpec
     TDF.Services.RecordsIngestionSpec
     TDF.Server.EventResearchSpec
+    TDF.EventWatchSpec
     TDF.Trials.PublicLeadSpec
     TDF.Trials.SlotSuggestionsSpec
     TDF.DDEX.ERN.V432.ParseSpec

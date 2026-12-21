@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 574,
-    "named": 492,
+    "total": 583,
+    "named": 494,
     "path-named": 0,
-    "reviewed": 82,
+    "reviewed": 89,
     "unspecified": 0,
-    "covered": 574
+    "covered": 583
   },
   "routes": [
     {
@@ -1458,6 +1458,42 @@
     },
     {
       "method": "POST",
+      "path": "/event-crm/email/confirm",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/email/request",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/events/{eventId}/commands",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
+      "path": "/event-crm/invitations",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-CRM-001"
+      ],
+      "note": "EVT-CRM-001 specifies the event-scoped roles, single-use invitations, account-bound email proof and idempotent commands."
+    },
+    {
+      "method": "POST",
       "path": "/event-operations/events/{eventId}/tasks/{activityId}/complete",
       "basis": "named",
       "requirements": [
@@ -1877,6 +1913,24 @@
         "AUTH-WEBHOOK-001"
       ],
       "note": "AUTH-WEBHOOK-001 specifies the Meta signature check before any effect (503 unconfigured, 401 invalid); MSG-WHATSAPP-REDELIVERY-001 and MSG-META-REDELIVERY-001 specify store-once redelivery and PRIV-WEBHOOK-001 the logging."
+    },
+    {
+      "method": "PUT",
+      "path": "/integrations/event-watch/import",
+      "basis": "reviewed",
+      "requirements": [
+        "AUTH-EVENT-WATCH-001"
+      ],
+      "note": "AUTH-EVENT-WATCH-001 specifies the client namespace, the publication grant and the current session check inside the import transaction."
+    },
+    {
+      "method": "POST",
+      "path": "/integrations/event-watch/token",
+      "basis": "reviewed",
+      "requirements": [
+        "AUTH-EVENT-WATCH-001"
+      ],
+      "note": "AUTH-EVENT-WATCH-001 specifies the exchange of an active client secret for a 15-minute, purpose-limited session."
     },
     {
       "method": "PUT",
@@ -3073,6 +3127,22 @@
     },
     {
       "method": "POST",
+      "path": "/productions",
+      "basis": "named",
+      "requirements": [
+        "MUSIC-PRODUCTION-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/productions/{project}/actions",
+      "basis": "named",
+      "requirements": [
+        "MUSIC-PRODUCTION-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/proposals",
       "basis": "named",
       "requirements": [
@@ -4247,6 +4317,15 @@
       "requirements": [
         "EVT-WAITLIST-001"
       ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/workspace",
+      "basis": "reviewed",
+      "requirements": [
+        "EVT-AGREEMENT-001"
+      ],
+      "note": "EVT-AGREEMENT-001 specifies the organizer and recipient commands, version checks and recipient-only acceptance."
     },
     {
       "method": "DELETE",
