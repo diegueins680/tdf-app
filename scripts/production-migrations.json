@@ -1516,6 +1516,36 @@
       "id": "2026-12-02_event_production_studio",
       "path": "tdf-hq/sql/2026-12-02_event_production_studio.sql",
       "introducedBy": "c049e44036f048e2ec38674ff2bce9baa0427ba1"
+    },
+    {
+      "id": "2026-10-21_event_watch_service_auth",
+      "path": "tdf-hq/sql/2026-10-21_event_watch_service_auth.sql",
+      "introducedBy": "1cb1dada1ec2bfdd1abc3d4d4053979ba482f287"
+    },
+    {
+      "id": "2026-11-03_event_agreements",
+      "path": "tdf-hq/sql/2026-11-03_event_agreements.sql",
+      "introducedBy": "4c83907ef8a5d3d474514942543f70225ddc9b54"
+    },
+    {
+      "id": "2026-11-07_event_agreement_identity_guards",
+      "path": "tdf-hq/sql/2026-11-07_event_agreement_identity_guards.sql",
+      "introducedBy": "903c032752e3882add1cec353b4c6d90888cc362"
+    },
+    {
+      "id": "2026-11-07_event_crm",
+      "path": "tdf-hq/sql/2026-11-07_event_crm.sql",
+      "introducedBy": "1e85e3002342a53cd74ebaa336577f2fca3c8569"
+    },
+    {
+      "id": "2026-11-07_event_watch_archived_actor_guard",
+      "path": "tdf-hq/sql/2026-11-07_event_watch_archived_actor_guard.sql",
+      "introducedBy": "06d425070c47b1668c9136d5258656d98a9eb158"
+    },
+    {
+      "id": "2026-11-18_production_workspace",
+      "path": "tdf-hq/sql/2026-11-18_production_workspace.sql",
+      "introducedBy": "0a3d2e57686f8f165f0ca48b0756f905f73fbfdb"
     }
   ]
 }

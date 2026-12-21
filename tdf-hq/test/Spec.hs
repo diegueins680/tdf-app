@@ -47,6 +47,8 @@ import System.FilePath ((</>))
 import System.IO (hClose)
 import System.IO.Temp (withSystemTempDirectory, withSystemTempFile)
 import Test.Hspec
+import qualified TDF.Contracts.DeliverySpec as ContractDeliverySpec
+import qualified TDF.Contracts.EventWorkspaceSpec as EventWorkspaceSpec
 import qualified TDF.StorageSecuritySpec as StorageSecuritySpec
 import qualified TDF.VideoCampaignsSpec as VideoCampaignsSpec
 import qualified TDF.Venues.SearchSpec as VenueSearchSpec
@@ -213,6 +215,7 @@ import qualified TDF.Server.PaymentCapabilities as PaymentCapabilitiesServer
 import qualified TDF.Server.PaymentAvailability as PaymentAvailabilityServer
 import qualified TDF.Server.ProviderExecution as ProviderExecutionServer
 import qualified TDF.Server.EventResearchSpec as EventResearchSpec
+import qualified TDF.EventWatchSpec as EventWatchSpec
 import qualified TDF.Server.Merch as MerchServer
 import qualified TDF.Server.MerchRuntimeSpec as MerchRuntimeSpec
 import qualified TDF.Server.PaymentAuditSpec as PaymentAuditSpec
@@ -939,6 +942,8 @@ sampleSriScriptRequest =
 
 main :: IO ()
 main = hspec $ do
+    ContractDeliverySpec.spec
+    EventWorkspaceSpec.spec
     AccountNameSpec.spec
     GoogleProfileNameSpec.spec
     FailureBoundarySpec.spec
@@ -3012,7 +3017,7 @@ main = hspec $ do
                 , PlaceToPayAdapter.ptpLogin = "test-login"
                 , PlaceToPayAdapter.ptpSecretKey = "test-secret"
                 , PlaceToPayAdapter.ptpPaymentMethods =
-                    [(ProviderCapabilities.MethodCard, "visa,master")]
+                    [(ProviderCapabilities.MethodCard, Just "visa,master")]
                 })
             payPhone = fromRight (error "valid PayPhone fixture config")
               (PayPhoneAdapter.payPhoneAdapter PayPhoneAdapter.PayPhoneConfig
@@ -3068,6 +3073,24 @@ main = hspec $ do
             show summary `shouldNotContain` "test-secret"
             Data.Text.length (PlaceToPayAdapter.placeToPayReference
               "c07196fb-aedf-4a8d-ac50-0f97291c29f9") `shouldBe` 32
+
+        it "lets the buyer choose on Placetopay's page when the site sets no restriction" $ do
+            let open = fromRight (error "valid unrestricted PlaceToPay config")
+                  (PlaceToPayAdapter.placeToPayAdapter PlaceToPayAdapter.PlaceToPayConfig
+                    { PlaceToPayAdapter.ptpEnvironment = CheckoutStore.CheckoutSandbox
+                    , PlaceToPayAdapter.ptpLogin = "test-login"
+                    , PlaceToPayAdapter.ptpSecretKey = "test-secret"
+                    , PlaceToPayAdapter.ptpPaymentMethods =
+                        [(ProviderCapabilities.MethodCard, Nothing)]
+                    })
+                request = fromRight (error "valid unrestricted PlaceToPay create")
+                  (ProviderAdapter.adapterBuildCreate open adapterContext createPayment)
+                body = maybe "" (BL.unpack . A.encode) (ProviderAdapter.arBody request)
+            body `shouldNotContain` "paymentMethod"
+            body `shouldContain` "\"buyer\""
+            isLeft (ProviderAdapter.adapterBuildCreate open adapterContext createPayment
+              { ProviderAdapter.cpPaymentMethod = ProviderCapabilities.MethodDeunaQr
+              }) `shouldBe` True
 
         it "sends the PlaceToPay buyer structure required for certification" $ do
             let request = fromRight (error "valid PlaceToPay create fixture")
@@ -18754,6 +18777,7 @@ main = hspec $ do
     EventOperationsTypesSpec.spec
     EventOperationsDatabaseBoundarySpec.spec
     EventResearchSpec.spec
+    EventWatchSpec.spec
     VideoCampaignsSpec.spec
     VenueSearchSpec.spec
     ArtistSpec.spec

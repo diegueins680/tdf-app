@@ -928,6 +928,33 @@ notificationInboxSpec = describe "minimized notification inbox" $ do
     length [() | result <- results, Event.pesInserted result] `shouldBe` 1
     map Event.pesReference results `shouldSatisfy` (\refs -> head refs == last refs)
 
+  it "accepts PayPhone's notification and the buyer's return for one Button payment in either order" $ \pool -> do
+    let buttonBody extra = encodeStrict (A.object
+          ([ "TransactionId" A..= (1234 :: Int), "ClientTransactionId" A..= ("TDFC-synthetic" :: Text) ] <> extra))
+        fromBuyer = buttonBody []
+        fromPayPhone = buttonBody
+          ["StoreId" A..= ("synthetic-store" :: Text), "StatusCode" A..= (3 :: Int)]
+    forM_ [(fromPayPhone, fromBuyer), (fromBuyer, fromPayPhone)] $ \(earlier, later) -> do
+      creation <- newNotification Checkout.ProviderPayPhone
+      first <- storeNotification pool creation { Event.pecRawPayload = earlier } >>= requireRight
+      second <- storeNotification pool creation { Event.pecRawPayload = later } >>= requireRight
+      Event.pesInserted second `shouldBe` False
+      Event.pesReference second `shouldBe` Event.pesReference first
+      storeNotification pool creation { Event.pecRawPayload = later
+        , Event.pecProviderResource = Just "9999" } >>= (`shouldSatisfy` isLeft)
+
+  it "accepts a PayPhone redelivery of a Button event stored with its StoreId" $ \pool -> do
+    let body storeId extra = encodeStrict (A.object
+          ([ "TransactionId" A..= (1234 :: Int), "ClientTransactionId" A..= ("TDFC-synthetic" :: Text)
+           , "StoreId" A..= (storeId :: Text) ] <> extra))
+        status = ["StatusCode" A..= (3 :: Int)]
+    creation <- newNotification Checkout.ProviderPayPhone
+    historical <- insertHistoricalNotification pool creation { Event.pecRawPayload = body "synthetic-store" [] }
+    replay <- storeNotification pool creation { Event.pecRawPayload = body "synthetic-store" status } >>= requireRight
+    Event.pesReference replay `shouldBe` historical
+    Event.pesInserted replay `shouldBe` False
+    storeNotification pool creation { Event.pecRawPayload = body "other-store" status } >>= (`shouldSatisfy` isLeft)
+
   it "rejects changed monetary evidence, metadata, resource and trust on replay" $ \pool -> do
     creation <- newNotification Checkout.ProviderPayPal
     _ <- storeNotification pool creation >>= requireRight
@@ -1961,6 +1988,35 @@ queryRecoverySpec = describe "durable missed-callback recovery" $ do
             \ WHERE operation.payment_attempt_id=?::uuid" [paymentAttemptParameter payment]) pool
             :: IO [Single (Maybe Text)]
           tokens `shouldBe` [Single expected]
+
+      it "brings only a watched Placetopay check forward, and only within its bound" $ \pool ->
+        withQueryRecovery pool provider $ \merchant -> do
+          payment <- reconciliationFixtureWithMerchant merchant pool provider
+          _ <- runSqlPool (Execution.enqueueProviderQueries provider Checkout.CheckoutSandbox) pool
+          queryJobState pool payment `shouldReturn` ("pending",0)
+          [Single operationId] <- runSqlPool (rawSql
+            "SELECT id::text FROM commerce_provider_operation WHERE payment_attempt_id=?::uuid"
+            [paymentAttemptParameter payment]) pool :: IO [Single Text]
+          let ref = Execution.ProviderOperationReference operationId
+              placeToPay = provider == Checkout.ProviderPlaceToPay
+              delay = runSqlPool (rawSql
+                "SELECT EXTRACT(EPOCH FROM next_attempt_at-created_at)::float8\
+                \ FROM commerce_provider_query_job WHERE operation_id=?::uuid"
+                [PersistText operationId]) pool :: IO [Single Double]
+          runSqlPool (Execution.expediteWatchedPlaceToPayQuery ref) pool `shouldReturn` placeToPay
+          [Single seconds] <- delay
+          if placeToPay
+            then seconds `shouldSatisfy` (\d -> d >= 15 && d < 25)
+            else seconds `shouldSatisfy` (>= 29)
+          -- Already at its bound: a second read moves nothing.
+          runSqlPool (Execution.expediteWatchedPlaceToPayQuery ref) pool `shouldReturn` False
+          -- Past the watched checks, the ordinary backoff stands.
+          runSqlPool (rawExecute
+            "UPDATE commerce_provider_query_job SET attempt_count=?,\
+            \ next_attempt_at=clock_timestamp()+INTERVAL '1 hour' WHERE operation_id=?::uuid"
+            [PersistInt64 (fromIntegral Execution.watchedPlaceToPayQueryAttempts), PersistText operationId]) pool
+          runSqlPool (Execution.expediteWatchedPlaceToPayQuery ref) pool `shouldReturn` False
+          assertQueryUnpaid pool payment
 
       it "rechecks the kill switch after the provider responds" $ \pool ->
         withQueryRecovery pool provider $ \merchant -> do

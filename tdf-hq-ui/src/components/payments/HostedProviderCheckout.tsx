@@ -89,7 +89,9 @@ const methodCopy = (
   english: boolean,
 ): string => {
   const copy: Record<HostedPaymentMethodLabel, [string, string]> = {
-    placetopay_card: ['Card · Placetopay', 'Tarjeta · Placetopay'],
+    // One Placetopay choice: the buyer picks card, bank transfer or DeUna! on
+    // Placetopay's page (no paymentMethod restriction is sent).
+    placetopay_card: ['Card, bank transfer or DeUna! · Placetopay', 'Tarjeta, transferencia o DeUna! · Placetopay'],
     placetopay_bank_redirect: ['Online bank payment · Placetopay', 'Pago bancario en línea · Placetopay'],
     placetopay_deuna_qr: ['DeUna! QR · Placetopay', 'QR DeUna! · Placetopay'],
     payphone_card: ['Card · PayPhone', 'Tarjeta · PayPhone'],
