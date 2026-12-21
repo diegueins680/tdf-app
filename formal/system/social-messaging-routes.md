@@ -33,9 +33,26 @@ MSG-ACCESS/ATOMIC/NOTIFY-001 (chat), SOC-ABUSE-001 (write budget), PRIV-WHATSAPP
 - Any account can create party rows through live-session intake without a rate limit.
 
 **Concurrency**
-- Discovery reviews, social-sync ingest and the legacy chat thread open race into unique constraints (500); chat sends and Meta replies have no send-once guard.
-- The social-sync ingest path carries a duplicated `social-sync` segment.
+- Discovery reviews and the legacy chat thread open race into unique constraints (500); chat sends and Meta replies have no send-once guard.
+- Social-sync accepts both the canonical paths and the original double-prefix paths. Both use the same strict-administrator handlers.
 
 ## Scheduled Instagram imports for Diego Saá
 
 When the repository variable `ARTIST_28_INSTAGRAM_IMPORTS_ENABLED` is `true`, the Artist social sync workflow runs daily at 10:37 UTC (05:37 Quito) on main. A workflow release or manual dispatch also triggers an import. The job uses the artist-28-instagram environment and the dedicated read-only Meta grant. It verifies the Business Discovery username `0iego.saa` before sending up to 50 public posts to the production administrator endpoint for party 28. Each run reports inserted and updated counts. The deployed v1 endpoint stores records for administrator access. Set the variable to `false` to pause future runs.
+
+## Artist social publication (2026-12-07)
+
+The product owner selected public visibility for artist posts. A privileged import confirms source visibility on the individual post. A legacy row, artist association, private account read or stored permalink alone cannot authorize publication. Unknown visibility defaults to private. An explicit withdrawal or a subsequent manual import without public confirmation hides the row. Public reads expire 48 hours after the last confirmation, allowing the daily importer one missed cycle.
+
+`GET /artists/{artistId}/social-posts` resolves a public artist profile by its party ID. It returns up to 50 recent confirmed posts with a platform permalink and consistent profile attribution. The response includes only platform, permalink, optional public summary and optional publication time. The artist profile and CRM show the newest source publication first and use the confirmation time when the provider omits a publication time. Only permalinks without query parameters enter the public projection. Visitors can filter by platform, download CSV or JSON, or copy links for the latest 30 matching posts. Event candidates remain in the existing administrator review queue. No public interaction target or automatic event publication is activated.
+
+`scripts/sync-artist-social.mjs` reads the latest provider posts for one configured artist and account. The Instagram adapter verifies the Business Discovery username, the TikTok adapter verifies the token’s open ID and the LinkedIn adapter checks the author, lifecycle and distribution. The shared ingest transaction deduplicates provider identities and records its counts. The older Instagram polling job cannot promote a private record or overwrite a public confirmation.
+
+
+Run a read-only check with `node scripts/sync-artist-social.mjs --platform instagram --artist-id ARTIST_PARTY_ID --account INSTAGRAM_USERNAME`. The command returns counts. Add `--apply` to write to the explicitly configured TDF API. Instagram uses a Business Discovery-capable Meta token and Graph user ID; TikTok uses the user.info.basic and video.list grants; LinkedIn uses the Posts API read permission for the configured author type. The job reads public source content and does not post to these social networks.
+
+### Provisioning the Instagram reader
+
+Use the TDF app in Meta Graph API Explorer to authorize a Facebook **User** token with `instagram_basic`, `instagram_manage_insights` and `pages_read_engagement`. The verifier permits the default `public_profile` and the read-only `pages_show_list` dependency. It rejects any other additional scope, even when Meta returns an existing permission that was absent from the login configuration. The Business Discovery actor is the TDF professional account linked to the authorized Page. The target is the artist’s professional username. Meta documents an additional ads permission for Page roles assigned through Business Manager. [Meta’s endpoint reference](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/business_discovery)
+
+In a local terminal, run `python3 scripts/setup-instagram-discovery-reader.py --app APP_ID --viewer IG_ACTOR_ID --version v27.0 --account USERNAME --environment GITHUB_ENVIRONMENT`. For a separate Meta app, add `--dedicated-app` and enter its app secret at the hidden prompt. The tool then performs verification locally. The deployed-app mode uses the existing TDF SSH identity. Both modes require GitHub secret-write access for the selected environment. The hidden prompt takes the token. The helper validates its app, token type, grants and deadlines, exchanges a short-lived token, then reads up to 50 public posts for the specified artist. Only a successful target check stores the reader as the environment secret `INSTAGRAM_READ_TOKEN`. The helper prints the observed count and expiration and submits no posts. Repeat before token expiration or after a revocation. The environment also needs `INSTAGRAM_GRAPH_USER_ID` and `META_API_VERSION`. Scheduling is a separate operation.

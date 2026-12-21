@@ -33,6 +33,7 @@ data SocialSyncPostIn = SocialSyncPostIn
   , sspLikeCount       :: Maybe Int
   , sspCommentCount    :: Maybe Int
   , sspShareCount      :: Maybe Int
+  , sspSourcePublic    :: Maybe Bool
   , sspViewCount       :: Maybe Int
   } deriving (Show, Generic)
 
@@ -50,6 +51,7 @@ instance FromJSON SocialSyncPostIn where
       , "likeCount"
       , "commentCount"
       , "shareCount"
+      , "sourcePublic"
       , "viewCount"
       ]
       value
@@ -168,3 +170,14 @@ data SocialSyncPostDTO = SocialSyncPostDTO
 
 instance ToJSON SocialSyncPostDTO where
   toJSON = genericToJSON defaultOptions { fieldLabelModifier = camelDrop 4, omitNothingFields = True }
+
+-- Public projection deliberately omits ingest metadata, metrics and provider media URLs.
+data ArtistSocialPost = ArtistSocialPost
+  { aspPlatform  :: Text
+  , aspPermalink :: Text
+  , aspSummary   :: Maybe Text
+  , aspPostedAt  :: Maybe UTCTime
+  } deriving (Show, Generic)
+
+instance ToJSON ArtistSocialPost where
+  toJSON = genericToJSON defaultOptions { fieldLabelModifier = camelDrop 3, omitNothingFields = True }

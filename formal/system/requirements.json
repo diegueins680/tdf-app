@@ -15121,7 +15121,7 @@
     {
       "id": "ART-PUBLIC-VISIBILITY-001",
       "title": "Public artist reads follow the directory's public-listing rule",
-      "statement": "Every public artist read (/fans/artists list, profile, releases and fans; /artists list, search, profile by id and by public reference; /fans/clubs/{artistId} and its events) and tip admission show an artist only when the public directory lists it: a directory identity of the artist (by subject party or legacy artist_profile link) always wins and must be published, public, allowed and not merged; an artist without any directory identity is listed through its legacy profile. A hidden artist answers exactly like an absent one (404, or an empty event list). Administrative and owner reads are unaffected.",
+      "statement": "Every public artist read (/fans/artists list, profile, releases and fans; /artists list, search, profile by id and by public reference, and social posts; /fans/clubs/{artistId} and its events) and tip admission show an artist only when the public directory lists it: a directory identity of the artist (by subject party or legacy artist_profile link) always wins and must be published, public, allowed and not merged; an artist without any directory identity is listed through its legacy profile. A hidden artist answers exactly like an absent one (404, or an empty list of events or social posts). Administrative and owner reads are unaffected.",
       "domain": "PRIV",
       "authority": "Product owner decision 2026-10-31 (AUTHORITY-092) extending AUTHORITY-090; the discovery projection in tdf-hq/src/TDF/Server/Directory.hs defines the rule.",
       "source": "formal/system/audit-2026-10-31-phase1.md (F-13); AUTHORITY-092",
@@ -25112,12 +25112,12 @@
     {
       "id": "SOCIAL-STAFF-TOOLS-001",
       "title": "Social discovery review, Venice assistant, social sync ingest and Meta backfill",
-      "statement": "Strict administrators review discovered posts, ingest social posts and backfill Meta inboxes; operations staff use the Venice assistant. Routes: PUT /social-discovery/posts/{postId}/review; POST /assistant/chat; POST /chatkit/sessions; POST /social-sync/social-sync/ingest; POST /meta/backfill.",
+      "statement": "Strict administrators review discovered posts, ingest social posts and backfill Meta inboxes; operations staff use the Venice assistant. Routes: PUT /social-discovery/posts/{postId}/review; POST /assistant/chat; POST /chatkit/sessions; POST /social-sync/ingest (historical duplicate-prefix alias retained); GET /artists/{artistId}/social-posts; POST /meta/backfill.",
       "domain": "SOCIAL",
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-messaging-routes.md.",
       "source": "formal/system/social-messaging-routes.md",
       "contract": "formal/system/social-messaging-routes.md",
-      "property": "Discovery review needs hasSocialSyncAccess (strict admin, 403), a positive id (400), a status of pending, approved or dismissed with notes up to 2000 (400), an Instagram post (404) with event terms (409), and inserts or updates the review. Assistant chat requires AI tooling access (403) and a bounded conversation (400). It calls Venice server-side (502 on failure). The former ChatKit session route returns 410 after authorization. Ingest needs strict admin, 1..max unique posts with bounded fields and resolvable artists (400/404) and updates or inserts each social_sync_post plus a run row. Backfill needs the Admin role (403), a platform and limits (400) and reads designated connected accounts plus the environment token through the Graph API, storing inbound rows once (MSG-META-REDELIVERY-001).",
+      "property": "Discovery review needs hasSocialSyncAccess (strict admin, 403), a positive id (400), a status of pending, approved or dismissed with notes up to 2000 (400), an Instagram, LinkedIn or TikTok post (404) with event terms (409), and inserts or updates the review. Assistant chat requires AI tooling access (403) and a bounded conversation (400). It calls Venice server-side (502 on failure). The former ChatKit session route returns 410 after authorization. Ingest needs strict admin, 1..max unique posts with bounded fields and resolvable artists (400/404) and updates or inserts each social_sync_post plus a run row. Backfill needs the Admin role (403), a platform and limits (400) and reads designated connected accounts plus the environment token through the Graph API, storing inbound rows once (MSG-META-REDELIVERY-001).",
       "actors": [
         "Strict administrator",
         "Operations staff"
@@ -25129,7 +25129,11 @@
         "PUT /social-discovery/posts/{postId}/review",
         "POST /assistant/chat",
         "POST /chatkit/sessions",
+        "POST /social-sync/ingest",
+        "GET /social-sync/posts",
         "POST /social-sync/social-sync/ingest",
+        "GET /social-sync/social-sync/posts",
+        "GET /artists/{artistId}/social-posts",
         "POST /meta/backfill"
       ],
       "state": {
@@ -25155,8 +25159,8 @@
         "Venice and Graph API calls"
       ],
       "authorization": "Strict admin for review and ingest; AI tooling access for assistant chat; Admin role for backfill.",
-      "privacy": "Unchanged; see the route table.",
-      "concurrency": "Review and ingest read then insert in separate transactions without a lock; backfill is store-once.",
+      "privacy": "Only recent, source-confirmed public posts for the identified artist are projected anonymously. The bulk feed and ingestion require a strict administrator.",
+      "concurrency": "First review still reads then inserts. Ingest orders identities, uses INSERT ON CONFLICT and commits posts and their audit row in one transaction.",
       "idempotency": "Review is last-writer-wins; ingest re-runs update; backfill is naturally idempotent.",
       "failure": "400 invalid; 403 access; 404 post or artist; 409 no event terms; 502/503 upstream.",
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
@@ -25170,12 +25174,21 @@
         "tdf-hq-ui/src/pages/ChatKitPage.tsx",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
         ".github/workflows/artist-social-sync.yml",
-        "scripts/sync-artist-social.mjs"
+        "scripts/sync-artist-social.mjs",
+        "tdf-hq/src/TDF/DTO/SocialSyncDTO.hs",
+        "tdf-hq/sql/2026-12-07_artist_social_publication.sql",
+        "tdf-hq-ui/src/components/ArtistSocialPosts.tsx",
+        "scripts/setup-instagram-discovery-reader.py",
+        "tdf-hq-ui/src/components/PartyRelatedPopover.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
-        "scripts/__tests__/artist-social-sync.test.mjs"
+        "scripts/__tests__/artist-social-sync.test.mjs",
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq-ui/src/components/ArtistSocialPosts.test.tsx",
+        "scripts/__tests__/test_instagram_discovery_reader.py"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -25184,8 +25197,7 @@
       "status": "implemented but unspecified",
       "confidence": "Descriptive: derived from code reading, not from an owner specification or a proof.",
       "ambiguity": [
-        "Concurrent first reviews of a post or ingests of a new post race into unique constraints (500).",
-        "The ingest path carries a duplicated social-sync segment.",
+        "Concurrent first reviews of a post can race into a unique constraint.",
         "Backfill is gated by the plain Admin role while delivery designation requires a strict admin."
       ],
       "conformance": {

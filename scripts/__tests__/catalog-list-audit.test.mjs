@@ -6690,13 +6690,13 @@ const COMBINED_WORKSPACE_ENTRIES = [
   ['2026-11-07_event_watch_archived_actor_guard', '06d425070c47b1668c9136d5258656d98a9eb158'],
   ['2026-11-18_production_workspace', '0a3d2e57686f8f165f0ca48b0756f905f73fbfdb'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
-function beforeCombinedWorkspaces(manifest) {
+function beforeCombinedWorkspaces(current) {
+  const manifest = beforeArtistSocialPublication(current);
   assert.deepEqual(manifest.migrations.slice(-COMBINED_WORKSPACE_ENTRIES.length), COMBINED_WORKSPACE_ENTRIES);
   return { ...manifest, migrations: manifest.migrations.slice(0, -COMBINED_WORKSPACE_ENTRIES.length) };
 }
 function combinedWorkspacesDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = artistSocialPublicationDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'combined-workspaces-20261215');
   return tip;
 }
@@ -6715,7 +6715,7 @@ test('the fifth combined batch appends its SQL after the fourth and preserves ev
     'production-workspace-refund-integration': 'f5751776c21c2747578b8d0163210c321d962102',
   };
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeArtistSocialPublication(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_WORKSPACE_ENTRIES] });
   for (const added of COMBINED_WORKSPACE_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
@@ -6758,6 +6758,47 @@ function combinedContestsDecision(decisions) {
   assert.equal(tip.reviewBatch, 'combined-contests-20261215');
   return tip;
 }
+
+// SOCIAL-STAFF-TOOLS-001: the artist social publication migration (#968) is the newest append,
+// after the fifth combined batch. Earlier assertions compare what precedes it.
+const ARTIST_SOCIAL_PUBLICATION_ENTRY = Object.freeze({
+  id: '2026-12-07_artist_social_publication',
+  path: 'tdf-hq/sql/2026-12-07_artist_social_publication.sql',
+  introducedBy: 'c78f1dab405e9f82a6d71b9d5de0b3d91e2aea18',
+});
+function beforeArtistSocialPublication(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), ARTIST_SOCIAL_PUBLICATION_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function artistSocialPublicationDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'artist-social-posts-20261219');
+  return tip;
+}
+
+test('the artist social publication appends its original SQL after protected main and keeps its review', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when #968 was last synchronised, and the branch head reviewed before it.
+  const main = 'd6d96a04ff024605543343f013ff55c7a30cbc6f';
+  const branch = 'e2c51770e881c95652a2fa49b6996c5988904073';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const parent = await integrationParent(main, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ARTIST_SOCIAL_PUBLICATION_ENTRY] });
+  const entry = ARTIST_SOCIAL_PUBLICATION_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const reviewAt = async ref => expandAtRevision(await integrationParent(ref, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = artistSocialPublicationDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, await reviewAt(main));
+  const branchReview = await reviewAt(branch);
+  assert.equal(branchReview.reviewBatch, 'artist-social-posts-20261219');
+  assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
+});
 
 test('the fourth combined batch appends its SQL after the event series and preserves every catalog review', async () => {
   const file = 'scripts/production-migrations.json';

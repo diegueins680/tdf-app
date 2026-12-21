@@ -1546,6 +1546,11 @@
       "id": "2026-11-18_production_workspace",
       "path": "tdf-hq/sql/2026-11-18_production_workspace.sql",
       "introducedBy": "0a3d2e57686f8f165f0ca48b0756f905f73fbfdb"
+    },
+    {
+      "id": "2026-12-07_artist_social_publication",
+      "path": "tdf-hq/sql/2026-12-07_artist_social_publication.sql",
+      "introducedBy": "c78f1dab405e9f82a6d71b9d5de0b3d91e2aea18"
     }
   ]
 }
