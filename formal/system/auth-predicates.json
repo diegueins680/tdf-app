@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "reviewedSources": {
     "tdf-hq/src/TDF/Auth.hs": "982ef66e9567951e8f3ff8d9ec22e8115bafea7db969990d7eeed2809a729a8e",
-    "tdf-hq/src/TDF/Models.hs": "0ba4227346e64f32a08e46bc3ad1b03eb5d739e4d7df65bf4ec0279af58b8a4a",
+    "tdf-hq/src/TDF/Models.hs": "a18f082a9880030229e66d14777acf09d58f275462210f64c78402e70b240ae8",
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "a3be47a962f48598c94cc14b5976ed998789ba8bf0649f98e73948e1ef869995"
+    "tdf-hq/tdf-hq.cabal": "57e8cc97e71ca0729cae3a97605315df8eddce92e0f9c22b13601e3dac86501b"
   },
   "obligations": [
     {
@@ -1531,6 +1531,24 @@
       "change": "Join the reviewed manifest of b83bf814b with Register TDF.Ticketing.ParticipantArtist from main (#806) next to batch 6's production, workspace, event-watch and CRM modules..",
       "semanticReview": "The merged file differs from the reviewed version of b83bf814b only by Register TDF.Ticketing.ParticipantArtist from main (#806) next to batch 6's production, workspace, event-watch and CRM modules.. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/src/TDF/Models.hs",
+      "reviewedAgainst": "24e3b61d11263f19a2acf28067aaae2c680f34a9",
+      "previousSha256": "0ba4227346e64f32a08e46bc3ad1b03eb5d739e4d7df65bf4ec0279af58b8a4a",
+      "currentSha256": "a18f082a9880030229e66d14777acf09d58f275462210f64c78402e70b240ae8",
+      "change": "Add the ArtistProfilePhoto entity (artist_profile_photo) after ArtistMediaAsset: artistPartyId, publicUrl, storagePath, contentHash, mimeType, byteSize, createdAt and the UniqueArtistProfilePhoto key on (artistPartyId, contentHash).",
+      "semanticReview": "The Models diff is exactly those ten added lines inside the persistLowerCase block. No existing entity, field, unique key, enum or instance changes; RoleEnum, Party, ApiToken, UserCredential and the security role entities the reviewed predicates read are byte-identical, so the solver translation of the reviewed predicates is unchanged.",
+      "qualification": "Change-author review of the conditional solver source context."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "24e3b61d11263f19a2acf28067aaae2c680f34a9",
+      "previousSha256": "a3be47a962f48598c94cc14b5976ed998789ba8bf0649f98e73948e1ef869995",
+      "currentSha256": "57e8cc97e71ca0729cae3a97605315df8eddce92e0f9c22b13601e3dac86501b",
+      "change": "Register the artist profile photo gallery (ART-PROFILE-PHOTOS-001): three exposed library modules, TDF.API.ArtistPhotos, TDF.Profiles.ArtistPhotos and TDF.Server.ArtistPhotos, and one test module, TDF.Profiles.ArtistPhotosSpec.",
+      "semanticReview": "The Cabal file differs from protected main's by exactly those four added module lines. No source search paths, compiler options, CPP flags, dependencies, extensions or toolchain changes. The modules implement the gallery contract, storage rules and handlers; they define no authorization or recovery predicate, and the handlers receive TDF.Server.requireArtistAccess from the composition root unchanged. All other reviewed input files except tdf-hq/src/TDF/Models.hs, reviewed separately, match their pinned digests.",
+      "qualification": "Change-author review of the conditional solver source context."
     }
   ]
 }
