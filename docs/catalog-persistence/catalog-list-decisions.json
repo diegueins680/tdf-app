@@ -33961,26 +33961,21 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "7dc5569f4f43462eae96",
+      "id": "5173198a9e3a646a447c",
       "reviewed": true,
-      "justification": "Preserve the 298 reviewed migrations of protected main c80423efd (ending with the fourth combined batch's 2026-12-01_music_contest and 2026-12-02_event_production_studio, after 2026-12-16_jam_event_type, 2026-11-21_school_schedule_occupancy and 2026-12-17_social_event_series, which main appended while this batch was open) in order and every applied SQL byte; append after them, unchanged and in the same order, the six migrations of the batch review: event watch service auth, event agreements, agreement identity guards, event CRM, event watch archived actor guard and production workspace. None reads or writes the Jam event type row, the school schedule occupancy, the event series or the contest tables. The protected-main review is kept unchanged as previousDecision; the batch review of the same six appends is kept unchanged in concurrentReviewHistory.",
+      "justification": "Preserve the 304 reviewed migrations of protected main 24e3b61d11263f19a2acf28067aaae2c680f34a9 in order, ending with 2026-11-18_production_workspace, and every applied SQL byte; append only 2026-12-05_artist_profile_photo (ART-PROFILE-PHOTOS-001), introduced at e2490c081c61419610ba1842cfc96de7111132d8, which creates the empty artist_profile_photo table with its constraints and index, republishes the model-declared Party reference registry with artist_profile_photo.artist_party_id and installs the archived-party write guard on the new table. It seeds no data and changes no existing row. The protected-main review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "combined-workspaces-20261215",
+      "reviewBatch": "artist-profile-photo-20261205",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 304
+        "valueCount": 305
       },
       "previousDecision": {
-        "$historyRef": "sha256:d395a071a4d799d98acf7e32d9b6e425564e145b70f11f0cb3344941bd63c41e"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:8df57c49478ceb7f8c2b28d5914805d155af1f5cd00f0d40a897468fca8653bc"
-        }
-      ]
+        "$historyRef": "sha256:6cc21c9ac763451b4e0efa222cbd4614e517912cb37d5c051a1be25717286e17"
+      }
     },
     {
       "id": "6560fb5fbc6a2969ca2e",

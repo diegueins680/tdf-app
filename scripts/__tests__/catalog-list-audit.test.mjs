@@ -6679,6 +6679,48 @@ test('school schedule occupancy appends its original SQL after the protected man
 // EVT-TOURNAMENT-001: the event tournament migration is the newest append, after the
 // public request alert types entry. Earlier assertions compare the manifest and the decision
 // chain that precede it.
+// ART-PROFILE-PHOTOS-001: the artist profile photo migration is the newest append, after
+// the fifth combined batch. Earlier assertions compare the manifest and the decision
+// chain that precede it.
+const ARTIST_PHOTO_ENTRY = '2026-12-05_artist_profile_photo';
+const ARTIST_PHOTO_BATCH = 'artist-profile-photo-20261205';
+function withoutArtistPhotoEntry(manifest) {
+  assert.equal(manifest.migrations.at(-1).id, ARTIST_PHOTO_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function decisionBeforeArtistPhoto(decisions) {
+  const tip = decisions.find(row => (
+    row.evidence?.file === 'scripts/production-migrations.json' && row.evidence?.name === 'migrations'));
+  assert.equal(tip.reviewBatch, ARTIST_PHOTO_BATCH);
+  return tip.previousDecision;
+}
+
+test('the artist profile photo table appends its original SQL and keeps the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  const base = '24e3b61d11263f19a2acf28067aaae2c680f34a9';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = {
+    id: ARTIST_PHOTO_ENTRY,
+    path: 'tdf-hq/sql/2026-12-05_artist_profile_photo.sql',
+    introducedBy: 'e2490c081c61419610ba1842cfc96de7111132d8',
+  };
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  assert.deepEqual(withoutArtistPhotoEntry(manifest), parent);
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const readObject = objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+    { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE), readObject);
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const current = readExpandedDecisions(integrationRoot).decisions.find(isManifest);
+  assert.equal(current.reviewBatch, ARTIST_PHOTO_BATCH);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  assert.deepEqual(current.previousDecision, prior.decisions.find(isManifest));
+  assert.deepEqual(decisionBeforeArtistPhoto(readExpandedDecisions(integrationRoot).decisions), prior.decisions.find(isManifest));
+});
+
 // Fifth combined batch of 2026-12-15: #601, #700, #728 and #784 are the newest appends, after the fourth combined batch,
 // which main merged (with the Jam event type, school schedule occupancy and event series before it) while this batch was open.
 // Earlier assertions compare what precedes them.
@@ -6690,13 +6732,13 @@ const COMBINED_WORKSPACE_ENTRIES = [
   ['2026-11-07_event_watch_archived_actor_guard', '06d425070c47b1668c9136d5258656d98a9eb158'],
   ['2026-11-18_production_workspace', '0a3d2e57686f8f165f0ca48b0756f905f73fbfdb'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
-function beforeCombinedWorkspaces(manifest) {
+function beforeCombinedWorkspaces(committed) {
+  const manifest = withoutArtistPhotoEntry(committed);
   assert.deepEqual(manifest.migrations.slice(-COMBINED_WORKSPACE_ENTRIES.length), COMBINED_WORKSPACE_ENTRIES);
   return { ...manifest, migrations: manifest.migrations.slice(0, -COMBINED_WORKSPACE_ENTRIES.length) };
 }
 function combinedWorkspacesDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = decisionBeforeArtistPhoto(decisions);
   assert.equal(tip.reviewBatch, 'combined-workspaces-20261215');
   return tip;
 }
@@ -6715,7 +6757,7 @@ test('the fifth combined batch appends its SQL after the fourth and preserves ev
     'production-workspace-refund-integration': 'f5751776c21c2747578b8d0163210c321d962102',
   };
   const parent = await integrationParent(base, file);
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = withoutArtistPhotoEntry(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...COMBINED_WORKSPACE_ENTRIES] });
   for (const added of COMBINED_WORKSPACE_ENTRIES) {
     await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
