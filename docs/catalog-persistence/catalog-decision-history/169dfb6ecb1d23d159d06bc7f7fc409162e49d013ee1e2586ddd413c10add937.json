@@ -1,0 +1,22 @@
+{
+  "id": "f6729c58105785579bd9",
+  "classification": "security-system-registry",
+  "disposition": "migrate-and-remove-authority-from-code",
+  "specializedModel": "navigation_item, navigation_item_permission",
+  "priority": "P0-security",
+  "risk": "Privilege escalation, silent unknown grants, self-approval, or administrator lockout.",
+  "justification": "The canonical Mobile generator adds the production workspace entry to the protected 165-feature registry. Roles, labels and paths are derived from the reviewed application registry.",
+  "reviewed": true,
+  "reviewMethod": "individual-source-and-generated-mirror-review",
+  "reviewBatch": "production-workspace-refund-integration",
+  "evidence": {
+    "file": "tdf-mobile/src/features/generatedFeatureRegistry.ts",
+    "kind": "array",
+    "name": "mobileFeatureRegistry",
+    "line": 55,
+    "valueCount": 166
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:113b4b7f450d1c27631a1c23c45ac4c53ff0672c9babbc51a44323a32344004a"
+  }
+}

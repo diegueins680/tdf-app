@@ -1,0 +1,26 @@
+{
+  "id": "396c28e24ddc3bb16887",
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "justification": "Preserve all 262 migration rows of protected main a4851729d1ca6816edb3fa535e4b65b7ea5b32dd in their exact order with their complete review graph. Append the two previously reviewed event agreement migrations (2026-11-03_event_agreements, 2026-11-07_event_agreement_identity_guards) in their original order with identical SQL and introduction commits. Main's complete manifest review and the branch's earlier resync review both remain nested unchanged. This resync composition was checked by the resyncing agent only; it is not independent approval and activation stays separate.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "event-agreements-main-resync-20261121",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 264
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:57e201c3d6db92f10f8d1a76a26b960d319cab441cd42fb0cc0d58eca3d2525c"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:5cc66dcb4d568e99ab7053e4f73efa15a92ac192a753cdbecc3dbec02226660d"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "6e46af6b862b15a7cfaf",
+  "reviewed": true,
+  "justification": "Preserve the 298 reviewed migrations of protected main d6987104bc8617961a28c287388038bb15833214 in order and every applied SQL byte, ending with 2026-12-01_music_contest and 2026-12-02_event_production_studio; append after them 2026-12-07_artist_social_publication, which adds a source_public flag (default false) and a partial index to social_sync_post. It only adds a column with a safe default and an index; it rewrites no existing row and touches no other table. The protected-main review is kept unchanged as previousDecision.",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "artist-social-posts-20261219",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 299
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:d395a071a4d799d98acf7e32d9b6e425564e145b70f11f0cb3344941bd63c41e"
+  }
+}
