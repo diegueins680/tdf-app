@@ -28704,7 +28704,9 @@
         "tdf-hq/Dockerfile",
         "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs",
         "tdf-hq-ui/src/pages/EventActions.tsx",
-        "tdf-hq-ui/src/pages/EventFinancePanel.tsx"
+        "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "tdf-hq-ui/src/pages/QuitoStadiumAgendaLink.tsx",
+        "tdf-hq-ui/src/pages/quitoStadiumSource.ts"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
