@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T22:04:14.996Z",
+  "generatedAt": "2026-12-21T14:02:58.836Z",
   "repositoryRoot": ".",
-  "filesScanned": 3294,
+  "filesScanned": 3295,
   "candidateCount": 1639,
   "byClassification": {
     "dynamic-business-catalog": 1091,
@@ -9199,7 +9199,7 @@
       "lines": [
         33
       ],
-      "consumerCount": 874,
+      "consumerCount": 875,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -10734,7 +10734,7 @@
       "lines": [
         601
       ],
-      "consumerCount": 1967,
+      "consumerCount": 1968,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
@@ -21042,7 +21042,7 @@
       "lines": [
         928
       ],
-      "consumerCount": 908,
+      "consumerCount": 909,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -23679,7 +23679,7 @@
       "lines": [
         23
       ],
-      "consumerCount": 1398,
+      "consumerCount": 1399,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -28049,7 +28049,7 @@
       "lines": [
         11
       ],
-      "consumerCount": 114,
+      "consumerCount": 115,
       "backendConsumers": [
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq/docs/openapi/lessons-and-receipts.yaml",
@@ -28121,6 +28121,7 @@
         "tdf-hq-ui/src/pages/AccessRequestsPage.tsx",
         "tdf-hq-ui/src/pages/BookingsPage.tsx",
         "tdf-hq-ui/src/pages/EventActions.tsx",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventCrmPage.tsx",
         "tdf-hq-ui/src/pages/PaymentsPage.partySelector.test.ts",
         "tdf-hq-ui/src/pages/PaymentsPage.recovery.test.tsx",
@@ -30281,7 +30282,7 @@
       "lines": [
         314
       ],
-      "consumerCount": 61,
+      "consumerCount": 62,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-09-07_artist_merch_storefronts.sql",
@@ -30322,6 +30323,7 @@
         "tdf-hq-ui/src/pages/CollaborativeEventCreatorPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventCrmPage.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
@@ -30492,7 +30494,7 @@
       "lines": [
         582
       ],
-      "consumerCount": 173,
+      "consumerCount": 174,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_dry_run.sql",
@@ -30582,6 +30584,7 @@
         "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventCrmPage.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
@@ -30594,8 +30597,7 @@
         "tdf-hq-ui/src/pages/LabelArtistsPage.tsx",
         "tdf-hq-ui/src/pages/LabelAssetsPage.tsx",
         "tdf-hq-ui/src/pages/LabelReleasesPage.tsx",
-        "tdf-hq-ui/src/pages/LabelTracksPage.tsx",
-        "tdf-hq-ui/src/pages/LoginPage.tsx"
+        "tdf-hq-ui/src/pages/LabelTracksPage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/src/api/events.ts",
@@ -33840,7 +33842,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 961,
+      "consumerCount": 962,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -34700,7 +34702,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 939,
+      "consumerCount": 940,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -35880,7 +35882,7 @@
       "lines": [
         18
       ],
-      "consumerCount": 1347,
+      "consumerCount": 1348,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -36178,7 +36180,7 @@
       "lines": [
         13
       ],
-      "consumerCount": 1347,
+      "consumerCount": 1348,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -37542,7 +37544,7 @@
       "lines": [
         14
       ],
-      "consumerCount": 1347,
+      "consumerCount": 1348,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -38977,7 +38979,7 @@
       "lines": [
         5
       ],
-      "consumerCount": 913,
+      "consumerCount": 914,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -42832,7 +42834,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 962,
+      "consumerCount": 963,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -43240,7 +43242,7 @@
       "lines": [
         24
       ],
-      "consumerCount": 908,
+      "consumerCount": 909,
       "backendConsumers": [
         "tdf-hq/app/MusicDdexRenderMain.hs",
         "tdf-hq/config/default.env.example",
@@ -43736,7 +43738,7 @@
       "lines": [
         10
       ],
-      "consumerCount": 913,
+      "consumerCount": 914,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -48003,7 +48005,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 913,
+      "consumerCount": 914,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -69339,7 +69341,7 @@
       "lines": [
         447
       ],
-      "consumerCount": 1401,
+      "consumerCount": 1402,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -71317,7 +71319,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 53,
+      "consumerCount": 54,
       "backendConsumers": [
         "tdf-hq/sql/2026-09-07_artist_merch_storefronts.sql",
         "tdf-hq/sql/2026-09-11_music_release_platform.sql",
@@ -71353,6 +71355,7 @@
         "tdf-hq-ui/src/features/production/ProductionForms.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
         "tdf-hq-ui/src/pages/EventTeamInvitationPage.test.tsx",
@@ -72649,7 +72652,7 @@
       "lines": [
         6
       ],
-      "consumerCount": 948,
+      "consumerCount": 949,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -74896,7 +74899,7 @@
       "lines": [
         7
       ],
-      "consumerCount": 953,
+      "consumerCount": 954,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -90089,7 +90092,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 1347,
+      "consumerCount": 1348,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -90389,7 +90392,7 @@
       "lines": [
         43
       ],
-      "consumerCount": 1347,
+      "consumerCount": 1348,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -93438,7 +93441,7 @@
       "lines": [
         9
       ],
-      "consumerCount": 961,
+      "consumerCount": 962,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -95983,7 +95986,7 @@
       "lines": [
         8
       ],
-      "consumerCount": 913,
+      "consumerCount": 914,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -103870,7 +103873,7 @@
       "lines": [
         138
       ],
-      "consumerCount": 883,
+      "consumerCount": 884,
       "backendConsumers": [
         "tdf-hq/db/migrations/2025-11-02_add_metadata_records.sql",
         "tdf-hq/docs/openapi/api.yaml",
@@ -113676,7 +113679,7 @@
       "lines": [
         12373
       ],
-      "consumerCount": 50,
+      "consumerCount": 51,
       "backendConsumers": [
         "tdf-hq/sql/2026-09-07_artist_merch_storefronts.sql",
         "tdf-hq/sql/2026-09-11_music_release_platform.sql",
@@ -113710,6 +113713,7 @@
         "tdf-hq-ui/src/features/production/ProductionForms.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventCrmPage.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
@@ -158421,7 +158425,7 @@
       "lines": [
         85
       ],
-      "consumerCount": 62,
+      "consumerCount": 63,
       "backendConsumers": [
         "tdf-hq/sql/2026-09-11_music_release_platform.sql",
         "tdf-hq/sql/2026-09-14_event_operations_api.sql",
@@ -158459,6 +158463,7 @@
         "tdf-hq-ui/src/features/social/MusicNeighborhood.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventCrmPage.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
@@ -173661,7 +173666,7 @@
       "lines": [
         75
       ],
-      "consumerCount": 184,
+      "consumerCount": 185,
       "backendConsumers": [
         "tdf-hq/sql/2026-07-21_event_logistics.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
@@ -173754,6 +173759,7 @@
         "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventCrmPage.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
@@ -173763,8 +173769,7 @@
         "tdf-hq-ui/src/pages/InternTaskDetailPage.test.tsx",
         "tdf-hq-ui/src/pages/InternshipsPage.test.tsx",
         "tdf-hq-ui/src/pages/InventoryPage.test.tsx",
-        "tdf-hq-ui/src/pages/LabelArtistsPage.tsx",
-        "tdf-hq-ui/src/pages/LabelAssetsPage.tsx"
+        "tdf-hq-ui/src/pages/LabelArtistsPage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/src/api/events.ts",
@@ -179014,7 +179019,7 @@
       "lines": [
         27
       ],
-      "consumerCount": 50,
+      "consumerCount": 51,
       "backendConsumers": [
         "tdf-hq/sql/2026-09-07_artist_merch_storefronts.sql",
         "tdf-hq/sql/2026-09-11_music_release_platform.sql",
@@ -179047,6 +179052,7 @@
         "tdf-hq-ui/src/features/production/ProductionForms.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventCrmPage.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
@@ -204467,7 +204473,7 @@
       "lines": [
         48
       ],
-      "consumerCount": 784,
+      "consumerCount": 785,
       "backendConsumers": [
         "tdf-hq/config/default.env.example",
         "tdf-hq/docs/openapi/api.yaml",
@@ -206422,7 +206428,7 @@
       "lines": [
         233
       ],
-      "consumerCount": 176,
+      "consumerCount": 177,
       "backendConsumers": [
         "tdf-hq/sql/2026-08-07_catalog_backfill_apply.sql",
         "tdf-hq/sql/2026-08-07_catalog_backfill_dry_run.sql",
@@ -206513,6 +206519,7 @@
         "tdf-hq-ui/src/pages/DirectoryAdminPage.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventCrmPage.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.test.tsx",
         "tdf-hq-ui/src/pages/EventLogisticsPage.tsx",
@@ -206524,8 +206531,7 @@
         "tdf-hq-ui/src/pages/InventoryPage.test.tsx",
         "tdf-hq-ui/src/pages/LabelArtistsPage.tsx",
         "tdf-hq-ui/src/pages/LabelAssetsPage.tsx",
-        "tdf-hq-ui/src/pages/LabelReleasesPage.tsx",
-        "tdf-hq-ui/src/pages/LabelTracksPage.tsx"
+        "tdf-hq-ui/src/pages/LabelReleasesPage.tsx"
       ],
       "mobileConsumers": [
         "tdf-mobile/src/api/generated/types.ts",
