@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "71a2efd3b824fa9314e547d5391947f91b88404046ff5d4a554b4df408bf1633"
+    "tdf-hq/tdf-hq.cabal": "2b672dda8b06a8f05d4da767c55ac2377d5e52965ce160574700dd5d63cfec39"
   },
   "obligations": [
     {
@@ -1431,6 +1431,15 @@
       "currentSha256": "71a2efd3b824fa9314e547d5391947f91b88404046ff5d4a554b4df408bf1633",
       "change": "Join the reviewed manifest of aae8a28cb with the library module TDF.Ticketing.ParticipantArtist.",
       "semanticReview": "The merged file differs from the reviewed version of aae8a28cb only by the library module TDF.Ticketing.ParticipantArtist. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "ea802ca70c9a75d570af1040870cb29114d52fea",
+      "previousSha256": "71a2efd3b824fa9314e547d5391947f91b88404046ff5d4a554b4df408bf1633",
+      "currentSha256": "2b672dda8b06a8f05d4da767c55ac2377d5e52965ce160574700dd5d63cfec39",
+      "change": "Register the library module TDF.Http.OutboundTls and its spec, and add the library dependencies crypton-connection, data-default and tls.",
+      "semanticReview": "The three added dependencies are already in the build plan as dependencies of http-client-tls, at the versions the snapshot pins; no version, flag or compiler option changes. The new module only configures the outbound HTTPS manager and is not read by the authorization or recovery verifiers.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]
