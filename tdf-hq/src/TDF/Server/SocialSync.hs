@@ -4,6 +4,7 @@
 
 module TDF.Server.SocialSync
   ( socialSyncServer
+  , listedArtistPosts
   , publicArtistPosts
   , validateSocialSyncArtistPartyId
   , validateSocialSyncArtistProfileId
@@ -56,6 +57,7 @@ import           TDF.DB                     (Env(..))
 import           TDF.DTO.SocialSyncDTO
 import           TDF.Cron (insertSocialPostIdentity)
 import           TDF.Models
+import qualified TDF.Profiles.ArtistVisibility as ArtistVisibility
 import qualified TDF.PublicUrl              as PublicUrl
   ( hasAmbiguousPublicUrlPath
   , isValidHttpUrl
@@ -754,6 +756,13 @@ toDTO (Entity key SocialSyncPost{..}) =
     , sspdIngestSource = socialSyncPostIngestSource
     , sspdMetrics = metrics
     }
+
+-- | The public feed. A hidden artist answers exactly like an absent one: an
+-- empty list (ART-PUBLIC-VISIBILITY-001).
+listedArtistPosts :: PartyId -> SqlPersistT IO [ArtistSocialPost]
+listedArtistPosts artistId = do
+  listed <- ArtistVisibility.artistPartyPubliclyListed artistId
+  if listed then publicArtistPosts artistId else pure []
 
 -- Artist URLs carry a PartyId. Require the corresponding public artist profile
 -- and reject historical rows attributed to a different profile.

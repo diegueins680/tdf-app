@@ -209,7 +209,7 @@ import TDF.Server.CommunityReferrals (communityReferralsServer)
 import qualified TDF.ServerAuth as AuthServer
 import           TDF.ServerInstagramOAuth (instagramOAuthServer)
 import           TDF.ServerInternships (internshipsServer)
-import           TDF.Server.SocialSync (publicArtistPosts, socialSyncServer)
+import           TDF.Server.SocialSync (listedArtistPosts, socialSyncServer)
 import           TDF.Server.SocialDiscovery (socialDiscoveryServer)
 import qualified Data.Map.Strict            as Map
 import           TDF.ServerFuture (futureServer)
@@ -1207,13 +1207,7 @@ artistPublicServer =
   :<|> searchArtists
   :<|> artistPublicProfile
   :<|> artistProfileById
-  :<|> (\artistId -> do
-          valid <- either throwError pure (validatePositiveIdField "artistId" artistId)
-          -- A hidden artist answers exactly like an absent one: an empty list
-          -- (ART-PUBLIC-VISIBILITY-001).
-          runDB $ do
-            listed <- ArtistVisibility.artistPartyPubliclyListed (toSqlKey valid)
-            if listed then publicArtistPosts (toSqlKey valid) else pure [])
+  :<|> either throwError (runDB . listedArtistPosts . toSqlKey) . validatePositiveIdField "artistId"
   where
     listArtists :: AppM [ArtistProfileDTO]
     listArtists = do
