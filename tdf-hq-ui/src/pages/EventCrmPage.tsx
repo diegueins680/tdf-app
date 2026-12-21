@@ -49,12 +49,18 @@ function LeadCard({ lead, members, orders, transport, organizerId, canAssign, sa
   </Stack></CardContent></Card>;
 }
 
+// Drafts, import rows and pending requests belong to one event and one account:
+// the key discards all of them when either changes.
 export default function EventCrmPage() {
   const { eventId = '' } = useParams(); const { session } = useSession();
+  return <EventCrmWorkspace key={`${session?.partyId ?? ''}:${eventId}`} eventId={eventId} />;
+}
+
+function EventCrmWorkspace({ eventId }: { eventId: string }) {
+  const { session } = useSession();
   const [stage, setStage] = useState(''); const [responsible, setResponsible] = useState(''); const [overdue, setOverdue] = useState(false);
   const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false);
   const [recipient, setRecipient] = useState(''); const [recipientKind, setRecipientKind] = useState('email'); const [role, setRole] = useState('sales'); const [identityConfirmed, setIdentityConfirmed] = useState(false); const [privateLink, setPrivateLink] = useState('');
-  useEffect(() => { setPrivateLink(''); setRecipient(''); setIdentityConfirmed(false); }, [session?.partyId, eventId]);
   const [lookupComplete, setLookupComplete] = useState(false);
   const [candidates, setCandidates] = useState<{ partyId: number; name: string; hasAccount: boolean }[]>([]);
   const [paymentOrder, setPaymentOrder] = useState(''); const [paymentMethod, setPaymentMethod] = useState('cash');
