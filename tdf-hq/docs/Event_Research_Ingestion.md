@@ -13,6 +13,22 @@ This workflow stores evidence-backed web research separately from published soci
 
 ## Idempotent batch flow
 
+### Event artwork
+
+Collect the official poster alongside each event's schedule and ticket link. Save the organizer, venue or ticketing page in the research evidence. Check the artwork itself against the event, city and performance. A tour carousel can contain multiple cities, and a ticketing page can advertise a site-wide logo in its sharing metadata.
+
+For a new event with a stable HTTPS image URL and confirmed permission, include the following object in `erCandidatePayload` before materialization:
+
+```json
+{"image":{"url":"https://organizer.example/posters/event.jpg","permission":"confirmed"}}
+```
+
+For an expiring media URL, retain the original file and its source post. After materialization, the event owner can upload that file under the event's cover image in the editor or send it as multipart field `file` to `POST /social-events/events/{id}/image`. Use the same workflow to fill an empty cover on an already linked event. Check the canonical ID, title and current cover before uploading. An existing correct cover can be reused.
+
+Before closing a published batch, read each `GET /directory/events/{id}` without a session, fetch its `imageUrl`, and verify that it serves the intended artwork. Check eligible cards in Comunidad → Próximos eventos. If an official poster is unavailable or its use is unresolved, list the affected event as artwork pending in the run report.
+
+### Batch steps
+
 1. Read `GET /social-events/event-research/pilot` and the latest runs. `erPilotActiveCandidates` reports the shared research/discovery identity count used by the database guard, retaining the existing response field for compatibility. Do not start a new unapproved pilot if 20 active identities already exist. A linked research candidate and imported event consume one slot; suppressed references do not count unless another active reference still represents that event.
 2. `POST /social-events/event-research/runs` with a stable run key such as `ecuador-events-2026-08-16`. Reusing the key returns the existing run.
 3. Process bounded source batches. `PUT /social-events/event-research/candidates` uses `(provider, externalId)` as its unique key.

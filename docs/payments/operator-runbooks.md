@@ -307,3 +307,18 @@ For each provider/environment/currency:
 Allowed in an incident ticket: internal UUID, correlation ID, provider name/environment, truncated safe external ID, state, amount/currency, timestamps and redacted error class.
 
 Never include: secret/token/signature values, Authorization headers, full provider payloads, PAN, CVV, magnetic-stripe data, bank credentials, unredacted payer/seller personal data, vault tokens, encryption keys or secret digests.
+
+## Production merchant credential store
+
+On the TDF production host, an operator with root access uses the following commands. The entry prompt hides the value. `status` checks that each encrypted value can be opened and reports its name and state.
+
+```sh
+sudo /usr/local/sbin/tdf-merchant-credentials put PAYPHONE_TOKEN
+sudo /usr/local/sbin/tdf-merchant-credentials status
+```
+
+Run `put --help` for the Datafast, PayPhone and PlaceToPay field names. Enter only credentials issued for the production merchant. Entering a value again rotates the stored copy. A successful write is atomic and verifies decryption before replacement. Merchant-specific URLs, payment-method mappings and activation evidence belong in the existing rollout procedure.
+
+The helper is maintained at `ops/hetzner/merchant-credentials`. Each encrypted value lives under `/etc/credstore.encrypted/tdf-production/<provider>/<field>`, owned by root. Its systemd credential name is `tdf-production-<field>`. Provision approved values into the API through the protected release configuration when the corresponding account is ready. The API reads its environment at startup.
+
+Recovery on a replacement host needs the encrypted provider directories and the matching systemd host key at `/var/lib/systemd/credential.secret`. The key is stored on the host filesystem. An operator must arrange separate protected recovery custody or obtain new credentials from the providers if the host is lost.
