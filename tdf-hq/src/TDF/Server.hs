@@ -116,7 +116,10 @@ import           TDF.API.Types (maxMarketplaceCartItemQuantity)
 import qualified TDF.API.Types as APITypes
 import           TDF.API.WhatsApp (validateHookVerifyRequest)
 import qualified TDF.API      as Api
+import TDF.API.EventWatch (EventWatchPrincipal)
+import qualified TDF.Server.EventWatch as EventWatch
 import           TDF.API.Marketplace (MarketplaceAPI, MarketplaceAdminAPI)
+import           TDF.Server.Production (productionServer)
 import           TDF.API.Label (LabelAPI)
 import           TDF.API.Drive (DriveAPI, DriveUploadForm(..))
 import           TDF.Contracts.API (ContractsAPI)
@@ -152,6 +155,7 @@ import           TDF.DB
 import qualified TDF.CampaignAutomation as CampaignAutomation
 import qualified TDF.Operations.Server as OperationsServer
 import qualified TDF.EventOperations.Server as EventOperationsServer
+import qualified TDF.Server.EventCrm as EventCrmServer
 import qualified TDF.Invoice.SRI as Sri
 import qualified TDF.Invoice.SessionIssue as SessionIssue
 import           TDF.Invoice.Receipt (validateReceiptSnapshot)
@@ -745,8 +749,9 @@ mkApp :: Env -> Application
 mkApp env =
   let apiProxy = Proxy :: Proxy API
       combinedProxy = Proxy :: Proxy CombinedAPI
-      ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request AuthedUser]
-      ctx      = authContext env
+      ctxProxy = Proxy :: Proxy '[AuthHandler Wai.Request EventWatchPrincipal,
+                                  AuthHandler Wai.Request AuthedUser]
+      ctx      = EventWatch.authHandler env :. authContext env
       trials   = TrialsServer.trialsServer (PublicBookingNotifications.notifyPublicTrialRequest env) (envPool env)
       apiSrv   = hoistServerWithContext apiProxy ctxProxy (nt env) (server env)
   in musicCredentialCache $ serveWithContext combinedProxy ctx (trials :<|> apiSrv)
@@ -762,6 +767,7 @@ server env@Env{envConfig} =
   :<|> Contest.musicContestServer
   :<|> health
   :<|> mcpServer
+  :<|> EventWatch.eventWatchServer
   :<|> AuthServer.sessionServer
   :<|> AuthServer.login
   :<|> AuthServer.googleLogin
@@ -4022,6 +4028,7 @@ protectedServer user =
   :<|> adsAdminServer user
   :<|> academyAccountServer user
   :<|> coursesAdminServer user
+  :<|> productionServer hasStudioBookingAccess user
   :<|> labelServer user
   :<|> calendarServer user
   :<|> cmsAdminServer user
@@ -4040,6 +4047,7 @@ protectedServer user =
   :<|> MerchServer.merchProtectedServer user
   :<|> OperationsServer.operationsServer user
   :<|> EventOperationsServer.eventOperationsServer user
+  :<|> EventCrmServer.eventCrmServer user
   :<|> CommerceOperationsServer.commerceOperationsServer user
   :<|> ReviewsServer.reviewsProtectedServer user
   :<|> MusicReleaseServer.musicReleaseProtectedServer user
