@@ -6,6 +6,17 @@ import marketplace from './marketplace.es';
 import authEntry from './authEntry.es';
 const es = {
   app: mobileApp,
+  artistSocial: {
+    platform: 'Plataforma',
+    allPlatforms: 'Todas las plataformas',
+    exports: 'Exportar hasta 30 publicaciones',
+    copyLinks: 'Copiar enlaces',
+    copied: 'Enlaces copiados.',
+    copyError: 'No se pudieron copiar los enlaces.',
+    heading: 'Publicaciones del artista',
+    openPost: 'Ver publicación en {{platform}}',
+    loadError: 'No se pudieron cargar las publicaciones del artista.',
+  },
   accountDeletion,
   records: { videoUnavailable: 'Video no disponible en la fuente', thumbnailUnavailable: 'Miniatura no disponible', loadingThumbnail: 'Cargando miniatura' },
   authEntry,
