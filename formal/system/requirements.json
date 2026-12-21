@@ -34650,6 +34650,73 @@
         "Finite controlled transactions do not establish all concurrent schedules, replica clock behavior or physical commit-time expiry measurement.",
         "Live deployment, edge rate limits, curator provisioning and private job-secret delivery are operational prerequisites not performed by code integration."
       ]
+    },
+    {
+      "id": "MSG-META-TLS-001",
+      "title": "Outbound calls to Meta's Graph API complete their TLS handshake",
+      "statement": "The API's shared outbound HTTPS client connects to Meta Graph hosts (facebook.com, instagram.com and their subdomains) with TLS 1.2, because the TLS library cannot complete a TLS 1.3 handshake with them. Every other host keeps the library defaults. Certificate validation is unchanged for all hosts.",
+      "authority": "product owner approval (2026-12-20) to investigate WhatsApp staff notices that failed with a TLS handshake error",
+      "domain": "MSG",
+      "actors": [
+        "API process",
+        "Meta Graph API"
+      ],
+      "preconditions": [
+        "An outbound HTTPS request is made through the shared TLS manager."
+      ],
+      "inputs": [
+        "request host name"
+      ],
+      "state": {
+        "boundary": "Outbound TLS connection setup",
+        "states": [
+          "TLS 1.2 only (Meta hosts)",
+          "library defaults (other hosts)"
+        ]
+      },
+      "allowedTransitions": [
+        "request to a Meta Graph host -> TLS 1.2 handshake with certificate validation",
+        "request to any other host -> library default handshake"
+      ],
+      "forbiddenTransitions": [
+        "any host -> connection without certificate validation",
+        "non-Meta host -> TLS version restriction",
+        "look-alike host (suffix without a dot boundary, or Meta name as a prefix) -> treated as a Meta host"
+      ],
+      "effects": [
+        "Connections to Meta Graph hosts negotiate TLS 1.2."
+      ],
+      "authorization": "Not applicable: transport configuration only.",
+      "privacy": "No change to what is sent; the connection stays encrypted and authenticated against the system trust store.",
+      "concurrency": "The manager and its two connection factories are created once and shared.",
+      "idempotency": "Not applicable.",
+      "failure": "A failed handshake still surfaces as the caller's existing HTTP error path; WhatsApp failures are still recorded with their error.",
+      "recovery": "Remove a domain from the list when the TLS library can complete TLS 1.3 with it.",
+      "observability": "whats_app_message.delivery_status and delivery_error record each send result.",
+      "source": "Production WhatsApp history: every outgoing message since the provider settings exist failed with \"cannot verify CertificateVerify\" (2026-12-09 and 2026-12-19).",
+      "implementation": [
+        "tdf-hq/src/TDF/Http/OutboundTls.hs",
+        "tdf-hq/src/TDF/DB.hs"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Http/OutboundTlsSpec.hs"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Unit test of the host rule and a manual live handshake probe; no automated network test; deployed send not yet observed.",
+      "ambiguity": [
+        "The root cause inside the TLS library is not identified; tls 2.1.8 and 2.1.12 and crypton 1.0.1, 1.0.4 and 1.0.6 all fail the same way."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Host rule tested and handshake probed manually; a delivered production message is pending."
+      },
+      "critical": false,
+      "property": "MetaHostsNegotiateTls12OthersUnchanged",
+      "contract": "formal/system/requirements.json",
+      "verification": "OutboundTlsSpec checks the host rule, including case, trailing dot and look-alike hosts. A manual probe through outboundTlsManagerSettings reached graph.facebook.com and graph.instagram.com (HTTP 400 without a token), api.stripe.com and www.googleapis.com; the same probe with the library defaults fails for Meta under TLS 1.3 and succeeds under TLS 1.2.",
+      "evidence": "Local test run and manual network probe on the change branch (2026-12-21).",
+      "historicalStatus": "new"
     }
   ]
 }
