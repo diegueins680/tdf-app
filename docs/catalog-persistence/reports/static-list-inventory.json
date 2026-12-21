@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T22:17:54.983Z",
+  "generatedAt": "2026-12-21T14:07:03.472Z",
   "repositoryRoot": ".",
   "filesScanned": 3232,
   "candidateCount": 1613,
@@ -193218,7 +193218,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MetaChannel",
-      "line": 2685,
+      "line": 2689,
       "values": [
         "MetaInstagram",
         "MetaFacebook"
@@ -193226,7 +193226,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        2685
+        2689
       ],
       "consumerCount": 4,
       "backendConsumers": [
@@ -193260,7 +193260,7 @@
       "domain": "events-ticketing",
       "kind": "haskell-list",
       "name": "calendarEventStatuses",
-      "line": 4977,
+      "line": 4981,
       "values": [
         "confirmed",
         "tentative",
@@ -193269,7 +193269,7 @@
       "valueCount": 3,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        4977
+        4981
       ],
       "consumerCount": 73,
       "backendConsumers": [
@@ -193379,7 +193379,7 @@
       "domain": "academy-courses",
       "kind": "haskell-list",
       "name": "courseFollowUpTypeOptions",
-      "line": 6030,
+      "line": 6034,
       "values": [
         "note",
         "call",
@@ -193392,7 +193392,7 @@
       "valueCount": 7,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        6030
+        6034
       ],
       "consumerCount": 163,
       "backendConsumers": [
@@ -193567,7 +193567,7 @@
       "domain": "security-authorization",
       "kind": "haskell-list",
       "name": "serviceAdProviderRoles",
-      "line": 9500,
+      "line": 9504,
       "values": [
         "Admin",
         "Manager",
@@ -193593,7 +193593,7 @@
       "valueCount": 20,
       "recommendedClassification": "security-system-registry",
       "lines": [
-        9500
+        9504
       ],
       "consumerCount": 60,
       "backendConsumers": [
@@ -193695,7 +193695,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-sum-type",
       "name": "MarketplaceCartKind",
-      "line": 16130,
+      "line": 16134,
       "values": [
         "MarketplaceCartSale",
         "MarketplaceCartRental"
@@ -193703,7 +193703,7 @@
       "valueCount": 2,
       "recommendedClassification": "dynamic-business-catalog",
       "lines": [
-        16130
+        16134
       ],
       "consumerCount": 0,
       "backendConsumers": [],
@@ -193728,7 +193728,7 @@
       "domain": "cross-cutting-or-technical",
       "kind": "haskell-list",
       "name": "canonicalMarketplaceOrderStatuses",
-      "line": 19130,
+      "line": 19134,
       "values": [
         "holding",
         "awaiting_payment",
@@ -193737,7 +193737,7 @@
       "valueCount": 3,
       "recommendedClassification": "governed-reference-data",
       "lines": [
-        19130
+        19134
       ],
       "consumerCount": 183,
       "backendConsumers": [
