@@ -1,6 +1,7 @@
 import MediaFrame from '../components/MediaFrame';
 import RecordDescription from '../features/records/RecordDescription';
 import SessionVideoPreview from '../components/SessionVideoPreview';
+import { NativeRecordingPlayer } from '../features/sessions/NativeRecordingPlayer';
 import { PublicationAnchor, usePublicationSelection, type PublicationSelection } from '../features/interactions/PublicationSelection';
 import { premiereEntry, usePremiereEngagement, type PremiereEntry } from '../features/contests/premiereEngagement';
 import { InteractionPanel } from '../features/interactions/InteractionPanel';
@@ -625,6 +626,8 @@ interface RecordingItem {
   artist: string;
   description: string;
   resource: RecordsResourceDTO;
+  media?: NativeSessionMedia;
+  youtubeUrl?: string;
   recordedAt: string;
   vibe: string;
   youtubeId?: string;
@@ -709,19 +712,24 @@ const mapRecordsRelease = (release: RecordsReleaseDTO): ReleaseItem => {
 };
 
 const mapRecordsRecording = (recording: RecordsRecordingDTO): RecordingItem | null => {
-  const resource = primaryResource(recording.resources, 'video');
+  // A recording hosted by TDF plays here even when it also has a YouTube copy.
+  const hosted = recording.resources.find((candidate) => candidate.kind === 'video' && nativeSessionMedia(candidate));
+  const resource = hosted ?? primaryResource(recording.resources, 'video');
   if (!resource) return null;
-  const duration = formatDurationMs(recording.durationMs ?? resource.durationMs);
+  const media = hosted && nativeSessionMedia(hosted);
+  const duration = formatDurationMs(media?.range ? media.range.endMs - media.range.startMs : recording.durationMs ?? resource.durationMs);
   return {
     id: recording.id,
     title: recording.title,
-    artist: recording.contributors.map((contributor) => contributor.name).join(', '),
+    artist: recording.contributors.map((contributor) => contributor.name).join(', ') || (media?.artist ?? ''),
     description: recording.description ?? '',
+    media,
+    youtubeUrl: media && recording.resources.find((candidate) => candidate.providerCode === 'youtube' && candidate.availability !== 'unavailable')?.url,
     resource,
     recordedAt: duration,
     vibe: 'Video',
     youtubeId: resource.providerCode === 'youtube' ? resource.externalCode : undefined,
-    url: resource.url,
+    url: media ? `/records?recording=${encodeURIComponent(recording.id)}` : resource.url,
     duration: duration || undefined,
     sortOrder: recording.sortOrder,
   };
@@ -751,6 +759,9 @@ const mapRecordsSession = (session: RecordsSessionDTO): SessionItem | null => {
 const sortReleases = (items: ReleaseItem[]): ReleaseItem[] =>
   [...items].sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title));
 
+// A hosted recording already plays on its card, so only its YouTube copy is worth a button.
+const externalUrl = (item: RecordingItem) => item.media ? item.youtubeUrl : item.url;
+
 const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selection: PublicationSelection }) => (
   <LazyPaginatedList
     items={items}
@@ -770,7 +781,7 @@ const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selectio
             flexDirection: 'column',
           }}
         >
-          <Box
+          {item.media ? <NativeRecordingPlayer media={item.media} title={item.title} poster={item.resource.thumbnailUrl} /> : <Box
             component={item.url ? MuiLink : 'div'}
             aria-label={item.url ? `${item.resource.availability === 'unavailable' ? 'Consultar fuente de' : 'Reproducir'} ${item.title}` : undefined}
             href={item.url}
@@ -779,9 +790,9 @@ const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selectio
             sx={{ height: 220, display: 'block', textDecoration: 'none' }}
           >
             <RecordThumbnail resource={item.resource} title={item.title} />
-          </Box>
+          </Box>}
           <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {item.url && item.resource.availability !== 'unavailable' && item.resource.providerMetadata?.['embeddable'] !== false && <SessionVideoPreview url={item.url} title={item.title} />}
+            {!item.media && item.url && item.resource.availability !== 'unavailable' && item.resource.providerMetadata?.['embeddable'] !== false && <SessionVideoPreview url={item.url} title={item.title} />}
             <Stack direction="row" spacing={1} alignItems="center">
               <Chip label={item.vibe} size="small" sx={{ bgcolor: 'rgba(255,255,255,0.08)' }} />
               {(item.duration ?? item.recordedAt) && (
@@ -809,11 +820,11 @@ const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selectio
               {item.artist}
             </Typography>
             <RecordDescription text={item.description} title={item.title} />
-            {item.url && (
+            {externalUrl(item) && (
               <Box sx={{ mt: 'auto' }}>
                 <Button
                   component={MuiLink}
-                  href={item.url}
+                  href={externalUrl(item)}
                   target="_blank"
                   rel="noopener noreferrer"
                   variant="outlined"
@@ -821,7 +832,7 @@ const RecordingsGrid = ({ items, selection }: { items: RecordingItem[]; selectio
                   startIcon={<PlayCircleOutlineIcon />}
                   sx={{ textTransform: 'none' }}
                 >
-                  {item.resource.availability === 'unavailable' ? 'Consultar en YouTube' : 'Ver video'}
+                  {item.resource.availability === 'unavailable' ? 'Consultar en YouTube' : item.media ? 'Ver en YouTube' : 'Ver video'}
                 </Button>
               </Box>
             )}
