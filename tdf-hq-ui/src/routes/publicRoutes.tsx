@@ -38,6 +38,7 @@ const InventoryScanPage = lazy(() => import('../pages/InventoryScanPage'));
 const JamCircuitPage = lazy(() => import('../pages/JamCircuitPage'));
 const LiveSessionPublicPage = lazy(() => import('../pages/LiveSessionPublicPage'));
 const LoginPage = lazy(() => import('../pages/LoginPage'));
+const EventTeamInvitationPage = lazy(() => import('../pages/EventTeamInvitationPage'));
 const MarketplaceOrderTrackingPage = lazy(() => import('../pages/MarketplaceOrderTrackingPage'));
 const MarketplacePage = lazy(() => import('../pages/MarketplacePage'));
 const MerchReputationPage = lazy(() => import('../pages/MerchReputationPage'));
@@ -106,6 +107,7 @@ export function renderPublicRoutes() {
     <>
       <Route path="/" element={<RootLandingRedirect />} />
       <Route path="/perfil/:partyId/canciones" element={<PublicBranding><SharedChartPage /></PublicBranding>} />
+      <Route path="/event-team/accept" element={<EventTeamInvitationPage />} />
       <Route path="/instagram" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/ig" element={<Navigate to="/tdf?utm_source=instagram&utm_medium=social&utm_campaign=instagram_profile" replace />} />
       <Route path="/tdf" element={<PublicBranding><TdfPlatformPage /></PublicBranding>} />
