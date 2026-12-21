@@ -6,7 +6,7 @@
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "a3be47a962f48598c94cc14b5976ed998789ba8bf0649f98e73948e1ef869995"
+    "tdf-hq/tdf-hq.cabal": "4c0ce02d1b600323ef8f8d4d39085a4570f402b1909b4b70cde536700bde4ad1"
   },
   "obligations": [
     {
@@ -1530,6 +1530,15 @@
       "currentSha256": "a3be47a962f48598c94cc14b5976ed998789ba8bf0649f98e73948e1ef869995",
       "change": "Join the reviewed manifest of b83bf814b with Register TDF.Ticketing.ParticipantArtist from main (#806) next to batch 6's production, workspace, event-watch and CRM modules..",
       "semanticReview": "The merged file differs from the reviewed version of b83bf814b only by Register TDF.Ticketing.ParticipantArtist from main (#806) next to batch 6's production, workspace, event-watch and CRM modules.. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "d6d96a04ff024605543343f013ff55c7a30cbc6f",
+      "previousSha256": "a3be47a962f48598c94cc14b5976ed998789ba8bf0649f98e73948e1ef869995",
+      "currentSha256": "4c0ce02d1b600323ef8f8d4d39085a4570f402b1909b4b70cde536700bde4ad1",
+      "change": "Register the library module TDF.Http.OutboundTls and its spec, and add the library dependencies crypton-connection, data-default and tls.",
+      "semanticReview": "Compared with main's reviewed file, only those module lines and the three dependency lines differ. The dependencies are already in the build plan through http-client-tls at the snapshot's versions; no version, flag or compiler option changes. The new module only configures the outbound HTTPS manager and is not read by the authorization or recovery verifiers.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     },
     {

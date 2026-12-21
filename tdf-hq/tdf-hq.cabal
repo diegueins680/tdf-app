@@ -176,6 +176,7 @@ library
     TDF.Email
     TDF.Email.Headers
     TDF.Handlers.InputList
+    TDF.Http.OutboundTls
     TDF.Invoice.Receipt
     TDF.Invoice.AccessKey
     TDF.Invoice.BuyerIdentity
@@ -428,6 +429,9 @@ library
     , smtp-mail
     , tagged
     , crypton
+    , crypton-connection
+    , data-default
+    , tls
     , memory
     , unix
     , JuicyPixels
@@ -512,6 +516,7 @@ test-suite tdf-hq-test
     TDF.Commerce.DatafastClientIPSpec
     TDF.EmailHeadersSpec
     TDF.CorsSpec
+    TDF.Http.OutboundTlsSpec
     TDF.Invoice.ReceiptSpec
     TDF.Invoice.SessionIssueSpec
     TDF.Contracts.StoreSpec
