@@ -10696,10 +10696,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/social-sync/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ingest artist posts as a strict administrator */
+        post: operations["ingestArtistSocialPosts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social-sync/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List artist posts as a strict administrator */
+        get: operations["listAdminArtistSocialPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social-sync/social-sync/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ingest artist posts as a strict administrator
+         * @deprecated
+         */
+        post: operations["ingestArtistSocialPostsLegacy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social-sync/social-sync/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List artist posts as a strict administrator
+         * @deprecated
+         */
+        get: operations["listAdminArtistSocialPostsLegacy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artists/{artistId}/social-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent source-confirmed public posts for an artist party */
+        get: operations["listPublicArtistSocialPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SocialSyncInput: {
+            /** @enum {string} */
+            platform: "instagram" | "facebook" | "tiktok" | "linkedin";
+            externalPostId: string;
+            caption?: string;
+            /** Format: uri */
+            permalink?: string;
+            mediaUrls?: string[];
+            /** Format: date-time */
+            postedAt?: string;
+            artistPartyId?: string;
+            artistProfileId?: string;
+            ingestSource?: string;
+            likeCount?: number;
+            commentCount?: number;
+            shareCount?: number;
+            viewCount?: number;
+            /** @description True confirms the current source post is public. Requires an artist and a platform permalink. False or omission withdraws it from the public feed. */
+            sourcePublic?: boolean;
+        };
+        SocialSyncIngestResult: {
+            inserted: number;
+            updated: number;
+            total: number;
+        };
+        SocialSyncPost: {
+            /** @enum {string} */
+            platform: "instagram" | "facebook" | "tiktok" | "linkedin";
+            externalPostId: string;
+            caption?: string;
+            /** Format: uri */
+            permalink?: string;
+            mediaUrls: string[];
+            /** Format: date-time */
+            postedAt?: string;
+            artistPartyId?: string;
+            artistProfileId?: string;
+            ingestSource: string;
+            id: string;
+            /** Format: date-time */
+            fetchedAt: string;
+            summary?: string;
+            tags: string[];
+            metrics: {
+                likes?: number;
+                comments?: number;
+                shares?: number;
+                views?: number;
+            };
+        };
+        ArtistSocialPost: {
+            /** @enum {string} */
+            platform: "instagram" | "facebook" | "tiktok" | "linkedin";
+            /** Format: uri */
+            permalink: string;
+            summary?: string;
+            /** Format: date-time */
+            postedAt?: string;
+        };
         CurrentHolderTicket: {
             ticketId: string;
             ticketEventId: string;
@@ -45044,6 +45194,237 @@ export interface operations {
             };
             /** @description Source missing or caller cannot manage its artist */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ingestArtistSocialPosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    posts: components["schemas"]["SocialSyncInput"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Stored counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialSyncIngestResult"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referenced artist or profile does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminArtistSocialPosts: {
+        parameters: {
+            query?: {
+                platform?: "instagram" | "facebook" | "tiktok" | "linkedin";
+                artistPartyId?: string;
+                artistProfileId?: string;
+                tag?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching posts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialSyncPost"][];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ingestArtistSocialPostsLegacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    posts: components["schemas"]["SocialSyncInput"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Stored counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialSyncIngestResult"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referenced artist or profile does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminArtistSocialPostsLegacy: {
+        parameters: {
+            query?: {
+                platform?: "instagram" | "facebook" | "tiktok" | "linkedin";
+                artistPartyId?: string;
+                artistProfileId?: string;
+                tag?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching posts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialSyncPost"][];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPublicArtistSocialPosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artistId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 50 posts refreshed within 48 hours. Unknown artists and artists without eligible posts return an empty list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistSocialPost"][];
+                };
+            };
+            /** @description Invalid artist ID */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

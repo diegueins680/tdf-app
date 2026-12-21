@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "reviewedSources": {
     "tdf-hq/src/TDF/Auth.hs": "982ef66e9567951e8f3ff8d9ec22e8115bafea7db969990d7eeed2809a729a8e",
-    "tdf-hq/src/TDF/Models.hs": "0ba4227346e64f32a08e46bc3ad1b03eb5d739e4d7df65bf4ec0279af58b8a4a",
+    "tdf-hq/src/TDF/Models.hs": "4bc955efef5d4b2e38130e5e919747163e909ef68676d36b34fd677eec8869b3",
     "tdf-hq/src/TDF/Server/RecordsIngestion.hs": "8892313223f8b49527235d2005c4d0ac005d5ba3ddda68e3a310a57e3f5ebd10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
@@ -1530,6 +1530,15 @@
       "currentSha256": "a3be47a962f48598c94cc14b5976ed998789ba8bf0649f98e73948e1ef869995",
       "change": "Join the reviewed manifest of b83bf814b with Register TDF.Ticketing.ParticipantArtist from main (#806) next to batch 6's production, workspace, event-watch and CRM modules..",
       "semanticReview": "The merged file differs from the reviewed version of b83bf814b only by Register TDF.Ticketing.ParticipantArtist from main (#806) next to batch 6's production, workspace, event-watch and CRM modules.. Dependencies, compiler flags and the other pinned solver inputs are unchanged.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/src/TDF/Models.hs",
+      "reviewedAgainst": "d6987104bc8617961a28c287388038bb15833214",
+      "previousSha256": "0ba4227346e64f32a08e46bc3ad1b03eb5d739e4d7df65bf4ec0279af58b8a4a",
+      "currentSha256": "4bc955efef5d4b2e38130e5e919747163e909ef68676d36b34fd677eec8869b3",
+      "change": "Add the field sourcePublic (Bool, default FALSE) to the SocialSyncPost entity for the artist social publication migration.",
+      "semanticReview": "The only difference from the reviewed file is one new boolean field on SocialSyncPost. No entity used by the authorization predicates (users, roles, sessions, modules, ingestion admission) changes, and no import or binding moves.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]
