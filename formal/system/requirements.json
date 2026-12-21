@@ -34515,6 +34515,7 @@
         "scripts/test-event-crm.py",
         "tdf-hq-ui/src/__tests__/analytics.test.ts",
         "tdf-hq-ui/src/api/eventCrm.test.ts",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
         "tdf-hq-ui/src/pages/EventTeamInvitationPage.test.tsx",
         "tdf-hq/test/EventCrmHttpMain.hs",
         "tdf-hq/test/integration/event_crm_fixture.sql",
