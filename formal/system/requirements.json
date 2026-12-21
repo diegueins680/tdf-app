@@ -8923,6 +8923,7 @@
       "observability": "Playback analytics events.",
       "implementation": [
         "tdf-hq-ui/src/player/GlobalPlayer.tsx",
+        "tdf-hq-ui/src/features/sessions/NativeRecordingPlayer.tsx",
         "tdf-hq-ui/src/player/PlayerProvider.tsx",
         "tdf-hq-ui/src/player/PlayerShell.tsx",
         "tdf-hq-ui/src/player/analytics.ts",
@@ -8965,6 +8966,7 @@
       ],
       "tests": [
         "tdf-hq-ui/src/player/PlayerProvider.test.tsx",
+        "tdf-hq-ui/src/pages/RecordsPublicPage.hostedRecordings.test.tsx",
         "tdf-hq-ui/src/player/analytics.test.ts",
         "tdf-hq-ui/src/player/queue.test.ts",
         "tdf-hq-ui/src/player/sourceMetadata.test.ts",
