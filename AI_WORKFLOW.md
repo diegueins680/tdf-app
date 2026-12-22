@@ -52,6 +52,8 @@ Do not hand-edit generated API client files.
 
 ## Continuous Improvement Loop
 
+The macOS LaunchAgent `net.tdfrecords.product-improvement` runs the [product improvement prompt](docs/engineering/recurring-product-improvement.md) with the signed-in Codex CLI daily at 09:00 local time (America/Guayaquil). It uses interaction evidence to propose at most one draft PR per run and revisits released changes. Its reviewer is `tdfrecords`.
+
 The loop proposes changes; it never lands them:
 
 - it never commits to, merges into, or pushes `main`, and it never merges or deletes other branches
