@@ -35,11 +35,30 @@ export function apiBaseOf(env) {
   return String(env?.PUBLIC_API_BASE ?? 'https://api.tdfrecords.net').replace(/\/$/, '');
 }
 
-export async function readPublicJson(env, path) {
-  const response = await fetch(`${apiBaseOf(env)}${path}`, {
-    headers: { Accept: 'application/json', 'User-Agent': 'tdf-pages-preview/1.0' },
-    signal: AbortSignal.timeout(6000),
+const RETRY_DELAY_MS = 250;
+
+/**
+ * Reads the public API, asking once more when it could not be reached. The edge
+ * sometimes loses the API for a moment while the API itself is up; Cloudflare
+ * reports that as a dropped request or as a 5xx answer of its own. A request
+ * that ran out of time is not repeated: the visitor has waited long enough.
+ */
+export async function fetchPublicApi(env, path, userAgent = 'tdf-pages-preview/1.0') {
+  const signal = AbortSignal.timeout(6000);
+  const read = () => fetch(`${apiBaseOf(env)}${path}`, { headers: { Accept: 'application/json', 'User-Agent': userAgent }, signal });
+  const first = await read().catch((error) => {
+    if (signal.aborted) throw error;
+    return error;
   });
+  if (first instanceof Response && first.status < 500) return first;
+  console.error('Public API retry:', path, first instanceof Response ? first.status : String(first));
+  if (first instanceof Response) await first.body?.cancel().catch(() => {});
+  await new Promise((resolve) => { setTimeout(resolve, RETRY_DELAY_MS); });
+  return read();
+}
+
+export async function readPublicJson(env, path) {
+  const response = await fetchPublicApi(env, path);
   if (response.status === 404 || response.status === 403 || response.status === 410) return null;
   if (!response.ok) throw new Error(`Public API answered ${response.status}.`);
   return response.json();
