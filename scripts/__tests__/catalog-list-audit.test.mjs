@@ -6759,19 +6759,55 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
+// MKT-MERCH-DISCOUNT-001: the merch discount codes migration is the newest append, after brand storefronts. Earlier assertions compare what precedes it.
+const MERCH_DISCOUNT_CODES_ENTRY = Object.freeze({
+  id: '2026-12-22_merch_discount_codes',
+  path: 'tdf-hq/sql/2026-12-22_merch_discount_codes.sql',
+  introducedBy: '350830f6587f606e7399c01b02254552a6e74a33',
+});
+function beforeMerchDiscountCodes(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), MERCH_DISCOUNT_CODES_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function merchDiscountCodesDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'merch-catalog-discounts-20261222');
+  return tip;
+}
+
+test('merch discount codes append their original SQL after brand storefronts and keep the reviewed manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision this append was reviewed against.
+  const base = 'fd099aeef12c13ca2763aacbc403d94d9c69d91f';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const parent = await integrationParent(base, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_DISCOUNT_CODES_ENTRY] });
+  const entry = MERCH_DISCOUNT_CODES_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = merchDiscountCodesDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+});
+
 // MKT-BRAND-STORE-001: the brand storefronts migration (#980) is the newest append, after the artist social publication. Earlier assertions compare what precedes it.
 const BRAND_STOREFRONTS_ENTRY = Object.freeze({
   id: '2026-12-22_brand_storefronts',
   path: 'tdf-hq/sql/2026-12-22_brand_storefronts.sql',
   introducedBy: '943929da29722c2ff3a1556b1de2499373348156',
 });
-function beforeBrandStorefronts(manifest) {
+function beforeBrandStorefronts(current) {
+  const manifest = beforeMerchDiscountCodes(current);
   assert.deepEqual(manifest.migrations.at(-1), BRAND_STOREFRONTS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function brandStorefrontsDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = merchDiscountCodesDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'brand-storefronts-20261222');
   return tip;
 }
@@ -6780,7 +6816,7 @@ test('brand storefronts append their original SQL after protected main and keep 
   const file = 'scripts/production-migrations.json';
   // The revision this append was reviewed against.
   const base = '334cf28f58fb0ab030ef76e75676c9ef8af14a59';
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeMerchDiscountCodes(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(base, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, BRAND_STOREFRONTS_ENTRY] });
   const entry = BRAND_STOREFRONTS_ENTRY;
