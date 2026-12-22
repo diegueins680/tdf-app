@@ -35425,6 +35425,79 @@
         ],
         "parent": "PAY-DOMO-CANCEL-001"
       }
+    },
+    {
+      "id": "PAY-CART-SUBTOTAL-FUNCTION-001",
+      "title": "Marketplace cart subtotal function",
+      "statement": "checkedCartSubtotal returns a subtotal exactly when the quantity is positive, the unit price is not negative and their exact product fits the host Int; the returned subtotal equals that product. narrowCartAmount returns an exact amount unchanged when it fits and rejects it when it exceeds the Int maximum.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-CHECKOUT-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit quantity",
+        "Signed 64-bit unit price",
+        "Exact amount not below the Int minimum (narrowCartAmount)"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.Money.checkedCartSubtotal and narrowCartAmount; the list functions checkedCheckoutSubtotals and checkedCartTotal, their callers and the stored rows are not part of this contract",
+        "stateless": "Pure functions; they read and write no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Product above the Int maximum -> returned",
+        "Zero or negative quantity -> returned",
+        "Negative unit price -> returned",
+        "Wrapped product -> returned as the subtotal"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-CHECKOUT-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-CHECKOUT-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-CHECKOUT-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/Money.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Commerce/CheckoutMoneySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-cart-amount.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "narrowCartAmount has no lower check: an exact amount below the Int minimum would be returned wrapped. It is not exported and both callers pass non-negative amounts, so the contract assumes the amount is not below the minimum."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "accepted iff quantity > 0 and unit >= 0 and quantity * unit <= maxInt (exact); accepted implies subtotal = quantity * unit >= 0; for exact >= minInt: narrow accepted iff exact <= maxInt, and then value = exact",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.Money.checkedCartSubtotal and narrowCartAmount; the list functions checkedCheckoutSubtotals and checkedCartTotal, their callers and the stored rows are not part of this contract",
+        "obligations": [
+          "PAY-CART-SUBTOTAL-FUNCTION-001:subtotal-admission",
+          "PAY-CART-SUBTOTAL-FUNCTION-001:subtotal-exact",
+          "PAY-CART-SUBTOTAL-FUNCTION-001:narrow-exact"
+        ],
+        "parent": "PAY-CHECKOUT-001"
+      }
     }
   ]
 }

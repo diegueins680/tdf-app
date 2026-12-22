@@ -31,6 +31,7 @@ NUMERIC_WIRE_CLAIMS = ('numeric-exact', 'sql-agreement')
 DEPOSIT_POLICY_CLAIMS = ('policy-validation', 'deposit-admission', 'deposit-bounds')
 DOMO_CANCEL_CLAIMS = ('policy-validation', 'retention-rate', 'refund-exact',
                       'refund-within-collected', 'balance-refunded')
+CART_AMOUNT_CLAIMS = ('subtotal-admission', 'subtotal-exact', 'narrow-exact')
 SUITE_PATHS = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
                'formal/system/function-contracts.md')
 # Requirements whose whole normative content is the contract of one recognized
@@ -54,6 +55,8 @@ FUNCTION_CONTRACTS = {
                                              for claim in DEPOSIT_POLICY_CLAIMS),
     'PAY-DOMO-CANCEL-REFUND-FUNCTION-001': tuple('PAY-DOMO-CANCEL-REFUND-FUNCTION-001:' + claim
                                                  for claim in DOMO_CANCEL_CLAIMS),
+    'PAY-CART-SUBTOTAL-FUNCTION-001': tuple('PAY-CART-SUBTOTAL-FUNCTION-001:' + claim
+                                            for claim in CART_AMOUNT_CLAIMS),
 }
 ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
@@ -128,6 +131,18 @@ SUITES = {
             **{'control-' + identity: 'sat' for identity in
                ('round-down', 'full-refund-threshold-exclusive', 'negative-deposit-kept',
                 'balance-withheld', 'validator-admits-10001')},
+        },
+    },
+    'cartamount': {
+        'contract': 'formal/system/cart-amount-function.json',
+        'script': 'scripts/verify-cart-amount.py',
+        'paths': SUITE_PATHS, 'claims': CART_AMOUNT_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in CART_AMOUNT_CLAIMS},
+            'witness-large-subtotal-accepted': 'sat', 'witness-overflow-rejected': 'sat',
+            'witness-narrow-below-minimum-wraps': 'sat',
+            **{'control-' + identity: 'sat' for identity in
+               ('zero-quantity', 'zero-price-rejected', 'maximum-rejected', 'narrow-before-multiplying')},
         },
     },
 }
@@ -260,7 +275,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), me
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy and the Domo cancellation refund can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate, the music numeric wire range, the deposit policy, the Domo cancellation refund and the cart subtotal can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),

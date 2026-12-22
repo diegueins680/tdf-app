@@ -2,7 +2,8 @@
 
 Only total integer and Boolean expressions over named values are accepted:
 literals, variables, + - *, `div` by a positive literal, comparisons, && ||,
-if/then/else and applications of functions supplied by the caller. Every value
+if/then/else, `(maxBound :: Int)` and `(minBound :: Int64)` style bounds, and
+applications of functions supplied by the caller. Every value
 carries its Haskell type; Int and Int64 arithmetic wraps at 64 bits exactly as
 GHC does on a 64-bit target, Integer arithmetic is exact, and mixing types
 without an explicit conversion is refused. Anything else raises Unsupported.
@@ -12,7 +13,7 @@ import re
 BITS = 64
 KEYWORDS = {'if', 'then', 'else', 'let', 'in', 'case', 'of', 'where', 'do'}
 FIXED = ('Int', 'Int64')
-TOKEN = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_']*)|(`div`)|(<=|>=|==|/=|&&|\|\||[-+*<>()]))")
+TOKEN = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_']*)|(`div`)|(::|<=|>=|==|/=|&&|\|\||[-+*<>()]))")
 
 
 class Unsupported(ValueError):
@@ -116,6 +117,12 @@ def parse(text):
             return ('name', value)
         if (kind, value) == ('op', '('):
             inner = expression()
+            if peek() == ('op', '::'):
+                take()
+                kind, annotation = take()
+                if kind != 'name':
+                    raise Unsupported('Unsupported type annotation in: ' + text)
+                inner = ('bound', inner, annotation)
             take(('op', ')'))
             return inner
         raise Unsupported('Unsupported expression: ' + text)
@@ -197,6 +204,11 @@ def lower(text, environment):
             if not isinstance(value, Value):
                 raise Unsupported('Unknown or unapplied name: ' + node[1])
             return value
+        if tag == 'bound':
+            limits = {('name', 'maxBound'): 2**(BITS - 1) - 1, ('name', 'minBound'): -2**(BITS - 1)}
+            if node[1] not in limits or node[2] not in FIXED:
+                raise Unsupported('Only maxBound and minBound of Int or Int64 may be annotated')
+            return Value(z3.IntVal(limits[node[1]]), node[2])
         if tag == 'app':
             function = scope.get(node[1])
             if not isinstance(function, Function) or function.arity != len(node[2]):

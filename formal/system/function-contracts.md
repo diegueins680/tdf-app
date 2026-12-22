@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The ten requirements below are different in kind. Each
+no proof covers that much. The eleven requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -24,6 +24,7 @@ completely, for every input in the declared domain.
 | PAY-MUSIC-NUMERIC-WIRE-001 | guard of `TDF.MusicRelease.Money.musicMinorUnitsJSON` and the BETWEEN condition of `public.music_minor_units_json` | `numeric-exact`, `sql-agreement` | PAY-MUSIC-MONEY-WIRE-001 |
 | PAY-DEPOSIT-POLICY-FUNCTION-001 | `TDF.Commerce.DepositPolicy.validateDepositPolicy`, `applyDepositPolicy` | `policy-validation`, `deposit-admission`, `deposit-bounds` | PAY-DEPOSIT-POLICY-001 |
 | PAY-DOMO-CANCEL-REFUND-FUNCTION-001 | `TDF.Commerce.DomoCancellation.validateDomoCancellationPolicy`, `depositRetainedBasisPoints`, `domoCancellationRefund` | `policy-validation`, `retention-rate`, `refund-exact`, `refund-within-collected`, `balance-refunded` | PAY-DOMO-CANCEL-001 |
+| PAY-CART-SUBTOTAL-FUNCTION-001 | `TDF.Commerce.Money.checkedCartSubtotal`, `narrowCartAmount` | `subtotal-admission`, `subtotal-exact`, `narrow-exact` | PAY-CHECKOUT-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -76,17 +77,19 @@ decoder, or what a client does with it.
 
 ## Expression translator
 
-The two contracts below read whole function bodies, not one comparison. They share
+The three contracts below read whole function bodies, not one comparison. They share
 `scripts/lib/haskell_expr.py`, which accepts only integer and Boolean expressions:
 literals, names, `+ - *`, `div` by a positive literal on `Integer`, comparisons,
-`&&`, `||`, `if`, `max`, `min`, `not`, `toInteger` and functions the suite supplies.
+`&&`, `||`, `if`, `max`, `min`, `not`, `toInteger`, `(maxBound :: Int)` style bounds
+and functions the suite supplies.
 Every value carries its Haskell type. `Int` and `Int64` results wrap at 64 bits,
 `Integer` is exact, and operands of different types are refused, as the compiler
 would refuse them. Guards must end in one `otherwise`; a second clause, a block
 comment, an unknown name or any other construct stops the suite. The record and
 constructor declarations are matched whole, so an added field or constructor also
 stops it. `scripts/test-function-suites.py` checks the translator on concrete values
-(wrap at both ends, rounding, precedence) and on thirty-one refused expressions.
+(wrap at both ends, rounding, precedence, bounds) and on thirty-five refused
+expressions.
 The translator is trusted: nothing proves it agrees with GHC.
 
 ## Deposit policy — PAY-DEPOSIT-POLICY-FUNCTION-001
@@ -133,6 +136,27 @@ deposit kept, the balance withheld, a validator that admits 10001. This replaces
 nothing: `formal/payments/domo_cancellation_refund.py` still checks the same
 arithmetic on a hand-written model. `leadDaysBefore`, `assessDomoCancellation`, the
 cancellation transaction and the refund request are outside the contract.
+
+## Marketplace cart subtotal — PAY-CART-SUBTOTAL-FUNCTION-001
+
+Contract [cart-amount-function.json](cart-amount-function.json), producer
+`scripts/verify-cart-amount.py`. Quantity and unit price range over the whole signed
+64-bit domain. The producer also requires the module's two imports to be unchanged.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| subtotal-admission | accepted iff quantity > 0 and unit >= 0 and quantity * unit <= maxInt |
+| subtotal-exact | accepted implies subtotal = quantity * unit and subtotal >= 0 |
+| narrow-exact | for exact >= minInt: accepted iff exact <= maxInt, and then value = exact |
+
+Products are over the mathematical integers. Witnesses: an accepted subtotal above
+2^62; a rejected overflow. Controls: zero quantity admitted, zero price rejected,
+the maximum itself rejected, the product computed in `Int` before widening.
+`narrowCartAmount` has no lower check: a retained witness shows an amount below the
+Int minimum is returned wrapped. The function is not exported and both callers pass
+non-negative amounts, so `narrow-exact` assumes exact >= minInt. The list functions
+`checkedCheckoutSubtotals` and `checkedCartTotal` are outside the contract; a solver
+check over lists of bounded length would not be a proof.
 
 ## Rule in the report
 
@@ -182,7 +206,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the ten requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the eleven requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

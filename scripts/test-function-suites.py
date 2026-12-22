@@ -27,6 +27,7 @@ suite = overlap.smt_suite
 deposit = load('deposit', 'scripts/verify-deposit-policy.py')
 cancel = load('cancel', 'scripts/verify-domo-cancellation-refund.py')
 hs = deposit.hs
+cart = load('cart', 'scripts/verify-cart-amount.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -167,6 +168,8 @@ class ExpressionTests(unittest.TestCase):
             ('a >= 0 && (a <= b || b == 5)', {'a': 'Int', 'b': 'Int'}, {'a': -1, 'b': 5}, (False, 'Bool')),
             ('if a > 0 then toInteger a else 0', {'a': 'Int64'}, {'a': -3}, (0, 'Integer')),
             ('not (a /= b)', {'a': 'Int', 'b': 'Int'}, {'a': 2, 'b': 2}, (True, 'Bool')),
+            ('toInteger a > toInteger (maxBound :: Int)', {'a': 'Int'}, {'a': 2**63 - 1}, (False, 'Bool')),
+            ('a + (minBound :: Int64)', {'a': 'Int64'}, {'a': -1}, (2**63 - 1, 'Int64')),
         ]
         for text, kinds, values, expected in cases:
             with self.subTest(expression=text, values=values):
@@ -180,7 +183,8 @@ class ExpressionTests(unittest.TestCase):
                      'negate a', 'abs a', 'unknown', 'max a', 'max a a a', 'toInteger b', 'fromInteger b',
                      'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
                      'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"text"', "a + 'c'",
-                     'if flag then a else b', '-1 + a', 'a :: Int64'):
+                     'if flag then a else b', '-1 + a', 'a :: Int64', '(a :: Int64)', '(maxBound :: Integer)',
+                     '(maxBound :: Int) + a', '(maxBound ::)'):
             with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
                 hs.lower(text, names)
 
@@ -255,6 +259,19 @@ class MoneyFunctionTests(unittest.TestCase):
             'Int64 product': ('(toInteger deposit * retainedBps + 5000)', '(deposit * retainedBps + 5000)'),
         })
 
+    def test_cart_subtotal(self):
+        self.check(cart, 'cartamount', {
+            'negative price accepted': ('| quantity <= 0 || unit < 0 =', '| quantity <= 0 =', 'subtotal-admission'),
+            'product computed in Int': ('narrowCartAmount (toInteger quantity * toInteger unit)',
+                                        'narrowCartAmount (toInteger (quantity * unit))', 'subtotal-exact'),
+            'no upper check': ('| exact > toInteger (maxBound :: Int) =', '| exact > toInteger (maxBound :: Int) + 1 =', 'narrow-exact'),
+        }, {
+            'new import': ('import Data.Text (Text)\n', 'import Data.Text (Text)\nimport Prelude hiding (toInteger)\n'),
+            'other narrowing': ('narrowCartAmount (toInteger quantity * toInteger unit)', 'Right (quantity * unit)'),
+            'second clause': ('narrowCartAmount exact\n', 'narrowCartAmount 0 = Right 0\nnarrowCartAmount exact\n'),
+            'Int32 bound': ('exact > toInteger (maxBound :: Int)', 'exact > toInteger (maxBound :: Int32)'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -309,7 +326,8 @@ class ProducerTests(unittest.TestCase):
         for name, requirement in (('overlap', 'SCHOOL-SLOT-OVERLAP-PREDICATE-001'),
                                   ('numericwire', 'PAY-MUSIC-NUMERIC-WIRE-001'),
                                   ('depositpolicy', 'PAY-DEPOSIT-POLICY-FUNCTION-001'),
-                                  ('domocancel', 'PAY-DOMO-CANCEL-REFUND-FUNCTION-001')):
+                                  ('domocancel', 'PAY-DOMO-CANCEL-REFUND-FUNCTION-001'),
+                                  ('cartamount', 'PAY-CART-SUBTOTAL-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})
