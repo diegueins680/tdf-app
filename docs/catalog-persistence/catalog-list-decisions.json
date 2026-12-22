@@ -16942,25 +16942,25 @@
       }
     },
     {
-      "id": "b3b4a7905e9163991a14",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "domain-specific catalog table selected during consumer refactor",
       "priority": "P1-cross-platform",
       "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
+      "id": "e2945a0e92e56b7ae8b8",
       "reviewed": true,
-      "reviewMethod": "deterministic-policy-v3",
-      "reviewBatch": "deterministic-policy-v3",
+      "justification": "Successor of the reviewed option values of the seller page: the four tab identifiers and the two delivery methods are unchanged; the three availability options moved with the product form to MerchProductForm.tsx and are reviewed there. Keeps the earlier disposition.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "merch-catalog-discounts-20261222",
       "evidence": {
         "file": "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
-        "line": 140,
+        "line": 176,
         "kind": "jsx-option-values",
         "name": "JSX value attributes",
-        "valueCount": 9,
-        "consumerCount": 59,
-        "exactDuplicateIds": [],
-        "similarCandidateIds": []
+        "valueCount": 6
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:e75a0eddfc2d93d62bbd9e7a93d1fea6a42ee2c432c65e18ce193a0ec74ef562"
       }
     },
     {
@@ -33985,20 +33985,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "da84dff2aaddf1303c6c",
+      "id": "f632af84e4edd3d87be7",
       "reviewed": true,
-      "justification": "Preserve the 305 reviewed migrations of protected main 334cf28f58fb0ab030ef76e75676c9ef8af14a59 in order and every applied SQL byte, ending with 2026-11-18_production_workspace and 2026-12-07_artist_social_publication; append after them 2026-12-22_brand_storefronts, which adds the brand profile kind, merchant invitations and the store-derived classified and depends only on migrations already in the manifest (merch storefronts, directory artist derived listings). Ordered 306-entry manifest keeps the reviewed 305 entries unchanged.",
+      "justification": "Preserve the 306 reviewed migrations in order and every applied SQL byte, ending with 2026-12-22_brand_storefronts; append after them 2026-12-22_merch_discount_codes, which adds the product lead time, store discount codes, their redemptions and the uses function, and depends only on migrations already in the manifest (merch storefronts). Ordered 307-entry manifest keeps the reviewed 306 entries unchanged.",
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "brand-storefronts-20261222",
+      "reviewBatch": "merch-catalog-discounts-20261222",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 306
+        "valueCount": 307
       },
       "previousDecision": {
-        "$historyRef": "sha256:a53ef7a04f569b0e913e200bd5e592d3b36369aa87a4608c38e84eabc2ddf866"
+        "$historyRef": "sha256:3f36e71c36c4cd13217b3c18c3e9eb2e71ddf364abdf5bb00ab657e0e2210a59"
       }
     },
     {
@@ -34559,18 +34559,116 @@
       "disposition": "retain-in-code",
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
-      "id": "366f9ba5a579c4b4a2b1",
       "risk": "Adding a step without a completion rule would show it as never done; removing one hides guidance but changes no data.",
-      "justification": "Individually reviewed closed set of the six steps of the store setup guide (MKT-BRAND-TOUR-001). Each identifier is bound in the same module to its copy, its target and a completion rule computed from server state; the steps are interface structure, not business data, and are never stored or sent to the backend.",
+      "id": "b83c92f4f1061b5bcb55",
       "reviewed": true,
-      "reviewMethod": "individual-source-review",
-      "reviewBatch": "brand-storefronts-20261222",
+      "justification": "Successor of the reviewed closed set of store setup guide steps (MKT-BRAND-TOUR-001): the six required steps are unchanged and the optional discount step is appended. Each identifier is still bound in the same module to its copy, its target and a completion rule computed from server state; the steps are interface structure, never stored or sent to the backend.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "merch-catalog-discounts-20261222",
       "evidence": {
         "file": "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
         "line": 8,
         "kind": "literal-union",
         "name": "MerchTourStepId",
-        "valueCount": 6
+        "valueCount": 7
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:1a45ec0562cce7c60283f106d2355e8467e809c9ab26dd6b6364ada7278884db"
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "f5abb57c9ec8cc9a763f",
+      "risk": "An option the backend constraint does not accept is refused on save; a missing option cannot be chosen by sellers.",
+      "justification": "Individually reviewed: the three availability modes offered in the product form, moved unchanged from the seller page when the form was extracted. They mirror the merch_product.availability_mode constraint, which stays the authority; the same business-catalog disposition as before the move applies.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchProductForm.tsx",
+        "line": 72,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "c1168d4e7ecd0ee4a199",
+      "risk": "A category the backend constraint does not accept is refused on save; a missing category cannot be chosen by sellers.",
+      "justification": "Individually reviewed: the eight product categories offered in the product form, with their labels in productDraft.ts. They mirror the merch_product.category constraint, which stays the authority. Categories are selectable and reportable business data, so the list is registered as catalog debt to migrate with the other merch catalogs.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchProductForm.tsx",
+        "line": 9,
+        "kind": "array",
+        "name": "CATEGORIES",
+        "valueCount": 8
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "dd70c81cd4ef0407ca01",
+      "risk": "A kind without its arithmetic branch would be refused by the backend; removing one hides that kind of code from sellers.",
+      "justification": "Individually reviewed closed set of the two discount kinds a seller can choose (MKT-MERCH-DISCOUNT-001). Each kind is one arithmetic rule in discountForTerms and one branch of the merch_discount_code constraint; adding a kind is a code and schema change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchDiscountCodesPanel.tsx",
+        "line": 116,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "68899ca2060f97e63d64",
+      "risk": "A contract value without its arithmetic branch would be refused by the backend.",
+      "justification": "Individually reviewed contract enum of the two discount kinds (MKT-MERCH-DISCOUNT-001). It mirrors the merch_discount_code.discount_kind constraint and the two arithmetic rules of discountForTerms; adding a kind is a code and schema change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq/docs/openapi/api.yaml",
+        "line": 13546,
+        "kind": "openapi-enum",
+        "name": "MerchDiscountKind",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "d8990385b307263984fd",
+      "risk": "Listing a status the backend refuses shows an edit button that answers 409; omitting one hides editing while the backend would allow it.",
+      "justification": "Individually reviewed subset of the product state machine: the three states in which the backend accepts an edit (MKT-MERCH-EDIT-001). It only decides whether the edit button is shown; the backend enforces the rule.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-catalog-discounts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "line": 46,
+        "kind": "array",
+        "name": "EDITABLE_PRODUCT_STATUSES",
+        "valueCount": 3
       }
     }
   ],
