@@ -23,8 +23,10 @@ import { ApiError } from '../api/client';
 import { friendlyErrorMessage } from '../api/errorMessage';
 import { SocialEventsAPI, type SocialEventMomentCreateDTO, type SocialTicketTierDTO } from '../api/socialEvents';
 import { EventTickets } from '../api/eventTickets';
+import { getEventCrm } from '../api/eventCrm';
 import { Catalogs } from '../api/catalogs';
 import { useSession } from '../session/SessionContext';
+import { isEventAgreementsEnabled } from '../config/eventAgreementsRollout';
 import { canAccessPath, hasStrictAdminAccess } from '../utils/accessControl';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { formatCurrency } from '../utils/formatters';
@@ -319,6 +321,14 @@ export default function SocialEventDetailPage() {
   // Organizer or delegated administrator: event editing, poster, ticket tiers
   // and courtesies. Memory campaigns and moderation stay with `isOrganizer`.
   const canManageEvent = isOrganizer || adminAccess === 'admin';
+  // The CRM is enabled event by event and older API versions lack it: offer the
+  // link only once the server has admitted this manager.
+  const crmQuery = useQuery({
+    queryKey: ['event-crm-access', session?.partyId, eventId],
+    queryFn: () => getEventCrm(eventId ?? '').then(() => true),
+    enabled: Boolean(session && eventId && canManageEvent),
+    retry: false,
+  });
   // The planning workspace is a separate, access-controlled section: without
   // access its links only lead to a 403 page.
   const canPlanLogistics = canAccessPath(`/social/eventos/${eventId ?? ''}/logistica`, session?.roles, session?.modules, session?.featureFlags);
@@ -507,6 +517,7 @@ export default function SocialEventDetailPage() {
       loading={eventQuery.isLoading}
       actions={<Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
         <Button component={RouterLink} to={listPath} startIcon={<ArrowBackIcon />}>Eventos</Button>
+        {session && isEventAgreementsEnabled() && <Button component={RouterLink} to={`/social/eventos/${eventId}/acuerdos`} variant="outlined">Acuerdos y plan</Button>}
         {canShareTickets && (
           <Button
             onClick={() => { void shareTicketPurchaseLink(); }}
@@ -516,6 +527,7 @@ export default function SocialEventDetailPage() {
             Compartir entradas
           </Button>
         )}
+        {canManageEvent && crmQuery.isSuccess && <Button component={RouterLink} to={`/social/eventos/${eventId}/crm`}>Equipo y CRM</Button>}
         {session && showPlanningLink && <Button component={RouterLink} to={`/social/eventos/${eventId}/logistica`} startIcon={<RouteIcon />} variant="contained">Logística</Button>}
       </Stack>}
     >

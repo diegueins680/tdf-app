@@ -225,6 +225,12 @@
       "column": "state",
       "transitionFunction": "music_audio_measurement_guard",
       "decision": "AUTHORITY-099"
+    },
+    "EVT-AGREEMENT-001": {
+      "source": "formal/system/requirements.json",
+      "table": "event_agreement",
+      "column": "state",
+      "decision": "formal/system/event-agreements.md"
     }
   },
   "unbound": {

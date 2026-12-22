@@ -1,0 +1,21 @@
+{
+  "id": "43457df535d339e95879",
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "justification": "Preserve every current protected-main246 entry, complete prior decision/history graph and all existing SQL bytes. Append only original service-authentication SQL introduced at1cb1dada1ec2bfdd1abc3d4d4053979ba482f287 and the additive archived-curator write guard introduced at06d425070c47b1668c9136d5258656d98a9eb158. The guard locks the existing table, validates its real required bigint Party FK and delegates to the canonical identity archive guard. Actual owned PostgreSQL16.13 complete248 apply/replay, unchanged original constraint/revocation witnesses and guard-absence RED/current-GREEN controls passed. No fake Persistent model, identity merge, live credential, deployment, provider action or release waiver.",
+  "reviewed": true,
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "event-watch-current-main-20261107",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 248
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:6e7ddbdd5500f7b0cb2ced4a01e22aa0da079d25983347db4f214594dcb508a8"
+  }
+}

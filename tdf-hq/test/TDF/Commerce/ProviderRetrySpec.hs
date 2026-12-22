@@ -928,6 +928,33 @@ notificationInboxSpec = describe "minimized notification inbox" $ do
     length [() | result <- results, Event.pesInserted result] `shouldBe` 1
     map Event.pesReference results `shouldSatisfy` (\refs -> head refs == last refs)
 
+  it "accepts PayPhone's notification and the buyer's return for one Button payment in either order" $ \pool -> do
+    let buttonBody extra = encodeStrict (A.object
+          ([ "TransactionId" A..= (1234 :: Int), "ClientTransactionId" A..= ("TDFC-synthetic" :: Text) ] <> extra))
+        fromBuyer = buttonBody []
+        fromPayPhone = buttonBody
+          ["StoreId" A..= ("synthetic-store" :: Text), "StatusCode" A..= (3 :: Int)]
+    forM_ [(fromPayPhone, fromBuyer), (fromBuyer, fromPayPhone)] $ \(earlier, later) -> do
+      creation <- newNotification Checkout.ProviderPayPhone
+      first <- storeNotification pool creation { Event.pecRawPayload = earlier } >>= requireRight
+      second <- storeNotification pool creation { Event.pecRawPayload = later } >>= requireRight
+      Event.pesInserted second `shouldBe` False
+      Event.pesReference second `shouldBe` Event.pesReference first
+      storeNotification pool creation { Event.pecRawPayload = later
+        , Event.pecProviderResource = Just "9999" } >>= (`shouldSatisfy` isLeft)
+
+  it "accepts a PayPhone redelivery of a Button event stored with its StoreId" $ \pool -> do
+    let body storeId extra = encodeStrict (A.object
+          ([ "TransactionId" A..= (1234 :: Int), "ClientTransactionId" A..= ("TDFC-synthetic" :: Text)
+           , "StoreId" A..= (storeId :: Text) ] <> extra))
+        status = ["StatusCode" A..= (3 :: Int)]
+    creation <- newNotification Checkout.ProviderPayPhone
+    historical <- insertHistoricalNotification pool creation { Event.pecRawPayload = body "synthetic-store" [] }
+    replay <- storeNotification pool creation { Event.pecRawPayload = body "synthetic-store" status } >>= requireRight
+    Event.pesReference replay `shouldBe` historical
+    Event.pesInserted replay `shouldBe` False
+    storeNotification pool creation { Event.pecRawPayload = body "other-store" status } >>= (`shouldSatisfy` isLeft)
+
   it "rejects changed monetary evidence, metadata, resource and trust on replay" $ \pool -> do
     creation <- newNotification Checkout.ProviderPayPal
     _ <- storeNotification pool creation >>= requireRight

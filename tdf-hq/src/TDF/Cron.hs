@@ -3,6 +3,7 @@
 {-# LANGUAGE NamedFieldPuns #-}
 module TDF.Cron
   ( startCoursePaymentReminderJob
+  , insertSocialPostIdentity
   , startCourseFollowUpReminderJob
   , courseFollowUpReminderBody
   , startEventDiscoveryJob
@@ -32,7 +33,8 @@ import           Control.Applicative    ((<|>))
 import           Control.Monad           (foldM, forM_, forever, void, when)
 import           Control.Monad.IO.Class  (liftIO)
 import           Data.Foldable           (for_)
-import           Data.List                  (find, nub)
+import           Data.Int                (Int64)
+import           Data.List                  (find, nub, sortOn)
 import qualified Data.Map.Strict         as Map
 import           Data.Maybe              (catMaybes, fromMaybe, isJust, isNothing, listToMaybe)
 import           Data.Pool               (withResource)
@@ -77,7 +79,7 @@ import           Database.Persist        ( (!=.)
                                          , (=.)
                                          , (+=.)
                                           )
-import           Database.Persist.Sql    (Single(..), SqlPersistT, fromSqlKey, rawSql, runSqlConn, runSqlPool)
+import           Database.Persist.Sql    (Single(..), SqlPersistT, fromSqlKey, rawSql, runSqlConn, runSqlPool, updateWhereCount)
 import           Database.Persist.Sql    (IsolationLevel (RepeatableRead), runSqlConnWithIsolation)
 import           System.Random           (randomRIO)
 import           System.IO               (hPutStrLn, stderr)
@@ -1481,11 +1483,11 @@ upsertMedia
   -> SocialSyncAccount
   -> [InstagramMedia]
   -> SqlPersistT IO (Int, Int)
-upsertMedia now accId acc medias = foldM go (0, 0) medias
+upsertMedia now accId acc medias = foldM go (0, 0) (sortOn imId medias)
   where
     go :: (Int, Int) -> InstagramMedia -> SqlPersistT IO (Int, Int)
     go (ins, upd) media = do
-      mExisting <- getBy (UniqueSocialSyncPost "instagram" (imId media))
+      inserted <- insertSocialPostIdentity now "instagram" (imId media) "cron"
       let mediaTxt = nonEmptyText (imMediaUrl media)
           tagsTxt = nonEmptyText (Just (T.intercalate "," (classifyTags (imCaption media))))
           summaryTxt = buildSummary (imCaption media)
@@ -1504,33 +1506,12 @@ upsertMedia now accId acc medias = foldM go (0, 0) medias
             [ (\v -> SocialSyncPostArtistPartyId =. Just v) <$> socialSyncAccountPartyId acc
             , (\v -> SocialSyncPostArtistProfileId =. Just v) <$> socialSyncAccountArtistProfileId acc
             ]
-      case mExisting of
-        Just (Entity key _) -> do
-          update key (baseFields <> artistFields)
-          pure (ins, upd + 1)
-        Nothing -> do
-          insert_ SocialSyncPost
-            { socialSyncPostAccountId = Just accId
-            , socialSyncPostPlatform = "instagram"
-            , socialSyncPostExternalPostId = imId media
-            , socialSyncPostArtistPartyId = socialSyncAccountPartyId acc
-            , socialSyncPostArtistProfileId = socialSyncAccountArtistProfileId acc
-            , socialSyncPostCaption = imCaption media
-            , socialSyncPostPermalink = imPermalink media
-            , socialSyncPostMediaUrls = mediaTxt
-            , socialSyncPostPostedAt = imTimestamp media
-            , socialSyncPostFetchedAt = now
-            , socialSyncPostTags = tagsTxt
-            , socialSyncPostSummary = summaryTxt
-            , socialSyncPostIngestSource = "cron"
-            , socialSyncPostLikeCount = Nothing
-            , socialSyncPostCommentCount = Nothing
-            , socialSyncPostShareCount = Nothing
-            , socialSyncPostViewCount = Nothing
-            , socialSyncPostCreatedAt = now
-            , socialSyncPostUpdatedAt = now
-            }
-          pure (ins + 1, upd)
+      let accountFields = [SocialSyncPostAccountId =. Just accId | inserted]
+      -- The private polling account cannot refresh or change a publicly attested snapshot.
+      affected <- updateWhereCount [SocialSyncPostPlatform ==. "instagram", SocialSyncPostExternalPostId ==. imId media,
+                   SocialSyncPostSourcePublic ==. False]
+        (accountFields <> baseFields <> artistFields)
+      pure $ if inserted then (ins + 1, upd) else (ins, upd + fromIntegral affected)
 
 nonEmptyText :: Maybe Text -> Maybe Text
 nonEmptyText Nothing = Nothing
@@ -1972,3 +1953,12 @@ replyWhatsAppConversation cfg pool waEnv acc senderId = do
               case sendResult of
                 Left _ -> pure acc
                 Right _ -> pure (acc + 1)
+
+-- Claims a provider post identity; True when this call created the row.
+insertSocialPostIdentity :: UTCTime -> Text -> Text -> Text -> SqlPersistT IO Bool
+insertSocialPostIdentity now platform postId source = do
+  rows <- rawSql
+    "INSERT INTO social_sync_post (platform, external_post_id, ingest_source, created_at, updated_at, fetched_at) VALUES (?,?,?,?,?,?) ON CONFLICT (platform, external_post_id) DO NOTHING RETURNING id"
+    [toPersistValue platform, toPersistValue postId, toPersistValue source,
+     toPersistValue now, toPersistValue now, toPersistValue now]
+  pure (not (null (rows :: [Single Int64])))
