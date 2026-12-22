@@ -205,6 +205,11 @@ test('a page survives one failed read of the API, and asks no more than twice', 
     assert.equal((await request()).status, 404, name);
     assert.equal(calls, 1);
   }
+  // Headers arrive, then the body breaks off: the event is not gone, the API is.
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode('{"id":270,')); controller.error(new DOMException('timed out', 'TimeoutError')); },
+  }), { headers: { 'Content-Type': 'application/json' } });
+  assert.equal((await eventRequest(context('/eventos/270', { eventId: '270' }))).status, 503);
 });
 
 test('a sitemap that cannot be complete is not published', async (t) => {

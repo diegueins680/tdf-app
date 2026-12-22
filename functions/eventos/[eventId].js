@@ -25,9 +25,18 @@ export async function onRequest(context) {
     return appShell(assetResponse, eventResponse.status === 404 || eventResponse.status === 403 ? 404 : 503);
   }
 
+  // A body that never arrives (timeout, dropped connection) or is not JSON is
+  // the API failing, not the event going away: say "try again", not "gone".
+  let event;
+  try {
+    event = await eventResponse.json();
+  } catch {
+    return appShell(assetResponse, 503);
+  }
+
   let preview;
   try {
-    preview = renderEventMetadata(await eventResponse.json(), eventId);
+    preview = renderEventMetadata(event, eventId);
   } catch {
     return appShell(assetResponse, 404);
   }
