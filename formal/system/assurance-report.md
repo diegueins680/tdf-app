@@ -77,7 +77,10 @@ It does not pretend that that graph itself proves a simulation relation.
 
 Each registered requirement gets separate implementation and refinement obligations,
 initially UNPROVEN. The register's existing PARTIAL/PASS/test labels cannot discharge
-either. All `critical: true` requirements are conservatively prioritized P0; other
+either. The only exception is a registered
+[function contract](function-contracts.md): a requirement that is exactly the
+contract of one pure function, discharged by its complete set of source-derived
+obligations on the same run. Six exist; their parent requirements stay UNPROVEN. All `critical: true` requirements are conservatively prioritized P0; other
 registered requirements are P1. Fine-grained risk scoring and exhaustive derivation
 of each transition's initialization, preservation, termination and liveness
 obligations remain UNPROVEN work. Ambiguities remain visible from the authority
@@ -94,8 +97,8 @@ and refund safety, admission equivalence and outer-validator sign preconditions,
 [payment-arithmetic.md](payment-arithmetic.md). No finite input bound is substituted:
 the formula covers every signed Int64 value satisfying its preconditions. The
 translation is trusted, not verified; neither GHC nor complete callers are proved.
-Full requirement and refinement statuses remain UNPROVEN even when all six
-arithmetic claims are PROVEN. These results concern a library whose adapter has no
+The full SYS-MONEY-001/002 requirement and refinement statuses remain UNPROVEN even when all six
+arithmetic claims are PROVEN; only the two function-level arithmetic contracts are promoted. These results concern a library whose adapter has no
 discovered active handler caller, not proof of the production payment service.
 
 Model results are deliberately not imported from historical receipts. Existing

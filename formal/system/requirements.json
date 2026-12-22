@@ -34717,6 +34717,429 @@
       "verification": "OutboundTlsSpec checks the host rule, including case, trailing dot and look-alike hosts. A manual probe through outboundTlsManagerSettings reached graph.facebook.com and graph.instagram.com (HTTP 400 without a token), api.stripe.com and www.googleapis.com; the same probe with the library defaults fails for Meta under TLS 1.3 and succeeds under TLS 1.2.",
       "evidence": "Local test run and manual network probe on the change branch (2026-12-21).",
       "historicalStatus": "new"
+    },
+    {
+      "id": "AUTH-PREDICATE-STRICT-ADMIN-001",
+      "title": "Strict administrator predicate",
+      "statement": "hasStrictAdminAccess admits a user exactly when the party identifier is positive, no role is repeated, Admin is present and every role is Admin, Fan or Customer.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-ARTIST-INVITE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit party identifier",
+        "Finite role list",
+        "Module set"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.hasStrictAdminAccess with hasCoherentRoleGrants, hasValidAuthPartyId, rolesAreUnique and isStrictAdminRoleScope, over TDF.Models.RoleEnum",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Party identifier zero or negative -> admitted",
+        "Repeated role -> admitted",
+        "Operational role alongside Admin -> admitted",
+        "No Admin role -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-ARTIST-INVITE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-ARTIST-INVITE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/auth-predicates.md; AUTH-ARTIST-INVITE-001 authorization section",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/Models.hs"
+      ],
+      "tests": [
+        "scripts/test-auth-predicates.py",
+        "tdf-hq/test/TDF/ServerAuthSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-predicates.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "strict(p, roles) iff p > 0 and every role occurs at most once and Admin occurs and no role outside {Admin, Fan, Customer} occurs",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.hasStrictAdminAccess with hasCoherentRoleGrants, hasValidAuthPartyId, rolesAreUnique and isStrictAdminRoleScope, over TDF.Models.RoleEnum",
+        "obligations": [
+          "AUTH-ARTIST-INVITE-001:strict-admin"
+        ],
+        "parent": "AUTH-ARTIST-INVITE-001"
+      }
+    },
+    {
+      "id": "AUTH-PREDICATE-MODULE-ACCESS-001",
+      "title": "Module access predicate",
+      "statement": "hasModuleAccess admits a user for a module exactly when the party identifier is positive, no role is repeated and the module is in the stored module set.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-REGISTRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit party identifier",
+        "Finite role list",
+        "Module set",
+        "Requested module"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.hasModuleAccess with hasCoherentRoleGrants, hasValidAuthPartyId and rolesAreUnique",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Module absent from the stored set -> admitted",
+        "Party identifier zero or negative -> admitted",
+        "Repeated role -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-REGISTRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-REGISTRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/auth-predicates.md; AUTH-REGISTRY-001 authorization section",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/Models.hs"
+      ],
+      "tests": [
+        "scripts/test-auth-predicates.py",
+        "tdf-hq/test/TDF/ServerAuthSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-predicates.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "module(m, p, roles, grants) iff p > 0 and every role occurs at most once and m is in grants",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.hasModuleAccess with hasCoherentRoleGrants, hasValidAuthPartyId and rolesAreUnique",
+        "obligations": [
+          "AUTH-REGISTRY-001:module-access"
+        ],
+        "parent": "AUTH-REGISTRY-001"
+      }
+    },
+    {
+      "id": "AUTH-PREDICATE-INGESTION-GUARD-001",
+      "title": "Records ingestion administrator guard expression",
+      "statement": "The Boolean guard of requireAdmin in the records ingestion server is true exactly when the strict administrator predicate holds and the Admin module is in the stored module set.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-REGISTRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit party identifier",
+        "Finite role list",
+        "Module set"
+      ],
+      "state": {
+        "boundary": "The Boolean guard expression of recordsIngestionServer.requireAdmin in TDF.Server.RecordsIngestion; which handlers call it is not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Admin module without strict administration -> guard true",
+        "Strict administration without the Admin module -> guard true"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-REGISTRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-REGISTRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/auth-predicates.md; AUTH-REGISTRY-001 authorization section",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/Models.hs",
+        "tdf-hq/src/TDF/Server/RecordsIngestion.hs"
+      ],
+      "tests": [
+        "scripts/test-auth-predicates.py",
+        "scripts/check-admin-guards.py"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-predicates.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "guard iff strict(p, roles) and ModuleAdmin is in grants",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The Boolean guard expression of recordsIngestionServer.requireAdmin in TDF.Server.RecordsIngestion; which handlers call it is not part of this contract",
+        "obligations": [
+          "AUTH-REGISTRY-001:ingestion-admission"
+        ],
+        "parent": "AUTH-REGISTRY-001"
+      }
+    },
+    {
+      "id": "PAY-ARITHMETIC-CAPTURE-001",
+      "title": "Capture increment arithmetic",
+      "statement": "For a payment lifecycle that transitionPayment accepts, capture admits an increment exactly when it is positive and the exact sum of captured minor units and the increment does not exceed the ceiling; the stored captured count then equals that exact sum.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see SYS-MONEY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit captured count",
+        "Signed 64-bit ceiling (authorized or payment amount)",
+        "Signed 64-bit increment"
+      ],
+      "state": {
+        "boundary": "The two guards and the paymentCapturedMinor update of TDF.Commerce.StateMachine.capture, and the guards of transitionPayment that precede it; the resulting paymentState and paymentAuthorizedMinor fields are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Zero or negative increment -> admitted",
+        "Sum above the ceiling -> admitted",
+        "Wrapped 64-bit sum -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SYS-MONEY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SYS-MONEY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/payment-arithmetic.md; SYS-MONEY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/StateMachine.hs"
+      ],
+      "tests": [
+        "scripts/test-payment-arithmetic-verifier.py",
+        "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-payment-arithmetic.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for current, ceiling >= 0: admitted iff amount > 0 and current + amount <= ceiling (exact); admitted implies stored = current + amount, stored > current, stored <= ceiling; transitionPayment rejects a negative current or ceiling before the helper",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The two guards and the paymentCapturedMinor update of TDF.Commerce.StateMachine.capture, and the guards of transitionPayment that precede it; the resulting paymentState and paymentAuthorizedMinor fields are not part of this contract",
+        "obligations": [
+          "SYS-MONEY-001:safety",
+          "SYS-MONEY-001:admission",
+          "SYS-MONEY-001:caller-precondition"
+        ],
+        "parent": "SYS-MONEY-001"
+      }
+    },
+    {
+      "id": "PAY-ARITHMETIC-REFUND-001",
+      "title": "Refund increment arithmetic",
+      "statement": "For a payment lifecycle that transitionPayment accepts, refund admits an increment exactly when it is positive and the exact sum of refunded minor units and the increment does not exceed the captured amount; the stored refunded count then equals that exact sum.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see SYS-MONEY-002 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit refunded count",
+        "Signed 64-bit captured count",
+        "Signed 64-bit increment"
+      ],
+      "state": {
+        "boundary": "The two guards and the paymentRefundedMinor update of TDF.Commerce.StateMachine.refund, and the guards of transitionPayment that precede it; the resulting paymentState field is not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Zero or negative increment -> admitted",
+        "Sum above the captured amount -> admitted",
+        "Wrapped 64-bit sum -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SYS-MONEY-002 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SYS-MONEY-002.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/payment-arithmetic.md; SYS-MONEY-002",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/StateMachine.hs"
+      ],
+      "tests": [
+        "scripts/test-payment-arithmetic-verifier.py",
+        "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-payment-arithmetic.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for refunded, captured >= 0: admitted iff amount > 0 and refunded + amount <= captured (exact); admitted implies stored = refunded + amount, stored > refunded, stored <= captured; transitionPayment rejects a negative refunded or captured count before the helper",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The two guards and the paymentRefundedMinor update of TDF.Commerce.StateMachine.refund, and the guards of transitionPayment that precede it; the resulting paymentState field is not part of this contract",
+        "obligations": [
+          "SYS-MONEY-002:safety",
+          "SYS-MONEY-002:admission",
+          "SYS-MONEY-002:caller-precondition"
+        ],
+        "parent": "SYS-MONEY-002"
+      }
+    },
+    {
+      "id": "ID-RECOVERY-WINDOW-ARITHMETIC-001",
+      "title": "Recovery window arithmetic",
+      "statement": "recoveryWindowValid holds exactly when the issue time is not negative, the expiry is exactly 900 seconds later and the current second is in the half-open interval from issue to expiry; the auth_recovery_time_window CHECK expression admits the same issue and expiry pairs, and admits a generated expiry only when it is the exact, unwrapped sum.",
+      "domain": "ID",
+      "actors": [
+        "Caller of the named function; see ID-SESSION-003 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit issue time",
+        "Signed 64-bit expiry time",
+        "Signed 64-bit current second"
+      ],
+      "state": {
+        "boundary": "TDF.ServerAuth.recoveryWindowValid, the expiry expression of createPasswordResetToken and the text of the auth_recovery_time_window CHECK in the 2026-10-04 migration; the installed schema, the transaction and the clock are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Current second equal to expiry -> valid",
+        "Lifetime other than 900 seconds -> valid",
+        "Wrapped expiry -> admitted by the time constraint",
+        "Negative issue time -> valid"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; ID-SESSION-003 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to ID-SESSION-003.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/recovery-expiry-arithmetic.md; ID-SESSION-003",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql"
+      ],
+      "tests": [
+        "scripts/test-recovery-expiry-verifier.py",
+        "scripts/recovery-time-boundaries.py",
+        "scripts/test-recovery-time-postgres.sh"
+      ],
+      "formalModels": [
+        "scripts/verify-recovery-expiry.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "H(i,e,n) iff i >= 0 and e = i + 900 (exact) and i <= n < e; D(i,e) iff H(i,e,i); D(i,E(i)) iff 0 <= i <= maxInt64 - 900; D(i,E(i)) implies E(i) = i + 900 (exact)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerAuth.recoveryWindowValid, the expiry expression of createPasswordResetToken and the text of the auth_recovery_time_window CHECK in the 2026-10-04 migration; the installed schema, the transaction and the clock are not part of this contract",
+        "obligations": [
+          "ID-SESSION-003:window-equivalence",
+          "ID-SESSION-003:schema-correspondence",
+          "ID-SESSION-003:issuance-admission",
+          "ID-SESSION-003:issuance-exact"
+        ],
+        "parent": "ID-SESSION-003"
+      }
     }
   ]
 }
