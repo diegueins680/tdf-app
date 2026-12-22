@@ -77,7 +77,7 @@ test('merch prices and delivery accept currency units without submitting invalid
   await expect(price).toHaveAttribute('aria-invalid', 'false');
   await showAmount(price);
   await page.screenshot({ path: testInfo.outputPath('merch-price-currency.png') });
-  await page.getByRole('tab', { name: 'Políticas y entrega' }).click();
+  await page.getByRole('tab', { name: 'Políticas, entrega y descuentos' }).click();
   const rate = page.getByRole('textbox', { name: /^Tarifa \(USD\)/ });
   await rate.fill('5,255');
   await errorAssociation(page, rate);
