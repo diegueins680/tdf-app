@@ -34794,7 +34794,10 @@
         "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
         "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
         "docs/artist-merch/BRAND_STOREFRONTS.md",
-        "docs/adr/0138-brand-storefronts-and-merchant-invitations.md"
+        "docs/adr/0138-brand-storefronts-and-merchant-invitations.md",
+        "tdf-mobile/app/directory/manage.tsx",
+        "tdf-mobile/src/api/generated/types.ts",
+        "docs/catalog-persistence/catalog-list-decisions.json"
       ],
       "tests": [
         "scripts/test-brand-storefronts.sh",
@@ -34901,7 +34904,8 @@
         "docs/adr/0138-brand-storefronts-and-merchant-invitations.md",
         "docs/adr/0105-music-directory-classifieds.md",
         "package.json",
-        ".github/workflows/ci.yml"
+        ".github/workflows/ci.yml",
+        "tdf-mobile/src/api/generated/types.ts"
       ],
       "tests": [
         "scripts/test-brand-storefronts.sh",

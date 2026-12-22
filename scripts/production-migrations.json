@@ -1551,6 +1551,11 @@
       "id": "2026-12-07_artist_social_publication",
       "path": "tdf-hq/sql/2026-12-07_artist_social_publication.sql",
       "introducedBy": "c78f1dab405e9f82a6d71b9d5de0b3d91e2aea18"
+    },
+    {
+      "id": "2026-12-22_brand_storefronts",
+      "path": "tdf-hq/sql/2026-12-22_brand_storefronts.sql",
+      "introducedBy": "943929da29722c2ff3a1556b1de2499373348156"
     }
   ]
 }
