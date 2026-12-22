@@ -132,6 +132,7 @@
       "property": "admit iff successful exit, no signal/error, completed suite, unchanged source digest",
       "contract": "formal/system/alloy-negative-controls.md",
       "implementation": [
+        "scripts/lib/smt_suite.py",
         "scripts/lib/verification-evidence.mjs",
         "scripts/verify-system-evidence.mjs",
         ".github/workflows/event-operations-formal.yml",
