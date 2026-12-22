@@ -24,6 +24,7 @@ module TDF.ServerAdmin
   , validateAdminWhatsAppMessageBody
   , resolveAdminWhatsAppSendPhone
   , resolveAdminWhatsAppResendPhone
+  , resolveAdminWhatsAppResendBody
   , validateAdminEmailSubject
   , validateOptionalAdminEmailName
   , validateAdminEmailCtaUrl
@@ -167,6 +168,7 @@ import           TDF.ModelsExtra (DropdownOption(..))
 import qualified TDF.ModelsExtra as ME
 import           TDF.WhatsApp.History   ( OutgoingWhatsAppRecord(..)
                                         , cleanMaybeText
+                                        , isWhatsAppTemplatePlaceholder
                                         , messageBelongsToParty
                                         , normalizeWhatsAppPhone
                                         , phoneLookupAliases
@@ -1433,7 +1435,7 @@ adminServer user =
         pure
         (cleanMaybeText (ME.whatsAppMessageText msg))
       resendBody <- either throwError pure $
-        validateAdminWhatsAppMessageBody (fromMaybe originalBody (cleanMaybeText awrrMessage))
+        resolveAdminWhatsAppResendBody originalBody (cleanMaybeText awrrMessage)
       targetPhone <- either throwError pure (resolveAdminWhatsAppResendPhone msg)
       rejectWithdrawnWhatsAppRecipient targetPhone
       now <- liftIO getCurrentTime
@@ -1894,6 +1896,20 @@ resolveAdminWhatsAppSendPhone _ candidatePhones _ =
       Right phone
     _ ->
       Left err400 { errBody = BL.fromStrict (TE.encodeUtf8 "El usuario tiene más de un número WhatsApp posible; responde a un mensaje existente para elegir destino") }
+
+-- | Body for an admin resend. A template send stores only a placeholder, so
+-- it can be resent only with a replacement text.
+resolveAdminWhatsAppResendBody :: Text -> Maybe Text -> Either ServerError Text
+resolveAdminWhatsAppResendBody originalBody mReplacement =
+  case mReplacement of
+    Just replacement -> validateAdminWhatsAppMessageBody replacement
+    Nothing
+      | isWhatsAppTemplatePlaceholder originalBody ->
+          Left err409
+            { errBody = BL.fromStrict (TE.encodeUtf8
+                "Este mensaje se envió con una plantilla de WhatsApp y su texto no se guardó; envía un mensaje nuevo en lugar de reenviarlo")
+            }
+      | otherwise -> validateAdminWhatsAppMessageBody originalBody
 
 resolveAdminWhatsAppResendPhone :: ME.WhatsAppMessage -> Either ServerError Text
 resolveAdminWhatsAppResendPhone msg =
