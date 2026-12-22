@@ -101,6 +101,12 @@ jobs:
             tail -n 30 "$RUNNER_TEMP/event-production/setup.log" >&2 || true
             exit 1
           fi
+      - name: Production EP with private audio and four real browser sessions
+        run: |
+          python3 -m venv "$RUNNER_TEMP/production-browser"
+          "$RUNNER_TEMP/production-browser/bin/pip" install playwright==1.59.0
+          backend_dir=$(cd tdf-hq && stack path --local-install-root)
+          "$RUNNER_TEMP/production-browser/bin/python" scripts/test-production-workspace-browser.py --backend "$backend_dir/bin/tdf-hq-exe"
       - name: Real session, event API, PostgreSQL and browser journeys
         if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
         run: sh scripts/test-event-raci-browser.sh --event-memories

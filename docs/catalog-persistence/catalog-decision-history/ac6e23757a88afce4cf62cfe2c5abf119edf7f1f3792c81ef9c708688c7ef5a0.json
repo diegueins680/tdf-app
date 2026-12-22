@@ -1,0 +1,19 @@
+{
+  "id": "a5df3b08d4f1d5495b10",
+  "classification": "security-system-registry",
+  "disposition": "canonical-contract",
+  "specializedModel": "notification_destination_registry",
+  "priority": "P1-integrity",
+  "risk": "Divergence from persisted interaction authority can change privacy, counts or delivery.",
+  "justification": "Existing generated notification destination registry adds event_agreement, resolving only to /social/eventos/{positive event ID}/acuerdos with an optional UUID-validated agreement key. No arbitrary URL, permission or recipient entitlement is inferred; current server policy remains authoritative.",
+  "reviewed": true,
+  "evidence": {
+    "file": "tdf-mobile/src/navigation/notificationTarget.ts",
+    "line": 15
+  },
+  "reviewBatch": "event-watch-mobile-739c172-20261110",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "previousDecision": {
+    "$historyRef": "sha256:a0bbc8138285a034234fbc56260bc9da9765b58f139893bba5815b2da7ffe86a"
+  }
+}

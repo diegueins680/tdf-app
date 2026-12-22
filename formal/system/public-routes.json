@@ -73,6 +73,11 @@
  "routes": [
   {
    "method": "POST",
+   "path": "/integrations/event-watch/token",
+   "boundary": "credential-intake"
+  },
+  {
+   "method": "POST",
    "path": "/NotificacionPago",
    "boundary": "signed-provider-callback"
   },
@@ -99,6 +104,11 @@
   {
    "method": "GET",
    "path": "/artists/{artistId}",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
+   "path": "/artists/{artistId}/social-posts",
    "boundary": "public-read"
   },
   {

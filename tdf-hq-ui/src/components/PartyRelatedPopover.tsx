@@ -18,6 +18,7 @@ import type { PartyDTO, PartyRelatedDTO } from '../api/types';
 import { Parties } from '../api/parties';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import ArtistSocialPosts from './ArtistSocialPosts';
 import LazyPaginatedList from './LazyPaginatedList';
 import { formatDateForUser } from '../utils/formatters';
 
@@ -462,6 +463,8 @@ export default function PartyRelatedPopover({ party, anchorEl, onClose }: PartyR
         </Stack>
 
         <Divider />
+
+        {open && party && <ArtistSocialPosts artistId={party.partyId} />}
 
         {relatedQuery.isLoading && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>

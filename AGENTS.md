@@ -2,6 +2,10 @@
 
 This folder is home. Treat it that way.
 
+## Importación de eventos
+
+Importa también el afiche oficial de cada evento. Comprueba el título, la ciudad y la función en la fuente, especialmente cuando una gira tiene varias fechas. Guarda la procedencia y sigue el procedimiento de artes de `tdf-hq/docs/Event_Research_Ingestion.md`. Antes de dar el lote por terminado, abre las imágenes sin sesión y revisa las tarjetas públicas. Si falta un afiche, identifica el evento pendiente.
+
 ## First Run
 
 If `BOOTSTRAP.md` exists, that's your birth certificate. Follow it, figure out who you are, then delete it. You won't need it again.

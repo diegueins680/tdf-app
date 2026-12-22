@@ -8923,6 +8923,7 @@
       "observability": "Playback analytics events.",
       "implementation": [
         "tdf-hq-ui/src/player/GlobalPlayer.tsx",
+        "tdf-hq-ui/src/features/sessions/NativeRecordingPlayer.tsx",
         "tdf-hq-ui/src/player/PlayerProvider.tsx",
         "tdf-hq-ui/src/player/PlayerShell.tsx",
         "tdf-hq-ui/src/player/analytics.ts",
@@ -8965,6 +8966,7 @@
       ],
       "tests": [
         "tdf-hq-ui/src/player/PlayerProvider.test.tsx",
+        "tdf-hq-ui/src/pages/RecordsPublicPage.hostedRecordings.test.tsx",
         "tdf-hq-ui/src/player/analytics.test.ts",
         "tdf-hq-ui/src/player/queue.test.ts",
         "tdf-hq-ui/src/player/sourceMetadata.test.ts",
@@ -15121,7 +15123,7 @@
     {
       "id": "ART-PUBLIC-VISIBILITY-001",
       "title": "Public artist reads follow the directory's public-listing rule",
-      "statement": "Every public artist read (/fans/artists list, profile, releases and fans; /artists list, search, profile by id and by public reference; /fans/clubs/{artistId} and its events) and tip admission show an artist only when the public directory lists it: a directory identity of the artist (by subject party or legacy artist_profile link) always wins and must be published, public, allowed and not merged; an artist without any directory identity is listed through its legacy profile. A hidden artist answers exactly like an absent one (404, or an empty event list). Administrative and owner reads are unaffected.",
+      "statement": "Every public artist read (/fans/artists list, profile, releases and fans; /artists list, search, profile by id and by public reference, and social posts; /fans/clubs/{artistId} and its events) and tip admission show an artist only when the public directory lists it: a directory identity of the artist (by subject party or legacy artist_profile link) always wins and must be published, public, allowed and not merged; an artist without any directory identity is listed through its legacy profile. A hidden artist answers exactly like an absent one (404, or an empty list of events or social posts). Administrative and owner reads are unaffected.",
       "domain": "PRIV",
       "authority": "Product owner decision 2026-10-31 (AUTHORITY-092) extending AUTHORITY-090; the discovery projection in tdf-hq/src/TDF/Server/Directory.hs defines the rule.",
       "source": "formal/system/audit-2026-10-31-phase1.md (F-13); AUTHORITY-092",
@@ -25112,12 +25114,12 @@
     {
       "id": "SOCIAL-STAFF-TOOLS-001",
       "title": "Social discovery review, Venice assistant, social sync ingest and Meta backfill",
-      "statement": "Strict administrators review discovered posts, ingest social posts and backfill Meta inboxes; operations staff use the Venice assistant. Routes: PUT /social-discovery/posts/{postId}/review; POST /assistant/chat; POST /chatkit/sessions; POST /social-sync/social-sync/ingest; POST /meta/backfill.",
+      "statement": "Strict administrators review discovered posts, ingest social posts and backfill Meta inboxes; operations staff use the Venice assistant. Routes: PUT /social-discovery/posts/{postId}/review; POST /assistant/chat; POST /chatkit/sessions; POST /social-sync/ingest (historical duplicate-prefix alias retained); GET /artists/{artistId}/social-posts; POST /meta/backfill.",
       "domain": "SOCIAL",
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-messaging-routes.md.",
       "source": "formal/system/social-messaging-routes.md",
       "contract": "formal/system/social-messaging-routes.md",
-      "property": "Discovery review needs hasSocialSyncAccess (strict admin, 403), a positive id (400), a status of pending, approved or dismissed with notes up to 2000 (400), an Instagram post (404) with event terms (409), and inserts or updates the review. Assistant chat requires AI tooling access (403) and a bounded conversation (400). It calls Venice server-side (502 on failure). The former ChatKit session route returns 410 after authorization. Ingest needs strict admin, 1..max unique posts with bounded fields and resolvable artists (400/404) and updates or inserts each social_sync_post plus a run row. Backfill needs the Admin role (403), a platform and limits (400) and reads designated connected accounts plus the environment token through the Graph API, storing inbound rows once (MSG-META-REDELIVERY-001).",
+      "property": "Discovery review needs hasSocialSyncAccess (strict admin, 403), a positive id (400), a status of pending, approved or dismissed with notes up to 2000 (400), an Instagram, LinkedIn or TikTok post (404) with event terms (409), and inserts or updates the review. Assistant chat requires AI tooling access (403) and a bounded conversation (400). It calls Venice server-side (502 on failure). The former ChatKit session route returns 410 after authorization. Ingest needs strict admin, 1..max unique posts with bounded fields and resolvable artists (400/404) and updates or inserts each social_sync_post plus a run row. Backfill needs the Admin role (403), a platform and limits (400) and reads designated connected accounts plus the environment token through the Graph API, storing inbound rows once (MSG-META-REDELIVERY-001).",
       "actors": [
         "Strict administrator",
         "Operations staff"
@@ -25129,7 +25131,11 @@
         "PUT /social-discovery/posts/{postId}/review",
         "POST /assistant/chat",
         "POST /chatkit/sessions",
+        "POST /social-sync/ingest",
+        "GET /social-sync/posts",
         "POST /social-sync/social-sync/ingest",
+        "GET /social-sync/social-sync/posts",
+        "GET /artists/{artistId}/social-posts",
         "POST /meta/backfill"
       ],
       "state": {
@@ -25155,8 +25161,8 @@
         "Venice and Graph API calls"
       ],
       "authorization": "Strict admin for review and ingest; AI tooling access for assistant chat; Admin role for backfill.",
-      "privacy": "Unchanged; see the route table.",
-      "concurrency": "Review and ingest read then insert in separate transactions without a lock; backfill is store-once.",
+      "privacy": "Only recent, source-confirmed public posts for the identified artist are projected anonymously. The bulk feed and ingestion require a strict administrator.",
+      "concurrency": "First review still reads then inserts. Ingest orders identities, uses INSERT ON CONFLICT and commits posts and their audit row in one transaction.",
       "idempotency": "Review is last-writer-wins; ingest re-runs update; backfill is naturally idempotent.",
       "failure": "400 invalid; 403 access; 404 post or artist; 409 no event terms; 502/503 upstream.",
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
@@ -25170,12 +25176,21 @@
         "tdf-hq-ui/src/pages/ChatKitPage.tsx",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
         ".github/workflows/artist-social-sync.yml",
-        "scripts/sync-artist-social.mjs"
+        "scripts/sync-artist-social.mjs",
+        "tdf-hq/src/TDF/DTO/SocialSyncDTO.hs",
+        "tdf-hq/sql/2026-12-07_artist_social_publication.sql",
+        "tdf-hq-ui/src/components/ArtistSocialPosts.tsx",
+        "scripts/setup-instagram-discovery-reader.py",
+        "tdf-hq-ui/src/components/PartyRelatedPopover.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
-        "scripts/__tests__/artist-social-sync.test.mjs"
+        "scripts/__tests__/artist-social-sync.test.mjs",
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq-ui/src/components/ArtistSocialPosts.test.tsx",
+        "scripts/__tests__/test_instagram_discovery_reader.py"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -25184,8 +25199,7 @@
       "status": "implemented but unspecified",
       "confidence": "Descriptive: derived from code reading, not from an owner specification or a proof.",
       "ambiguity": [
-        "Concurrent first reviews of a post or ingests of a new post race into unique constraints (500).",
-        "The ingest path carries a duplicated social-sync segment.",
+        "Concurrent first reviews of a post can race into a unique constraint.",
         "Backfill is gated by the plain Admin role while delivery designation requires a strict admin."
       ],
       "conformance": {
@@ -28704,7 +28718,9 @@
         "tdf-hq/Dockerfile",
         "tdf-hq/src/TDF/Server/PublicEventDiscovery.hs",
         "tdf-hq-ui/src/pages/EventActions.tsx",
-        "tdf-hq-ui/src/pages/EventFinancePanel.tsx"
+        "tdf-hq-ui/src/pages/EventFinancePanel.tsx",
+        "tdf-hq-ui/src/pages/QuitoStadiumAgendaLink.tsx",
+        "tdf-hq-ui/src/pages/quitoStadiumSource.ts"
       ],
       "tests": [
         "tdf-hq/test/Spec.hs",
@@ -34190,6 +34206,940 @@
       "verification": "python3 formal/event-production/refine_finance.py | psql -X -v ON_ERROR_STOP=1, on a disposable fully migrated database.",
       "evidence": "formal/event-production/refine_finance.py",
       "critical": true
+    },
+    {
+      "id": "MUSIC-PRODUCTION-001",
+      "title": "Private per-song production management",
+      "statement": "GET /productions, POST /productions, POST /productions/{project}/actions and GET /productions/{project}/versions/{version}/audio expose a member-scoped workspace with version-bound review and producer-confirmed planning.",
+      "domain": "MUSIC",
+      "actors": [
+        "Project producer",
+        "Engineer",
+        "Invited artist or client"
+      ],
+      "preconditions": [
+        "Active TDF session, project membership and object-specific role or grant."
+      ],
+      "inputs": [
+        "Song template, dependency, private file revision, version decision, booking reference and proposed dates."
+      ],
+      "state": {
+        "work": "five production statuses, independent blockage",
+        "reviews": "immutable file and terminal decision per review",
+        "schedule": "committed dates, revision and persistent proposal"
+      },
+      "allowedTransitions": [
+        "Publish audio, request changes, publish next revision, approve exact current revision.",
+        "Propose dates, check booking and current plan, confirm as producer."
+      ],
+      "forbiddenTransitions": [
+        "Cycle, stale approval, incompatible decision, foreign file read and stale plan confirmation."
+      ],
+      "effects": [
+        "A shared task updates once for all its songs."
+      ],
+      "authorization": "Project role, team assignment, explicit version grant, active session and booking authority.",
+      "privacy": "Private audio remains in managed storage. A client sees only shared revisions in projects they belong to.",
+      "concurrency": "Graph, publication, decision and plan transitions serialize on the project row. The browser disables further commands until both the pending write and its refreshed projection finish. Project-specific draft state is bound to the selected project identity; switching projects cannot retarget an old invitation, task or timeline draft.",
+      "idempotency": "A prior feedback receipt returns its original result for an identical actor, request, note, kind and revision.",
+      "failure": "403 or 404 for denied access; 409 for stale or conflicting transitions.",
+      "recovery": "Refresh the scoped projection, inspect the recorded decision or recalculate a schedule.",
+      "observability": "Visible per-version history, next owner, causal scheduling proposals and cross-project load.",
+      "authority": "Owner implementation request on 2026-11-18",
+      "source": "formal/production/README.md",
+      "property": "Member-scoped production, acyclic dependencies, exact-version approval, stable decision replay and confirmed scheduling.",
+      "contract": "formal/production/README.md",
+      "implementation": [
+        "tdf-hq-ui/src/components/SidebarNav.tsx",
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx",
+        "tdf-hq-ui/src/pages/LabelProjectsPage.tsx",
+        "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
+        "tdf-hq-ui/src/api/productions.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-mobile/src/api/generated/types.ts",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/productions.yaml",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/API/Production.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Server/Production.hs",
+        "tdf-hq/src/TDF/ContentStorage.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/sql/2026-11-18_production_workspace.sql",
+        "scripts/production-migrations.json",
+        "scripts/lib/production-release.mjs",
+        "tdf-hq-ui/src/features/production/WorkspaceViews.tsx",
+        "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+        "tdf-hq-ui/src/features/production/Review.tsx"
+      ],
+      "tests": [
+        "scripts/verify-production-workspace.sh",
+        "scripts/test-production-workspace.py",
+        "tdf-hq-ui/src/api/productions.test.ts",
+        "scripts/test-production-workspace-browser.py",
+        "scripts/__tests__/catalog-list-audit.test.mjs",
+        ".github/workflows/event-operations-formal.yml",
+        ".github/workflows/event-raci-browser.yml",
+        "tdf-hq-ui/src/pages/ProductionWorkspacePage.test.tsx"
+      ],
+      "formalModels": [
+        "formal/production/decision.cfg",
+        "formal/production/graph.cfg",
+        "formal/production/plan.cfg",
+        "formal/production/read.cfg",
+        "formal/production/review.cfg",
+        "formal/production/Workspace.tla"
+      ],
+      "verification": "TLC explores separate bounded scenarios, with negative controls. PostgreSQL overlapping transactions exercise implementation operations.",
+      "evidence": "See commands and observed scope in the production workspace report.",
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Bounded model and exercised PostgreSQL histories. Release evidence is tracked separately.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The executable model abstracts files, network delivery, authentication and database locking. Deployment requires separate verification."
+      }
+    },
+    {
+      "id": "EVT-AGREEMENT-001",
+      "statement": "Only the designated active account can accept the current sent organizer-approved event agreement; accepted content, its plan annex and evidence remain immutable.",
+      "authority": "approved",
+      "source": "User-approved event agreement workflow; formal/system/event-agreements.md",
+      "property": "authenticated authorized current version and hash with consent and matching name; one immutable acceptance and frozen annex",
+      "contract": "formal/system/event-agreements.md",
+      "implementation": [
+        "tdf-hq/sql/2026-11-03_event_agreements.sql",
+        "tdf-hq/src/TDF/Contracts/EventWorkspace.hs",
+        "tdf-hq/src/TDF/Contracts/EventWorkspaceAPI.hs",
+        "tdf-hq/src/TDF/Contracts/Server.hs",
+        "tdf-hq/src/TDF/API/SocialEventsAPI.hs",
+        "tdf-hq/src/TDF/Server/SocialEventsHandlers.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq-ui/src/api/eventWorkspace.ts",
+        "tdf-hq-ui/src/pages/EventAgreementsPage.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx",
+        "tdf-hq-ui/src/components/notificationTarget.ts",
+        "tdf-hq/assets/feature-registry.json",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        ".github/workflows/event-agreements.yml",
+        ".github/workflows/event-operations-formal.yml",
+        "scripts/production-migrations.json",
+        "docs/catalog-persistence/catalog-list-decisions.json",
+        "formal/system/state-machine-bindings.json",
+        "docs/catalog-persistence/event-agreements-smtp-reconciliation-20261106.json",
+        "tdf-hq/sql/2026-11-07_event_agreement_identity_guards.sql",
+        "tdf-hq/sql/2026-11-07_event_agreement_identity_guards_rollback.sql",
+        "tdf-hq-ui/src/config/eventAgreementsRollout.ts",
+        "tdf-hq-ui/src/vite-env.d.ts"
+      ],
+      "verification": "Actual isolated PostgreSQL migration tests, web response/session regressions, Haskell document and delivery tests in Stack CI, bounded TLC baseline and five negative configurations. Current-main integration additionally exercises archived-reference forward/replay/rollback with actualSQL and exact-true/default-off web rollout controls. The UI switch is not authorization and old bounded model evidence does not prove these additions.",
+      "evidence": "Event agreement persistence CI; web focused tests; account acceptance TLC output; Stack CI. Deployment is independent.",
+      "status": "specified and implemented",
+      "historicalStatus": "new workflow",
+      "critical": true,
+      "title": "Private event proposal and account acceptance",
+      "domain": "EVENT",
+      "actors": [
+        "event organizer",
+        "designated recipient",
+        "unrelated account"
+      ],
+      "preconditions": [
+        "Current authenticated session; event has assigned organizer; production migration installed"
+      ],
+      "inputs": [
+        "Strict action payload; expected version and SHA-256; explicit consent and recipient legal name"
+      ],
+      "state": {
+        "boundary": "formal/system/event-agreements.md",
+        "property": "draft -> approved draft -> sent -> accepted or rejected or changes requested or withdrawn",
+        "states": [
+          "draft",
+          "sent",
+          "changes_requested",
+          "accepted",
+          "rejected",
+          "withdrawn"
+        ],
+        "initial": "draft",
+        "transitions": {
+          "draft": [
+            "sent",
+            "withdrawn"
+          ],
+          "sent": [
+            "changes_requested",
+            "accepted",
+            "rejected",
+            "withdrawn"
+          ],
+          "changes_requested": [
+            "draft",
+            "withdrawn"
+          ],
+          "rejected": [
+            "draft"
+          ],
+          "withdrawn": [
+            "draft"
+          ],
+          "accepted": []
+        }
+      },
+      "allowedTransitions": [
+        "Organizer saves versioned plan and proposals; approves exact complete document and cap; sends it. Recipient accepts, rejects or requests changes. Accepted agreements require a separate amendment."
+      ],
+      "forbiddenTransitions": [
+        "Unsent, stale, unapproved, incomplete or foreign acceptance; direct artist edits; rewriting accepted evidence"
+      ],
+      "effects": [
+        "Atomic persisted commands and in-app notifications; private downloadable plan, proposal and acceptance PDF"
+      ],
+      "authorization": "Current-session check wraps each read or write. Event owner and explicitly assigned recipient only; assignment does not grant event editor rights.",
+      "privacy": "No public legal documents or comments; authenticated no-store downloads; no real artist information in fixtures.",
+      "concurrency": "Event lock before agreement lock serializes revisions, snapshots, acceptance and withdrawal. One acceptance primary key.",
+      "idempotency": "Actor/event/request-bound digest; identical retries reuse original response; clients reread current state; authorization precedes replay.",
+      "failure": "Preserve input on network/stale errors; reject malformed content and incomplete scope/cap; PDF or missing migration returns unavailable, never fake success.",
+      "recovery": "Retry same command key for same intent, refresh current truth; separate version/amendment for changed terms; reviewed SQL deployment.",
+      "observability": "Immutable action history, actor account, exact version and hash, server UTC timestamps and downloadable evidence.",
+      "tests": [
+        "scripts/test-event-agreements.py",
+        "scripts/verify-event-agreements-formal.mjs",
+        "tdf-hq-ui/src/api/eventWorkspace.test.ts",
+        "tdf-hq-ui/src/api/eventWorkspace.fixture.ts",
+        "tdf-hq-ui/src/pages/EventAgreementsPage.test.tsx",
+        "tdf-hq-ui/src/components/notificationTarget.test.ts",
+        "tdf-hq/test/TDF/Contracts/EventWorkspaceSpec.hs",
+        "tdf-hq/test/TDF/Contracts/DeliverySpec.hs",
+        "scripts/__tests__/catalog-list-audit.test.mjs",
+        "scripts/test-event-agreement-identity-guards.py",
+        "scripts/test-event-agreement-runner-safety.py",
+        "tdf-hq-ui/src/config/eventAgreementsRollout.test.ts"
+      ],
+      "formalModels": [
+        "formal/event-operations/EventAgreement.tla",
+        "formal/event-operations/EventAgreement.cfg"
+      ],
+      "confidence": "Bounded lifecycle and actual PostgreSQL guards tested locally; Haskell compile, deployed schema, legal sufficiency and production correspondence require independent evidence.",
+      "ambiguity": [
+        "No certified signature provider or cryptographic identity proof. Event proposals use internal notifications; separate generic contracts retain SMTP delivery. No native acceptance UI. Document recipients and all commercial/legal scope must be verified before real send."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local SQL/UI/model checks do not establish production deployment or full-width refinement; Mobile write authorization and exact Stack CI remain prerequisites."
+      }
+    },
+    {
+      "id": "EVT-CRM-001",
+      "title": "Private event invitations, CRM and canonical payment reconciliation",
+      "domain": "EVT",
+      "statement": "Implement seven-day single-use account-bound event invitations, current event-scoped roles, deduplicated CRM/imports and canonical sales evidence while transport combinations remain disabled pending joint checkout verification.",
+      "authority": "Explicit Diego implementation instruction, private main session 2026-11-07; no authorization for merge, deployment, publication, activation or real invitation.",
+      "source": "docs/events/event-crm.md",
+      "contract": "docs/events/event-crm.md",
+      "actors": [
+        "Canonical event organizer",
+        "Invited coordinator",
+        "Assigned salesperson",
+        "Explicitly delegated payment verifier",
+        "Authenticated invitation recipient"
+      ],
+      "preconditions": [
+        "Existing canonical event and organizer verified before real use",
+        "Private CRM explicitly enabled for the event",
+        "Current authenticated session",
+        "Synthetic local validation until authorized review"
+      ],
+      "inputs": [
+        "Event ID, canonical Party identity or privately confirmed recipient email",
+        "Seven-day invitation token; no raw token persisted",
+        "Versioned CRM commands and idempotency UUID",
+        "Reviewed CSV rows, canonical order and manual payment evidence"
+      ],
+      "state": {
+        "invitation": "pending, accepted or revoked; expires exactly seven days after issue",
+        "membership": "active event-only role or withdrawn",
+        "lead": "one canonical contact/event, assigned owner, workflow stage and follow-up",
+        "payment": "existing checkout/payment/evidence/tickets; no spreadsheet capture",
+        "transport": "known schedule, unknown capacity until confirmed; combination checkout disabled"
+      },
+      "allowedTransitions": [
+        "Current organizer issues coordinator or explicitly designated verifier; coordinator may invite sales only",
+        "Correct account or current verified email previews permissions and accepts atomically once",
+        "Authorized event role updates assigned contacts and canonical logistics",
+        "Import preview resolves ambiguous contacts; repeat confirmation reuses contacts and links",
+        "Independent organizer/delegate verifies existing manual evidence and finalizes canonical order atomically",
+        "Existing refund and cancellation controls release stock and reduce net sales"
+      ],
+      "forbiddenTransitions": [
+        "Use wrong, expired, revoked or already consumed invitation",
+        "Use stale event membership after withdrawal or access another event",
+        "Coordinator/sales changes prices, publication, refunds or higher roles",
+        "Count imported interest or unverified paid claim as a sale",
+        "Allocate transport orders before verified joint ticket/outbound/return inventory",
+        "Persist raw invitation tokens or publish recipient email in shared evidence"
+      ],
+      "effects": [
+        "Additive default-off CRM schema and immutable audit",
+        "Reuse canonical identity, orders, payment evidence, tickets, logistics and waitlist",
+        "No production write or real recipient invitation in validation"
+      ],
+      "authorization": "Exact canonical organizer retains administration; coordinator/sales/verifier scoped to event. Server rechecks current session and membership on every operation and replay. Existing financial independence is retained.",
+      "privacy": "Raw tokens returned only on first issue, fragment-only URL, hashed token/email binding, SMTP proof; no analytics on CRM/invitation screens. Public fixtures are synthetic; actual pilot inventory and screenshots are private.",
+      "concurrency": "Event/control row fence serializes current authority; membership changes advance version to abort stale repeatable-read waiters. Acceptance consumes and grants within one transaction. Canonical checkout locks own stock/payment state.",
+      "idempotency": "Actor/event/UUID command receipts; stable import/contact keys and event/contact uniqueness; canonical payment/refund receipts prevent double capture/release.",
+      "failure": "Invalid identity, session, event, version, evidence, transport or email delivery fails closed. Unknown capacities and absent joint checkout keep combination sales disabled.",
+      "recovery": "Revoke pending invitation or withdraw active membership separately; populated rollback refuses data loss. Existing canonical refunds/cancellation remain authoritative.",
+      "observability": "Synthetic PostgreSQL lock-barrier, HTTP actual-session/checkout, mobile browser, CSV and analytics tests; bounded policy model with eight unsafe variants. No production qualification claim.",
+      "implementation": [
+        ".github/workflows/event-crm.yml",
+        "scripts/production-migrations.json",
+        "tdf-hq-ui/src/analytics/posthog.ts",
+        "tdf-hq-ui/src/api/eventCrm.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/pages/EventCrmPage.tsx",
+        "tdf-hq-ui/src/pages/EventTeamInvitationPage.tsx",
+        "tdf-hq-ui/src/pages/LoginPage.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
+        "tdf-hq-ui/src/routes/protectedRoutes.tsx",
+        "tdf-hq-ui/src/routes/publicRoutes.tsx",
+        "tdf-hq-ui/src/utils/videoSource.ts",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/event-crm.yaml",
+        "tdf-hq/sql/2026-11-07_event_crm.sql",
+        "tdf-hq/sql/2026-11-07_event_crm_rollback.sql",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/EventOperations/CrmAPI.hs",
+        "tdf-hq/src/TDF/Server/EventCrmPayments.hs",
+        "tdf-hq/src/TDF/Server/EventCrm.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Server/TicketManualPayments.hs",
+        "tdf-hq/src/TDF/Ticketing/Inventory.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "scripts/__tests__/event-crm-browser.mjs",
+        "scripts/__tests__/event-crm-http.mjs",
+        "scripts/__tests__/event-crm-model.test.mjs",
+        "scripts/test-event-crm-http.py",
+        "scripts/test-event-crm.py",
+        "tdf-hq-ui/src/__tests__/analytics.test.ts",
+        "tdf-hq-ui/src/api/eventCrm.test.ts",
+        "tdf-hq-ui/src/pages/EventCrmPage.test.tsx",
+        "tdf-hq-ui/src/pages/EventTeamInvitationPage.test.tsx",
+        "tdf-hq/test/EventCrmHttpMain.hs",
+        "tdf-hq/test/integration/event_crm_fixture.sql",
+        "tdf-hq/test/integration/event_crm_http_fixture.sql"
+      ],
+      "formalModels": [
+        "formal/event-operations/event-crm-model.mjs"
+      ],
+      "status": "specified and implemented",
+      "confidence": "Scoped local implementation and executable finite tests; independent review and authorized environment remain pending.",
+      "ambiguity": [
+        "Real organizer/event ID, start time, transport capacities and authorized environment pending private confirmation."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Local source/tests only. Joint transport checkout intentionally disabled; real event/account qualification and authorized release remain pending."
+      },
+      "property": "No unauthorized or duplicated role grant, canonical contact link, sale or stock allocation; withdrawing event access fences later reads, writes, exports and retries.",
+      "verification": "Executable bounded policy plus PostgreSQL concurrent acceptance and withdrawal, actual-session HTTP financial lifecycle and real mobile browser.",
+      "evidence": "Private pilot package and sanitized local counts; CI receipts remain separate."
+    },
+    {
+      "id": "AUTH-EVENT-WATCH-001",
+      "title": "Purpose-limited event watch service credentials",
+      "domain": "AUTH",
+      "statement": "An event-watch service may ingest only its server-scoped research candidates. Each commit requires an active unexpired parent client and purpose-specific short-lived session; publication also requires an explicit publication grant and existing research checks. Service credentials never grant interactive administrative authority. Existing-event materialization also requires the current curator and service namespace under retained event/reference locks; a reassigned curator cannot reuse another creator's run.",
+      "authority": "User authorized dedicated event-watch authentication and third-party event imports, 2026-10-21",
+      "source": "tdf-hq/docs/event-watch-service-auth.md",
+      "contract": "formal/system/event-watch-service-auth.md",
+      "critical": true,
+      "status": "specified and implemented",
+      "confidence": "Source-bound local canonical Stack/GHC9.10.3, focused Hspec and PostgreSQL16.13/HTTP checks passed with controlled original-implementation counterexamples; paired client, current hosted checks and independent review remain.",
+      "state": {
+        "client": [
+          "active",
+          "revoked",
+          "expired"
+        ],
+        "session": [
+          "issued",
+          "expired",
+          "invalidated"
+        ]
+      },
+      "allowedTransitions": [
+        "Operator provisions scoped client",
+        "Current client exchanges secret for session",
+        "Operator rotation invalidates sessions"
+      ],
+      "forbiddenTransitions": [
+        "Service credential becomes interactive administrator",
+        "Expired or revoked session commits an import",
+        "Unscoped client publishes an event"
+      ],
+      "effects": [
+        "Source-backed candidate and optional event/audit commit together",
+        "Client update invalidates its sessions"
+      ],
+      "observability": "Candidate/run audit identifies the curator Party and namespace; credentials and database errors are not exposed.",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Finite actual native/SQL/HTTP controls qualify the exercised paths. No all-schedule, replica-clock or whole-program refinement proof; current paired API, hosted CI and independent review remain merge gates, with operational provisioning/deployment separate."
+      },
+      "actors": [
+        "Event research service",
+        "Credential operator"
+      ],
+      "preconditions": [
+        "Reviewed schema deployed",
+        "Operator provisions a purpose-specific client"
+      ],
+      "inputs": [
+        "Random service credential",
+        "Source-backed event candidate",
+        "Publication intent"
+      ],
+      "authorization": "Separate AuthProtect event-watch context; client namespace and publication scope are checked inside the write transaction. Existing targets require both current event organizer and a retained current-provider reference; separate clients sharing an audit Party do not share authority. A provider-ref-selected target requires that exact reference key still map to the target after its event lock wait; a different alias is insufficient.",
+      "privacy": "Only hashes stored; no secrets in logs, SQL, repository or public configuration.",
+      "concurrency": "Parent/session locks retained through commit; expiry checked after lock waits. Existing event then namespace-reference locks retain both owner and scope through the service transaction.",
+      "idempotency": "Stable client provider and external ID use existing research deduplication and audit receipts. Reused runs retain their historical creator; a changed curator must choose a new run key.",
+      "failure": "Invalid credentials or scope reject; all failed imports roll back; persistence errors sanitized.",
+      "recovery": "Rotate/revoke parent client to invalidate all issued sessions; preserve manually edited materialized events.",
+      "property": "commit implies current service session, current client and permitted publication",
+      "implementation": [
+        "tdf-hq/src/TDF/API/EventWatch.hs",
+        "tdf-hq/src/TDF/Server/EventWatch.hs",
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/src/TDF/Server/EventResearch.hs",
+        "tdf-hq/sql/2026-10-21_event_watch_service_auth.sql",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq/docs/openapi/event-watch.yaml",
+        "tdf-hq/tdf-hq.cabal",
+        "scripts/event-watch-client.mjs",
+        "scripts/production-migrations.json",
+        ".github/workflows/event-watch-auth.yml",
+        "tdf-hq/sql/2026-11-07_event_watch_archived_actor_guard.sql",
+        ".github/workflows/ci.yml"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/EventWatchSpec.hs",
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq/test/sql/event_watch_service_auth.sql",
+        "scripts/event-watch-client.test.mjs",
+        "scripts/test-event-watch-http.py",
+        "scripts/__tests__/event-watch-http-runner.test.mjs",
+        "tdf-hq/test/sql/event_watch_archived_actor.sql"
+      ],
+      "formalModels": [
+        "scripts/event-watch-auth-model.test.mjs"
+      ],
+      "verification": "Original Hspec lifetime/hash/parser and provisioning/model negative controls; complete canonical SQL apply/replay and absent archive-guard negative control; compiled-app HTTP namespace/interactive isolation, publication/pilot eligibility, session retention, rotation/deactivation and expiry during observed row/advisory lock waits. Execution receipts retain their actual source and finite scope. Controlled original implementation fails foreign-event, linked-replay, shared-actor namespace, post-admission ownership-transfer and reused-run creator cases; final implementation must pass the same frozen HTTP harness. A separate actual deleted-reference control exposes stale selection despite enabled pilot/search triggers; the exact mapping is rechecked under a retained share lock.",
+      "evidence": "Candidate-specific test logs; see contract for explicit limits.",
+      "ambiguity": [
+        "Finite controlled transactions do not establish all concurrent schedules, replica clock behavior or physical commit-time expiry measurement.",
+        "Live deployment, edge rate limits, curator provisioning and private job-secret delivery are operational prerequisites not performed by code integration."
+      ]
+    },
+    {
+      "id": "MSG-META-TLS-001",
+      "title": "Outbound calls to Meta's Graph API complete their TLS handshake",
+      "statement": "The API's shared outbound HTTPS client connects to Meta Graph hosts (facebook.com, instagram.com and their subdomains) with TLS 1.2, because the TLS library cannot complete a TLS 1.3 handshake with them. Every other host keeps the library defaults. Certificate validation is unchanged for all hosts.",
+      "authority": "product owner approval (2026-12-20) to investigate WhatsApp staff notices that failed with a TLS handshake error",
+      "domain": "MSG",
+      "actors": [
+        "API process",
+        "Meta Graph API"
+      ],
+      "preconditions": [
+        "An outbound HTTPS request is made through the shared TLS manager."
+      ],
+      "inputs": [
+        "request host name"
+      ],
+      "state": {
+        "boundary": "Outbound TLS connection setup",
+        "states": [
+          "TLS 1.2 only (Meta hosts)",
+          "library defaults (other hosts)"
+        ]
+      },
+      "allowedTransitions": [
+        "request to a Meta Graph host -> TLS 1.2 handshake with certificate validation",
+        "request to any other host -> library default handshake"
+      ],
+      "forbiddenTransitions": [
+        "any host -> connection without certificate validation",
+        "non-Meta host -> TLS version restriction",
+        "look-alike host (suffix without a dot boundary, or Meta name as a prefix) -> treated as a Meta host"
+      ],
+      "effects": [
+        "Connections to Meta Graph hosts negotiate TLS 1.2."
+      ],
+      "authorization": "Not applicable: transport configuration only.",
+      "privacy": "No change to what is sent; the connection stays encrypted and authenticated against the system trust store.",
+      "concurrency": "The manager and its two connection factories are created once and shared.",
+      "idempotency": "Not applicable.",
+      "failure": "A failed handshake still surfaces as the caller's existing HTTP error path; WhatsApp failures are still recorded with their error.",
+      "recovery": "Remove a domain from the list when the TLS library can complete TLS 1.3 with it.",
+      "observability": "whats_app_message.delivery_status and delivery_error record each send result.",
+      "source": "Production WhatsApp history: every outgoing message since the provider settings exist failed with \"cannot verify CertificateVerify\" (2026-12-09 and 2026-12-19).",
+      "implementation": [
+        "tdf-hq/src/TDF/Http/OutboundTls.hs",
+        "tdf-hq/src/TDF/DB.hs"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Http/OutboundTlsSpec.hs"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Unit test of the host rule and a manual live handshake probe; no automated network test; deployed send not yet observed.",
+      "ambiguity": [
+        "The root cause inside the TLS library is not identified; tls 2.1.8 and 2.1.12 and crypton 1.0.1, 1.0.4 and 1.0.6 all fail the same way."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Host rule tested and handshake probed manually; a delivered production message is pending."
+      },
+      "critical": false,
+      "property": "MetaHostsNegotiateTls12OthersUnchanged",
+      "contract": "formal/system/requirements.json",
+      "verification": "OutboundTlsSpec checks the host rule, including case, trailing dot and look-alike hosts. A manual probe through outboundTlsManagerSettings reached graph.facebook.com and graph.instagram.com (HTTP 400 without a token), api.stripe.com and www.googleapis.com; the same probe with the library defaults fails for Meta under TLS 1.3 and succeeds under TLS 1.2.",
+      "evidence": "Local test run and manual network probe on the change branch (2026-12-21).",
+      "historicalStatus": "new"
+    },
+    {
+      "id": "AUTH-PREDICATE-STRICT-ADMIN-001",
+      "title": "Strict administrator predicate",
+      "statement": "hasStrictAdminAccess admits a user exactly when the party identifier is positive, no role is repeated, Admin is present and every role is Admin, Fan or Customer.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-ARTIST-INVITE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit party identifier",
+        "Finite role list",
+        "Module set"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.hasStrictAdminAccess with hasCoherentRoleGrants, hasValidAuthPartyId, rolesAreUnique and isStrictAdminRoleScope, over TDF.Models.RoleEnum",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Party identifier zero or negative -> admitted",
+        "Repeated role -> admitted",
+        "Operational role alongside Admin -> admitted",
+        "No Admin role -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-ARTIST-INVITE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-ARTIST-INVITE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/auth-predicates.md; AUTH-ARTIST-INVITE-001 authorization section",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/Models.hs"
+      ],
+      "tests": [
+        "scripts/test-auth-predicates.py",
+        "tdf-hq/test/TDF/ServerAuthSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-predicates.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "strict(p, roles) iff p > 0 and every role occurs at most once and Admin occurs and no role outside {Admin, Fan, Customer} occurs",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.hasStrictAdminAccess with hasCoherentRoleGrants, hasValidAuthPartyId, rolesAreUnique and isStrictAdminRoleScope, over TDF.Models.RoleEnum",
+        "obligations": [
+          "AUTH-ARTIST-INVITE-001:strict-admin"
+        ],
+        "parent": "AUTH-ARTIST-INVITE-001"
+      }
+    },
+    {
+      "id": "AUTH-PREDICATE-MODULE-ACCESS-001",
+      "title": "Module access predicate",
+      "statement": "hasModuleAccess admits a user for a module exactly when the party identifier is positive, no role is repeated and the module is in the stored module set.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-REGISTRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit party identifier",
+        "Finite role list",
+        "Module set",
+        "Requested module"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.hasModuleAccess with hasCoherentRoleGrants, hasValidAuthPartyId and rolesAreUnique",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Module absent from the stored set -> admitted",
+        "Party identifier zero or negative -> admitted",
+        "Repeated role -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-REGISTRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-REGISTRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/auth-predicates.md; AUTH-REGISTRY-001 authorization section",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/Models.hs"
+      ],
+      "tests": [
+        "scripts/test-auth-predicates.py",
+        "tdf-hq/test/TDF/ServerAuthSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-predicates.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "module(m, p, roles, grants) iff p > 0 and every role occurs at most once and m is in grants",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.hasModuleAccess with hasCoherentRoleGrants, hasValidAuthPartyId and rolesAreUnique",
+        "obligations": [
+          "AUTH-REGISTRY-001:module-access"
+        ],
+        "parent": "AUTH-REGISTRY-001"
+      }
+    },
+    {
+      "id": "AUTH-PREDICATE-INGESTION-GUARD-001",
+      "title": "Records ingestion administrator guard expression",
+      "statement": "The Boolean guard of requireAdmin in the records ingestion server is true exactly when the strict administrator predicate holds and the Admin module is in the stored module set.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-REGISTRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit party identifier",
+        "Finite role list",
+        "Module set"
+      ],
+      "state": {
+        "boundary": "The Boolean guard expression of recordsIngestionServer.requireAdmin in TDF.Server.RecordsIngestion; which handlers call it is not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Admin module without strict administration -> guard true",
+        "Strict administration without the Admin module -> guard true"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-REGISTRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-REGISTRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/auth-predicates.md; AUTH-REGISTRY-001 authorization section",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/Models.hs",
+        "tdf-hq/src/TDF/Server/RecordsIngestion.hs"
+      ],
+      "tests": [
+        "scripts/test-auth-predicates.py",
+        "scripts/check-admin-guards.py"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-predicates.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "guard iff strict(p, roles) and ModuleAdmin is in grants",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The Boolean guard expression of recordsIngestionServer.requireAdmin in TDF.Server.RecordsIngestion; which handlers call it is not part of this contract",
+        "obligations": [
+          "AUTH-REGISTRY-001:ingestion-admission"
+        ],
+        "parent": "AUTH-REGISTRY-001"
+      }
+    },
+    {
+      "id": "PAY-ARITHMETIC-CAPTURE-001",
+      "title": "Capture increment arithmetic",
+      "statement": "For a payment lifecycle that transitionPayment accepts, capture admits an increment exactly when it is positive and the exact sum of captured minor units and the increment does not exceed the ceiling; the stored captured count then equals that exact sum.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see SYS-MONEY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit captured count",
+        "Signed 64-bit ceiling (authorized or payment amount)",
+        "Signed 64-bit increment"
+      ],
+      "state": {
+        "boundary": "The two guards and the paymentCapturedMinor update of TDF.Commerce.StateMachine.capture, and the guards of transitionPayment that precede it; the resulting paymentState and paymentAuthorizedMinor fields are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Zero or negative increment -> admitted",
+        "Sum above the ceiling -> admitted",
+        "Wrapped 64-bit sum -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SYS-MONEY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SYS-MONEY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/payment-arithmetic.md; SYS-MONEY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/StateMachine.hs"
+      ],
+      "tests": [
+        "scripts/test-payment-arithmetic-verifier.py",
+        "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-payment-arithmetic.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for current, ceiling >= 0: admitted iff amount > 0 and current + amount <= ceiling (exact); admitted implies stored = current + amount, stored > current, stored <= ceiling; transitionPayment rejects a negative current or ceiling before the helper",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The two guards and the paymentCapturedMinor update of TDF.Commerce.StateMachine.capture, and the guards of transitionPayment that precede it; the resulting paymentState and paymentAuthorizedMinor fields are not part of this contract",
+        "obligations": [
+          "SYS-MONEY-001:safety",
+          "SYS-MONEY-001:admission",
+          "SYS-MONEY-001:caller-precondition"
+        ],
+        "parent": "SYS-MONEY-001"
+      }
+    },
+    {
+      "id": "PAY-ARITHMETIC-REFUND-001",
+      "title": "Refund increment arithmetic",
+      "statement": "For a payment lifecycle that transitionPayment accepts, refund admits an increment exactly when it is positive and the exact sum of refunded minor units and the increment does not exceed the captured amount; the stored refunded count then equals that exact sum.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see SYS-MONEY-002 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit refunded count",
+        "Signed 64-bit captured count",
+        "Signed 64-bit increment"
+      ],
+      "state": {
+        "boundary": "The two guards and the paymentRefundedMinor update of TDF.Commerce.StateMachine.refund, and the guards of transitionPayment that precede it; the resulting paymentState field is not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Zero or negative increment -> admitted",
+        "Sum above the captured amount -> admitted",
+        "Wrapped 64-bit sum -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SYS-MONEY-002 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SYS-MONEY-002.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/payment-arithmetic.md; SYS-MONEY-002",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/StateMachine.hs"
+      ],
+      "tests": [
+        "scripts/test-payment-arithmetic-verifier.py",
+        "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-payment-arithmetic.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for refunded, captured >= 0: admitted iff amount > 0 and refunded + amount <= captured (exact); admitted implies stored = refunded + amount, stored > refunded, stored <= captured; transitionPayment rejects a negative refunded or captured count before the helper",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The two guards and the paymentRefundedMinor update of TDF.Commerce.StateMachine.refund, and the guards of transitionPayment that precede it; the resulting paymentState field is not part of this contract",
+        "obligations": [
+          "SYS-MONEY-002:safety",
+          "SYS-MONEY-002:admission",
+          "SYS-MONEY-002:caller-precondition"
+        ],
+        "parent": "SYS-MONEY-002"
+      }
+    },
+    {
+      "id": "ID-RECOVERY-WINDOW-ARITHMETIC-001",
+      "title": "Recovery window arithmetic",
+      "statement": "recoveryWindowValid holds exactly when the issue time is not negative, the expiry is exactly 900 seconds later and the current second is in the half-open interval from issue to expiry; the auth_recovery_time_window CHECK expression admits the same issue and expiry pairs, and admits a generated expiry only when it is the exact, unwrapped sum.",
+      "domain": "ID",
+      "actors": [
+        "Caller of the named function; see ID-SESSION-003 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit issue time",
+        "Signed 64-bit expiry time",
+        "Signed 64-bit current second"
+      ],
+      "state": {
+        "boundary": "TDF.ServerAuth.recoveryWindowValid, the expiry expression of createPasswordResetToken and the text of the auth_recovery_time_window CHECK in the 2026-10-04 migration; the installed schema, the transaction and the clock are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Current second equal to expiry -> valid",
+        "Lifetime other than 900 seconds -> valid",
+        "Wrapped expiry -> admitted by the time constraint",
+        "Negative issue time -> valid"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; ID-SESSION-003 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to ID-SESSION-003.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/recovery-expiry-arithmetic.md; ID-SESSION-003",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql"
+      ],
+      "tests": [
+        "scripts/test-recovery-expiry-verifier.py",
+        "scripts/recovery-time-boundaries.py",
+        "scripts/test-recovery-time-postgres.sh"
+      ],
+      "formalModels": [
+        "scripts/verify-recovery-expiry.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "H(i,e,n) iff i >= 0 and e = i + 900 (exact) and i <= n < e; D(i,e) iff H(i,e,i); D(i,E(i)) iff 0 <= i <= maxInt64 - 900; D(i,E(i)) implies E(i) = i + 900 (exact)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerAuth.recoveryWindowValid, the expiry expression of createPasswordResetToken and the text of the auth_recovery_time_window CHECK in the 2026-10-04 migration; the installed schema, the transaction and the clock are not part of this contract",
+        "obligations": [
+          "ID-SESSION-003:window-equivalence",
+          "ID-SESSION-003:schema-correspondence",
+          "ID-SESSION-003:issuance-admission",
+          "ID-SESSION-003:issuance-exact"
+        ],
+        "parent": "ID-SESSION-003"
+      }
     }
   ]
 }
