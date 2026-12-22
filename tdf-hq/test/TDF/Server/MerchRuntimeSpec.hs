@@ -559,6 +559,38 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
       >>= expectStatus 200 "Independent settlement hold"
     assert (textField "status" heldSettlement == Just "held")
       "Independent review did not place the settlement on hold"
+    -- MKT-MERCH-PAYOUT-001: no approval towards details nobody has confirmed.
+    let payoutPath = "/merch/seller/stores/" <> storeId <> "/payout-profile"
+        adminPayoutPath = "/merch/admin/stores/" <> storeId <> "/payout-profile"
+        payoutBody = Aeson.object
+          [ "taxRegime" Aeson..= ("rimpe_emprendedor" :: Text)
+          , "taxId" Aeson..= ("1790000000001" :: Text)
+          , "legalName" Aeson..= ("Synthetic Runtime Seller" :: Text)
+          , "bankName" Aeson..= ("Banco Sintético" :: Text)
+          , "accountType" Aeson..= ("savings" :: Text)
+          , "accountNumber" Aeson..= ("2200123456" :: Text)
+          , "accountHolderName" Aeson..= ("Synthetic Runtime Seller" :: Text)
+          , "accountHolderId" Aeson..= ("1790000000" :: Text)
+          , "sellerOfRecordAccepted" Aeson..= True
+          ]
+    _ <- httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
+      >>= expectStatus 409 "Settlement approval without payout details"
+    _ <- httpJson manager port "PUT" payoutPath outsiderHeaders (Just payoutBody)
+      >>= expectStatus 403 "Outsider payout details"
+    submittedPayout <- httpJson manager port "PUT" payoutPath ownerHeaders (Just payoutBody)
+      >>= expectStatus 200 "Owner payout details"
+    assert (textField "status" submittedPayout == Just "submitted")
+      "New payout details were not left for verification"
+    assert (textField "accountNumber" submittedPayout /= Just "2200123456")
+      "The seller view returned the whole account number"
+    _ <- httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
+      >>= expectStatus 409 "Settlement approval with unverified payout details"
+    _ <- httpJson manager port "GET" adminPayoutPath ownerHeaders Nothing
+      >>= expectStatus 403 "Seller read of the staff payout view"
+    verifiedPayout <- httpJson manager port "POST" (adminPayoutPath <> "/verify") adminHeaders Nothing
+      >>= expectStatus 200 "Payout details verification"
+    assert (textField "status" verifiedPayout == Just "verified")
+      "Verification did not mark the payout details"
     approvedSettlement <- httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
       >>= expectStatus 200 "Independent approval after settlement hold"
     assert (textField "status" approvedSettlement == Just "approved")
