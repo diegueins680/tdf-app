@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Trials/SlotSuggestions.hs": "832c662b443c0f2daf4a8c6f52e8b14e3f831e179d18d74eb75493db1b43235e"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "SCHOOL-SLOT-OVERLAP-PREDICATE-001",
+      "category": "source-derived-overlap-SMT",
+      "implementation": "TDF.Trials.SlotSuggestions.overlaps",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT overlapping and touching witnesses; source mutation controls; serialized replay",
+      "mapping": "The single defining expression of overlaps is read from the pinned source and lowered clause by clause to integer comparisons of interval endpoints",
+      "assumptions": [
+        "Instants are integers; UTCTime comparison is a total order that embeds in them",
+        "Defined Interval values; standard Prelude Ord semantics for UTCTime",
+        "Restricted source translator is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Predicate contract only. No compiler or translator refinement, no claim about callers, the suggestion search, the PostgreSQL exclusion constraint or its range operator.",
+      "id": "overlap-equivalence",
+      "claim": "For intervals with start before end: overlaps a b iff some instant t satisfies start a <= t < end a and start b <= t < end b."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "SCHOOL-SLOT-OVERLAP-PREDICATE-001",
+      "category": "source-derived-overlap-SMT",
+      "implementation": "TDF.Trials.SlotSuggestions.overlaps",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT overlapping and touching witnesses; source mutation controls; serialized replay",
+      "mapping": "The single defining expression of overlaps is read from the pinned source and lowered clause by clause to integer comparisons of interval endpoints",
+      "assumptions": [
+        "Instants are integers; UTCTime comparison is a total order that embeds in them",
+        "Defined Interval values; standard Prelude Ord semantics for UTCTime",
+        "Restricted source translator is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Predicate contract only. No compiler or translator refinement, no claim about callers, the suggestion search, the PostgreSQL exclusion constraint or its range operator.",
+      "id": "overlap-symmetry",
+      "claim": "overlaps a b equals overlaps b a for all intervals."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Trials/SlotSuggestions.hs",
+      "reviewedAgainst": "334cf28f58fb0ab030ef76e75676c9ef8af14a59",
+      "currentSha256": "832c662b443c0f2daf4a8c6f52e8b14e3f831e179d18d74eb75493db1b43235e",
+      "semanticReview": "Interval has exactly the two strict UTCTime fields ivStart and ivEnd; overlaps has one top-level definition; the module defines no comparison operator and imports none that shadows Prelude's.",
+      "qualification": "Initial pin. Reviewed by the change author only; a later change to this file requires reviewing the translated definitions and their imports before the pin is updated."
+    }
+  ]
+}
