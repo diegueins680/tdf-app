@@ -13378,7 +13378,7 @@ components:
         weightGrams: { type: integer, minimum: 0 }
         customsDescription: { type: string, maxLength: 500, nullable: true }
         stockMode: { type: string, enum: [finite, made_to_order] }
-        stockOnHand: { type: integer, minimum: 0, description: Applied to a new variant, or to one with no unit reserved or sold. Afterwards stock changes only through the stock operation. }
+        stockOnHand: { type: integer, minimum: 0, description: Applied to a new variant }
         reorderThreshold: { type: integer, minimum: 0 }
         active: { type: boolean }
     MerchStockRequest:

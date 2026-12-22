@@ -12247,7 +12247,7 @@ export interface components {
             customsDescription?: string | null;
             /** @enum {string} */
             stockMode: "finite" | "made_to_order";
-            /** @description Used only when the variant is new. Stock of an existing variant changes through the stock operation. */
+            /** @description Applied to a new variant */
             stockOnHand: number;
             reorderThreshold: number;
             active: boolean;
@@ -43715,7 +43715,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Updated draft */
+            /** @description Updated draft, paused, or rejected product */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -43724,7 +43724,7 @@ export interface operations {
                     "application/json": components["schemas"]["MerchProduct"];
                 };
             };
-            /** @description Product is locked by review or archived */
+            /** @description The product is on sale, awaiting review or archived. A product on sale is paused first and returns to sale through review. */
             409: {
                 headers: {
                     [name: string]: unknown;
