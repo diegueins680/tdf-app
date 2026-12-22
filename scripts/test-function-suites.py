@@ -24,6 +24,9 @@ def load(name, path):
 overlap = load('overlap', 'scripts/verify-interval-overlap.py')
 wire = load('wire', 'scripts/verify-music-numeric-wire.py')
 suite = overlap.smt_suite
+deposit = load('deposit', 'scripts/verify-deposit-policy.py')
+cancel = load('cancel', 'scripts/verify-domo-cancellation-refund.py')
+hs = deposit.hs
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -132,6 +135,127 @@ class NumericWireTests(unittest.TestCase):
                 list(self.problems(sql=changed))
 
 
+class ExpressionTests(unittest.TestCase):
+    """The translator must compute what GHC computes on concrete values."""
+    def evaluate(self, text, kinds, values):
+        import z3
+        names = {name: hs.Value(z3.Int(name), kind) for name, kind in kinds.items()}
+        names['fromInteger'] = hs.from_integer('Int64')
+        value = hs.lower(text, names)
+        result = z3.simplify(z3.substitute(value.term, *[(z3.Int(n), z3.IntVal(v)) for n, v in values.items()]))
+        return (z3.is_true(result) if value.kind == 'Bool' else result.as_long()), value.kind
+
+    def test_fixed_width_arithmetic_wraps_and_integer_arithmetic_is_exact(self):
+        top, bottom = 2**63 - 1, -2**63
+        cases = [
+            ('a + b', {'a': 'Int64', 'b': 'Int64'}, {'a': top, 'b': 1}, (bottom, 'Int64')),
+            ('a - b', {'a': 'Int', 'b': 'Int'}, {'a': bottom, 'b': 1}, (top, 'Int')),
+            ('a * 2', {'a': 'Int64'}, {'a': top}, (-2, 'Int64')),
+            ('toInteger a + toInteger b', {'a': 'Int64', 'b': 'Int64'}, {'a': top, 'b': 1}, (2**63, 'Integer')),
+            ('toInteger a * 10000', {'a': 'Int64'}, {'a': top}, (top * 10000, 'Integer')),
+            ('fromInteger (toInteger a + 1)', {'a': 'Int64'}, {'a': top}, (bottom, 'Int64')),
+            ('(toInteger a * b + 5000) `div` 10000', {'a': 'Int64', 'b': 'Integer'}, {'a': 1, 'b': 5000}, (1, 'Integer')),
+            ('(toInteger a * b + 5000) `div` 10000', {'a': 'Int64', 'b': 'Integer'}, {'a': 1, 'b': 4999}, (0, 'Integer')),
+            ('(toInteger a + 5) `div` 10', {'a': 'Int64'}, {'a': -6}, (-1, 'Integer')),
+            ('max 0 a', {'a': 'Int64'}, {'a': -5}, (0, 'Int64')),
+            ('max 1 (max a b)', {'a': 'Int64', 'b': 'Int64'}, {'a': 7, 'b': 3}, (7, 'Int64')),
+            ('min a b', {'a': 'Int', 'b': 'Int'}, {'a': 7, 'b': 3}, (3, 'Int')),
+            ('a - b - 1', {'a': 'Integer', 'b': 'Integer'}, {'a': 10, 'b': 3}, (6, 'Integer')),
+            ('a + b * 2', {'a': 'Integer', 'b': 'Integer'}, {'a': 1, 'b': 3}, (7, 'Integer')),
+            ('a < 0 || a > 10000', {'a': 'Int'}, {'a': 10001}, (True, 'Bool')),
+            ('a >= 0 && a <= b || b == 5', {'a': 'Int', 'b': 'Int'}, {'a': 9, 'b': 5}, (True, 'Bool')),
+            ('a >= 0 && (a <= b || b == 5)', {'a': 'Int', 'b': 'Int'}, {'a': -1, 'b': 5}, (False, 'Bool')),
+            ('if a > 0 then toInteger a else 0', {'a': 'Int64'}, {'a': -3}, (0, 'Integer')),
+            ('not (a /= b)', {'a': 'Int', 'b': 'Int'}, {'a': 2, 'b': 2}, (True, 'Bool')),
+        ]
+        for text, kinds, values, expected in cases:
+            with self.subTest(expression=text, values=values):
+                self.assertEqual(self.evaluate(text, kinds, values), expected)
+
+    def test_unsupported_expressions_are_refused(self):
+        import z3
+        names = {'a': hs.Value(z3.Int('a'), 'Int64'), 'b': hs.Value(z3.Int('b'), 'Integer'),
+                 'n': hs.Value(z3.Int('n'), 'Int'), 'flag': hs.Value(z3.Bool('flag'), 'Bool')}
+        for text in ('a + b', 'a < n', 'a `div` 2', 'b `div` a', 'b `div` 0', 'b `mod` 2', 'a / 2', 'a ^ 2',
+                     'negate a', 'abs a', 'unknown', 'max a', 'max a a a', 'toInteger b', 'fromInteger b',
+                     'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
+                     'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"text"', "a + 'c'",
+                     'if flag then a else b', '-1 + a', 'a :: Int64'):
+            with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
+                hs.lower(text, names)
+
+    def test_definition_and_guard_readers_fail_closed(self):
+        source = 'f :: Int -> Int\nf x\n  | x > 0 = 1\n  | otherwise = 0\n\ng :: Int\ng = 2\n'
+        self.assertEqual(hs.guards(hs.definition(source, 'f', ['x'])), [('x > 0', '1'), ('otherwise', '0')])
+        for name, changed in {
+            'second clause': source + 'f 0 = 3\n',
+            'no signature': source.replace('f :: Int -> Int\n', ''),
+            'other parameter': source.replace('f x\n', 'f y\n'),
+            'block comment': source.replace('f x\n', 'f x {- hidden -}\n'),
+        }.items():
+            with self.subTest(case=name), self.assertRaises(hs.Unsupported):
+                hs.definition(changed, 'f', ['x'])
+        for body in ('| x > 0 = 1', '| otherwise = 0 | x > 0 = 1', '= 1', '| x > 0 = 1 | otherwise = 0 = 2'):
+            with self.subTest(body=body), self.assertRaises(hs.Unsupported):
+                hs.guards(body)
+        self.assertEqual(hs.strip_comments('{-# LANGUAGE OverloadedStrings #-}\nx = 1 -- note\n'), 'x = 1')
+        with self.assertRaises(hs.Unsupported):
+            hs.strip_comments('x = "a" -- b')
+
+
+class MoneyFunctionTests(unittest.TestCase):
+    def check(self, module, name, mutations, shapes):
+        source = (ROOT/module.SOURCE).read_text()
+        results = solve(module.problems({module.SOURCE: source}))
+        self.assertEqual({k: v[1] for k, v in results.items()}, report.SUITES[name]['expectations'])
+        self.assertTrue(all(actual == expected for actual, expected in results.values()), results)
+        for label, (old, new, claim) in mutations.items():
+            self.assertEqual(source.count(old), 1, label)
+            with self.subTest(refuted=label):
+                rows = {n: f for n, f, _ in islice(module.problems({module.SOURCE: source.replace(old, new)}),
+                                                   len(report.SUITES[name]['claims']))}
+                self.assertEqual(solve([(claim, rows[claim], 'unsat')])[claim][0], 'sat')
+        for label, (old, new) in shapes.items():
+            self.assertGreaterEqual(source.count(old), 1, label)
+            with self.subTest(unsupported=label), self.assertRaises(ValueError):
+                list(module.problems({module.SOURCE: source.replace(old, new)}))
+
+    def test_deposit_policy(self):
+        self.check(deposit, 'depositpolicy', {
+            'minimum ignored': ('max (dpMinimumDepositMinor policy) computedDepositMinor', 'max 0 computedDepositMinor', 'deposit-bounds'),
+            # `totalMinor <= 0` is implied by `raised >= totalMinor` (raised >= 1), so weakening it is not a mutant.
+            'computed deposit returned unraised': ('| otherwise = DepositOf raised', '| otherwise = DepositOf computedDepositMinor', 'deposit-admission'),
+            'share compared in Int64': ('toInteger raised * 10000 > toInteger totalMinor * toInteger (dpFullPaymentAboveBps policy)',
+                                        'toInteger (raised * 10000) > toInteger totalMinor * toInteger (dpFullPaymentAboveBps policy)', 'deposit-admission'),
+            'share above 10000 accepted': ('dpFullPaymentAboveBps policy > 10000 =', 'dpFullPaymentAboveBps policy > 10001 =', 'policy-validation'),
+        }, {
+            'extra field': ('  , dpFullPaymentAboveBps :: !Int\n', '  , dpFullPaymentAboveBps :: !Int\n  , dpExtra :: !Int\n'),
+            'third outcome': ('  | FullPaymentNow\n', '  | FullPaymentNow\n  | Waived\n'),
+            'unknown function': ('raised = max 1 (', 'raised = clamp 1 ('),
+            'other outcome': ('| otherwise = DepositOf raised', '| otherwise = Waived'),
+            'mixed types': ('toInteger raised * 10000 >', 'raised * 10000 >'),
+            'second binding': ('    raised = max 1 (', '    extra = 1\n    raised = max 1 ('),
+        })
+
+    def test_domo_cancellation_refund(self):
+        self.check(cancel, 'domocancel', {
+            'TDF keeps the balance': ('CancelledByTdf -> deposit + balance', 'CancelledByTdf -> deposit', 'refund-exact'),
+            'partial window starts later': ('| leadDays >= dcpPartialRefundMinDays policy = dcpPartialRetainedBps policy',
+                                            '| leadDays > dcpPartialRefundMinDays policy = dcpPartialRetainedBps policy', 'retention-rate'),
+            'in progress refunds deposit': ('| inProgress = 10000', '| inProgress = 0', 'retention-rate'),
+            'retained added': ('refundedDeposit = toInteger deposit - retained', 'refundedDeposit = toInteger deposit + retained', 'refund-within-collected'),
+            'thresholds may be equal': ('dcpFullRefundMinDays policy <= dcpPartialRefundMinDays policy =',
+                                        'dcpFullRefundMinDays policy < dcpPartialRefundMinDays policy =', 'policy-validation'),
+        }, {
+            'third canceller': ('data Canceller = CancelledByCustomer | CancelledByTdf', 'data Canceller = CancelledByCustomer | CancelledByTdf | CancelledByVenue'),
+            'extra policy field': ('  , dcpBalanceRefundedInFull  :: !Bool\n', '  , dcpBalanceRefundedInFull  :: !Bool\n  , dcpExtra :: !Int\n'),
+            'other retention arguments': ('depositRetainedBasisPoints policy inProgress leadDays)', 'depositRetainedBasisPoints policy inProgress 0)'),
+            'renamed binding': ('          retained = (', '          kept = ('),
+            'unknown function': ('`div` 10000', '`quot` 10000'),
+            'Int64 product': ('(toInteger deposit * retainedBps + 5000)', '(deposit * retainedBps + 5000)'),
+        })
+
+
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
         data = json.loads((ROOT/contract).read_text())
@@ -183,7 +307,9 @@ class ProducerTests(unittest.TestCase):
     def test_contracts_name_only_their_own_requirement_and_pinned_sources(self):
         requirements = {r['id']: r for r in json.loads((ROOT/'formal/system/requirements.json').read_text())['requirements']}
         for name, requirement in (('overlap', 'SCHOOL-SLOT-OVERLAP-PREDICATE-001'),
-                                  ('numericwire', 'PAY-MUSIC-NUMERIC-WIRE-001')):
+                                  ('numericwire', 'PAY-MUSIC-NUMERIC-WIRE-001'),
+                                  ('depositpolicy', 'PAY-DEPOSIT-POLICY-FUNCTION-001'),
+                                  ('domocancel', 'PAY-DOMO-CANCEL-REFUND-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

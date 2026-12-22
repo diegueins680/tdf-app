@@ -132,6 +132,7 @@
       "property": "admit iff successful exit, no signal/error, completed suite, unchanged source digest",
       "contract": "formal/system/alloy-negative-controls.md",
       "implementation": [
+        "scripts/lib/haskell_expr.py",
         "scripts/lib/smt_suite.py",
         "scripts/lib/verification-evidence.mjs",
         "scripts/verify-system-evidence.mjs",
@@ -35274,6 +35275,155 @@
           "PAY-MUSIC-NUMERIC-WIRE-001:sql-agreement"
         ],
         "parent": "PAY-MUSIC-MONEY-WIRE-001"
+      }
+    },
+    {
+      "id": "PAY-DEPOSIT-POLICY-FUNCTION-001",
+      "title": "Deposit policy function",
+      "statement": "validateDepositPolicy accepts exactly the policies with a non-negative minimum deposit and a full-payment share of 0 to 10000 basis points. applyDepositPolicy raises the computed deposit to at least 1 and the minimum, charges the full total exactly when the total is not positive, the raised deposit reaches the total or it exceeds the share of the total, and otherwise returns a deposit that is at least 1, below the total and within the share.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-DEPOSIT-POLICY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit minimum deposit",
+        "Signed 64-bit full-payment share in basis points",
+        "Signed 64-bit total",
+        "Signed 64-bit computed deposit"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.DepositPolicy.validateDepositPolicy and applyDepositPolicy; the callers that compute the deposit and total, the stored policy rows and checkout persistence are not part of this contract",
+        "stateless": "Pure functions; they read and write no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Deposit of zero or less -> returned",
+        "Deposit equal to or above the total -> returned as a deposit",
+        "Deposit above the approved share -> returned as a deposit",
+        "Negative minimum or share outside 0..10000 -> accepted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-DEPOSIT-POLICY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-DEPOSIT-POLICY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-DEPOSIT-POLICY-001 (AUTHORITY-095)",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/DepositPolicy.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Commerce/DepositPolicySpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-deposit-policy.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "accepted iff minimum >= 0 and 0 <= share <= 10000; raised = max(1, minimum, computed); full iff total <= 0 or raised >= total or raised * 10000 > total * share (exact); otherwise deposit = raised with 1 <= deposit < total and deposit * 10000 <= total * share",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.DepositPolicy.validateDepositPolicy and applyDepositPolicy; the callers that compute the deposit and total, the stored policy rows and checkout persistence are not part of this contract",
+        "obligations": [
+          "PAY-DEPOSIT-POLICY-FUNCTION-001:policy-validation",
+          "PAY-DEPOSIT-POLICY-FUNCTION-001:deposit-admission",
+          "PAY-DEPOSIT-POLICY-FUNCTION-001:deposit-bounds"
+        ],
+        "parent": "PAY-DEPOSIT-POLICY-001"
+      }
+    },
+    {
+      "id": "PAY-DOMO-CANCEL-REFUND-FUNCTION-001",
+      "title": "Domo cancellation refund function",
+      "statement": "For an accepted cancellation policy and collected amounts whose sum fits in 64 bits, domoCancellationRefund returns everything collected when TDF cancels; when the customer cancels it returns the deposit minus the retained part rounded half up, plus the collected balance when the policy refunds it. The retained rate is 10000 basis points once the event is in progress or below the partial threshold, the partial rate from the partial threshold, and 0 from the full threshold. The refund is never negative and never exceeds what was collected.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-DOMO-CANCEL-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Policy thresholds in days and partial retention in basis points",
+        "Who cancels",
+        "Whether the event is in progress",
+        "Lead days",
+        "Signed 64-bit collected deposit and balance"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.DomoCancellation.validateDomoCancellationPolicy, depositRetainedBasisPoints and domoCancellationRefund; leadDaysBefore, assessDomoCancellation, the cancellation transaction and the refund request are not part of this contract",
+        "stateless": "Pure functions; they read and write no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Refund above the collected amounts",
+        "Negative refund",
+        "Customer cancellation under a balance-refunding policy -> less than the collected balance",
+        "Retention rounded down"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-DOMO-CANCEL-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-DOMO-CANCEL-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-DOMO-CANCEL-001 (AUTHORITY-093)",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/DomoCancellation.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Commerce/DomoCancellationSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-domo-cancellation-refund.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Collected deposit plus balance above the Int64 maximum is outside the contract: the TDF branch adds two Int64 values and would wrap. No stored amount approaches that total."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "accepted iff partial >= 0 and full > partial and 0 <= bps <= 10000; rate = 10000 if in progress, else 0 if lead >= full, else bps if lead >= partial, else 10000; refund = d + b (TDF) or d - floor((d * rate + 5000) / 10000) + (b if balance refunded) (customer), with d, b the collected amounts floored at 0 and d + b <= maxInt64; 0 <= refund <= d + b",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.DomoCancellation.validateDomoCancellationPolicy, depositRetainedBasisPoints and domoCancellationRefund; leadDaysBefore, assessDomoCancellation, the cancellation transaction and the refund request are not part of this contract",
+        "obligations": [
+          "PAY-DOMO-CANCEL-REFUND-FUNCTION-001:policy-validation",
+          "PAY-DOMO-CANCEL-REFUND-FUNCTION-001:retention-rate",
+          "PAY-DOMO-CANCEL-REFUND-FUNCTION-001:refund-exact",
+          "PAY-DOMO-CANCEL-REFUND-FUNCTION-001:refund-within-collected",
+          "PAY-DOMO-CANCEL-REFUND-FUNCTION-001:balance-refunded"
+        ],
+        "parent": "PAY-DOMO-CANCEL-001"
       }
     }
   ]

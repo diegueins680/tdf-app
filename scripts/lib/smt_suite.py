@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-COMMON = ('scripts/lib/smt_suite.py', 'scripts/test-function-suites.py',
+COMMON = ('scripts/lib/smt_suite.py', 'scripts/lib/haskell_expr.py', 'scripts/test-function-suites.py',
           'formal/system/function-contracts.md', 'formal/system/requirements-verification.txt',
           'formal/system/requirements.json')
 

@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The eight requirements below are different in kind. Each
+no proof covers that much. The ten requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -22,6 +22,8 @@ completely, for every input in the declared domain.
 | ID-RECOVERY-WINDOW-ARITHMETIC-001 | `TDF.ServerAuth.recoveryWindowValid`, the issuance expiry expression and the `auth_recovery_time_window` CHECK text | `window-equivalence`, `schema-correspondence`, `issuance-admission`, `issuance-exact` | ID-SESSION-003 |
 | SCHOOL-SLOT-OVERLAP-PREDICATE-001 | `TDF.Trials.SlotSuggestions.overlaps` | `overlap-equivalence`, `overlap-symmetry` | SCHOOL-SLOT-SUGGESTION-001 |
 | PAY-MUSIC-NUMERIC-WIRE-001 | guard of `TDF.MusicRelease.Money.musicMinorUnitsJSON` and the BETWEEN condition of `public.music_minor_units_json` | `numeric-exact`, `sql-agreement` | PAY-MUSIC-MONEY-WIRE-001 |
+| PAY-DEPOSIT-POLICY-FUNCTION-001 | `TDF.Commerce.DepositPolicy.validateDepositPolicy`, `applyDepositPolicy` | `policy-validation`, `deposit-admission`, `deposit-bounds` | PAY-DEPOSIT-POLICY-001 |
+| PAY-DOMO-CANCEL-REFUND-FUNCTION-001 | `TDF.Commerce.DomoCancellation.validateDomoCancellationPolicy`, `depositRetainedBasisPoints`, `domoCancellationRefund` | `policy-validation`, `retention-rate`, `refund-exact`, `refund-within-collected`, `balance-refunded` | PAY-DOMO-CANCEL-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -72,6 +74,66 @@ bound. The contract says which amounts take the number branch and that binary64
 holds them; it says nothing about how Aeson or `to_jsonb` print the number, the
 decoder, or what a client does with it.
 
+## Expression translator
+
+The two contracts below read whole function bodies, not one comparison. They share
+`scripts/lib/haskell_expr.py`, which accepts only integer and Boolean expressions:
+literals, names, `+ - *`, `div` by a positive literal on `Integer`, comparisons,
+`&&`, `||`, `if`, `max`, `min`, `not`, `toInteger` and functions the suite supplies.
+Every value carries its Haskell type. `Int` and `Int64` results wrap at 64 bits,
+`Integer` is exact, and operands of different types are refused, as the compiler
+would refuse them. Guards must end in one `otherwise`; a second clause, a block
+comment, an unknown name or any other construct stops the suite. The record and
+constructor declarations are matched whole, so an added field or constructor also
+stops it. `scripts/test-function-suites.py` checks the translator on concrete values
+(wrap at both ends, rounding, precedence) and on thirty-one refused expressions.
+The translator is trusted: nothing proves it agrees with GHC.
+
+## Deposit policy — PAY-DEPOSIT-POLICY-FUNCTION-001
+
+Contract [deposit-policy-function.json](deposit-policy-function.json), producer
+`scripts/verify-deposit-policy.py`. All four inputs range over the whole signed
+64-bit domain; the policy is not assumed valid.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| policy-validation | accepted iff minimum >= 0 and 0 <= share <= 10000 |
+| deposit-admission | with raised = max(1, minimum, computed): full payment iff total <= 0 or raised >= total or raised * 10000 > total * share; otherwise deposit = raised |
+| deposit-bounds | a returned deposit d has 1 <= d < total, d >= minimum, d >= computed and d * 10000 <= total * share |
+
+Products are over the mathematical integers, as the source converts with
+`toInteger` first. Witnesses: a deposit raised to the minimum; a full payment forced
+by the share alone. Controls: floor 0 in place of 1, a deposit equal to the total,
+an inclusive share comparison, a validator that rejects a zero minimum. The first
+guard (`totalMinor <= 0`) is implied by the second, since raised is at least 1;
+removing it changes nothing, which the tests note. The contract does not cover how
+callers compute the deposit and total or where the policy row comes from.
+
+## Domo cancellation refund — PAY-DOMO-CANCEL-REFUND-FUNCTION-001
+
+Contract [domo-cancellation-refund-function.json](domo-cancellation-refund-function.json),
+producer `scripts/verify-domo-cancellation-refund.py`. Lead days, thresholds, rate
+and both amounts range over the whole signed 64-bit domain. Negative collected
+amounts count as zero, as in the source.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| policy-validation | accepted iff partial >= 0 and full > partial and 0 <= bps <= 10000 |
+| retention-rate | rate = 10000 if in progress; else 0 if lead >= full; else bps if lead >= partial; else 10000 (any policy) |
+| refund-exact | TDF: d + b. Customer: d - floor((d * rate + 5000) / 10000) + (b if the policy refunds the balance) |
+| refund-within-collected | 0 <= refund <= d + b |
+| balance-refunded | customer cancellation under a balance-refunding policy refunds at least b |
+
+The last three assume an accepted policy and d + b at most the Int64 maximum. The
+second assumption is real: when TDF cancels, the source adds two `Int64` values, and
+a retained witness shows a larger total wraps to a negative refund. No stored amount
+is near that size, and the customer branch has no such limit before its final
+conversion. Controls: rounding down, an exclusive full-refund threshold, a negative
+deposit kept, the balance withheld, a validator that admits 10001. This replaces
+nothing: `formal/payments/domo_cancellation_refund.py` still checks the same
+arithmetic on a hand-written model. `leadDaysBefore`, `assessDomoCancellation`, the
+cancellation transaction and the refund request are outside the contract.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -120,7 +182,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the eight requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the ten requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
