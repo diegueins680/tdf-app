@@ -26,6 +26,8 @@ AUTHORIZATION_CLAIMS = ('strict-admin', 'module-access', 'ingestion-admission')
 AUTHORIZATION_LEMMAS = ('cardinality-nonnegative', 'cardinality-zero', 'cardinality-sum')
 RECOVERY_CLAIMS = ('window-equivalence', 'schema-correspondence',
                    'issuance-admission', 'issuance-exact')
+OVERLAP_CLAIMS = ('overlap-equivalence', 'overlap-symmetry')
+NUMERIC_WIRE_CLAIMS = ('numeric-exact', 'sql-agreement')
 # Requirements whose whole normative content is the contract of one recognized
 # pure function or guard expression, with the complete set of source-derived
 # obligations that discharges it. The register must declare the same set; a
@@ -39,6 +41,10 @@ FUNCTION_CONTRACTS = {
     'PAY-ARITHMETIC-REFUND-001': tuple('SYS-MONEY-002:' + kind for kind in
                                        ('safety', 'admission', 'caller-precondition')),
     'ID-RECOVERY-WINDOW-ARITHMETIC-001': tuple('ID-SESSION-003:' + claim for claim in RECOVERY_CLAIMS),
+    'SCHOOL-SLOT-OVERLAP-PREDICATE-001': tuple('SCHOOL-SLOT-OVERLAP-PREDICATE-001:' + claim
+                                               for claim in OVERLAP_CLAIMS),
+    'PAY-MUSIC-NUMERIC-WIRE-001': tuple('PAY-MUSIC-NUMERIC-WIRE-001:' + claim
+                                        for claim in NUMERIC_WIRE_CLAIMS),
 }
 ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
@@ -67,6 +73,30 @@ SUITES = {
             **{'control-' + identity: 'sat' for identity in
                ('inclusive-deadline', 'future-issuance', 'validator-lifetime',
                 'database-lifetime', 'issuance-lifetime')},
+        },
+    },
+    'overlap': {
+        'contract': 'formal/system/interval-overlap.json',
+        'script': 'scripts/verify-interval-overlap.py',
+        'paths': ('scripts/lib/smt_suite.py', 'scripts/test-function-suites.py',
+                  'formal/system/function-contracts.md'),
+        'claims': OVERLAP_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in OVERLAP_CLAIMS},
+            'witness-overlapping': 'sat', 'witness-touching': 'sat',
+            'control-closed-comparison': 'sat', 'control-one-sided': 'sat',
+        },
+    },
+    'numericwire': {
+        'contract': 'formal/system/music-numeric-wire.json',
+        'script': 'scripts/verify-music-numeric-wire.py',
+        'paths': ('scripts/lib/smt_suite.py', 'scripts/test-function-suites.py',
+                  'formal/system/function-contracts.md'),
+        'claims': NUMERIC_WIRE_CLAIMS, 'lemmas': (),
+        'expectations': {
+            **{identity: 'unsat' for identity in NUMERIC_WIRE_CLAIMS},
+            'witness-upper-bound': 'sat', 'witness-lower-bound': 'sat', 'witness-text-branch': 'sat',
+            'control-wider-bound': 'sat', 'control-no-lower-guard': 'sat', 'control-database-bound': 'sat',
         },
     },
 }
@@ -112,6 +142,9 @@ def fingerprint(requirements, metadata=None):
                   'scripts/recovery-time-boundaries.py', 'scripts/test-recovery-time-postgres.sh'})
     paths.update(json.loads(captured['formal/system/recovery-expiry-arithmetic.json'])['reviewedSources'])
     paths.update({'formal/system/certificate-tools.json', 'formal/system/proof-certificates.md'})
+    for suite in SUITES.values():
+        paths.update({suite['contract'], suite['script'], *suite.get('paths', ())})
+        paths.update(json.loads(captured[suite['contract']])['reviewedSources'])
     for row in requirements:
         for field in ('implementation', 'tests', 'formalModels'):
             paths.update(row[field])
@@ -128,8 +161,9 @@ def count_status(rows):
     return {status: counts[status] for status in STATUSES}
 
 
-def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), authorization=None,
-                 recovery=None, metadata=None):
+def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), metadata=None, **receipts):
+    if not set(receipts) <= set(SUITES):
+        raise ValueError('Unknown proof suite receipt')
     rows, obligations = [], []
     for req in requirements:
         # Legacy PARTIAL/PASS labels never establish a mathematical proof.
@@ -177,10 +211,9 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), au
                 'limitations': 'No verified compiler/translator, dispatch, persistence, active payment handler, concurrency or whole-program refinement proof. The source-to-formula relation and composition remain trusted.',
                 'execution': reason})
             next(row for row in rows if row['requirementId'] == requirement)['obligations'].append(f'{requirement}:{kind}')
-    for name, receipt, contract_path in (
-        ('authorization', authorization, 'formal/system/auth-predicates.json'),
-        ('recovery', recovery, 'formal/system/recovery-expiry-arithmetic.json')):
-        contract = metadata_json(contract_path, provenance, metadata)
+    for name, suite in SUITES.items():
+        receipt = receipts.get(name)
+        contract = metadata_json(suite['contract'], provenance, metadata)
         for claim in contract['obligations']:
             identity = claim['requirementId'] + ':' + claim['id']
             actual = next((o for o in (receipt or {}).get('obligations', [])
@@ -196,7 +229,7 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), au
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates and four recovery-time contracts can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates, four recovery-time contracts, the interval overlap predicate and the music numeric wire range can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),
@@ -465,11 +498,10 @@ def run(out, require_release):
         except Exception as error:
             reason += '; arithmetic counterexample replay incomplete: ' + str(error)
     receipts, runs = {}, []
-    for name, script in (('authorization', 'verify-auth-predicates.py'),
-                         ('recovery', 'verify-recovery-expiry.py')):
+    for name, suite in SUITES.items():
         passed = False
         try:
-            command = [sys.executable, 'scripts/' + script, '--output', str(out/name)]
+            command = [sys.executable, suite['script'], '--output', str(out/name)]
             with (out/(name + '-execution.log')).open('x') as log:
                 result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, timeout=180)
             receipt = json.loads((out/name/'result.json').read_text())
