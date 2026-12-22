@@ -80,6 +80,7 @@ import           TDF.API.Label (LabelAPI)
 import           TDF.API.Services (ServiceCatalogAPI, ServiceCatalogPublicAPI)
 import           TDF.API.SocialEventsAPI (SocialEventsAPI)
 import           TDF.API.SocialEventsAPI (PublicUpcomingEventsAPI)
+import           TDF.DTO.SocialSyncDTO (ArtistSocialPost)
 import           TDF.API.SocialSyncAPI (SocialSyncAPI)
 import           TDF.API.SocialDiscoveryAPI (SocialDiscoveryAPI)
 import           TDF.Contracts.API (ContractsAPI)
@@ -513,6 +514,7 @@ type ArtistPublicAPI =
   :<|> "search" :> QueryParam "q" Text :> QueryParam "genreId" UUID :> QueryParam "genre" Text :> Get '[JSON] [ArtistProfileDTO]
   :<|> Capture "artistRef" Text :> "public" :> Get '[JSON] ArtistProfileDTO
   :<|> Capture "artistId" Int64 :> Get '[JSON] ArtistProfileDTO
+  :<|> Capture "artistId" Int64 :> "social-posts" :> Get '[JSON] [ArtistSocialPost]
 
 type FanSecureAPI =
        "me" :> "profile" :>
@@ -674,7 +676,8 @@ type ProtectedAPI =
   :<|> NotificationDeliveryAPI
   :<|> ChatKitSessionAPI
   :<|> TidalAgentAPI
-  :<|> "social-sync" :> SocialSyncAPI
+  :<|> "social-sync" :> SocialSyncAPI -- historical double-prefix routes
+  :<|> SocialSyncAPI
   :<|> SocialDiscoveryAPI
   :<|> MetaBackfillAPI
   :<|> "social-events" :> SocialEventsAPI

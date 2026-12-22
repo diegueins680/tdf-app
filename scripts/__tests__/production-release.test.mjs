@@ -812,7 +812,7 @@ test('buildMigrationBatchSql verifies the ADR 0135 marketplace agreement schema 
   const agreementCheck = /Marketplace agreement schema \(ADR 0135\) is missing/;
   assert.match(buildMigrationBatchSql([before]), agreementCheck);
   assert.match(buildMigrationBatchSql([before]), /Marketplace agreement default pricing rule is missing/);
-  const prefix = buildMigrationBatchSql([before], { socialDesignationIncluded: false, marketplaceOffersIncluded: false, marketplaceAgreementsIncluded: false, marketplaceAgreementPaymentsIncluded: false, directorySemanticSearchIncluded: false });
+  const prefix = buildMigrationBatchSql([before], { socialDesignationIncluded: false, marketplaceOffersIncluded: false, marketplaceAgreementsIncluded: false, marketplaceAgreementPaymentsIncluded: false, directorySemanticSearchIncluded: false, artistSocialPublicationIncluded: false });
   assert.doesNotMatch(prefix, agreementCheck);
   const paymentCheck = /Marketplace agreement payment schema \(ADR 0136\) is missing/;
   assert.doesNotMatch(prefix, paymentCheck);

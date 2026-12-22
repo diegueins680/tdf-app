@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 584,
-    "named": 495,
+    "total": 585,
+    "named": 496,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 584
+    "covered": 585
   },
   "routes": [
     {
@@ -4451,6 +4451,14 @@
       "basis": "named",
       "requirements": [
         "EVT-VENUE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-sync/ingest",
+      "basis": "named",
+      "requirements": [
+        "SOCIAL-STAFF-TOOLS-001"
       ]
     },
     {

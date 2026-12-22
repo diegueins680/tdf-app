@@ -26,6 +26,21 @@ AUTHORIZATION_CLAIMS = ('strict-admin', 'module-access', 'ingestion-admission')
 AUTHORIZATION_LEMMAS = ('cardinality-nonnegative', 'cardinality-zero', 'cardinality-sum')
 RECOVERY_CLAIMS = ('window-equivalence', 'schema-correspondence',
                    'issuance-admission', 'issuance-exact')
+# Requirements whose whole normative content is the contract of one recognized
+# pure function or guard expression, with the complete set of source-derived
+# obligations that discharges it. The register must declare the same set; a
+# requirement outside this consumer inventory can never be PROVEN here.
+FUNCTION_CONTRACTS = {
+    'AUTH-PREDICATE-STRICT-ADMIN-001': ('AUTH-ARTIST-INVITE-001:strict-admin',),
+    'AUTH-PREDICATE-MODULE-ACCESS-001': ('AUTH-REGISTRY-001:module-access',),
+    'AUTH-PREDICATE-INGESTION-GUARD-001': ('AUTH-REGISTRY-001:ingestion-admission',),
+    'PAY-ARITHMETIC-CAPTURE-001': tuple('SYS-MONEY-001:' + kind for kind in
+                                        ('safety', 'admission', 'caller-precondition')),
+    'PAY-ARITHMETIC-REFUND-001': tuple('SYS-MONEY-002:' + kind for kind in
+                                       ('safety', 'admission', 'caller-precondition')),
+    'ID-RECOVERY-WINDOW-ARITHMETIC-001': tuple('ID-SESSION-003:' + claim for claim in RECOVERY_CLAIMS),
+}
+ARITHMETIC_SOURCE = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
 SUITES = {
     'authorization': {
         'contract': 'formal/system/auth-predicates.json',
@@ -81,7 +96,8 @@ def metadata_json(path, provenance, metadata=None):
 def fingerprint(requirements, metadata=None):
     captured = dict(metadata) if metadata is not None else capture_metadata()
     paths = {'formal/system/requirements.json', 'formal/system/authority-decisions.json',
-             'formal/system/assurance-report.md', 'formal/system/payment-arithmetic.md',
+             'formal/system/assurance-report.md', 'formal/system/function-contracts.md',
+             'formal/system/payment-arithmetic.md',
              'docs/payments/ecuador-payment-platform-audit-2026-09-09.md',
              'docs/adr/0102-versioned-money-and-holds.md',
              'formal/system/requirements-verification.txt',
@@ -176,10 +192,11 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), au
             obligations.append({**claim, 'id': identity, 'status': status,
                                 'artifact': name + '/' + actual['artifact'] if actual.get('artifact') else None})
             next(row for row in rows if row['requirementId'] == claim['requirementId'])['obligations'].append(identity)
+    discharge_function_contracts(requirements, rows, obligations, provenance, metadata)
     critical = [row['requirementId'] for row in rows if row['risk'] == 'P0' and row['status'] != 'PROVEN']
     return {
         'schemaVersion': 1, 'provenance': provenance,
-        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates and four recovery-time contracts can be discharged by this runner. This is not an exhaustive inventory of all behaviors or derived obligations.',
+        'scope': 'All registered requirements classified; only capture/refund arithmetic and caller preconditions, three authorization predicates and four recovery-time contracts can be discharged by this runner. A requirement is PROVEN only when it is a registered function contract whose complete declared obligation set is PROVEN; every broader requirement stays UNPROVEN. This is not an exhaustive inventory of all behaviors or derived obligations.',
         'requirements': rows, 'obligations': obligations,
         'metrics': {'requirements': count_status(rows),
                     'requirementsWithDeclaredAmbiguityEntries': sum(bool(row['ambiguities']) for row in rows),
@@ -189,6 +206,49 @@ def build_report(requirements, provenance, arithmetic_ok, reason, refuted=(), au
                     'criticalUnprovenRequirements': critical, 'acceptedRisks': [],
                     'reason': 'Mandatory implementation/refinement evidence is missing. No authenticated owner risk acceptance or release-artifact correspondence is established.',
                     'enforcementBoundary': 'The --require-release command refuses release. Existing Hetzner planner remains executionAllowed=false; no guarded production executor exists here.'}}
+
+
+def discharge_function_contracts(requirements, rows, obligations, provenance, metadata=None):
+    """Promote a function-contract requirement only from its complete proven obligation set."""
+    declared = {req['id']: req['proofDischarge'] for req in requirements if 'proofDischarge' in req}
+    if set(declared) != set(FUNCTION_CONTRACTS):
+        raise ValueError('Function contract inventory differs from the requirement register')
+    by_id = {o['id']: o for o in obligations}
+    bound = {'source-derived-SMT': {ARITHMETIC_SOURCE}}
+    for name, suite in SUITES.items():
+        contract = metadata_json(suite['contract'], provenance, metadata)
+        bound['source-derived-' + name + '-SMT'] = set(contract['reviewedSources'])
+    for req in requirements:
+        expected = FUNCTION_CONTRACTS.get(req['id'])
+        if expected is None:
+            continue
+        discharge = req['proofDischarge']
+        if (not isinstance(discharge, dict) or discharge.get('obligations') != list(expected)
+                or not isinstance(discharge.get('boundary'), str) or not discharge['boundary'].strip()):
+            raise ValueError('Function contract declaration mismatch: ' + req['id'])
+        proofs = [by_id[identity] for identity in expected]
+        sources = set().union(*(bound.get(proof['category'], set()) for proof in proofs))
+        # The mapped boundary may not name a file that no proof suite reads and pins.
+        if not req['implementation'] or not set(req['implementation']) <= sources:
+            raise ValueError('Function contract boundary exceeds proof-bound sources: ' + req['id'])
+        statuses = {proof['status'] for proof in proofs}
+        status = ('REFUTED' if 'REFUTED' in statuses else
+                  'PROVEN' if statuses == {'PROVEN'} else 'UNPROVEN')
+        row = next(r for r in rows if r['requirementId'] == req['id'])
+        assumptions = sorted({a for proof in proofs for a in proof.get('assumptions', [])})
+        row.update(status=status, functionContract={
+            'boundary': discharge['boundary'], 'dischargedBy': list(expected),
+            'assumptions': assumptions,
+            'limitations': 'Contract of the named pure function or guard expression only, conditional on the trusted source translation. Callers, dispatch, persistence, concurrency and the parent requirements are not covered.'})
+        for category, mapping in (
+            ('implementation', 'The named function is the whole mapped boundary; its translated definition satisfies the contract for every input in the declared domain.'),
+            ('refinement', 'Stateless function: no initialization or step exists and the result is the only observation, so the proven input/output contract is the refinement relation.')):
+            by_id[req['id'] + ':' + category].update(
+                status=status, mapping=mapping, artifact=None,
+                method='Discharged by the complete source-derived obligation set: ' + ', '.join(expected),
+                assumptions=assumptions,
+                limitations='Conditional on the trusted restricted source translator and solver; no compiler, caller or whole-program claim.')
+        row['obligations'].extend(expected)
 
 
 def render(report):
@@ -202,8 +262,12 @@ def render(report):
     lines += ['', '## Requirement traceability', '',
               'Exact source files, interfaces, authority, assumptions, artifacts and obligation details are in `report.json` and `sources.json`.', '',
               '| Requirement | Risk | Status | Open implementation / refinement |', '|---|---|---|---|']
+    open_status = {o['id']: o['status'] for o in report['obligations']
+                   if o['category'] in ('implementation', 'refinement')}
     for row in report['requirements']:
-        lines.append(f"| {row['requirementId']} | {row['risk']} | {row['status']} | Both UNPROVEN |")
+        pair = [open_status[row['requirementId'] + ':' + c] for c in ('implementation', 'refinement')]
+        summary = 'Both ' + pair[0] if pair[0] == pair[1] else ' / '.join(pair)
+        lines.append(f"| {row['requirementId']} | {row['risk']} | {row['status']} | {summary} |")
     lines += ['', '## Release decision', '', report['release']['reason'], '',
               ('Requirement enumeration is unavailable; no proof or risk acceptance is admitted.'
                if report['metrics'].get('requirementInventoryAvailable') is False else
@@ -243,7 +307,7 @@ def replay_smt(directory, artifacts, expectations, complete=True):
 
 
 def validate_arithmetic_source(receipt, provenance):
-    source = 'tdf-hq/src/TDF/Commerce/StateMachine.hs'
+    source = ARITHMETIC_SOURCE
     expected = provenance.get('files', {}).get(source)
     if not expected or receipt.get('source') != source or receipt.get('sha256') != expected:
         raise ValueError('Arithmetic receipt source differs from initial fingerprint')

@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "7dc5569f4f43462eae96",
+  "reviewed": true,
+  "justification": "Preserve the 298 reviewed migrations of protected main c80423efd (ending with the fourth combined batch's 2026-12-01_music_contest and 2026-12-02_event_production_studio, after 2026-12-16_jam_event_type, 2026-11-21_school_schedule_occupancy and 2026-12-17_social_event_series, which main appended while this batch was open) in order and every applied SQL byte; append after them, unchanged and in the same order, the six migrations of the batch review: event watch service auth, event agreements, agreement identity guards, event CRM, event watch archived actor guard and production workspace. None reads or writes the Jam event type row, the school schedule occupancy, the event series or the contest tables. The protected-main review is kept unchanged as previousDecision; the batch review of the same six appends is kept unchanged in concurrentReviewHistory.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "combined-workspaces-20261215",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 304
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:d395a071a4d799d98acf7e32d9b6e425564e145b70f11f0cb3344941bd63c41e"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:8df57c49478ceb7f8c2b28d5914805d155af1f5cd00f0d40a897468fca8653bc"
+    }
+  ]
+}
