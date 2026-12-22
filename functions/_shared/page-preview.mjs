@@ -52,7 +52,7 @@ export async function fetchPublicApi(env, path, userAgent = 'tdf-pages-preview/1
   });
   if (first instanceof Response && first.status < 500) return first;
   console.error('Public API retry:', path, first instanceof Response ? first.status : String(first));
-  if (first instanceof Response) await first.body?.cancel();
+  if (first instanceof Response) await first.body?.cancel().catch(() => {});
   await new Promise((resolve) => { setTimeout(resolve, RETRY_DELAY_MS); });
   return read();
 }

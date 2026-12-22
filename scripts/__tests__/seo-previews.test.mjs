@@ -187,7 +187,13 @@ test('a page survives one failed read of the API, and asks no more than twice', 
     ['artist', () => artistRequest(context('/artista/590', { slugOrId: '590' })), artist],
     ['event', () => eventRequest(context('/eventos/270', { eventId: '270' })), { id: 270, isPublic: true, title: 'Rhapsody', startTime: '2030-01-01T01:00:00Z' }],
   ];
-  const lost = [() => new Response('error code: 1016', { status: 530 }), () => { throw new TypeError('Network connection lost.'); }];
+  const broken = () => new ReadableStream({ start(controller) { controller.error(new TypeError('Network connection lost.')); } });
+  const lost = [
+    () => new Response('error code: 1016', { status: 530 }),
+    () => { throw new TypeError('Network connection lost.'); },
+    // A failed answer whose connection is already gone, so cancelling it throws.
+    () => new Response(broken(), { status: 503 }),
+  ];
   for (const [name, request, record] of pages) {
     for (const fail of lost) {
       let calls = 0;
