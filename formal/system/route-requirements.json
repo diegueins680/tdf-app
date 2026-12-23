@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 592,
-    "named": 503,
+    "total": 594,
+    "named": 505,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 592
+    "covered": 594
   },
   "routes": [
     {
@@ -1056,6 +1056,7 @@
       "path": "/commerce/checkouts/{checkoutId}/payment-sessions",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAY-001",
         "PAY-HOSTED-SESSION-001",
         "PAY-PAYPHONE-CARD-001",
         "PAY-TIP-003"
@@ -2436,7 +2437,16 @@
       "path": "/merch/admin/settlements/{settlementId}/status",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAYOUT-001",
         "PAY-MERCH-SETTLEMENT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/stores/{storeId}/payout-profile/verify",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
       ]
     },
     {
@@ -2509,7 +2519,8 @@
       "path": "/merch/orders/{orderId}/cancel",
       "basis": "named",
       "requirements": [
-        "MKT-MERCH-BUYER-001"
+        "MKT-MERCH-BUYER-001",
+        "MKT-MERCH-PAY-001"
       ]
     },
     {
@@ -2591,6 +2602,14 @@
       "basis": "named",
       "requirements": [
         "MKT-MERCH-SELLER-ORDERS-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/merch/seller/stores/{storeId}/payout-profile",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
       ]
     },
     {

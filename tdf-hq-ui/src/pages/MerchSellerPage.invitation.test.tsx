@@ -93,8 +93,8 @@ it('shows the guide progress for an open store and uploads further photos after 
   stores = [{ id: 'store-1', slug: 'marca', displayName: 'Marca sintética', applicationStatus: 'approved', operationalStatus: 'active', permissions: { catalog: true, settings: true, stock: false }, setup: { hasActivePolicy: true, activeShippingZones: 1, products: 1, productsWithImages: 1, productsSubmitted: 0, productsPublished: 0 } }];
   products = [{ id: 'product-1', name: 'Camiseta', status: 'draft', variants: [], images: [{ id: 'image-1', url: '/merch/media/one', altText: 'Frente', sortOrder: 0 }, { id: 'image-2', url: '/merch/media/two', altText: 'Espalda', sortOrder: 3 }] }];
   mount();
-  await screen.findByText('5 de 6 pasos listos');
-  expect(screen.getByRole('button', { name: /6\. Envía a revisión/ }).getAttribute('aria-current')).toBe('step');
+  await screen.findByText('5 de 7 pasos listos');
+  expect(screen.getByRole('button', { name: /6\. Agrega tus datos de facturación y pago/ }).getAttribute('aria-current')).toBe('step');
   expect((await screen.findAllByRole('img')).map((image) => image.getAttribute('alt'))).toEqual(['Frente', 'Espalda']);
   const file = new File(['x'], 'lado.png', { type: 'image/png' });
   fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } });
@@ -108,6 +108,6 @@ it('hides the guide on request and brings it back with its progress', async () =
   mount();
   fireEvent.click(await screen.findByRole('button', { name: 'Ocultar guía' }));
   expect(screen.queryByRole('heading', { name: 'Arma tu tienda' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: /Ver la guía para armar tu tienda · 0 de 6 pasos listos/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Ver la guía para armar tu tienda · 0 de 7 pasos listos/ }));
   expect(screen.getByRole('heading', { name: 'Arma tu tienda' })).toBeTruthy();
 });

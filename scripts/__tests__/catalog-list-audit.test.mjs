@@ -6759,7 +6759,7 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// Batalla de Bandas: the open call, fan identity, fan score and jury migrations append after the merch discount codes.
+// Batalla de Bandas: the open call, fan identity, fan score and jury migrations append after the merch order payments.
 const BATALLA_ENTRIES = [
   ['2026-12-15_music_contest_open_call', '57159f314184aeea7f4f9ac8f14194304afe7e6b'],
   ['2026-12-16_fan_identity_verification', 'f1838d2c68d360c4c1364bb0c75248932cdb3aa4'],
@@ -6773,16 +6773,16 @@ function beforeBatallaBandas(manifest) {
 function batallaDecision(decisions) {
   const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
     && row.evidence?.name === 'migrations');
-  assert.equal(tip.reviewBatch, 'batalla-de-bandas-main-20261223b');
+  assert.equal(tip.reviewBatch, 'batalla-de-bandas-main-20261223c');
   return tip;
 }
 
-test('the Batalla de Bandas migrations append their SQL after the merch discount codes and preserve every catalog review', async () => {
+test('the Batalla de Bandas migrations append their SQL after the merch order payments and preserve every catalog review', async () => {
   const file = 'scripts/production-migrations.json';
   // The revision the pull requests were combined on, and the head of each reviewed branch.
-  const base = 'a4bbbb550647fbe5ac814f73614952acd06d3b92';
+  const base = '6b2e42fad85c20407ef5df894aace0e2e2ceb82c';
   const branches = {
-    'batalla-de-bandas-main-20261223': '4ce0b8b6ab3a05872f4c5c08c7436862c7f89e99',
+    'batalla-de-bandas-main-20261223b': '46472eef58c78165ce7e09a67482f84a1c91ccb3',
   };
   const parent = await integrationParent(base, file);
   const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
@@ -6807,6 +6807,44 @@ test('the Batalla de Bandas migrations append their SQL after the merch discount
   assert.deepEqual(current.concurrentReviewHistory, reviews);
 });
 
+// MKT-MERCH-PAY-001: the merch order payments migration is the newest append, after discount codes. Earlier assertions compare what precedes it.
+const MERCH_ORDER_PAYMENTS_ENTRY = Object.freeze({
+  id: '2026-12-22_merch_order_payments',
+  path: 'tdf-hq/sql/2026-12-22_merch_order_payments.sql',
+  introducedBy: '54183a5b48dbd7625fc16e2603c900c23e4ca687',
+});
+// Corrected in review before any release (pilot boundary, expiry decided after the lock), so the reviewed SQL is the corrected revision.
+const MERCH_ORDER_PAYMENTS_REVIEWED_SQL = '0b359afbb3f8d9ced37c04314bd6c4c9f0c023a2';
+function beforeMerchOrderPayments(manifest) {
+  const prefix = beforeBatallaBandas(manifest);
+  assert.deepEqual(prefix.migrations.at(-1), MERCH_ORDER_PAYMENTS_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
+}
+function merchOrderPaymentsDecision(decisions) {
+  const tip = batallaDecision(decisions).previousDecision;
+  assert.equal(tip.reviewBatch, 'merch-order-payments-20261222');
+  return tip;
+}
+
+test('merch order payments append their original SQL after discount codes and keep the reviewed manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision this append was reviewed against.
+  const base = '593bf9c8d90269eb2c898665735a31b54646c4b6';
+  const manifest = beforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const parent = await integrationParent(base, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_ORDER_PAYMENTS_ENTRY] });
+  const entry = MERCH_ORDER_PAYMENTS_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(MERCH_ORDER_PAYMENTS_REVIEWED_SQL, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = merchOrderPaymentsDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+});
+
 // MKT-MERCH-DISCOUNT-001: the merch discount codes migration is the newest append, after brand storefronts. Earlier assertions compare what precedes it.
 const MERCH_DISCOUNT_CODES_ENTRY = Object.freeze({
   id: '2026-12-22_merch_discount_codes',
@@ -6815,13 +6853,13 @@ const MERCH_DISCOUNT_CODES_ENTRY = Object.freeze({
 });
 // Corrected in review before any release (a failed order keeps its use while it can still be paid), so the reviewed SQL is the corrected revision.
 const MERCH_DISCOUNT_CODES_REVIEWED_SQL = 'bdbebd76f15afb0f3759c58807c8865ae2bab1e5';
-function beforeMerchDiscountCodes(manifest) {
-  const prefix = beforeBatallaBandas(manifest);
-  assert.deepEqual(prefix.migrations.at(-1), MERCH_DISCOUNT_CODES_ENTRY);
-  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
+function beforeMerchDiscountCodes(current) {
+  const manifest = beforeMerchOrderPayments(current);
+  assert.deepEqual(manifest.migrations.at(-1), MERCH_DISCOUNT_CODES_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function merchDiscountCodesDecision(decisions) {
-  const tip = batallaDecision(decisions).previousDecision;
+  const tip = merchOrderPaymentsDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'merch-catalog-discounts-20261222');
   return tip;
 }
@@ -6830,7 +6868,7 @@ test('merch discount codes append their original SQL after brand storefronts and
   const file = 'scripts/production-migrations.json';
   // The revision this append was reviewed against.
   const base = 'fd099aeef12c13ca2763aacbc403d94d9c69d91f';
-  const manifest = beforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeMerchOrderPayments(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(base, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_DISCOUNT_CODES_ENTRY] });
   const entry = MERCH_DISCOUNT_CODES_ENTRY;

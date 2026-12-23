@@ -10300,6 +10300,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/merch/seller/stores/{storeId}/payout-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the store's tax and payout details, with the account number masked */
+        get: operations["getMerchPayoutProfile"];
+        /**
+         * Save who invoices the buyer and which bank account TDF pays
+         * @description The seller is the seller of record and must accept it. Saving puts the details back to submitted until a different person on staff verifies them. A settlement cannot be approved for a store without verified details.
+         */
+        put: operations["putMerchPayoutProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/stores/{storeId}/payout-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a store's tax and payout details in full; the read is audited */
+        get: operations["getMerchAdminPayoutProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/stores/{storeId}/payout-profile/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a store's tax and payout details as a second person
+         * @description The caller sends the version of the details they read. Details saved after that read have another version and are not verified by this call.
+         */
+        post: operations["verifyMerchPayoutProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/merch/seller/stores/{storeId}/discount-codes": {
         parameters: {
             query?: never;
@@ -12049,6 +12107,8 @@ export interface components {
                 paypal: boolean;
                 /** @description True only when independent receipt review is operational. */
                 bankTransfer: boolean;
+                /** @description True only when the hosted provider switch is on and a provider is ready for the merchandise flow. The buyer pays on the order page. */
+                hosted?: boolean;
             };
             /** @enum {boolean} */
             automaticPayouts: false;
@@ -12102,6 +12162,8 @@ export interface components {
                 productsSubmitted: number;
                 productsPublished: number;
                 discountCodes?: number;
+                /** @enum {string} */
+                payoutDetails?: "missing" | "submitted" | "verified";
             };
             products?: components["schemas"]["MerchProduct"][];
             policies?: {
@@ -12480,6 +12542,51 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        MerchPayoutProfileRequest: {
+            taxRegime: components["schemas"]["MerchTaxRegime"];
+            /** @description RUC of the person or business that invoices the buyer. */
+            taxId: string;
+            legalName: string;
+            bankName: string;
+            accountType: components["schemas"]["MerchBankAccountType"];
+            accountNumber: string;
+            accountHolderName: string;
+            accountHolderId: string;
+            /** @description Must be true. The seller sells and invoices her products; TDF collects on her behalf and invoices only its commission. */
+            sellerOfRecordAccepted: boolean;
+        };
+        MerchPayoutProfileVerifyRequest: {
+            /**
+             * Format: int64
+             * @description The version of the payout details the caller read and checked.
+             */
+            expectedVersion: number;
+        };
+        /** @enum {string} */
+        MerchTaxRegime: "ruc_general" | "rimpe_emprendedor" | "rimpe_negocio_popular";
+        /** @enum {string} */
+        MerchBankAccountType: "savings" | "checking";
+        MerchPayoutProfile: {
+            /** @enum {string} */
+            status: "missing" | "submitted" | "verified";
+            taxRegime?: components["schemas"]["MerchTaxRegime"];
+            taxId?: string;
+            legalName?: string;
+            bankName?: string;
+            accountType?: components["schemas"]["MerchBankAccountType"];
+            /** @description Masked to its last four digits for the seller; whole for strict administrators. */
+            accountNumber?: string;
+            accountHolderName?: string;
+            accountHolderId?: string;
+            /** Format: date-time */
+            sellerOfRecordAcceptedAt?: string;
+            /** Format: date-time */
+            verifiedAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version?: number;
+        };
         MerchDiscountCodeStateRequest: {
             active: boolean;
         };
@@ -12511,6 +12618,18 @@ export interface components {
             /** Format: int64 */
             discountMinor?: number;
             discountCode?: string | null;
+            /** @description The checkout that collects this order. A store order is payable once; after a failed payment its items are released and the buyer starts a new order. */
+            payment?: {
+                /** Format: uuid */
+                checkoutId: string;
+                checkoutStatus: string;
+                /** Format: date-time */
+                expiresAt: string;
+                /** @description A payment has started and has no final answer yet. The order cannot be cancelled meanwhile. */
+                inProgress: boolean;
+                /** @description The order can start a payment now. */
+                payable: boolean;
+            } | null;
             /** Format: int64 */
             taxMinor: number;
             /** Format: int64 */
@@ -44761,6 +44880,151 @@ export interface operations {
                 content?: never;
             };
             /** @description It is the last approved photo of a product on sale */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMerchPayoutProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The details, or status missing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchPayoutProfile"];
+                };
+            };
+            /** @description Store finance permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    putMerchPayoutProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchPayoutProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved details with the account number masked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchPayoutProfile"];
+                };
+            };
+            /** @description A field is invalid or the seller-of-record statement was not accepted */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Store finance permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMerchAdminPayoutProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The details, or status missing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchPayoutProfile"];
+                };
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifyMerchPayoutProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchPayoutProfileVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description The verified details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchPayoutProfile"];
+                };
+            };
+            /** @description The reviewed version is missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The details are missing, already verified, were written by the caller, or changed since the caller read them */
             409: {
                 headers: {
                     [name: string]: unknown;

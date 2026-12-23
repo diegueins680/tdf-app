@@ -33985,24 +33985,24 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "96e45249c5eec3ba4f7f",
+      "id": "06ebd6817aa2548eb5fc",
       "reviewed": true,
-      "justification": "Preserve the 307 reviewed migrations of protected main a4bbbb550 (merch discount codes merged) in order and every applied SQL byte; append, in date order, the original SQL of the Batalla de Bandas branch: 2026-12-15_music_contest_open_call (Batalla de Bandas), 2026-12-16_fan_identity_verification (Batalla de Bandas), 2026-12-17_music_contest_fan_score (Batalla de Bandas), 2026-12-18_music_contest_jury (Batalla de Bandas). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+      "justification": "Preserve the 308 reviewed migrations of protected main 6b2e42fad (merch order payments merged) in order and every applied SQL byte; append, in date order, the original SQL of the Batalla de Bandas branch: 2026-12-15_music_contest_open_call (Batalla de Bandas), 2026-12-16_fan_identity_verification (Batalla de Bandas), 2026-12-17_music_contest_fan_score (Batalla de Bandas), 2026-12-18_music_contest_jury (Batalla de Bandas). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "batalla-de-bandas-main-20261223b",
+      "reviewBatch": "batalla-de-bandas-main-20261223c",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 311
+        "valueCount": 312
       },
       "previousDecision": {
-        "$historyRef": "sha256:c5ba78c92b43c90ac0e0bf14c20b4f2e6dd68c4d90ad25c478081a299023e497"
+        "$historyRef": "sha256:3725473aa2d5d15692951947e6936775428041628d35b8c37b21fafdfd4ec034"
       },
       "concurrentReviewHistory": [
         {
-          "$historyRef": "sha256:46ea8330aebad770f200d6361b890aea812138b0efba1e2e9393e6c15b411f51"
+          "$historyRef": "sha256:576f5d5438cf52a0510dc97fdc6bb08b94775733ea9328974ddd20f922273d8e"
         }
       ]
     },
@@ -34565,20 +34565,20 @@
       "specializedModel": "technical_constant_allowlist",
       "priority": "P3-retain",
       "risk": "Adding a step without a completion rule would show it as never done; removing one hides guidance but changes no data.",
-      "id": "b83c92f4f1061b5bcb55",
+      "id": "7c15da87f2c836824ed7",
       "reviewed": true,
-      "justification": "Successor of the reviewed closed set of store setup guide steps (MKT-BRAND-TOUR-001): the six required steps are unchanged and the optional discount step is appended. Each identifier is still bound in the same module to its copy, its target and a completion rule computed from server state; the steps are interface structure, never stored or sent to the backend.",
+      "justification": "Successor of the reviewed closed set of store setup guide steps (MKT-BRAND-TOUR-001): the earlier steps are unchanged and the required payout step is added before review (MKT-MERCH-PAYOUT-001). Each identifier is still bound in the same module to its copy, its target and a completion rule computed from server state; the steps are interface structure, never stored or sent to the backend.",
       "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "merch-catalog-discounts-20261222",
+      "reviewBatch": "merch-order-payments-20261222",
       "evidence": {
         "file": "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
         "line": 8,
         "kind": "literal-union",
         "name": "MerchTourStepId",
-        "valueCount": 7
+        "valueCount": 8
       },
       "previousDecision": {
-        "$historyRef": "sha256:1a45ec0562cce7c60283f106d2355e8467e809c9ab26dd6b6364ada7278884db"
+        "$historyRef": "sha256:d7ae5d1d79297e49da3c30f43de8f36de7f3944c2774c52758783058c4d18001"
       }
     },
     {
@@ -34674,6 +34674,139 @@
         "kind": "array",
         "name": "EDITABLE_PRODUCT_STATUSES",
         "valueCount": 3
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "a002ab73b6ef05cdda07",
+      "risk": "A regime missing from the contract cannot be declared by a seller; one the constraint does not accept is refused on save.",
+      "justification": "Individually reviewed contract enum of the three tax regimes a seller declares (MKT-MERCH-PAYOUT-001). It mirrors the merch_store_payout_profile.tax_regime constraint, which is the authority. Regimes are defined by the tax authority and can change, so the list is registered as catalog debt to migrate with the other merch catalogs.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/docs/openapi/api.yaml",
+        "line": 13628,
+        "kind": "openapi-enum",
+        "name": "MerchTaxRegime",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "5a51d2c294358b23a866",
+      "risk": "A regime the constraint does not list cannot be stored; removing one would reject existing rows.",
+      "justification": "Individually reviewed constraint on merch_store_payout_profile.tax_regime: the three tax regimes a seller declares (MKT-MERCH-PAYOUT-001). It is the authority the contract enum and the web form mirror. Regimes are defined by the tax authority and can change, so the list is registered as catalog debt.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+        "line": 77,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "837ad70afd681c8ce156",
+      "risk": "An account type missing from the contract cannot be chosen; one the constraint does not accept is refused on save.",
+      "justification": "Individually reviewed contract enum of the two bank account types a seller can be paid to (MKT-MERCH-PAYOUT-001). It mirrors the merch_store_payout_profile.account_type constraint, which is the authority. Account types are selectable business data, registered as catalog debt.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/docs/openapi/api.yaml",
+        "line": 13631,
+        "kind": "openapi-enum",
+        "name": "MerchBankAccountType",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "17ad64f06a153e57124d",
+      "risk": "An account type the constraint does not list cannot be stored; removing one would reject existing rows.",
+      "justification": "Individually reviewed constraint on merch_store_payout_profile.account_type: savings or checking (MKT-MERCH-PAYOUT-001). It is the authority the contract enum and the web form mirror; account types are selectable business data, registered as catalog debt.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+        "line": 81,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "id": "f2948d8eb5a3f6f388f3",
+      "risk": "An option the backend constraint does not accept is refused on save; a missing option cannot be chosen.",
+      "justification": "Individually reviewed option values of the payout details form: the two bank account types (MKT-MERCH-PAYOUT-001). They mirror the merch_store_payout_profile.account_type constraint, which stays the authority; registered as catalog debt with the contract enum.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchPayoutProfilePanel.tsx",
+        "line": 112,
+        "kind": "jsx-option-values",
+        "name": "JSX value attributes",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "4e876029813295cd7156",
+      "risk": "A state without its transition rule would leave payout details unverifiable or let an unverified row pass the settlement approval rule.",
+      "justification": "Individually reviewed closed state set of a store's payout details (MKT-MERCH-PAYOUT-001): submitted or verified. Each state is bound to the verification constraints, the update trigger that clears verification and the settlement approval rule; adding a state is a code and schema change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+        "line": 85,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 2
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "2203b21cb9133cc24512",
+      "risk": "A label the payment runtime never produces is inert; omitting one keeps the hosted capability closed although that method is ready.",
+      "justification": "Individually reviewed closed set of the hosted method labels the shared payment runtime produces (publicPaymentRouteLabel) that a store order may be paid with (MKT-MERCH-PAY-001). It only decides whether the hosted capability is reported; each label is bound to a provider adapter, so adding one is a code change.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-payments-20261222",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Server/Merch.hs",
+        "line": 180,
+        "kind": "haskell-list",
+        "name": "merchHostedMethodLabels",
+        "valueCount": 5
       }
     }
   ],

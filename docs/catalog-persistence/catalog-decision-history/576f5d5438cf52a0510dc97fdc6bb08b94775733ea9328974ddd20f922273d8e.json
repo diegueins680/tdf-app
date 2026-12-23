@@ -1,0 +1,26 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "96e45249c5eec3ba4f7f",
+  "reviewed": true,
+  "justification": "Preserve the 307 reviewed migrations of protected main a4bbbb550 (merch discount codes merged) in order and every applied SQL byte; append, in date order, the original SQL of the Batalla de Bandas branch: 2026-12-15_music_contest_open_call (Batalla de Bandas), 2026-12-16_fan_identity_verification (Batalla de Bandas), 2026-12-17_music_contest_fan_score (Batalla de Bandas), 2026-12-18_music_contest_jury (Batalla de Bandas). The earlier review is kept unchanged as previousDecision; the branch reviews are kept unchanged in concurrentReviewHistory.",
+  "reviewMethod": "successor-of-reviewed-decisions",
+  "reviewBatch": "batalla-de-bandas-main-20261223b",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 311
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:c5ba78c92b43c90ac0e0bf14c20b4f2e6dd68c4d90ad25c478081a299023e497"
+  },
+  "concurrentReviewHistory": [
+    {
+      "$historyRef": "sha256:46ea8330aebad770f200d6361b890aea812138b0efba1e2e9393e6c15b411f51"
+    }
+  ]
+}
