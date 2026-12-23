@@ -6760,7 +6760,7 @@ function combinedContestsDecision(decisions) {
 }
 
 // EVT-INCENTIVE-001: the event incentive vouchers migration (#989) is the newest append. Protected main
-// appended the brand storefronts while #989 was open, so it follows them. Earlier assertions compare
+// appended the brand storefronts and the merch discount codes while #989 was open, so it follows them. Earlier assertions compare
 // what precedes it.
 const EVENT_INCENTIVE_VOUCHERS_ENTRY = Object.freeze({
   id: '2026-12-22_event_incentive_vouchers',
@@ -6781,8 +6781,8 @@ function eventIncentiveVouchersDecision(decisions) {
 test('the event incentive vouchers append their original SQL after protected main and keep both reviews', async () => {
   const file = 'scripts/production-migrations.json';
   // Protected main when #989 was synchronised, and the branch head reviewed before it.
-  const main = 'f724f8b893ea75fed9101ab9abb02ec3c44e065f';
-  const branch = '80dfe50e657073570ad6981c24da8bca969fa28e';
+  const main = 'a4bbbb550647fbe5ac814f73614952acd06d3b92';
+  const branch = '7e95a3f6e05a1aa5b2cdbbec76f3937baca509ba';
   const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, EVENT_INCENTIVE_VOUCHERS_ENTRY] });
@@ -6801,7 +6801,45 @@ test('the event incentive vouchers append their original SQL after protected mai
   assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
 });
 
-// MKT-BRAND-STORE-001: the brand storefronts migration (#980) precedes it, after the artist social publication. Earlier assertions compare what precedes it.
+// MKT-MERCH-DISCOUNT-001: the merch discount codes migration (#984) precedes it, after brand storefronts. Earlier assertions compare what precedes it.
+const MERCH_DISCOUNT_CODES_ENTRY = Object.freeze({
+  id: '2026-12-22_merch_discount_codes',
+  path: 'tdf-hq/sql/2026-12-22_merch_discount_codes.sql',
+  introducedBy: '350830f6587f606e7399c01b02254552a6e74a33',
+});
+// Corrected in review before any release (a failed order keeps its use while it can still be paid), so the reviewed SQL is the corrected revision.
+const MERCH_DISCOUNT_CODES_REVIEWED_SQL = 'bdbebd76f15afb0f3759c58807c8865ae2bab1e5';
+function beforeMerchDiscountCodes(current) {
+  const manifest = beforeEventIncentiveVouchers(current);
+  assert.deepEqual(manifest.migrations.at(-1), MERCH_DISCOUNT_CODES_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function merchDiscountCodesDecision(decisions) {
+  const tip = eventIncentiveVouchersDecision(decisions).previousDecision;
+  assert.equal(tip.reviewBatch, 'merch-catalog-discounts-20261222');
+  return tip;
+}
+
+test('merch discount codes append their original SQL after brand storefronts and keep the reviewed manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision this append was reviewed against.
+  const base = 'fd099aeef12c13ca2763aacbc403d94d9c69d91f';
+  const manifest = beforeEventIncentiveVouchers(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const parent = await integrationParent(base, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_DISCOUNT_CODES_ENTRY] });
+  const entry = MERCH_DISCOUNT_CODES_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(MERCH_DISCOUNT_CODES_REVIEWED_SQL, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = merchDiscountCodesDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+});
+
+// MKT-BRAND-STORE-001: the brand storefronts migration (#980) is the newest append, after the artist social publication. Earlier assertions compare what precedes it.
 const BRAND_STOREFRONTS_ENTRY = Object.freeze({
   id: '2026-12-22_brand_storefronts',
   path: 'tdf-hq/sql/2026-12-22_brand_storefronts.sql',
@@ -6811,12 +6849,12 @@ const BRAND_STOREFRONTS_ENTRY = Object.freeze({
 // so the reviewed SQL is the corrected revision, not the commit that introduced the file.
 const BRAND_STOREFRONTS_REVIEWED_SQL = '3f3642a8d86d31dec0fd893077b814a546896880';
 function beforeBrandStorefronts(current) {
-  const manifest = beforeEventIncentiveVouchers(current);
+  const manifest = beforeMerchDiscountCodes(current);
   assert.deepEqual(manifest.migrations.at(-1), BRAND_STOREFRONTS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function brandStorefrontsDecision(decisions) {
-  const tip = eventIncentiveVouchersDecision(decisions).previousDecision;
+  const tip = merchDiscountCodesDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'brand-storefronts-20261222');
   return tip;
 }
@@ -6825,7 +6863,7 @@ test('brand storefronts append their original SQL after protected main and keep 
   const file = 'scripts/production-migrations.json';
   // The revision this append was reviewed against.
   const base = '334cf28f58fb0ab030ef76e75676c9ef8af14a59';
-  const manifest = beforeEventIncentiveVouchers(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeMerchDiscountCodes(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(base, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, BRAND_STOREFRONTS_ENTRY] });
   const entry = BRAND_STOREFRONTS_ENTRY;
