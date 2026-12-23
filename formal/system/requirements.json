@@ -35551,11 +35551,9 @@
         "Authenticated session on the web"
       ],
       "inputs": [
-        "GET /merch/seller/stores",
-        "GET /merch/seller/invitation",
-        "GET /directory/profiles (managed)",
-        "PATCH /directory/profiles/{profileId}/status (refusals)",
-        "PATCH /merch/seller/stores/{storeId}/products/{productId}/status (refusals)",
+        "The caller's seller stores and merchant invitation, as the seller panel already reads them",
+        "The caller's managed directory profiles",
+        "Refusals returned by the existing profile publication, product review, product save, store request and photo upload actions",
         "Query parameter tipo on /mis-clasificados"
       ],
       "state": {
