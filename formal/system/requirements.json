@@ -35836,7 +35836,7 @@
       "id": "EVT-SCHEDULE-EDIT-001",
       "title": "An event manager changes the event's date and time from its page",
       "domain": "EVT",
-      "statement": "The organizer of an event, or a delegated administrator of it, changes the event's start and optional end from a 'Fecha y horario' card on the event page, in the event's time zone. Saving reads the event again, refuses when its schedule or time zone no longer match what the form showed, and sends the existing full-event update with the other fields as just read and only the start and end from the form. Route: PUT /social-events/events/{eventId}.",
+      "statement": "The organizer of an event, or a delegated administrator of it, changes the event's start and optional end from a 'Fecha y horario' card on the event page, in the event's time zone. Saving reads the event again, refuses when its schedule or time zone no longer match what the form showed, and sends the existing full-event update with the other fields as just read and only the start and end from the form. The server route and its authorization (EVT-OWNER-CLAIM-001) are unchanged.",
       "authority": "Product owner request on 2026-12-23 ('asegúrate también de que existan los controles para hacer ese tipo de operación, por si el administrador de algún evento necesita hacer ese tipo de cambios en sus eventos'). Placing the card on the event page, limiting it to start and end, and the stale-schedule refusal are implementation choices.",
       "source": "formal/system/event-schedule-edit.md",
       "contract": "formal/system/event-schedule-edit.md",
@@ -35850,8 +35850,7 @@
         "The viewer is the event's stored organizer or a delegated administrator of it"
       ],
       "inputs": [
-        "GET /social-events/events/{eventId}",
-        "PUT /social-events/events/{eventId}",
+        "The event as read immediately before saving",
         "Start and end chosen in the event's time zone"
       ],
       "state": {
