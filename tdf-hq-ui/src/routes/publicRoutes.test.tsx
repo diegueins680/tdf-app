@@ -63,37 +63,6 @@ describe('public routes', () => {
     }
   });
 
-  it('sends the short events URL to the public agenda', async () => {
-    // /eventos is the address people type and the one given to the card processor.
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    let root: Root | null = createRoot(container);
-
-    try {
-      await act(async () => {
-        root?.render(
-          <MemoryRouter initialEntries={['/eventos']}>
-            <Routes>
-              {renderPublicRoutes()}
-              <Route path="/social/eventos/*" element={<LocationProbe />} />
-            </Routes>
-          </MemoryRouter>,
-        );
-        await flushPromises();
-      });
-
-      expect(container.querySelector('[data-testid="location"]')?.textContent)
-        .toBe('/social/eventos');
-    } finally {
-      await act(async () => {
-        root?.unmount();
-        await flushPromises();
-      });
-      root = null;
-      document.body.removeChild(container);
-    }
-  });
-
   it.each([
     '/dj-booth?utm_source=instagram#horario',
     '/dj-booth?service=recording&servicio=mixing&utm_source=instagram#horario',

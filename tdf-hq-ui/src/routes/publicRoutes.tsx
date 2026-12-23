@@ -131,7 +131,6 @@ export function renderPublicRoutes() {
       <Route path="/eventos/:eventId/entradas" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
       <Route path="/eventos/:eventId/orden/:orderId" element={<PublicBranding><PublicEventTicketsPage /></PublicBranding>} />
       <Route path="/conciertos" element={<Navigate to="/social/eventos" replace />} />
-      <Route path="/eventos" element={<Navigate to="/social/eventos" replace />} />
       <Route path="/conciertos/:city" element={<PublicBranding><CityEventsPage /></PublicBranding>} />
       <Route path="/jams" element={<PublicBranding><JamCircuitPage /></PublicBranding>} />
       <Route path="/mis-entradas" element={<PublicBranding><MyTicketsPage /></PublicBranding>} />
