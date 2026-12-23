@@ -1,4 +1,5 @@
 import EventActions from './EventActions';
+import EventIncentiveSection from '../components/events/EventIncentiveSection';
 import { currencyAmountError } from '../utils/priceInput';
 import { formatEventMoney } from '../utils/eventFinanceMoney';
 import { PLAYER_LOAD_TRACK_EVENT, type LoadPlayerTrackDetail } from '../player/types';
@@ -246,6 +247,8 @@ export default function SocialEventDetailPage() {
       composer.setDraft({ ...emptyMomentDraft, mediaKind: attempt.draft.mediaKind });
       if (fileInputRef.current) fileInputRef.current.value = '';
       void queryClient.invalidateQueries({ queryKey: ['social-event-moments', attempt.eventId] });
+      // EVT-INCENTIVE-001: a first moment can earn a voucher; read the account's vouchers again.
+      void queryClient.invalidateQueries({ queryKey: ['event-incentive-mine'] });
     },
     onSettled: (_value, _error, attempt) => { if (attempt.isCurrentOwner()) setPublishingPhase(''); },
   });
@@ -585,6 +588,10 @@ export default function SocialEventDetailPage() {
 
         {event && canManageEvent && session?.partyId && <EventPreparationPanel key={editorScope} event={event} ownerId={session.partyId} canPlanLogistics={canPlanLogistics} />}
         {event && canManageEvent && session?.partyId && <EventLineupEditor key={`lineup:${editorScope}`} event={event} ownerId={session.partyId} />}
+        {event && event.eventWorkflowStateCode !== 'cancelled' && (
+          <EventIncentiveSection key={`incentive:${editorScope}`} eventId={eventId} eventTitle={event.eventTitle} timeZone={event.eventTimezone ?? timezone}
+            accountId={session?.partyId ?? null} canManage={canManageEvent} momentPath={`/social/eventos/${eventId}?compose=1#momentos`} />
+        )}
         {eventEnded && memories}
         {event && <Card variant="outlined">
           <CardContent>

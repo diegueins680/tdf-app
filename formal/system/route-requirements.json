@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 594,
-    "named": 505,
+    "total": 598,
+    "named": 509,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 594
+    "covered": 598
   },
   "routes": [
     {
@@ -3956,6 +3956,38 @@
       "basis": "named",
       "requirements": [
         "EVT-FINANCE-ENTRY-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/claim",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/email-code/confirm",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/social-events/events/{eventId}/incentive/redeem",
+      "basis": "named",
+      "requirements": [
+        "EVT-INCENTIVE-001"
       ]
     },
     {
