@@ -33904,21 +33904,25 @@
       }
     },
     {
-      "id": "16f18fa0f0f72da70388",
+      "id": "a9f74cfbc880c7a2111e",
       "classification": "security-system-registry",
       "disposition": "retain-as-database-authoritative-state-machine",
       "specializedModel": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
       "priority": "P1-integrity",
       "risk": "Changes alter an application contract or its controls.",
-      "justification": "Role choices mirror the project-scoped membership constraints enforced at every API transition.",
+      "justification": "Role choices mirror the project-scoped membership constraint enforced at every API transition; PM-PROJECT-001 adds project staff and a guest limited to its own tasks.",
       "reviewed": true,
-      "reviewBatch": "music-production-workspace",
+      "previousDecision": {
+        "$historyRef": "sha256:2b00384979178589af0b2867bc3476d3a0a45812b0f969fe4c5691d5928e0fc4"
+      },
       "evidence": {
         "file": "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx",
         "line": 55,
         "kind": "jsx-option-values",
         "name": "JSX value attributes"
-      }
+      },
+      "reviewBatch": "general-projects-20261222",
+      "reviewMethod": "successor-of-reviewed-decision"
     },
     {
       "id": "56deb78efea67a292eee",
@@ -34307,6 +34311,74 @@
       }
     },
     {
+      "id": "dc71010f51c68ab63354",
+      "classification": "governed-reference-data",
+      "disposition": "retain-authoritative-schema",
+      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "The three release formats keep their song requirement; Evento, Concurso and Otro are the general project formats of PM-PROJECT-001 and may have no songs.",
+      "reviewed": true,
+      "reviewBatch": "general-projects-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_general_projects.sql",
+        "line": 8,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "08295b99aa0fd7e00274",
+      "classification": "security-system-registry",
+      "disposition": "retain-as-database-authoritative-state-machine",
+      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Project grants: producer plan control, engineer and staff work on assigned tasks, a client version grant and a guest scoped to its own tasks (PM-PROJECT-001).",
+      "reviewed": true,
+      "reviewBatch": "general-projects-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_general_projects.sql",
+        "line": 11,
+        "kind": "sql-check-values",
+        "name": "CHECK IN"
+      }
+    },
+    {
+      "id": "88179510e7a3dde0e9f3",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-with-justification",
+      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Editable starting stages for the Batalla de Bandas contest, whose dates Diego approved on 2026-12-15. Each project stores its own copy.",
+      "reviewed": true,
+      "reviewBatch": "general-projects-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/production/projectKinds.ts",
+        "line": 12,
+        "kind": "array",
+        "name": "Batalla de Bandas"
+      }
+    },
+    {
+      "id": "8b906fa7e9e291c6df64",
+      "classification": "dynamic-business-catalog",
+      "disposition": "retain-with-justification",
+      "specializedModel": "tdf-hq/sql/2026-12-22_general_projects.sql",
+      "priority": "P1-integrity",
+      "risk": "Changes alter an application contract or its controls.",
+      "justification": "Editable starting stages for an event project. Each project stores its own task stages and durations.",
+      "reviewed": true,
+      "reviewBatch": "general-projects-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/features/production/projectKinds.ts",
+        "line": 16,
+        "kind": "array",
+        "name": "Evento"
+      }
+    },
+    {
       "id": "c18bbf4cf5e600a6ad14",
       "classification": "security-system-registry",
       "disposition": "retain-validated-persisted-projection",
@@ -34383,21 +34455,25 @@
       }
     },
     {
-      "id": "b2e587a4db45dafa2a4e",
+      "id": "c7eee45083b1d46686a2",
       "classification": "dynamic-business-catalog",
       "disposition": "retain-with-justification",
       "specializedModel": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
       "priority": "P1-integrity",
       "risk": "Changes alter an application contract or its controls.",
-      "justification": "Editable starting stages supplied by the project brief. Each production stores its own task stages and durations.",
+      "justification": "Editable starting stages for a music production, unchanged from the project brief and moved into the template catalog. Each project stores its own task stages and durations.",
       "reviewed": true,
-      "reviewBatch": "music-production-workspace",
+      "previousDecision": {
+        "$historyRef": "sha256:361325ecb86b5e4966c53293f289f2e6328d30b9f67dababe5514d2ea535ebaa"
+      },
       "evidence": {
-        "file": "tdf-hq-ui/src/features/production/ProductionForms.tsx",
-        "line": 41,
+        "file": "tdf-hq-ui/src/features/production/projectKinds.ts",
+        "line": 8,
         "kind": "array",
-        "name": "defaultStages"
-      }
+        "name": "Producción musical"
+      },
+      "reviewBatch": "general-projects-20261222",
+      "reviewMethod": "successor-of-reviewed-decision"
     },
     {
       "id": "f4be444b13582f3086d8",
