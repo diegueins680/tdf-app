@@ -11,6 +11,7 @@ module TDF.WhatsApp.History
   , normalizeWhatsAppDeliveryStatus
   , phoneLookupAliases
   , cleanMaybeText
+  , isWhatsAppTemplatePlaceholder
   , resolvePartyPhones
   , messageBelongsToParty
   , resolveWhatsAppContactSnapshot
@@ -67,6 +68,15 @@ data IncomingWhatsAppRecord = IncomingWhatsAppRecord
   , iwrTransportPayload   :: Maybe Text
   , iwrSource             :: Maybe Text
   } deriving (Show)
+
+-- | True for the body stored for a template send, @[template name/language]@.
+-- Template senders record this placeholder instead of the delivered text, so
+-- it must never be sent to a recipient as a message.
+isWhatsAppTemplatePlaceholder :: Text -> Bool
+isWhatsAppTemplatePlaceholder rawBody =
+  "[template " `T.isPrefixOf` body && "]" `T.isSuffixOf` body && not (T.any (== '\n') body)
+  where
+    body = T.strip rawBody
 
 data OutgoingWhatsAppRecord = OutgoingWhatsAppRecord
   { owrRecipientPhone    :: Text

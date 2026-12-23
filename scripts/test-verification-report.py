@@ -440,7 +440,7 @@ class AssuranceTests(unittest.TestCase):
     def test_function_contracts_are_proven_only_from_their_complete_obligation_set(self):
         result = report.build_report(self.requirements, self.provenance, True, 'passed', **self.full_receipts())
         self.assertEqual(self.proven(result), set(report.FUNCTION_CONTRACTS))
-        self.assertEqual(result['metrics']['requirements']['PROVEN'], 6)
+        self.assertEqual(result['metrics']['requirements']['PROVEN'], 8)
         by_id = {o['id']: o for o in result['obligations']}
         for requirement, identities in report.FUNCTION_CONTRACTS.items():
             row = next(r for r in result['requirements'] if r['requirementId'] == requirement)
@@ -460,7 +460,7 @@ class AssuranceTests(unittest.TestCase):
         receipts['recovery']['obligations'][-1]['status'] = 'UNPROVEN'
         result = report.build_report(self.requirements, self.provenance, True, 'partial', **receipts)
         self.assertNotIn('ID-RECOVERY-WINDOW-ARITHMETIC-001', self.proven(result))
-        self.assertEqual(len(self.proven(result)), 5)
+        self.assertEqual(len(self.proven(result)), 7)
         # A producer that did not pass replay proves nothing, whatever it labels.
         receipts = self.full_receipts()
         receipts['authorization']['replayPassed'] = False
@@ -468,7 +468,7 @@ class AssuranceTests(unittest.TestCase):
         self.assertFalse({r for r in self.proven(result) if r.startswith('AUTH-')})
         # Failed arithmetic execution removes both payment contracts.
         result = report.build_report(self.requirements, self.provenance, False, 'failed', **self.full_receipts())
-        self.assertFalse({r for r in self.proven(result) if r.startswith('PAY-')})
+        self.assertFalse({r for r in self.proven(result) if r.startswith('PAY-ARITHMETIC-')})
         result = report.build_report(self.requirements, self.provenance, False, 'refuted',
                                      refuted=('capture-admission',), **self.full_receipts())
         row = next(r for r in result['requirements'] if r['requirementId'] == 'PAY-ARITHMETIC-CAPTURE-001')
@@ -537,7 +537,7 @@ class AssuranceTests(unittest.TestCase):
             {**o, 'status': 'PROVEN', 'artifact': o['id'] + '.smt2'} for o in contract['obligations']]}
         result = report.build_report(self.requirements, self.provenance, True, 'passed', authorization=auth)
         self.assertEqual(result['metrics']['obligationsByCategory']['source-derived-authorization-SMT']['PROVEN'], 3)
-        self.assertEqual(self.proven(result), {r for r in report.FUNCTION_CONTRACTS if r[:3] in ('AUT', 'PAY')})
+        self.assertEqual(self.proven(result), {r for r in report.FUNCTION_CONTRACTS if r.startswith(('AUTH-', 'PAY-ARITHMETIC-'))})
         self.assertTrue(all(r['status'] == 'UNPROVEN' for r in result['requirements']
                             if r['requirementId'] in ('AUTH-ARTIST-INVITE-001', 'AUTH-REGISTRY-001')))
         self.assertTrue(all(o['status'] == 'UNPROVEN'
@@ -558,7 +558,7 @@ class AssuranceTests(unittest.TestCase):
             {**o, 'status': 'PROVEN', 'artifact': o['id'] + '.smt2'} for o in contract['obligations']]}
         result = report.build_report(self.requirements, self.provenance, True, 'passed', recovery=receipt)
         self.assertEqual(result['metrics']['obligationsByCategory']['source-derived-recovery-SMT']['PROVEN'], 4)
-        self.assertEqual(self.proven(result), {r for r in report.FUNCTION_CONTRACTS if r[:3] in ('ID-', 'PAY')})
+        self.assertEqual(self.proven(result), {r for r in report.FUNCTION_CONTRACTS if r.startswith(('ID-', 'PAY-ARITHMETIC-'))})
         self.assertEqual(next(r for r in result['requirements']
                               if r['requirementId'] == 'ID-SESSION-003')['status'], 'UNPROVEN')
         self.assertTrue(all(o['status'] == 'UNPROVEN'
