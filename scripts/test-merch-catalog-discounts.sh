@@ -243,8 +243,41 @@ expect "an exhausted code stops the checkout" "$(checkout "${cart}" "${token}" m
 json -X POST "${api}/merch/orders/${capped_id}/cancel" -H "X-Order-Lookup-Token: ${capped_token}" -H 'Idempotency-Key: merch-catalog-cancel-0001' -d '{"reason":"Cancelación sintética para devolver el uso del código."}' >/dev/null
 expect "a cancelled order gives its use back" "$(checkout "${cart}" "${token}" merch-catalog-checkout-0005 CINCO | tail -1)" "200"
 
-# Two buyers race for the last use of a code: exactly one gets it.
+# A failed payment can be retried until its checkout expires, and the retry
+# keeps the order's discount. The use is therefore held until then: nobody else
+# can take it in between, and it comes back once the order can no longer be paid.
 custom_variant="$(printf '%s' "${custom}" | field variants.0.id)"
+uses_of() { query "SELECT merch_discount_code_uses(id) FROM merch_discount_code WHERE store_id='${store_id}' AND code='$1';"; }
+json -H "${owner}" -X POST "${codes}" -d '{"code":"REINTENTO","kind":"fixed","amountMinor":100,"maxRedemptions":1}' >/dev/null
+read -r cart token <<<"$(new_cart "${custom_variant}" 1)"
+retry_id="$(checkout "${cart}" "${token}" merch-catalog-retry-0001 REINTENTO | sed '$d' | field id)"
+query "UPDATE commerce_checkout_session SET status='failed',updated_at=now() WHERE id=(SELECT checkout_id FROM merch_order WHERE id='${retry_id}');" >/dev/null
+expect "the payment failed and its checkout can still be retried" "$(query "SELECT o.payment_status||'/'||c.status||'/'||(c.expires_at>now()) FROM merch_order o JOIN commerce_checkout_session c ON c.id=o.checkout_id WHERE o.id='${retry_id}';")" "failed/failed/true"
+expect "a failed payment that can be retried keeps its use" "$(uses_of REINTENTO)" "1"
+read -r cart token <<<"$(new_cart "${custom_variant}" 1)"
+expect "nobody takes the use of an order that can still be paid" "$(checkout "${cart}" "${token}" merch-catalog-retry-0002 REINTENTO | tail -1)" "409"
+query "UPDATE commerce_checkout_session SET status='processing',updated_at=now() WHERE id=(SELECT checkout_id FROM merch_order WHERE id='${retry_id}');" >/dev/null
+expect "a retry in progress keeps the use" "$(query "SELECT payment_status FROM merch_order WHERE id='${retry_id}';")/$(uses_of REINTENTO)" "failed/1"
+query "UPDATE commerce_checkout_session SET status='failed',expires_at=now()-interval '1 minute',updated_at=now() WHERE id=(SELECT checkout_id FROM merch_order WHERE id='${retry_id}');" >/dev/null
+expect "a failed payment gives its use back once its checkout expired" "$(uses_of REINTENTO)" "0"
+expect "the freed use can then be taken" "$(checkout "${cart}" "${token}" merch-catalog-retry-0003 REINTENTO | tail -1)" "200"
+
+# A code that covers every product: delivery is not discounted, so the order is
+# payable only when delivery has a cost. There is no zero-total order.
+free_zone_id="$(json -H "${owner}" -X POST "${seller}/shipping-zones" -d '{"name":"Retiro coordinado","countryCode":"EC","subdivisionCodes":[],"deliveryMethod":"coordinated_pickup","rateMinor":0,"freeShippingMinMinor":null,"estimatedMinDays":1,"estimatedMaxDays":3,"active":true}' | field id)"
+json -H "${owner}" -X POST "${codes}" -d '{"code":"REGALO","kind":"percent","percentBps":10000}' >/dev/null
+read -r cart token <<<"$(new_cart "${custom_variant}" 1)"
+paid_zone_id="${zone_id}"; zone_id="${free_zone_id}"
+nothing="$(checkout "${cart}" "${token}" merch-catalog-gift-0001 REGALO)"
+expect "a code that leaves nothing to pay stops the checkout" "$(printf '%s' "${nothing}" | tail -1)" "409"
+case "${nothing}" in *"an order needs an amount to pay"*) ;; *) echo "FAILED: the refusal says why — got '${nothing}'" >&2; exit 1 ;; esac
+expect "a refused checkout uses no code" "$(uses_of REGALO)" "0"
+zone_id="${paid_zone_id}"
+gift="$(checkout "${cart}" "${token}" merch-catalog-gift-0002 REGALO)"
+expect "the same code works when delivery has a cost" "$(printf '%s' "${gift}" | tail -1)" "200"
+expect "the buyer then pays delivery only" "$(printf '%s' "${gift}" | sed '$d' | field discountMinor)/$(printf '%s' "${gift}" | sed '$d' | field totalMinor)" "2550/500"
+
+# Two buyers race for the last use of a code: exactly one gets it.
 read -r cart_a token_a <<<"$(new_cart "${custom_variant}" 1)"
 read -r cart_b token_b <<<"$(new_cart "${custom_variant}" 1)"
 checkout "${cart_a}" "${token_a}" merch-catalog-race-000a UNAVEZ | tail -1 > "${work_dir}/race-a" &

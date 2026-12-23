@@ -71,10 +71,20 @@ absorbs the discount; TDF's commission is charged on what is left.
   `commission rate × (products − discount)`. The seller's net is what remains.
   The checkout record and its lines carry the same discount, so the payable
   total matches line by line.
-- **Uses.** One order is one use. A use is counted while its order is neither
-  cancelled nor failed at payment, so a cancelled order gives its use back. The
-  cap holds when buyers check out at the same moment: the code row is locked
-  and uses are counted after the lock.
+- **Uses.** One order is one use. A cancelled order gives its use back. An
+  order whose payment failed keeps its use while its checkout can still be
+  paid (until the checkout expires, or while a retry is in progress), because a
+  retry keeps the order's discount without asking for the code again; after
+  that the use comes back. The cap holds when buyers check out at the same
+  moment: the code row is locked and uses are counted after the lock.
+- **Nothing to pay.** There is no zero-total order. A code that covers every
+  product (100%, or a fixed amount at or above the subtotal) applies only when
+  the chosen delivery has a cost; the buyer then pays delivery. With free
+  delivery or pickup the checkout is refused with its own message and no order
+  is created. The preview does not know the delivery option, so it still
+  answers what the code takes off the products; the cart page compares that
+  with the chosen delivery, shows why the purchase cannot continue instead of
+  "applied", and keeps the continue button off.
 - **Buyer.** The cart has an optional code field. `POST
   /merch/carts/{cartId}/discount-preview` answers what the code takes off the
   current cart and reserves nothing. The order applies the code again by the
@@ -95,7 +105,8 @@ the migration twice on the production-shaped schema, runs
 built API: options, lead time, photo order and removal, edit-through-review, the
 stock rule, code creation and refusal cases, a discounted order with its money,
 commission after discount, minimum purchase, a single-use code given back by a
-cancellation, and two buyers racing for the last use.
+cancellation, a failed payment that holds its use until its checkout expires, a
+code that leaves nothing to pay, and two buyers racing for the last use.
 
 ## Not in this change
 
