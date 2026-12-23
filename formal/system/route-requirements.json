@@ -3156,7 +3156,8 @@
       "path": "/productions",
       "basis": "named",
       "requirements": [
-        "MUSIC-PRODUCTION-001"
+        "MUSIC-PRODUCTION-001",
+        "PM-PROJECT-001"
       ]
     },
     {
@@ -3164,7 +3165,8 @@
       "path": "/productions/{project}/actions",
       "basis": "named",
       "requirements": [
-        "MUSIC-PRODUCTION-001"
+        "MUSIC-PRODUCTION-001",
+        "PM-PROJECT-001"
       ]
     },
     {
