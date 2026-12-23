@@ -394,6 +394,35 @@ describe('HostedProviderCheckout', () => {
     expect(createMock).not.toHaveBeenCalled();
   });
 
+  it('lets an existing session continue while new attempts are refused, only when the caller allows it', async () => {
+    const waiting = {
+      ...succeeded, state: 'requires_customer_action', outcomeCertainty: 'ambiguous',
+      redirectUrl: 'https://checkout-test.placetopay.ec/session/7', canRetryOrFallback: false,
+    };
+    const seed = () => saveProviderPaymentResume({ version: 1, ...context, attemptId, provider: 'placetopay',
+      paymentMethod: 'card', createdAt: Date.now() });
+    const continueButton = () => screen.findByRole('button', { name: 'Continuar con el pago' });
+    getMock.mockResolvedValue(waiting);
+    const navigate = jest.fn();
+
+    seed();
+    const refused = render(<HostedProviderCheckout checkout={context} offeredMethods={['payphone_card']} disabled
+      navigateToProvider={navigate} />);
+    expect((await continueButton()).hasAttribute('disabled')).toBe(true);
+    refused.unmount();
+
+    seed();
+    render(<HostedProviderCheckout checkout={context} offeredMethods={['payphone_card']} disabled allowExistingSession
+      navigateToProvider={navigate} />);
+    const resume = await continueButton();
+    expect(resume.hasAttribute('disabled')).toBe(false);
+    // Starting another payment stays refused.
+    expect(screen.getByRole('button', { name: /PayPhone/ }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(resume);
+    expect(navigate).toHaveBeenCalledWith(waiting.redirectUrl);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
   it('does not recover an unrelated checkout from another product surface', () => {
     saveProviderPaymentResume({ version: 1, ...context, attemptId, provider: 'placetopay',
       paymentMethod: 'card', createdAt: Date.now() });

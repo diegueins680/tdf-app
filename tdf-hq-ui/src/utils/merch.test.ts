@@ -1,4 +1,4 @@
-import { buildMerchOrdersCsv, formatMerchMoney, merchStatusLabel, readMerchMoneyInput, type MerchOrderExportRow } from './merch';
+import { buildMerchOrdersCsv, formatMerchMoney, merchPaymentResumable, merchStatusLabel, readMerchMoneyInput, type MerchOrderExportRow } from './merch';
 
 const order = (overrides: Partial<MerchOrderExportRow> = {}): MerchOrderExportRow => ({
   orderNumber: 'TDF-MERCH-100',
@@ -84,5 +84,29 @@ describe('merch status vocabulary', () => {
   it('preserves unknown status information and machine-readable export values', () => {
     expect(merchStatusLabel('future_provider_state', 'es')).toBe('future provider state');
     expect(buildMerchOrdersCsv([order({ paymentStatus: 'partially_refunded', refundStatus: 'none' })], 'es')).toContain('"partially_refunded"');
+  });
+});
+
+describe('merchPaymentResumable', () => {
+  const now = Date.parse('2026-12-23T15:00:00Z');
+  const payment = (minutesSinceHoldEnded: number, overrides: Partial<{ checkoutStatus: string; inProgress: boolean }> = {}) => ({
+    checkoutStatus: 'processing', inProgress: true,
+    expiresAt: new Date(now - minutesSinceHoldEnded * 60_000).toISOString(), ...overrides,
+  });
+
+  it('lets a started payment continue after the hold ends, for the grace period only', () => {
+    expect(merchPaymentResumable(payment(-5), 'pending', now)).toBe(true);
+    expect(merchPaymentResumable(payment(5), 'pending', now)).toBe(true);
+    expect(merchPaymentResumable(payment(29), 'pending', now)).toBe(true);
+    expect(merchPaymentResumable(payment(30), 'pending', now)).toBe(false);
+    expect(merchPaymentResumable(payment(45), 'pending', now)).toBe(false);
+  });
+
+  it('refuses when no payment is in progress or the order or checkout is closed', () => {
+    expect(merchPaymentResumable(null, 'pending', now)).toBe(false);
+    expect(merchPaymentResumable(payment(5, { inProgress: false }), 'pending', now)).toBe(false);
+    expect(merchPaymentResumable(payment(5), 'failed', now)).toBe(false);
+    expect(merchPaymentResumable(payment(5, { checkoutStatus: 'expired' }), 'pending', now)).toBe(false);
+    expect(merchPaymentResumable({ ...payment(5), expiresAt: 'not a date' }, 'pending', now)).toBe(false);
   });
 });

@@ -31,6 +31,8 @@ export type MerchMerchantInvitation = components['schemas']['MerchMerchantInvita
 export type MerchMerchantInvitationCreateRequest = components['schemas']['MerchMerchantInvitationCreateRequest'];
 export type MerchMerchantInvitationCreated = components['schemas']['MerchMerchantInvitationCreated'];
 export type MerchDiscountCode = components['schemas']['MerchDiscountCode'];
+export type MerchPayoutProfile = components['schemas']['MerchPayoutProfile'];
+export type MerchPayoutProfileRequest = components['schemas']['MerchPayoutProfileRequest'];
 export type MerchDiscountCodeRequest = components['schemas']['MerchDiscountCodeRequest'];
 export type MerchDiscountPreview = components['schemas']['MerchDiscountPreview'];
 
@@ -159,6 +161,10 @@ export const Merch = {
     post<MerchDiscountCode>(`/merch/seller/stores/${encodeURIComponent(storeId)}/discount-codes`, payload),
   setDiscountCodeActive: (storeId: string, codeId: string, active: boolean) =>
     patch<MerchDiscountCode>(`/merch/seller/stores/${encodeURIComponent(storeId)}/discount-codes/${encodeURIComponent(codeId)}`, { active }),
+  payoutProfile: (storeId: string) =>
+    get<MerchPayoutProfile>(`/merch/seller/stores/${encodeURIComponent(storeId)}/payout-profile`),
+  savePayoutProfile: (storeId: string, payload: MerchPayoutProfileRequest) =>
+    put<MerchPayoutProfile>(`/merch/seller/stores/${encodeURIComponent(storeId)}/payout-profile`, payload),
   previewDiscount: (cartId: string, token: string, code: string) =>
     post<MerchDiscountPreview>(`/merch/carts/${encodeURIComponent(cartId)}/discount-preview`, { code }, { headers: cartHeaders(token) }),
   updateProductStatus: (storeId: string, productId: string, status: string, reason?: string) =>
