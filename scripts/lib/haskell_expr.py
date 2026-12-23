@@ -156,7 +156,13 @@ def builtins():
         kinds = {v.kind for v in values if v.kind != 'literal'}
         if len(kinds) > 1 or not kinds <= {'Int', 'Int64', 'Integer'}:
             raise Unsupported('Operands of different or non-numeric types')
-        return kinds.pop() if kinds else 'Integer'
+        kind = kinds.pop() if kinds else 'Integer'
+        if kind in FIXED:
+            # GHC reads a literal at the operand's type; outside that range it would wrap.
+            for value in values:
+                if value.kind == 'literal' and not -2**(BITS - 1) <= value.term.as_long() < 2**(BITS - 1):
+                    raise Unsupported('Literal outside the 64-bit range beside a fixed-width operand')
+        return kind
 
     def extreme(larger):
         def apply(left, right):

@@ -168,6 +168,8 @@ class ExpressionTests(unittest.TestCase):
             ('a - b - 1', {'a': 'Integer', 'b': 'Integer'}, {'a': 10, 'b': 3}, (6, 'Integer')),
             ('a + b * 2', {'a': 'Integer', 'b': 'Integer'}, {'a': 1, 'b': 3}, (7, 'Integer')),
             ('a < 0 || a > 10000', {'a': 'Int'}, {'a': 10001}, (True, 'Bool')),
+            ('a <= 9223372036854775807', {'a': 'Int64'}, {'a': 2**63 - 1}, (True, 'Bool')),
+            ('toInteger a < 9223372036854775808', {'a': 'Int64'}, {'a': 2**63 - 1}, (True, 'Bool')),
             ('a >= 0 && a <= b || b == 5', {'a': 'Int', 'b': 'Int'}, {'a': 9, 'b': 5}, (True, 'Bool')),
             ('a >= 0 && (a <= b || b == 5)', {'a': 'Int', 'b': 'Int'}, {'a': -1, 'b': 5}, (False, 'Bool')),
             ('if a > 0 then toInteger a else 0', {'a': 'Int64'}, {'a': -3}, (0, 'Integer')),
@@ -188,7 +190,9 @@ class ExpressionTests(unittest.TestCase):
                      'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
                      'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"text"', "a + 'c'",
                      'if flag then a else b', '-1 + a', 'a :: Int64', '(a :: Int64)', '(maxBound :: Integer)',
-                     '(maxBound :: Int) + a', '(maxBound ::)'):
+                     '(maxBound :: Int) + a', '(maxBound ::)', 'a < 9223372036854775808',
+                     'max a 9223372036854775808', 'a + 9223372036854775808', 'a `div` 9223372036854775808',
+                     'if flag then 9223372036854775808 else a'):
             with self.subTest(expression=text), self.assertRaises(hs.Unsupported):
                 hs.lower(text, names)
 
