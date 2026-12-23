@@ -27,6 +27,9 @@ export type MerchDispute = components['schemas']['MerchDispute'];
 export type MerchSettlement = components['schemas']['MerchSettlement'];
 export type MerchSettlementRequest = components['schemas']['MerchSettlementRequest'];
 export type MerchSettlementEligibleOrder = components['schemas']['MerchSettlementEligibleOrder'];
+export type MerchMerchantInvitation = components['schemas']['MerchMerchantInvitation'];
+export type MerchMerchantInvitationCreateRequest = components['schemas']['MerchMerchantInvitationCreateRequest'];
+export type MerchMerchantInvitationCreated = components['schemas']['MerchMerchantInvitationCreated'];
 
 const CART_KEY_PREFIX = 'tdf-merch-cart:';
 const ORDER_KEY_PREFIX = 'tdf-merch-order:';
@@ -113,6 +116,14 @@ export const Merch = {
   favorite: (productId: string) => put<void>(`/merch/favorites/${encodeURIComponent(productId)}`, {}),
   unfavorite: (productId: string) => del<void>(`/merch/favorites/${encodeURIComponent(productId)}`),
   sellerStores: () => get<MerchStorefront[]>('/merch/seller/stores'),
+  merchantInvitation: () => get<MerchMerchantInvitation>('/merch/seller/invitation'),
+  redeemMerchantInvitation: (token: string) =>
+    post<MerchMerchantInvitation>('/merch/seller/invitation/redeem', { token }),
+  adminMerchantInvitations: () => get<MerchMerchantInvitation[]>('/merch/admin/merchant-invitations'),
+  createMerchantInvitation: (payload: MerchMerchantInvitationCreateRequest) =>
+    post<MerchMerchantInvitationCreated>('/merch/admin/merchant-invitations', payload),
+  revokeMerchantInvitation: (invitationId: string) =>
+    post<MerchMerchantInvitation>(`/merch/admin/merchant-invitations/${encodeURIComponent(invitationId)}/revoke`, {}),
   applyForStore: (payload: MerchStoreApplicationRequest, idempotencyKey: string) =>
     post<MerchStorefront>('/merch/seller/applications', payload, { headers: { 'Idempotency-Key': idempotencyKey } }),
   updateStore: (storeId: string, payload: MerchStoreUpdateRequest) =>

@@ -38,6 +38,10 @@ La solución amplía esas fuentes de verdad. No convierte `asset`, equipos del e
 
 La tienda no está lanzada. La implementación disponible permite probar localmente el dominio, los contratos y los recorridos, pero no habilita cobros. No debe activarse `merch.checkout.runtime_ready` hasta que un adaptador específico de merch para Datafast, PayPal o pago manual complete en staging creación/captura, webhook o revisión independiente, reembolso y conciliación. Tampoco se habilitarán vendedores externos antes de cerrar la lista legal, contable y operativa de [OPERATIONS.md](./OPERATIONS.md).
 
+## Tiendas de marca
+
+Las marcas que no son artistas entran con una invitación personal: ver [BRAND_STOREFRONTS.md](./BRAND_STOREFRONTS.md) y ADR 0138.
+
 ## Alcance diferido explícito
 
 - Descargas digitales, licencias y DRM.
