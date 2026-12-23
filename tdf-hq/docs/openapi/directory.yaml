@@ -705,9 +705,10 @@ components:
         derivedListing:
           type: object
           nullable: true
-          description: The listing derived automatically from this artist profile, when public.
+          description: The listing derived automatically from this artist profile or brand store, when public.
           required: [id, slug, canonicalUrl]
           properties: { id: { type: string, format: uuid }, slug: { type: string }, canonicalUrl: { type: string } }
+        storefrontUrl: { type: string, nullable: true, description: 'Path of the public merch storefront this profile owns, while that storefront is public' }
         canonicalUrl: { type: string }
     PublicTaxonomyMembership:
       type: object
@@ -752,9 +753,9 @@ components:
         sourceProfile:
           type: object
           nullable: true
-          description: Canonical artist profile this listing is derived from; the listing content is read-only and follows it.
+          description: Canonical artist profile or brand this listing is derived from; the listing content is read-only and follows it.
           required: [id, name, slug, kind, canonicalUrl]
-          properties: { id: { type: string, format: uuid }, name: { type: string }, slug: { type: string }, kind: { $ref: '#/components/schemas/DirectoryProfileKind' }, canonicalUrl: { type: string } }
+          properties: { id: { type: string, format: uuid }, name: { type: string }, slug: { type: string }, kind: { $ref: '#/components/schemas/DirectoryProfileKind' }, canonicalUrl: { type: string }, storefrontUrl: { type: string, nullable: true, description: 'Path of the public storefront when the listing derives from a brand store' } }
         canonicalUrl: { type: string }
     PublicDirectoryEvent:
       type: object
@@ -834,7 +835,7 @@ components:
         thumbnailUrl: { type: string, nullable: true, format: uri-reference, maxLength: 2048, pattern: '^(https?://|/(?!/))' }
     DirectoryProfileKind:
       type: string
-      enum: [person, artist, band, project, organization, company, venue, studio, agency, label, distributor, school]
+      enum: [person, artist, band, project, organization, company, venue, studio, agency, label, distributor, school, brand]
     DirectoryProfileLink:
       type: object
       additionalProperties: false
