@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Box, Button, Chip, CircularProgress, Divider, FormControl, InputLabel, MenuItem, Paper, Select, Stack, TextField, Typography } from '@mui/material';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Merch, createMerchIdempotencyKey, readStoredMerchOrder } from '../api/merch';
 import { MerchReputation } from '../api/merchReputation';
@@ -11,6 +11,8 @@ import PaymentAlternativesNotice from '../components/payments/PaymentAlternative
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
 import { merchHostedMethods } from '../api/checkoutPaymentAlternatives';
 import MerchOrderBankTransfer from '../components/merch/MerchOrderBankTransfer';
+import MerchOrderProviderPayments, { merchProviderRails, readDatafastReturn } from '../components/merch/MerchOrderProviderPayments';
+import { env } from '../utils/env';
 
 // Retain the forms' existing ten-character minimum and API text limits.
 function messageError(raw: string, maximum: number, en: boolean): string | null {
@@ -49,13 +51,18 @@ function OrderTracking({ orderId }: { orderId: string }) {
     enabled: payable || Boolean(payment?.inProgress),
     retry: false,
   });
-  // Bank transfer is offered only while the order can still start a payment.
-  const transferOffered = useQuery({
-    queryKey: ['merch-order-bank-transfer-offered', orderId],
-    queryFn: async () => (await Merch.capabilities()).paymentMethods.bankTransfer,
-    enabled: payable,
+  // Which ways to pay are ready for store orders. Bank transfer is offered only
+  // while the order can still start a payment.
+  const storeMethods = useQuery({
+    queryKey: ['merch-order-payment-rails', orderId],
+    queryFn: async () => (await Merch.capabilities()).paymentMethods,
+    enabled: payable || Boolean(payment?.inProgress),
     retry: false,
   });
+  const location = useLocation();
+  const datafastReturn = readDatafastReturn(location.search);
+  const clearDatafastReturn = useCallback(() => navigate(location.pathname, { replace: true }), [location.pathname, navigate]);
+  const refreshOrder = useCallback(() => order.refetch(), [order]);
   const report = useMutation({
     mutationFn: (request: Report) => Merch.reportIssue(orderId, stored!.token, request.type, request.message, request.key),
     onSuccess: async () => {
@@ -87,8 +94,31 @@ function OrderTracking({ orderId }: { orderId: string }) {
   const canCancelUnpaid = !cancel.isSuccess && !paymentLocked && !payment?.inProgress
     && data.commercialStatus === 'created' && data.paymentStatus === 'pending' && data.fulfillmentStatus === 'pending';
   const transferChosen = Boolean(data.bankTransfer);
-  const canChooseTransfer = payable && !paymentLocked && transferOffered.data === true;
+  // An order with an online payment under way is paid by that rail only.
+  const rail = payment?.rail ?? null;
+  const hostedOpen = rail === null || rail === 'hosted';
+  const canChooseTransfer = payable && !paymentLocked && rail === null && storeMethods.data?.bankTransfer === true;
   const showPayment = Boolean(payment && stored && !transferChosen && (payable || payment.inProgress) && data.paymentStatus === 'pending');
+  const paypalReady = !paymentLocked && storeMethods.data?.paypal === true;
+  const datafastReady = !paymentLocked && storeMethods.data?.datafast === true;
+  const providerRails = merchProviderRails(payment, paypalReady && Boolean(env.read('VITE_PAYPAL_CLIENT_ID')), datafastReady);
+  // A return from the Datafast card form is always taken to the server, even
+  // when the order no longer looks payable here: the server decides.
+  const providerPayments = payment && !transferChosen && (showPayment || datafastReturn)
+    ? <MerchOrderProviderPayments
+        orderId={orderId}
+        token={stored.token}
+        order={data}
+        paypalOffered={paypalReady}
+        datafastOffered={datafastReady}
+        disabled={order.isFetching}
+        english={en}
+        datafastReturn={datafastReturn}
+        onDatafastReturnHandled={clearDatafastReturn}
+        onSafetyLockChange={setPaymentLocked}
+        onChanged={refreshOrder}
+      />
+    : null;
   // A payment started before the hold ended can still be finished: the server
   // admits no new attempt then, but keeps the items held while it waits.
   const resumable = merchPaymentResumable(payment, data.paymentStatus);
@@ -119,8 +149,11 @@ function OrderTracking({ orderId }: { orderId: string }) {
         <Box><Typography component="h1" variant="h3" fontWeight={900}>{language === 'en' ? 'Order tracking' : 'Seguimiento del pedido'}</Typography><Typography>{data.orderNumber}</Typography></Box>
         {data.paymentStatus !== 'paid' && <Alert severity="warning">{language === 'en' ? 'Payment is pending verification. This order is not paid yet.' : 'El pago está pendiente de verificación. Esta orden aún no está pagada.'}</Alert>}
         {data.paymentStatus === 'failed' && <PaymentAlternativesNotice methods={[]} blocked english={language === 'en'} />}
-        {showPayment && payment && stored && <Paper component="section" aria-labelledby="order-payment" variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
+        {/* One section, so the PayPal and Datafast forms keep their place (and
+            their state) while the order around them changes. */}
+        {payment && stored && (showPayment || providerPayments) && <Paper component="section" aria-label={en ? 'Pay for this order' : 'Paga este pedido'} variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
           <Stack spacing={2}>
+            {showPayment && <>
             <Typography id="order-payment" component="h2" variant="h5" fontWeight={800}>{en ? 'Pay for this order' : 'Paga este pedido'}</Typography>
             <Typography variant="body2" color="text.secondary">
               {!payable && resumable
@@ -131,20 +164,22 @@ function OrderTracking({ orderId }: { orderId: string }) {
                   ? `Your items are held until ${new Date(payment.expiresAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. This order can be paid once: if the payment fails, the items are released and you start a new order.`
                   : `Tus productos están apartados hasta las ${new Date(payment.expiresAt).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}. Este pedido se paga una sola vez: si el pago falla, los productos se liberan y haces un pedido nuevo.`}
             </Typography>
-            {hostedMethods.isSuccess && hostedMethods.data.length === 0 && !payment.inProgress && !canChooseTransfer && <Alert severity="info">
+            {hostedMethods.isSuccess && hostedMethods.data.length === 0 && !payment.inProgress && !canChooseTransfer && providerRails.length === 0 && <Alert severity="info">
               {en ? 'Online payment is not available for this order right now. Report a problem below and we will help you.' : 'El pago en línea no está disponible para este pedido en este momento. Registra una incidencia abajo y te ayudamos.'}
             </Alert>}
             <HostedProviderCheckout
               checkout={{ checkoutId: payment.checkoutId, lookupToken: stored.token, returnPath: `/tienda/orden/${encodeURIComponent(orderId)}` }}
-              offeredMethods={payable ? hostedMethods.data ?? [] : []}
+              offeredMethods={payable && hostedOpen ? hostedMethods.data ?? [] : []}
               alternativeMethods={[]}
               availabilityUnknown={!hostedMethods.isSuccess}
-              disabled={!payable || hostedMethods.isLoading}
-              allowExistingSession={resumable}
+              disabled={!payable || !hostedOpen || hostedMethods.isLoading}
+              allowExistingSession={resumable && hostedOpen}
               english={en}
               onSafetyLockChange={setPaymentLocked}
               onPaymentConfirmed={async () => { await order.refetch(); }}
             />
+            </>}
+            {providerPayments}
           </Stack>
         </Paper>}
         {stored && (transferChosen || canChooseTransfer) && <MerchOrderBankTransfer

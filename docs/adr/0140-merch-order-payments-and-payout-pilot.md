@@ -113,6 +113,38 @@ compartidos de pago no guardan hoy la comisión del proveedor de un cobro, así
 que no hay dato que trasladar al settlement. Una transferencia no tiene costo
 de procesador.
 
+## Adenda 2026-12-23 (2): PayPal y Datafast
+
+Requisitos MKT-MERCH-PAYPAL-001 y MKT-MERCH-DATAFAST-001. Un pedido de tienda
+también puede pagarse con PayPal y con el formulario de tarjeta de Datafast.
+Los dos recorridos usan las llamadas al proveedor, los vínculos y la
+verificación en el servidor que ya usan las entradas de eventos. No hay
+migración nueva.
+
+1. **Interruptores.** `merch.checkout.paypal` y `merch.checkout.datafast`, que
+   ya existían y siguen apagados en todos los ambientes.
+2. **Un solo camino de pago.** Cuando PayPal tiene una orden que la compradora
+   puede aprobar, o Datafast un formulario que puede pagar, el pedido se paga
+   solo por ese camino. Una solicitud que nunca llegó al proveedor no bloquea
+   nada.
+3. **Qué cierra un pedido.** El pedido libera su stock cuando su checkout
+   falla (decisión 3). Por eso solo lo cierra una respuesta que prueba que no
+   hubo cobro, o un cobro que no corresponde al pedido. Una solicitud sin
+   respuesta y una respuesta de Datafast que no es un éxito dejan el pedido
+   abierto. Las entradas de eventos cierran la orden en más casos; aquí no,
+   porque un pedido cerrado ya no puede cobrarse.
+4. **Dinero para un pedido que ya liberó su stock.** El pago confirmado se
+   registra en la misma transacción que comprueba que el pedido sigue
+   esperando pago y con su stock apartado. Si no, el pedido queda sin pagar y
+   el dinero es un caso de conciliación.
+5. **Datafast solo describe pedidos simples.** La proyección certificada de
+   Datafast rechaza un checkout con cargo de envío o descuento. No se cambió:
+   enviar a Datafast el envío o el descuento de una tienda requiere antes una
+   decisión fiscal sobre la base imponible de la venta de un tercero. Esos
+   pedidos se pagan por otro camino.
+6. **Sin conciliación automática.** El webhook de PayPal y el proceso de
+   recuperación de Datafast no pagan pedidos de tienda. Queda pendiente.
+
 ## Alternativas descartadas
 
 - Esperar al reparto automático de cada proveedor: correcto a largo plazo, pero
