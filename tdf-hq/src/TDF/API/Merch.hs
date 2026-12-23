@@ -60,6 +60,23 @@ data MerchStoreReviewRequest = MerchStoreReviewRequest
 instance FromJSON MerchStoreReviewRequest where parseJSON = genericParseJSON (merchOptions 3)
 instance ToJSON MerchStoreReviewRequest where toJSON = genericToJSON (merchOptions 3)
 
+-- | Staff issues a single-use merchant invitation (MKT-BRAND-INVITE-001).
+-- The pilot commission and its length travel together or not at all.
+data MerchMerchantInvitationCreateRequest = MerchMerchantInvitationCreateRequest
+  { mmcInviteeLabel       :: Text
+  , mmcExpiresInDays      :: Maybe Int
+  , mmcPilotCommissionBps :: Maybe Int
+  , mmcPilotDays          :: Maybe Int
+  } deriving (Show, Generic)
+instance FromJSON MerchMerchantInvitationCreateRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchMerchantInvitationCreateRequest where toJSON = genericToJSON (merchOptions 3)
+
+data MerchMerchantInvitationRedeemRequest = MerchMerchantInvitationRedeemRequest
+  { mmrToken :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchMerchantInvitationRedeemRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchMerchantInvitationRedeemRequest where toJSON = genericToJSON (merchOptions 3)
+
 data MerchMemberPermissions = MerchMemberPermissions
   { mmpCatalog     :: Bool
   , mmpStock       :: Bool
@@ -430,4 +447,12 @@ type MerchProtectedAPI = "merch" :>
   :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "settlement-orders" :> Get '[JSON] [Value]
   :<|> "admin" :> "settlements" :> Capture "settlementId" UUID :> "payment-evidence"
          :> Header "Idempotency-Key" Text :> MultipartForm Tmp MerchSettlementPaymentForm :> Post '[JSON] Value
+  :<|> "seller" :> "invitation" :> Get '[JSON] Value
+  :<|> "seller" :> "invitation" :> "redeem"
+         :> ReqBody '[JSON] MerchMerchantInvitationRedeemRequest :> Post '[JSON] Value
+  :<|> "admin" :> "merchant-invitations" :> Get '[JSON] [Value]
+  :<|> "admin" :> "merchant-invitations"
+         :> ReqBody '[JSON] MerchMerchantInvitationCreateRequest :> PostCreated '[JSON] Value
+  :<|> "admin" :> "merchant-invitations" :> Capture "invitationId" UUID :> "revoke"
+         :> Post '[JSON] Value
   )

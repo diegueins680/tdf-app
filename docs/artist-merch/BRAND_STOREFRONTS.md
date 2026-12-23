@@ -1,0 +1,100 @@
+# Brand storefronts, merchant invitations and the store classified
+
+Status: implemented on branch `feat/brand-storefronts-20261222`
+(`2026-12-22_brand_storefronts`). Nothing here turns a merch flag on. Decisions
+are in ADR 0138. Requirements: MKT-BRAND-STORE-001, MKT-BRAND-INVITE-001,
+MKT-BRAND-TOUR-001.
+
+## Who this is for
+
+A merchant who is not an artist (first case: a custom T-shirt maker) can hold a
+public profile and a store in the merch marketplace. Before this change only
+artist, band and project profiles could request a store, and every store waited
+for staff review of a claimed or verified profile.
+
+## Brand profile
+
+- `directory_profile.profile_kind` accepts `brand` (shown as "Marca").
+- A brand profile is created, completed, published and moderated like any other
+  directory profile. It is an organization-type profile on its public page.
+- `merch_profile_kind_can_sell(kind)` is the single list of kinds that may
+  request a store: artist, band, project, brand.
+- A brand profile does **not** get an artist-profile listing.
+
+## Merchant invitation
+
+| Step | Who | Effect |
+|---|---|---|
+| Issue | Strict administrator, `POST /merch/admin/merchant-invitations` | A row in `merch_merchant_invitation`. The 64-character token is returned once; only its SHA-256 is stored. Expires in 30 days by default (at most 90). May carry a pilot commission (`pilotCommissionBps`, `pilotDays`, both or neither). |
+| Revoke | Strict administrator | Only while unredeemed. |
+| Redeem | Signed-in account, `POST /merch/seller/invitation/redeem` | Binds the link to the first account. The same account may replay it. Any other account, and any malformed, unknown, expired or revoked token, gets the same 404. An account holds at most one unused grant. |
+| Open store | The redeeming account, `POST /merch/seller/applications` with a published brand profile it manages | The store is created `approved` and `active` in the same transaction, the invitation is bound to it, the pilot commission is recorded with an end date, and `store.opened_by_invitation` is audited with the issuer as reviewer. |
+
+Rules that hold in the database, not only in the API:
+
+- One invitation opens one store. The eligibility trigger locks the invitation
+  row, so two simultaneous requests take turns and the second is refused.
+- The invitation path applies to brand profiles only. Artist, band and project
+  stores keep the claimed-or-verified rule and the staff queue.
+- A brand without a claimed or verified profile and without a live grant cannot
+  request a store.
+- Redeeming and applying both require the `merch.seller_applications` flag.
+- Every product is still reviewed by staff before it is public. The invitation
+  skips the store queue, never product review.
+- When the pilot ends, `merch_calculate_commission_bps` falls back to the global
+  policy (10% by default) with no further action.
+
+The web link is `/login?signup=1&redirect=/mi-tienda?invitacion=<token>`. The
+seller panel redeems the token once after sign-in and removes it from the
+address bar. The token has no underscores, so Instagram does not alter it.
+
+## Store classified
+
+Every brand profile with an approved, active store owns exactly one classified
+in the `merch-store` category ("Tienda de marca").
+
+- Title and description come from the store; taxonomy, location and preview
+  image come from the profile. Slug: `<profile-slug>-tienda`. It never expires.
+- It is published only while the profile is public and the store is approved
+  and active. Suspending the store or unpublishing the profile pauses it;
+  restoring either republishes the same row.
+- It cannot be created or edited by hand (existing derivation guard).
+- Artists, bands and projects keep their single artist-profile listing even if
+  they have a store. Products never become classifieds (ADR 0105).
+- The classified's `sourceProfile.storefrontUrl` and the public profile's
+  `storefrontUrl` carry `/tienda/<store-slug>`. The web shows "Ver tienda" only
+  while `storefronts` and `publicCatalog` are on.
+- `directory_reconcile_artist_listings()` re-derives these listings too.
+
+## First-arrival guide
+
+The seller panel (`/mi-tienda`) shows a six-step guide to an invited account and
+to any store owner with catalog and settings permissions:
+
+1. Create the brand profile
+2. Open the store
+3. Shipping and returns (a policy **and** a delivery option)
+4. First product
+5. Photos
+6. Submit for review
+
+Progress is computed from the server (`setup` on `GET /merch/seller/stores`),
+so it is the same on a phone and a computer and resumes at the first step still
+to do. It can be hidden and reopened; hiding is remembered per device and loses
+nothing.
+
+A draft product accepts up to 8 photos; the lowest order is the cover.
+
+## Verification
+
+`scripts/test-brand-storefronts.sh` (CI: `tdf_brand_storefronts_test`) applies
+the migration twice on the production-shaped schema, runs
+`tdf-hq/test/integration/brand_storefronts_postgres.sql`, races two sessions on
+one invitation, and drives the whole arrival through the built API.
+
+## Not in this change
+
+Discount codes, product editing with real size and colour options, payment for
+merch orders, payout details and the pilot payout exception are separate
+changes. Rollback: the migration is forward-only; to retire the feature, revoke
+unused invitations and suspend the stores, which pauses their classifieds.

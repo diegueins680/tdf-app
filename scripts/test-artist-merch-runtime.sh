@@ -91,6 +91,15 @@ apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-09-11_manual_bank_provider_a
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-09-11_provider_capability_catalog.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/test/integration/artist_merch_runtime_schema_fixture.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-09-07_artist_merch_storefronts.sql"
+# A store application looks for a redeemed merchant invitation (MKT-BRAND-INVITE-001). The brand
+# storefront migration also needs the classifieds schema, which this isolated database does not
+# have, so only its invitation table is applied, cut from the migration itself so it cannot drift.
+merch_invitation_table=$(mktemp "${TMPDIR:-/tmp}/tdf-merch-invitation-table.XXXXXX")
+awk '/^CREATE TABLE IF NOT EXISTS merch_merchant_invitation \(/,/^\);/' \
+  "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-22_brand_storefronts.sql" > "$merch_invitation_table"
+grep -q '^);' "$merch_invitation_table" || { echo "Could not read the invitation table from the brand storefront migration" >&2; exit 1; }
+apply_file "$merch_invitation_table"
+rm -f "$merch_invitation_table"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/test/integration/artist_merch_runtime_fixture.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-10-04_checkout_amount_correspondence.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-10-04_merch_commission_exact.sql"

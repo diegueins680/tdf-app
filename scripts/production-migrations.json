@@ -1553,6 +1553,11 @@
       "introducedBy": "c78f1dab405e9f82a6d71b9d5de0b3d91e2aea18"
     },
     {
+      "id": "2026-12-22_brand_storefronts",
+      "path": "tdf-hq/sql/2026-12-22_brand_storefronts.sql",
+      "introducedBy": "943929da29722c2ff3a1556b1de2499373348156"
+    },
+    {
       "id": "2026-12-22_event_incentive_vouchers",
       "path": "tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql",
       "introducedBy": "a57755f78b07f13cb9d86bf9f5bca2dad56be0d5"

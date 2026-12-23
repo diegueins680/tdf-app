@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 588,
-    "named": 499,
+    "total": 591,
+    "named": 502,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 588
+    "covered": 591
   },
   "routes": [
     {
@@ -2375,6 +2375,22 @@
     },
     {
       "method": "POST",
+      "path": "/merch/admin/merchant-invitations",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/merchant-invitations/{invitationId}/revoke",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/admin/orders/{orderId}/refunds",
       "basis": "named",
       "requirements": [
@@ -2498,7 +2514,16 @@
       "path": "/merch/seller/applications",
       "basis": "named",
       "requirements": [
+        "MKT-BRAND-INVITE-001",
         "MKT-MERCH-SELLER-STORE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/seller/invitation/redeem",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
       ]
     },
     {
@@ -2570,6 +2595,7 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}/images",
       "basis": "named",
       "requirements": [
+        "MKT-BRAND-TOUR-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },

@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "790eb475900b2d27992a",
+  "reviewed": true,
+  "justification": "Preserve the 305 reviewed migrations of protected main 34a56d3c6c7e5a46a9eb757ce552549a2b55ad51 in order and every applied SQL byte, ending with 2026-12-07_artist_social_publication; append after them 2026-12-22_event_incentive_vouchers, which creates three new tables (event_incentive_campaign, event_incentive_voucher, event_incentive_email_code) with their constraints. It only creates tables; it rewrites no existing row and alters no existing table, and its foreign keys point at existing tables without changing them. The protected-main review is kept unchanged as previousDecision.",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "event-incentive-vouchers-20261222",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 306
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:a53ef7a04f569b0e913e200bd5e592d3b36369aa87a4608c38e84eabc2ddf866"
+  }
+}

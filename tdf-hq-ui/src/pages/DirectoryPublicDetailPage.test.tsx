@@ -60,6 +60,8 @@ jest.unstable_mockModule('../session/SessionContext', () => ({
 }));
 
 jest.unstable_mockModule('../hooks/useMetaTags', () => ({ useMetaTags: jest.fn() }));
+const merchCapabilitiesMock = jest.fn<() => Promise<{ features: Record<string, boolean> }>>(async () => ({ features: {} }));
+jest.unstable_mockModule('../api/merch', () => ({ Merch: { capabilities: merchCapabilitiesMock } }));
 jest.unstable_mockModule('../api/eventAttendees', () => ({ listAttendees: jest.fn() }));
 jest.unstable_mockModule('../api/eventTickets', () => ({ EventTickets: { getStorefront: storefrontMock } }));
 jest.unstable_mockModule('../api/eventTournament', () => ({
@@ -163,6 +165,23 @@ describe('DirectoryPublicDetailPage contact continuity', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Gestionar evento' }));
     expect(adminAccessMock).toHaveBeenCalledWith('238');
     expect((await screen.findByLabelText('Destino protegido')).textContent).toBe('/social/eventos/238');
+  });
+
+  it.each([
+    [true, '/tienda/marca-sintetica', true],
+    [false, '/tienda/marca-sintetica', false],
+    [true, 'https://elsewhere.example.test/tienda/x', false],
+  ])('links a brand profile to its store only while the catalog is open (open=%s, url=%s)', async (open, storefrontUrl, shown) => {
+    merchCapabilitiesMock.mockResolvedValue({ features: { storefronts: open, publicCatalog: open } });
+    profileMock.mockResolvedValue({ ...profile, kind: 'brand', name: 'Marca sintética', storefrontUrl });
+    renderPage('/directorio/marca-sintetica');
+    expect(await screen.findByText('Marca sintética')).toBeTruthy();
+    if (shown) {
+      expect((await screen.findByRole('link', { name: 'Ver tienda' })).getAttribute('href')).toBe(storefrontUrl);
+    } else {
+      await waitFor(() => expect(merchCapabilitiesMock).toHaveBeenCalled());
+      expect(screen.queryByRole('link', { name: 'Ver tienda' })).toBeNull();
+    }
   });
 
   it('shows the studio profile with the previous API response', async () => {
