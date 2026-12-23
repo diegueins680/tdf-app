@@ -35938,7 +35938,7 @@
       "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-23; local hspec and Jest execution.",
       "id": "MKT-MERCH-PAYPAL-001",
       "title": "A store order is paid with PayPal only after the server captures and verifies the bound PayPal order",
-      "statement": "The holder of the order lookup token chooses PayPal for a store order. The server creates one PayPal order for the checkout's amount and binds it to the store order; asking again returns the same PayPal order. After the buyer approves it at PayPal, the server captures it and reads PayPal's answer. The order is paid, through the canonical checkout, only for a completed capture of the bound PayPal order with the checkout's amount and currency, the store order as its reference and TDF's merchant account, and only while the order still waits for payment and holds its stock. A declined or failed capture fails the order. A capture without a readable answer leaves the order open and records a reconciliation case. A capture confirmed for an order that released its stock leaves the order unpaid and records a reconciliation case.",
+      "statement": "The holder of the order lookup token chooses PayPal for a store order. The server creates one PayPal order for the checkout's amount and binds it to the store order; asking again returns the same PayPal order. After the buyer approves it at PayPal, the server captures it and reads PayPal's answer. The order is paid, through the canonical checkout, only for a completed capture of the bound PayPal order with the checkout's amount and currency, the store order as its reference and TDF's merchant account, and only while the order still waits for payment and holds its stock. A declined or failed capture fails the order. A capture without a readable answer leaves the order open and records a reconciliation case. A capture confirmed for an order that released its stock leaves the order unpaid and records a reconciliation case. When the provider cannot create the payment, the unused attempt and its payment intent are released without changing the order, so it can be paid another way. A payment opened inside the checkout's payment window and approved up to 25 minutes after it is still captured while the stock is held; no payment is started after the window.",
       "property": "No PayPal attempt is recorded while merch.checkout, merch.checkout.runtime_ready or merch.checkout.paypal is off for the checkout's environment, also in sandbox; for a store outside its merchant invitation's payout pilot; for a failed, cancelled, expired or paid order or one whose stock is no longer held; for an order that chose a bank transfer; or while a hosted or Datafast payment is under way. A refusal records no attempt. The amount and currency sent to PayPal are the checkout's; the buyer sends only the PayPal order id, which must equal the bound one. Paid implies a verified capture bound to the checkout for the full amount, recorded while the checkout was awaiting_payment or processing with every reservation active. A capture confirmed in any other state changes neither the order nor the stock and leaves exactly one open reconciliation exception. Confirming the same capture again changes nothing. A capture starts only within 25 minutes after the hold ended.",
       "actors": [
         "Buyer holding the order lookup token",
@@ -36025,7 +36025,9 @@
         "tdf-hq-ui/src/pages/MerchOrderTrackingPage.tsx",
         "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
         "docs/adr/0140-merch-order-payments-and-payout-pilot.md",
-        "formal/system/public-routes.json"
+        "formal/system/public-routes.json",
+        "tdf-hq/src/TDF/Commerce/PaymentRuntimeStore.hs",
+        "tdf-hq/src/TDF/Commerce/PaymentIntentStore.hs"
       ],
       "tests": [
         "scripts/test-merch-order-payments.sh",
@@ -36033,7 +36035,8 @@
         "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
         "tdf-hq-ui/src/components/merch/MerchOrderProviderPayments.test.tsx",
         "tdf-hq-ui/src/pages/MerchOrderTrackingPage.test.tsx",
-        "tdf-hq/test/integration/artist_merch_runtime_schema_fixture.sql"
+        "tdf-hq/test/integration/artist_merch_runtime_schema_fixture.sql",
+        "scripts/__tests__/compiled-api-surface.test.mjs"
       ]
     },
     {
@@ -36052,7 +36055,7 @@
       "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-23; local hspec and Jest execution.",
       "id": "MKT-MERCH-DATAFAST-001",
       "title": "A store order is paid with the Datafast card form only after the server verifies the bound payment",
-      "statement": "The holder of the order lookup token chooses to pay a store order by card with Datafast and gives the buyer details Datafast requires. The server creates one Datafast card form for the checkout's amount and binds it to the store order; asking again returns the same form. After the buyer pays in the form and returns, the server asks Datafast for the result. The order is paid, through the canonical checkout, only for a successful debit of the bound form with the checkout's amount and currency, and only while the order still waits for payment and holds its stock. An answer that is not a success leaves the order open. A payment confirmed for an order that released its stock leaves the order unpaid and records a reconciliation case. An order with a delivery charge or a discount is refused before anything is recorded, because the certified Datafast projection cannot describe it.",
+      "statement": "The holder of the order lookup token chooses to pay a store order by card with Datafast and gives the buyer details Datafast requires. The server creates one Datafast card form for the checkout's amount and binds it to the store order; asking again returns the same form. After the buyer pays in the form and returns, the server asks Datafast for the result. The order is paid, through the canonical checkout, only for a successful debit of the bound form with the checkout's amount and currency, and only while the order still waits for payment and holds its stock. An answer that is not a success leaves the order open. A payment confirmed for an order that released its stock leaves the order unpaid and records a reconciliation case. An order with a delivery charge or a discount is refused before anything is recorded, because the certified Datafast projection cannot describe it. When the provider cannot create the payment, the unused attempt and its payment intent are released without changing the order, so it can be paid another way.",
       "property": "No Datafast attempt is recorded while merch.checkout, merch.checkout.runtime_ready or merch.checkout.datafast is off for the checkout's environment, also in sandbox; for a store outside its merchant invitation's payout pilot; for a failed, cancelled, expired or paid order or one whose stock is no longer held; for an order that chose a bank transfer; while a hosted or PayPal payment is under way; without valid buyer details for a new form; or for a checkout whose lines the Datafast projection refuses. A refusal records no attempt. The amount and currency sent to Datafast are the checkout's. The resource path a browser returns must equal the bound one. Paid implies a verified successful payment bound to the checkout for the full amount, recorded while the checkout was awaiting_payment or processing with every reservation active. A payment confirmed in any other state changes neither the order nor the stock and leaves exactly one open reconciliation exception. A Datafast answer that is not a success never fails the order. datafastEligible in the order response is false for a checkout with a delivery charge, discount, tax or fee.",
       "actors": [
         "Buyer holding the order lookup token",
@@ -36147,7 +36150,8 @@
         "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
         "tdf-hq-ui/src/components/merch/MerchOrderProviderPayments.test.tsx",
         "tdf-hq-ui/src/pages/MerchOrderTrackingPage.test.tsx",
-        "tdf-hq/test/integration/artist_merch_runtime_schema_fixture.sql"
+        "tdf-hq/test/integration/artist_merch_runtime_schema_fixture.sql",
+        "scripts/__tests__/compiled-api-surface.test.mjs"
       ]
     },
     {

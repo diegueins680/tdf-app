@@ -140,6 +140,20 @@ and its own rule for what a provider's answer may do to an order
   and the order page offers only that rail. An order that chose a bank
   transfer, or that has a hosted payment under way, cannot start PayPal or
   Datafast. A request that never reached the provider holds nothing.
+- **A creation that fails releases its attempt.** When PayPal or Datafast
+  cannot create the payment, the buyer was given nothing to pay with, so no
+  money can move. The attempt and its payment intent are cancelled
+  (`provider_creation_failed`) and the order, its checkout and its stock stay
+  as they were: the buyer can ask again or pay another way. Only an attempt
+  without a provider payment is released, under the checkout's lock. If the
+  server stops between the provider's failure and the release, the unused
+  intent stays until the order expires and the other methods answer 409.
+- **A PayPal payment approved just after the payment window.** A buyer who
+  opened PayPal inside the window can still have the approved payment
+  captured for 25 minutes after it, while the stock is held. The capture joins
+  the payment already bound to the checkout
+  (`beginCaptureContinuationGuarded`). Nothing that starts a payment is
+  admitted after the window, and other products keep the usual admission.
 - **What fails an order.** A store order releases its stock when its checkout
   fails, so only an answer that proves there was no charge, or a charge that
   does not match the order, fails it: a declined or failed PayPal capture, and

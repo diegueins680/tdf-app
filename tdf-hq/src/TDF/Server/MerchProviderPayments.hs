@@ -26,6 +26,8 @@ module TDF.Server.MerchProviderPayments
   , OrderPayment(..)
   , Settlement(..)
   , settleVerifiedPayment
+  , releaseUnusedAttempt
+  , creationStep
   ) where
 
 import           Control.Monad (unless, when)
@@ -52,10 +54,12 @@ import           TDF.API.Merch (MerchPaypalCaptureRequest(..))
 import qualified TDF.Commerce.CheckoutStore as Checkout
 import qualified TDF.Commerce.DatafastBuyer as DatafastBuyer
 import qualified TDF.Commerce.DatafastClientIP as ClientIP
+import qualified TDF.Commerce.PaymentIntentStore as Intent
 import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import           TDF.Commerce.ProviderAdapter.Http (sharedProviderManager)
 import           TDF.Commerce.ProviderExecutionStore (MerchRail(..))
 import qualified TDF.Commerce.ProviderExecutionStore as ProviderExecutionStore
+import           TDF.Commerce.StateMachine (PaymentEvent(PaymentCancellationRequested))
 import           TDF.DB (Env(..))
 import qualified TDF.Internationalization as Internationalization
 import qualified TDF.Server.PaymentAvailability as PaymentAvailability
@@ -174,7 +178,13 @@ beginAttempt
   -> Text -> Text -> AppM (Either Text Checkout.PaymentAttemptReference)
 beginAttempt order rail provider operation merchantRef step = do
   now <- liftIO getCurrentTime
-  runDB $ PaymentRuntime.beginPaymentAttemptGuarded
+  -- A capture joins the payment the buyer approved at the provider, also
+  -- shortly after the order's payment window: the rail's rules say how long.
+  -- Anything that starts a payment meets the window like every other product.
+  let begin = if operation == Checkout.OperationCapture
+        then PaymentRuntime.beginCaptureContinuationGuarded
+        else PaymentRuntime.beginPaymentAttemptGuarded
+  runDB $ begin
     (maybe (pure Nothing) (\admitted -> ProviderExecutionStore.merchOrderRailRefusal admitted (checkoutId order)) rail)
     Checkout.PaymentAttemptCreation
       { Checkout.pacCheckout = opCheckout order
@@ -188,6 +198,87 @@ beginAttempt order rail provider operation merchantRef step = do
       , Checkout.pacCreatedAt = now
       , Checkout.pacCorrelationId = correlation order provider step
       }
+
+-- | The step name of the order's next request to create a provider payment.
+-- Each creation that failed and was released ('releaseUnusedAttempt') moves it
+-- on, so a later request starts a new attempt instead of replaying a closed one.
+creationStep :: OrderPayment -> Checkout.PaymentProvider -> SqlPersistT IO Text
+creationStep order provider = do
+  released <- rawSql
+    "SELECT count(*) FROM commerce_payment_attempt\
+    \ WHERE checkout_id=?::uuid AND provider=? AND operation='create' AND status='cancelled'"
+    [PersistText (checkoutId order),PersistText (Checkout.paymentProviderText provider)]
+    :: SqlPersistT IO [Single Int64]
+  pure $ case released of
+    [Single count] | count > 0 -> "create-" <> T.pack (show count)
+    _ -> "create"
+
+-- | The provider could not create the payment, so the buyer was given nothing
+-- to pay with and no money can move on this attempt. Its payment intent is
+-- released, so the order can be paid another way or asked again. The order,
+-- its checkout and its stock are not touched.
+--
+-- Only an attempt that still has no provider resource is released, under the
+-- checkout's lock: a creation that did succeed meanwhile keeps its attempt.
+releaseUnusedAttempt
+  :: OrderPayment -> Checkout.PaymentAttemptReference -> Checkout.PaymentProvider -> Text -> UTCTime
+  -> SqlPersistT IO Bool
+releaseUnusedAttempt order attempt provider step now = do
+  _ <- rawSql "SELECT id::text FROM commerce_checkout_session WHERE id=?::uuid FOR UPDATE"
+    [PersistText (checkoutId order)] :: SqlPersistT IO [Single Text]
+  unused <- rawSql
+    "SELECT intent.id::text FROM commerce_payment_attempt attempt\
+    \ JOIN commerce_payment_intent intent ON intent.id=attempt.payment_intent_id\
+    \ WHERE attempt.id=?::uuid AND attempt.checkout_id=?::uuid AND attempt.provider=?\
+    \ AND attempt.operation='create' AND attempt.status='created'\
+    \ AND intent.status='requires_payment_method'\
+    \ AND NOT EXISTS (SELECT 1 FROM commerce_provider_binding binding WHERE binding.payment_attempt_id=attempt.id)\
+    \ AND NOT EXISTS (SELECT 1 FROM commerce_payment_attempt other\
+    \   WHERE other.payment_intent_id=intent.id AND other.id<>attempt.id)\
+    \ FOR UPDATE OF attempt"
+    [ PersistText (Checkout.paymentAttemptReferenceId attempt), PersistText (checkoutId order)
+    , PersistText (Checkout.paymentProviderText provider) ]
+    :: SqlPersistT IO [Single Text]
+  case unused of
+    [Single intentId] -> do
+      released <- Intent.transitionPaymentIntent (Intent.PaymentIntentReference intentId)
+        PaymentCancellationRequested "system" (correlation order provider step) now
+      case released of
+        Left _ -> pure False
+        Right _ -> do
+          rawExecute
+            "UPDATE commerce_payment_attempt SET status='cancelled',failure_code='provider_creation_failed',\
+            \ failure_summary='The provider created no payment; nothing could be paid.',updated_at=?\
+            \ WHERE id=?::uuid AND status='created'"
+            [PersistUTCTime now,PersistText (Checkout.paymentAttemptReferenceId attempt)]
+          pure True
+    _ -> pure False
+
+-- | Run the request that creates the provider's payment. If it fails, the
+-- attempt it was made for is released and the failure is passed on.
+creating :: OrderPayment -> Checkout.PaymentAttemptReference -> Checkout.PaymentProvider -> Text -> AppM a -> AppM a
+creating order attempt provider step request =
+  request `catchError` \failure -> do
+    now <- liftIO getCurrentTime
+    _ <- runDB (releaseUnusedAttempt order attempt provider step now)
+    throwError failure
+
+-- | Bind the payment the provider created to its attempt, unless the attempt
+-- was released meanwhile by a concurrent request whose creation failed.
+bindCreated :: OrderPayment -> Checkout.ProviderBindingCreation -> AppM ()
+bindCreated order creation = do
+  bound <- runDB $ do
+    _ <- rawSql "SELECT id::text FROM commerce_checkout_session WHERE id=?::uuid FOR UPDATE"
+      [PersistText (checkoutId order)] :: SqlPersistT IO [Single Text]
+    open <- rawSql
+      "SELECT 1 FROM commerce_payment_attempt WHERE id=?::uuid\
+      \ AND status IN ('created','requires_customer_action','processing')"
+      [PersistText (Checkout.paymentAttemptReferenceId (Checkout.pbcAttempt creation))]
+      :: SqlPersistT IO [Single Int]
+    if null open
+      then pure (Left "This payment could not be started. Try again")
+      else Checkout.bindProviderResource creation
+  either (throwError . conflict) pure bound
 
 -- | The provider resource bound to this order's checkout, with the attempt
 -- that holds it: the PayPal order or the Datafast card form. One exists per
@@ -381,20 +472,23 @@ createPaypalOrder orderId tokenHash = do
   requireRail order MerchRailPayPal
   (clientId, clientSecret, baseUrl, environment, merchantRef) <- configured Checkout.ProviderPayPal Provider.loadPaypalEnvForService
   requireProvider order Checkout.ProviderPayPal environment
-  attempt <- beginAttempt order (Just MerchRailPayPal) Checkout.ProviderPayPal
-    Checkout.OperationCreate merchantRef "create" >>= either (throwError . conflict) pure
   existing <- loadBinding order Checkout.ProviderPayPal merchantRef "order"
-  (paypalOrderId, approvalUrl) <- case existing of
-    Just (_, storedOrderId, _) -> pure (storedOrderId, Nothing)
-    -- A request that fails here created nothing the buyer could pay. The
-    -- attempt stays as recorded and the same request can be sent again.
-    Nothing -> Provider.createPaypalOrderRemoteForService sharedProviderManager clientId clientSecret baseUrl
-      (orderReference order) (amountCents order) (opCurrency order) (opBuyerName order) (opBuyerEmail order)
+  step <- maybe (runDB (creationStep order Checkout.ProviderPayPal)) (const (pure "create")) existing
+  (attempt, paypalOrderId, approvalUrl) <- case existing of
+    Just (boundAttempt, storedOrderId, _) -> pure (boundAttempt, storedOrderId, Nothing)
+    Nothing -> do
+      attempt <- beginAttempt order (Just MerchRailPayPal) Checkout.ProviderPayPal
+        Checkout.OperationCreate merchantRef step >>= either (throwError . conflict) pure
+      -- A request that fails here created nothing the buyer could pay, so the
+      -- attempt is released: the order can be paid another way or asked again.
+      (createdOrderId, url) <- creating order attempt Checkout.ProviderPayPal step $
+        Provider.createPaypalOrderRemoteForService sharedProviderManager clientId clientSecret baseUrl
+          (orderReference order) (amountCents order) (opCurrency order) (opBuyerName order) (opBuyerEmail order)
+      pure (attempt, createdOrderId, url)
   now <- liftIO getCurrentTime
-  runDB (Checkout.bindProviderResource
-      (binding order attempt Checkout.ProviderPayPal merchantRef "order" paypalOrderId
-        (Just ("/v2/checkout/orders/" <> paypalOrderId)) Checkout.AttemptRequiresCustomerAction "create" now))
-    >>= either (throwError . conflict) pure
+  bindCreated order
+    (binding order attempt Checkout.ProviderPayPal merchantRef "order" paypalOrderId
+      (Just ("/v2/checkout/orders/" <> paypalOrderId)) Checkout.AttemptRequiresCustomerAction step now)
   pure APITypes.PaypalCreateDTO
     { APITypes.pcOrderId = orderReference order
     , APITypes.pcPaypalOrderId = paypalOrderId
@@ -510,20 +604,28 @@ createDatafastCheckout orderId tokenHash datafastRequest clientRequest = do
       -- attempt, and can be paid another way.
       _ <- Provider.loadDatafastCartParameters (opCheckout order) (amountCents order) (opCurrency order)
       pure (Right fresh)
-  attempt <- beginAttempt order (Just MerchRailDatafast) Checkout.ProviderDatafast
-    Checkout.OperationCreate merchantRef "create" >>= either (throwError . conflict) pure
-  checkoutRequest <- Provider.recheckDatafastCheckout reload preflight
-  providerCheckoutId <- case checkoutRequest of
-    Left stored -> pure stored
-    -- A request that fails here created no form the buyer could pay. The
-    -- attempt stays as recorded and the same request can be sent again.
-    Right fresh -> fst <$> Provider.requestDatafastCheckoutForService (opCheckout order) attempt fresh
-      (amountCents order) (opCurrency order) (opBuyerName order) (opBuyerEmail order) (opBuyerPhone order)
+  (attempt, step, providerCheckoutId) <- case preflight of
+    Left stored -> do
+      (boundAttempt, _, _) <- loadBinding order Checkout.ProviderDatafast merchantRef "checkout"
+        >>= maybe (throwError (conflict "This payment could not be started. Try again")) pure
+      pure (boundAttempt, "create", stored)
+    Right _ -> do
+      step <- runDB (creationStep order Checkout.ProviderDatafast)
+      attempt <- beginAttempt order (Just MerchRailDatafast) Checkout.ProviderDatafast
+        Checkout.OperationCreate merchantRef step >>= either (throwError . conflict) pure
+      -- A request that fails here created no form the buyer could pay, so the
+      -- attempt is released: the order can be paid another way or asked again.
+      created <- creating order attempt Checkout.ProviderDatafast step $ do
+        checkoutRequest <- Provider.recheckDatafastCheckout reload preflight
+        case checkoutRequest of
+          Left stored -> pure stored
+          Right fresh -> fst <$> Provider.requestDatafastCheckoutForService (opCheckout order) attempt fresh
+            (amountCents order) (opCurrency order) (opBuyerName order) (opBuyerEmail order) (opBuyerPhone order)
+      pure (attempt, step, created)
   now <- liftIO getCurrentTime
-  runDB (Checkout.bindProviderResource
-      (binding order attempt Checkout.ProviderDatafast merchantRef "checkout" providerCheckoutId
-        (Just ("/v1/checkouts/" <> providerCheckoutId <> "/payment")) Checkout.AttemptRequiresCustomerAction "create" now))
-    >>= either (throwError . conflict) pure
+  bindCreated order
+    (binding order attempt Checkout.ProviderDatafast merchantRef "checkout" providerCheckoutId
+      (Just ("/v1/checkouts/" <> providerCheckoutId <> "/payment")) Checkout.AttemptRequiresCustomerAction step now)
   pure APITypes.DatafastCheckoutDTO
     { APITypes.dcOrderId = orderReference order
     , APITypes.dcCheckoutId = providerCheckoutId

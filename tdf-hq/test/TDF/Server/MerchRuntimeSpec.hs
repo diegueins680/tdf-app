@@ -547,9 +547,12 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
             _ -> fail "Settlement order has no canonical checkout"
         providerPaidOrderId = UUID.toText . MerchProviderPayments.opOrderId
         merchantOf provider = "runtime-" <> Checkout.paymentProviderText provider <> "-merchant"
-        beginSettlementAttempt paid provider operation step = do
+        beginSettlementAttempt paid provider operation step =
+          trySettlementAttempt PaymentRuntime.beginPaymentAttemptGuarded paid provider operation step
+            >>= either (fail . ("Settlement attempt was refused: " <>) . T.unpack) pure
+        trySettlementAttempt begin paid provider operation step = do
           now <- getCurrentTime
-          runSqlPool (PaymentRuntime.beginPaymentAttemptGuarded (pure Nothing) Checkout.PaymentAttemptCreation
+          runSqlPool (begin (pure Nothing) Checkout.PaymentAttemptCreation
             { Checkout.pacCheckout = MerchProviderPayments.opCheckout paid
             , Checkout.pacProvider = provider
             , Checkout.pacEnvironment = Checkout.CheckoutSandbox
@@ -560,7 +563,7 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
             , Checkout.pacIdempotencyKey = "runtime-settlement:" <> providerPaidOrderId paid <> ":" <> step
             , Checkout.pacCreatedAt = now
             , Checkout.pacCorrelationId = "runtime-settlement:" <> step
-            }) pool >>= either (fail . ("Settlement attempt was refused: " <>) . T.unpack) pure
+            }) pool
         bindCustomerResource paid attempt provider resourceType resourceId resourcePath = do
           now <- getCurrentTime
           runSqlPool (Checkout.bindProviderResource Checkout.ProviderBindingCreation
@@ -646,6 +649,80 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
     let withoutCases rows = [(a,b,c,d,e,f) | (a,b,c,d,e,f,_) <- rows]
     assert (lateReplayed == MerchProviderPayments.HoldEnded && withoutCases lateReplayedState == withoutCases lateState)
       "Confirming a late PayPal capture again changed the unpaid order"
+    -- A provider that could not create the payment leaves nothing to pay
+    -- with. Its attempt is released without touching the order, so the buyer
+    -- can pay another way; an attempt that holds a provider payment is kept.
+    let openState = [(Single "awaiting_payment",Single "pending",Single "created",Single 1,Single 0,Single 0,Single 0)]
+        releaseAttempt paid attempt provider = do
+          now <- getCurrentTime
+          runSqlPool (MerchProviderPayments.releaseUnusedAttempt paid attempt provider "create" now) pool
+        restock units = runSqlPool (rawExecute
+          "UPDATE merch_product_variant SET stock_on_hand=stock_on_hand+? WHERE id=?::uuid"
+          [PersistInt64 units,PersistText variantId]) pool
+    -- Three more orders are placed below: two are paid and one expires.
+    restock 3
+    unusedPaid <- placeSettlementOrder "runtime-settlement-unused-001"
+    unusedCreate <- beginSettlementAttempt unusedPaid Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    blockedSwitch <- trySettlementAttempt PaymentRuntime.beginPaymentAttemptGuarded unusedPaid
+      Checkout.ProviderDatafast Checkout.OperationCreate "create"
+    assert (blockedSwitch == Left "Checkout already has a different active payment intent")
+      ("The unused PayPal attempt was expected to hold the checkout's payment intent: " <> show blockedSwitch)
+    unusedFirstStep <- runSqlPool (MerchProviderPayments.creationStep unusedPaid Checkout.ProviderPayPal) pool
+    unusedReleased <- releaseAttempt unusedPaid unusedCreate Checkout.ProviderPayPal
+    unusedReleasedAgain <- releaseAttempt unusedPaid unusedCreate Checkout.ProviderPayPal
+    unusedState <- providerPaidState unusedPaid
+    unusedNextStep <- runSqlPool (MerchProviderPayments.creationStep unusedPaid Checkout.ProviderPayPal) pool
+    assert (unusedReleased && not unusedReleasedAgain && unusedState == openState
+        && unusedFirstStep == "create" && unusedNextStep == "create-1")
+      ("Releasing a PayPal attempt that created nothing changed the order or did not release it once: "
+        <> show (unusedReleased, unusedReleasedAgain, unusedState, unusedFirstStep, unusedNextStep))
+    switchedCreate <- beginSettlementAttempt unusedPaid Checkout.ProviderDatafast Checkout.OperationCreate "create"
+    let switchedPath = "/v1/checkouts/RUNTIME.DATAFAST.SWITCHED/payment"
+    bindCustomerResource unusedPaid switchedCreate Checkout.ProviderDatafast "checkout" "RUNTIME.DATAFAST.SWITCHED" switchedPath
+    keptBound <- releaseAttempt unusedPaid switchedCreate Checkout.ProviderDatafast
+    switchedSettled <- settleWith unusedPaid switchedCreate Checkout.ProviderDatafast
+      ("payment","RUNTIME-DATAFAST-PAYMENT-2",Just switchedPath) ("checkout","RUNTIME.DATAFAST.SWITCHED",Just switchedPath) "status"
+    switchedState <- providerPaidState unusedPaid
+    assert (not keptBound && switchedSettled == MerchProviderPayments.Settled && switchedState == paidState)
+      ("An order whose PayPal creation failed could not be paid with Datafast afterwards: "
+        <> show (keptBound, switchedSettled, switchedState))
+
+    -- The buyer opened PayPal inside the payment window and approved after it.
+    -- The capture joins the payment already bound to the checkout; a request
+    -- that would start a new payment still meets the window.
+    let endWindow paid = runSqlPool (rawExecute
+          "UPDATE commerce_checkout_session SET expires_at=now()-interval '5 minutes' WHERE id=?::uuid"
+          [PersistText (Checkout.checkoutReferenceId (MerchProviderPayments.opCheckout paid))]) pool
+    approvedLate <- placeSettlementOrder "runtime-settlement-approved-late-001"
+    approvedLateCreate <- beginSettlementAttempt approvedLate Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    bindCustomerResource approvedLate approvedLateCreate Checkout.ProviderPayPal "order" "RUNTIME-PAYPAL-ORDER-3" "/v2/checkout/orders/RUNTIME-PAYPAL-ORDER-3"
+    endWindow approvedLate
+    usualCapture <- trySettlementAttempt PaymentRuntime.beginPaymentAttemptGuarded approvedLate
+      Checkout.ProviderPayPal Checkout.OperationCapture "capture"
+    assert (usualCapture == Left "Canonical checkout has expired")
+      ("The usual admission was expected to refuse a capture after the payment window: " <> show usualCapture)
+    continuedCapture <- trySettlementAttempt PaymentRuntime.beginCaptureContinuationGuarded approvedLate
+      Checkout.ProviderPayPal Checkout.OperationCapture "capture"
+      >>= either (fail . ("A capture of an approved PayPal payment was refused after the window: " <>) . T.unpack) pure
+    let approvedLateCapture = paypalCapture "RUNTIME-PAYPAL-ORDER-3" "RUNTIME-PAYPAL-CAPTURE-3"
+    approvedLateSettled <- settleWith approvedLate continuedCapture Checkout.ProviderPayPal approvedLateCapture approvedLateCapture "capture"
+    approvedLateState <- providerPaidState approvedLate
+    assert (approvedLateSettled == MerchProviderPayments.Settled && approvedLateState == paidState)
+      ("A PayPal payment approved shortly after the window, with its stock still held, did not pay the order: "
+        <> show (approvedLateSettled, approvedLateState))
+    neverOpened <- placeSettlementOrder "runtime-settlement-never-opened-001"
+    endWindow neverOpened
+    newCapture <- trySettlementAttempt PaymentRuntime.beginCaptureContinuationGuarded neverOpened
+      Checkout.ProviderPayPal Checkout.OperationCapture "capture"
+    newCreate <- trySettlementAttempt PaymentRuntime.beginCaptureContinuationGuarded neverOpened
+      Checkout.ProviderPayPal Checkout.OperationCreate "create"
+    assert (newCapture == Left "Canonical checkout has expired" && newCreate == Left "Canonical checkout has expired")
+      ("A payment that was never opened was admitted after the payment window: " <> show (newCapture, newCreate))
+    -- Leave the stock and the expiry queue as the checks below expect them.
+    neverOpenedExpired <- merchReservationWorkerTick runtimeEnv
+    assert (neverOpenedExpired == 1) ("The order that was never paid did not expire once: " <> show neverOpenedExpired)
+    restock (-1)
+
     runSqlPool (rawExecute
       "UPDATE commerce_provider_account SET enabled=FALSE,status='disabled',disabled_reason='Synthetic settlement checks finished',updated_at=now()\
       \ WHERE provider IN ('paypal','datafast') AND environment='sandbox'" []) pool
