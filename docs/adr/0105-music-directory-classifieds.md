@@ -63,3 +63,8 @@ geográfica.
 Hay una nueva proyección pública y nuevas relaciones, pero no otra identidad. El costo es mantener
 links y backfill de dos perfiles de artista mientras convergen. La ventaja es una frontera clara para
 privacidad, SEO, búsqueda, ownership y expansión internacional.
+
+## Nota 2026-12-22
+
+ADR 0138 agrega el tipo de perfil `brand` y un anuncio derivado por tienda de marca
+(categoría `merch-store`). Los productos siguen sin convertirse en clasificados.

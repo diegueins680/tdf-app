@@ -6759,7 +6759,7 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// PM-PROJECT-001: the general projects migration appends after the artist social publication.
+// PM-PROJECT-001: the general projects migration appends after the brand storefronts.
 const GENERAL_PROJECT_ENTRIES = [
   ['2026-12-22_general_projects', 'c3188ad899e854e791bd2f36ba9aaefe65553c47'],
 ].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
@@ -6770,14 +6770,14 @@ function beforeGeneralProjects(manifest) {
 function generalProjectsDecision(decisions) {
   const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
     && row.evidence?.name === 'migrations');
-  assert.equal(tip.reviewBatch, 'general-projects-20261222');
+  assert.equal(tip.reviewBatch, 'general-projects-20261223');
   return tip;
 }
 
-test('the general projects migration appends its SQL after the artist social publication and preserves every catalog review', async () => {
+test('the general projects migration appends its SQL after the brand storefronts and preserves every catalog review', async () => {
   const file = 'scripts/production-migrations.json';
   // The revision the pull requests were combined on, and the head of each reviewed branch.
-  const base = 'b0f6884e6568c10ed3ae20be7f04265d4d4d207e';
+  const base = '0b11a387b36ec2aea314f931b3a9a3f7f11658a2';
   const branches = {
 
   };
@@ -6804,6 +6804,45 @@ test('the general projects migration appends its SQL after the artist social pub
   assert.deepEqual(current.concurrentReviewHistory, reviews);
 });
 
+// MKT-BRAND-STORE-001: the brand storefronts migration (#980) is the newest append, after the artist social publication. Earlier assertions compare what precedes it.
+const BRAND_STOREFRONTS_ENTRY = Object.freeze({
+  id: '2026-12-22_brand_storefronts',
+  path: 'tdf-hq/sql/2026-12-22_brand_storefronts.sql',
+  introducedBy: '943929da29722c2ff3a1556b1de2499373348156',
+});
+// The migration was corrected in review before any release (offering intent and the listing audit),
+// so the reviewed SQL is the corrected revision, not the commit that introduced the file.
+const BRAND_STOREFRONTS_REVIEWED_SQL = '3f3642a8d86d31dec0fd893077b814a546896880';
+function beforeBrandStorefronts(manifest) {
+  const prefix = beforeGeneralProjects(manifest);
+  assert.deepEqual(prefix.migrations.at(-1), BRAND_STOREFRONTS_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
+}
+function brandStorefrontsDecision(decisions) {
+  const tip = generalProjectsDecision(decisions).previousDecision;
+  assert.equal(tip.reviewBatch, 'brand-storefronts-20261222');
+  return tip;
+}
+
+test('brand storefronts append their original SQL after protected main and keep the reviewed manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision this append was reviewed against.
+  const base = '334cf28f58fb0ab030ef76e75676c9ef8af14a59';
+  const manifest = beforeGeneralProjects(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const parent = await integrationParent(base, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, BRAND_STOREFRONTS_ENTRY] });
+  const entry = BRAND_STOREFRONTS_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(BRAND_STOREFRONTS_REVIEWED_SQL, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = brandStorefrontsDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+});
+
 // SOCIAL-STAFF-TOOLS-001: the artist social publication migration (#968) is the newest append,
 // after the fifth combined batch. Earlier assertions compare what precedes it.
 const ARTIST_SOCIAL_PUBLICATION_ENTRY = Object.freeze({
@@ -6811,13 +6850,13 @@ const ARTIST_SOCIAL_PUBLICATION_ENTRY = Object.freeze({
   path: 'tdf-hq/sql/2026-12-07_artist_social_publication.sql',
   introducedBy: 'c78f1dab405e9f82a6d71b9d5de0b3d91e2aea18',
 });
-function beforeArtistSocialPublication(manifest) {
-  const prefix = beforeGeneralProjects(manifest);
-  assert.deepEqual(prefix.migrations.at(-1), ARTIST_SOCIAL_PUBLICATION_ENTRY);
-  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
+function beforeArtistSocialPublication(current) {
+  const manifest = beforeBrandStorefronts(current);
+  assert.deepEqual(manifest.migrations.at(-1), ARTIST_SOCIAL_PUBLICATION_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function artistSocialPublicationDecision(decisions) {
-  const tip = generalProjectsDecision(decisions).previousDecision;
+  const tip = brandStorefrontsDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'artist-social-posts-20261219');
   return tip;
 }
@@ -6827,7 +6866,7 @@ test('the artist social publication appends its original SQL after protected mai
   // Protected main when #968 was last synchronised, and the branch head reviewed before it.
   const main = 'd6d96a04ff024605543343f013ff55c7a30cbc6f';
   const branch = 'e2c51770e881c95652a2fa49b6996c5988904073';
-  const manifest = beforeGeneralProjects(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeBrandStorefronts(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ARTIST_SOCIAL_PUBLICATION_ENTRY] });
   const entry = ARTIST_SOCIAL_PUBLICATION_ENTRY;
