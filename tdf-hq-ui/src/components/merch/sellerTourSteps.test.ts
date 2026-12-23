@@ -1,0 +1,44 @@
+import { buildMerchSellerTour, nextMerchTourStep } from './sellerTourSteps';
+
+const setup = (overrides: Partial<Record<string, number | boolean>> = {}) => ({
+  hasActivePolicy: false, activeShippingZones: 0, products: 0, productsWithImages: 0, productsSubmitted: 0, productsPublished: 0, ...overrides,
+}) as NonNullable<Parameters<typeof buildMerchSellerTour>[0]['store']>['setup'];
+
+describe('merch seller tour', () => {
+  it('starts at the brand profile for a newcomer with nothing yet', () => {
+    const steps = buildMerchSellerTour({ hasSellingProfile: false, store: null, language: 'es' });
+    expect(steps.map((step) => step.id)).toEqual(['profile', 'store', 'policies', 'product', 'photos', 'review']);
+    expect(steps.every((step) => !step.done)).toBe(true);
+    expect(nextMerchTourStep(steps)?.id).toBe('profile');
+    expect(steps[0]?.target).toEqual({ kind: 'link', to: '/mis-clasificados' });
+  });
+
+  it('moves to opening the store once a selling profile exists', () => {
+    const steps = buildMerchSellerTour({ hasSellingProfile: true, store: null, language: 'es' });
+    expect(nextMerchTourStep(steps)?.id).toBe('store');
+  });
+
+  it('needs both a policy and a delivery zone before policies count as done', () => {
+    const onlyPolicy = buildMerchSellerTour({ hasSellingProfile: true, store: { applicationStatus: 'approved', setup: setup({ hasActivePolicy: true }) }, language: 'es' });
+    expect(nextMerchTourStep(onlyPolicy)?.id).toBe('policies');
+    const both = buildMerchSellerTour({ hasSellingProfile: true, store: { applicationStatus: 'approved', setup: setup({ hasActivePolicy: true, activeShippingZones: 1 }) }, language: 'es' });
+    expect(nextMerchTourStep(both)?.id).toBe('product');
+  });
+
+  it('resumes at the first step still to do, even when later ones are done', () => {
+    const steps = buildMerchSellerTour({ hasSellingProfile: true, store: { applicationStatus: 'approved', setup: setup({ products: 2, productsWithImages: 1 }) }, language: 'en' });
+    expect(steps.filter((step) => step.done).map((step) => step.id)).toEqual(['profile', 'store', 'product', 'photos']);
+    expect(nextMerchTourStep(steps)?.id).toBe('policies');
+    expect(steps[2]?.title).toBe('Set shipping and returns');
+  });
+
+  it('has nothing left once a product was submitted and everything else is set', () => {
+    const steps = buildMerchSellerTour({ hasSellingProfile: true, store: { applicationStatus: 'approved', setup: setup({ hasActivePolicy: true, activeShippingZones: 1, products: 1, productsWithImages: 1, productsSubmitted: 1 }) }, language: 'es' });
+    expect(nextMerchTourStep(steps)).toBeUndefined();
+  });
+
+  it('treats a store without progress figures as not set up, never as done', () => {
+    const steps = buildMerchSellerTour({ hasSellingProfile: false, store: { applicationStatus: 'approved' }, language: 'es' });
+    expect(steps.filter((step) => step.done).map((step) => step.id)).toEqual(['profile', 'store']);
+  });
+});
