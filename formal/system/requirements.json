@@ -35461,8 +35461,8 @@
       "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
       "id": "MKT-BRAND-TOUR-001",
       "title": "First-arrival store guide with progress computed from the store's real state",
-      "statement": "The seller panel shows an invited account, and any store owner with catalog and settings permissions, a six-step guide: brand profile, open the store, shipping and returns, first product, photos, submit for review. Each step's completion is computed from server state (managed profiles and the setup figures on the seller store list), the guide opens on the first step still to do, each step links to the place where it is done, and the guide can be hidden and reopened. A draft product accepts up to eight photos, shown in order with the first as cover.",
-      "property": "A step is shown as done only when the server state says so; policies count only with an active policy and at least one active delivery zone; hiding the guide loses no progress; an account without an invitation and without a store sees the ordinary reviewed application and no guide.",
+      "statement": "The seller panel shows an invited account, and any store owner with catalog and settings permissions, a guide of six required steps (brand profile, open the store, shipping and returns, first product, photos, submit for review) and one optional step (create a discount code). Each step's completion is computed from server state (managed profiles and the setup figures on the seller store list), the guide opens on the first step still to do, each step links to the place where it is done, and the guide can be hidden and reopened. A draft product accepts up to eight photos, shown in order with the first as cover.",
+      "property": "A step is shown as done only when the server state says so; policies count only with an active policy and at least one active delivery zone; hiding the guide loses no progress; the optional step never holds the guide back and is not counted in its progress; an account without an invitation and without a store sees the ordinary reviewed application and no guide.",
       "actors": [
         "Invited merchant",
         "Store owner"
@@ -35496,7 +35496,7 @@
         "guide shown to an account with neither invitation nor store"
       ],
       "effects": [
-        "Setup figures on the seller store list: active policy, active delivery zones, products, products with photos, products submitted, products published",
+        "Setup figures on the seller store list: active policy, active delivery zones, products, products with photos, products submitted, products published, discount codes",
         "Photo uploads take the next free order instead of always replacing the cover"
       ],
       "authorization": "Setup figures are returned only on the caller's own managed stores; the guide appears for members with catalog and settings permissions.",
@@ -35507,7 +35507,7 @@
       "recovery": "Reload re-reads the state; the guide can always be reopened.",
       "observability": "None beyond the existing merch audit events for the actions the guide leads to.",
       "ambiguity": [
-        "Payout details, discount codes and product options are not steps yet; they arrive with their own changes."
+        "Payout details are not a step yet; they arrive with their own change."
       ],
       "confidence": "Component behaviour verified by unit tests; not yet exercised by the invited merchant.",
       "verification": "Jest: step derivation (newcomer, profile only, policy without zone, resume order, complete, missing figures) and the seller page (redeem once, token removed, guide position, invited application without justification, ordinary application unchanged, progress for an open store, next photo order, hide and reopen); the HTTP flow asserts the setup figures.",
@@ -35524,6 +35524,286 @@
         "tdf-hq-ui/src/components/merch/sellerTourSteps.test.ts",
         "tdf-hq-ui/src/pages/MerchSellerPage.invitation.test.tsx",
         "scripts/test-brand-storefronts.sh"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User decisions of 2026-12-22 (made-to-order with lead times, real size and colour options, several photos with reordering and a buyer gallery; no artwork upload or quotes); ADR 0139.",
+      "source": "docs/artist-merch/CATALOG_AND_DISCOUNTS.md",
+      "contract": "docs/artist-merch/CATALOG_AND_DISCOUNTS.md",
+      "critical": false,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, and every merch flag remains off in production."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-MERCH-GALLERY-001",
+      "title": "Product options, made-to-order lead time and an ordered photo gallery",
+      "statement": "A variant carries up to five short text options; the seller panel asks for size and colour and keeps the order in which variants were written. A made-to-order product may state the days needed to make it (1 to 180), stored only for made-to-order products and shown to buyers. A seller with catalog permission sets the order of a product's photos by sending every current photo once, and removes a photo without deleting its stored file. Buyers see every approved photo in the seller's order, one at a time.",
+      "property": "The first photo in order is the cover; a reorder that omits, repeats or adds a photo changes nothing; a product on sale keeps at least one approved photo; photos cannot change while a product awaits review or is archived; option values are plain text of bounded length and are copied into the order line at purchase.",
+      "actors": [
+        "Store member with catalog permission",
+        "Buyer"
+      ],
+      "preconditions": [
+        "Authenticated session with catalog permission for seller operations",
+        "merch.storefronts and merch.public_catalog enabled for the public product"
+      ],
+      "inputs": [
+        "POST /merch/seller/stores/{storeId}/products",
+        "PUT /merch/seller/stores/{storeId}/products/{productId}",
+        "PUT /merch/seller/stores/{storeId}/products/{productId}/images/order {imageIds}",
+        "DELETE /merch/seller/stores/{storeId}/products/{productId}/images/{imageId}",
+        "GET /merch/storefronts/{storeSlug}/products/{productSlug}"
+      ],
+      "state": {
+        "photo": [
+          "in gallery",
+          "removed (file kept)"
+        ],
+        "gallery": [
+          "editable",
+          "locked by review or archive"
+        ]
+      },
+      "allowedTransitions": [
+        "in gallery -> removed (seller, unless it is the last approved photo of a product on sale)",
+        "order A -> order B (seller sends the complete list)"
+      ],
+      "forbiddenTransitions": [
+        "reorder with a partial, repeated or foreign list",
+        "removing the last approved photo of a product on sale",
+        "any photo change while pending review or archived",
+        "lead time on a product that is not made to order"
+      ],
+      "effects": [
+        "merch_product.lead_time_days",
+        "merch_product_image.sort_order rewritten without gaps",
+        "merch_product_image.deleted_at",
+        "Audit events product.images_reordered and product.image_deleted",
+        "Order line variant snapshot includes optionValues"
+      ],
+      "authorization": "Catalog permission on the store; another account receives 403. The public product is readable by anyone while the catalog is public.",
+      "privacy": "No personal data. Photo descriptions are public text written by the seller.",
+      "concurrency": "Reorder and removal lock the product row; a list that no longer matches the current photos is refused with 409 so concurrent editors cannot drop each other's photos.",
+      "idempotency": "Sending the same order twice yields the same gallery. Removing a removed photo answers 404.",
+      "failure": "400 for malformed options, lead time or a repeated photo; 404 for a product or photo outside the store or locked; 409 for a stale list or the last approved photo.",
+      "recovery": "Reload and resend the full list. A removed photo can be uploaded again.",
+      "observability": "merch_audit_event rows for reorder and removal.",
+      "ambiguity": [
+        "Photos are uploaded one at a time; there is no drag-and-drop ordering, only earlier/later controls.",
+        "Size and colour names are stored in Spanish (Talla, Color) as data."
+      ],
+      "confidence": "Verified through the built API on the production-shaped schema and by unit tests; not yet used by a real seller.",
+      "verification": "scripts/test-merch-catalog-discounts.sh (options, variant order, lead time kept and refused, reorder, partial and repeated lists, foreign account, removal, double removal, lock during review, last photo on sale, public order); Jest productDraft.test.ts (options, made to order, problems, round trip, photo moves).",
+      "implementation": [
+        "tdf-hq/sql/2026-12-22_merch_discount_codes.sql",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/components/merch/productDraft.ts",
+        "tdf-hq-ui/src/components/merch/MerchProductForm.tsx",
+        "tdf-hq-ui/src/components/merch/MerchProductPhotos.tsx",
+        "tdf-hq-ui/src/components/merch/MerchProductGallery.tsx",
+        "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "tdf-hq-ui/src/pages/MerchProductPage.tsx",
+        "docs/artist-merch/CATALOG_AND_DISCOUNTS.md"
+      ],
+      "tests": [
+        "scripts/test-merch-catalog-discounts.sh",
+        "tdf-hq-ui/src/components/merch/productDraft.test.ts",
+        "tdf-hq-ui/src/pages/MerchSellerPage.money.test.tsx"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User decision of 2026-12-22 that staff review each product; gaps found in the existing implementation (edit of a product on sale without review; product edit overwriting stock); ADR 0139.",
+      "source": "docs/artist-merch/CATALOG_AND_DISCOUNTS.md",
+      "contract": "docs/artist-merch/CATALOG_AND_DISCOUNTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, and every merch flag remains off in production."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-MERCH-EDIT-001",
+      "title": "A product on sale is edited only through review, and an edit cannot rewrite stock that orders depend on",
+      "statement": "A seller edits a product while it is a draft, rejected (it returns to draft) or paused. A product on sale cannot be edited: the seller pauses it, edits it and submits it for review, and it returns to sale only when staff publish it. A product edit sets the stock mode and quantity of a new variant, and of an existing variant only while that variant has no unit reserved or sold; afterwards stock changes only through the stock operation.",
+      "property": "The public content of a product on sale is always content that staff reviewed; a seller cannot move a paused product to published; for a variant with reserved or sold units, stock mode and stock on hand are unchanged by any product edit.",
+      "actors": [
+        "Store member with catalog and stock permissions",
+        "Strict administrator (review)"
+      ],
+      "preconditions": [
+        "Authenticated session with catalog and stock permissions"
+      ],
+      "inputs": [
+        "PUT /merch/seller/stores/{storeId}/products/{productId}",
+        "PATCH /merch/seller/stores/{storeId}/products/{productId}/status",
+        "POST /merch/admin/products/{productId}/review"
+      ],
+      "state": {
+        "product": [
+          "draft",
+          "pending_review",
+          "published",
+          "sold_out",
+          "paused",
+          "rejected",
+          "archived"
+        ]
+      },
+      "allowedTransitions": [
+        "published or sold_out -> paused (seller)",
+        "paused -> pending_review (seller)",
+        "pending_review -> published or rejected (administrator)",
+        "rejected -> draft (seller edit)"
+      ],
+      "forbiddenTransitions": [
+        "edit while published, sold_out, pending_review or archived",
+        "paused -> published by a seller",
+        "stock mode or stock on hand changed by a product edit once a unit is reserved or sold"
+      ],
+      "effects": [
+        "merch_product content and version",
+        "merch_product_variant content; stock columns only under the rule above",
+        "Audit events product.updated and product.status_changed"
+      ],
+      "authorization": "Catalog and stock permissions for the edit; catalog for the status change; strict administrator for review.",
+      "privacy": "No personal data.",
+      "concurrency": "The variant upsert decides per row on the latest committed reserved and sold counts, so a checkout that reserves stock first wins.",
+      "idempotency": "Repeating the same edit yields the same product (the version increases).",
+      "failure": "409 with an instruction to pause when the product is on sale; 409 for other locked states; 404 outside the store.",
+      "recovery": "Pause, edit, submit for review.",
+      "observability": "merch_audit_event rows product.updated and product.status_changed.",
+      "ambiguity": [
+        "A price change also needs pause and review during the pilot.",
+        "Resuming a paused product needs review even when nothing was edited."
+      ],
+      "confidence": "Verified through the built API on the production-shaped schema; the state machine change is unit tested.",
+      "verification": "scripts/test-merch-catalog-discounts.sh (edit on sale refused, paused edit accepted, reserved stock unchanged, paused not public, seller publish refused, back to review, public after review); Spec.hs state machine cases.",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/src/TDF/Commerce/Merch.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "tdf-hq-ui/src/components/merch/MerchProductForm.tsx",
+        "docs/artist-merch/CATALOG_AND_DISCOUNTS.md"
+      ],
+      "tests": [
+        "scripts/test-merch-catalog-discounts.sh",
+        "tdf-hq/test/Spec.hs"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User decisions of 2026-12-22 (seller-created codes per store, seller absorbs the discount, commission after discount, unique per store, percentage or fixed, dates, usage caps, minimum purchase); ADR 0139.",
+      "source": "docs/artist-merch/CATALOG_AND_DISCOUNTS.md",
+      "contract": "docs/artist-merch/CATALOG_AND_DISCOUNTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, and every merch flag remains off in production."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-MERCH-DISCOUNT-001",
+      "title": "Store discount codes reduce the product subtotal, are paid by the seller and respect their limits",
+      "statement": "A store member with settings permission creates discount codes for that store: a percentage or a fixed amount, with optional validity dates, a maximum number of uses and a minimum product subtotal. A code is unique within its store, stored in upper case, immutable in its terms and can only be switched off and on. A buyer may preview a code on a cart and submit it at checkout. The order then carries the discount on its product subtotal and on each line, the checkout record carries the same discount, one redemption is recorded for the order, and commission is charged on the product subtotal after the discount.",
+      "property": "total = product subtotal - discount + delivery; 0 < discount <= product subtotal; delivery is never discounted; a percentage rounds down to the cent; line discounts add up to the order discount and none exceeds its line; commission base = product subtotal - discount; an order has a discount only with a redemption of the same amount for a code of the same store; uses counted for a code never exceed its cap, also under concurrent checkouts; a cancelled order gives its use back, and an order whose payment failed gives it back only once its checkout can no longer be paid; a checkout whose code does not apply, or whose code leaves nothing to pay with the chosen delivery, creates no order; a preview reserves nothing.",
+      "actors": [
+        "Store member with settings permission",
+        "Buyer"
+      ],
+      "preconditions": [
+        "Authenticated session with settings permission for code management",
+        "merch.storefronts and merch.public_catalog enabled for preview",
+        "merch.checkout enabled with a configured payment method for checkout"
+      ],
+      "inputs": [
+        "GET /merch/seller/stores/{storeId}/discount-codes",
+        "POST /merch/seller/stores/{storeId}/discount-codes {code, kind, percentBps?, amountMinor?, startsAt?, endsAt?, maxRedemptions?, minSubtotalMinor?}",
+        "PATCH /merch/seller/stores/{storeId}/discount-codes/{codeId} {active}",
+        "POST /merch/carts/{cartId}/discount-preview {code}",
+        "POST /merch/carts/{cartId}/checkout {discountCode?}"
+      ],
+      "state": {
+        "code": [
+          "active",
+          "switched off",
+          "not started",
+          "ended",
+          "used up"
+        ],
+        "use": [
+          "counted",
+          "given back"
+        ]
+      },
+      "allowedTransitions": [
+        "active <-> switched off (seller)",
+        "counted -> given back (order cancelled or payment failed)"
+      ],
+      "forbiddenTransitions": [
+        "any change to the terms of a code",
+        "deleting a code",
+        "a redemption for an order of another store or with a different amount",
+        "an order discount without a redemption",
+        "a use beyond the cap"
+      ],
+      "effects": [
+        "merch_discount_code",
+        "merch_discount_redemption (one per order, immutable)",
+        "merch_order.discount_minor, total, commission and seller net",
+        "merch_order_line.discount_minor and total",
+        "commerce_checkout_session.discount_minor and line items",
+        "Audit events discount_code.created and discount_code.state_changed",
+        "Store setup figure discountCodes"
+      ],
+      "authorization": "Settings permission on the store for management; the cart lookup token for preview and checkout.",
+      "privacy": "Codes hold no personal data. Unknown, switched-off, not-yet-valid, expired and exhausted codes receive one answer so their state cannot be probed; only the minimum purchase is disclosed.",
+      "concurrency": "Checkout locks the code row and counts uses in a later statement of the same transaction, so two buyers cannot both take the last use. A deferred constraint ties the order discount to its redemption at commit.",
+      "idempotency": "Replaying a checkout with the same key returns the same order and records no second redemption.",
+      "failure": "400 for invalid terms; 403 without settings permission; 409 for a duplicate code in the store, a code that does not apply or a purchase below the minimum; 404 for a foreign cart.",
+      "recovery": "Switch a code off and create another. A buyer removes the code and checks out without it.",
+      "observability": "merch_audit_event rows for creation and switching; uses are read from redemptions joined with orders.",
+      "ambiguity": [
+        "A free-delivery threshold is compared with the subtotal before the discount.",
+        "There are no codes funded by TDF, per product, or across stores.",
+        "A use of an order whose checkout expires unpaid is given back only once the order is marked cancelled or failed."
+      ],
+      "confidence": "Money and limits verified through the built API on the production-shaped schema, including a two-buyer race; pure functions unit tested; not yet used by a real seller.",
+      "verification": "scripts/test-merch-catalog-discounts.sh (database rules; creation, duplicate, invalid terms, foreign account, switch; preview amount and refusals; refused checkout creates no order; order, line, checkout and redemption amounts; replay; commission after discount; minimum; single use, exhaustion, give-back; concurrent last use); Spec.hs (discountForTerms, allocateMerchDiscount, normalizeDiscountCode); Jest (form reading, code input, cart payload).",
+      "implementation": [
+        "tdf-hq/sql/2026-12-22_merch_discount_codes.sql",
+        "tdf-hq/src/TDF/Commerce/Merch.hs",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/components/merch/MerchDiscountCodesPanel.tsx",
+        "tdf-hq-ui/src/pages/MerchCartPage.tsx",
+        "tdf-hq-ui/src/pages/MerchOrderTrackingPage.tsx",
+        "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
+        "docs/artist-merch/CATALOG_AND_DISCOUNTS.md",
+        "docs/adr/0139-merch-store-discount-codes.md"
+      ],
+      "tests": [
+        "scripts/test-merch-catalog-discounts.sh",
+        "tdf-hq/test/integration/merch_discount_codes_postgres.sql",
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq-ui/src/components/merch/productDraft.test.ts",
+        "tdf-hq-ui/src/pages/MerchCartPage.test.tsx"
       ]
     },
     {

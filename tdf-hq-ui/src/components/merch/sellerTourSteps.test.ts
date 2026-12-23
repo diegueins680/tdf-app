@@ -7,7 +7,7 @@ const setup = (overrides: Partial<Record<string, number | boolean>> = {}) => ({
 describe('merch seller tour', () => {
   it('starts at the brand profile for a newcomer with nothing yet', () => {
     const steps = buildMerchSellerTour({ hasSellingProfile: false, store: null, language: 'es' });
-    expect(steps.map((step) => step.id)).toEqual(['profile', 'store', 'policies', 'product', 'photos', 'review']);
+    expect(steps.map((step) => step.id)).toEqual(['profile', 'store', 'policies', 'product', 'photos', 'review', 'discount']);
     expect(steps.every((step) => !step.done)).toBe(true);
     expect(nextMerchTourStep(steps)?.id).toBe('profile');
     expect(steps[0]?.target).toEqual({ kind: 'link', to: '/mis-clasificados' });
@@ -35,6 +35,17 @@ describe('merch seller tour', () => {
   it('has nothing left once a product was submitted and everything else is set', () => {
     const steps = buildMerchSellerTour({ hasSellingProfile: true, store: { applicationStatus: 'approved', setup: setup({ hasActivePolicy: true, activeShippingZones: 1, products: 1, productsWithImages: 1, productsSubmitted: 1 }) }, language: 'es' });
     expect(nextMerchTourStep(steps)).toBeUndefined();
+  });
+
+  it('offers a discount code without ever holding the guide back for it', () => {
+    const ready = { hasActivePolicy: true, activeShippingZones: 1, products: 1, productsWithImages: 1, productsSubmitted: 1 };
+    const without = buildMerchSellerTour({ hasSellingProfile: true, store: { applicationStatus: 'approved', setup: setup(ready) }, language: 'es' });
+    const discount = without.find((step) => step.id === 'discount');
+    expect(discount).toMatchObject({ optional: true, done: false, target: { kind: 'discounts' } });
+    expect(without.filter((step) => step.optional).map((step) => step.id)).toEqual(['discount']);
+    expect(nextMerchTourStep(without)).toBeUndefined();
+    const withCode = buildMerchSellerTour({ hasSellingProfile: true, store: { applicationStatus: 'approved', setup: setup({ ...ready, discountCodes: 1 }) }, language: 'es' });
+    expect(withCode.find((step) => step.id === 'discount')?.done).toBe(true);
   });
 
   it('treats a store without progress figures as not set up, never as done', () => {

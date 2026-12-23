@@ -13,6 +13,7 @@ import           Data.Char (toLower)
 import           Data.Int (Int64)
 import           Data.Text (Text)
 import qualified Data.Text as T
+import           Data.Time (UTCTime)
 import           Data.UUID (UUID)
 import           GHC.Generics (Generic)
 import           Servant
@@ -156,6 +157,7 @@ data MerchProductRequest = MerchProductRequest
   , mpuUnpublishAt      :: Maybe Text
   , mpuBuyerLimit       :: Maybe Int
   , mpuPolicyId         :: Maybe UUID
+  , mpuLeadTimeDays     :: Maybe Int
   , mpuVariants         :: [MerchVariantRequest]
   } deriving (Show, Generic)
 instance FromJSON MerchProductRequest where parseJSON = genericParseJSON (merchOptions 3)
@@ -210,9 +212,43 @@ data MerchCheckoutRequest = MerchCheckoutRequest
   , mcoShippingZoneId :: UUID
   , mcoCreateAccount  :: Maybe Bool
   , mcoLocale         :: Maybe Text
+  , mcoDiscountCode   :: Maybe Text
   } deriving (Show, Generic)
 instance FromJSON MerchCheckoutRequest where parseJSON = genericParseJSON (merchOptions 3)
 instance ToJSON MerchCheckoutRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-DISCOUNT-001. Terms are fixed at creation.
+data MerchDiscountCodeRequest = MerchDiscountCodeRequest
+  { mdcCode             :: Text
+  , mdcKind             :: Text
+  , mdcPercentBps       :: Maybe Int
+  , mdcAmountMinor      :: Maybe Int64
+  , mdcStartsAt         :: Maybe UTCTime
+  , mdcEndsAt           :: Maybe UTCTime
+  , mdcMaxRedemptions   :: Maybe Int
+  , mdcMinSubtotalMinor :: Maybe Int64
+  } deriving (Show, Generic)
+instance FromJSON MerchDiscountCodeRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchDiscountCodeRequest where toJSON = genericToJSON (merchOptions 3)
+
+newtype MerchDiscountCodeStateRequest = MerchDiscountCodeStateRequest
+  { mdsActive :: Bool
+  } deriving (Show, Generic)
+instance FromJSON MerchDiscountCodeStateRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchDiscountCodeStateRequest where toJSON = genericToJSON (merchOptions 3)
+
+newtype MerchDiscountPreviewRequest = MerchDiscountPreviewRequest
+  { mdpCode :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchDiscountPreviewRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchDiscountPreviewRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-GALLERY-001. Every current photo of the product, in the order wanted.
+newtype MerchImageOrderRequest = MerchImageOrderRequest
+  { mioImageIds :: [UUID]
+  } deriving (Show, Generic)
+instance FromJSON MerchImageOrderRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchImageOrderRequest where toJSON = genericToJSON (merchOptions 3)
 
 data MerchIssueRequest = MerchIssueRequest
   { mirIssueType :: Text
@@ -388,6 +424,9 @@ type MerchPublicAPI =
   :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "cancel"
          :> Header "X-Order-Lookup-Token" Text :> Header "Idempotency-Key" Text
          :> ReqBody '[JSON] MerchCancellationRequest :> Post '[JSON] Value
+  :<|> "merch" :> "carts" :> Capture "cartId" UUID :> "discount-preview"
+         :> Header "X-Cart-Lookup-Token" Text
+         :> ReqBody '[JSON] MerchDiscountPreviewRequest :> Post '[JSON] Value
 
 type MerchProtectedAPI = "merch" :>
   (    "favorites" :> Capture "productId" UUID :> Put '[JSON] NoContent
@@ -455,4 +494,13 @@ type MerchProtectedAPI = "merch" :>
          :> ReqBody '[JSON] MerchMerchantInvitationCreateRequest :> PostCreated '[JSON] Value
   :<|> "admin" :> "merchant-invitations" :> Capture "invitationId" UUID :> "revoke"
          :> Post '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "products" :> Capture "productId" UUID
+         :> "images" :> "order" :> ReqBody '[JSON] MerchImageOrderRequest :> Put '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "products" :> Capture "productId" UUID
+         :> "images" :> Capture "imageId" UUID :> Delete '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "discount-codes" :> Get '[JSON] [Value]
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "discount-codes"
+         :> ReqBody '[JSON] MerchDiscountCodeRequest :> PostCreated '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "discount-codes" :> Capture "codeId" UUID
+         :> ReqBody '[JSON] MerchDiscountCodeStateRequest :> Patch '[JSON] Value
   )

@@ -9701,6 +9701,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/merch/carts/{cartId}/discount-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show what a store's discount code would take off the cart's product subtotal
+         * @description Reserves nothing. The order is created with the same rule, so this answer can change if the cart or the code changes before checkout. Shipping is never discounted. Unknown, inactive, not-yet-valid, expired and exhausted codes share one refusal.
+         */
+        post: operations["previewMerchCartDiscount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/merch/favorites/{productId}": {
         parameters: {
             query?: never;
@@ -10309,6 +10329,81 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/stores/{storeId}/products/{productId}/images/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the order of a product's photos; the first is the cover */
+        put: operations["reorderMerchProductImages"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/stores/{storeId}/products/{productId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a photo from a product's gallery
+         * @description The stored file is kept so earlier moderation stays explainable. A product on sale keeps at least one approved photo.
+         */
+        delete: operations["deleteMerchProductImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/stores/{storeId}/discount-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the store's discount codes with their current uses */
+        get: operations["listMerchDiscountCodes"];
+        put?: never;
+        /**
+         * Create a discount code for this store
+         * @description The seller absorbs the discount; commission is charged on the product subtotal after it. Terms cannot be changed afterwards. The same text may exist in another store.
+         */
+        post: operations["createMerchDiscountCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/stores/{storeId}/discount-codes/{codeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Switch a discount code off or on */
+        patch: operations["setMerchDiscountCodeActive"];
         trace?: never;
     };
     "/admin/records-ingestion": {
@@ -12074,6 +12169,7 @@ export interface components {
                 productsWithImages: number;
                 productsSubmitted: number;
                 productsPublished: number;
+                discountCodes?: number;
             };
             products?: components["schemas"]["MerchProduct"][];
             policies?: {
@@ -12205,6 +12301,7 @@ export interface components {
             id?: string | null;
             sku: string;
             name: string;
+            /** @description What the buyer chooses between, such as size and colour. */
             optionValues: {
                 [key: string]: string;
             };
@@ -12218,6 +12315,7 @@ export interface components {
             customsDescription?: string | null;
             /** @enum {string} */
             stockMode: "finite" | "made_to_order";
+            /** @description Applied to a new variant */
             stockOnHand: number;
             reorderThreshold: number;
             active: boolean;
@@ -12247,6 +12345,8 @@ export interface components {
             buyerLimit?: number | null;
             /** Format: uuid */
             policyId?: string | null;
+            /** @description Days the seller needs to make a made-to-order product before shipping. Ignored for other availability modes. */
+            leadTimeDays?: number | null;
             variants: components["schemas"]["MerchVariantRequest"][];
         };
         MerchProduct: {
@@ -12274,6 +12374,7 @@ export interface components {
             buyerLimit?: number | null;
             /** Format: uuid */
             policyId?: string | null;
+            leadTimeDays?: number | null;
             /** Format: int64 */
             priceFromMinor?: number;
             /** @enum {string} */
@@ -12393,6 +12494,77 @@ export interface components {
             createAccount?: boolean | null;
             /** @enum {string|null} */
             locale?: "es" | "en" | null;
+            /** @description A discount code of this store. The checkout is refused if it does not apply. */
+            discountCode?: string | null;
+        };
+        MerchDiscountCodeRequest: {
+            /** @description Letters, digits and hyphens. Stored in upper case. */
+            code: string;
+            kind: components["schemas"]["MerchDiscountKind"];
+            /** @description Required for percent. 1000 is 10%. */
+            percentBps?: number | null;
+            /**
+             * Format: int64
+             * @description Required for fixed. Capped at the product subtotal.
+             */
+            amountMinor?: number | null;
+            /** Format: date-time */
+            startsAt?: string | null;
+            /** Format: date-time */
+            endsAt?: string | null;
+            maxRedemptions?: number | null;
+            /** Format: int64 */
+            minSubtotalMinor?: number | null;
+        };
+        /** @enum {string} */
+        MerchDiscountKind: "percent" | "fixed";
+        MerchDiscountCode: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            storeId: string;
+            code: string;
+            kind: components["schemas"]["MerchDiscountKind"];
+            percentBps?: number | null;
+            /** Format: int64 */
+            amountMinor?: number | null;
+            /** @enum {string} */
+            currency: "USD";
+            /** Format: date-time */
+            startsAt?: string | null;
+            /** Format: date-time */
+            endsAt?: string | null;
+            maxRedemptions?: number | null;
+            /** Format: int64 */
+            minSubtotalMinor: number;
+            active: boolean;
+            /**
+             * Format: int64
+             * @description Orders that used the code and were neither cancelled nor failed at payment.
+             */
+            uses: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        MerchDiscountCodeStateRequest: {
+            active: boolean;
+        };
+        MerchDiscountPreviewRequest: {
+            code: string;
+        };
+        MerchDiscountPreview: {
+            code: string;
+            /** Format: int64 */
+            productSubtotalMinor: number;
+            /** Format: int64 */
+            discountMinor: number;
+            /** Format: int64 */
+            discountedSubtotalMinor: number;
+        };
+        MerchImageOrderRequest: {
+            imageIds: string[];
         };
         MerchOrder: {
             /** Format: uuid */
@@ -12406,6 +12578,7 @@ export interface components {
             productSubtotalMinor: number;
             /** Format: int64 */
             discountMinor?: number;
+            discountCode?: string | null;
             /** Format: int64 */
             taxMinor: number;
             /** Format: int64 */
@@ -43397,6 +43570,48 @@ export interface operations {
             };
         };
     };
+    previewMerchCartDiscount: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Cart-Lookup-Token": string;
+            };
+            path: {
+                cartId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchDiscountPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The discount this code gives on the current cart */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchDiscountPreview"];
+                };
+            };
+            /** @description Cart or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The code does not apply to this purchase */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     addMerchFavorite: {
         parameters: {
             query?: never;
@@ -43744,7 +43959,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Updated draft */
+            /** @description Updated draft, paused, or rejected product */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -43753,7 +43968,7 @@ export interface operations {
                     "application/json": components["schemas"]["MerchProduct"];
                 };
             };
-            /** @description Product is locked by review or archived */
+            /** @description The product is on sale, awaiting review or archived. A product on sale is paused first and returns to sale through review. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -44671,6 +44886,202 @@ export interface operations {
             };
             /** @description The invitation was already redeemed or revoked */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reorderMerchProductImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+                productId: components["parameters"]["MerchProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchImageOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description The product with its photos in the new order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchProduct"];
+                };
+            };
+            /** @description Product not found in this store */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The list does not name every current photo exactly once */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteMerchProductImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+                productId: components["parameters"]["MerchProductId"];
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product without that photo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchProduct"];
+                };
+            };
+            /** @description Photo or product not found in this store */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is the last approved photo of a product on sale */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMerchDiscountCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Discount codes, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchDiscountCode"][];
+                };
+            };
+            /** @description Store settings permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createMerchDiscountCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchDiscountCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The new code */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchDiscountCode"];
+                };
+            };
+            /** @description The code text or its terms are invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Store settings permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This store already has a code with that text */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setMerchDiscountCodeActive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["MerchStoreId"];
+                codeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchDiscountCodeStateRequest"];
+            };
+        };
+        responses: {
+            /** @description The code in its new state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchDiscountCode"];
+                };
+            };
+            /** @description Store settings permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code not found in this store */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
