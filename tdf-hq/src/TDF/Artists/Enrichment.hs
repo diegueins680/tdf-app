@@ -25,6 +25,7 @@ module TDF.Artists.Enrichment
   , decideArtistIdentityCandidate
   , createArtistMediaAsset
   , persistDiscoveryReference
+  , resolveArchivedParty
   ) where
 
 import           Control.Applicative            ((<|>))
@@ -228,37 +229,58 @@ enrichmentStage label action = action `Safe.catchAny` \failure ->
     Nothing -> liftIO . throwIO $ err500
       { errBody = BL.fromStrict (TE.encodeUtf8 ("Artist enrichment failed during " <> label)) }
 
+-- | Merged contacts, from archived party to the party it was merged into.
+loadPartyArchive :: SqlPersistT IO (Map.Map PartyId PartyId)
+loadPartyArchive = do
+  rows <- whenTableExists "identity_party_archive" $
+    rawSql "SELECT party_id, canonical_party_id FROM identity_party_archive" []
+  pure (Map.fromList [ (toSqlKey archived, toSqlKey canonical)
+                     | (Single archived, Single canonical) <- (rows :: [(Single Int64, Single Int64)]) ])
+
+-- | The live party a reference should name: the party itself, or the end of
+-- its merge chain. A chain that loops or never ends yields Nothing, so that
+-- reference is left out rather than linked to an archived contact.
+resolveArchivedParty :: Map.Map PartyId PartyId -> PartyId -> Maybe PartyId
+resolveArchivedParty archive = go (Set.empty :: Set.Set PartyId)
+  where
+    go seen partyId
+      | Set.member partyId seen || Set.size seen > 64 = Nothing
+      | otherwise = case Map.lookup partyId archive of
+          Nothing -> Just partyId
+          Just canonical -> go (Set.insert partyId seen) canonical
+
 discoverySource :: Text -> SqlPersistT IO a -> SqlPersistT IO a
 discoverySource source = enrichmentStage ("discovery of " <> source)
 
 discoverArtistReferences :: SqlPersistT IO [DiscoveryReference]
 discoverArtistReferences = do
+  archive <- discoverySource "identity_party_archive" loadPartyArchive
   profileRefs <- discoverySource "artist_profile" $ do
     rows <- selectList ([] :: [Filter ArtistProfile]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
-      mkPartyRef "artist_profile" (intKeyText rowId) (artistProfileArtistPartyId row))
+      mkPartyRef archive "artist_profile" (intKeyText rowId) (artistProfileArtistPartyId row))
   roleRefs <- discoverySource "party_security_role" $ do
     partyIds <- Set.toList . Set.fromList . concat <$>
       traverse selectCanonicalPartyIdsByRole [Artist, Artista]
     catMaybes <$> forM partyIds (\partyId ->
-      mkPartyRef "party_security_role" (intKeyText partyId) partyId)
+      mkPartyRef archive "party_security_role" (intKeyText partyId) partyId)
   releaseRefs <- discoverySource "artist_release" $ do
     rows <- selectList ([] :: [Filter ArtistRelease]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
-      mkPartyRef "artist_release" (intKeyText rowId) (artistReleaseArtistPartyId row))
+      mkPartyRef archive "artist_release" (intKeyText rowId) (artistReleaseArtistPartyId row))
   serviceOrderRefs <- discoverySource "service_order" $ do
     rows <- selectList [ServiceOrderArtistId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
-      maybe (pure Nothing) (mkPartyRef "service_order.artist_id" (intKeyText rowId))
+      maybe (pure Nothing) (mkPartyRef archive "service_order.artist_id" (intKeyText rowId))
         (serviceOrderArtistId row))
   fanFollowRefs <- discoverySource "fan_follow" $ do
     rows <- selectList ([] :: [Filter FanFollow]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
-      mkPartyRef "fan_follow.artist_party_id" (intKeyText rowId) (fanFollowArtistPartyId row))
+      mkPartyRef archive "fan_follow.artist_party_id" (intKeyText rowId) (fanFollowArtistPartyId row))
   fanClubRefs <- discoverySource "fan_club" $ do
     rows <- selectList ([] :: [Filter FanClub]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
-      mkPartyRef "fan_club.artist_party_id" (intKeyText rowId) (fanClubArtistPartyId row))
+      mkPartyRef archive "fan_club.artist_party_id" (intKeyText rowId) (fanClubArtistPartyId row))
   bandRefs <- discoverySource "band" $ do
     rows <- selectList ([] :: [Filter ME.Band]) []
     pure
@@ -269,7 +291,7 @@ discoverArtistReferences = do
   bandMemberRefs <- discoverySource "band_member" $ whenTableExists "band_member" $ do
     rows <- selectList ([] :: [Filter ME.BandMember]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
-      mkPartyRef "band_member.party_id" (keyText rowId) (ME.bandMemberPartyId row))
+      mkPartyRef archive "band_member.party_id" (keyText rowId) (ME.bandMemberPartyId row))
   intakeRefs <- discoverySource "live_session_intake" $ do
     rows <- selectList ([] :: [Filter ME.LiveSessionIntake]) []
     pure
@@ -304,16 +326,16 @@ discoverArtistReferences = do
       "SELECT id::text, party_id::bigint FROM catalog_credit WHERE role IN ('MainArtist','FeaturedArtist','Performer','StudioMusician')"
       [] :: SqlPersistT IO [(Single Text, Single Int64)]
     catMaybes <$> forM rows (\(Single rowId, Single rawPartyId) ->
-      mkPartyRef "catalog_credit.party_id" rowId (toSqlKey rawPartyId))
+      mkPartyRef archive "catalog_credit.party_id" rowId (toSqlKey rawPartyId))
   promotionRefs <- discoverySource "artist_promo_slot" $ whenTableExists "artist_promo_slot" $ do
     rows <- selectList ([] :: [Filter ArtistPromoSlot]) []
     catMaybes <$> forM rows (\(Entity rowId row) ->
-      mkPartyRef "artist_promo_slot.artist_party_id" (intKeyText rowId)
+      mkPartyRef archive "artist_promo_slot.artist_party_id" (intKeyText rowId)
         (artistPromoSlotArtistPartyId row))
   engagementRefs <- discoverySource "engagement_event" $ whenTableExists "engagement_event" $ do
     rows <- selectList [EngagementEventTargetArtistId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
-      maybe (pure Nothing) (mkPartyRef "engagement_event.target_artist_id" (intKeyText rowId))
+      maybe (pure Nothing) (mkPartyRef archive "engagement_event.target_artist_id" (intKeyText rowId))
         (engagementEventTargetArtistId row))
   socialProfileRefs <- discoverySource "social_artist_profile" $ do
     rows <- selectList ([] :: [Filter Social.ArtistProfile]) []
@@ -362,21 +384,21 @@ discoverArtistReferences = do
   syncRefs <- discoverySource "social_sync_post.artist_party_id" $ do
     rows <- selectList [SocialSyncPostArtistPartyId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
-      maybe (pure Nothing) (mkPartyRef "social_sync_post.artist_party_id" (intKeyText rowId))
+      maybe (pure Nothing) (mkPartyRef archive "social_sync_post.artist_party_id" (intKeyText rowId))
         (socialSyncPostArtistPartyId row))
   syncAccountProfileRefs <- discoverySource "social_sync_account" $ do
     rows <- selectList [SocialSyncAccountArtistProfileId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       maybe (pure Nothing)
-        (mkCoreProfileRef "social_sync_account.artist_profile_id" (intKeyText rowId))
+        (mkCoreProfileRef archive "social_sync_account.artist_profile_id" (intKeyText rowId))
         (socialSyncAccountArtistProfileId row))
   syncPostProfileRefs <- discoverySource "social_sync_post.artist_profile_id" $ do
     rows <- selectList [SocialSyncPostArtistProfileId !=. Nothing] []
     catMaybes <$> forM rows (\(Entity rowId row) ->
       maybe (pure Nothing)
-        (mkCoreProfileRef "social_sync_post.artist_profile_id" (intKeyText rowId))
+        (mkCoreProfileRef archive "social_sync_post.artist_profile_id" (intKeyText rowId))
         (socialSyncPostArtistProfileId row))
-  pure . filter validReference . concat $
+  pure . map (liveParty archive) . filter validReference . concat $
     [ profileRefs, roleRefs, releaseRefs, serviceOrderRefs, storefrontRefs
     , catalogCreditRefs, promotionRefs, engagementRefs, fanFollowRefs, fanClubRefs, bandRefs
     , bandMemberRefs, intakeRefs, musicianRefs, pipelineRefs, socialProfileRefs
@@ -384,14 +406,21 @@ discoverArtistReferences = do
     , externalRefs, syncRefs, syncAccountProfileRefs, syncPostProfileRefs
     ]
   where
-    mkPartyRef source recordId partyId = do
-      mParty <- get partyId
-      pure $ fmap (\party -> DiscoveryReference source recordId
-        (partyDisplayName party) (Just partyId) Nothing) mParty
-    mkCoreProfileRef source recordId profileId = do
+    -- A merged contact keeps its own audit, financial and security-role rows,
+    -- so discovery can still reach it. Inventory references must never point
+    -- at an archived party (identity_reject_archived_reference refuses them),
+    -- so each reference names the party the contact was merged into.
+    mkPartyRef archive source recordId sourcePartyId =
+      case resolveArchivedParty archive sourcePartyId of
+        Nothing -> pure Nothing
+        Just partyId -> do
+          mParty <- get partyId
+          pure $ fmap (\party -> DiscoveryReference source recordId
+            (partyDisplayName party) (Just partyId) Nothing) mParty
+    mkCoreProfileRef archive source recordId profileId = do
       mProfile <- get profileId
       maybe (pure Nothing)
-        (mkPartyRef source recordId . artistProfileArtistPartyId) mProfile
+        (mkPartyRef archive source recordId . artistProfileArtistPartyId) mProfile
     mkSocialProfileRef source recordId socialArtistId = do
       mArtist <- get socialArtistId
       pure $ fmap (\artist -> DiscoveryReference source recordId
@@ -399,6 +428,11 @@ discoverArtistReferences = do
         (Social.artistProfilePartyId artist >>= partyIdFromText)
         (Just (fromSqlKey socialArtistId))) mArtist
     validReference ref = not (T.null (normalizeArtistName (drOriginalName ref)))
+    -- Sources that carry a party ID next to their own name (bands, social
+    -- profiles, event artists) still name the merged-into party; an
+    -- unresolvable chain keeps the name and drops the party link.
+    liveParty archive ref =
+      ref { drArtistPartyId = drArtistPartyId ref >>= resolveArchivedParty archive }
     maybeToListText (Just value) | not (T.null (T.strip value)) = [T.strip value]
     maybeToListText _ = []
 
