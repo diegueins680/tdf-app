@@ -24,8 +24,11 @@ sobrescribía el stock sin comprobar las unidades ya reservadas o vendidas.
    encender. Así el descuento de una orden siempre se explica con la fila del
    código y con el registro de canje de la propia orden.
 3. **Un canje por orden, guardado con la orden.** La orden con descuento exige
-   un canje que repita su monto (restricción diferida). Un uso cuenta mientras
-   la orden no esté cancelada ni con pago fallido.
+   un canje que repita su monto (restricción diferida). Una orden cancelada
+   devuelve su uso. Una orden con pago fallido lo conserva mientras su checkout
+   todavía se pueda pagar (hasta que venza, o mientras haya un reintento en
+   curso), porque el reintento mantiene el descuento sin volver a pedir el
+   código; después lo devuelve.
 4. **El tope se respeta con compras simultáneas.** El checkout bloquea la fila
    del código y cuenta los usos después del bloqueo.
 5. **Vista previa sin reserva.** El carrito puede preguntar cuánto descuenta un

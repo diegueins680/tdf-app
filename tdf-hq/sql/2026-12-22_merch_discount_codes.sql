@@ -130,15 +130,24 @@ CREATE CONSTRAINT TRIGGER merch_order_discount_needs_redemption
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION merch_order_discount_needs_redemption();
 
--- Uses that still count against a code's cap: orders that were not cancelled
--- and whose payment did not fail. A cancelled or failed order gives its use back.
+-- Uses that still count against a code's cap. A cancelled order gives its use
+-- back. An order whose payment failed gives it back only once its checkout can
+-- no longer be paid: a failed checkout stays payable until it expires
+-- (loadAuthorizedCheckout accepts 'failed'), and a retry keeps the order's
+-- discount without asking for the code again, so releasing the use earlier
+-- would let another buyer take it and both orders end up discounted.
 CREATE OR REPLACE FUNCTION merch_discount_code_uses(code_value UUID)
 RETURNS BIGINT LANGUAGE sql STABLE AS $$
   SELECT count(*) FROM merch_discount_redemption redemption
   JOIN merch_order placed ON placed.id = redemption.order_id
   WHERE redemption.discount_code_id = code_value
     AND placed.commercial_status <> 'cancelled'
-    AND placed.payment_status NOT IN ('failed','cancelled')
+    AND placed.payment_status <> 'cancelled'
+    AND (placed.payment_status <> 'failed' OR EXISTS (
+      SELECT 1 FROM commerce_checkout_session checkout
+      WHERE checkout.id = placed.checkout_id
+        AND (checkout.status = 'processing'
+          OR (checkout.status IN ('awaiting_payment','failed') AND checkout.expires_at > now()))))
 $$;
 
 COMMIT;

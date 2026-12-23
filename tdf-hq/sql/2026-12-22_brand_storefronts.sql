@@ -165,18 +165,23 @@ END $$;
 
 INSERT INTO classified_category
   (id,catalog_id,code,name_es,name_en,description_es,description_en,current_slug,
-   requirements,sort_order,active,workflow_state_id,source_name,source_version)
+   requirements,sort_order,active,workflow_state_id,source_name,source_version,intent)
 SELECT '22000000-0000-4000-8000-000000000017'::uuid, catalog.id, 'merch-store',
        'Tienda de marca', 'Brand store',
        'Anuncio generado y sincronizado automáticamente desde la tienda activa de una marca.',
        'Listing generated and synchronized automatically from a brand''s active store.',
        'tienda-de-marca', '{"required":[],"derivation":"merch-store"}'::jsonb, 6, TRUE,
-       state.id, 'TDF directory seed', '2026-12-22'
+       state.id, 'TDF directory seed', '2026-12-22', 'offering'
 FROM catalog_definition catalog
 JOIN workflow_definition workflow ON workflow.id = catalog.workflow_id
 JOIN workflow_state state ON state.workflow_id = workflow.id AND state.code = 'published'
 WHERE catalog.code = 'classified-categories'
 ON CONFLICT (code) DO NOTHING;
+
+-- A store sells: its listing belongs on the offering side of the marketplace.
+-- Repeated here so a category created by an earlier run is corrected too.
+UPDATE classified_category SET intent = 'offering'
+WHERE code = 'merch-store' AND intent <> 'offering';
 
 -- Which derived category a profile currently earns, or NULL. Artist and band
 -- profiles earn `artist-profile` by being public; a brand earns `merch-store`
@@ -404,6 +409,94 @@ CREATE TRIGGER merch_store_listing_sync_trigger
 AFTER INSERT OR UPDATE OF application_status, operational_status, display_name, description, directory_profile_id
 ON merch_store
 FOR EACH ROW EXECUTE FUNCTION merch_store_listing_sync_trigger();
+
+-- The read-only audit, now judging a listing by the derivation its profile
+-- earns: a published store listing of a public brand is consistent, and a
+-- brand whose store is active but has no listing is reported as missing. A
+-- store listing takes its title from the store, so the profile-name
+-- comparison stays with artist listings. Release verification raises on
+-- these findings.
+CREATE OR REPLACE FUNCTION directory_artist_listing_audit()
+RETURNS TABLE(finding_kind TEXT, profile_id UUID, classified_id UUID, detail JSONB)
+LANGUAGE SQL
+STABLE
+AS $$
+  WITH profiles AS (
+    SELECT profile.*,
+      directory_profile_kind_is_artist(profile.profile_kind) AS is_artist,
+      directory_profile_listing_derivation(profile.id) AS derivation,
+      (profile.profile_status = 'published' AND profile.visibility = 'public'
+        AND profile.moderation_status = 'allowed' AND profile.canonical_profile_id IS NULL) AS is_public
+    FROM directory_profile profile
+  ), derived AS (
+    SELECT item.*, document.image_url AS document_image_url, document.source_status AS document_status
+    FROM classified item
+    LEFT JOIN directory_search_document document
+      ON document.entity_kind = 'classified' AND document.entity_id = item.id::text
+    WHERE item.source_profile_id IS NOT NULL
+  )
+  SELECT 'missing_listing', profiles.id, NULL::uuid,
+         jsonb_build_object('slug', profiles.slug, 'kind', profiles.profile_kind)
+  FROM profiles
+  WHERE profiles.derivation IS NOT NULL AND profiles.is_public
+    AND NOT EXISTS (SELECT 1 FROM classified item WHERE item.source_profile_id = profiles.id)
+  UNION ALL
+  SELECT 'duplicate_derived_listing', derived.source_profile_id, derived.id,
+         jsonb_build_object('count', count(*) OVER (PARTITION BY derived.source_profile_id))
+  FROM derived
+  WHERE (SELECT count(*) FROM classified item WHERE item.source_profile_id = derived.source_profile_id) > 1
+  UNION ALL
+  SELECT 'public_listing_non_public_profile', profiles.id, derived.id,
+         jsonb_build_object('profileStatus', profiles.profile_status, 'visibility', profiles.visibility,
+                            'moderation', profiles.moderation_status, 'listingStatus', derived.status)
+  FROM derived JOIN profiles ON profiles.id = derived.source_profile_id
+  WHERE derived.status = 'published' AND NOT (profiles.is_public AND profiles.derivation IS NOT NULL)
+  UNION ALL
+  SELECT 'unpublished_listing_public_profile', profiles.id, derived.id,
+         jsonb_build_object('listingStatus', derived.status, 'listingModeration', derived.moderation_status)
+  FROM derived JOIN profiles ON profiles.id = derived.source_profile_id
+  WHERE derived.status <> 'published' AND profiles.is_public AND profiles.derivation IS NOT NULL
+  UNION ALL
+  SELECT 'orphaned_listing_non_artist_profile', profiles.id, derived.id,
+         jsonb_build_object('kind', profiles.profile_kind, 'listingStatus', derived.status)
+  FROM derived JOIN profiles ON profiles.id = derived.source_profile_id
+  WHERE profiles.derivation IS NULL AND derived.status = 'published'
+  UNION ALL
+  SELECT 'inconsistent_listing_image', derived.source_profile_id, derived.id,
+         jsonb_build_object('documentImage', derived.document_image_url,
+                            'profileImage', directory_profile_preview_image_url(derived.source_profile_id))
+  FROM derived
+  WHERE derived.document_status IS NOT NULL
+    AND derived.document_image_url IS DISTINCT FROM directory_profile_preview_image_url(derived.source_profile_id)
+  UNION ALL
+  SELECT 'stale_listing_search_document', derived.source_profile_id, derived.id,
+         jsonb_build_object('listingStatus', derived.status, 'documentStatus', derived.document_status)
+  FROM derived
+  WHERE derived.status = 'published' AND derived.document_status IS DISTINCT FROM 'published'
+  UNION ALL
+  SELECT 'diverged_listing_content', profiles.id, derived.id,
+         jsonb_build_object('listingTitle', derived.title, 'profileName', profiles.public_name)
+  FROM derived JOIN profiles ON profiles.id = derived.source_profile_id
+  WHERE profiles.derivation IS DISTINCT FROM 'merch-store'
+    AND derived.title NOT IN (left(btrim(profiles.public_name), 160),
+                              btrim(profiles.public_name) || ' · Banda',
+                              btrim(profiles.public_name) || ' · Artista')
+  UNION ALL
+  -- Manual listings by artist profiles that look like a profile ad. Their
+  -- categories carry different semantics (seeking musician, services, ...),
+  -- so they are reported for human review and never merged automatically.
+  SELECT 'ambiguous_manual_artist_listing', profiles.id, item.id,
+         jsonb_build_object('slug', item.slug, 'title', item.title, 'status', item.status,
+                            'category', category.code)
+  FROM classified item
+  JOIN profiles ON profiles.id = item.author_profile_id
+  JOIN classified_category category ON category.id = item.category_id
+  WHERE item.source_profile_id IS NULL
+    AND profiles.is_artist
+    AND item.status IN ('draft','pending_moderation','published','paused')
+    AND (directory_normalize_text(item.title) = directory_normalize_text(profiles.public_name)
+         OR directory_normalize_text(item.title) LIKE directory_normalize_text(profiles.public_name) || '%');
+$$;
 
 -- Recovery path, now covering both derivations.
 CREATE OR REPLACE FUNCTION directory_reconcile_artist_listings()

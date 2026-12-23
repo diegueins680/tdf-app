@@ -7,6 +7,7 @@ module TDF.Commerce.Merch
   , MerchDiscountTerms(..)
   , discountForTerms
   , allocateMerchDiscount
+  , discountLeavesAmountToPay
   , normalizeDiscountCode
   , validProductTransition
   , validFulfillmentTransition
@@ -250,3 +251,14 @@ normalizeDiscountCode raw
   where
     code = T.toUpper (T.strip raw)
     allowed character = isDigit character || (character >= 'A' && character <= 'Z') || character == '-'
+
+-- | MKT-MERCH-DISCOUNT-001. An order needs an amount to pay: there is no
+-- zero-total order. A code that covers every product is therefore refused when
+-- the chosen delivery is free, with its own message, before the money rules
+-- answer with a generic one. Delivery is only known at checkout, so the
+-- discount preview cannot decide this.
+discountLeavesAmountToPay :: Int64 -> Int64 -> Int64 -> Either Text ()
+discountLeavesAmountToPay subtotal discount shipping
+  | discount > 0 && toInteger subtotal - toInteger discount + toInteger shipping <= 0 =
+      Left "This discount code covers the whole purchase with the chosen delivery; an order needs an amount to pay"
+  | otherwise = Right ()

@@ -567,7 +567,7 @@ createCheckoutRows now expiresAt environment cartId token shippingZoneId orderId
       (Left message,_,_,_) -> pure (Left message)
       (Right appliedDiscount,[(Single shippingMethod,Single shipping,Single zoneId)],[(Single policyId,Single policyVersion,Single shippingPolicy,Single returnPolicy,Single preorderPolicy)],[Single commissionBps]) -> do
         let discount = maybe 0 appliedDiscountMinor appliedDiscount
-        case (,) <$> calculateMerchMoney subtotal discount 0 shipping 0 commissionBps <*> allocateMerchDiscount discount lineSubtotals of
+        case (,) <$> (discountLeavesAmountToPay subtotal discount shipping *> calculateMerchMoney subtotal discount 0 shipping 0 commissionBps) <*> allocateMerchDiscount discount lineSubtotals of
           Left message -> pure (Left message)
           Right (money, lineDiscounts) -> do
             let orderIdText = uuidText orderId
