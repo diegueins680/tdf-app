@@ -123,6 +123,13 @@ BEGIN
   PERFORM pg_temp.expect(listing.expires_at = 'infinity'::timestamptz, 'store listing never expires');
   PERFORM pg_temp.expect((SELECT count(*) FROM classified WHERE source_profile_id = brand_profile) = 1,
     'exactly one listing per brand');
+  PERFORM pg_temp.expect((SELECT intent FROM classified_category WHERE code = 'merch-store') = 'offering',
+    'a store listing is an offer, not a request');
+  -- Release verification raises on any audit finding about this listing.
+  PERFORM pg_temp.expect(NOT EXISTS (
+      SELECT 1 FROM directory_artist_listing_audit()
+      WHERE profile_id = brand_profile OR classified_id = listing.id),
+    'the listing audit accepts a published brand store listing');
 
   -- 7. Renaming the store renames the listing; the listing is not editable by hand.
   UPDATE merch_store SET display_name = 'Bonk Bonk Bonk' WHERE id = store_value;
