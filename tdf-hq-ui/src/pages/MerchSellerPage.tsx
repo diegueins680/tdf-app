@@ -84,7 +84,12 @@ export default function MerchSellerPage() {
   const redeemStarted = useRef(false);
   const redeemInvitation = useMutation({
     mutationFn: (token: string) => Merch.redeemMerchantInvitation(token),
-    onSuccess: (grant) => client.setQueryData(['merch-seller-invitation'], grant),
+    // The first read may still be in flight with the answer from before the
+    // redemption; stop it so it cannot replace the grant.
+    onSuccess: async (grant) => {
+      await client.cancelQueries({ queryKey: ['merch-seller-invitation'] });
+      client.setQueryData(['merch-seller-invitation'], grant);
+    },
     // The token is single-use; keep it out of the address bar and history.
     onSettled: forgetInvitationToken,
   });

@@ -486,8 +486,10 @@ loadAuthorizedCheckout checkoutId lookupTokenHash now = do
 -- the database releases its stock and marks the order failed, so a second
 -- attempt on the same order would sell stock that is no longer reserved. The
 -- buyer starts a new order instead. The switches are read for the checkout's
--- own environment and have no sandbox bypass. An order whose buyer chose a
--- bank transfer is paid by that transfer only (MKT-MERCH-TRANSFER-001).
+-- own environment and have no sandbox bypass. TDF collects for a store only
+-- while its merchant invitation's payout pilot lasts (ADR 0140, decision 5).
+-- An order whose buyer chose a bank transfer is paid by that transfer only
+-- (MKT-MERCH-TRANSFER-001).
 merchOrderPaymentRefusal :: Text -> SqlPersistT IO (Maybe Text)
 merchOrderPaymentRefusal = merchOrderRailRefusal False
 
@@ -512,7 +514,8 @@ merchOrderRailRefusal bankTransfer checkoutId = do
     \   WHERE attempt.checkout_id = checkout.id AND attempt.provider <> 'bank_transfer'\
     \   AND attempt.status IN ('created','requires_customer_action','processing','requires_review')),\
     \ checkout.expires_at > now() OR EXISTS (SELECT 1 FROM merch_order_bank_transfer transfer\
-    \   WHERE transfer.checkout_id = checkout.id AND transfer.hold_expires_at > now())\
+    \   WHERE transfer.checkout_id = checkout.id AND transfer.hold_expires_at > now()),\
+    \ merch_store_payout_pilot_open(placed.store_id, now())\
     \ FROM commerce_checkout_session checkout\
     \ JOIN merch_order placed ON placed.checkout_id = checkout.id AND placed.id::text = checkout.domain_order_id\
     \ WHERE checkout.id = ?::uuid AND checkout.domain_type = 'merch_order'\
@@ -522,13 +525,14 @@ merchOrderRailRefusal bankTransfer checkoutId = do
     ]
     :: SqlPersistT IO
       [( Single Text, Single Text, Single Text, Single Int64, Single Bool
-       , Single Bool, Single Bool, Single Bool )]
+       , Single Bool, Single Bool, Single Bool, Single Bool )]
   pure $ case rows of
     [( Single status, Single commercial, Single payment, Single switches, Single stockHeld
-     , Single transferChosen, Single otherPaymentInFlight, Single withinHold )]
+     , Single transferChosen, Single otherPaymentInFlight, Single withinHold, Single pilotOpen )]
       | switches /= 3 -> Just $ if bankTransfer
           then "Bank transfer for store orders is not enabled"
           else "Online payment for store orders is not enabled"
+      | not pilotOpen -> Just "Online payment is not open for this store"
       | status == "failed" || payment == "failed" ->
           Just "The payment for this order failed and its items were released. Start a new order"
       | status `notElem` ["awaiting_payment", "processing"] || commercial /= "created" || payment /= "pending" ->

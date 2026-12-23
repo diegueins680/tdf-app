@@ -35,19 +35,29 @@ transferencia, como piloto.
    respuesta final, el pedido no se puede cancelar y su vencimiento espera,
    como máximo 30 minutos después del plazo original. Pasado ese tiempo el
    stock se libera y el intento queda para conciliación.
+   El vencimiento bloquea primero el checkout y decide después: un pago
+   admitido justo en el plazo siempre se toma en cuenta. Pasado el plazo no se
+   admite un pago nuevo, pero la compradora puede terminar en la página del
+   proveedor el que ya empezó.
 5. **Excepción piloto a ADR 0115.** Durante el piloto, TDF cobra como agente de
    cobro de la vendedora y le paga por transferencia bancaria con el
    settlement manual que ya existe (lo prepara una persona, lo aprueba otra y
    el pago exige comprobante). La excepción vale solo para tiendas abiertas
-   con invitación de comerciante, mientras dure su piloto. Cada método pasa a
+   con invitación de comerciante, mientras dure su piloto: los días de piloto
+   de la invitación, contados desde que abrió la tienda. El ejecutor rechaza
+   el pago de un pedido de cualquier otra tienda (sin invitación, con una
+   invitación sin piloto o con el piloto terminado). Cada método pasa a
    reparto automático en el proveedor cuando este lo autorice, y entonces la
    excepción termina para ese método.
 6. **Datos de facturación y pago.** La vendedora es quien vende y factura. Sus
    datos (régimen, RUC, banco, cuenta, titular) los guarda una persona con
    permiso de finanzas de la tienda, que debe aceptar esa condición, y los
-   verifica otra persona del equipo de TDF. Cualquier cambio los devuelve a
-   "sin verificar". No se aprueba un settlement para una tienda sin datos
-   verificados.
+   verifica otra persona del equipo de TDF, indicando la versión que leyó: si
+   los datos cambiaron después de esa lectura, la verificación se rechaza.
+   Cualquier cambio los devuelve a "sin verificar". No se aprueba un
+   settlement para una tienda sin datos verificados; la aprobación comprueba
+   los datos en su misma transacción y espera a un cambio que se esté
+   guardando.
    La guía de llegada de ADR 0138 gana un paso obligatorio para estos datos,
    antes de enviar el primer producto a revisión.
 7. **Costo del procesador y comisión.** El settlement ya descuenta del neto de

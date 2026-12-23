@@ -121,6 +121,26 @@ export const merchStatusLabel = (status: string, language: 'es' | 'en') => {
   return labels[status]?.[language === 'en' ? 1 : 0] ?? status.replace(/_/g, ' ');
 };
 
+// Expiry waits this long past the hold for a payment with no final answer
+// (ADR 0140, decision 4; `merch_checkout_expiry_due` in the database).
+const MERCH_PAYMENT_GRACE_MS = 30 * 60_000;
+
+/**
+ * Whether a payment the buyer already started can still be finished on the
+ * provider's page. The server refuses a new attempt once the hold ends, but it
+ * keeps the items held for a payment in progress until the grace period ends.
+ */
+export const merchPaymentResumable = (
+  payment: { checkoutStatus: string; expiresAt: string; inProgress: boolean } | null | undefined,
+  paymentStatus: string,
+  now = Date.now(),
+): boolean => {
+  if (!payment?.inProgress || paymentStatus !== 'pending') return false;
+  if (payment.checkoutStatus !== 'awaiting_payment' && payment.checkoutStatus !== 'processing') return false;
+  const holdEnds = new Date(payment.expiresAt).getTime();
+  return Number.isFinite(holdEnds) && now < holdEnds + MERCH_PAYMENT_GRACE_MS;
+};
+
 export const merchLanguage = (resolvedLanguage?: string): 'es' | 'en' =>
   resolvedLanguage?.toLowerCase().startsWith('en') ? 'en' : 'es';
 

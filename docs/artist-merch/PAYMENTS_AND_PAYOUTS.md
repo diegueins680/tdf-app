@@ -30,6 +30,15 @@ on. External sellers stay blocked by the legal, tax and operations checklist in
   cannot be cancelled (409) and does not expire, for at most 30 minutes past
   its hold. After that the stock is released and the attempt is a
   reconciliation case.
+  Expiry locks the checkout before it decides, so a payment admitted right at
+  the deadline is always counted. After the hold ends no new payment starts
+  (the route answers 404), but the order page still lets the buyer finish the
+  payment they already started on the provider's page.
+- **Pilot stores only.** The payment route answers 409 unless a merchant
+  invitation opened the order's store and its pilot is still running: the
+  invitation's pilot days, counted from the day the store opened. A store
+  approved without an invitation, invited without pilot terms, or past its
+  pilot cannot collect online (`merch_store_payout_pilot_open`).
 - **Order response.** `payment` carries `checkoutId`, `checkoutStatus`,
   `expiresAt`, `inProgress` and `payable`. The order lookup token is also the
   checkout lookup token.
@@ -105,16 +114,20 @@ invoices her only its commission.
   read it whole at `GET /merch/admin/stores/{storeId}/payout-profile`; each
   read is audited.
 - A different person on staff verifies the details:
-  `POST /merch/admin/stores/{storeId}/payout-profile/verify`. Any later change
-  puts them back to unverified.
-- A settlement cannot be approved for a store without verified details.
+  `POST /merch/admin/stores/{storeId}/payout-profile/verify` with
+  `{"expectedVersion": n}`, the `version` returned by the read. If the details
+  changed after that read the call answers 409 and verifies nothing. Any later
+  change puts them back to unverified.
+- A settlement cannot be approved for a store without verified details. The
+  approval checks them in its own transaction and waits for a change that is
+  being saved.
 - The setup guide has a required step for these details, before the first
   product goes to review.
 
 ## Operator steps for a payout
 
 1. Open the store's payout details and compare the RUC and the account holder
-   with the seller's documents. Verify them.
+   with the seller's documents. Verify them, sending the version you read.
 2. Prepare the settlement for the period. Enter the processor's cost for the
    orders as an adjustment: it is not captured automatically yet.
 3. A second person approves it.
@@ -135,8 +148,11 @@ invoices her only its commission.
 
 `scripts/test-merch-order-payments.sh` (CI database `tdf_merch_payments_test`)
 applies the migration twice on the production-shaped schema and drives the
-built API: checkout exposure, refusal while the switch is off, refusal without
-a ready provider, payment in progress against cancellation and expiry, single
-payment, the bank transfer journey (choice, report, confirmation, refusal,
-both hold limits and money confirmed late), and the payout details rules. No
-provider is contacted.
+built API: checkout exposure, refusal while the switch is off, refusal outside
+the payout pilot, refusal without a ready provider, payment in progress against
+cancellation and expiry, expiry against a concurrent admission, single payment,
+the bank transfer journey (choice, report, confirmation, refusal, both hold
+limits and money confirmed late), and the payout details rules (including
+verification of a replaced version). `MerchRuntimeSpec` covers a settlement
+approval that races a replacement of the payout details. No provider is
+contacted.

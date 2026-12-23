@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Merch, createMerchIdempotencyKey, readStoredMerchOrder } from '../api/merch';
 import { MerchReputation } from '../api/merchReputation';
-import { formatMerchMoney, merchLanguage, merchStatusLabel } from '../utils/merch';
+import { formatMerchMoney, merchLanguage, merchPaymentResumable, merchStatusLabel } from '../utils/merch';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PaymentAlternativesNotice from '../components/payments/PaymentAlternativesNotice';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
@@ -89,6 +89,9 @@ function OrderTracking({ orderId }: { orderId: string }) {
   const transferChosen = Boolean(data.bankTransfer);
   const canChooseTransfer = payable && !paymentLocked && transferOffered.data === true;
   const showPayment = Boolean(payment && stored && !transferChosen && (payable || payment.inProgress) && data.paymentStatus === 'pending');
+  // A payment started before the hold ended can still be finished: the server
+  // admits no new attempt then, but keeps the items held while it waits.
+  const resumable = merchPaymentResumable(payment, data.paymentStatus);
   const canReviewExperience = data.commercialStatus === 'cancelled' || data.fulfillmentStatus === 'delivered';
   const busy = report.isPending || cancel.isPending || claimReview.isPending;
   const canWrite = !busy && !order.isFetching && !order.isError;
@@ -120,9 +123,13 @@ function OrderTracking({ orderId }: { orderId: string }) {
           <Stack spacing={2}>
             <Typography id="order-payment" component="h2" variant="h5" fontWeight={800}>{en ? 'Pay for this order' : 'Paga este pedido'}</Typography>
             <Typography variant="body2" color="text.secondary">
-              {en
-                ? `Your items are held until ${new Date(payment.expiresAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. This order can be paid once: if the payment fails, the items are released and you start a new order.`
-                : `Tus productos están apartados hasta las ${new Date(payment.expiresAt).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}. Este pedido se paga una sola vez: si el pago falla, los productos se liberan y haces un pedido nuevo.`}
+              {!payable && resumable
+                ? (en
+                  ? 'You already started paying for this order. Your items stay held while the payment is confirmed, and you can finish it on the provider’s secure page. This order can be paid once: if the payment fails, the items are released and you start a new order.'
+                  : 'Ya iniciaste el pago de este pedido. Tus productos siguen apartados mientras se confirma, y puedes terminarlo en la página segura del proveedor. Este pedido se paga una sola vez: si el pago falla, los productos se liberan y haces un pedido nuevo.')
+                : en
+                  ? `Your items are held until ${new Date(payment.expiresAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. This order can be paid once: if the payment fails, the items are released and you start a new order.`
+                  : `Tus productos están apartados hasta las ${new Date(payment.expiresAt).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}. Este pedido se paga una sola vez: si el pago falla, los productos se liberan y haces un pedido nuevo.`}
             </Typography>
             {hostedMethods.isSuccess && hostedMethods.data.length === 0 && !payment.inProgress && !canChooseTransfer && <Alert severity="info">
               {en ? 'Online payment is not available for this order right now. Report a problem below and we will help you.' : 'El pago en línea no está disponible para este pedido en este momento. Registra una incidencia abajo y te ayudamos.'}
@@ -133,6 +140,7 @@ function OrderTracking({ orderId }: { orderId: string }) {
               alternativeMethods={[]}
               availabilityUnknown={!hostedMethods.isSuccess}
               disabled={!payable || hostedMethods.isLoading}
+              allowExistingSession={resumable}
               english={en}
               onSafetyLockChange={setPaymentLocked}
               onPaymentConfirmed={async () => { await order.refetch(); }}

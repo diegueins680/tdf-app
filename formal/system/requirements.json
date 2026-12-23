@@ -35612,7 +35612,7 @@
       "id": "MKT-MERCH-DISCOUNT-001",
       "title": "Store discount codes reduce the product subtotal, are paid by the seller and respect their limits",
       "statement": "A store member with settings permission creates discount codes for that store: a percentage or a fixed amount, with optional validity dates, a maximum number of uses and a minimum product subtotal. A code is unique within its store, stored in upper case, immutable in its terms and can only be switched off and on. A buyer may preview a code on a cart and submit it at checkout. The order then carries the discount on its product subtotal and on each line, the checkout record carries the same discount, one redemption is recorded for the order, and commission is charged on the product subtotal after the discount.",
-      "property": "total = product subtotal - discount + delivery; 0 < discount <= product subtotal; delivery is never discounted; a percentage rounds down to the cent; line discounts add up to the order discount and none exceeds its line; commission base = product subtotal - discount; an order has a discount only with a redemption of the same amount for a code of the same store; uses counted for a code never exceed its cap, also under concurrent checkouts; a cancelled or failed order gives its use back; a checkout whose code does not apply creates no order; a preview reserves nothing.",
+      "property": "total = product subtotal - discount + delivery; 0 < discount <= product subtotal; delivery is never discounted; a percentage rounds down to the cent; line discounts add up to the order discount and none exceeds its line; commission base = product subtotal - discount; an order has a discount only with a redemption of the same amount for a code of the same store; uses counted for a code never exceed its cap, also under concurrent checkouts; a cancelled order gives its use back, and an order whose payment failed gives it back only once its checkout can no longer be paid; a checkout whose code does not apply, or whose code leaves nothing to pay with the chosen delivery, creates no order; a preview reserves nothing.",
       "actors": [
         "Store member with settings permission",
         "Buyer"
@@ -35715,8 +35715,8 @@
       "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
       "id": "MKT-MERCH-PAY-001",
       "title": "A store order is paid once through the shared hosted payment runtime, behind its own switch",
-      "statement": "A store order is created with its checkout awaiting payment and publishes that checkout to the holder of the order lookup token. The buyer pays from the order page with the hosted provider methods that are ready for the merchandise flow. The shared payment route refuses a store order unless merch.checkout, merch.checkout.runtime_ready and merch.checkout.hosted are on for the checkout's environment. An order whose payment failed cannot start another payment. While a payment attempt has no final answer the order cannot be cancelled and does not expire, for at most 30 minutes past its hold. An order whose buyer chose a bank transfer cannot start a hosted payment.",
-      "property": "No payment attempt is recorded for a store order while any of its three switches is off, also in sandbox; no payment attempt is recorded for a failed, cancelled, expired or paid order or for one whose stock is no longer held; a refusal records no attempt; an order with an attempt in created, requires_customer_action, processing or requires_review is not cancelled by the buyer and is not expired before hold + 30 minutes; after that bound the checkout expires and its stock is released exactly once; payable in the order response implies checkout awaiting_payment, not expired, order created and payment pending.",
+      "statement": "A store order is created with its checkout awaiting payment and publishes that checkout to the holder of the order lookup token. The buyer pays from the order page with the hosted provider methods that are ready for the merchandise flow. The shared payment route refuses a store order unless merch.checkout, merch.checkout.runtime_ready and merch.checkout.hosted are on for the checkout's environment, and unless a merchant invitation opened the order's store and that invitation's pilot is still running (ADR 0140, decision 5). An order whose payment failed cannot start another payment. While a payment attempt has no final answer the order cannot be cancelled and does not expire, for at most 30 minutes past its hold; during that wait no new payment starts, and the order page lets the buyer finish the one already started on the provider's page. An order whose buyer chose a bank transfer cannot start a hosted payment.",
+      "property": "No payment attempt is recorded for a store order while any of its three switches is off, also in sandbox; no payment attempt is recorded for an order of a store that no merchant invitation opened, whose invitation has no pilot terms, or whose pilot days counted from the store's opening have passed; no payment attempt is recorded for a failed, cancelled, expired or paid order or for one whose stock is no longer held; a refusal records no attempt; an order with an attempt in created, requires_customer_action, processing or requires_review is not cancelled by the buyer and is not expired before hold + 30 minutes, including an attempt committed while expiry waited for the checkout's lock; after that bound the checkout expires and its stock is released exactly once; payable in the order response implies checkout awaiting_payment, not expired, order created and payment pending.",
       "actors": [
         "Buyer holding the order lookup token",
         "Payment provider",
@@ -35757,6 +35757,7 @@
       ],
       "forbiddenTransitions": [
         "a payment attempt while a store switch is off",
+        "a payment attempt for a store outside its merchant invitation's payout pilot",
         "a second payment for a failed order",
         "a hosted payment attempt for an order that chose a bank transfer",
         "cancellation under a payment in progress",
@@ -35772,9 +35773,9 @@
       ],
       "authorization": "The order lookup token, which is also the checkout lookup token. The switches are read from the database for the checkout's own environment.",
       "privacy": "The order response adds the checkout id and its state, visible only with the order lookup token. No card data reaches TDF: payment happens on the provider's page.",
-      "concurrency": "The refusal check locks the checkout row and runs again inside the transaction that records the attempt. Cancellation checks for a payment in progress inside its own transaction, after locking the order's checkout.",
+      "concurrency": "The refusal check locks the checkout row and runs again inside the transaction that records the attempt. Cancellation checks for a payment in progress inside its own transaction, after locking the order's checkout. Expiry locks each candidate checkout first and evaluates the payment-in-progress rule in a later statement, so it sees an attempt committed while it waited for that lock.",
       "idempotency": "The shared runtime's Idempotency-Key rules apply unchanged; a replay of a prepared operation passes the same refusals again.",
-      "failure": "404 for a wrong token or an expired checkout; 409 when a switch is off, when the order failed or is not payable, and when cancelling under a payment in progress; 503 when the provider or method is not ready.",
+      "failure": "404 for a wrong token or an expired checkout; 409 when a switch is off, when the store is outside its payout pilot, when the order failed or is not payable, and when cancelling under a payment in progress; 503 when the provider or method is not ready.",
       "recovery": "After a failed payment the buyer starts a new order. An attempt without an answer past the bound is resolved by provider reconciliation; if it later succeeds for an expired order, the existing paid-checkout guard and reconciliation tickets apply.",
       "observability": "commerce_payment_attempt and provider operation records of the shared runtime; merch_audit_event and fulfilment events for cancellations; capabilities report paymentMethods.hosted.",
       "ambiguity": [
@@ -35783,7 +35784,7 @@
         "The processor's cost per order is not captured automatically."
       ],
       "confidence": "Verified through the built API on the production-shaped schema without contacting a provider; the paid path relies on the shared runtime already live for tickets, courses and services and has not been exercised for a store order against a provider sandbox.",
-      "verification": "scripts/test-merch-order-payments.sh (switch starts off; checkout exposure; wrong token; refusal while the switch is off and no attempt recorded; refusal without a ready provider; payment in progress against cancellation and expiry with its bound; single payment after failure; cancellation without a payment); Jest for the order page and tour suites.",
+      "verification": "scripts/test-merch-order-payments.sh (switch starts off; checkout exposure; wrong token; refusal while the switch is off and no attempt recorded; refusal outside the payout pilot: pilot ended, invitation without pilot terms, no invitation; refusal without a ready provider; payment in progress against cancellation and expiry with its bound; expiry waiting on a concurrent admission; single payment after failure; cancellation without a payment); Jest for the order page (a started payment continues during the wait, new attempts stay refused), the hosted checkout component and tour suites.",
       "implementation": [
         "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
         "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
@@ -35936,8 +35937,8 @@
       "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
       "id": "MKT-MERCH-PAYOUT-001",
       "title": "A store is paid only towards tax and bank details that a second person verified",
-      "statement": "A store member with finance permission saves the store's tax regime, RUC, legal name, bank, account type, account number and account holder, and must accept that the seller sells and invoices her products. The seller reads the account number masked to its last four digits; strict administrators read it whole and each such read is audited. A strict administrator other than the person who wrote the details verifies them. Any change to the details returns them to unverified. A settlement cannot be approved for a store whose details are not verified. The setup guide requires the details before the first product is submitted for review.",
-      "property": "status is verified only with a verifier and a verification time; the verifier is never the person who last wrote the details; a change to any tax or bank field clears the verification in the same statement; the row is never deleted; a settlement reaches approved only when the store's details are verified at that moment; audit rows for these details never contain the account number; details are not saved without the seller-of-record acceptance.",
+      "statement": "A store member with finance permission saves the store's tax regime, RUC, legal name, bank, account type, account number and account holder, and must accept that the seller sells and invoices her products. The seller reads the account number masked to its last four digits; strict administrators read it whole and each such read is audited. A strict administrator other than the person who wrote the details verifies them, naming the version of the details that was read; details replaced after that read are not verified by the call. Any change to the details returns them to unverified. A settlement cannot be approved for a store whose details are not verified. The setup guide requires the details before the first product is submitted for review.",
+      "property": "status is verified only with a verifier and a verification time; the verifier is never the person who last wrote the details; a change to any tax or bank field clears the verification in the same statement; the row is never deleted; verification applies only to the version the verifier names; a settlement reaches approved only when the store's details are verified in the transaction that approves it; audit rows for these details never contain the account number; details are not saved without the seller-of-record acceptance.",
       "actors": [
         "Store member with finance permission",
         "Strict administrator (verifier)",
@@ -35951,7 +35952,7 @@
         "GET /merch/seller/stores/{storeId}/payout-profile",
         "PUT /merch/seller/stores/{storeId}/payout-profile {taxRegime, taxId, legalName, bankName, accountType, accountNumber, accountHolderName, accountHolderId, sellerOfRecordAccepted}",
         "GET /merch/admin/stores/{storeId}/payout-profile",
-        "POST /merch/admin/stores/{storeId}/payout-profile/verify",
+        "POST /merch/admin/stores/{storeId}/payout-profile/verify {expectedVersion}",
         "PATCH /merch/admin/settlements/{settlementId}/status {status: approved}"
       ],
       "state": {
@@ -35970,6 +35971,7 @@
       "forbiddenTransitions": [
         "verified by the person who wrote the details",
         "verified without a verifier",
+        "verifying a version other than the one the verifier read",
         "deleting the details",
         "approving a settlement without verified details",
         "saving without accepting the seller-of-record statement"
@@ -35982,18 +35984,19 @@
       ],
       "authorization": "Finance permission on the store to read (masked) and write; strict administrator to read in full, verify and approve settlements. The database refuses a verifier equal to the last writer.",
       "privacy": "The RUC, the bank account and its holder are personal data, stored as text. The seller-facing response masks the account number; full reads are limited to strict administrators and audited; audit rows hold only the tax regime and account type.",
-      "concurrency": "Saving is one upsert; verification is one conditional update on status submitted, so a change racing a verification leaves the details unverified or the verification applied to the row it read, never a verified mark on unseen details: the update trigger clears the mark whenever the fields change.",
+      "concurrency": "Saving is one upsert that advances the version; verification is one conditional update on status submitted and on the version the verifier read, so details replaced between the read and the verification stay unverified. Settlement approval reads the verified mark with a row lock in the transaction that approves, so a replacement being saved is waited for and then refuses the approval, and a replacement that starts later waits for the approval to commit.",
       "idempotency": "Saving the same details again leaves them submitted (a verified profile saved again by the seller is re-verified by design). Verifying twice answers 409.",
-      "failure": "400 for an invalid field or a missing acceptance; 403 without finance permission or strict administrator access; 409 when details are missing, already verified or written by the caller, and when approving a settlement without verified details.",
+      "failure": "400 for an invalid field or a missing acceptance; 403 without finance permission or strict administrator access; 400 when the reviewed version is missing; 409 when details are missing, already verified, written by the caller or changed since the caller read them, and when approving a settlement without verified details.",
       "recovery": "The seller saves corrected details; staff verify again. A settlement refused for missing verification is approved after the details are verified.",
       "observability": "merch_audit_event rows for submission, full reads and verification; the seller store list reports setup.payoutDetails.",
       "ambiguity": [
         "The server checks the shape of the RUC and of the holder's document, not their check digits or their existence at the tax authority; the web form checks the digits.",
         "The legal, tax and operations checklist that decides whether this pilot arrangement may operate is open and needs professional validation.",
-        "The account number is not encrypted at rest."
+        "The account number is not encrypted at rest.",
+        "A settlement approved towards verified details stays approved if the details are replaced afterwards; recording its payment does not check the details again, because it records a transfer already made."
       ],
       "confidence": "Verified through the built API and the database on the production-shaped schema; the settlement approval rule is covered by the extended runtime spec, compiled locally.",
-      "verification": "scripts/test-merch-order-payments.sh (missing state, foreign account, acceptance, digits, masking, staff view, verification, double verification, re-submission, database second-person and no-delete rules, audit without the account number); MerchRuntimeSpec (settlement approval refused without and with unverified details, allowed once verified); Jest (form reading, tour step).",
+      "verification": "scripts/test-merch-order-payments.sh (missing state, foreign account, acceptance, digits, masking, staff view, verification without a version and of a replaced version, verification, double verification, re-submission, database second-person and no-delete rules, audit without the account number); MerchRuntimeSpec (settlement approval refused without and with unverified details, waiting for and refused by a replacement saved meanwhile, allowed once verified; verification of a replaced version refused); Jest (form reading, tour step).",
       "implementation": [
         "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
         "tdf-hq/src/TDF/API/Merch.hs",

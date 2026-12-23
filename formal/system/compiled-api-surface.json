@@ -54414,7 +54414,34 @@
             }
           }
         ],
-        "bodies": [],
+        "bodies": [
+          {
+            "modifiers": [
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Required"
+              },
+              {
+                "args": [],
+                "module": "Servant.API.Modifiers",
+                "name": "Strict"
+              }
+            ],
+            "contentTypes": [
+              {
+                "args": [],
+                "module": "Servant.API.ContentTypes",
+                "name": "JSON"
+              }
+            ],
+            "type": {
+              "args": [],
+              "module": "TDF.API.Merch",
+              "name": "MerchPayoutProfileVerifyRequest"
+            }
+          }
+        ],
         "authCombinators": [
           "bearer-token"
         ],

@@ -1088,6 +1088,13 @@ main = hspec $ do
             Merch.calculateMerchMoney 1000 1001 0 0 0 1000 `shouldSatisfy` isLeft
             Merch.calculateMerchMoney 1000 0 0 0 0 10001 `shouldSatisfy` isLeft
 
+        it "refuses a discount that leaves nothing to pay, and only that" $ do
+            -- MKT-MERCH-DISCOUNT-001: there is no zero-total order.
+            Merch.discountLeavesAmountToPay 2550 2550 0 `shouldSatisfy` isLeft
+            Merch.discountLeavesAmountToPay 2550 2550 500 `shouldBe` Right ()
+            Merch.discountLeavesAmountToPay 2550 2549 0 `shouldBe` Right ()
+            Merch.discountLeavesAmountToPay 2550 0 0 `shouldBe` Right ()
+
         it "computes a merch discount on products only, never above what the seller agreed" $ do
             -- MKT-MERCH-DISCOUNT-001
             Merch.discountForTerms (Merch.MerchPercentDiscount 1000) 5100 `shouldBe` Just 510

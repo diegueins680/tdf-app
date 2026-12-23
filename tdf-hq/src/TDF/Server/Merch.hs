@@ -570,7 +570,7 @@ createCheckoutRows now expiresAt environment cartId token shippingZoneId orderId
       (Left message,_,_,_) -> pure (Left message)
       (Right appliedDiscount,[(Single shippingMethod,Single shipping,Single zoneId)],[(Single policyId,Single policyVersion,Single shippingPolicy,Single returnPolicy,Single preorderPolicy)],[Single commissionBps]) -> do
         let discount = maybe 0 appliedDiscountMinor appliedDiscount
-        case (,) <$> calculateMerchMoney subtotal discount 0 shipping 0 commissionBps <*> allocateMerchDiscount discount lineSubtotals of
+        case (,) <$> (discountLeavesAmountToPay subtotal discount shipping *> calculateMerchMoney subtotal discount 0 shipping 0 commissionBps) <*> allocateMerchDiscount discount lineSubtotals of
           Left message -> pure (Left message)
           Right (money, lineDiscounts) -> do
             let orderIdText = uuidText orderId
@@ -1632,19 +1632,22 @@ getAdminPayoutProfile user storeId = do
   pure profile
 
 -- | A second person confirms the details. The seller who wrote them cannot.
-verifyPayoutProfile :: AuthedUser -> UUID -> AppM Value
-verifyPayoutProfile user storeId = do
+-- The verifier names the version they read: details saved after that read have
+-- another version and stay unverified.
+verifyPayoutProfile :: AuthedUser -> UUID -> MerchPayoutProfileVerifyRequest -> AppM Value
+verifyPayoutProfile user storeId MerchPayoutProfileVerifyRequest{..} = do
   requireAdmin user
   verified <- runDB $ do
     rows <- (rawSql
-      "UPDATE merch_store_payout_profile SET status='verified',verified_by=?,verified_at=now() WHERE store_id=?::uuid AND status='submitted' AND updated_by<>? RETURNING TRUE"
-      [PersistInt64 (currentPartyId user), PersistText (uuidText storeId), PersistInt64 (currentPartyId user)]
+      "UPDATE merch_store_payout_profile SET status='verified',verified_by=?,verified_at=now() WHERE store_id=?::uuid AND status='submitted' AND updated_by<>? AND version=? RETURNING TRUE"
+      [PersistInt64 (currentPartyId user), PersistText (uuidText storeId), PersistInt64 (currentPartyId user), PersistInt64 mpvExpectedVersion]
       :: SqlPersistT IO [Single Bool])
     when (rows == [Single True]) $
-      appendMerchAudit user "staff" (Just storeId) "payout_profile.verified" "store" (uuidText storeId) (object [])
+      appendMerchAudit user "staff" (Just storeId) "payout_profile.verified" "store" (uuidText storeId)
+        (object ["reviewedVersion" .= mpvExpectedVersion])
     pure rows
   unless (verified == [Single True]) $
-    throwError (conflict "Payout details are missing, already verified, or were written by you")
+    throwError (conflict "Payout details are missing, already verified, were written by you, or changed since you read them")
   jsonOne err500 (payoutProfileSql True) [PersistText (uuidText storeId)]
 
 listDiscountCodes :: AuthedUser -> UUID -> AppM [Value]
@@ -2248,27 +2251,30 @@ updateSettlementStatus user settlementId MerchStatusRequest{..} = do
   when (status == "held" && maybe True ((<3) . T.length) reason) $
     throwError (badRequest "A hold reason of at least 3 characters is required")
   -- MKT-MERCH-PAYOUT-001: money is approved only towards details a second
-  -- person has confirmed.
-  when (status == "approved") $ do
-    ready <- runDB (rawSql
-      "SELECT TRUE FROM merch_settlement settlement JOIN merch_store_payout_profile payout ON payout.store_id=settlement.store_id WHERE settlement.id=?::uuid AND payout.status='verified'"
+  -- person has confirmed. The check and the approval share one transaction,
+  -- and the check keeps the details locked until it commits, so details
+  -- replaced meanwhile cannot slip under an approval.
+  outcome <- runDB $ do
+    ready <- if status /= "approved" then pure True else (== [Single True]) <$> (rawSql
+      "SELECT TRUE FROM merch_settlement settlement JOIN merch_store_payout_profile payout ON payout.store_id=settlement.store_id WHERE settlement.id=?::uuid AND payout.status='verified' FOR SHARE OF payout"
       [PersistText (uuidText settlementId)] :: SqlPersistT IO [Single Bool])
-    unless (ready == [Single True]) $
-      throwError (conflict "This store has no verified payout details. Verify them before approving a settlement")
-  updated <- runDB $ do
-    rows <- (rawSql
-      "UPDATE merch_settlement SET status=?,approved_by=CASE WHEN ?='approved' THEN ? ELSE approved_by END,approved_at=CASE WHEN ?='approved' THEN now() ELSE approved_at END,review_notes=coalesce(?,review_notes),updated_at=now() WHERE id=?::uuid AND status IN ('under_review','held') AND status<>? AND prepared_by<>? RETURNING store_id::text"
-      [PersistText status,PersistText status,PersistInt64 (currentPartyId user),PersistText status,optionalText reason,PersistText (uuidText settlementId),PersistText status,PersistInt64 (currentPartyId user)]
-      :: SqlPersistT IO [Single Text])
-    case rows of
-      [Single value] -> do
-        rawExecute
-          "UPDATE merch_order order_record SET settlement_status=?,updated_at=now() FROM merch_settlement_order linked WHERE linked.settlement_id=?::uuid AND order_record.id=linked.order_id AND order_record.settlement_status IN ('under_review','held')"
-          [PersistText status,PersistText (uuidText settlementId)]
-        appendMerchAudit user "staff" (UUID.fromText value) "settlement.status_changed" "settlement" (uuidText settlementId)
-          (object ["status" .= status, "reason" .= reason])
-        pure rows
-      _ -> pure rows
+    if not ready then pure Nothing else Just <$> do
+      rows <- (rawSql
+        "UPDATE merch_settlement SET status=?,approved_by=CASE WHEN ?='approved' THEN ? ELSE approved_by END,approved_at=CASE WHEN ?='approved' THEN now() ELSE approved_at END,review_notes=coalesce(?,review_notes),updated_at=now() WHERE id=?::uuid AND status IN ('under_review','held') AND status<>? AND prepared_by<>? RETURNING store_id::text"
+        [PersistText status,PersistText status,PersistInt64 (currentPartyId user),PersistText status,optionalText reason,PersistText (uuidText settlementId),PersistText status,PersistInt64 (currentPartyId user)]
+        :: SqlPersistT IO [Single Text])
+      case rows of
+        [Single value] -> do
+          rawExecute
+            "UPDATE merch_order order_record SET settlement_status=?,updated_at=now() FROM merch_settlement_order linked WHERE linked.settlement_id=?::uuid AND order_record.id=linked.order_id AND order_record.settlement_status IN ('under_review','held')"
+            [PersistText status,PersistText (uuidText settlementId)]
+          appendMerchAudit user "staff" (UUID.fromText value) "settlement.status_changed" "settlement" (uuidText settlementId)
+            (object ["status" .= status, "reason" .= reason])
+          pure rows
+        _ -> pure rows
+  updated <- maybe
+    (throwError (conflict "This store has no verified payout details. Verify them before approving a settlement"))
+    pure outcome
   _ <- case updated of
     [Single value] -> maybe (throwError err500) pure (UUID.fromText value)
     _ -> throwError (conflict "Settlement must be under review or held, change state, and be reviewed by someone other than its preparer")

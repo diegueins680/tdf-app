@@ -143,6 +143,26 @@ case "${refusal}" in *"not enabled"*) ;; *) echo "FAILED: the refusal does not n
 expect "a refusal records no payment attempt" "$(query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}';")" "0"
 query "UPDATE revenue_feature_flag SET enabled=true WHERE flag_key='merch.checkout.hosted' AND environment='sandbox';" >/dev/null
 expect "the capabilities stay closed without a ready provider" "$(json "${api}/merch/capabilities" | field paymentMethods.hosted)" "false"
+
+# --- The payout pilot boundary (ADR 0140, decision 5) -------------------------
+# TDF collects only for a store opened by a merchant invitation, while that
+# invitation's pilot lasts. Each case below is refused before any provider is
+# looked at, and records no attempt.
+pilot_refusal() { # pilot_refusal <description> <key>
+  local refusal
+  refusal="$(pay "${checkout_id}" "${token}" "$2")"
+  expect "$1" "$(printf '%s' "${refusal}" | tail -1)" "409"
+  case "${refusal}" in *"not open for this store"*) ;; *) echo "FAILED: $1 — the refusal does not name the store: ${refusal}" >&2; exit 1;; esac
+}
+expect "the invitation opened the store with a pilot" "$(query "SELECT merch_store_payout_pilot_open('${store_id}', now());")" "t"
+query "UPDATE merch_merchant_invitation SET store_opened_at=now()-interval '91 days' WHERE store_id='${store_id}';" >/dev/null
+pilot_refusal "a store whose pilot has ended is refused" merch-payments-pilot-0001
+query "UPDATE merch_merchant_invitation SET store_opened_at=now(),pilot_commission_bps=NULL,pilot_days=NULL WHERE store_id='${store_id}';" >/dev/null
+pilot_refusal "a store invited without pilot terms is refused" merch-payments-pilot-0002
+query "UPDATE merch_merchant_invitation SET store_id=NULL,store_opened_at=NULL,pilot_commission_bps=0,pilot_days=90 WHERE store_id='${store_id}';" >/dev/null
+pilot_refusal "a store that no invitation opened is refused" merch-payments-pilot-0003
+query "UPDATE merch_merchant_invitation SET store_id='${store_id}',store_opened_at=now() WHERE redeemed_by_party_id=961001;" >/dev/null
+expect "a pilot refusal records no payment attempt" "$(query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}';")" "0"
 expect "with the switch on, a provider that is not ready is still refused" "$(pay_status "${checkout_id}" "${token}" merch-payments-pay-0003)" "503"
 expect "no attempt exists without a ready provider" "$(query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}';")" "0"
 
@@ -157,6 +177,33 @@ query "UPDATE commerce_checkout_session SET expires_at=now()-interval '31 minute
 expect "the wait is bounded" "$(query "SELECT merch_release_expired_reservations(now());")/$(reserved)" "1/0"
 expect "an expired order is no longer payable" "$(read_order "${order_id}" "${token}" | field payment.payable)" "false"
 expect "an expired order finds no checkout to pay" "$(pay_status "${checkout_id}" "${token}" merch-payments-pay-0004)" "404"
+
+# --- Expiry and a payment admitted at the deadline ---------------------------
+# Admission locks the checkout and then records its attempt. Expiry that was
+# waiting for that lock must see the attempt once it is committed.
+order="$(place_order merch-payments-order-0008)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+query "UPDATE commerce_checkout_session SET expires_at=now()-interval '1 minute' WHERE id='${checkout_id}';" >/dev/null
+psql "${database_url}" -X -q -v ON_ERROR_STOP=1 >/dev/null <<SQL &
+BEGIN;
+SELECT 1 FROM commerce_checkout_session WHERE id='${checkout_id}' FOR UPDATE;
+SELECT pg_sleep(3);
+INSERT INTO commerce_payment_attempt(checkout_id,provider,environment,operation,status,amount_minor,currency,merchant_account_ref,idempotency_key)
+  SELECT id,'bank_transfer',environment,'create','processing',total_minor,currency,'tdf-manual-settlement','merch-payments-attempt-0004' FROM commerce_checkout_session WHERE id='${checkout_id}';
+COMMIT;
+SQL
+admission_pid=$!
+for _ in $(seq 1 50); do
+  [ "$(query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event='PgSleep';")" = "1" ] && break
+  sleep 0.1
+done
+expect "the admission holds the checkout" "$(query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event='PgSleep';")" "1"
+expect "expiry that waited for an admission sees its payment" "$(query "SELECT merch_release_expired_reservations(now());")/$(reserved)" "0/1"
+wait "${admission_pid}"
+expect "the admitted payment is recorded" "$(query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}';")" "1"
+query "UPDATE commerce_checkout_session SET expires_at=now()-interval '31 minutes' WHERE id='${checkout_id}';" >/dev/null
+expect "the admitted payment still expires after the bounded wait" "$(query "SELECT merch_release_expired_reservations(now());")/$(reserved)" "1/0"
 
 # --- An order is payable once ------------------------------------------------
 order="$(place_order merch-payments-order-0002)"
@@ -275,6 +322,30 @@ expect "the stock is kept inside the report window" "$(sweep "${order_id}" '119 
 expect "the stock is released when the report window ends" "$(sweep "${order_id}" '121 minutes')" "expired/0"
 expect "an expired order accepts no transfer report" "$(transfer_status "${order_id}" "${token}" /evidence "${reference}")" "409"
 
+# A transfer reported at the end of the report window keeps its stock: the
+# report holds the checkout while it extends the hold, and expiry that waited
+# for that lock must see the longer hold once it is committed.
+order="$(place_order merch-payments-order-0009)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+expect "a buyer chooses a transfer and reports it at the deadline" "$(transfer_status "${order_id}" "${token}")/$(reserved)" "200/1"
+psql "${database_url}" -X -q -v ON_ERROR_STOP=1 >/dev/null <<SQL &
+BEGIN;
+SELECT 1 FROM commerce_checkout_session WHERE id='${checkout_id}' FOR UPDATE;
+SELECT pg_sleep(3);
+UPDATE merch_order_bank_transfer SET hold_expires_at=now()+interval '48 hours' WHERE order_id='${order_id}';
+COMMIT;
+SQL
+report_pid=$!
+for _ in $(seq 1 50); do
+  [ "$(query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event='PgSleep';")" = "1" ] && break
+  sleep 0.1
+done
+expect "the report holds the checkout" "$(query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event='PgSleep';")" "1"
+expect "expiry that waited for a report sees the longer hold" "$(sweep "${order_id}" '121 minutes')" "awaiting_payment/1"
+wait "${report_pid}"
+expect "the reported transfer still expires when its review window ends" "$(sweep "${order_id}" '49 hours')" "expired/0"
+
 # Money confirmed after the hold ended is never turned into a paid order.
 order="$(place_order merch-payments-order-0007)"
 order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
@@ -301,13 +372,21 @@ expect "saved details wait for verification" "$(printf '%s' "${saved}" | field s
 expect "the seller sees only the end of the account" "$(printf '%s' "${saved}" | field accountNumber)" "••••••3456"
 expect "the setup guide sees the details" "$(json -H "${owner}" "${api}/merch/seller/stores" | field 0.setup.payoutDetails)" "submitted"
 expect "a seller cannot read the staff view" "$(status -H "${owner}" "${admin_payout}")" "403"
-expect "a seller cannot verify her own details" "$(status -H "${owner}" -X POST "${admin_payout}/verify")" "403"
+expect "a seller cannot verify her own details" "$(status -H "${owner}" -X POST "${admin_payout}/verify" -d '{"expectedVersion":1}')" "403"
 expect "staff see the whole account" "$(json -H "${admin}" "${admin_payout}" | field accountNumber)" "2200123456"
-expect "staff verify the details" "$(json -H "${admin}" -X POST "${admin_payout}/verify" | field status)" "verified"
-expect "verified details cannot be verified twice" "$(status -H "${admin}" -X POST "${admin_payout}/verify")" "409"
+reviewed_version="$(json -H "${admin}" "${admin_payout}" | field version)"
+verify_body() { printf '{"expectedVersion":%s}' "$1"; }
+expect "verification needs the version that was read" "$(status -H "${admin}" -X POST "${admin_payout}/verify")" "400"
+json -H "${owner}" -X PUT "${payout}" -d "$(payout_body 2200555555 true)" >/dev/null
+expect "details replaced after the read are not verified" "$(status -H "${admin}" -X POST "${admin_payout}/verify" -d "$(verify_body "${reviewed_version}")")/$(json -H "${owner}" "${payout}" | field status)" "409/submitted"
+reviewed="$(json -H "${admin}" "${admin_payout}")"
+expect "staff read the replaced account" "$(printf '%s' "${reviewed}" | field accountNumber)" "2200555555"
+reviewed_version="$(printf '%s' "${reviewed}" | field version)"
+expect "staff verify the details they read" "$(json -H "${admin}" -X POST "${admin_payout}/verify" -d "$(verify_body "${reviewed_version}")" | field status)" "verified"
+expect "verified details cannot be verified twice" "$(status -H "${admin}" -X POST "${admin_payout}/verify" -d "$(verify_body "$(json -H "${admin}" "${admin_payout}" | field version)")")" "409"
 expect "a new account puts the details back to unverified" "$(json -H "${owner}" -X PUT "${payout}" -d "$(payout_body 2200999999 true)" | field status)" "submitted"
 expect "the database refuses a verifier who wrote the details" "$(psql "${database_url}" -X -qAt -c "UPDATE merch_store_payout_profile SET status='verified',verified_by=updated_by,verified_at=now() WHERE store_id='${store_id}';" 2>&1 | grep -c 'second_person_check')" "1"
 expect "the database refuses deleting the details" "$(psql "${database_url}" -X -qAt -c "DELETE FROM merch_store_payout_profile WHERE store_id='${store_id}';" 2>&1 | grep -c 'never deleted')" "1"
 expect "the audit trail never holds the account number" "$(query "SELECT count(*) FROM merch_audit_event WHERE after_state::text LIKE '%2200%';")" "0"
 
-echo "Merch order payments: checkout exposure, the hosted switch, single payment, bounded expiry, cancellation under a payment in progress, the bank transfer journey, and payout details verified."
+echo "Merch order payments: checkout exposure, the hosted switch, the payout pilot boundary, single payment, bounded expiry and cancellation under a payment in progress, expiry against a concurrent admission, the bank transfer journey, and payout details verified."

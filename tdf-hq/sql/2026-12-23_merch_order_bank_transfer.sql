@@ -66,33 +66,25 @@ CREATE TRIGGER merch_order_bank_transfer_binding_trigger
 -- 2. Expiry. An order that chose a transfer keeps its stock exactly until its
 --    transfer hold ends: a transfer has no provider answer to wait for, so the
 --    30-minute rule for payments in flight (2026-12-22) does not apply to it.
---    Every other order keeps the rule it had.
-CREATE OR REPLACE FUNCTION merch_release_expired_reservations(at_value TIMESTAMPTZ DEFAULT now())
-RETURNS INTEGER LANGUAGE plpgsql AS $$
-DECLARE
-  expired_count INTEGER;
-BEGIN
-  -- Expire the canonical checkout and let merch_apply_checkout_status release
-  -- every linked inventory hold in the same transaction. Keeping checkout,
-  -- order, and inventory transitions on one path also prevents a late browser
-  -- return from reviving an order whose stock was already released.
-  WITH expired AS (
-    UPDATE commerce_checkout_session checkout
-      SET status = 'expired', updated_at = at_value
-      WHERE checkout.domain_type = 'merch_order'
-        AND checkout.status IN ('holding','awaiting_payment','processing','failed')
-        AND checkout.expires_at <= at_value
-        AND CASE
-          WHEN EXISTS (SELECT 1 FROM merch_order_bank_transfer transfer WHERE transfer.checkout_id = checkout.id)
-            THEN NOT EXISTS (SELECT 1 FROM merch_order_bank_transfer transfer
-                             WHERE transfer.checkout_id = checkout.id AND transfer.hold_expires_at > at_value)
-          ELSE checkout.expires_at <= at_value - interval '30 minutes'
-               OR NOT merch_checkout_payment_in_flight(checkout.id)
-        END
-      RETURNING checkout.id
-  ) SELECT count(*) INTO expired_count FROM expired;
-  RETURN expired_count;
-END $$;
+--    Every other order keeps the rule it had. Only the rule changes here:
+--    merch_release_expired_reservations locks each checkout first and then
+--    asks this function in a new statement, so a transfer reported while
+--    expiry waited for the lock, which extends the hold, is taken into account.
+CREATE OR REPLACE FUNCTION merch_checkout_expiry_due(checkout_value UUID, at_value TIMESTAMPTZ)
+RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+  SELECT COALESCE((
+    SELECT checkout.expires_at <= at_value
+       AND CASE
+         WHEN EXISTS (SELECT 1 FROM merch_order_bank_transfer transfer WHERE transfer.checkout_id = checkout.id)
+           THEN NOT EXISTS (SELECT 1 FROM merch_order_bank_transfer transfer
+                            WHERE transfer.checkout_id = checkout.id AND transfer.hold_expires_at > at_value)
+         ELSE checkout.expires_at <= at_value - interval '30 minutes'
+              OR NOT merch_checkout_payment_in_flight(checkout.id)
+       END
+    FROM commerce_checkout_session checkout
+    WHERE checkout.id = checkout_value
+  ), FALSE)
+$$;
 
 COMMENT ON TABLE merch_order_bank_transfer IS 'A store order whose buyer chose to pay by bank transfer: the buyer contact that reports the transfer and the time until which the order keeps its stock.';
 
