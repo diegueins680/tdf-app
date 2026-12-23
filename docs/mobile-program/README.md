@@ -2,6 +2,10 @@
 
 Registro de implementación y distribución. La actualización de analytics siguiente sustituye las observaciones anteriores de PostHog; se conserva el historial con sus horas para trazabilidad.
 
+## Prueba cerrada de Android con 12 participantes — 22 de diciembre de 2026
+
+El 22 de diciembre se verificaron las dos plataformas. La ficha pública de App Store sigue respondiendo con la versión 1.0.1. En Play Console la versión 1.0.1 (24) está en dos pistas de prueba cerrada (Alpha y una segunda pista publicada el 21 de diciembre), y Play da por cumplido el requisito de al menos 12 participantes; quedan los 14 días de prueba antes de poder pedir acceso a producción. Ambas verificaciones valen hasta el 30 de diciembre. [Registro del 22 de diciembre](distribution-2026-12-22.json)
+
 ## iOS publicada en App Store — 17 de diciembre de 2026
 
 Apple aprobó la versión 1.0.1 (35) y se publicó el 17 de diciembre hacia las 15:25 UTC en 174 países o regiones (sin China continental). La ficha pública responde en [App Store](https://apps.apple.com/app/tdf-records-mobile/id6779786470); la búsqueda de Apple aún no la indexaba al comprobarla. `/app` pasa a enlazar la ficha de App Store en lugar de TestFlight. En Play Console la prueba cerrada sigue con 1.0.1 (24) y 10 de los 12 participantes necesarios. Ambas verificaciones valen hasta el 24 de diciembre. [Registro del 17 de diciembre](distribution-2026-12-17.json)
