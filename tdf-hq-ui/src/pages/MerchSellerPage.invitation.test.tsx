@@ -56,7 +56,7 @@ it('redeems the link once, removes the token from the address and opens the guid
   expect(screen.getByRole('heading', { name: 'Arma tu tienda' })).toBeTruthy();
   const current = screen.getByRole('button', { name: /1\. Crea el perfil de tu marca/ });
   expect(current.getAttribute('aria-current')).toBe('step');
-  expect(screen.getByRole('link', { name: 'Crear perfil' }).getAttribute('href')).toBe('/directorio/administrar');
+  expect(screen.getByRole('link', { name: 'Crear perfil' }).getAttribute('href')).toBe('/mis-clasificados');
 });
 
 it('explains a link that no longer works and still removes it from the address', async () => {
