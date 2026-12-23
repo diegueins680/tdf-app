@@ -30,6 +30,9 @@ export type MerchSettlementEligibleOrder = components['schemas']['MerchSettlemen
 export type MerchMerchantInvitation = components['schemas']['MerchMerchantInvitation'];
 export type MerchMerchantInvitationCreateRequest = components['schemas']['MerchMerchantInvitationCreateRequest'];
 export type MerchMerchantInvitationCreated = components['schemas']['MerchMerchantInvitationCreated'];
+export type MerchDiscountCode = components['schemas']['MerchDiscountCode'];
+export type MerchDiscountCodeRequest = components['schemas']['MerchDiscountCodeRequest'];
+export type MerchDiscountPreview = components['schemas']['MerchDiscountPreview'];
 
 const CART_KEY_PREFIX = 'tdf-merch-cart:';
 const ORDER_KEY_PREFIX = 'tdf-merch-order:';
@@ -144,6 +147,20 @@ export const Merch = {
     post<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products`, payload, {
       headers: { 'Idempotency-Key': idempotencyKey },
     }),
+  updateProduct: (storeId: string, productId: string, payload: MerchProductRequest) =>
+    put<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}`, payload),
+  reorderProductImages: (storeId: string, productId: string, imageIds: string[]) =>
+    put<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}/images/order`, { imageIds }),
+  deleteProductImage: (storeId: string, productId: string, imageId: string) =>
+    del<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}/images/${encodeURIComponent(imageId)}`),
+  discountCodes: (storeId: string) =>
+    get<MerchDiscountCode[]>(`/merch/seller/stores/${encodeURIComponent(storeId)}/discount-codes`),
+  createDiscountCode: (storeId: string, payload: MerchDiscountCodeRequest) =>
+    post<MerchDiscountCode>(`/merch/seller/stores/${encodeURIComponent(storeId)}/discount-codes`, payload),
+  setDiscountCodeActive: (storeId: string, codeId: string, active: boolean) =>
+    patch<MerchDiscountCode>(`/merch/seller/stores/${encodeURIComponent(storeId)}/discount-codes/${encodeURIComponent(codeId)}`, { active }),
+  previewDiscount: (cartId: string, token: string, code: string) =>
+    post<MerchDiscountPreview>(`/merch/carts/${encodeURIComponent(cartId)}/discount-preview`, { code }, { headers: cartHeaders(token) }),
   updateProductStatus: (storeId: string, productId: string, status: string, reason?: string) =>
     patch<MerchProduct>(`/merch/seller/stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}/status`, { status, reason }),
   uploadProductImage: (storeId: string, productId: string, file: File, altText: string, sortOrder: number) => {

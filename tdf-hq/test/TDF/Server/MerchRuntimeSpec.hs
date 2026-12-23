@@ -729,7 +729,8 @@ runChecks databaseUrl = do
         :<|> _checkout
         :<|> getOrder
         :<|> _createIssue
-        :<|> cancelOrder = merchPublicServer
+        :<|> cancelOrder
+        :<|> _previewDiscount = merchPublicServer
       cancellation = MerchCancellationRequest "Synthetic buyer no longer wants this unpaid order"
 
   hidden <- runHandler (runReaderT (getOrder orderId (Just "wrong-private-token")) env)

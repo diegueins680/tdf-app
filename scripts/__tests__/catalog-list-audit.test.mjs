@@ -6759,7 +6759,7 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// Batalla de Bandas: the open call, fan identity, fan score and jury migrations append after the brand storefronts.
+// Batalla de Bandas: the open call, fan identity, fan score and jury migrations append after the merch discount codes.
 const BATALLA_ENTRIES = [
   ['2026-12-15_music_contest_open_call', '57159f314184aeea7f4f9ac8f14194304afe7e6b'],
   ['2026-12-16_fan_identity_verification', 'f1838d2c68d360c4c1364bb0c75248932cdb3aa4'],
@@ -6773,16 +6773,16 @@ function beforeBatallaBandas(manifest) {
 function batallaDecision(decisions) {
   const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
     && row.evidence?.name === 'migrations');
-  assert.equal(tip.reviewBatch, 'batalla-de-bandas-main-20261223');
+  assert.equal(tip.reviewBatch, 'batalla-de-bandas-main-20261223b');
   return tip;
 }
 
-test('the Batalla de Bandas migrations append their SQL after the brand storefronts and preserve every catalog review', async () => {
+test('the Batalla de Bandas migrations append their SQL after the merch discount codes and preserve every catalog review', async () => {
   const file = 'scripts/production-migrations.json';
   // The revision the pull requests were combined on, and the head of each reviewed branch.
-  const base = 'f724f8b893ea75fed9101ab9abb02ec3c44e065f';
+  const base = 'a4bbbb550647fbe5ac814f73614952acd06d3b92';
   const branches = {
-    'batalla-de-bandas-main-20261222': 'c964ade2e7f6f18e6c6bab0671ab65f735e1aea6',
+    'batalla-de-bandas-main-20261223': '4ce0b8b6ab3a05872f4c5c08c7436862c7f89e99',
   };
   const parent = await integrationParent(base, file);
   const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
@@ -6807,6 +6807,44 @@ test('the Batalla de Bandas migrations append their SQL after the brand storefro
   assert.deepEqual(current.concurrentReviewHistory, reviews);
 });
 
+// MKT-MERCH-DISCOUNT-001: the merch discount codes migration is the newest append, after brand storefronts. Earlier assertions compare what precedes it.
+const MERCH_DISCOUNT_CODES_ENTRY = Object.freeze({
+  id: '2026-12-22_merch_discount_codes',
+  path: 'tdf-hq/sql/2026-12-22_merch_discount_codes.sql',
+  introducedBy: '350830f6587f606e7399c01b02254552a6e74a33',
+});
+// Corrected in review before any release (a failed order keeps its use while it can still be paid), so the reviewed SQL is the corrected revision.
+const MERCH_DISCOUNT_CODES_REVIEWED_SQL = 'bdbebd76f15afb0f3759c58807c8865ae2bab1e5';
+function beforeMerchDiscountCodes(manifest) {
+  const prefix = beforeBatallaBandas(manifest);
+  assert.deepEqual(prefix.migrations.at(-1), MERCH_DISCOUNT_CODES_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
+}
+function merchDiscountCodesDecision(decisions) {
+  const tip = batallaDecision(decisions).previousDecision;
+  assert.equal(tip.reviewBatch, 'merch-catalog-discounts-20261222');
+  return tip;
+}
+
+test('merch discount codes append their original SQL after brand storefronts and keep the reviewed manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision this append was reviewed against.
+  const base = 'fd099aeef12c13ca2763aacbc403d94d9c69d91f';
+  const manifest = beforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const parent = await integrationParent(base, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_DISCOUNT_CODES_ENTRY] });
+  const entry = MERCH_DISCOUNT_CODES_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(MERCH_DISCOUNT_CODES_REVIEWED_SQL, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = merchDiscountCodesDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+});
+
 // MKT-BRAND-STORE-001: the brand storefronts migration (#980) is the newest append, after the artist social publication. Earlier assertions compare what precedes it.
 const BRAND_STOREFRONTS_ENTRY = Object.freeze({
   id: '2026-12-22_brand_storefronts',
@@ -6816,13 +6854,13 @@ const BRAND_STOREFRONTS_ENTRY = Object.freeze({
 // The migration was corrected in review before any release (offering intent and the listing audit),
 // so the reviewed SQL is the corrected revision, not the commit that introduced the file.
 const BRAND_STOREFRONTS_REVIEWED_SQL = '3f3642a8d86d31dec0fd893077b814a546896880';
-function beforeBrandStorefronts(manifest) {
-  const prefix = beforeBatallaBandas(manifest);
-  assert.deepEqual(prefix.migrations.at(-1), BRAND_STOREFRONTS_ENTRY);
-  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
+function beforeBrandStorefronts(current) {
+  const manifest = beforeMerchDiscountCodes(current);
+  assert.deepEqual(manifest.migrations.at(-1), BRAND_STOREFRONTS_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function brandStorefrontsDecision(decisions) {
-  const tip = batallaDecision(decisions).previousDecision;
+  const tip = merchDiscountCodesDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'brand-storefronts-20261222');
   return tip;
 }
@@ -6831,7 +6869,7 @@ test('brand storefronts append their original SQL after protected main and keep 
   const file = 'scripts/production-migrations.json';
   // The revision this append was reviewed against.
   const base = '334cf28f58fb0ab030ef76e75676c9ef8af14a59';
-  const manifest = beforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeMerchDiscountCodes(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(base, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, BRAND_STOREFRONTS_ENTRY] });
   const entry = BRAND_STOREFRONTS_ENTRY;
