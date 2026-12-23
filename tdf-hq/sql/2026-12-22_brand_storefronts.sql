@@ -429,8 +429,10 @@ AS $$
         AND profile.moderation_status = 'allowed' AND profile.canonical_profile_id IS NULL) AS is_public
     FROM directory_profile profile
   ), derived AS (
-    SELECT item.*, document.image_url AS document_image_url, document.source_status AS document_status
+    SELECT item.*, document.image_url AS document_image_url, document.source_status AS document_status,
+      category.code AS category_code
     FROM classified item
+    JOIN classified_category category ON category.id = item.category_id
     LEFT JOIN directory_search_document document
       ON document.entity_kind = 'classified' AND document.entity_id = item.id::text
     WHERE item.source_profile_id IS NOT NULL
@@ -477,7 +479,9 @@ AS $$
   SELECT 'diverged_listing_content', profiles.id, derived.id,
          jsonb_build_object('listingTitle', derived.title, 'profileName', profiles.public_name)
   FROM derived JOIN profiles ON profiles.id = derived.source_profile_id
-  WHERE profiles.derivation IS DISTINCT FROM 'merch-store'
+  -- Judged by the listing's own category: a suspended or closed store earns no
+  -- derivation, yet its paused listing still carries the store's name.
+  WHERE derived.category_code IS DISTINCT FROM 'merch-store'
     AND derived.title NOT IN (left(btrim(profiles.public_name), 160),
                               btrim(profiles.public_name) || ' · Banda',
                               btrim(profiles.public_name) || ' · Artista')
