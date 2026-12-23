@@ -68,6 +68,7 @@ import qualified TDF.EventTicketSaleSpec as EventTicketSaleSpec
 import qualified TDF.EventSeriesSpec as EventSeriesSpec
 import qualified TDF.EventTournamentBracketSpec as EventTournamentBracketSpec
 import qualified TDF.EventTournamentSpec as EventTournamentSpec
+import qualified TDF.EventIncentiveSpec as EventIncentiveSpec
 import qualified TDF.EventOrganizerClaimSpec as EventOrganizerClaimSpec
 import qualified TDF.EventOrganizerSpec as EventOrganizerSpec
 import qualified TDF.InvoiceDatilSpec as InvoiceDatilSpec
@@ -970,6 +971,7 @@ main = hspec $ do
     EventSeriesSpec.spec
     EventTournamentBracketSpec.spec
     EventTournamentSpec.spec
+    EventIncentiveSpec.spec
     EventOrganizerClaimSpec.spec
     InvoiceDatilSpec.spec
     TicketManualReviewSpec.spec

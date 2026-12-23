@@ -71,11 +71,34 @@ interface Props {
   open: boolean;
   onClose: () => void;
   /** Admits the code through the event check-in API; rejects with the API error. */
-  onCode: (code: string) => Promise<SocialTicketDTO>;
+  onCode: (code: string) => Promise<Pick<SocialTicketDTO, 'ticketHolderName'>>;
   createDecoder?: () => Promise<QrFrameDecoder>;
+  /** The words for another kind of code (incentive vouchers); tickets when absent. */
+  wording?: ScannerWording;
 }
 
-export default function TicketCheckInScanner({ open, onClose, onCode, createDecoder = createDefaultQrDecoder }: Props) {
+/** What the scanner says for the kind of code it reads. */
+export interface ScannerWording {
+  title: string;
+  hint: string;
+  counter: string;
+  pending: (code: string) => ScanOutcome;
+  accepted: (code: string, holderName?: string | null) => ScanOutcome;
+  rejected: (code: string, err: unknown) => ScanOutcome;
+  unreadable: () => ScanOutcome;
+}
+
+const ticketWording: ScannerWording = {
+  title: 'Escanear entradas',
+  hint: 'Apunta la cámara al QR de la entrada. Se registra solo y puedes seguir con la siguiente.',
+  counter: 'Ingresos registrados en esta sesión',
+  pending: pendingOutcome,
+  accepted: acceptedOutcome,
+  rejected: rejectedOutcome,
+  unreadable: notATicketOutcome,
+};
+
+export default function TicketCheckInScanner({ open, onClose, onCode, createDecoder = createDefaultQrDecoder, wording = ticketWording }: Props) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -83,6 +106,8 @@ export default function TicketCheckInScanner({ open, onClose, onCode, createDeco
   const [admitted, setAdmitted] = useState(0);
   const onCodeRef = useRef(onCode);
   onCodeRef.current = onCode;
+  const wordingRef = useRef(wording);
+  wordingRef.current = wording;
 
   useEffect(() => {
     if (!open) {
@@ -109,18 +134,18 @@ export default function TicketCheckInScanner({ open, onClose, onCode, createDeco
       const code = extractTicketCode(raw);
       if (!gate.admit(code ?? raw, Date.now())) return;
       if (!code) {
-        setOutcome(notATicketOutcome());
+        setOutcome(wordingRef.current.unreadable());
         return;
       }
       busy = true;
-      setOutcome(pendingOutcome(code));
+      setOutcome(wordingRef.current.pending(code));
       try {
         const ticket = await onCodeRef.current(code);
         if (cancelled) return;
-        setOutcome(acceptedOutcome(code, ticket.ticketHolderName));
+        setOutcome(wordingRef.current.accepted(code, ticket.ticketHolderName));
         setAdmitted((count) => count + 1);
       } catch (err) {
-        if (!cancelled) setOutcome(rejectedOutcome(code, err));
+        if (!cancelled) setOutcome(wordingRef.current.rejected(code, err));
       } finally {
         // Frames are not decoded while busy, so restart the code's window now:
         // a slow check-in must not let the same QR straight back in.
@@ -185,7 +210,7 @@ export default function TicketCheckInScanner({ open, onClose, onCode, createDeco
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>Escanear entradas</DialogTitle>
+      <DialogTitle>{wording.title}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
           {cameraError ? (
@@ -193,7 +218,7 @@ export default function TicketCheckInScanner({ open, onClose, onCode, createDeco
           ) : (
             <>
               <Typography variant="body2" color="text.secondary">
-                {starting ? 'Abriendo la cámara…' : 'Apunta la cámara al QR de la entrada. Se registra solo y puedes seguir con la siguiente.'}
+                {starting ? 'Abriendo la cámara…' : wording.hint}
               </Typography>
               <Box
                 sx={{ position: 'relative', width: '100%', aspectRatio: '4 / 3', bgcolor: 'common.black', borderRadius: 2, overflow: 'hidden' }}
@@ -216,7 +241,7 @@ export default function TicketCheckInScanner({ open, onClose, onCode, createDeco
           )}
           {admitted > 0 && (
             <Typography variant="body2" color="text.secondary">
-              Ingresos registrados en esta sesión: {admitted}
+              {wording.counter}: {admitted}
             </Typography>
           )}
         </Stack>
