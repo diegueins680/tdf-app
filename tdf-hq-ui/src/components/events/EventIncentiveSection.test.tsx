@@ -156,6 +156,22 @@ describe('EventIncentiveSection (EVT-INCENTIVE-001)', () => {
     expect((await screen.findByTestId('voucher-qr')).textContent).toContain('TDFV-ACCOUNT');
   });
 
+  it('keeps the code field after a resend that came too soon', async () => {
+    claimMock.mockResolvedValueOnce(mine({ verified: false, actions: [
+      { action: 'account', available: true, completed: true, voucher: null },
+    ] }));
+    renderSection({ accountId: 77 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviarme el código' }));
+    const again = await screen.findByRole('button', { name: 'Enviar otro código' });
+    sendEmailCodeMock.mockRejectedValueOnce(new ApiError('incentive_email_wait: Wait a minute before asking for another code', 429));
+    fireEvent.click(again);
+    await waitFor(() => expect(sendEmailCodeMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar otro código' })).toHaveProperty('disabled', false));
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(confirmEmailCodeMock).toHaveBeenCalledWith(301, '123456'));
+  });
+
   it('lets the event team redeem a typed code and see the counts', async () => {
     redeemMock.mockResolvedValueOnce({ action: 'account', incentiveText: 'un trago gratis', holderName: 'Ana', redeemedAt: '2026-12-27T01:00:00Z' });
     redeemMock.mockRejectedValueOnce(new ApiError('incentive_voucher_used: This voucher was already redeemed', 409));

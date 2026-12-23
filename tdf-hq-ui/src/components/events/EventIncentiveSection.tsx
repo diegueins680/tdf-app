@@ -105,7 +105,9 @@ function VoucherCard({ voucher, action, campaign, eventTitle, window }: {
 
 function EmailVerification({ eventId, hasEmail, onVerified }: { eventId: number; hasEmail: boolean; onVerified: () => void }) {
   const [code, setCode] = useState('');
-  const send = useMutation({ mutationFn: () => EventIncentiveAPI.sendEmailCode(eventId) });
+  // A refused resend must not hide the field: the code already sent still works.
+  const [codeSent, setCodeSent] = useState(false);
+  const send = useMutation({ mutationFn: () => EventIncentiveAPI.sendEmailCode(eventId), onSuccess: () => setCodeSent(true) });
   const confirm = useMutation({
     mutationFn: () => EventIncentiveAPI.confirmEmailCode(eventId, code.trim()),
     onSuccess: onVerified,
@@ -119,9 +121,9 @@ function EmailVerification({ eventId, hasEmail, onVerified }: { eventId: number;
       <Alert severity="info">Confirma tu correo para recibir tus vouchers. Te enviamos un código de 6 dígitos.</Alert>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
         <Button variant="contained" onClick={() => send.mutate()} disabled={send.isPending}>
-          {send.isSuccess ? 'Enviar otro código' : 'Enviarme el código'}
+          {codeSent ? 'Enviar otro código' : 'Enviarme el código'}
         </Button>
-        {send.isSuccess && <>
+        {codeSent && <>
           <TextField
             label="Código de 6 dígitos"
             size="small"
@@ -132,7 +134,7 @@ function EmailVerification({ eventId, hasEmail, onVerified }: { eventId: number;
           <Button variant="outlined" onClick={() => confirm.mutate()} disabled={confirm.isPending || code.trim().length !== 6}>Confirmar</Button>
         </>}
       </Stack>
-      {send.isSuccess && !failure && <Typography variant="body2" color="text.secondary">Revisa tu correo, también la carpeta de spam.</Typography>}
+      {codeSent && !failure && <Typography variant="body2" color="text.secondary">Revisa tu correo, también la carpeta de spam.</Typography>}
       {failure && <Alert severity="error">{incentiveEmailError(failure)}</Alert>}
     </Stack>
   );
