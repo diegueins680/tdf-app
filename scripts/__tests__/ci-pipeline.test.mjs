@@ -111,7 +111,9 @@ test('safe-install CI permits missing scripts without masking script failures', 
 
 test('configured Datadog checks fail when tests or results are missing', async () => {
   const workflow = await source('.github/workflows/datadog-synthetics.yml');
-  assert.match(workflow, /test_search_query: 'tag:e2e-tests'/);
+  // Only the API health test: the web test asserts an outdated title and cannot be edited.
+  assert.match(workflow, /public_ids: 'r2d-i82-3jy'/);
+  assert.doesNotMatch(workflow, /test_search_query|rv2-x2n-epx'/);
   assert.match(workflow, /datadog_site: datadoghq\.com/);
   assert.match(workflow, /fail_on_critical_errors: true/);
   assert.match(workflow, /fail_on_missing_tests: true/);
