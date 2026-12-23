@@ -110,21 +110,21 @@ describe('fan menu noise rules', () => {
 
 
 describe('seller store menu entry', () => {
-  const menu = [
+  const sidebar = [
     { title: 'CREAR', items: [{ label: 'Inicio', path: '/inicio' }, { label: 'Mis perfiles y anuncios', path: '/mis-clasificados' }, { label: 'Creador musical', path: '/herramientas/creador-musical' }] },
     { title: 'GENTE', items: [{ label: 'Mi tienda de merch', path: '/mi-tienda', searchOnly: true }] },
   ];
 
   it('keeps the store panel search-only for an account that does not sell', () => {
-    expect(withSellerStoreEntry(menu, false)).toEqual(menu);
-    expect(labels(defaultMenuGroups(withSellerStoreEntry(menu, false), ['Fan'], '/inicio'))).not.toContain('Mi tienda');
+    expect(withSellerStoreEntry(sidebar, false)).toEqual(sidebar);
+    expect(labels(defaultMenuGroups(withSellerStoreEntry(sidebar, false), ['Fan'], '/inicio'))).not.toContain('Mi tienda');
   });
 
   it('lists "Mi tienda" right after "Mis perfiles y anuncios" for a seller or an invited brand', () => {
-    const listed = defaultMenuGroups(withSellerStoreEntry(menu, true), ['Fan'], '/inicio');
+    const listed = defaultMenuGroups(withSellerStoreEntry(sidebar, true), ['Fan'], '/inicio');
     expect(labels(listed)).toEqual(['Inicio', 'Mis perfiles y anuncios', 'Mi tienda', 'Creador musical']);
     expect(listed.map((group) => group.title)).toEqual(['CREAR']);
-    expect(menu[1]?.items[0]?.searchOnly).toBe(true);
+    expect(sidebar[1]?.items[0]?.searchOnly).toBe(true);
   });
 
   it('lists it where it is when its neighbour is not in the menu, and adds nothing the viewer cannot open', () => {

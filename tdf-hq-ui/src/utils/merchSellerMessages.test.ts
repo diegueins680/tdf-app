@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import type { MerchPermissions } from '../api/merch';
 import {
   MAX_PRODUCT_PHOTO_BYTES, hasMerchSellerAccess, merchMemberRoleLabel, merchMemberStatusLabel, merchPermissionLabel,
   merchSellerErrorMessage, productPhotoProblem, productPhotoUploadErrorMessage, productReviewGaps, productStatusErrorMessage,
@@ -53,10 +54,12 @@ describe('seller panel wording', () => {
     expect(merchMemberRoleLabel('owner', 'es')).toBe('Dueña o dueño de la tienda');
     expect(merchMemberStatusLabel('accepted', 'es')).toBe('Activo');
     expect(merchMemberStatusLabel('pending', 'es')).toBe('Invitación pendiente');
-    const permissions = ['catalog', 'stock', 'orders', 'fulfillment', 'finance', 'settings'] as const;
-    const labels = permissions.map((permission) => merchPermissionLabel(permission, 'es'));
+    // The same keys the seller page lists as checkboxes.
+    const all: MerchPermissions = { catalog: true, stock: true, orders: true, fulfillment: true, finance: true, settings: true };
+    const keys = Object.keys(all) as (keyof MerchPermissions)[];
+    const labels = keys.map((key) => merchPermissionLabel(key, 'es'));
     expect(labels).toEqual(['Productos y fotos', 'Existencias', 'Ver pedidos', 'Preparar y enviar pedidos', 'Ver ventas y pagos', 'Políticas, entrega y equipo']);
-    for (const permission of permissions) expect(labels).not.toContain(permission);
+    for (const key of keys) expect(labels).not.toContain(key);
   });
 
   it('treats a store or a redeemed invitation as seller access, and nothing else', () => {

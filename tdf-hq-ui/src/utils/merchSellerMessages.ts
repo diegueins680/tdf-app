@@ -1,11 +1,12 @@
 import type { MerchPermissions, MerchProduct, MerchStorefront } from '../api/merch';
+import type { merchLanguage } from './merch';
 import { friendlyErrorMessage, looksUserFacingSpanish, rawErrorMessage } from '../api/errorMessage';
 
 // MKT-BRAND-TOUR-001: the seller panel speaks to a shop owner, not to staff.
 // The API answers refusals in English and names roles and permissions by their
 // stored codes; these helpers turn each one into plain words.
 
-type Language = 'es' | 'en';
+type Language = ReturnType<typeof merchLanguage>;
 type Words = readonly [es: string, en: string];
 
 const say = (words: Words, language: Language) => words[language === 'en' ? 1 : 0];
@@ -123,26 +124,29 @@ export function merchMemberRoleLabel(role: string, language: Language): string {
   return say(['Integrante', 'Member'], language);
 }
 
+/** A member's invitation state, in the same style as `merchStatusLabel`. */
 export function merchMemberStatusLabel(status: string, language: Language): string {
-  switch (status) {
-    case 'accepted': return say(['Activo', 'Active'], language);
-    case 'pending': return say(['Invitación pendiente', 'Invitation pending'], language);
-    case 'declined': return say(['Invitación rechazada', 'Invitation declined'], language);
-    case 'revoked': return say(['Acceso retirado', 'Access removed'], language);
-    case 'expired': return say(['Invitación vencida', 'Invitation expired'], language);
-    default: return say(['Estado desconocido', 'Unknown status'], language);
-  }
+  const labels: Record<string, Words> = {
+    accepted: ['Activo', 'Active'],
+    pending: ['Invitación pendiente', 'Invitation pending'],
+    declined: ['Invitación rechazada', 'Invitation declined'],
+    revoked: ['Acceso retirado', 'Access removed'],
+    expired: ['Invitación vencida', 'Invitation expired'],
+  };
+  return say(labels[status] ?? ['Estado desconocido', 'Unknown status'], language);
 }
 
+/** What each store permission lets a collaborator do. The type keeps this complete. */
 export function merchPermissionLabel(permission: keyof MerchPermissions, language: Language): string {
-  switch (permission) {
-    case 'catalog': return say(['Productos y fotos', 'Products and photos'], language);
-    case 'stock': return say(['Existencias', 'Stock'], language);
-    case 'orders': return say(['Ver pedidos', 'See orders'], language);
-    case 'fulfillment': return say(['Preparar y enviar pedidos', 'Prepare and ship orders'], language);
-    case 'finance': return say(['Ver ventas y pagos', 'See sales and payouts'], language);
-    case 'settings': return say(['Políticas, entrega y equipo', 'Policies, delivery and team'], language);
-  }
+  const labels: Record<keyof MerchPermissions, Words> = {
+    catalog: ['Productos y fotos', 'Products and photos'],
+    stock: ['Existencias', 'Stock'],
+    orders: ['Ver pedidos', 'See orders'],
+    fulfillment: ['Preparar y enviar pedidos', 'Prepare and ship orders'],
+    finance: ['Ver ventas y pagos', 'See sales and payouts'],
+    settings: ['Políticas, entrega y equipo', 'Policies, delivery and team'],
+  };
+  return say(labels[permission], language);
 }
 
 /** Whether these answers mean the account sells, or was invited to sell, on TDF. */

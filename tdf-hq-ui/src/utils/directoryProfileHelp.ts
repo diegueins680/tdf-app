@@ -7,24 +7,18 @@ import { friendlyErrorMessage, rawErrorMessage } from '../api/errorMessage';
 
 type ProfileKind = ManagedDirectoryProfile['kind'];
 
+/**
+ * The profile types the form offers, each with the name it shows, in the
+ * form's order. The directory (`directory_profile.profile_kind`) is the
+ * authority for the codes; this is only how they are worded.
+ */
+export const PROFILE_KIND_CHOICES: readonly (readonly [kind: ProfileKind, label: string])[] = [['person','Persona'],['artist','Artista'],['band','Banda'],['project','Proyecto'],['organization','Organización'],['company','Empresa'],['venue','Venue'],['studio','Estudio'],['agency','Agencia'],['label','Sello'],['distributor','Distribuidora'],['school','Escuela'],['brand','Marca']];
+
+const UNKNOWN_PROFILE_KIND_LABEL = 'Perfil';
+
 /** The profile type as the form names it. */
 export function profileKindLabel(kind: string): string {
-  switch (kind) {
-    case 'person': return 'Persona';
-    case 'artist': return 'Artista';
-    case 'band': return 'Banda';
-    case 'project': return 'Proyecto';
-    case 'organization': return 'Organización';
-    case 'company': return 'Empresa';
-    case 'venue': return 'Venue';
-    case 'studio': return 'Estudio';
-    case 'agency': return 'Agencia';
-    case 'label': return 'Sello';
-    case 'distributor': return 'Distribuidora';
-    case 'school': return 'Escuela';
-    case 'brand': return 'Marca';
-    default: return 'Perfil';
-  }
+  return PROFILE_KIND_CHOICES.find(([value]) => value === kind)?.[1] ?? UNKNOWN_PROFILE_KIND_LABEL;
 }
 
 /**
@@ -48,7 +42,7 @@ export const PROFILE_KIND_PARAM = 'tipo';
  */
 export function presetProfileKind(params: URLSearchParams): ProfileKind | null {
   const requested = params.get(PROFILE_KIND_PARAM)?.trim().toLowerCase() ?? '';
-  return requested !== '' && profileKindLabel(requested) !== 'Perfil' ? requested as ProfileKind : null;
+  return PROFILE_KIND_CHOICES.find(([value]) => value === requested)?.[0] ?? null;
 }
 
 /** The server publishes a profile from this score upwards. */
