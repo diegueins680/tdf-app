@@ -105,6 +105,7 @@ apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-10-04_checkout_amount_corres
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-10-04_merch_commission_exact.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-22_merch_discount_codes.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-22_merch_order_payments.sql"
+apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql"
 TDF_MERCH_RUNTIME_DATABASE_URL="$TDF_MERCH_RUNTIME_URL" \
   node "$TDF_MERCH_RUNTIME_ROOT/scripts/__tests__/merch-commission-postgres.mjs"
 

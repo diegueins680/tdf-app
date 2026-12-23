@@ -71,6 +71,38 @@ transferencia, como piloto.
 - Datafast, PayPal y la transferencia directa de la compradora siguen sin
   recorrido propio para pedidos de tienda.
 
+## Adenda 2026-12-23: transferencia bancaria de la compradora
+
+Requisito MKT-MERCH-TRANSFER-001. Un pedido de tienda también puede pagarse por
+transferencia bancaria, con el mismo recorrido de las entradas de eventos y
+sobre los mismos registros compartidos (intento `manual_verify`, evidencia y
+decisión de una segunda persona).
+
+1. **Interruptor.** Usa `merch.checkout.manual`, que ya existía y sigue
+   apagado en todos los ambientes.
+2. **Plazos.** Elegir transferencia aparta el stock 2 horas. Avisar de la
+   transferencia lo aparta 48 horas desde el aviso. Son valores iniciales
+   fijados en el código; el dueño del producto puede cambiarlos. El vencimiento
+   de un pedido con transferencia depende solo de ese plazo, no de la regla de
+   30 minutos de los pagos en curso.
+3. **Quién confirma.** Una persona administradora estricta de TDF, porque el
+   dinero llega a la cuenta de TDF. No puede confirmar un pedido comprado con
+   su propio correo. La vendedora no confirma pagos.
+4. **Un solo camino de pago.** Un pedido que eligió transferencia no puede
+   iniciar un pago en línea, y al revés. Una transferencia rechazada cierra el
+   pedido (decisión 3: un pedido se paga una sola vez).
+5. **Dinero tardío.** Si la transferencia se confirma después de vencido el
+   plazo, no se marca el pedido como pagado: queda un caso de conciliación y el
+   equipo devuelve el dinero a mano.
+6. **Sin comprobante adjunto.** La compradora informa solo la referencia.
+
+La transferencia directa deja de estar entre lo pendiente de la consecuencia
+final de esta decisión; Datafast y PayPal siguen sin recorrido propio. El
+costo del procesador sigue sin registrarse de forma automática: los registros
+compartidos de pago no guardan hoy la comisión del proveedor de un cobro, así
+que no hay dato que trasladar al settlement. Una transferencia no tiene costo
+de procesador.
+
 ## Alternativas descartadas
 
 - Esperar al reparto automático de cada proveedor: correcto a largo plazo, pero
@@ -85,4 +117,4 @@ transferencia, como piloto.
 
 `scripts/test-merch-order-payments.sh` (CI: `tdf_merch_payments_test`) y
 `MerchRuntimeSpec` (aprobación de settlement con y sin datos verificados).
-Requisitos MKT-MERCH-PAY-001 y MKT-MERCH-PAYOUT-001.
+Requisitos MKT-MERCH-PAY-001, MKT-MERCH-TRANSFER-001 y MKT-MERCH-PAYOUT-001.

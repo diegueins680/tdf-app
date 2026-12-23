@@ -1,7 +1,7 @@
 # Paying a store order online, and paying the seller
 
 Status: specified and implemented behind flags that are off. Requirements
-MKT-MERCH-PAY-001 and MKT-MERCH-PAYOUT-001; ADR 0140. Nothing here turns a flag
+MKT-MERCH-PAY-001, MKT-MERCH-TRANSFER-001 and MKT-MERCH-PAYOUT-001; ADR 0140. Nothing here turns a flag
 on. External sellers stay blocked by the legal, tax and operations checklist in
 [OPERATIONS.md](./OPERATIONS.md).
 
@@ -33,6 +33,55 @@ on. External sellers stay blocked by the legal, tax and operations checklist in
 - **Order response.** `payment` carries `checkoutId`, `checkoutStatus`,
   `expiresAt`, `inProgress` and `payable`. The order lookup token is also the
   checkout lookup token.
+
+## Paying by bank transfer
+
+Requirement MKT-MERCH-TRANSFER-001. The journey is the one tickets use, on the
+same shared payment records and with the same staff decision.
+
+1. On the order page the buyer chooses **Pay by bank transfer**. The order
+   shows where to transfer, the exact amount and its order number as the
+   reference, and keeps its items for **2 hours**.
+2. The buyer transfers and reports the receipt or reference number. This is a
+   claim, not a payment: the order stays unpaid. It keeps its items for
+   **48 hours** from the report.
+3. A strict administrator finds the money in TDF's bank account and confirms
+   it in the store administration page (**Bank transfers for store orders**).
+   The order becomes paid, its stock is consumed and the seller sees it. If
+   the money is not there, the administrator refuses it with a reason the
+   buyer reads; the order fails and its stock is released.
+
+Rules:
+
+- **Switches.** `merch.checkout`, `merch.checkout.runtime_ready` and
+  `merch.checkout.manual` must be on for the checkout's environment, the
+  `bank_transfer` provider must be verified for the merchandise flow, and the
+  instructions must be set (`COMMERCE_BANK_TRANSFER_INSTRUCTIONS`, or
+  `MERCH_BANK_TRANSFER_INSTRUCTIONS` for store orders only).
+  `GET /merch/capabilities` reports it as `paymentMethods.bankTransfer`.
+- **One way to pay.** An order that chose a transfer cannot start an online
+  payment, and an order with an online payment in progress cannot choose a
+  transfer. The buyer cannot cancel it either; it closes by itself when its
+  hold ends.
+- **Payable once.** A refused transfer closes the order. The buyer starts a
+  new one.
+- **A different person confirms.** The transfer is reported by a contact
+  record created for the buyer. The reviewer must be a strict administrator
+  and cannot confirm an order bought with their own email. The seller does not
+  confirm payments: the money arrives in TDF's account.
+- **Late money.** A transfer confirmed after the hold ended is refused: the
+  stock may already be sold to someone else. It is recorded as a
+  reconciliation case and staff return the money by hand.
+- **Processor cost.** A bank transfer has none; the order's processor cost
+  stays at zero.
+- The buyer reports a reference only. Uploading a receipt image is not part
+  of this change.
+
+Routes: `POST /merch/orders/{orderId}/bank-transfer`,
+`POST /merch/orders/{orderId}/bank-transfer/evidence`,
+`GET /merch/admin/bank-transfers` and
+`POST /merch/admin/orders/{orderId}/bank-transfer/review`. The order response
+gains `bankTransfer`.
 
 ## Paying the seller (pilot)
 
@@ -73,8 +122,12 @@ invoices her only its commission.
 
 ## Not in this change
 
-- Datafast, PayPal and a buyer's direct bank transfer for store orders.
-- Automatic capture of the processor's cost per order.
+- Datafast and PayPal for store orders.
+- Automatic capture of the processor's cost per order. The shared payment
+  records hold no provider fee for a paid checkout today (only the quoted
+  subtotal is written), so there is nothing to carry into the settlement yet.
+- A receipt image for a bank transfer, and returning a late or refused
+  transfer through the system (staff return it by hand).
 - Automatic splits at the provider.
 - Refunds of store orders through the provider (the refund flags stay off).
 
@@ -84,4 +137,6 @@ invoices her only its commission.
 applies the migration twice on the production-shaped schema and drives the
 built API: checkout exposure, refusal while the switch is off, refusal without
 a ready provider, payment in progress against cancellation and expiry, single
-payment, and the payout details rules. No provider is contacted.
+payment, the bank transfer journey (choice, report, confirmation, refusal,
+both hold limits and money confirmed late), and the payout details rules. No
+provider is contacted.

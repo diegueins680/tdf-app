@@ -10,6 +10,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import PaymentAlternativesNotice from '../components/payments/PaymentAlternativesNotice';
 import HostedProviderCheckout from '../components/payments/HostedProviderCheckout';
 import { merchHostedMethods } from '../api/checkoutPaymentAlternatives';
+import MerchOrderBankTransfer from '../components/merch/MerchOrderBankTransfer';
 
 // Retain the forms' existing ten-character minimum and API text limits.
 function messageError(raw: string, maximum: number, en: boolean): string | null {
@@ -48,6 +49,13 @@ function OrderTracking({ orderId }: { orderId: string }) {
     enabled: payable || Boolean(payment?.inProgress),
     retry: false,
   });
+  // Bank transfer is offered only while the order can still start a payment.
+  const transferOffered = useQuery({
+    queryKey: ['merch-order-bank-transfer-offered', orderId],
+    queryFn: async () => (await Merch.capabilities()).paymentMethods.bankTransfer,
+    enabled: payable,
+    retry: false,
+  });
   const report = useMutation({
     mutationFn: (request: Report) => Merch.reportIssue(orderId, stored!.token, request.type, request.message, request.key),
     onSuccess: async () => {
@@ -78,7 +86,9 @@ function OrderTracking({ orderId }: { orderId: string }) {
   const issues = data.issues ?? [];
   const canCancelUnpaid = !cancel.isSuccess && !paymentLocked && !payment?.inProgress
     && data.commercialStatus === 'created' && data.paymentStatus === 'pending' && data.fulfillmentStatus === 'pending';
-  const showPayment = Boolean(payment && stored && (payable || payment.inProgress) && data.paymentStatus === 'pending');
+  const transferChosen = Boolean(data.bankTransfer);
+  const canChooseTransfer = payable && !paymentLocked && transferOffered.data === true;
+  const showPayment = Boolean(payment && stored && !transferChosen && (payable || payment.inProgress) && data.paymentStatus === 'pending');
   const canReviewExperience = data.commercialStatus === 'cancelled' || data.fulfillmentStatus === 'delivered';
   const busy = report.isPending || cancel.isPending || claimReview.isPending;
   const canWrite = !busy && !order.isFetching && !order.isError;
@@ -114,7 +124,7 @@ function OrderTracking({ orderId }: { orderId: string }) {
                 ? `Your items are held until ${new Date(payment.expiresAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. This order can be paid once: if the payment fails, the items are released and you start a new order.`
                 : `Tus productos están apartados hasta las ${new Date(payment.expiresAt).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}. Este pedido se paga una sola vez: si el pago falla, los productos se liberan y haces un pedido nuevo.`}
             </Typography>
-            {hostedMethods.isSuccess && hostedMethods.data.length === 0 && !payment.inProgress && <Alert severity="info">
+            {hostedMethods.isSuccess && hostedMethods.data.length === 0 && !payment.inProgress && !canChooseTransfer && <Alert severity="info">
               {en ? 'Online payment is not available for this order right now. Report a problem below and we will help you.' : 'El pago en línea no está disponible para este pedido en este momento. Registra una incidencia abajo y te ayudamos.'}
             </Alert>}
             <HostedProviderCheckout
@@ -129,6 +139,14 @@ function OrderTracking({ orderId }: { orderId: string }) {
             />
           </Stack>
         </Paper>}
+        {stored && (transferChosen || canChooseTransfer) && <MerchOrderBankTransfer
+          orderId={orderId}
+          token={stored.token}
+          order={data}
+          offered={canChooseTransfer}
+          english={en}
+          onChanged={() => order.refetch()}
+        />}
         <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}><Stack spacing={2}><Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}><Chip label={`${language === 'en' ? 'Payment' : 'Pago'}: ${merchStatusLabel(data.paymentStatus, language)}`} /><Chip label={`${language === 'en' ? 'Fulfillment' : 'Preparación'}: ${merchStatusLabel(data.fulfillmentStatus, language)}`} /><Chip label={`${language === 'en' ? 'Refund' : 'Reembolso'}: ${merchStatusLabel(data.refundStatus, language)}`} /></Stack><Divider />{lines.map((line, index) => <Stack key={line.id ?? index} direction="row" justifyContent="space-between"><Typography>{line.product?.name} · {line.variant?.name} × {line.quantity}</Typography></Stack>)}<Divider />{(data.discountMinor ?? 0) > 0 && <Stack direction="row" justifyContent="space-between"><Typography>{en ? 'Discount' : 'Descuento'}{data.discountCode ? ` (${data.discountCode})` : ''}</Typography><Typography>−{formatMerchMoney(data.discountMinor ?? 0, data.currency)}</Typography></Stack>}{data.shippingMinor > 0 && <Stack direction="row" justifyContent="space-between"><Typography>{en ? 'Delivery' : 'Entrega'}</Typography><Typography>{formatMerchMoney(data.shippingMinor, data.currency)}</Typography></Stack>}<Stack direction="row" justifyContent="space-between"><Typography fontWeight={900}>Total</Typography><Typography fontWeight={900}>{formatMerchMoney(data.totalMinor, data.currency)}</Typography></Stack></Stack></Paper>
         {canReviewExperience && <Paper component="section" variant="outlined" sx={{ p: 3, borderRadius: 3 }}><Stack spacing={2}><Typography component="h2" variant="h5" fontWeight={800}>{language === 'en' ? 'Verified purchase review' : 'Evaluación de compra verificada'}</Typography><Typography>{language === 'en' ? 'Link this private order to your signed-in account to review the store and any eligible received products. Your private order access is not shown publicly.' : 'Vincula esta orden privada con tu cuenta iniciada para evaluar la tienda y los productos recibidos que sean elegibles. El acceso privado a tu pedido no se muestra públicamente.'}</Typography>{claimReview.isError && <Alert severity="error">{language === 'en' ? 'Sign in with the buyer account and try again. This order may already belong to another account.' : 'Inicia sesión con la cuenta compradora e inténtalo de nuevo. Esta orden puede estar vinculada a otra cuenta.'}</Alert>}<Button variant="contained" disabled={!canWrite || Boolean(intent)} onClick={() => { if (canWrite && !intent && canReviewExperience) claimReview.mutate(); }}>{claimReview.isPending ? (language === 'en' ? 'Linking…' : 'Vinculando…') : (language === 'en' ? 'Review verified purchase' : 'Evaluar compra verificada')}</Button></Stack></Paper>}
         <Box component="section" aria-labelledby="order-timeline"><Typography id="order-timeline" component="h2" variant="h5" fontWeight={800}>{en ? 'Updates' : 'Novedades'}</Typography>{timeline.length === 0 ? <Typography color="text.secondary">{language === 'en' ? 'No public updates yet.' : 'Todavía no hay novedades públicas.'}</Typography> : <Stack component="ol" spacing={1} sx={{ pl: 3 }}>{timeline.map((raw, index) => { const event = raw as { eventType?: string; publicNote?: string; createdAt?: string }; return <Box component="li" key={`${event.createdAt}-${index}`}><Typography fontWeight={700}>{merchStatusLabel(event.eventType ?? '', language)}</Typography>{event.publicNote && <Typography>{event.publicNote}</Typography>}</Box>; })}</Stack>}</Box>

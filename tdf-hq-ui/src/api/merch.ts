@@ -35,6 +35,8 @@ export type MerchPayoutProfile = components['schemas']['MerchPayoutProfile'];
 export type MerchPayoutProfileRequest = components['schemas']['MerchPayoutProfileRequest'];
 export type MerchDiscountCodeRequest = components['schemas']['MerchDiscountCodeRequest'];
 export type MerchDiscountPreview = components['schemas']['MerchDiscountPreview'];
+export type MerchAdminBankTransfer = components['schemas']['MerchAdminBankTransfer'];
+export type MerchBankTransferReviewRequest = components['schemas']['MerchBankTransferReviewRequest'];
 
 const CART_KEY_PREFIX = 'tdf-merch-cart:';
 const ORDER_KEY_PREFIX = 'tdf-merch-order:';
@@ -118,6 +120,14 @@ export const Merch = {
     post<MerchOrder>(`/merch/orders/${encodeURIComponent(orderId)}/cancel`, { reason }, {
       headers: { ...orderHeaders(token), 'Idempotency-Key': idempotencyKey },
     }),
+  selectBankTransfer: (orderId: string, token: string) =>
+    post<MerchOrder>(`/merch/orders/${encodeURIComponent(orderId)}/bank-transfer`, {}, { headers: orderHeaders(token) }),
+  reportBankTransfer: (orderId: string, token: string, customerReference: string) =>
+    post<MerchOrder>(`/merch/orders/${encodeURIComponent(orderId)}/bank-transfer/evidence`, { customerReference }, { headers: orderHeaders(token) }),
+  adminBankTransfers: (status?: string) =>
+    get<MerchAdminBankTransfer[]>(`/merch/admin/bank-transfers${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+  reviewBankTransfer: (orderId: string, payload: MerchBankTransferReviewRequest) =>
+    post<MerchAdminBankTransfer>(`/merch/admin/orders/${encodeURIComponent(orderId)}/bank-transfer/review`, payload),
   favorite: (productId: string) => put<void>(`/merch/favorites/${encodeURIComponent(productId)}`, {}),
   unfavorite: (productId: string) => del<void>(`/merch/favorites/${encodeURIComponent(productId)}`),
   sellerStores: () => get<MerchStorefront[]>('/merch/seller/stores'),
