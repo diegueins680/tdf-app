@@ -120,7 +120,7 @@ const english: Copy = {
 };
 
 const targets: Readonly<Record<MerchTourStepId, MerchTourTarget>> = {
-  profile: { kind: 'link', to: '/directorio/administrar' },
+  profile: { kind: 'link', to: '/mis-clasificados' },
   store: { kind: 'application' },
   policies: { kind: 'tab', tab: 'settings' },
   product: { kind: 'tab', tab: 'catalog' },

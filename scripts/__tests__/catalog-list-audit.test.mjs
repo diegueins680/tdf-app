@@ -6765,6 +6765,8 @@ const MERCH_ORDER_BANK_TRANSFER_ENTRY = Object.freeze({
   path: 'tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql',
   introducedBy: '14d60f4d51aff7b3a25a8a9b5e70348350f8c4bd',
 });
+// Corrected in review before any release (transfer expiry decided after the lock), so the reviewed SQL is the corrected revision.
+const MERCH_ORDER_BANK_TRANSFER_REVIEWED_SQL = 'beb339023b95bc58afd39231f644a58184dd550d';
 function beforeMerchOrderBankTransfer(manifest) {
   assert.deepEqual(manifest.migrations.at(-1), MERCH_ORDER_BANK_TRANSFER_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
@@ -6785,7 +6787,7 @@ test('merch order bank transfers append their original SQL after order payments 
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_ORDER_BANK_TRANSFER_ENTRY] });
   const entry = MERCH_ORDER_BANK_TRANSFER_ENTRY;
   await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
-  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(MERCH_ORDER_BANK_TRANSFER_REVIEWED_SQL, entry.path));
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
     objectPath => execFileSync('git', ['show', base + ':' + objectPath],
@@ -6801,6 +6803,8 @@ const MERCH_ORDER_PAYMENTS_ENTRY = Object.freeze({
   path: 'tdf-hq/sql/2026-12-22_merch_order_payments.sql',
   introducedBy: '54183a5b48dbd7625fc16e2603c900c23e4ca687',
 });
+// Corrected in review before any release (pilot boundary, expiry decided after the lock), so the reviewed SQL is the corrected revision.
+const MERCH_ORDER_PAYMENTS_REVIEWED_SQL = '0b359afbb3f8d9ced37c04314bd6c4c9f0c023a2';
 function beforeMerchOrderPayments(current) {
   const manifest = beforeMerchOrderBankTransfer(current);
   assert.deepEqual(manifest.migrations.at(-1), MERCH_ORDER_PAYMENTS_ENTRY);
@@ -6821,7 +6825,7 @@ test('merch order payments append their original SQL after discount codes and ke
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_ORDER_PAYMENTS_ENTRY] });
   const entry = MERCH_ORDER_PAYMENTS_ENTRY;
   await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
-  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(MERCH_ORDER_PAYMENTS_REVIEWED_SQL, entry.path));
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
     objectPath => execFileSync('git', ['show', base + ':' + objectPath],
@@ -6837,6 +6841,8 @@ const MERCH_DISCOUNT_CODES_ENTRY = Object.freeze({
   path: 'tdf-hq/sql/2026-12-22_merch_discount_codes.sql',
   introducedBy: '350830f6587f606e7399c01b02254552a6e74a33',
 });
+// Corrected in review before any release (a failed order keeps its use while it can still be paid), so the reviewed SQL is the corrected revision.
+const MERCH_DISCOUNT_CODES_REVIEWED_SQL = 'bdbebd76f15afb0f3759c58807c8865ae2bab1e5';
 function beforeMerchDiscountCodes(current) {
   const manifest = beforeMerchOrderPayments(current);
   assert.deepEqual(manifest.migrations.at(-1), MERCH_DISCOUNT_CODES_ENTRY);
@@ -6857,7 +6863,7 @@ test('merch discount codes append their original SQL after brand storefronts and
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_DISCOUNT_CODES_ENTRY] });
   const entry = MERCH_DISCOUNT_CODES_ENTRY;
   await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
-  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(MERCH_DISCOUNT_CODES_REVIEWED_SQL, entry.path));
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
     objectPath => execFileSync('git', ['show', base + ':' + objectPath],
@@ -6873,6 +6879,9 @@ const BRAND_STOREFRONTS_ENTRY = Object.freeze({
   path: 'tdf-hq/sql/2026-12-22_brand_storefronts.sql',
   introducedBy: '943929da29722c2ff3a1556b1de2499373348156',
 });
+// The migration was corrected in review before any release (offering intent and the listing audit),
+// so the reviewed SQL is the corrected revision, not the commit that introduced the file.
+const BRAND_STOREFRONTS_REVIEWED_SQL = '34b51ec8d7328328fa4153242846c5bbe2ebc31c';
 function beforeBrandStorefronts(current) {
   const manifest = beforeMerchDiscountCodes(current);
   assert.deepEqual(manifest.migrations.at(-1), BRAND_STOREFRONTS_ENTRY);
@@ -6893,7 +6902,7 @@ test('brand storefronts append their original SQL after protected main and keep 
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, BRAND_STOREFRONTS_ENTRY] });
   const entry = BRAND_STOREFRONTS_ENTRY;
   await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
-  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(BRAND_STOREFRONTS_REVIEWED_SQL, entry.path));
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
     objectPath => execFileSync('git', ['show', base + ':' + objectPath],

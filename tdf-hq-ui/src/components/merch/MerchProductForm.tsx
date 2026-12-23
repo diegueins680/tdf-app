@@ -4,7 +4,7 @@ import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@m
 import AddIcon from '@mui/icons-material/Add';
 import { Merch, createMerchIdempotencyKey, type MerchProduct, type MerchProductRequest } from '../../api/merch';
 import { merchCategoryLabel, readMerchIntegerInput, readMerchMoneyInput } from '../../utils/merch';
-import { draftFromProduct, emptyVariant, initialProduct, readProductDraft, variantNameFromOptions, type ProductDraft, type VariantDraft } from './productDraft';
+import { draftFromProduct, emptyVariant, initialProduct, preorderReleaseAtFromDay, preorderReleaseDay, preorderReleaseMissing, readProductDraft, variantNameFromOptions, type ProductDraft, type VariantDraft } from './productDraft';
 
 const CATEGORIES = ['apparel', 'vinyl', 'cd', 'cassette', 'poster', 'accessory', 'limited_edition', 'bundle'] as const;
 
@@ -39,7 +39,9 @@ export default function MerchProductForm({ storeId, language, product, onSaved, 
   }));
   const leadTime = madeToOrder && draft.leadTimeDays.trim() ? readMerchIntegerInput(draft.leadTimeDays, language, 1, 180) : { value: null, error: null };
   const unnamed = draft.variants.some((variant) => !variant.name.trim() && !variantNameFromOptions(variant));
-  const invalid = unnamed || Boolean(leadTime.error) || prices.some((amount) => Boolean(amount.error))
+  const preorder = draft.availabilityMode === 'preorder';
+  const releaseMissing = preorderReleaseMissing(draft);
+  const invalid = unnamed || releaseMissing || Boolean(leadTime.error) || prices.some((amount) => Boolean(amount.error))
     || integers.some((fields) => Boolean(fields.weight.error ?? fields.stock.error));
 
   const save = useMutation({
@@ -74,6 +76,15 @@ export default function MerchProductForm({ storeId, language, product, onSaved, 
             <MenuItem value="made_to_order">{en ? 'Made to order' : 'Bajo pedido'}</MenuItem>
           </TextField>
         </Stack>
+        {preorder && <TextField
+          required
+          type="date"
+          InputLabelProps={{ shrink: true }}
+          label={en ? 'Day the preorder ships' : 'Día en que se entrega la preventa'}
+          value={preorderReleaseDay(draft.preorderReleaseAt)}
+          helperText={en ? 'Buyers see this day before paying.' : 'Quien compra ve este día antes de pagar.'}
+          onChange={(event) => setDraft({ ...draft, preorderReleaseAt: preorderReleaseAtFromDay(event.target.value) })}
+        />}
         {madeToOrder && <TextField
           inputProps={{ inputMode: 'numeric' }}
           label={en ? 'Days you need to make it (optional)' : 'Días que necesitas para hacerlo (opcional)'}
