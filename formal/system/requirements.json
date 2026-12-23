@@ -35845,6 +35845,76 @@
         ],
         "parent": "SYS-MONEY-001"
       }
+    },
+    {
+      "id": "PAY-TIP-PLATFORM-FEE-FUNCTION-001",
+      "title": "Artist tip platform fee function",
+      "statement": "For a tip amount from 0 up to the largest amount whose product with the rate fits the host Int, artistTipPlatformFeeCents returns one tenth of the amount rounded down, so the fee is never negative, is below any positive amount and leaves the artist at least nine tenths.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-TIP-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit tip amount in minor units"
+      ],
+      "state": {
+        "boundary": "TDF.Commerce.ArtistTip.artistTipPlatformFeeBps and artistTipPlatformFeeCents; amount validation, the PayPhone split, the stored tip row and the transfer are not part of this contract",
+        "stateless": "Pure functions; they read and write no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Fee above one tenth of the amount",
+        "Negative fee",
+        "Fee equal to a positive amount",
+        "Fee rounded up"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-TIP-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-TIP-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; PAY-TIP-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/ArtistTip.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Commerce/ArtistTipSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-artist-tip-fee.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [
+        "Above 9223372036854775 minor units the Int product wraps and the fee can be negative. Admitted tips are at most 99,999,999 minor units, so the contract assumes the bound."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for 0 <= amount <= 9223372036854775: fee = floor(amount / 10); 0 <= fee <= amount; amount >= 1 implies fee < amount; 10 * (amount - fee) >= 9 * amount",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Commerce.ArtistTip.artistTipPlatformFeeBps and artistTipPlatformFeeCents; amount validation, the PayPhone split, the stored tip row and the transfer are not part of this contract",
+        "obligations": [
+          "PAY-TIP-PLATFORM-FEE-FUNCTION-001:fee-exact",
+          "PAY-TIP-PLATFORM-FEE-FUNCTION-001:fee-bounds"
+        ],
+        "parent": "PAY-TIP-001"
+      }
     }
   ]
 }

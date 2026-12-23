@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The twelve requirements below are different in kind. Each
+no proof covers that much. The thirteen requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -26,6 +26,7 @@ completely, for every input in the declared domain.
 | PAY-DOMO-CANCEL-REFUND-FUNCTION-001 | `TDF.Commerce.DomoCancellation.validateDomoCancellationPolicy`, `depositRetainedBasisPoints`, `domoCancellationRefund` | `policy-validation`, `retention-rate`, `refund-exact`, `refund-within-collected`, `balance-refunded` | PAY-DOMO-CANCEL-001 |
 | PAY-CART-SUBTOTAL-FUNCTION-001 | `TDF.Commerce.Money.checkedCartSubtotal`, `narrowCartAmount` | `subtotal-admission`, `subtotal-exact`, `narrow-exact` | PAY-CHECKOUT-001 |
 | PAY-AUTHORIZATION-VOID-FUNCTION-001 | guards of `TDF.Commerce.StateMachine.transitionPayment`; `authorize`, `voidAuthorization` | `lifecycle-validation`, `authorize-contract`, `void-admission`, `void-release` | SYS-MONEY-001 |
+| PAY-TIP-PLATFORM-FEE-FUNCTION-001 | `TDF.Commerce.ArtistTip.artistTipPlatformFeeBps`, `artistTipPlatformFeeCents` | `fee-exact`, `fee-bounds` | PAY-TIP-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -78,9 +79,9 @@ decoder, or what a client does with it.
 
 ## Expression translator
 
-The four contracts below read whole function bodies, not one comparison. They share
+The five contracts below read whole function bodies, not one comparison. They share
 `scripts/lib/haskell_expr.py`, which accepts only integer and Boolean expressions:
-literals, names, `+ - *`, `div` by a positive literal on `Integer`, comparisons,
+literals, names, `+ - *`, `div` by a positive literal, comparisons,
 `&&`, `||`, `if`, `max`, `min`, `not`, `toInteger`, `(maxBound :: Int)` style bounds
 and functions the suite supplies.
 Every value carries its Haskell type. `Int` and `Int64` results wrap at 64 bits,
@@ -188,6 +189,24 @@ that is the dispatch table in `applyPaymentEvent`. And `StateMachine.hs` is a
 reference helper: production payment rows are changed by `CheckoutStore` and
 `PaymentRuntimeStore`, which this proof does not touch.
 
+## Artist tip platform fee — PAY-TIP-PLATFORM-FEE-FUNCTION-001
+
+Contract [artist-tip-fee-function.json](artist-tip-fee-function.json), producer
+`scripts/verify-artist-tip-fee.py`. The rate constant and the fee expression are
+both read from the source; the product is computed in 64-bit `Int`, as compiled.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| fee-exact | for 0 <= amount <= 9223372036854775: fee = floor(amount / 10) |
+| fee-bounds | same amounts: 0 <= fee <= amount; amount >= 1 implies fee < amount; 10 * (amount - fee) >= 9 * amount |
+
+The upper limit is the largest amount whose product with the rate fits `Int`; a
+retained witness shows a larger amount gives a negative fee. Admitted tips are at
+most 99,999,999 minor units, about ninety million times smaller. Witnesses: an
+amount that rounds down and one that divides exactly. Controls: rate 1001, the whole
+amount as fee, rounding up. The contract does not cover amount validation, the
+PayPhone split, the stored row or the transfer.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -236,7 +255,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the twelve requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the thirteen requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require

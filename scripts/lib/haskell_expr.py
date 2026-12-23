@@ -232,9 +232,10 @@ def lower(text, environment):
                        '>=': lambda a, b: a >= b, '==': lambda a, b: a == b, '/=': lambda a, b: a != b}[operator]
             return Value(compare(left.term, right.term), 'Bool')
         if operator == 'div':
-            if kind != 'Integer' or node[3][0] != 'int' or node[3][1] <= 0:
-                raise Unsupported('div is accepted only on Integer with a positive literal divisor')
-            return Value(left.term / right.term, 'Integer')  # floor for a positive divisor
+            if node[3][0] != 'int' or node[3][1] <= 0:
+                raise Unsupported('div is accepted only with a positive literal divisor')
+            # Floor for a positive divisor, as Haskell's div; the quotient cannot leave the 64-bit range.
+            return Value(left.term / right.term, kind)
         result = {'+': left.term + right.term, '-': left.term - right.term, '*': left.term * right.term}[operator]
         return Value(wrap(result) if kind in FIXED else result, kind)
 

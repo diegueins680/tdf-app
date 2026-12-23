@@ -29,6 +29,7 @@ cancel = load('cancel', 'scripts/verify-domo-cancellation-refund.py')
 hs = deposit.hs
 cart = load('cart', 'scripts/verify-cart-amount.py')
 lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
+tip = load('tip', 'scripts/verify-artist-tip-fee.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -160,6 +161,8 @@ class ExpressionTests(unittest.TestCase):
             ('(toInteger a * b + 5000) `div` 10000', {'a': 'Int64', 'b': 'Integer'}, {'a': 1, 'b': 4999}, (0, 'Integer')),
             ('(toInteger a + 5) `div` 10', {'a': 'Int64'}, {'a': -6}, (-1, 'Integer')),
             ('max 0 a', {'a': 'Int64'}, {'a': -5}, (0, 'Int64')),
+            ('a `div` 10', {'a': 'Int64'}, {'a': -7}, (-1, 'Int64')),
+            ('(a * 1000) `div` 10000', {'a': 'Int'}, {'a': 2**63 - 1}, (-1, 'Int')),
             ('max 1 (max a b)', {'a': 'Int64', 'b': 'Int64'}, {'a': 7, 'b': 3}, (7, 'Int64')),
             ('min a b', {'a': 'Int', 'b': 'Int'}, {'a': 7, 'b': 3}, (3, 'Int')),
             ('a - b - 1', {'a': 'Integer', 'b': 'Integer'}, {'a': 10, 'b': 3}, (6, 'Integer')),
@@ -180,7 +183,7 @@ class ExpressionTests(unittest.TestCase):
         import z3
         names = {'a': hs.Value(z3.Int('a'), 'Int64'), 'b': hs.Value(z3.Int('b'), 'Integer'),
                  'n': hs.Value(z3.Int('n'), 'Int'), 'flag': hs.Value(z3.Bool('flag'), 'Bool')}
-        for text in ('a + b', 'a < n', 'a `div` 2', 'b `div` a', 'b `div` 0', 'b `mod` 2', 'a / 2', 'a ^ 2',
+        for text in ('a + b', 'a < n', 'a `div` n', 'b `div` a', 'b `div` 0', 'b `mod` 2', 'a / 2', 'a ^ 2',
                      'negate a', 'abs a', 'unknown', 'max a', 'max a a a', 'toInteger b', 'fromInteger b',
                      'a < a < a', 'flag + 1', 'a && flag', 'if a then b else b', 'let x = a in x',
                      'a . b', '\\x -> x', 'a + ', '(a', 'a where', 'max a b where', '"text"', "a + 'c'",
@@ -292,6 +295,18 @@ class MoneyFunctionTests(unittest.TestCase):
             'unknown state': ('          then PaymentVoided\n', '          then PaymentReleased\n'),
         })
 
+    def test_artist_tip_platform_fee(self):
+        self.check(tip, 'tipfee', {
+            'lower rate': ('artistTipPlatformFeeBps = 1000\n', 'artistTipPlatformFeeBps = 999\n', 'fee-exact'),
+            'fee of a fifth': ('(amountCents * artistTipPlatformFeeBps) `div` 10000', '(amountCents * artistTipPlatformFeeBps) `div` 5000', 'fee-bounds'),
+            'rounded half up': ('(amountCents * artistTipPlatformFeeBps) `div` 10000', '(amountCents * artistTipPlatformFeeBps + 5000) `div` 10000', 'fee-exact'),
+        }, {
+            'rate computed': ('artistTipPlatformFeeBps = 1000\n', 'artistTipPlatformFeeBps = defaultRate\n'),
+            'quot': ('(amountCents * artistTipPlatformFeeBps) `div` 10000', '(amountCents * artistTipPlatformFeeBps) `quot` 10000'),
+            'Int64 amount': ('artistTipPlatformFeeCents :: Int -> Int\n', 'artistTipPlatformFeeCents :: Int64 -> Int64\n'),
+            'guarded fee': ('artistTipPlatformFeeCents amountCents =\n', 'artistTipPlatformFeeCents amountCents\n  | amountCents < 0 = 0\n  | otherwise =\n'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -348,7 +363,8 @@ class ProducerTests(unittest.TestCase):
                                   ('depositpolicy', 'PAY-DEPOSIT-POLICY-FUNCTION-001'),
                                   ('domocancel', 'PAY-DOMO-CANCEL-REFUND-FUNCTION-001'),
                                   ('cartamount', 'PAY-CART-SUBTOTAL-FUNCTION-001'),
-                                  ('paymentauthorization', 'PAY-AUTHORIZATION-VOID-FUNCTION-001')):
+                                  ('paymentauthorization', 'PAY-AUTHORIZATION-VOID-FUNCTION-001'),
+                                  ('tipfee', 'PAY-TIP-PLATFORM-FEE-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})
