@@ -40,6 +40,7 @@ import { buildLoginRedirectPath } from '../utils/loginRouting';
 import { formatInEventTimeZone } from '../utils/dateTime';
 import TicketPricePreview from '../components/events/TicketPricePreview';
 import EventPreparationPanel from '../components/events/EventPreparationPanel';
+import EventScheduleEditor from '../components/events/EventScheduleEditor';
 import EventLineupEditor from '../components/events/EventLineupEditor';
 import EventAdminsCard from '../components/events/EventAdminsCard';
 import EventOrganizerClaimCard from '../components/events/EventOrganizerClaimCard';
@@ -584,6 +585,7 @@ export default function SocialEventDetailPage() {
         )}
 
         {event && canManageEvent && session?.partyId && <EventPreparationPanel key={editorScope} event={event} ownerId={session.partyId} canPlanLogistics={canPlanLogistics} />}
+        {event && canManageEvent && session?.partyId && <EventScheduleEditor key={`schedule:${editorScope}`} event={event} ownerId={session.partyId} fallbackTimezone={timezone} />}
         {event && canManageEvent && session?.partyId && <EventLineupEditor key={`lineup:${editorScope}`} event={event} ownerId={session.partyId} />}
         {eventEnded && memories}
         {event && <Card variant="outlined">
