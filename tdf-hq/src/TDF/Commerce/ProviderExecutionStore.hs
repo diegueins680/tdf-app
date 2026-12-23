@@ -485,7 +485,8 @@ loadAuthorizedCheckout checkoutId lookupTokenHash now = do
 -- the database releases its stock and marks the order failed, so a second
 -- attempt on the same order would sell stock that is no longer reserved. The
 -- buyer starts a new order instead. The switches are read for the checkout's
--- own environment and have no sandbox bypass.
+-- own environment and have no sandbox bypass. TDF collects for a store only
+-- while its merchant invitation's payout pilot lasts (ADR 0140, decision 5).
 merchOrderPaymentRefusal :: Text -> SqlPersistT IO (Maybe Text)
 merchOrderPaymentRefusal checkoutId = do
   rows <- rawSql
@@ -494,16 +495,18 @@ merchOrderPaymentRefusal checkoutId = do
     \   WHERE flag.environment = checkout.environment AND flag.enabled\
     \   AND flag.flag_key IN ('merch.checkout','merch.checkout.runtime_ready','merch.checkout.hosted')),\
     \ NOT EXISTS (SELECT 1 FROM merch_inventory_reservation reservation\
-    \   WHERE reservation.checkout_id = checkout.id AND reservation.status <> 'active')\
+    \   WHERE reservation.checkout_id = checkout.id AND reservation.status <> 'active'),\
+    \ merch_store_payout_pilot_open(placed.store_id, now())\
     \ FROM commerce_checkout_session checkout\
     \ JOIN merch_order placed ON placed.checkout_id = checkout.id AND placed.id::text = checkout.domain_order_id\
     \ WHERE checkout.id = ?::uuid AND checkout.domain_type = 'merch_order'\
     \ FOR UPDATE OF checkout"
     [PersistText checkoutId]
-    :: SqlPersistT IO [(Single Text, Single Text, Single Text, Single Int64, Single Bool)]
+    :: SqlPersistT IO [(Single Text, Single Text, Single Text, Single Int64, Single Bool, Single Bool)]
   pure $ case rows of
-    [(Single status, Single commercial, Single payment, Single switches, Single stockHeld)]
+    [(Single status, Single commercial, Single payment, Single switches, Single stockHeld, Single pilotOpen)]
       | switches /= 3 -> Just "Online payment for store orders is not enabled"
+      | not pilotOpen -> Just "Online payment is not open for this store"
       | status == "failed" || payment == "failed" ->
           Just "The payment for this order failed and its items were released. Start a new order"
       | status `notElem` ["awaiting_payment", "processing"] || commercial /= "created" || payment /= "pending" ->

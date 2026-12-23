@@ -10948,12 +10948,15 @@ paths:
       tags: [Artist merch administration]
       operationId: verifyMerchPayoutProfile
       summary: Confirm a store's tax and payout details as a second person
+      description: The caller sends the version of the details they read. Details saved after that read have another version and are not verified by this call.
       parameters:
         - $ref: '#/components/parameters/MerchStoreId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfileVerifyRequest' } } } }
       responses:
         '200': { description: The verified details, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfile' } } } }
+        '400': { description: The reviewed version is missing or invalid }
         '403': { description: Strict administrator required }
-        '409': { description: 'The details are missing, already verified, or were written by the caller' }
+        '409': { description: 'The details are missing, already verified, were written by the caller, or changed since the caller read them' }
   /merch/seller/stores/{storeId}/discount-codes:
     get:
       tags: [Artist merch seller]
@@ -13623,6 +13626,12 @@ components:
         accountHolderName: { type: string, minLength: 3, maxLength: 160 }
         accountHolderId: { type: string, pattern: '^[0-9]{10}([0-9]{3})?$' }
         sellerOfRecordAccepted: { type: boolean, description: Must be true. The seller sells and invoices her products; TDF collects on her behalf and invoices only its commission. }
+    MerchPayoutProfileVerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, format: int64, description: The version of the payout details the caller read and checked. }
     MerchTaxRegime:
       type: string
       enum: [ruc_general, rimpe_emprendedor, rimpe_negocio_popular]

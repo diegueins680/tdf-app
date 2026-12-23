@@ -10347,7 +10347,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm a store's tax and payout details as a second person */
+        /**
+         * Confirm a store's tax and payout details as a second person
+         * @description The caller sends the version of the details they read. Details saved after that read have another version and are not verified by this call.
+         */
         post: operations["verifyMerchPayoutProfile"];
         delete?: never;
         options?: never;
@@ -12551,6 +12554,13 @@ export interface components {
             accountHolderId: string;
             /** @description Must be true. The seller sells and invoices her products; TDF collects on her behalf and invoices only its commission. */
             sellerOfRecordAccepted: boolean;
+        };
+        MerchPayoutProfileVerifyRequest: {
+            /**
+             * Format: int64
+             * @description The version of the payout details the caller read and checked.
+             */
+            expectedVersion: number;
         };
         /** @enum {string} */
         MerchTaxRegime: "ruc_general" | "rimpe_emprendedor" | "rimpe_negocio_popular";
@@ -44944,7 +44954,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchPayoutProfileVerifyRequest"];
+            };
+        };
         responses: {
             /** @description The verified details */
             200: {
@@ -44955,6 +44969,13 @@ export interface operations {
                     "application/json": components["schemas"]["MerchPayoutProfile"];
                 };
             };
+            /** @description The reviewed version is missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Strict administrator required */
             403: {
                 headers: {
@@ -44962,7 +44983,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The details are missing, already verified, or were written by the caller */
+            /** @description The details are missing, already verified, were written by the caller, or changed since the caller read them */
             409: {
                 headers: {
                     [name: string]: unknown;

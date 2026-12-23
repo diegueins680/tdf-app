@@ -29,27 +29,71 @@ $$;
 --    have the stock released under a payment that then succeeds. The wait is
 --    bounded (30 minutes past the hold) so an attempt that never gets an answer
 --    cannot hold stock for ever; such an attempt is a reconciliation case.
+--
+--    Whether a checkout whose hold has ended may expire now. This is the only
+--    place that states the rule: a later payment rail changes this function and
+--    leaves the locking in merch_release_expired_reservations alone.
+CREATE OR REPLACE FUNCTION merch_checkout_expiry_due(checkout_value UUID, at_value TIMESTAMPTZ)
+RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+  SELECT COALESCE((
+    SELECT checkout.expires_at <= at_value
+       AND (checkout.expires_at <= at_value - interval '30 minutes'
+            OR NOT merch_checkout_payment_in_flight(checkout.id))
+    FROM commerce_checkout_session checkout
+    WHERE checkout.id = checkout_value
+  ), FALSE)
+$$;
+
 CREATE OR REPLACE FUNCTION merch_release_expired_reservations(at_value TIMESTAMPTZ DEFAULT now())
 RETURNS INTEGER LANGUAGE plpgsql AS $$
 DECLARE
-  expired_count INTEGER;
+  candidate_id UUID;
+  changed INTEGER;
+  expired_count INTEGER := 0;
 BEGIN
-  -- Expire the canonical checkout and let merch_apply_checkout_status release
-  -- every linked inventory hold in the same transaction. Keeping checkout,
-  -- order, and inventory transitions on one path also prevents a late browser
-  -- return from reviving an order whose stock was already released.
-  WITH expired AS (
+  -- Payment admission locks the checkout row and then records its attempt
+  -- without changing that row. A single UPDATE that waited for the lock would
+  -- go on with the attempts it saw before waiting, and release stock under a
+  -- payment that had just started. So each candidate is locked first, and the
+  -- rule is evaluated afterwards by a separate statement, which under READ
+  -- COMMITTED sees everything committed while this function waited.
+  FOR candidate_id IN
+    SELECT checkout.id
+    FROM commerce_checkout_session checkout
+    WHERE checkout.domain_type = 'merch_order'
+      AND checkout.status IN ('holding','awaiting_payment','processing','failed')
+      AND checkout.expires_at <= at_value
+    FOR UPDATE OF checkout
+  LOOP
+    -- Expire the canonical checkout and let merch_apply_checkout_status release
+    -- every linked inventory hold in the same transaction. Keeping checkout,
+    -- order, and inventory transitions on one path also prevents a late browser
+    -- return from reviving an order whose stock was already released.
     UPDATE commerce_checkout_session checkout
       SET status = 'expired', updated_at = at_value
-      WHERE checkout.domain_type = 'merch_order'
-        AND checkout.status IN ('holding','awaiting_payment','processing','failed')
-        AND checkout.expires_at <= at_value
-        AND (checkout.expires_at <= at_value - interval '30 minutes'
-             OR NOT merch_checkout_payment_in_flight(checkout.id))
-      RETURNING checkout.id
-  ) SELECT count(*) INTO expired_count FROM expired;
+      WHERE checkout.id = candidate_id
+        AND merch_checkout_expiry_due(checkout.id, at_value);
+    GET DIAGNOSTICS changed = ROW_COUNT;
+    expired_count := expired_count + changed;
+  END LOOP;
   RETURN expired_count;
 END $$;
+
+-- 3b. The payout pilot (ADR 0140, decision 5). TDF collects for a store and
+--     pays it by hand only when a merchant invitation opened the store, and
+--     only while that invitation's pilot lasts. An invitation without pilot
+--     terms opens a store but grants no pilot.
+CREATE OR REPLACE FUNCTION merch_store_payout_pilot_open(store_value UUID, at_value TIMESTAMPTZ DEFAULT now())
+RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM merch_merchant_invitation invitation
+    WHERE invitation.store_id = store_value
+      AND invitation.revoked_at IS NULL
+      AND invitation.pilot_days IS NOT NULL
+      AND at_value >= invitation.store_opened_at
+      AND at_value < invitation.store_opened_at + make_interval(days => invitation.pilot_days)
+  )
+$$;
 
 -- 4. Who TDF pays and who invoices the buyer (MKT-MERCH-PAYOUT-001). One row
 --    per store, written by the store's finance members and checked by a
