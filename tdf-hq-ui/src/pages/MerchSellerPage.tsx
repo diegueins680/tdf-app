@@ -14,7 +14,7 @@ import { Directory } from '../api/directory';
 import { Merch, createMerchIdempotencyKey, type MerchPermissions } from '../api/merch';
 import { PartySelector } from '../components/party-selector/PartySelector';
 import type { PartySelectorOption } from '../api/partySelector';
-import { MAX_PRODUCT_PHOTO_BYTES, merchMemberRoleLabel, merchMemberStatusLabel, merchPermissionLabel, merchSellerErrorMessage, productPhotoProblem, productPhotoUploadErrorMessage, productStatusErrorMessage } from '../utils/merchSellerMessages';
+import { MAX_PRODUCT_PHOTO_BYTES, merchMemberRoleLabel, merchMemberStatusLabel, merchPermissionLabel, merchSellerErrorMessage, productPhotoProblem, productPhotoUploadErrorMessage, productStatusErrorMessage } from '../services/merchSellerMessages';
 import { buildMerchOrdersCsv, formatMerchMoney, merchLanguage, merchStatusLabel, readMerchMoneyInput, type MerchOrderExportRow } from '../utils/merch';
 
 const optionalTrimmed = (value?: string) => {

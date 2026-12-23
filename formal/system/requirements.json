@@ -35592,8 +35592,8 @@
       "confidence": "Verified by unit and component tests and viewed at 390 px against a mocked API; not exercised against the real API or by the invited merchant.",
       "verification": "Jest: directoryProfileHelp.test.ts (score, gaps, refusal wording, type preset and lock), DirectoryManagePage.publish.test.tsx (refusal in the card, adult declaration then publication, type in words, wrapping actions, way back, preset form, locked types), merchSellerMessages.test.ts (refusals, review gaps, photo limit, team wording, access rule), MerchSellerPage.invitation.test.tsx (review refusal, photo field and limit, store request refusal, team wording, guide link), productDraft.test.ts (unnamed first variant, Única only for an only variant), sellerTourSteps.test.ts (profile link, review button), useMerchSellerAccess.test.tsx (one read per answer, no invitation read with a store, silent failures, no session), sidebarMenuRules.test.ts, SidebarNav.test.tsx and SessionMenu.test.tsx (entry listed only with access), authErrorMessage.test.ts (existing email).",
       "implementation": [
-        "tdf-hq-ui/src/utils/directoryProfileHelp.ts",
-        "tdf-hq-ui/src/utils/merchSellerMessages.ts",
+        "tdf-hq-ui/src/services/directoryProfileHelp.ts",
+        "tdf-hq-ui/src/services/merchSellerMessages.ts",
         "tdf-hq-ui/src/hooks/useMerchSellerAccess.ts",
         "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
         "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
@@ -35609,8 +35609,8 @@
         "docs/artist-merch/BRAND_STOREFRONTS.md"
       ],
       "tests": [
-        "tdf-hq-ui/src/utils/directoryProfileHelp.test.ts",
-        "tdf-hq-ui/src/utils/merchSellerMessages.test.ts",
+        "tdf-hq-ui/src/services/directoryProfileHelp.test.ts",
+        "tdf-hq-ui/src/services/merchSellerMessages.test.ts",
         "tdf-hq-ui/src/hooks/useMerchSellerAccess.test.tsx",
         "tdf-hq-ui/src/pages/DirectoryManagePage.publish.test.tsx",
         "tdf-hq-ui/src/pages/MerchSellerPage.invitation.test.tsx",

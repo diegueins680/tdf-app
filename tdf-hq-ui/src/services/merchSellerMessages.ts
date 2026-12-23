@@ -1,5 +1,5 @@
 import type { MerchPermissions, MerchProduct, MerchStorefront } from '../api/merch';
-import type { merchLanguage } from './merch';
+import type { merchLanguage } from '../utils/merch';
 import { friendlyErrorMessage, looksUserFacingSpanish, rawErrorMessage } from '../api/errorMessage';
 
 // MKT-BRAND-TOUR-001: the seller panel speaks to a shop owner, not to staff.

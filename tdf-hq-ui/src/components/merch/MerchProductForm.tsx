@@ -4,7 +4,7 @@ import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@m
 import AddIcon from '@mui/icons-material/Add';
 import { Merch, createMerchIdempotencyKey, type MerchProduct, type MerchProductRequest } from '../../api/merch';
 import { merchCategoryLabel, readMerchIntegerInput, readMerchMoneyInput } from '../../utils/merch';
-import { merchSellerErrorMessage } from '../../utils/merchSellerMessages';
+import { merchSellerErrorMessage } from '../../services/merchSellerMessages';
 import { draftFromProduct, emptyVariant, initialProduct, preorderReleaseAtFromDay, preorderReleaseDay, preorderReleaseMissing, readProductDraft, resolvedVariantName, type ProductDraft, type VariantDraft } from './productDraft';
 
 const CATEGORIES = ['apparel', 'vinyl', 'cd', 'cassette', 'poster', 'accessory', 'limited_edition', 'bundle'] as const;

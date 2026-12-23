@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Merch } from '../api/merch';
 import { useSession } from '../session/SessionContext';
-import { hasMerchSellerAccess } from '../utils/merchSellerMessages';
+import { hasMerchSellerAccess } from '../services/merchSellerMessages';
 
 /** The answers are reused for this long before the menu asks again. */
 export const MERCH_SELLER_ACCESS_STALE_MS = 30 * 60 * 1000;
