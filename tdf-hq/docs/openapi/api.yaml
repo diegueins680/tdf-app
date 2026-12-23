@@ -10911,6 +10911,52 @@ paths:
         '200': { description: The product without that photo, content: { application/json: { schema: { $ref: '#/components/schemas/MerchProduct' } } } }
         '404': { description: Photo or product not found in this store, or the product is awaiting review or archived }
         '409': { description: It is the last approved photo of a product on sale }
+  /merch/seller/stores/{storeId}/payout-profile:
+    get:
+      tags: [Artist merch seller]
+      operationId: getMerchPayoutProfile
+      summary: Read the store's tax and payout details, with the account number masked
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      responses:
+        '200': { description: 'The details, or status missing', content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfile' } } } }
+        '403': { description: Store finance permission required }
+    put:
+      tags: [Artist merch seller]
+      operationId: putMerchPayoutProfile
+      summary: Save who invoices the buyer and which bank account TDF pays
+      description: The seller is the seller of record and must accept it. Saving puts the details back to submitted until a different person on staff verifies them. A settlement cannot be approved for a store without verified details.
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfileRequest' } } } }
+      responses:
+        '200': { description: The saved details with the account number masked, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfile' } } } }
+        '400': { description: A field is invalid or the seller-of-record statement was not accepted }
+        '403': { description: Store finance permission required }
+  /merch/admin/stores/{storeId}/payout-profile:
+    get:
+      tags: [Artist merch administration]
+      operationId: getMerchAdminPayoutProfile
+      summary: Read a store's tax and payout details in full; the read is audited
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      responses:
+        '200': { description: 'The details, or status missing', content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfile' } } } }
+        '403': { description: Strict administrator required }
+  /merch/admin/stores/{storeId}/payout-profile/verify:
+    post:
+      tags: [Artist merch administration]
+      operationId: verifyMerchPayoutProfile
+      summary: Confirm a store's tax and payout details as a second person
+      description: The caller sends the version of the details they read. Details saved after that read have another version and are not verified by this call.
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfileVerifyRequest' } } } }
+      responses:
+        '200': { description: The verified details, content: { application/json: { schema: { $ref: '#/components/schemas/MerchPayoutProfile' } } } }
+        '400': { description: The reviewed version is missing or invalid }
+        '403': { description: Strict administrator required }
+        '409': { description: 'The details are missing, already verified, were written by the caller, or changed since the caller read them' }
   /merch/seller/stores/{storeId}/discount-codes:
     get:
       tags: [Artist merch seller]
@@ -13177,6 +13223,7 @@ components:
             datafast: { type: boolean, description: True only with an enabled flag and complete server credentials. }
             paypal: { type: boolean, description: True only with an enabled flag and complete server credentials. }
             bankTransfer: { type: boolean, description: True only when independent receipt review is operational. }
+            hosted: { type: boolean, description: True only when the hosted provider switch is on and a provider is ready for the merchandise flow. The buyer pays on the order page. }
         automaticPayouts: { type: boolean, enum: [false] }
         message: { type: string }
     MerchProductCategory:
@@ -13236,6 +13283,7 @@ components:
             productsSubmitted: { type: integer, minimum: 0 }
             productsPublished: { type: integer, minimum: 0 }
             discountCodes: { type: integer, minimum: 0 }
+            payoutDetails: { type: string, enum: [missing, submitted, verified] }
         products: { type: array, items: { $ref: '#/components/schemas/MerchProduct' } }
         policies: { type: object, additionalProperties: true }
         shippingZones: { type: array, items: { $ref: '#/components/schemas/MerchShippingZone' } }
@@ -13564,6 +13612,50 @@ components:
         uses: { type: integer, format: int64, description: Orders that used the code and were neither cancelled nor failed at payment. }
         createdAt: { type: string, format: date-time }
         version: { type: integer, format: int64 }
+    MerchPayoutProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [taxRegime, taxId, legalName, bankName, accountType, accountNumber, accountHolderName, accountHolderId, sellerOfRecordAccepted]
+      properties:
+        taxRegime: { $ref: '#/components/schemas/MerchTaxRegime' }
+        taxId: { type: string, pattern: '^[0-9]{10}001$', description: RUC of the person or business that invoices the buyer. }
+        legalName: { type: string, minLength: 3, maxLength: 160 }
+        bankName: { type: string, minLength: 2, maxLength: 80 }
+        accountType: { $ref: '#/components/schemas/MerchBankAccountType' }
+        accountNumber: { type: string, pattern: '^[0-9]{6,20}$' }
+        accountHolderName: { type: string, minLength: 3, maxLength: 160 }
+        accountHolderId: { type: string, pattern: '^[0-9]{10}([0-9]{3})?$' }
+        sellerOfRecordAccepted: { type: boolean, description: Must be true. The seller sells and invoices her products; TDF collects on her behalf and invoices only its commission. }
+    MerchPayoutProfileVerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, format: int64, description: The version of the payout details the caller read and checked. }
+    MerchTaxRegime:
+      type: string
+      enum: [ruc_general, rimpe_emprendedor, rimpe_negocio_popular]
+    MerchBankAccountType:
+      type: string
+      enum: [savings, checking]
+    MerchPayoutProfile:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string, enum: [missing, submitted, verified] }
+        taxRegime: { $ref: '#/components/schemas/MerchTaxRegime' }
+        taxId: { type: string }
+        legalName: { type: string }
+        bankName: { type: string }
+        accountType: { $ref: '#/components/schemas/MerchBankAccountType' }
+        accountNumber: { type: string, description: Masked to its last four digits for the seller; whole for strict administrators. }
+        accountHolderName: { type: string }
+        accountHolderId: { type: string }
+        sellerOfRecordAcceptedAt: { type: string, format: date-time }
+        verifiedAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
     MerchDiscountCodeStateRequest:
       type: object
       additionalProperties: false
@@ -13603,6 +13695,18 @@ components:
         productSubtotalMinor: { type: integer, format: int64 }
         discountMinor: { type: integer, format: int64 }
         discountCode: { type: string, nullable: true }
+        payment:
+          type: object
+          nullable: true
+          description: The checkout that collects this order. A store order is payable once; after a failed payment its items are released and the buyer starts a new order.
+          additionalProperties: false
+          required: [checkoutId, checkoutStatus, expiresAt, inProgress, payable]
+          properties:
+            checkoutId: { type: string, format: uuid }
+            checkoutStatus: { type: string }
+            expiresAt: { type: string, format: date-time }
+            inProgress: { type: boolean, description: A payment has started and has no final answer yet. The order cannot be cancelled meanwhile. }
+            payable: { type: boolean, description: The order can start a payment now. }
         taxMinor: { type: integer, format: int64 }
         shippingMinor: { type: integer, format: int64 }
         processorFeeMinor: { type: integer, format: int64 }
