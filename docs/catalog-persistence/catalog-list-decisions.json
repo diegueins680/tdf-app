@@ -33985,26 +33985,21 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "05dded33c36d254d2f96",
+      "id": "f242c8da3bca47813c8f",
       "reviewed": true,
-      "justification": "Preserve the 308 reviewed migrations of protected main 6b2e42fad85c20407ef5df894aace0e2e2ceb82c in order and every applied SQL byte, ending with 2026-12-22_brand_storefronts, 2026-12-22_merch_discount_codes and 2026-12-22_merch_order_payments, which main merged (#980, #984, #985) while #989 was open; append after them 2026-12-22_event_incentive_vouchers, unchanged. It creates three new tables (event_incentive_campaign, event_incentive_voucher, event_incentive_email_code) with their constraints; it rewrites no existing row and alters no existing table, and none of the three merch migrations reads or writes any of the three. The protected-main review is kept unchanged as previousDecision; the branch's own review of the same append is kept unchanged in concurrentReviewHistory.",
+      "justification": "Preserve the 309 reviewed migrations of protected main 3bcf5f028cb727711a17b80f4c2e0966d8943e53 in order, ending with 2026-12-22_merch_order_payments and 2026-12-22_event_incentive_vouchers, and every applied SQL byte; append only 2026-12-05_artist_profile_photo (ART-PROFILE-PHOTOS-001), introduced at e2490c081c61419610ba1842cfc96de7111132d8, which creates the empty artist_profile_photo table with its constraints and index, republishes the model-declared Party reference registry with artist_profile_photo.artist_party_id and installs the archived-party write guard on the new table. It seeds no data and changes no existing row. The protected-main review is kept unchanged as previousDecision.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "event-incentive-vouchers-20261222",
+      "reviewBatch": "artist-profile-photo-20261205",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 309
+        "valueCount": 310
       },
       "previousDecision": {
-        "$historyRef": "sha256:3725473aa2d5d15692951947e6936775428041628d35b8c37b21fafdfd4ec034"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:454b24128fc04413d9ddecf208c9b22cf34e71ab58333cfea744c4803db96c8a"
-        }
-      ]
+        "$historyRef": "sha256:3d71bd5185e2c0e6016e46c7414cbc485a25f46ded4d408c6f134c4bedff16cd"
+      }
     },
     {
       "id": "fc6953697a05de8adfef",

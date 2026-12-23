@@ -1571,6 +1571,11 @@
       "id": "2026-12-22_event_incentive_vouchers",
       "path": "tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql",
       "introducedBy": "a57755f78b07f13cb9d86bf9f5bca2dad56be0d5"
+    },
+    {
+      "id": "2026-12-05_artist_profile_photo",
+      "path": "tdf-hq/sql/2026-12-05_artist_profile_photo.sql",
+      "introducedBy": "e2490c081c61419610ba1842cfc96de7111132d8"
     }
   ]
 }

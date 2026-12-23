@@ -6759,7 +6759,47 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// EVT-INCENTIVE-001: the event incentive vouchers migration (#989) is the newest append. Protected main
+// ART-PROFILE-PHOTOS-001: the artist profile photo migration (#974) is the newest append, after
+// 2026-12-22_event_incentive_vouchers. Earlier assertions compare the manifest and the decision chain that precede it.
+const ARTIST_PHOTO_ENTRY = Object.freeze({
+  id: '2026-12-05_artist_profile_photo',
+  path: 'tdf-hq/sql/2026-12-05_artist_profile_photo.sql',
+  introducedBy: 'e2490c081c61419610ba1842cfc96de7111132d8',
+});
+const ARTIST_PHOTO_BATCH = 'artist-profile-photo-20261205';
+function beforeArtistPhoto(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), ARTIST_PHOTO_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function artistPhotoDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, ARTIST_PHOTO_BATCH);
+  return tip;
+}
+
+test('the artist profile photo table appends its original SQL and keeps the complete protected manifest decision', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the gallery was last synchronised.
+  const base = '3bcf5f028cb727711a17b80f4c2e0966d8943e53';
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const added = ARTIST_PHOTO_ENTRY;
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, added] });
+  assert.deepEqual(beforeArtistPhoto(manifest), parent);
+  await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = artistPhotoDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+  assert.deepEqual(current.previousDecision, prior);
+});
+
+// EVT-INCENTIVE-001: the event incentive vouchers migration (#989) is the next newest append. Protected main
 // appended the brand storefronts, the merch discount codes and the merch order payments while #989 was open, so it follows them. Earlier assertions compare
 // what precedes it.
 const EVENT_INCENTIVE_VOUCHERS_ENTRY = Object.freeze({
@@ -6767,13 +6807,13 @@ const EVENT_INCENTIVE_VOUCHERS_ENTRY = Object.freeze({
   path: 'tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql',
   introducedBy: 'a57755f78b07f13cb9d86bf9f5bca2dad56be0d5',
 });
-function beforeEventIncentiveVouchers(manifest) {
+function beforeEventIncentiveVouchers(current) {
+  const manifest = beforeArtistPhoto(current);
   assert.deepEqual(manifest.migrations.at(-1), EVENT_INCENTIVE_VOUCHERS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function eventIncentiveVouchersDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = artistPhotoDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'event-incentive-vouchers-20261222');
   return tip;
 }
@@ -6783,7 +6823,7 @@ test('the event incentive vouchers append their original SQL after protected mai
   // Protected main when #989 was synchronised, and the branch head reviewed before it.
   const main = '6b2e42fad85c20407ef5df894aace0e2e2ceb82c';
   const branch = '60aced5d78b3406935145f4b8e3ea0ab8ce80ebf';
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeArtistPhoto(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, EVENT_INCENTIVE_VOUCHERS_ENTRY] });
   const entry = EVENT_INCENTIVE_VOUCHERS_ENTRY;
