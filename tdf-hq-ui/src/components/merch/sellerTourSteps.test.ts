@@ -10,7 +10,7 @@ describe('merch seller tour', () => {
     expect(steps.map((step) => step.id)).toEqual(['profile', 'store', 'policies', 'product', 'photos', 'review']);
     expect(steps.every((step) => !step.done)).toBe(true);
     expect(nextMerchTourStep(steps)?.id).toBe('profile');
-    expect(steps[0]?.target).toEqual({ kind: 'link', to: '/directorio/administrar' });
+    expect(steps[0]?.target).toEqual({ kind: 'link', to: '/mis-clasificados' });
   });
 
   it('moves to opening the store once a selling profile exists', () => {

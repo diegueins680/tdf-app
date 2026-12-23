@@ -6765,6 +6765,9 @@ const BRAND_STOREFRONTS_ENTRY = Object.freeze({
   path: 'tdf-hq/sql/2026-12-22_brand_storefronts.sql',
   introducedBy: '943929da29722c2ff3a1556b1de2499373348156',
 });
+// The migration was corrected in review before any release (offering intent and the listing audit),
+// so the reviewed SQL is the corrected revision, not the commit that introduced the file.
+const BRAND_STOREFRONTS_REVIEWED_SQL = '34b51ec8d7328328fa4153242846c5bbe2ebc31c';
 function beforeBrandStorefronts(manifest) {
   assert.deepEqual(manifest.migrations.at(-1), BRAND_STOREFRONTS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
@@ -6785,7 +6788,7 @@ test('brand storefronts append their original SQL after protected main and keep 
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, BRAND_STOREFRONTS_ENTRY] });
   const entry = BRAND_STOREFRONTS_ENTRY;
   await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
-  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(BRAND_STOREFRONTS_REVIEWED_SQL, entry.path));
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
   const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
     objectPath => execFileSync('git', ['show', base + ':' + objectPath],
