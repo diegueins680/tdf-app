@@ -34304,6 +34304,85 @@
       }
     },
     {
+      "id": "PM-PROJECT-001",
+      "title": "General projects in the production workspace",
+      "statement": "POST /productions accepts the Evento, Concurso and Otro formats with zero songs and builds one project-level chain of template stages backwards from the final date; POST /productions/{project}/actions invites the staff and guest roles. A guest sees and updates only the tasks where it is owner, collaborator or approver.",
+      "domain": "PM",
+      "actors": [
+        "Project coordinator (producer role)",
+        "Project staff",
+        "Guest",
+        "Engineer",
+        "Invited artist or client"
+      ],
+      "preconditions": [
+        "Active TDF session and project membership. Music formats still require at least one song."
+      ],
+      "inputs": [
+        "Project format, final date, stage template and optional songs; invitation role; task updates."
+      ],
+      "state": {
+        "formats": "Sencillo, EP, Álbum, Evento, Concurso, Otro",
+        "roles": "producer, engineer, staff, guest, client"
+      },
+      "allowedTransitions": [
+        "Create a contest or event without songs from a template.",
+        "Staff or a guest advances, blocks or publishes on its own task.",
+        "Staff proposes dates; only the producer confirms them."
+      ],
+      "forbiddenTransitions": [
+        "Music format without songs.",
+        "Guest reading or updating a task not assigned to it.",
+        "Guest or staff editing the plan, inviting or confirming dates.",
+        "Guest seeing date proposals."
+      ],
+      "effects": [
+        "Existing production projects, roles and data are unchanged."
+      ],
+      "authorization": "Project role checked in production_command under the project lock; guest scope in production_visible_version and production_workspace.",
+      "privacy": "A guest's projection contains only its tasks, the people on them and their versions.",
+      "concurrency": "Unchanged: every writer takes the project row lock before reading mutable state.",
+      "idempotency": "Unchanged from MUSIC-PRODUCTION-001.",
+      "failure": "400 for a music format without songs or an unknown role; 403 for guest or staff operations outside their scope.",
+      "recovery": "Use an earlier web image; the migration keeps data. Restoring the earlier functions requires re-applying 2026-11-18_production_workspace.",
+      "observability": "The scoped projection shows each member's tasks; denied operations return a Spanish message.",
+      "authority": "Owner-approved Batalla de Bandas and project-management prompt (2026-12-15): delivery 1 with projects, tasks, schedule, topic channels, staff and scoped guests; first project is the contest.",
+      "source": "formal/production/README.md",
+      "contract": "formal/production/README.md",
+      "property": "A guest never reads or updates a task outside its assignment; formats outside music may have no songs while music formats still need one.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-22_general_projects.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq-ui/src/api/productions.ts",
+        "tdf-hq-ui/src/features/production/projectKinds.ts",
+        "tdf-hq-ui/src/features/production/ProductionForms.tsx",
+        "tdf-hq-ui/src/features/production/WorkspaceViews.tsx",
+        "tdf-hq-ui/src/pages/ProductionWorkspacePage.tsx"
+      ],
+      "tests": [
+        "scripts/test-production-workspace.py",
+        "scripts/verify-production-workspace.sh",
+        "tdf-hq-ui/src/features/production/ProductionForms.test.tsx",
+        "scripts/__tests__/catalog-list-audit.test.mjs"
+      ],
+      "formalModels": [
+        "formal/production/Workspace.tla",
+        "formal/production/read.cfg"
+      ],
+      "verification": "TLC read scenario with Read(actor,p,t,v) and Act(actor,p,t), negative control; PostgreSQL scenario general_projects().",
+      "evidence": "formal/production/README.md, section Proyectos generales.",
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Bounded model and an exercised PostgreSQL scenario; not deployed.",
+      "ambiguity": [
+        "Topic channels and the per-guest channel scope are a later slice."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The model abstracts SQL; the persistence scenario is evidence, not a refinement proof. Not deployed."
+      }
+    },
+    {
       "id": "EVT-AGREEMENT-001",
       "statement": "Only the designated active account can accept the current sent organizer-approved event agreement; accepted content, its plan annex and evidence remain immutable.",
       "authority": "approved",

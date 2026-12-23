@@ -1551,6 +1551,11 @@
       "id": "2026-12-07_artist_social_publication",
       "path": "tdf-hq/sql/2026-12-07_artist_social_publication.sql",
       "introducedBy": "c78f1dab405e9f82a6d71b9d5de0b3d91e2aea18"
+    },
+    {
+      "id": "2026-12-22_general_projects",
+      "path": "tdf-hq/sql/2026-12-22_general_projects.sql",
+      "introducedBy": "c3188ad899e854e791bd2f36ba9aaefe65553c47"
     }
   ]
 }

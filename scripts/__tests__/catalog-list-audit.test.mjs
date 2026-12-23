@@ -6759,6 +6759,51 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
+// PM-PROJECT-001: the general projects migration appends after the artist social publication.
+const GENERAL_PROJECT_ENTRIES = [
+  ['2026-12-22_general_projects', 'c3188ad899e854e791bd2f36ba9aaefe65553c47'],
+].map(([id, introducedBy]) => ({ id, path: `tdf-hq/sql/${id}.sql`, introducedBy }));
+function beforeGeneralProjects(manifest) {
+  assert.deepEqual(manifest.migrations.slice(-GENERAL_PROJECT_ENTRIES.length), GENERAL_PROJECT_ENTRIES);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -GENERAL_PROJECT_ENTRIES.length) };
+}
+function generalProjectsDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'general-projects-20261222');
+  return tip;
+}
+
+test('the general projects migration appends its SQL after the artist social publication and preserves every catalog review', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision the pull requests were combined on, and the head of each reviewed branch.
+  const base = 'b0f6884e6568c10ed3ae20be7f04265d4d4d207e';
+  const branches = {
+
+  };
+  const parent = await integrationParent(base, file);
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ...GENERAL_PROJECT_ENTRIES] });
+  for (const added of GENERAL_PROJECT_ENTRIES) {
+    await integrationExec('git', ['merge-base', '--is-ancestor', added.introducedBy, 'HEAD'], { cwd: integrationRoot });
+    assert.equal(await fs.readFile(path.join(integrationRoot, added.path), 'utf8'), await integrationSource(added.introducedBy, added.path));
+  }
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const reviewAt = async ref => expandAtRevision(await integrationParent(ref, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = generalProjectsDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, await reviewAt(base));
+  const reviews = [];
+  for (const [batch, head] of Object.entries(branches)) {
+    const review = await reviewAt(head);
+    assert.equal(review.reviewBatch, batch);
+    reviews.push(review);
+  }
+  assert.deepEqual(current.concurrentReviewHistory, reviews);
+});
+
 // SOCIAL-STAFF-TOOLS-001: the artist social publication migration (#968) is the newest append,
 // after the fifth combined batch. Earlier assertions compare what precedes it.
 const ARTIST_SOCIAL_PUBLICATION_ENTRY = Object.freeze({
@@ -6767,12 +6812,12 @@ const ARTIST_SOCIAL_PUBLICATION_ENTRY = Object.freeze({
   introducedBy: 'c78f1dab405e9f82a6d71b9d5de0b3d91e2aea18',
 });
 function beforeArtistSocialPublication(manifest) {
-  assert.deepEqual(manifest.migrations.at(-1), ARTIST_SOCIAL_PUBLICATION_ENTRY);
-  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+  const prefix = beforeGeneralProjects(manifest);
+  assert.deepEqual(prefix.migrations.at(-1), ARTIST_SOCIAL_PUBLICATION_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
 }
 function artistSocialPublicationDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = generalProjectsDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'artist-social-posts-20261219');
   return tip;
 }
@@ -6782,7 +6827,7 @@ test('the artist social publication appends its original SQL after protected mai
   // Protected main when #968 was last synchronised, and the branch head reviewed before it.
   const main = 'd6d96a04ff024605543343f013ff55c7a30cbc6f';
   const branch = 'e2c51770e881c95652a2fa49b6996c5988904073';
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeGeneralProjects(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ARTIST_SOCIAL_PUBLICATION_ENTRY] });
   const entry = ARTIST_SOCIAL_PUBLICATION_ENTRY;
