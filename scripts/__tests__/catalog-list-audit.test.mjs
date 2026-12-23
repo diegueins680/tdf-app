@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, promisify } from 'node:util';
-import { DECISIONS_FILE, expandAtRevision, readExpandedDecisions } from '../lib/catalog-decision-history.mjs';
+import { DECISIONS_FILE, expandAtRevision, objectHash, readExpandedDecisions } from '../lib/catalog-decision-history.mjs';
 
 // Complete retained parent assertions; dated inputs are explicitly projected.
 {
@@ -6792,15 +6792,20 @@ test('merch order bank transfers append their reviewed SQL after protected main 
   await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
   assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(MERCH_ORDER_BANK_TRANSFER_REVIEWED_SQL, entry.path));
   const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
-  const reviewAt = async ref => expandAtRevision(await integrationParent(ref, DECISIONS_FILE),
-    objectPath => execFileSync('git', ['show', ref + ':' + objectPath],
-      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
   const current = merchOrderBankTransferDecision(readExpandedDecisions(integrationRoot).decisions);
   assert.equal(current.evidence.valueCount, manifest.migrations.length);
-  assert.deepEqual(current.previousDecision, await reviewAt(main));
-  const branchReview = await reviewAt(branch);
-  assert.equal(branchReview.reviewBatch, 'merch-order-bank-transfer-20261223');
-  assert.deepEqual(current.concurrentReviewHistory, [branchReview]);
+  // Both earlier reviews are kept whole. The history store is content-addressed and readExpandedDecisions
+  // checks every stored object against its hash, so a reference equal to the hash of the review recorded at
+  // a revision proves the nested review is that review, byte for byte, without walking both expanded graphs.
+  const referenceAt = async ref => ({ $historyRef: objectHash((await integrationParent(ref, DECISIONS_FILE)).decisions.find(isManifest)) });
+  const recorded = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isManifest);
+  assert.equal(recorded.id, current.id);
+  assert.deepEqual(recorded.previousDecision, await referenceAt(main));
+  assert.equal(current.previousDecision.reviewBatch, 'event-incentive-vouchers-20261222');
+  assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
+  assert.deepEqual(recorded.concurrentReviewHistory, [await referenceAt(branch)]);
+  assert.equal(current.concurrentReviewHistory.length, 1);
+  assert.equal(current.concurrentReviewHistory[0].reviewBatch, 'merch-order-bank-transfer-20261223');
 });
 
 // EVT-INCENTIVE-001: the event incentive vouchers migration (#989) precedes it. Protected main
