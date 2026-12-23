@@ -103,6 +103,8 @@ rm -f "$merch_invitation_table"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/test/integration/artist_merch_runtime_fixture.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-10-04_checkout_amount_correspondence.sql"
 apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-10-04_merch_commission_exact.sql"
+apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-22_merch_discount_codes.sql"
+apply_file "$TDF_MERCH_RUNTIME_ROOT/tdf-hq/sql/2026-12-22_merch_order_payments.sql"
 TDF_MERCH_RUNTIME_DATABASE_URL="$TDF_MERCH_RUNTIME_URL" \
   node "$TDF_MERCH_RUNTIME_ROOT/scripts/__tests__/merch-commission-postgres.mjs"
 

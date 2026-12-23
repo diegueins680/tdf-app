@@ -12,6 +12,9 @@ let data: MerchOrder;
 const read = jest.fn<(id: string, token: string) => Promise<MerchOrder>>();
 const initial = (id = 'order-a') => ({ id, orderNumber: id === 'order-a' ? 'SYNTHETIC-A' : 'SYNTHETIC-B', commercialStatus: 'created', paymentStatus: 'pending', fulfillmentStatus: 'pending', refundStatus: 'none', currency: 'USD', totalMinor: 3000, lines: [], timeline: [], issues: [] } as MerchOrder);
 jest.unstable_mockModule('../api/merch', () => ({ Merch: { order: read, reportIssue: report, cancelUnpaidOrder: cancel }, createMerchIdempotencyKey: (scope: string) => `${scope}-synthetic-${++serial}`, readStoredMerchOrder: (id: string) => hasCapability ? { id, token: 'synthetic-private-token' } : null }));
+const hosted = jest.fn<(props: { disabled?: boolean; allowExistingSession?: boolean; offeredMethods: readonly string[] }) => null>(() => null);
+jest.unstable_mockModule('../components/payments/HostedProviderCheckout', () => ({ default: hosted }));
+jest.unstable_mockModule('../api/checkoutPaymentAlternatives', () => ({ merchHostedMethods: async () => ['payphone_card'] }));
 jest.unstable_mockModule('../api/merchReputation', () => ({ MerchReputation: { claimBuyer: claim } }));
 jest.unstable_mockModule('../session/SessionContext', () => ({ getStoredSessionToken: () => null, getActiveSession: () => null }));
 jest.unstable_mockModule('react-i18next', () => ({ useTranslation: () => ({ i18n: { resolvedLanguage: language } }) }));
@@ -137,4 +140,18 @@ it('uses readable English recovery and confirmation labels without exposing a pr
 
 it('does not fetch or show mutation forms without the original private order access', async () => {
   hasCapability = false; await mount(); expect(screen.getByText('Abre este pedido en el navegador donde lo hiciste o contacta a soporte.')).toBeTruthy(); expect(read).not.toHaveBeenCalled(); expect(screen.queryByRole('form')).toBeNull();
+});
+
+it.each([
+  ['inside the grace period', 5, true],
+  ['after the grace period', 31, false],
+])('keeps new payments refused and lets a started one continue only %s', async (_case, minutesSinceHoldEnded, allowed) => {
+  data = { ...initial(), payment: { checkoutId: 'checkout-a', checkoutStatus: 'processing', inProgress: true, payable: false,
+    expiresAt: new Date(Date.now() - minutesSinceHoldEnded * 60_000).toISOString() } } as MerchOrder;
+  hosted.mockClear(); await mount();
+  await waitFor(() => expect(hosted).toHaveBeenCalled());
+  const props = hosted.mock.calls.at(-1)![0];
+  expect(props.disabled).toBe(true); expect(props.offeredMethods).toEqual([]); expect(props.allowExistingSession).toBe(allowed);
+  expect(Boolean(screen.queryByText(/Ya iniciaste el pago de este pedido/))).toBe(allowed);
+  expect(screen.queryByRole('form', { name: 'Cancelar orden sin pagar' })).toBeNull();
 });

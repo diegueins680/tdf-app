@@ -2,7 +2,10 @@
 
 module TDF.Server.MerchRuntimeSpec (spec) where
 
+import           Control.Concurrent (forkIO, threadDelay)
+import           Control.Concurrent.MVar (isEmptyMVar, newEmptyMVar, putMVar, takeMVar)
 import           Control.Monad (unless)
+import           Control.Monad.IO.Class (liftIO)
 import           Control.Monad.Reader (runReaderT)
 import           Codec.Picture (PixelRGB8(..), encodePng, generateImage)
 import           Crypto.Hash (Digest, SHA256, hash)
@@ -14,6 +17,7 @@ import qualified Data.ByteString.Char8 as BS8
 import qualified Data.ByteString.Lazy as BL
 import           Data.Foldable (toList)
 import           Data.Int (Int64)
+import           Data.Scientific (toBoundedInteger)
 import           Data.Set (empty)
 import           Data.Text (Text)
 import qualified Data.Text as T
@@ -132,6 +136,11 @@ field _ _ = Nothing
 textField :: Text -> Aeson.Value -> Maybe Text
 textField key value = case field key value of
   Just (Aeson.String result) -> Just result
+  _ -> Nothing
+
+integerField :: Text -> Aeson.Value -> Maybe Int64
+integerField key value = case field key value of
+  Just (Aeson.Number result) -> toBoundedInteger result
   _ -> Nothing
 
 arrayField :: Text -> Aeson.Value -> [Aeson.Value]
@@ -559,6 +568,72 @@ runHttpChecksWithEvidenceRoot databaseUrl evidenceRoot = do
       >>= expectStatus 200 "Independent settlement hold"
     assert (textField "status" heldSettlement == Just "held")
       "Independent review did not place the settlement on hold"
+    -- MKT-MERCH-PAYOUT-001: no approval towards details nobody has confirmed.
+    let payoutPath = "/merch/seller/stores/" <> storeId <> "/payout-profile"
+        adminPayoutPath = "/merch/admin/stores/" <> storeId <> "/payout-profile"
+        payoutBody = Aeson.object
+          [ "taxRegime" Aeson..= ("rimpe_emprendedor" :: Text)
+          , "taxId" Aeson..= ("1790000000001" :: Text)
+          , "legalName" Aeson..= ("Synthetic Runtime Seller" :: Text)
+          , "bankName" Aeson..= ("Banco Sintético" :: Text)
+          , "accountType" Aeson..= ("savings" :: Text)
+          , "accountNumber" Aeson..= ("2200123456" :: Text)
+          , "accountHolderName" Aeson..= ("Synthetic Runtime Seller" :: Text)
+          , "accountHolderId" Aeson..= ("1790000000" :: Text)
+          , "sellerOfRecordAccepted" Aeson..= True
+          ]
+    _ <- httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
+      >>= expectStatus 409 "Settlement approval without payout details"
+    _ <- httpJson manager port "PUT" payoutPath outsiderHeaders (Just payoutBody)
+      >>= expectStatus 403 "Outsider payout details"
+    submittedPayout <- httpJson manager port "PUT" payoutPath ownerHeaders (Just payoutBody)
+      >>= expectStatus 200 "Owner payout details"
+    assert (textField "status" submittedPayout == Just "submitted")
+      "New payout details were not left for verification"
+    assert (textField "accountNumber" submittedPayout /= Just "2200123456")
+      "The seller view returned the whole account number"
+    _ <- httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
+      >>= expectStatus 409 "Settlement approval with unverified payout details"
+    _ <- httpJson manager port "GET" adminPayoutPath ownerHeaders Nothing
+      >>= expectStatus 403 "Seller read of the staff payout view"
+    -- Verification names the version that was read, so details replaced after
+    -- the read stay unverified.
+    let verifyBody version = Just (Aeson.object ["expectedVersion" Aeson..= (version :: Int64)])
+        readPayoutVersion label = do
+          reviewed <- httpJson manager port "GET" adminPayoutPath adminHeaders Nothing
+            >>= expectStatus 200 label
+          maybe (fail (label <> " omitted the version")) pure (integerField "version" reviewed)
+    reviewedVersion <- readPayoutVersion "Staff read of the payout details"
+    _ <- httpJson manager port "POST" (adminPayoutPath <> "/verify") adminHeaders Nothing
+      >>= expectStatus 400 "Payout details verification without the reviewed version"
+    _ <- httpJson manager port "PUT" payoutPath ownerHeaders (Just payoutBody)
+      >>= expectStatus 200 "Owner payout details replaced after the staff read"
+    _ <- httpJson manager port "POST" (adminPayoutPath <> "/verify") adminHeaders (verifyBody reviewedVersion)
+      >>= expectStatus 409 "Payout details verification of a version that was replaced"
+    currentVersion <- readPayoutVersion "Staff read of the replaced payout details"
+    verifiedPayout <- httpJson manager port "POST" (adminPayoutPath <> "/verify") adminHeaders (verifyBody currentVersion)
+      >>= expectStatus 200 "Payout details verification"
+    assert (textField "status" verifiedPayout == Just "verified")
+      "Verification did not mark the payout details"
+    -- Approval checks the details in its own transaction and waits for a
+    -- replacement that is being saved: here the replacement holds the row,
+    -- the approval must not answer before it commits, and must then refuse.
+    approvalDuringReplacement <- newEmptyMVar
+    answeredEarly <- runSqlPool (do
+      rawExecute
+        "UPDATE merch_store_payout_profile SET account_number='2200999999' WHERE store_id=?::uuid"
+        [PersistText (T.pack storeId)]
+      liftIO $ do
+        _ <- forkIO (httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
+          >>= putMVar approvalDuringReplacement)
+        threadDelay 1500000
+        not <$> isEmptyMVar approvalDuringReplacement) pool
+    assert (not answeredEarly) "Settlement approval did not wait for payout details that were being replaced"
+    _ <- takeMVar approvalDuringReplacement
+      >>= expectStatus 409 "Settlement approval over payout details replaced meanwhile"
+    replacedVersion <- readPayoutVersion "Staff read of the payout details replaced during approval"
+    _ <- httpJson manager port "POST" (adminPayoutPath <> "/verify") adminHeaders (verifyBody replacedVersion)
+      >>= expectStatus 200 "Payout details verification after the replacement"
     approvedSettlement <- httpJson manager port "PATCH" settlementStatusPath independentAdminHeaders (Just approvalBody)
       >>= expectStatus 200 "Independent approval after settlement hold"
     assert (textField "status" approvedSettlement == Just "approved")
@@ -729,7 +804,8 @@ runChecks databaseUrl = do
         :<|> _checkout
         :<|> getOrder
         :<|> _createIssue
-        :<|> cancelOrder = merchPublicServer
+        :<|> cancelOrder
+        :<|> _previewDiscount = merchPublicServer
       cancellation = MerchCancellationRequest "Synthetic buyer no longer wants this unpaid order"
 
   hidden <- runHandler (runReaderT (getOrder orderId (Just "wrong-private-token")) env)

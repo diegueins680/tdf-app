@@ -40,7 +40,7 @@ La tienda no está lanzada. La implementación disponible permite probar localme
 
 ## Tiendas de marca
 
-Las marcas que no son artistas entran con una invitación personal: ver [BRAND_STOREFRONTS.md](./BRAND_STOREFRONTS.md) y ADR 0138.
+Las marcas que no son artistas entran con una invitación personal: ver [BRAND_STOREFRONTS.md](./BRAND_STOREFRONTS.md) y ADR 0138. Opciones de producto, galería, edición con revisión y códigos de descuento: [CATALOG_AND_DISCOUNTS.md](./CATALOG_AND_DISCOUNTS.md) y ADR 0139. Pago en línea de pedidos, datos de facturación y pago, y excepción piloto de pago manual: [PAYMENTS_AND_PAYOUTS.md](./PAYMENTS_AND_PAYOUTS.md) y ADR 0140.
 
 ## Alcance diferido explícito
 

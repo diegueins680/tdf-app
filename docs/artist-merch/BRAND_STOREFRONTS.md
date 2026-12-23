@@ -68,15 +68,18 @@ in the `merch-store` category ("Tienda de marca").
 
 ## First-arrival guide
 
-The seller panel (`/mi-tienda`) shows a six-step guide to an invited account and
-to any store owner with catalog and settings permissions:
+The seller panel (`/mi-tienda`) shows a guide to an invited account and to any
+store owner with catalog and settings permissions. Seven steps are required; an
+eighth, creating a discount code, is optional and never holds the guide back
+(see `CATALOG_AND_DISCOUNTS.md`):
 
 1. Create the brand profile
 2. Open the store
 3. Shipping and returns (a policy **and** a delivery option)
 4. First product
 5. Photos
-6. Submit for review
+6. Invoicing and payout details (see `PAYMENTS_AND_PAYOUTS.md`)
+7. Submit for review
 
 Progress is computed from the server (`setup` on `GET /merch/seller/stores`),
 so it is the same on a phone and a computer and resumes at the first step still
@@ -94,7 +97,7 @@ one invitation, and drives the whole arrival through the built API.
 
 ## Not in this change
 
-Discount codes, product editing with real size and colour options, payment for
-merch orders, payout details and the pilot payout exception are separate
-changes. Rollback: the migration is forward-only; to retire the feature, revoke
+Product editing, size and colour options, photo order and discount codes are in
+`CATALOG_AND_DISCOUNTS.md`. Payment for merch orders, payout details and the
+pilot payout exception are in `PAYMENTS_AND_PAYOUTS.md`. Rollback: the migration is forward-only; to retire the feature, revoke
 unused invitations and suspend the stores, which pauses their classifieds.

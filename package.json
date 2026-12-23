@@ -111,6 +111,8 @@
     "test:directory-event-visibility-migration": "sh scripts/test-directory-event-visibility-migration.sh",
     "test:directory-artist-listings": "bash scripts/test-directory-artist-listings.sh",
     "test:brand-storefronts": "bash scripts/test-brand-storefronts.sh",
+    "test:merch-catalog-discounts": "bash scripts/test-merch-catalog-discounts.sh",
+    "test:merch-order-payments": "bash scripts/test-merch-order-payments.sh",
     "test:latam-venue-discovery-migration": "sh scripts/test-latam-venue-discovery-migration.sh",
     "test:event-operations-foundation-migration": "sh scripts/test-event-operations-foundation-migration.sh",
     "test:event-operations-api-migration": "sh scripts/test-event-operations-api-migration.sh",
