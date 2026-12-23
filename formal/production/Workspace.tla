@@ -3,7 +3,7 @@ EXTENDS Integers, FiniteSets
 CONSTANT Scenario, Unsafe
 VARIABLES tickets, lastRead, edges, version, history, completed, plan, proposal, date, audit, leak
 vars == <<tickets,lastRead,edges,version,history,completed,plan,proposal,date,audit,leak>>
-Actors == {"producer","engineer","artist","client","outside"}
+Actors == {"producer","engineer","staff","guest","artist","client","outside"}
 Versions == {3,4}
 Choices == {"approved","changes"}
 Nodes == {1,2,3}
@@ -38,15 +38,24 @@ Confirm(actor) == /\ actor="producer" /\ proposal>=0 /\ plan<2
                   /\ (Unsafe \/ proposal=plan) /\ audit'=(proposal=plan)
                   /\ date'=date+1 /\ plan'=plan+1 /\ proposal'=-1
                   /\ UNCHANGED <<tickets,lastRead,edges,version,history,completed,leak>>
-\* Client has been granted only P's v3, while staff belong to P.
-Read(actor,p,v) ==
-    LET allowed == p="P" /\ (actor \in {"producer","engineer"} \/ (actor="artist" /\ v=3))
-    IN /\ (allowed \/ Unsafe) /\ leak'=~allowed /\ lastRead'= <<actor,p,v>>
+\* Client has been granted only P's v3, while staff belong to P. PM-PROJECT-001: the guest
+\* belongs to P but is assigned only task A, so it reads A's versions and nothing of task B.
+Tasks == {"A","B"}
+Read(actor,p,t,v) ==
+    LET allowed == p="P" /\ (actor \in {"producer","engineer","staff"} \/ (actor="artist" /\ v=3)
+                                \/ (actor="guest" /\ t="A"))
+    IN /\ (allowed \/ Unsafe) /\ leak'=~allowed /\ lastRead'= <<actor,p,t,v>>
+       /\ UNCHANGED <<tickets,edges,version,history,completed,plan,proposal,date,audit>>
+\* Updating a task: the producer on any task of P; engineer, staff and guest only on task A,
+\* which is assigned to them. Artists, clients and outsiders never update tasks.
+Act(actor,p,t) ==
+    LET allowed == p="P" /\ (actor="producer" \/ (actor \in {"engineer","staff","guest"} /\ t="A"))
+    IN /\ (allowed \/ Unsafe) /\ leak'=~allowed /\ lastRead'= <<actor,p,t,0>>
        /\ UNCHANGED <<tickets,edges,version,history,completed,plan,proposal,date,audit>>
 Next == CASE Scenario="graph" -> (\E a \in Writers,e \in Arcs : Submit(a,e)) \/ (\E a \in Writers : CommitEdge(a))
           [] Scenario \in {"review","decision"} -> Publish \/ \E a \in Actors,v \in Versions,c \in Choices : Decide(a,v,c)
           [] Scenario="plan" -> Propose \/ Edit \/ \E a \in Actors : Confirm(a)
-          [] OTHER -> \E a \in Actors,p \in {"P","Q"},v \in Versions : Read(a,p,v)
+          [] OTHER -> \E a \in Actors,p \in {"P","Q"},t \in Tasks : Act(a,p,t) \/ \E v \in Versions : Read(a,p,t,v)
 Spec == Init /\ [][Next]_vars
 Acyclic == ~Cyclic(edges)
 CurrentApproval == ~completed \/ <<version,"artist","approved">> \in history

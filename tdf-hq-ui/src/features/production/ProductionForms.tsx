@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Label } from '../../api/label';
 import { useSession } from '../../session/SessionContext';
 import type { Action, Project, Task } from '../../api/productions';
+import { musicFormats, projectFormats, projectTemplates } from './projectKinds';
 
 export function Field({ name, title, value, type = 'text', required = true }: { name: string; title: string; value?: string | number; type?: string; required?: boolean }) {
   return <TextField size="small" name={name} label={title} defaultValue={value} type={type} required={required} InputLabelProps={{ shrink: true }} />;
@@ -38,7 +39,6 @@ const optionalId = (data: FormData, name: string) => {
   const value = textValue(data, name);
   return value === '' ? null : Number(value);
 };
-const defaultStages = ['Preproducción', 'Grabación', 'Edición', 'Mezcla', 'Masterización', 'Entrega'];
 export function CreateProject({ save }: { save: (body: Action) => void }) {
   const { session } = useSession();
   const canLink = session?.roles.some(role => ['artist', 'artista', 'admin'].includes(role.toLowerCase())) ?? false;
@@ -46,13 +46,22 @@ export function CreateProject({ save }: { save: (body: Action) => void }) {
   const [linkedTracks, setLinkedTracks] = useState<string[]>([]);
   const tracks = useQuery({ queryKey: ['production-source-tracks',session?.partyId], queryFn: () => Label.listTracks(session?.partyId),
     enabled: canLink && showTracks && !!session?.partyId });
-  const [stages, setStages] = useState(defaultStages.map((name, index) => ({ name, days: index === 5 ? 0 : 1 })));
-  return <Form submit="Crear producción privada" action={data => save({ title: data.get('title'), format: data.get('format'), delivery: data.get('delivery'),
+  const [format, setFormat] = useState('Sencillo');
+  const [stages, setStages] = useState(projectTemplates['Producción musical']!);
+  const music = musicFormats.includes(format);
+  return <Form submit="Crear proyecto privado" action={data => save({ title: data.get('title'), format: data.get('format'), delivery: data.get('delivery'),
     songs: [...linkedTracks.map(track => ({ track })), ...textValue(data, 'songs').split('\n').map(title => title.trim()).filter(Boolean).map(title => ({ title }))], template: stages })}>
     <Field name="title" title="Nombre del proyecto" />
-    <SelectField name="format" title="Formato">{['Sencillo', 'EP', 'Álbum'].map(format => <option key={format}>{format}</option>)}</SelectField>
-    <Field name="delivery" title="Entrega final" type="date" />
-    <TextField required={!linkedTracks.length} multiline minRows={3} label="Canciones, una por línea" name="songs" />
+    <label>Tipo de proyecto<select aria-label="Tipo de proyecto" name="format" value={format} style={{ display: 'block', padding: 8, maxWidth: '100%' }}
+      onChange={e => { setFormat(e.target.value); setStages(projectTemplates[e.target.value === 'Concurso' ? 'Batalla de Bandas'
+        : musicFormats.includes(e.target.value) ? 'Producción musical' : 'Evento']!); }}>
+      {projectFormats.map(option => <option key={option}>{option}</option>)}</select></label>
+    <label>Plantilla de etapas<select aria-label="Plantilla de etapas" style={{ display: 'block', padding: 8, maxWidth: '100%' }}
+      onChange={e => setStages(projectTemplates[e.target.value]!)} defaultValue="">
+      <option value="" disabled>Elegir otra plantilla</option>
+      {Object.keys(projectTemplates).map(name => <option key={name}>{name}</option>)}</select></label>
+    <Field name="delivery" title={music ? 'Entrega final' : 'Fecha final del proyecto'} type="date" />
+    <TextField required={music && !linkedTracks.length} multiline minRows={3} label={music ? 'Canciones, una por línea' : 'Canciones, una por línea (opcional)'} name="songs" />
     {canLink && <details onToggle={event => setShowTracks(event.currentTarget.open)}><summary>Vincular pistas propias del label</summary>
       {tracks.isLoading && <p>Cargando pistas…</p>}
       {tracks.isError && <p>No se pudieron cargar tus pistas.</p>}

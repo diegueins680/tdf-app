@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import { calendarEntries, deliveryRisks, nextPerson, pendingDependencies, personName, workingDate, type Project, type Task } from '../../api/productions';
 import { Field, Form, SelectField, TaskForm } from './ProductionForms';
+import { actsOnOwnTasks } from './projectKinds';
 import { Reviews, type Save } from './Review';
 
 export function TaskCard({ p, t, actor, save }: { p: Project; t: Task; actor: number; save: Save }) {
   const [expanded, setExpanded] = useState(false);
-  const editable = p.role === 'producer' || (p.role === 'engineer' && (actor === t.owner || t.collaborators.includes(actor)));
+  const editable = p.role === 'producer' || (actsOnOwnTasks(p.role) && (actor === t.owner || t.collaborators.includes(actor)));
   const dependencies = pendingDependencies(p, t);
   const approved = t.versions.find(v => v.feedback.some(f => f.kind === 'approve'));
   return <Card variant="outlined"><CardContent><Stack spacing={1}>
@@ -49,7 +50,7 @@ export function Timeline({ p, save }: { p: Project; save: Save }) {
       {t.status !== 'Completada' && t.due < workingDate() && <Typography color="error">Entrega atrasada</Typography>}
       <Typography variant="body2">{t.duration} días · {personName(p, nextPerson(t))}
         {t.needs.length > 0 && ` · Depende de ${p.tasks.filter(n => t.needs.includes(n.id)).map(n => n.title).join(', ')}`}</Typography>
-      {p.role !== 'client' && t.status !== 'Completada' && <details><summary>Evaluar retraso</summary><Form submit="Calcular fechas afectadas" action={d => void save({ op: 'propose', task: t.id, finish: d.get('finish') })}>
+      {!['client', 'guest'].includes(p.role) && t.status !== 'Completada' && <details><summary>Evaluar retraso</summary><Form submit="Calcular fechas afectadas" action={d => void save({ op: 'propose', task: t.id, finish: d.get('finish') })}>
         <Field name="finish" title="Finalización prevista" type="date" /></Form></details>}
     </div>)}
     {p.proposals.map(a => <Card key={a.id} variant="outlined"><CardContent><Typography variant="h6">{a.confirmed ? 'Ajuste confirmado' : 'Propuesta de ajuste'}</Typography>
