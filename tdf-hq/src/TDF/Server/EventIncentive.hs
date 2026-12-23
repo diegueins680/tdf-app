@@ -57,7 +57,7 @@ import qualified Data.UUID as UUID
 import qualified Data.UUID.V4 as UUIDV4
 import Database.Persist (PersistValue (..), get)
 import Database.Persist.Sql
-  ( Single (..), SqlPersistT, fromSqlKey, rawExecute, rawSql, runSqlPool, toSqlKey
+  ( Single (..), SqlPersistT, fromSqlKey, rawExecute, rawExecuteCount, rawSql, runSqlPool, toSqlKey
   , transactionUndo )
 import Servant
 
@@ -448,14 +448,21 @@ storeEmailCodeTx now party eventId code = do
               Nothing ->
                 pure (Left (refusal err409 "incentive_email_missing" "This account has no email address"))
               Just address -> do
-                rawExecute
+                -- Two requests at once both find no row to lock above, so the
+                -- resend window is enforced again where the code is stored:
+                -- the second waits for the first and then changes nothing.
+                stored <- rawExecuteCount
                   "INSERT INTO event_incentive_email_code(party_id, code_sha256, sent_at, expires_at, attempts)\
                   \ VALUES (?, ?, ?, ?, 0)\
                   \ ON CONFLICT (party_id) DO UPDATE SET code_sha256 = EXCLUDED.code_sha256,\
-                  \ sent_at = EXCLUDED.sent_at, expires_at = EXCLUDED.expires_at, attempts = 0"
+                  \ sent_at = EXCLUDED.sent_at, expires_at = EXCLUDED.expires_at, attempts = 0\
+                  \ WHERE event_incentive_email_code.sent_at <= ?"
                   [ PersistInt64 party, PersistText (emailCodeDigest party code)
-                  , PersistUTCTime now, PersistUTCTime (addUTCTime emailCodeLifetime now) ]
-                pure (Right (afDisplayName facts, address))
+                  , PersistUTCTime now, PersistUTCTime (addUTCTime emailCodeLifetime now)
+                  , PersistUTCTime (addUTCTime (negate emailCodeResendAfter) now) ]
+                pure $ if stored == 0
+                  then Left (refusal err429 "incentive_email_wait" "Wait a minute before asking for another code")
+                  else Right (afDisplayName facts, address)
 
 -- | Checks the code the account typed. A wrong code is counted and kept, so
 -- the caller must not undo the transaction on refusal.

@@ -1,6 +1,10 @@
 {-# LANGUAGE OverloadedStrings #-}
 module TDF.EventIncentiveSpec (spec) where
 
+import Control.Concurrent (threadDelay)
+import Control.Concurrent.Async (wait, withAsync)
+import Control.Concurrent.MVar (newEmptyMVar, putMVar, takeMVar)
+import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Logger (runNoLoggingT)
 import qualified Data.ByteString.Char8 as BS
 import Data.Int (Int64)
@@ -148,6 +152,23 @@ spec = do
             state <- expectRight =<< run pool (claimTx (plus 60 doors) fan eventId)
             issued state `shouldBe` ["account"]
             status <$> run pool (storeEmailCodeTx (plus 600 doors) fan eventId "111111") `shouldReturn` Just 409
+
+          it "stores one code when two requests for it arrive together" $ \pool -> do
+            (eventId, _) <- newCampaign pool
+            fan <- newParty pool "race" (plus 60 opens) False
+            -- The first request has stored its code but not committed, so the
+            -- second finds no row to lock and waits where the code is stored.
+            stored <- newEmptyMVar
+            commit <- newEmptyMVar
+            withAsync (run pool (storeEmailCodeTx doors fan eventId "123456" <* liftIO (putMVar stored () >> takeMVar commit))) $ \first -> do
+              takeMVar stored
+              withAsync (run pool (storeEmailCodeTx doors fan eventId "654321")) $ \second -> do
+                threadDelay 500000
+                putMVar commit ()
+                _ <- expectRight =<< wait first
+                status <$> wait second `shouldReturn` Just 429
+            status <$> run pool (confirmEmailCodeTx (plus 10 doors) fan "654321") `shouldReturn` Just 409
+            expectRight =<< run pool (confirmEmailCodeTx (plus 20 doors) fan "123456")
 
           it "redeems a voucher once, inside the window, for its own event" $ \pool -> do
             (eventId, _) <- newCampaign pool
