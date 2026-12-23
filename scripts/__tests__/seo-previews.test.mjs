@@ -243,6 +243,24 @@ test('fixed pages describe themselves, private pages stay out of search, others 
   assert.equal(await other.text(), shell);
 });
 
+test('the terms, the privacy policy and the contact details are readable without JavaScript', async () => {
+  const legal = { '/terminos-y-condiciones': 'Términos y Condiciones', '/politica-de-privacidad': 'Política de Privacidad', '/contacto': 'Contacto' };
+  for (const path of ['/', '/marketplace', '/reservar']) {
+    const html = await (await middleware(context(path))).text();
+    for (const [href, label] of Object.entries(legal)) assert.ok(html.includes(`<a href="${href}">${label}</a>`), `${path} links ${href}`);
+  }
+  // Cloudflare Pages serves public/<name>.html at /<name>.
+  for (const [href, label] of Object.entries(legal)) {
+    const page = readFileSync(new URL(`../../tdf-hq-ui/public${href}.html`, import.meta.url), 'utf8');
+    assert.match(page, new RegExp(`<h1>${label}</h1>`));
+    assert.ok(page.includes(`<link rel="canonical" href="https://www.tdfrecords.net${href}" />`));
+    assert.match(page, /info@tdfrecords\.net/);
+    assert.match(page, /Félix Oralabal N45-55, Quito, Ecuador/);
+    assert.doesNotMatch(page, /<script/i);
+    for (const other of Object.keys(legal)) if (other !== href) assert.ok(page.includes(`href=".${other}.html"`), `${href} links ${other}`);
+  }
+});
+
 test('every fixed sitemap page has its own title and description', () => {
   const paths = pathsInSitemap(readFileSync(new URL('../../tdf-hq-ui/public/sitemap.xml', import.meta.url), 'utf8'));
   const pages = paths.map(publicPage);
