@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "e521d75da892d63aea0d9f70058a169937429acbec7dfbfa1d56a2066bd56bb2",
+    "tdf-hq/tdf-hq.cabal": "29c07db8d208d666e3c85ca15d2d1074df857c88f74f6becb0e5a869747dc313",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1720,11 +1720,20 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
-      "reviewedAgainst": "ae9708a67b09a16485f425df18eb43f5c90be356",
+      "reviewedAgainst": "34a56d3c6c7e5a46a9eb757ce552549a2b55ad51",
       "previousSha256": "4c0ce02d1b600323ef8f8d4d39085a4570f402b1909b4b70cde536700bde4ad1",
-      "currentSha256": "e521d75da892d63aea0d9f70058a169937429acbec7dfbfa1d56a2066bd56bb2",
+      "currentSha256": "c4224c6a08fb488920e1183de52413a3e019046b03c5300714505be38c89cbf8",
+      "change": "Register the library modules TDF.Server.EventIncentive and TDF.Routes.EventIncentive and the test module TDF.EventIncentiveSpec.",
+      "semanticReview": "Compared with main's reviewed file, only those three module lines differ. No dependency, version, flag or compiler option changes. The new modules serve the incentive voucher routes and are not read by the authorization or recovery verifiers.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
+    },
+    {
+      "source": "tdf-hq/tdf-hq.cabal",
+      "reviewedAgainst": "3bcf5f028cb727711a17b80f4c2e0966d8943e53",
+      "previousSha256": "c4224c6a08fb488920e1183de52413a3e019046b03c5300714505be38c89cbf8",
+      "currentSha256": "29c07db8d208d666e3c85ca15d2d1074df857c88f74f6becb0e5a869747dc313",
       "change": "Register the library module TDF.Server.MerchBankTransfer.",
-      "semanticReview": "The only difference from the reviewed file is one new exposed-module line. No dependency, version, flag or compiler option changes. The module holds the bank transfer journey of store orders and is not read by the authorization or recovery verifiers.",
+      "semanticReview": "Compared with main's reviewed file (which registered the event incentive modules), only that one exposed-module line differs. No dependency, version, flag or compiler option changes. The module holds the bank transfer journey of store orders and is not read by the authorization or recovery verifiers.",
       "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]

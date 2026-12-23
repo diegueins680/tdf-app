@@ -1568,6 +1568,11 @@
       "introducedBy": "54183a5b48dbd7625fc16e2603c900c23e4ca687"
     },
     {
+      "id": "2026-12-22_event_incentive_vouchers",
+      "path": "tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql",
+      "introducedBy": "a57755f78b07f13cb9d86bf9f5bca2dad56be0d5"
+    },
+    {
       "id": "2026-12-23_merch_order_bank_transfer",
       "path": "tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql",
       "introducedBy": "14d60f4d51aff7b3a25a8a9b5e70348350f8c4bd"

@@ -827,6 +827,11 @@
   },
   {
    "method": "GET",
+   "path": "/public/events/{eventId}/incentive",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/public/events/{eventId}/tickets",
    "boundary": "public-read"
   },
