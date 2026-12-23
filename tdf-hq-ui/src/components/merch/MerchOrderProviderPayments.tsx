@@ -231,7 +231,7 @@ export default function MerchOrderProviderPayments({
 
   const returnUrl = typeof window === 'undefined' ? '' : new URL(`/tienda/orden/${encodeURIComponent(orderId)}`, window.location.origin).toString();
   const blocked = disabled || busy;
-  if (rails.length === 0 && !notice && !busy) return null;
+  if (rails.length === 0 && !notice && !busy && !paypalOrderId && !datafast) return null;
   return (
     <Stack spacing={1.5}>
       {notice && <Alert severity={notice.severity} role={notice.severity === 'error' ? 'alert' : 'status'}>{notice.text}</Alert>}
