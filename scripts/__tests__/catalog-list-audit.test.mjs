@@ -6759,7 +6759,7 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// Batalla de Bandas: the open call, fan identity, fan score and jury migrations append after the artist social publication.
+// Batalla de Bandas: the open call, fan identity, fan score and jury migrations append after the brand storefronts.
 const BATALLA_ENTRIES = [
   ['2026-12-15_music_contest_open_call', '57159f314184aeea7f4f9ac8f14194304afe7e6b'],
   ['2026-12-16_fan_identity_verification', 'f1838d2c68d360c4c1364bb0c75248932cdb3aa4'],
@@ -6773,16 +6773,16 @@ function beforeBatallaBandas(manifest) {
 function batallaDecision(decisions) {
   const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
     && row.evidence?.name === 'migrations');
-  assert.equal(tip.reviewBatch, 'batalla-de-bandas-main-20261222');
+  assert.equal(tip.reviewBatch, 'batalla-de-bandas-main-20261223');
   return tip;
 }
 
-test('the Batalla de Bandas migrations append their SQL after the artist social publication and preserve every catalog review', async () => {
+test('the Batalla de Bandas migrations append their SQL after the brand storefronts and preserve every catalog review', async () => {
   const file = 'scripts/production-migrations.json';
   // The revision the pull requests were combined on, and the head of each reviewed branch.
-  const base = '334cf28f58fb0ab030ef76e75676c9ef8af14a59';
+  const base = 'f724f8b893ea75fed9101ab9abb02ec3c44e065f';
   const branches = {
-    'batalla-de-bandas-main-20261219': '79f1b9d269164af31a6ad24904ef983019b2c357',
+    'batalla-de-bandas-main-20261222': 'c964ade2e7f6f18e6c6bab0671ab65f735e1aea6',
   };
   const parent = await integrationParent(base, file);
   const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
@@ -6807,6 +6807,45 @@ test('the Batalla de Bandas migrations append their SQL after the artist social 
   assert.deepEqual(current.concurrentReviewHistory, reviews);
 });
 
+// MKT-BRAND-STORE-001: the brand storefronts migration (#980) is the newest append, after the artist social publication. Earlier assertions compare what precedes it.
+const BRAND_STOREFRONTS_ENTRY = Object.freeze({
+  id: '2026-12-22_brand_storefronts',
+  path: 'tdf-hq/sql/2026-12-22_brand_storefronts.sql',
+  introducedBy: '943929da29722c2ff3a1556b1de2499373348156',
+});
+// The migration was corrected in review before any release (offering intent and the listing audit),
+// so the reviewed SQL is the corrected revision, not the commit that introduced the file.
+const BRAND_STOREFRONTS_REVIEWED_SQL = '3f3642a8d86d31dec0fd893077b814a546896880';
+function beforeBrandStorefronts(manifest) {
+  const prefix = beforeBatallaBandas(manifest);
+  assert.deepEqual(prefix.migrations.at(-1), BRAND_STOREFRONTS_ENTRY);
+  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
+}
+function brandStorefrontsDecision(decisions) {
+  const tip = batallaDecision(decisions).previousDecision;
+  assert.equal(tip.reviewBatch, 'brand-storefronts-20261222');
+  return tip;
+}
+
+test('brand storefronts append their original SQL after protected main and keep the reviewed manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision this append was reviewed against.
+  const base = '334cf28f58fb0ab030ef76e75676c9ef8af14a59';
+  const manifest = beforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const parent = await integrationParent(base, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, BRAND_STOREFRONTS_ENTRY] });
+  const entry = BRAND_STOREFRONTS_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(BRAND_STOREFRONTS_REVIEWED_SQL, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = brandStorefrontsDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+});
+
 // SOCIAL-STAFF-TOOLS-001: the artist social publication migration (#968) is the newest append,
 // after the fifth combined batch. Earlier assertions compare what precedes it.
 const ARTIST_SOCIAL_PUBLICATION_ENTRY = Object.freeze({
@@ -6814,13 +6853,13 @@ const ARTIST_SOCIAL_PUBLICATION_ENTRY = Object.freeze({
   path: 'tdf-hq/sql/2026-12-07_artist_social_publication.sql',
   introducedBy: 'c78f1dab405e9f82a6d71b9d5de0b3d91e2aea18',
 });
-function beforeArtistSocialPublication(manifest) {
-  const prefix = beforeBatallaBandas(manifest);
-  assert.deepEqual(prefix.migrations.at(-1), ARTIST_SOCIAL_PUBLICATION_ENTRY);
-  return { ...prefix, migrations: prefix.migrations.slice(0, -1) };
+function beforeArtistSocialPublication(current) {
+  const manifest = beforeBrandStorefronts(current);
+  assert.deepEqual(manifest.migrations.at(-1), ARTIST_SOCIAL_PUBLICATION_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function artistSocialPublicationDecision(decisions) {
-  const tip = batallaDecision(decisions).previousDecision;
+  const tip = brandStorefrontsDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'artist-social-posts-20261219');
   return tip;
 }
@@ -6830,7 +6869,7 @@ test('the artist social publication appends its original SQL after protected mai
   // Protected main when #968 was last synchronised, and the branch head reviewed before it.
   const main = 'd6d96a04ff024605543343f013ff55c7a30cbc6f';
   const branch = 'e2c51770e881c95652a2fa49b6996c5988904073';
-  const manifest = beforeBatallaBandas(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
+  const manifest = beforeBrandStorefronts(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, ARTIST_SOCIAL_PUBLICATION_ENTRY] });
   const entry = ARTIST_SOCIAL_PUBLICATION_ENTRY;
