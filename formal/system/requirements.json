@@ -132,6 +132,7 @@
       "property": "admit iff successful exit, no signal/error, completed suite, unchanged source digest",
       "contract": "formal/system/alloy-negative-controls.md",
       "implementation": [
+        "scripts/lib/smt_suite.py",
         "scripts/lib/verification-evidence.mjs",
         "scripts/verify-system-evidence.mjs",
         ".github/workflows/event-operations-formal.yml",
@@ -35222,6 +35223,140 @@
           "ID-SESSION-003:issuance-exact"
         ],
         "parent": "ID-SESSION-003"
+      }
+    },
+    {
+      "id": "SCHOOL-SLOT-OVERLAP-PREDICATE-001",
+      "title": "Lesson interval overlap predicate",
+      "statement": "overlaps holds for two lesson intervals, each with its start before its end, exactly when some instant lies in both half-open intervals; it gives the same answer in either argument order.",
+      "domain": "SCHOOL",
+      "actors": [
+        "Caller of the named function; see SCHOOL-SLOT-SUGGESTION-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Start and end instant of interval a",
+        "Start and end instant of interval b"
+      ],
+      "state": {
+        "boundary": "TDF.Trials.SlotSuggestions.overlaps over the Interval record; the suggestion search that calls it and the PostgreSQL exclusion constraint are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Interval ending where the other starts -> overlapping",
+        "Intervals sharing an instant -> not overlapping"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SCHOOL-SLOT-SUGGESTION-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SCHOOL-SLOT-SUGGESTION-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/lesson-slot-suggestions.md; SCHOOL-SLOT-SUGGESTION-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Trials/SlotSuggestions.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Trials/SlotSuggestionsSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-interval-overlap.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for start a < end a and start b < end b: overlaps a b iff exists t: start a <= t < end a and start b <= t < end b; overlaps a b = overlaps b a",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Trials.SlotSuggestions.overlaps over the Interval record; the suggestion search that calls it and the PostgreSQL exclusion constraint are not part of this contract",
+        "obligations": [
+          "SCHOOL-SLOT-OVERLAP-PREDICATE-001:overlap-equivalence",
+          "SCHOOL-SLOT-OVERLAP-PREDICATE-001:overlap-symmetry"
+        ],
+        "parent": "SCHOOL-SLOT-SUGGESTION-001"
+      }
+    },
+    {
+      "id": "PAY-MUSIC-NUMERIC-WIRE-001",
+      "title": "Music minor units numeric wire range",
+      "statement": "musicMinorUnitsJSON sends an amount as a JSON number only when IEEE 754 binary64 holds that amount exactly, and the database function music_minor_units_json takes its number branch for exactly the same amounts.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-MUSIC-MONEY-WIRE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit amount in minor units"
+      ],
+      "state": {
+        "boundary": "The guard of TDF.MusicRelease.Money.musicMinorUnitsJSON with maxNumericMinor, and the BETWEEN condition of public.music_minor_units_json in the 2026-10-15 migration; JSON rendering, the decoder, the installed function and clients are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Amount that binary64 rounds -> sent as a JSON number",
+        "Amount numeric in Haskell and text in SQL, or the reverse"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-MUSIC-MONEY-WIRE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-MUSIC-MONEY-WIRE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/music-money-wire.md; PAY-MUSIC-MONEY-WIRE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/MusicRelease/Money.hs",
+        "tdf-hq/sql/2026-10-15_music_exact_minor_units.sql"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "scripts/test-music-money-wire-verifier.py"
+      ],
+      "formalModels": [
+        "scripts/verify-music-numeric-wire.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "numeric(amount) implies binary64(amount) = amount; numeric(amount) iff the SQL BETWEEN condition holds",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The guard of TDF.MusicRelease.Money.musicMinorUnitsJSON with maxNumericMinor, and the BETWEEN condition of public.music_minor_units_json in the 2026-10-15 migration; JSON rendering, the decoder, the installed function and clients are not part of this contract",
+        "obligations": [
+          "PAY-MUSIC-NUMERIC-WIRE-001:numeric-exact",
+          "PAY-MUSIC-NUMERIC-WIRE-001:sql-agreement"
+        ],
+        "parent": "PAY-MUSIC-MONEY-WIRE-001"
       }
     }
   ]
