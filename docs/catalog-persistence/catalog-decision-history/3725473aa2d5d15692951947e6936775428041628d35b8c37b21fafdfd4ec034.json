@@ -1,0 +1,21 @@
+{
+  "classification": "security-system-registry",
+  "disposition": "retain-reviewed-deployment-manifest",
+  "specializedModel": "production migration manifest and applied migration ledger",
+  "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
+  "id": "59335306b72decfe31f5",
+  "reviewed": true,
+  "justification": "Preserve the 307 reviewed migrations in order and every applied SQL byte, ending with 2026-12-22_merch_discount_codes; append after them 2026-12-22_merch_order_payments, which adds the merch.checkout.hosted switch (off), the payment-in-flight function, the bounded expiry rule and the store payout details, and depends only on migrations already in the manifest (merch storefronts, unified checkout core, revenue feature flags). Ordered 308-entry manifest keeps the reviewed 307 entries unchanged.",
+  "reviewMethod": "successor-of-reviewed-decision",
+  "reviewBatch": "merch-order-payments-20261222",
+  "evidence": {
+    "file": "scripts/production-migrations.json",
+    "line": 3,
+    "kind": "json-array",
+    "name": "migrations",
+    "valueCount": 308
+  },
+  "previousDecision": {
+    "$historyRef": "sha256:c5ba78c92b43c90ac0e0bf14c20b4f2e6dd68c4d90ad25c478081a299023e497"
+  }
+}

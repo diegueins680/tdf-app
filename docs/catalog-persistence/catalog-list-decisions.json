@@ -33985,20 +33985,20 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "59335306b72decfe31f5",
+      "id": "43a10cc6bcd4b6f4b5d1",
       "reviewed": true,
-      "justification": "Preserve the 307 reviewed migrations in order and every applied SQL byte, ending with 2026-12-22_merch_discount_codes; append after them 2026-12-22_merch_order_payments, which adds the merch.checkout.hosted switch (off), the payment-in-flight function, the bounded expiry rule and the store payout details, and depends only on migrations already in the manifest (merch storefronts, unified checkout core, revenue feature flags). Ordered 308-entry manifest keeps the reviewed 307 entries unchanged.",
-      "reviewMethod": "successor-of-reviewed-decision",
-      "reviewBatch": "merch-order-payments-20261222",
+      "justification": "Preserve the 308 reviewed migrations of protected main 6b2e42fad85c20407ef5df894aace0e2e2ceb82c in order, ending with 2026-12-22_merch_discount_codes and 2026-12-22_merch_order_payments, and every applied SQL byte; append only 2026-12-05_artist_profile_photo (ART-PROFILE-PHOTOS-001), introduced at e2490c081c61419610ba1842cfc96de7111132d8, which creates the empty artist_profile_photo table with its constraints and index, republishes the model-declared Party reference registry with artist_profile_photo.artist_party_id and installs the archived-party write guard on the new table. It seeds no data and changes no existing row. The protected-main review is kept unchanged as previousDecision.",
+      "reviewMethod": "successor-of-reviewed-decisions",
+      "reviewBatch": "artist-profile-photo-20261205",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 308
+        "valueCount": 309
       },
       "previousDecision": {
-        "$historyRef": "sha256:c5ba78c92b43c90ac0e0bf14c20b4f2e6dd68c4d90ad25c478081a299023e497"
+        "$historyRef": "sha256:3725473aa2d5d15692951947e6936775428041628d35b8c37b21fafdfd4ec034"
       }
     },
     {
