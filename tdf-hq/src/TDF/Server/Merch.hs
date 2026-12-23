@@ -16,11 +16,12 @@ import           Control.Monad.Reader (ReaderT, asks)
 import           Crypto.Hash (Digest, SHA256, hash)
 import           Data.Aeson (ToJSON, Value(..), encode, object, toJSON, (.=))
 import qualified Data.Aeson.Key as AesonKey
+import qualified Data.Aeson.KeyMap as AesonKeyMap
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BL
 import           Data.Char (isControl)
 import           Data.Int (Int64)
-import           Data.List (isPrefixOf, nub)
+import           Data.List (isPrefixOf, nub, sort, zip4)
 import           Data.Maybe (catMaybes, fromMaybe, listToMaybe)
 import qualified Data.Set as Set
 import           Data.Text (Text)
@@ -253,6 +254,7 @@ merchPublicServer =
   :<|> getPublicOrder
   :<|> createPublicIssue
   :<|> cancelPublicOrder
+  :<|> previewCartDiscount
 
 listPublicStorefronts :: Maybe Text -> Maybe Text -> Maybe Int -> Maybe Int -> AppM [Value]
 listPublicStorefronts rawQuery rawCategory rawLimit rawOffset = do
@@ -341,7 +343,7 @@ getPublicProduct rawStoreSlug rawProductSlug = do
     \ 'id',product.id,'storeId',product.store_id,'storeSlug',store.slug,'storeName',store.display_name,\
     \ 'slug',product.slug,'name',product.name,'description',product.description,'category',product.category,\
     \ 'status',product.status,'availabilityMode',product.availability_mode,'preorderReleaseAt',product.preorder_release_at,\
-    \ 'buyerLimit',product.buyer_limit,'canonicalUrl','/tienda/'||store.slug||'/producto/'||product.slug,\
+    \ 'buyerLimit',product.buyer_limit,'leadTimeDays',(SELECT source.lead_time_days FROM merch_product source WHERE source.id=product.id),'canonicalUrl','/tienda/'||store.slug||'/producto/'||product.slug,\
     \ 'images',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',image.id,'url','/assets/serve/'||image.object_key,'variants',image.variants,'altText',image.alt_text,'sortOrder',image.sort_order) ORDER BY image.sort_order,image.id),'[]'::jsonb) FROM merch_product_image image WHERE image.product_id=product.id AND image.deleted_at IS NULL AND image.scan_status='clean' AND image.moderation_status='allowed'),\
     \ 'variants',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',variant.id,'sku',variant.sku,'name',variant.name,'optionValues',variant.option_values,'priceMinor',variant.price_minor,'compareAtPriceMinor',variant.compare_at_price_minor,'currency',variant.currency,'weightGrams',variant.weight_grams,'stockMode',variant.stock_mode,'availableQuantity',CASE WHEN variant.stock_mode='made_to_order' THEN NULL ELSE greatest(0,variant.stock_on_hand-variant.stock_sold-variant.stock_reserved) END,'available',variant.stock_mode='made_to_order' OR variant.stock_on_hand-variant.stock_sold-variant.stock_reserved>0) ORDER BY variant.created_at,variant.id),'[]'::jsonb) FROM merch_product_variant variant WHERE variant.product_id=product.id AND variant.active),\
     \ 'related',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',related.id,'slug',related.slug,'name',related.name,'priceFromMinor',related.price_from_minor,'currency',related.currency,'imageUrl',CASE WHEN related.primary_image_object_key IS NULL THEN NULL ELSE '/assets/serve/'||related.primary_image_object_key END) ORDER BY related.published_at DESC),'[]'::jsonb) FROM (SELECT candidate.* FROM merch_public_product candidate WHERE candidate.store_id=product.store_id AND candidate.id<>product.id ORDER BY (candidate.category=product.category) DESC,candidate.published_at DESC LIMIT 4) related),\
@@ -455,7 +457,7 @@ checkoutCart cartId rawToken rawIdempotency request@MerchCheckoutRequest{..} = d
             | otherwise -> pure (Left "Idempotency-Key conflicts with another checkout request")
           []
             | cartStatus == "converted" -> pure (Left "Cart is missing, expired, or no longer editable")
-            | otherwise -> createCheckoutRows now expiresAt environment cartId token mcoShippingZoneId orderId checkoutId storeId currency recipient requestHash idempotencyKey
+            | otherwise -> createCheckoutRows now expiresAt environment cartId token mcoShippingZoneId orderId checkoutId storeId currency recipient requestHash idempotencyKey mcoDiscountCode
           _ -> pure (Left "Checkout idempotency state is ambiguous")
       _ -> pure (Left "Cart is missing, expired, or no longer editable")
   orderIdText <- either (throwError . conflict) pure result
@@ -486,8 +488,8 @@ validateRecipient recipient@MerchRecipientRequest{..} = do
 
 createCheckoutRows
   :: UTCTime -> UTCTime -> Text -> UUID -> Text -> UUID -> UUID -> UUID -> Text -> Text -> MerchRecipientRequest
-  -> Text -> Text -> SqlPersistT IO (Either Text Text)
-createCheckoutRows now expiresAt environment cartId token shippingZoneId orderId checkoutId storeId currency recipient requestHash idempotencyKey = do
+  -> Text -> Text -> Maybe Text -> SqlPersistT IO (Either Text Text)
+createCheckoutRows now expiresAt environment cartId token shippingZoneId orderId checkoutId storeId currency recipient requestHash idempotencyKey rawDiscountCode = do
   -- Serialise buyer-limit evaluation for this seller/email pair. This prevents
   -- concurrent checkout intents from each observing the same remaining limit.
   _ <- (rawSql "SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(?,0))"
@@ -542,11 +544,18 @@ createCheckoutRows now expiresAt environment cartId token shippingZoneId orderId
       :: SqlPersistT IO [(Single Text,Single Int64,Single Text,Single Text,Single (Maybe Text))])
     commissionRows <- (rawSql "SELECT merch_calculate_commission_bps(?::uuid,?)"
       [PersistText storeId,PersistUTCTime now] :: SqlPersistT IO [Single Int])
-    case (zoneRows,policyRows,commissionRows) of
-      ([(Single shippingMethod,Single shipping,Single zoneId)],[(Single policyId,Single policyVersion,Single shippingPolicy,Single returnPolicy,Single preorderPolicy)],[Single commissionBps]) -> do
-        case calculateMerchMoney subtotal 0 0 shipping 0 commissionBps of
+    -- The code row is locked first so that concurrent checkouts count its uses
+    -- one after another and a usage cap cannot be exceeded.
+    discountOutcome <- case rawDiscountCode >>= nonBlank of
+      Nothing -> pure (Right Nothing)
+      Just rawCode -> fmap Just <$> resolveDiscountCode True now storeId rawCode subtotal
+    case (discountOutcome,zoneRows,policyRows,commissionRows) of
+      (Left message,_,_,_) -> pure (Left message)
+      (Right appliedDiscount,[(Single shippingMethod,Single shipping,Single zoneId)],[(Single policyId,Single policyVersion,Single shippingPolicy,Single returnPolicy,Single preorderPolicy)],[Single commissionBps]) -> do
+        let discount = maybe 0 appliedDiscountMinor appliedDiscount
+        case (,) <$> (discountLeavesAmountToPay subtotal discount shipping *> calculateMerchMoney subtotal discount 0 shipping 0 commissionBps) <*> allocateMerchDiscount discount lineSubtotals of
           Left message -> pure (Left message)
-          Right money -> do
+          Right (money, lineDiscounts) -> do
             let orderIdText = uuidText orderId
                 checkoutIdText = uuidText checkoutId
                 orderNumber = "TDF-MERCH-" <> T.toUpper (T.take 12 (T.filter (/='-') orderIdText))
@@ -556,29 +565,35 @@ createCheckoutRows now expiresAt environment cartId token shippingZoneId orderId
                 commissionSnapshot = object ["basis" .= ("product_subtotal_after_discount" :: Text),"commissionBps" .= commissionBps]
             rawExecute
               "INSERT INTO merch_order(id,order_number,store_id,cart_id,customer_email,customer_name,customer_phone,lookup_token_hash,currency,product_subtotal_minor,discount_minor,tax_minor,shipping_minor,processor_fee_minor,tdf_commission_bps,tdf_commission_minor,seller_net_minor,total_minor,shipping_method,shipping_zone_snapshot,recipient_snapshot,policy_snapshot,commission_snapshot,create_idempotency_key,create_request_sha256)\
-              \ VALUES(?::uuid,?,?::uuid,?::uuid,?,?,?,?,?, ?,0,0,?,0,?,?,?,?,?,?::jsonb,?::jsonb,?::jsonb,?::jsonb,?,?)"
+              \ VALUES(?::uuid,?,?::uuid,?::uuid,?,?,?,?,?, ?,?,0,?,0,?,?,?,?,?,?::jsonb,?::jsonb,?::jsonb,?::jsonb,?,?)"
               [ PersistText orderIdText,PersistText orderNumber,PersistText storeId,PersistText (uuidText cartId)
               , PersistText (mrrEmail recipient),PersistText (mrrName recipient),optionalText (mrrPhone recipient)
               , PersistText (hashText token),PersistText currency,PersistInt64 (merchProductSubtotalMinor money)
+              , PersistInt64 (merchDiscountMinor money)
               , PersistInt64 (merchShippingMinor money),PersistInt64 (fromIntegral (merchCommissionBps money))
               , PersistInt64 (merchCommissionMinor money),PersistInt64 (merchSellerNetMinor money),PersistInt64 (merchTotalMinor money)
               , PersistText shippingMethod,PersistText (jsonText shippingSnapshot),PersistText (jsonText recipientSnapshot)
               , PersistText (jsonText policySnapshot),PersistText (jsonText commissionSnapshot)
               , PersistText idempotencyKey,PersistText requestHash
               ]
-            forM_ (zip3 [1 :: Int64 ..] linesFound lineSubtotals) $ \(lineNumber,(Single variantId,Single productId,Single productName,Single variantName,Single sku,Single price,Single quantity,Single variantVersion,Single productVersion,_),lineSubtotal) -> do
+            forM_ appliedDiscount $ \applied -> rawExecute
+              "INSERT INTO merch_discount_redemption(order_id,discount_code_id,store_id,code,discount_minor,terms_snapshot) VALUES(?::uuid,?::uuid,?::uuid,?,?,?::jsonb)"
+              [ PersistText orderIdText, PersistText (appliedDiscountCodeId applied), PersistText storeId
+              , PersistText (appliedDiscountCode applied), PersistInt64 (appliedDiscountMinor applied)
+              , PersistText (jsonText (appliedDiscountTerms applied)) ]
+            forM_ (zip4 [1 :: Int64 ..] linesFound lineSubtotals lineDiscounts) $ \(lineNumber,(Single variantId,Single productId,Single productName,Single variantName,Single sku,Single price,Single quantity,Single variantVersion,Single productVersion,_),lineSubtotal,lineDiscount) -> do
               let productSnapshot = object ["id" .= productId,"name" .= productName,"version" .= productVersion]
                   variantSnapshot = object ["id" .= variantId,"name" .= variantName,"sku" .= sku,"version" .= variantVersion]
               rawExecute
-                "INSERT INTO merch_order_line(order_id,line_number,product_id,variant_id,quantity,unit_price_minor,subtotal_minor,total_minor,product_snapshot,variant_snapshot,policy_snapshot) VALUES(?::uuid,?,?::uuid,?::uuid,?,?,?,?,?::jsonb,?::jsonb,?::jsonb)"
-                [PersistText orderIdText,PersistInt64 lineNumber,PersistText productId,PersistText variantId,PersistInt64 quantity,PersistInt64 price,PersistInt64 lineSubtotal,PersistInt64 lineSubtotal,PersistText (jsonText productSnapshot),PersistText (jsonText variantSnapshot),PersistText (jsonText policySnapshot)]
+                "INSERT INTO merch_order_line(order_id,line_number,product_id,variant_id,quantity,unit_price_minor,subtotal_minor,discount_minor,total_minor,product_snapshot,variant_snapshot,policy_snapshot) VALUES(?::uuid,?,?::uuid,?::uuid,?,?,?,?,?,?::jsonb,?::jsonb || jsonb_build_object('optionValues',(SELECT variant.option_values FROM merch_product_variant variant WHERE variant.id=?::uuid)),?::jsonb)"
+                [PersistText orderIdText,PersistInt64 lineNumber,PersistText productId,PersistText variantId,PersistInt64 quantity,PersistInt64 price,PersistInt64 lineSubtotal,PersistInt64 lineDiscount,PersistInt64 (lineSubtotal-lineDiscount),PersistText (jsonText productSnapshot),PersistText (jsonText variantSnapshot),PersistText variantId,PersistText (jsonText policySnapshot)]
             rawExecute
-              "INSERT INTO commerce_checkout_session(id,domain_type,domain_order_id,status,environment,currency,subtotal_minor,fee_minor,total_minor,customer_email,lookup_token_hash,idempotency_key,expires_at) VALUES(?::uuid,'merch_order',?,'holding',?,?,?,?,?,?,?,?,?)"
-              [PersistText checkoutIdText,PersistText orderIdText,PersistText environment,PersistText currency,PersistInt64 (merchProductSubtotalMinor money),PersistInt64 (merchShippingMinor money),PersistInt64 (merchTotalMinor money),PersistText (mrrEmail recipient),PersistText (hashText token),PersistText idempotencyKey,PersistUTCTime expiresAt]
-            forM_ (zip3 [1 :: Int64 ..] linesFound lineSubtotals) $ \(lineNumber,(Single variantId,_,Single productName,Single variantName,Single sku,Single price,Single quantity,Single variantVersion,_,_),lineSubtotal) -> do
+              "INSERT INTO commerce_checkout_session(id,domain_type,domain_order_id,status,environment,currency,subtotal_minor,discount_minor,fee_minor,total_minor,customer_email,lookup_token_hash,idempotency_key,expires_at) VALUES(?::uuid,'merch_order',?,'holding',?,?,?,?,?,?,?,?,?,?)"
+              [PersistText checkoutIdText,PersistText orderIdText,PersistText environment,PersistText currency,PersistInt64 (merchProductSubtotalMinor money),PersistInt64 (merchDiscountMinor money),PersistInt64 (merchShippingMinor money),PersistInt64 (merchTotalMinor money),PersistText (mrrEmail recipient),PersistText (hashText token),PersistText idempotencyKey,PersistUTCTime expiresAt]
+            forM_ (zip4 [1 :: Int64 ..] linesFound lineSubtotals lineDiscounts) $ \(lineNumber,(Single variantId,_,Single productName,Single variantName,Single sku,Single price,Single quantity,Single variantVersion,_,_),lineSubtotal,lineDiscount) -> do
               rawExecute
-                "INSERT INTO commerce_checkout_line_item(checkout_id,line_number,product_type,product_id,product_version,description,quantity,unit_amount_minor,subtotal_minor,total_minor,snapshot) VALUES(?::uuid,?,'merch_variant',?,?,?, ?,?,?,?,?::jsonb)"
-                [PersistText checkoutIdText,PersistInt64 lineNumber,PersistText variantId,PersistText (T.pack (show variantVersion)),PersistText (productName<>" — "<>variantName),PersistInt64 quantity,PersistInt64 price,PersistInt64 lineSubtotal,PersistInt64 lineSubtotal,PersistText (jsonText (object ["sku" .= sku,"storeId" .= storeId]))]
+                "INSERT INTO commerce_checkout_line_item(checkout_id,line_number,product_type,product_id,product_version,description,quantity,unit_amount_minor,subtotal_minor,discount_minor,total_minor,snapshot) VALUES(?::uuid,?,'merch_variant',?,?,?, ?,?,?,?,?,?::jsonb)"
+                [PersistText checkoutIdText,PersistInt64 lineNumber,PersistText variantId,PersistText (T.pack (show variantVersion)),PersistText (productName<>" — "<>variantName),PersistInt64 quantity,PersistInt64 price,PersistInt64 lineSubtotal,PersistInt64 lineDiscount,PersistInt64 (lineSubtotal-lineDiscount),PersistText (jsonText (object ["sku" .= sku,"storeId" .= storeId]))]
             when (shipping > 0) $ rawExecute
               "INSERT INTO commerce_checkout_line_item(checkout_id,line_number,product_type,product_id,product_version,description,quantity,unit_amount_minor,subtotal_minor,total_minor,snapshot) VALUES(?::uuid,?,'merch_shipping',?,'1','Envío',1,?,?,?,?::jsonb)"
               [PersistText checkoutIdText,PersistInt64 (fromIntegral (length linesFound+1)),PersistText zoneId,PersistInt64 shipping,PersistInt64 shipping,PersistInt64 shipping,PersistText (jsonText shippingSnapshot)]
@@ -591,6 +606,93 @@ createCheckoutRows now expiresAt environment cartId token shippingZoneId orderId
             rawExecute "INSERT INTO merch_fulfillment_event(order_id,event_type,metadata) VALUES(?::uuid,'order_created',?::jsonb)" [PersistText orderIdText,PersistText (jsonText (object ["paymentStatus" .= ("pending"::Text)]))]
             pure (Right orderIdText)
       _ -> pure (Left "An active shipping zone, store policy, and commission policy are required")
+
+nonBlank :: Text -> Maybe Text
+nonBlank raw = let trimmed = T.strip raw in if T.null trimmed then Nothing else Just trimmed
+
+data AppliedDiscount = AppliedDiscount
+  { appliedDiscountCodeId :: Text
+  , appliedDiscountCode   :: Text
+  , appliedDiscountMinor  :: Int64
+  , appliedDiscountTerms  :: Value
+  }
+
+discountNotValid :: Text
+discountNotValid = "This discount code is not valid for this purchase"
+
+-- | MKT-MERCH-DISCOUNT-001. Decides whether a store's code applies to a product
+-- subtotal right now. With @lock@ the code row is locked for the rest of the
+-- transaction and its uses are counted afterwards, in a fresh statement, so
+-- concurrent checkouts cannot both take the last use. Unknown, inactive,
+-- not-yet-valid, expired and exhausted codes share one message.
+resolveDiscountCode :: Bool -> UTCTime -> Text -> Text -> Int64 -> SqlPersistT IO (Either Text AppliedDiscount)
+resolveDiscountCode lock now storeId rawCode subtotal =
+  case normalizeDiscountCode rawCode of
+    Left _ -> pure (Left discountNotValid)
+    Right code -> do
+      rows <- (rawSql
+        ("SELECT id::text,discount_kind,percent_bps,amount_minor,max_redemptions,min_subtotal_minor,\
+         \ (active AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?))\
+         \ FROM merch_discount_code WHERE store_id=?::uuid AND code=?" <> (if lock then " FOR UPDATE" else ""))
+        [PersistUTCTime now, PersistUTCTime now, PersistText storeId, PersistText code]
+        :: SqlPersistT IO [(Single Text, Single Text, Single (Maybe Int), Single (Maybe Int64), Single (Maybe Int), Single Int64, Single Bool)])
+      case rows of
+        [(Single codeId, Single kind, Single percentBps, Single amountMinor, Single maxRedemptions, Single minSubtotal, Single True)] -> do
+          uses <- (rawSql "SELECT merch_discount_code_uses(?::uuid)" [PersistText codeId] :: SqlPersistT IO [Single Int64])
+          let terms = case (kind, percentBps, amountMinor) of
+                ("percent", Just bps, _) -> Just (MerchPercentDiscount bps)
+                ("fixed", _, Just amount) -> Just (MerchFixedDiscount amount)
+                _ -> Nothing
+              exhausted = case (maxRedemptions, uses) of
+                (Just cap, [Single used]) -> used >= fromIntegral cap
+                (Nothing, [Single _]) -> False
+                _ -> True
+          pure $ case terms >>= (`discountForTerms` subtotal) of
+            _ | exhausted -> Left discountNotValid
+            _ | subtotal < minSubtotal ->
+                  Left ("This discount code needs a minimum purchase of USD " <> minorText minSubtotal)
+            Just discount | discount > 0 -> Right AppliedDiscount
+              { appliedDiscountCodeId = codeId
+              , appliedDiscountCode = code
+              , appliedDiscountMinor = discount
+              , appliedDiscountTerms = object
+                  [ "kind" .= kind, "percentBps" .= percentBps, "amountMinor" .= amountMinor
+                  , "minSubtotalMinor" .= minSubtotal, "maxRedemptions" .= maxRedemptions ]
+              }
+            _ -> Left discountNotValid
+        _ -> pure (Left discountNotValid)
+  where
+    minorText amount =
+      let (units, cents) = amount `divMod` 100
+      in T.pack (show units) <> "." <> T.justifyRight 2 '0' (T.pack (show cents))
+
+-- | Shows a buyer what a code would take off the cart, without reserving a use.
+-- The order is created with the same rule; this answer is not a promise if the
+-- cart or the code changes before checkout.
+previewCartDiscount :: UUID -> Maybe Text -> MerchDiscountPreviewRequest -> AppM Value
+previewCartDiscount cartId rawToken MerchDiscountPreviewRequest{..} = do
+  requireFeature "merch.storefronts"
+  requireFeature "merch.public_catalog"
+  token <- requireLookupToken "X-Cart-Lookup-Token" rawToken
+  now <- liftIO getCurrentTime
+  outcome <- runDB $ do
+    carts <- (rawSql
+      "SELECT cart.store_id::text,coalesce((SELECT sum(item.quantity::bigint*variant.price_minor)::bigint FROM merch_cart_item item JOIN merch_product_variant variant ON variant.id=item.variant_id WHERE item.cart_id=cart.id),0)\
+      \ FROM merch_cart cart WHERE cart.id=?::uuid AND cart.lookup_token_hash=? AND cart.status='active' AND cart.expires_at>now()"
+      [PersistText (uuidText cartId), PersistText (hashText token)]
+      :: SqlPersistT IO [(Single Text, Single Int64)])
+    case carts of
+      [(Single storeId, Single subtotal)] -> Just . (,) subtotal <$> resolveDiscountCode False now storeId mdpCode subtotal
+      _ -> pure Nothing
+  case outcome of
+    Nothing -> throwError err404
+    Just (_, Left message) -> throwError (conflict message)
+    Just (subtotal, Right applied) -> pure $ object
+      [ "code" .= appliedDiscountCode applied
+      , "productSubtotalMinor" .= subtotal
+      , "discountMinor" .= appliedDiscountMinor applied
+      , "discountedSubtotalMinor" .= (subtotal - appliedDiscountMinor applied)
+      ]
 
 -- Buyer capability responses intentionally omit recipient_snapshot and direct
 -- contact fields. Sellers load those operational details through separately
@@ -607,8 +709,9 @@ loadOrder orderId token exposedToken =
     \ 'fulfillmentStatus',order_record.fulfillment_status,'refundStatus',order_record.refund_status,\
     \ 'disputeStatus',order_record.dispute_status,'shippingMethod',order_record.shipping_method,\
     \ 'policies',order_record.policy_snapshot,\
+    \ 'discountCode',(SELECT redemption.code FROM merch_discount_redemption redemption WHERE redemption.order_id=order_record.id),\
     \ 'lookupToken',?::text,'createdAt',order_record.created_at,'updatedAt',order_record.updated_at,\
-    \ 'lines',(SELECT jsonb_agg(jsonb_build_object('id',line.id,'quantity',line.quantity,'unitPriceMinor',line.unit_price_minor,'subtotalMinor',line.subtotal_minor,'totalMinor',line.total_minor,'product',line.product_snapshot,'variant',line.variant_snapshot) ORDER BY line.line_number) FROM merch_order_line line WHERE line.order_id=order_record.id),\
+    \ 'lines',(SELECT jsonb_agg(jsonb_build_object('id',line.id,'quantity',line.quantity,'unitPriceMinor',line.unit_price_minor,'subtotalMinor',line.subtotal_minor,'discountMinor',line.discount_minor,'totalMinor',line.total_minor,'product',line.product_snapshot,'variant',line.variant_snapshot) ORDER BY line.line_number) FROM merch_order_line line WHERE line.order_id=order_record.id),\
     \ 'shipment',(SELECT jsonb_build_object('carrier',shipment.carrier,'trackingNumber',shipment.tracking_number,'trackingUrl',shipment.tracking_url,'status',shipment.status,'shippedAt',shipment.shipped_at,'deliveredAt',shipment.delivered_at) FROM merch_shipment shipment WHERE shipment.order_id=order_record.id ORDER BY shipment.created_at DESC LIMIT 1),\
     \ 'timeline',(SELECT coalesce(jsonb_agg(jsonb_build_object('eventType',event.event_type,'fromStatus',event.from_status,'toStatus',event.to_status,'publicNote',event.public_note,'createdAt',event.created_at) ORDER BY event.created_at,event.id),'[]'::jsonb) FROM merch_fulfillment_event event WHERE event.order_id=order_record.id),\
     \ 'issues',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',issue.id,'issueType',issue.issue_type,'status',issue.status,'message',issue.public_message,'resolution',issue.resolution,'createdAt',issue.created_at,'updatedAt',issue.updated_at) ORDER BY issue.created_at,issue.id),'[]'::jsonb) FROM merch_order_issue issue WHERE issue.order_id=order_record.id)\
@@ -743,6 +846,11 @@ merchProtectedServer user =
   :<|> listMerchantInvitations user
   :<|> createMerchantInvitation user
   :<|> revokeMerchantInvitation user
+  :<|> reorderProductImages user
+  :<|> deleteProductImage user
+  :<|> listDiscountCodes user
+  :<|> createDiscountCode user
+  :<|> setDiscountCodeActive user
 
 addFavorite :: AuthedUser -> UUID -> AppM NoContent
 addFavorite user productId = do
@@ -783,7 +891,7 @@ hasStorePermission user storeId permission = do
 
 listSellerStores :: AuthedUser -> AppM [Value]
 listSellerStores user = jsonRows
-  "SELECT jsonb_build_object('id',store.id,'profileId',store.directory_profile_id,'slug',store.slug,'displayName',store.display_name,'description',store.description,'applicationStatus',store.application_status,'operationalStatus',store.operational_status,'reviewerNotes',store.reviewer_notes,'version',store.version,'permissions',jsonb_build_object('catalog',member.can_catalog,'stock',member.can_stock,'orders',member.can_orders,'fulfillment',member.can_fulfillment,'finance',member.can_finance,'settings',member.can_settings),'setup',jsonb_build_object('hasActivePolicy',EXISTS(SELECT 1 FROM merch_store_policy policy WHERE policy.store_id=store.id AND policy.status='active'),'activeShippingZones',(SELECT count(*) FROM merch_shipping_zone zone WHERE zone.store_id=store.id AND zone.active),'products',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived'),'productsWithImages',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived' AND EXISTS(SELECT 1 FROM merch_product_image image WHERE image.product_id=product.id AND image.deleted_at IS NULL)),'productsSubmitted',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('pending_review','published','sold_out','paused')),'productsPublished',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('published','sold_out')))) FROM merch_store_member member JOIN merch_store store ON store.id=member.store_id WHERE member.party_id=? AND member.invitation_status='accepted' ORDER BY store.updated_at DESC"
+  "SELECT jsonb_build_object('id',store.id,'profileId',store.directory_profile_id,'slug',store.slug,'displayName',store.display_name,'description',store.description,'applicationStatus',store.application_status,'operationalStatus',store.operational_status,'reviewerNotes',store.reviewer_notes,'version',store.version,'permissions',jsonb_build_object('catalog',member.can_catalog,'stock',member.can_stock,'orders',member.can_orders,'fulfillment',member.can_fulfillment,'finance',member.can_finance,'settings',member.can_settings),'setup',jsonb_build_object('hasActivePolicy',EXISTS(SELECT 1 FROM merch_store_policy policy WHERE policy.store_id=store.id AND policy.status='active'),'activeShippingZones',(SELECT count(*) FROM merch_shipping_zone zone WHERE zone.store_id=store.id AND zone.active),'products',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived'),'productsWithImages',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived' AND EXISTS(SELECT 1 FROM merch_product_image image WHERE image.product_id=product.id AND image.deleted_at IS NULL)),'productsSubmitted',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('pending_review','published','sold_out','paused')),'productsPublished',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('published','sold_out')),'discountCodes',(SELECT count(*) FROM merch_discount_code code WHERE code.store_id=store.id))) FROM merch_store_member member JOIN merch_store store ON store.id=member.store_id WHERE member.party_id=? AND member.invitation_status='accepted' ORDER BY store.updated_at DESC"
   [PersistInt64 (currentPartyId user)]
 
 submitStoreApplication :: AuthedUser -> Maybe Text -> MerchStoreApplicationRequest -> AppM Value
@@ -1095,7 +1203,7 @@ listManagedProducts user storeId = do
 
 managedProductSql :: Text
 managedProductSql =
-  "SELECT jsonb_build_object('id',product.id,'storeId',product.store_id,'slug',product.slug,'name',product.name,'description',product.description,'category',product.category,'status',product.status,'visibility',product.visibility,'availabilityMode',product.availability_mode,'preorderReleaseAt',product.preorder_release_at,'publishAt',product.publish_at,'unpublishAt',product.unpublish_at,'buyerLimit',product.buyer_limit,'rejectionReason',product.rejection_reason,'version',product.version,'variants',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',variant.id,'sku',variant.sku,'name',variant.name,'optionValues',variant.option_values,'priceMinor',variant.price_minor,'compareAtPriceMinor',variant.compare_at_price_minor,'currency',variant.currency,'weightGrams',variant.weight_grams,'stockMode',variant.stock_mode,'stockOnHand',variant.stock_on_hand,'stockReserved',variant.stock_reserved,'stockSold',variant.stock_sold,'reorderThreshold',variant.reorder_threshold,'active',variant.active,'version',variant.version) ORDER BY variant.created_at,variant.id),'[]'::jsonb) FROM merch_product_variant variant WHERE variant.product_id=product.id),'images',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',image.id,'url','/assets/serve/'||image.object_key,'variants',image.variants,'altText',image.alt_text,'sortOrder',image.sort_order,'scanStatus',image.scan_status,'moderationStatus',image.moderation_status) ORDER BY image.sort_order,image.id),'[]'::jsonb) FROM merch_product_image image WHERE image.product_id=product.id AND image.deleted_at IS NULL)) FROM merch_product product WHERE product.store_id=?::uuid ORDER BY product.updated_at DESC,product.id"
+  "SELECT jsonb_build_object('id',product.id,'storeId',product.store_id,'slug',product.slug,'name',product.name,'description',product.description,'category',product.category,'status',product.status,'visibility',product.visibility,'availabilityMode',product.availability_mode,'preorderReleaseAt',product.preorder_release_at,'publishAt',product.publish_at,'unpublishAt',product.unpublish_at,'buyerLimit',product.buyer_limit,'leadTimeDays',product.lead_time_days,'rejectionReason',product.rejection_reason,'version',product.version,'variants',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',variant.id,'sku',variant.sku,'name',variant.name,'optionValues',variant.option_values,'priceMinor',variant.price_minor,'compareAtPriceMinor',variant.compare_at_price_minor,'currency',variant.currency,'weightGrams',variant.weight_grams,'stockMode',variant.stock_mode,'stockOnHand',variant.stock_on_hand,'stockReserved',variant.stock_reserved,'stockSold',variant.stock_sold,'reorderThreshold',variant.reorder_threshold,'active',variant.active,'version',variant.version) ORDER BY variant.created_at,variant.id),'[]'::jsonb) FROM merch_product_variant variant WHERE variant.product_id=product.id),'images',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',image.id,'url','/assets/serve/'||image.object_key,'variants',image.variants,'altText',image.alt_text,'sortOrder',image.sort_order,'scanStatus',image.scan_status,'moderationStatus',image.moderation_status) ORDER BY image.sort_order,image.id),'[]'::jsonb) FROM merch_product_image image WHERE image.product_id=product.id AND image.deleted_at IS NULL)) FROM merch_product product WHERE product.store_id=?::uuid ORDER BY product.updated_at DESC,product.id"
 
 validateProductRequest :: MerchProductRequest -> AppM ()
 validateProductRequest MerchProductRequest{..} = do
@@ -1106,15 +1214,38 @@ validateProductRequest MerchProductRequest{..} = do
   unless (mpuVisibility `elem` ["public","unlisted","hidden"]) $ throwError (badRequest "Unsupported visibility")
   unless (mpuAvailabilityMode `elem` ["in_stock","preorder","made_to_order"]) $ throwError (badRequest "Unsupported availabilityMode")
   when (mpuAvailabilityMode == "preorder" && mpuPreorderReleaseAt == Nothing) $ throwError (badRequest "preorderReleaseAt is required for preorder")
+  when (maybe False (\days -> days < 1 || days > 180) mpuLeadTimeDays) $ throwError (badRequest "leadTimeDays must be between 1 and 180")
   when (null mpuVariants || length mpuVariants > 100) $ throwError (badRequest "A product requires 1 to 100 variants")
   when (length (nub (map (T.toLower . T.strip . mvrSku) mpuVariants)) /= length mpuVariants) $ throwError (badRequest "Variant SKUs must be unique")
   forM_ mpuVariants $ \MerchVariantRequest{..} -> do
     _ <- either (throwError . badRequest) pure (validateSku mvrSku)
     _ <- requiredSafeText "variant.name" 180 mvrName
+    unless (validOptionValues mvrOptionValues) $
+      throwError (badRequest "optionValues must be an object of up to 5 short text options, such as size and color")
     when (mvrPriceMinor <= 0 || mvrWeightGrams < 1 || mvrWeightGrams > 100000 || mvrStockOnHand < 0 || mvrReorderThreshold < 0) $
       throwError (badRequest "Variant price, weight, or stock is invalid")
     unless (mvrCurrency == "USD") $ throwError (badRequest "The pilot currently supports USD only")
     unless (mvrStockMode `elem` ["finite","made_to_order"]) $ throwError (badRequest "Unsupported stockMode")
+
+-- | Variant options are what a buyer chooses between (size, colour). Keys and
+-- values are short plain text so they can be shown as-is and snapshotted.
+validOptionValues :: Value -> Bool
+validOptionValues (Object options) =
+  let pairs = AesonKeyMap.toList options
+  in length pairs <= 5 && all validPair pairs
+  where
+    validPair (key, String value) = validPart 40 (AesonKey.toText key) && validPart 80 value
+    validPair _ = False
+    validPart limit text =
+      let trimmed = T.strip text
+      in not (T.null trimmed) && trimmed == text && T.length text <= limit && not (T.any isControl text)
+validOptionValues _ = False
+
+-- | A lead time only means something for made-to-order products.
+storedLeadTimeDays :: MerchProductRequest -> PersistValue
+storedLeadTimeDays MerchProductRequest{..}
+  | mpuAvailabilityMode == "made_to_order" = optionalInt mpuLeadTimeDays
+  | otherwise = PersistNull
 
 createProduct :: AuthedUser -> UUID -> Maybe Text -> MerchProductRequest -> AppM Value
 createProduct user storeId rawIdempotency request = do
@@ -1139,20 +1270,30 @@ createProduct user storeId rawIdempotency request = do
   loadProduct resolvedId
 
 insertProduct :: AuthedUser -> UUID -> UUID -> Text -> Text -> MerchProductRequest -> AppM ()
-insertProduct user storeId productId idempotency fingerprint MerchProductRequest{..} = runDB $ do
+insertProduct user storeId productId idempotency fingerprint request@MerchProductRequest{..} = runDB $ do
   rawExecute
-    "INSERT INTO merch_product(id,store_id,slug,name,description,category,visibility,availability_mode,preorder_release_at,publish_at,unpublish_at,buyer_limit,policy_id,created_by,create_idempotency_key,create_request_sha256) VALUES(?::uuid,?::uuid,?,?,?,?,?,?,?::timestamptz,?::timestamptz,?::timestamptz,?,?::uuid,?,?,?)"
-    [PersistText (uuidText productId),PersistText (uuidText storeId),PersistText mpuSlug,PersistText mpuName,PersistText mpuDescription,PersistText mpuCategory,PersistText mpuVisibility,PersistText mpuAvailabilityMode,optionalText mpuPreorderReleaseAt,optionalText mpuPublishAt,optionalText mpuUnpublishAt,optionalInt mpuBuyerLimit,optionalUuid mpuPolicyId,PersistInt64 (currentPartyId user),PersistText idempotency,PersistText fingerprint]
+    "INSERT INTO merch_product(id,store_id,slug,name,description,category,visibility,availability_mode,preorder_release_at,publish_at,unpublish_at,buyer_limit,policy_id,lead_time_days,created_by,create_idempotency_key,create_request_sha256) VALUES(?::uuid,?::uuid,?,?,?,?,?,?,?::timestamptz,?::timestamptz,?::timestamptz,?,?::uuid,?,?,?,?)"
+    [PersistText (uuidText productId),PersistText (uuidText storeId),PersistText mpuSlug,PersistText mpuName,PersistText mpuDescription,PersistText mpuCategory,PersistText mpuVisibility,PersistText mpuAvailabilityMode,optionalText mpuPreorderReleaseAt,optionalText mpuPublishAt,optionalText mpuUnpublishAt,optionalInt mpuBuyerLimit,optionalUuid mpuPolicyId,storedLeadTimeDays request,PersistInt64 (currentPartyId user),PersistText idempotency,PersistText fingerprint]
   insertOrUpdateVariants storeId productId mpuVariants
   appendMerchAudit user "seller" (Just storeId) "product.created" "product" (uuidText productId)
     (object ["status" .= ("draft" :: Text), "variantCount" .= length mpuVariants])
 
+-- | New variants take the stock in the request. A variant that already exists
+-- keeps its stock mode and stock on hand once any unit is reserved or sold:
+-- from then on stock moves only through 'updateVariantStock', which checks the
+-- quantity against those units and the variant version. Before that, while
+-- nothing depends on the numbers, a product edit may still correct them.
+-- Variants are listed by creation time, so each insert takes the clock time
+-- (not the transaction time) and sizes stay in the order the seller wrote them.
 insertOrUpdateVariants :: UUID -> UUID -> [MerchVariantRequest] -> SqlPersistT IO ()
 insertOrUpdateVariants storeId productId variants = forM_ variants $ \MerchVariantRequest{..} -> do
   variantId <- maybe (liftIO nextRandom) pure mvrId
   rawExecute
-    "INSERT INTO merch_product_variant(id,store_id,product_id,sku,name,option_values,price_minor,compare_at_price_minor,currency,weight_grams,customs_description,stock_mode,stock_on_hand,reorder_threshold,active) VALUES(?::uuid,?::uuid,?::uuid,?,?,?::jsonb,?,?,?,?,?,?,?, ?,?)\
-    \ ON CONFLICT(id) DO UPDATE SET sku=EXCLUDED.sku,name=EXCLUDED.name,option_values=EXCLUDED.option_values,price_minor=EXCLUDED.price_minor,compare_at_price_minor=EXCLUDED.compare_at_price_minor,currency=EXCLUDED.currency,weight_grams=EXCLUDED.weight_grams,customs_description=EXCLUDED.customs_description,stock_mode=EXCLUDED.stock_mode,stock_on_hand=EXCLUDED.stock_on_hand,reorder_threshold=EXCLUDED.reorder_threshold,active=EXCLUDED.active,updated_at=now(),version=merch_product_variant.version+1\
+    "INSERT INTO merch_product_variant(id,store_id,product_id,sku,name,option_values,price_minor,compare_at_price_minor,currency,weight_grams,customs_description,stock_mode,stock_on_hand,reorder_threshold,active,created_at) VALUES(?::uuid,?::uuid,?::uuid,?,?,?::jsonb,?,?,?,?,?,?,?, ?,?,clock_timestamp())\
+    \ ON CONFLICT(id) DO UPDATE SET sku=EXCLUDED.sku,name=EXCLUDED.name,option_values=EXCLUDED.option_values,price_minor=EXCLUDED.price_minor,compare_at_price_minor=EXCLUDED.compare_at_price_minor,currency=EXCLUDED.currency,weight_grams=EXCLUDED.weight_grams,customs_description=EXCLUDED.customs_description,\
+    \ stock_mode=CASE WHEN merch_product_variant.stock_reserved=0 AND merch_product_variant.stock_sold=0 THEN EXCLUDED.stock_mode ELSE merch_product_variant.stock_mode END,\
+    \ stock_on_hand=CASE WHEN merch_product_variant.stock_reserved=0 AND merch_product_variant.stock_sold=0 THEN EXCLUDED.stock_on_hand ELSE merch_product_variant.stock_on_hand END,\
+    \ reorder_threshold=EXCLUDED.reorder_threshold,active=EXCLUDED.active,updated_at=now(),version=merch_product_variant.version+1\
     \ WHERE merch_product_variant.store_id=EXCLUDED.store_id AND merch_product_variant.product_id=EXCLUDED.product_id"
     [ PersistText (uuidText variantId),PersistText (uuidText storeId),PersistText (uuidText productId)
     , PersistText mvrSku,PersistText mvrName,PersistText (jsonText mvrOptionValues),PersistInt64 mvrPriceMinor
@@ -1166,6 +1307,10 @@ loadProduct productId = jsonOne err404
   (T.replace "WHERE product.store_id=?::uuid" "WHERE product.id=?::uuid" managedProductSql)
   [PersistText productId]
 
+-- | MKT-MERCH-EDIT-001. What buyers see is what TDF reviewed: a product on
+-- sale cannot be edited. The seller pauses it, edits, and sends it to review
+-- again; a paused product returns to sale only through that review. Stock is
+-- not reviewed content and keeps its own operation.
 updateProduct :: AuthedUser -> UUID -> UUID -> MerchProductRequest -> AppM Value
 updateProduct user storeId productId request@MerchProductRequest{..} = do
   requireStorePermission user storeId "catalog"
@@ -1173,8 +1318,8 @@ updateProduct user storeId productId request@MerchProductRequest{..} = do
   validateProductRequest request
   outcome <- runDB $ do
     updated <- (rawSql
-      "UPDATE merch_product SET slug=?,name=?,description=?,category=?,visibility=?,availability_mode=?,preorder_release_at=?::timestamptz,publish_at=?::timestamptz,unpublish_at=?::timestamptz,buyer_limit=?,policy_id=?::uuid,status=CASE WHEN status='rejected' THEN 'draft' ELSE status END,rejection_reason=NULL,updated_at=now(),version=version+1 WHERE id=?::uuid AND store_id=?::uuid AND status NOT IN ('pending_review','archived') RETURNING TRUE"
-      [PersistText mpuSlug,PersistText mpuName,PersistText mpuDescription,PersistText mpuCategory,PersistText mpuVisibility,PersistText mpuAvailabilityMode,optionalText mpuPreorderReleaseAt,optionalText mpuPublishAt,optionalText mpuUnpublishAt,optionalInt mpuBuyerLimit,optionalUuid mpuPolicyId,PersistText (uuidText productId),PersistText (uuidText storeId)]
+      "UPDATE merch_product SET slug=?,name=?,description=?,category=?,visibility=?,availability_mode=?,preorder_release_at=?::timestamptz,publish_at=?::timestamptz,unpublish_at=?::timestamptz,buyer_limit=?,policy_id=?::uuid,lead_time_days=?,status=CASE WHEN status='rejected' THEN 'draft' ELSE status END,rejection_reason=NULL,updated_at=now(),version=version+1 WHERE id=?::uuid AND store_id=?::uuid AND status IN ('draft','rejected','paused') RETURNING TRUE"
+      [PersistText mpuSlug,PersistText mpuName,PersistText mpuDescription,PersistText mpuCategory,PersistText mpuVisibility,PersistText mpuAvailabilityMode,optionalText mpuPreorderReleaseAt,optionalText mpuPublishAt,optionalText mpuUnpublishAt,optionalInt mpuBuyerLimit,optionalUuid mpuPolicyId,storedLeadTimeDays request,PersistText (uuidText productId),PersistText (uuidText storeId)]
       :: SqlPersistT IO [Single Bool])
     case updated of
       [Single True] -> do
@@ -1190,6 +1335,9 @@ updateProduct user storeId productId request@MerchProductRequest{..} = do
       _ -> pure (Left (Just "ambiguous"))
   case outcome of
     Left Nothing -> throwError err404
+    Left (Just status)
+      | status `elem` ["published","sold_out"] ->
+          throwError (conflict "A product on sale cannot be edited. Pause it, make the change and send it to review again")
     Left (Just _) -> throwError (conflict "Product cannot be edited in its current state")
     Right () -> pure ()
   loadProduct (uuidText productId)
@@ -1201,7 +1349,7 @@ updateProductStatus user storeId productId MerchStatusRequest{..} = do
     [PersistText (uuidText productId),PersistText (uuidText storeId)] :: SqlPersistT IO [Single Text])
   old <- case current of [Single value] -> pure value; _ -> throwError err404
   let new = T.toLower (T.strip mstStatus)
-      sellerAllowed = (old,new) `elem` [("draft","pending_review"),("rejected","draft"),("published","paused"),("sold_out","paused"),("draft","archived"),("paused","archived")]
+      sellerAllowed = (old,new) `elem` [("draft","pending_review"),("rejected","draft"),("published","paused"),("sold_out","paused"),("paused","pending_review"),("draft","archived"),("paused","archived")]
   unless (sellerAllowed && validProductTransition old new) $ throwError (conflict "Seller product status transition is not allowed")
   when (new == "pending_review") $ do
     readiness <- runDB (rawSql
@@ -1278,6 +1426,127 @@ uploadProductImage user storeId productId MerchImageUploadForm{..} = do
     Right () -> jsonOne err404
       "SELECT jsonb_build_object('id',id,'url','/assets/serve/'||object_key,'variants',variants,'altText',alt_text,'sortOrder',sort_order,'scanStatus',scan_status,'moderationStatus',moderation_status,'width',width_px,'height',height_px) FROM merch_product_image WHERE id=?::uuid"
       [PersistText (uuidText imageId)]
+
+-- | MKT-MERCH-GALLERY-001. The seller sends every current photo of the product
+-- in the order wanted; the first is the cover. A partial or foreign list is
+-- refused, so two editors cannot silently drop each other's photos.
+reorderProductImages :: AuthedUser -> UUID -> UUID -> MerchImageOrderRequest -> AppM Value
+reorderProductImages user storeId productId MerchImageOrderRequest{..} = do
+  requireStorePermission user storeId "catalog"
+  when (length mioImageIds > 50 || length (nub mioImageIds) /= length mioImageIds) $
+    throwError (badRequest "imageIds must list each photo once")
+  outcome <- runDB $ do
+    products <- (rawSql
+      "SELECT TRUE FROM merch_product WHERE id=?::uuid AND store_id=?::uuid AND status NOT IN ('pending_review','archived') FOR UPDATE"
+      [PersistText (uuidText productId), PersistText (uuidText storeId)] :: SqlPersistT IO [Single Bool])
+    current <- (rawSql
+      "SELECT id::text FROM merch_product_image WHERE product_id=?::uuid AND deleted_at IS NULL"
+      [PersistText (uuidText productId)] :: SqlPersistT IO [Single Text])
+    let requested = map uuidText mioImageIds
+    if products /= [Single True] then pure (Left err404)
+    else if sort requested /= sort [value | Single value <- current]
+      then pure (Left (conflict "The photo list changed; reload and try again"))
+      else do
+        -- Two passes keep the unique (product, order) index satisfied throughout.
+        forM_ (zip [0 :: Int64 ..] requested) $ \(position, imageId) -> rawExecute
+          "UPDATE merch_product_image SET sort_order=?+100000 WHERE id=?::uuid AND product_id=?::uuid"
+          [PersistInt64 position, PersistText imageId, PersistText (uuidText productId)]
+        rawExecute "UPDATE merch_product_image SET sort_order=sort_order-100000 WHERE product_id=?::uuid AND deleted_at IS NULL AND sort_order>=100000"
+          [PersistText (uuidText productId)]
+        rawExecute "UPDATE merch_product SET updated_at=now(),version=version+1 WHERE id=?::uuid" [PersistText (uuidText productId)]
+        appendMerchAudit user "seller" (Just storeId) "product.images_reordered" "product" (uuidText productId)
+          (object ["imageIds" .= requested])
+        pure (Right ())
+  either throwError pure outcome
+  loadProduct (uuidText productId)
+
+-- | Removes a photo from the gallery. The stored file is kept (soft delete) so
+-- past moderation decisions stay explainable. A product that is on sale must
+-- keep at least one approved photo.
+deleteProductImage :: AuthedUser -> UUID -> UUID -> UUID -> AppM Value
+deleteProductImage user storeId productId imageId = do
+  requireStorePermission user storeId "catalog"
+  outcome <- runDB $ do
+    products <- (rawSql
+      "SELECT status FROM merch_product WHERE id=?::uuid AND store_id=?::uuid AND status NOT IN ('pending_review','archived') FOR UPDATE"
+      [PersistText (uuidText productId), PersistText (uuidText storeId)] :: SqlPersistT IO [Single Text])
+    case products of
+      [Single status] -> do
+        remaining <- (rawSql
+          "SELECT count(*) FROM merch_product_image WHERE product_id=?::uuid AND id<>?::uuid AND deleted_at IS NULL AND scan_status='clean' AND moderation_status='allowed'"
+          [PersistText (uuidText productId), PersistText (uuidText imageId)] :: SqlPersistT IO [Single Int64])
+        if status `elem` ["published","sold_out"] && remaining == [Single 0]
+          then pure (Left (conflict "A product on sale must keep at least one approved photo; pause it first or add another photo"))
+          else do
+            deleted <- (rawSql
+              "UPDATE merch_product_image SET deleted_at=now() WHERE id=?::uuid AND product_id=?::uuid AND deleted_at IS NULL RETURNING TRUE"
+              [PersistText (uuidText imageId), PersistText (uuidText productId)] :: SqlPersistT IO [Single Bool])
+            if deleted /= [Single True] then pure (Left err404) else do
+              rawExecute "UPDATE merch_product SET updated_at=now(),version=version+1 WHERE id=?::uuid" [PersistText (uuidText productId)]
+              appendMerchAudit user "seller" (Just storeId) "product.image_deleted" "product_image" (uuidText imageId)
+                (object ["productId" .= uuidText productId])
+              pure (Right ())
+      _ -> pure (Left err404)
+  either throwError pure outcome
+  loadProduct (uuidText productId)
+
+discountCodeSql :: Text
+discountCodeSql =
+  "SELECT jsonb_build_object('id',code.id,'storeId',code.store_id,'code',code.code,'kind',code.discount_kind,\
+  \'percentBps',code.percent_bps,'amountMinor',code.amount_minor,'currency',code.currency,\
+  \'startsAt',code.starts_at,'endsAt',code.ends_at,'maxRedemptions',code.max_redemptions,\
+  \'minSubtotalMinor',code.min_subtotal_minor,'active',code.active,'uses',merch_discount_code_uses(code.id),\
+  \'createdAt',code.created_at,'version',code.version) FROM merch_discount_code code"
+
+-- | Discount codes change what the store earns, so they need the settings
+-- permission, like policies and delivery zones.
+listDiscountCodes :: AuthedUser -> UUID -> AppM [Value]
+listDiscountCodes user storeId = do
+  requireStorePermission user storeId "settings"
+  jsonRows (discountCodeSql <> " WHERE code.store_id=?::uuid ORDER BY code.created_at DESC,code.id") [PersistText (uuidText storeId)]
+
+createDiscountCode :: AuthedUser -> UUID -> MerchDiscountCodeRequest -> AppM Value
+createDiscountCode user storeId MerchDiscountCodeRequest{..} = do
+  requireStorePermission user storeId "settings"
+  code <- either (throwError . badRequest) pure (normalizeDiscountCode mdcCode)
+  let kind = T.toLower (T.strip mdcKind)
+  case (kind, mdcPercentBps, mdcAmountMinor) of
+    ("percent", Just bps, Nothing) | bps >= 1 && bps <= 10000 -> pure ()
+    ("fixed", Nothing, Just amount) | amount > 0 && amount <= 100000000 -> pure ()
+    _ -> throwError (badRequest "Give kind percent with percentBps (1 to 10000), or kind fixed with a positive amountMinor")
+  when (maybe False (< 1) mdcMaxRedemptions) $ throwError (badRequest "maxRedemptions must be positive")
+  when (maybe False (< 0) mdcMinSubtotalMinor) $ throwError (badRequest "minSubtotalMinor cannot be negative")
+  when (maybe False id ((<=) <$> mdcEndsAt <*> mdcStartsAt)) $ throwError (badRequest "endsAt must be after startsAt")
+  codeId <- liftIO nextRandom
+  pool <- asks envPool
+  inserted <- liftIO $ tryAny $ flip runSqlPool pool $ do
+    rawExecute
+      "INSERT INTO merch_discount_code(id,store_id,code,discount_kind,percent_bps,amount_minor,starts_at,ends_at,max_redemptions,min_subtotal_minor,created_by) VALUES(?::uuid,?::uuid,?,?,?,?,?,?,?,?,?)"
+      [ PersistText (uuidText codeId), PersistText (uuidText storeId), PersistText code, PersistText kind
+      , optionalInt mdcPercentBps, optionalInt64 mdcAmountMinor
+      , maybe PersistNull PersistUTCTime mdcStartsAt, maybe PersistNull PersistUTCTime mdcEndsAt
+      , optionalInt mdcMaxRedemptions, PersistInt64 (fromMaybe 0 mdcMinSubtotalMinor)
+      , PersistInt64 (currentPartyId user) ]
+    appendMerchAudit user "seller" (Just storeId) "discount_code.created" "discount_code" (uuidText codeId)
+      (object ["code" .= code, "kind" .= kind, "percentBps" .= mdcPercentBps, "amountMinor" .= mdcAmountMinor])
+  case inserted of
+    Left _ -> throwError (conflict "This store already has a discount code with that text")
+    Right () -> jsonOne err404 (discountCodeSql <> " WHERE code.id=?::uuid") [PersistText (uuidText codeId)]
+
+-- | A code's terms never change; it can only be switched off and on again.
+setDiscountCodeActive :: AuthedUser -> UUID -> UUID -> MerchDiscountCodeStateRequest -> AppM Value
+setDiscountCodeActive user storeId codeId MerchDiscountCodeStateRequest{..} = do
+  requireStorePermission user storeId "settings"
+  updated <- runDB $ do
+    rows <- (rawSql
+      "UPDATE merch_discount_code SET active=?,updated_at=now(),version=version+1 WHERE id=?::uuid AND store_id=?::uuid RETURNING TRUE"
+      [PersistBool mdsActive, PersistText (uuidText codeId), PersistText (uuidText storeId)] :: SqlPersistT IO [Single Bool])
+    unless (null rows) $
+      appendMerchAudit user "seller" (Just storeId) "discount_code.state_changed" "discount_code" (uuidText codeId)
+        (object ["active" .= mdsActive])
+    pure (not (null rows))
+  unless updated $ throwError err404
+  jsonOne err404 (discountCodeSql <> " WHERE code.id=?::uuid") [PersistText (uuidText codeId)]
 
 updateVariantStock :: AuthedUser -> UUID -> UUID -> MerchStockRequest -> AppM Value
 updateVariantStock user storeId variantId MerchStockRequest{..} = do

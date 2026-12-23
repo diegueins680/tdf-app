@@ -548,6 +548,12 @@
    "header": "X-Cart-Lookup-Token"
   },
   {
+   "method": "POST",
+   "path": "/merch/carts/{cartId}/discount-preview",
+   "boundary": "capability-header",
+   "header": "X-Cart-Lookup-Token"
+  },
+  {
    "method": "PUT",
    "path": "/merch/carts/{cartId}/items",
    "boundary": "capability-header",

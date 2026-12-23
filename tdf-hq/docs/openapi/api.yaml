@@ -10491,6 +10491,21 @@ paths:
         '200': { description: Cancelled order with its independent commercial, payment, and fulfillment states, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
         '404': { description: Order or lookup token not found }
         '409': { description: Payment processing or fulfillment already began, or the idempotency key conflicts }
+  /merch/carts/{cartId}/discount-preview:
+    post:
+      tags: [Artist merch checkout]
+      operationId: previewMerchCartDiscount
+      summary: Show what a store's discount code would take off the cart's product subtotal
+      description: Reserves nothing. The order is created with the same rule, so this answer can change if the cart or the code changes before checkout. Shipping is never discounted. Unknown, inactive, not-yet-valid, expired and exhausted codes share one refusal.
+      security: []
+      parameters:
+        - { name: cartId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Cart-Lookup-Token, in: header, required: true, schema: { type: string, minLength: 32 } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchDiscountPreviewRequest' } } } }
+      responses:
+        '200': { description: The discount this code gives on the current cart, content: { application/json: { schema: { $ref: '#/components/schemas/MerchDiscountPreview' } } } }
+        '404': { description: Cart or lookup token not found, or the cart is no longer active }
+        '409': { description: The code does not apply to this purchase }
   /merch/favorites/{productId}:
     put:
       tags: [Artist merch]
@@ -10588,7 +10603,7 @@ paths:
         - $ref: '#/components/parameters/MerchStoreId'
         - $ref: '#/components/parameters/MerchProductId'
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchProductRequest' } } } }
-      responses: { '200': { description: Updated draft, paused, or rejected product, content: { application/json: { schema: { $ref: '#/components/schemas/MerchProduct' } } } }, '409': { description: Product is locked by review or archived } }
+      responses: { '200': { description: 'Updated draft, paused, or rejected product', content: { application/json: { schema: { $ref: '#/components/schemas/MerchProduct' } } } }, '409': { description: 'The product is on sale, awaiting review or archived. A product on sale is paused first and returns to sale through review.' } }
   /merch/seller/stores/{storeId}/products/{productId}/status:
     patch:
       tags: [Artist merch seller]
@@ -10869,6 +10884,69 @@ paths:
         '200': { description: The revoked invitation, content: { application/json: { schema: { $ref: '#/components/schemas/MerchMerchantInvitation' } } } }
         '403': { description: Strict administrator access required }
         '409': { description: The invitation was already redeemed or revoked }
+  /merch/seller/stores/{storeId}/products/{productId}/images/order:
+    put:
+      tags: [Artist merch seller]
+      operationId: reorderMerchProductImages
+      summary: Set the order of a product's photos; the first is the cover
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+        - $ref: '#/components/parameters/MerchProductId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchImageOrderRequest' } } } }
+      responses:
+        '200': { description: The product with its photos in the new order, content: { application/json: { schema: { $ref: '#/components/schemas/MerchProduct' } } } }
+        '404': { description: Product not found in this store, or it is awaiting review or archived }
+        '409': { description: The list does not name every current photo exactly once }
+  /merch/seller/stores/{storeId}/products/{productId}/images/{imageId}:
+    delete:
+      tags: [Artist merch seller]
+      operationId: deleteMerchProductImage
+      summary: Remove a photo from a product's gallery
+      description: The stored file is kept so earlier moderation stays explainable. A product on sale keeps at least one approved photo.
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+        - $ref: '#/components/parameters/MerchProductId'
+        - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: The product without that photo, content: { application/json: { schema: { $ref: '#/components/schemas/MerchProduct' } } } }
+        '404': { description: Photo or product not found in this store, or the product is awaiting review or archived }
+        '409': { description: It is the last approved photo of a product on sale }
+  /merch/seller/stores/{storeId}/discount-codes:
+    get:
+      tags: [Artist merch seller]
+      operationId: listMerchDiscountCodes
+      summary: List the store's discount codes with their current uses
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      responses:
+        '200': { description: 'Discount codes, newest first', content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MerchDiscountCode' } } } } }
+        '403': { description: Store settings permission required }
+    post:
+      tags: [Artist merch seller]
+      operationId: createMerchDiscountCode
+      summary: Create a discount code for this store
+      description: The seller absorbs the discount; commission is charged on the product subtotal after it. Terms cannot be changed afterwards. The same text may exist in another store.
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchDiscountCodeRequest' } } } }
+      responses:
+        '201': { description: The new code, content: { application/json: { schema: { $ref: '#/components/schemas/MerchDiscountCode' } } } }
+        '400': { description: The code text or its terms are invalid }
+        '403': { description: Store settings permission required }
+        '409': { description: This store already has a code with that text }
+  /merch/seller/stores/{storeId}/discount-codes/{codeId}:
+    patch:
+      tags: [Artist merch seller]
+      operationId: setMerchDiscountCodeActive
+      summary: Switch a discount code off or on
+      parameters:
+        - $ref: '#/components/parameters/MerchStoreId'
+        - { name: codeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchDiscountCodeStateRequest' } } } }
+      responses:
+        '200': { description: The code in its new state, content: { application/json: { schema: { $ref: '#/components/schemas/MerchDiscountCode' } } } }
+        '403': { description: Store settings permission required }
+        '404': { description: Code not found in this store }
 
   /admin/records-ingestion:
     get:
@@ -13157,6 +13235,7 @@ components:
             productsWithImages: { type: integer, minimum: 0 }
             productsSubmitted: { type: integer, minimum: 0 }
             productsPublished: { type: integer, minimum: 0 }
+            discountCodes: { type: integer, minimum: 0 }
         products: { type: array, items: { $ref: '#/components/schemas/MerchProduct' } }
         policies: { type: object, additionalProperties: true }
         shippingZones: { type: array, items: { $ref: '#/components/schemas/MerchShippingZone' } }
@@ -13292,14 +13371,14 @@ components:
         id: { type: string, format: uuid, nullable: true }
         sku: { type: string, minLength: 1, maxLength: 120 }
         name: { type: string, minLength: 1, maxLength: 160 }
-        optionValues: { type: object, additionalProperties: { type: string } }
+        optionValues: { type: object, maxProperties: 5, additionalProperties: { type: string, minLength: 1, maxLength: 80 }, description: 'What the buyer chooses between, such as size and colour.' }
         priceMinor: { type: integer, format: int64, minimum: 1 }
         compareAtPriceMinor: { type: integer, format: int64, minimum: 1, nullable: true }
         currency: { type: string, enum: [USD] }
         weightGrams: { type: integer, minimum: 0 }
         customsDescription: { type: string, maxLength: 500, nullable: true }
         stockMode: { type: string, enum: [finite, made_to_order] }
-        stockOnHand: { type: integer, minimum: 0 }
+        stockOnHand: { type: integer, minimum: 0, description: Applied to a new variant }
         reorderThreshold: { type: integer, minimum: 0 }
         active: { type: boolean }
     MerchStockRequest:
@@ -13327,6 +13406,7 @@ components:
         unpublishAt: { type: string, format: date-time, nullable: true }
         buyerLimit: { type: integer, minimum: 1, maximum: 100, nullable: true }
         policyId: { type: string, format: uuid, nullable: true }
+        leadTimeDays: { type: integer, minimum: 1, maximum: 180, nullable: true, description: Days the seller needs to make a made-to-order product before shipping. Ignored for other availability modes. }
         variants: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/MerchVariantRequest' } }
     MerchProduct:
       type: object
@@ -13349,6 +13429,7 @@ components:
         unpublishAt: { type: string, format: date-time, nullable: true }
         buyerLimit: { type: integer, minimum: 1, maximum: 100, nullable: true }
         policyId: { type: string, format: uuid, nullable: true }
+        leadTimeDays: { type: integer, minimum: 1, maximum: 180, nullable: true }
         priceFromMinor: { type: integer, format: int64, minimum: 0 }
         currency: { type: string, enum: [USD] }
         available: { type: boolean }
@@ -13446,6 +13527,70 @@ components:
         shippingZoneId: { type: string, format: uuid }
         createAccount: { type: boolean, nullable: true }
         locale: { type: string, enum: [es, en], nullable: true }
+        discountCode: { type: string, maxLength: 64, nullable: true, description: A discount code of this store. The checkout is refused if it does not apply. }
+    MerchDiscountCodeRequest:
+      type: object
+      additionalProperties: false
+      required: [code, kind]
+      properties:
+        code: { type: string, minLength: 3, maxLength: 32, description: 'Letters, digits and hyphens. Stored in upper case.' }
+        kind: { $ref: '#/components/schemas/MerchDiscountKind' }
+        percentBps: { type: integer, minimum: 1, maximum: 10000, nullable: true, description: Required for percent. 1000 is 10%. }
+        amountMinor: { type: integer, format: int64, minimum: 1, nullable: true, description: Required for fixed. Capped at the product subtotal. }
+        startsAt: { type: string, format: date-time, nullable: true }
+        endsAt: { type: string, format: date-time, nullable: true }
+        maxRedemptions: { type: integer, minimum: 1, nullable: true }
+        minSubtotalMinor: { type: integer, format: int64, minimum: 0, nullable: true }
+    MerchDiscountKind:
+      type: string
+      enum: [percent, fixed]
+    MerchDiscountCode:
+      type: object
+      additionalProperties: false
+      required: [id, storeId, code, kind, currency, minSubtotalMinor, active, uses, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        storeId: { type: string, format: uuid }
+        code: { type: string }
+        kind: { $ref: '#/components/schemas/MerchDiscountKind' }
+        percentBps: { type: integer, nullable: true }
+        amountMinor: { type: integer, format: int64, nullable: true }
+        currency: { type: string, enum: [USD] }
+        startsAt: { type: string, format: date-time, nullable: true }
+        endsAt: { type: string, format: date-time, nullable: true }
+        maxRedemptions: { type: integer, nullable: true }
+        minSubtotalMinor: { type: integer, format: int64 }
+        active: { type: boolean }
+        uses: { type: integer, format: int64, description: Orders that used the code and were neither cancelled nor failed at payment. }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+    MerchDiscountCodeStateRequest:
+      type: object
+      additionalProperties: false
+      required: [active]
+      properties:
+        active: { type: boolean }
+    MerchDiscountPreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 64 }
+    MerchDiscountPreview:
+      type: object
+      additionalProperties: false
+      required: [code, productSubtotalMinor, discountMinor, discountedSubtotalMinor]
+      properties:
+        code: { type: string }
+        productSubtotalMinor: { type: integer, format: int64 }
+        discountMinor: { type: integer, format: int64 }
+        discountedSubtotalMinor: { type: integer, format: int64 }
+    MerchImageOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [imageIds]
+      properties:
+        imageIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
     MerchOrder:
       type: object
       additionalProperties: true
@@ -13457,6 +13602,7 @@ components:
         currency: { type: string, enum: [USD] }
         productSubtotalMinor: { type: integer, format: int64 }
         discountMinor: { type: integer, format: int64 }
+        discountCode: { type: string, nullable: true }
         taxMinor: { type: integer, format: int64 }
         shippingMinor: { type: integer, format: int64 }
         processorFeeMinor: { type: integer, format: int64 }
