@@ -118,11 +118,14 @@ selectTransfer orderId tokenHash = do
     -- The order row serialises two requests that choose the transfer at once.
     _ <- (rawSql "SELECT 1 FROM merch_order WHERE id=?::uuid FOR UPDATE" [PersistText (UUID.toText orderId)]
       :: SqlPersistT IO [Single Int])
-    Checkout.recordManualPaymentSelection checkout attempt Checkout.ProviderBankTransfer
-      (merchTransferCorrelation orderId "manual-select") now
     chosen <- (rawSql "SELECT TRUE FROM merch_order_bank_transfer WHERE order_id=?::uuid" [PersistText (UUID.toText orderId)]
       :: SqlPersistT IO [Single Bool])
+    -- A repeated selection changes nothing. Staff may have refused the transfer
+    -- since the attempt was admitted, and recording the selection again would
+    -- reopen a failed attempt and checkout whose stock was already released.
     when (null chosen) $ do
+      Checkout.recordManualPaymentSelection checkout attempt Checkout.ProviderBankTransfer
+        (merchTransferCorrelation orderId "manual-select") now
       -- A buyer has no account. As for tickets, the transfer is reported by a
       -- new, unverified contact record, never matched to an account by email,
       -- so the person who confirms the money is always someone else.
