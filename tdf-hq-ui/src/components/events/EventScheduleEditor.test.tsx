@@ -9,11 +9,14 @@ const update = jest.fn<(id: string, event: SocialEventDTO) => Promise<SocialEven
 jest.unstable_mockModule('../../api/socialEvents', () => ({ SocialEventsAPI: { getEvent: read, updateEvent: update } }));
 const { default: EventScheduleEditor, parseEventSchedule } = await import('./EventScheduleEditor');
 
-const event: SocialEventDTO = {
-  eventId: '243', eventTitle: 'Jueves de Jam', eventDescription: 'Jam abierta', eventTimezone: 'America/Guayaquil',
-  eventStart: '2099-12-24T22:00:00Z', eventEnd: '2099-12-25T02:00:00Z', eventVenueId: '14', eventCapacity: 42,
-  eventPriceCents: 500, eventTypeId: 'type-1', eventArtists: [{ artistId: '7', artistName: 'Banda' }],
-};
+function jamEvent(): SocialEventDTO {
+  return {
+    eventId: '243', eventTitle: 'Jueves de Jam', eventDescription: 'Jam abierta', eventTimezone: 'America/Guayaquil',
+    eventStart: '2099-12-24T22:00:00Z', eventEnd: '2099-12-25T02:00:00Z', eventVenueId: '14', eventCapacity: 42,
+    eventPriceCents: 500, eventTypeId: 'type-1', eventArtists: [{ artistId: '7', artistName: 'Banda' }],
+  };
+}
+const event = jamEvent();
 function setup(shown: SocialEventDTO = event) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   return render(<QueryClientProvider client={client}><EventScheduleEditor event={shown} ownerId={42} fallbackTimezone="UTC" /></QueryClientProvider>);
