@@ -6759,19 +6759,55 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
+// MKT-MERCH-TRANSFER-001: the merch order bank transfer migration is the newest append, after order payments. Earlier assertions compare what precedes it.
+const MERCH_ORDER_BANK_TRANSFER_ENTRY = Object.freeze({
+  id: '2026-12-23_merch_order_bank_transfer',
+  path: 'tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql',
+  introducedBy: '14d60f4d51aff7b3a25a8a9b5e70348350f8c4bd',
+});
+function beforeMerchOrderBankTransfer(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), MERCH_ORDER_BANK_TRANSFER_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+function merchOrderBankTransferDecision(decisions) {
+  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
+    && row.evidence?.name === 'migrations');
+  assert.equal(tip.reviewBatch, 'merch-order-bank-transfer-20261223');
+  return tip;
+}
+
+test('merch order bank transfers append their original SQL after order payments and keep the reviewed manifest', async () => {
+  const file = 'scripts/production-migrations.json';
+  // The revision this append was reviewed against.
+  const base = 'ae9708a67b09a16485f425df18eb43f5c90be356';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const parent = await integrationParent(base, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_ORDER_BANK_TRANSFER_ENTRY] });
+  const entry = MERCH_ORDER_BANK_TRANSFER_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  const isManifest = row => row.evidence?.file === file && row.evidence?.name === 'migrations';
+  const prior = expandAtRevision(await integrationParent(base, DECISIONS_FILE),
+    objectPath => execFileSync('git', ['show', base + ':' + objectPath],
+      { cwd: integrationRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).decisions.find(isManifest);
+  const current = merchOrderBankTransferDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  assert.deepEqual(current.previousDecision, prior);
+});
+
 // MKT-MERCH-PAY-001: the merch order payments migration is the newest append, after discount codes. Earlier assertions compare what precedes it.
 const MERCH_ORDER_PAYMENTS_ENTRY = Object.freeze({
   id: '2026-12-22_merch_order_payments',
   path: 'tdf-hq/sql/2026-12-22_merch_order_payments.sql',
   introducedBy: '54183a5b48dbd7625fc16e2603c900c23e4ca687',
 });
-function beforeMerchOrderPayments(manifest) {
+function beforeMerchOrderPayments(current) {
+  const manifest = beforeMerchOrderBankTransfer(current);
   assert.deepEqual(manifest.migrations.at(-1), MERCH_ORDER_PAYMENTS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function merchOrderPaymentsDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = merchOrderBankTransferDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'merch-order-payments-20261222');
   return tip;
 }
@@ -6780,7 +6816,7 @@ test('merch order payments append their original SQL after discount codes and ke
   const file = 'scripts/production-migrations.json';
   // The revision this append was reviewed against.
   const base = '593bf9c8d90269eb2c898665735a31b54646c4b6';
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeMerchOrderBankTransfer(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(base, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_ORDER_PAYMENTS_ENTRY] });
   const entry = MERCH_ORDER_PAYMENTS_ENTRY;
