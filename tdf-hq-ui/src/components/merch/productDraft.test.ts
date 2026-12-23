@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import type { MerchProduct } from '../../api/merch';
-import { COLOR_OPTION, SIZE_OPTION, draftFromProduct, initialProduct, readProductDraft } from './productDraft';
+import { COLOR_OPTION, SIZE_OPTION, draftFromProduct, initialProduct, preorderReleaseAtFromDay, preorderReleaseDay, readProductDraft } from './productDraft';
 import { movePhoto } from './MerchProductPhotos';
 import { describeDiscount, normalizeDiscountCodeInput, readDiscountForm } from './MerchDiscountCodesPanel';
 
@@ -39,6 +39,22 @@ describe('product draft', () => {
     const read = readProductDraft(draft, 'es');
     expect(read.request).toBeNull();
     expect(read.problems.map((problem) => problem.field)).toEqual(['leadTimeDays', 'price', 'weightGrams']);
+  });
+
+  it('asks for the ship day of a preorder and sends it only for a preorder', () => {
+    const base = initialProduct();
+    base.variants[0] = { ...base.variants[0]!, sku: 'A' };
+    const missing = readProductDraft({ ...base, availabilityMode: 'preorder' }, 'es');
+    expect(missing.request).toBeNull();
+    expect(missing.problems.map((problem) => problem.field)).toEqual(['preorderReleaseAt']);
+    const releaseAt = preorderReleaseAtFromDay('2027-02-14');
+    expect(releaseAt).toBe('2027-02-14T05:00:00Z');
+    expect(preorderReleaseDay(releaseAt)).toBe('2027-02-14');
+    expect(preorderReleaseAtFromDay('')).toBeNull();
+    expect(readProductDraft({ ...base, availabilityMode: 'preorder', preorderReleaseAt: releaseAt }, 'es').request)
+      .toMatchObject({ availabilityMode: 'preorder', preorderReleaseAt: releaseAt });
+    expect(readProductDraft({ ...base, preorderReleaseAt: releaseAt }, 'es').request)
+      .toMatchObject({ availabilityMode: 'in_stock', preorderReleaseAt: null });
   });
 
   it('reads a saved product back without losing options or touching stock that has orders', () => {

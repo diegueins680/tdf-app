@@ -71,7 +71,20 @@ export const draftFromProduct = (product: MerchProduct): ProductDraft => ({
 export const variantNameFromOptions = (variant: Pick<VariantDraft, 'size' | 'color'>) =>
   [variant.size.trim(), variant.color.trim()].filter(Boolean).join(' / ');
 
-export interface DraftProblem { index: number; field: 'price' | 'weightGrams' | 'stockOnHand' | 'leadTimeDays'; message: string }
+export interface DraftProblem { index: number; field: 'price' | 'weightGrams' | 'stockOnHand' | 'leadTimeDays' | 'preorderReleaseAt'; message: string }
+
+/** The day a preorder ships, as the date input shows it (Ecuador has no daylight saving: UTC-5). */
+export const preorderReleaseDay = (releaseAt: string | null | undefined) => {
+  if (!releaseAt) return '';
+  const instant = new Date(releaseAt);
+  if (Number.isNaN(instant.getTime())) return '';
+  return new Date(instant.getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+};
+/** Midnight in Ecuador of the chosen day, or null when the field is empty or not a date. */
+export const preorderReleaseAtFromDay = (day: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(new Date(`${day}T05:00:00Z`).getTime()) ? `${day}T05:00:00Z` : null;
+export const preorderReleaseMissing = (draft: Pick<ProductDraft, 'availabilityMode' | 'preorderReleaseAt'>): boolean =>
+  draft.availabilityMode === 'preorder' && !draft.preorderReleaseAt;
 
 export function readProductDraft(draft: ProductDraft, language: 'es' | 'en'):
   { request: MerchProductRequest; problems: [] } | { request: null; problems: DraftProblem[] } {
@@ -82,6 +95,9 @@ export function readProductDraft(draft: ProductDraft, language: 'es' | 'en'):
     const lead = readMerchIntegerInput(draft.leadTimeDays, language, 1, 180);
     if (lead.value === null) problems.push({ index: -1, field: 'leadTimeDays', message: lead.error ?? '' });
     leadTimeDays = lead.value;
+  }
+  if (preorderReleaseMissing(draft)) {
+    problems.push({ index: -1, field: 'preorderReleaseAt', message: language === 'en' ? 'Choose the day the preorder ships.' : 'Elige el día en que se entrega la preventa.' });
   }
   const variants = draft.variants.map((variant, index) => {
     const { price, weightGrams, stockOnHand, size, color, otherOptions, stockLocked: _stockLocked, ...rest } = variant;
@@ -106,5 +122,7 @@ export function readProductDraft(draft: ProductDraft, language: 'es' | 'en'):
   });
   if (problems.length > 0) return { request: null, problems };
   const { leadTimeDays: _lead, variants: _variants, ...product } = draft;
-  return { request: { ...product, leadTimeDays, variants }, problems: [] };
+  // A release day only means something for a preorder; other modes must not keep a stale one.
+  const preorderReleaseAt = draft.availabilityMode === 'preorder' ? draft.preorderReleaseAt : null;
+  return { request: { ...product, preorderReleaseAt, leadTimeDays, variants }, problems: [] };
 }
