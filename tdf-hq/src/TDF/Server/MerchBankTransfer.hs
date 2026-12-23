@@ -110,6 +110,11 @@ selectTransfer orderId tokenHash = do
       , Checkout.pacCorrelationId = merchTransferCorrelation orderId "manual-select"
       }) >>= either (throwError . conflict) pure
   runDB $ do
+    -- The checkout row comes first, as in the staff decision and the buyer's
+    -- report, so a repeated selection and a decision queue behind each other
+    -- instead of each holding a row the other needs.
+    _ <- (rawSql "SELECT 1 FROM commerce_checkout_session WHERE id=?::uuid FOR UPDATE" [PersistText checkoutId]
+      :: SqlPersistT IO [Single Int])
     -- The order row serialises two requests that choose the transfer at once.
     _ <- (rawSql "SELECT 1 FROM merch_order WHERE id=?::uuid FOR UPDATE" [PersistText (UUID.toText orderId)]
       :: SqlPersistT IO [Single Int])
@@ -271,16 +276,24 @@ reviewTransfer user recordDecision orderId MerchBankTransferReviewRequest{..} = 
          , Single Text,Single (Maybe Int64),Single (Maybe Int64),Single Int64,Single Text,Single Text
          , Single (Maybe Text),Single Text,Single Bool )])
     admissionTime <- ManualPayments.manualReviewAdmissionTime now
+    -- The statement above does not lock the transfer row, so a report that was
+    -- extending the hold while it waited is read again now that the checkout
+    -- lock is held: the decision must see the buyer's 48-hour extension.
+    currentHold <- (rawSql "SELECT hold_expires_at FROM merch_order_bank_transfer WHERE order_id=?::uuid"
+      [PersistText orderReference] :: SqlPersistT IO [Single UTCTime])
     case rows of
       [] -> pure (Left "No bank transfer exists for this order")
       (_:_:_) -> pure (Left "Bank transfer evidence is ambiguous and requires reconciliation")
-      [( Single checkoutId,Single checkoutStatus,Single environmentText,Single holdExpiresAt,Single attemptId
+      [( Single checkoutId,Single checkoutStatus,Single environmentText,Single lockedHoldExpiresAt,Single attemptId
        , Single merchantRef,Single attemptStatus,Single evidenceId,Single evidenceStatus,Single submittedBy
        , Single reviewedBy,Single amountMinor,Single currency,Single buyerEmail,Single reviewerEmail
        , Single storeId,Single stockHeld )] ->
         case Checkout.resolveCheckoutEnvironment (Just (T.unpack environmentText)) of
           Left problem -> pure (Left problem)
           Right environment -> do
+            let holdExpiresAt = case currentHold of
+                  [Single refreshed] -> refreshed
+                  _ -> lockedHoldExpiresAt
             decided <- ManualPayments.decideManualPayment Checkout.ProviderBankTransfer
               ManualPayments.ManualReviewer { ManualPayments.mrPartyId = reviewerId, ManualPayments.mrStrictAdmin = True }
               action notes now admissionTime
