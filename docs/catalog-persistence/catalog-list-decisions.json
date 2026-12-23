@@ -33961,26 +33961,21 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "b21f7fac2d208250804b",
+      "id": "790eb475900b2d27992a",
       "reviewed": true,
-      "justification": "Preserve the 304 reviewed migrations of protected main d6d96a04ff024605543343f013ff55c7a30cbc6f in order and every applied SQL byte, ending with the fifth combined batch (2026-11-18_production_workspace last), which main merged while #968 was open; append after them 2026-12-07_artist_social_publication, unchanged. It adds a source_public flag (default false) and a partial index to social_sync_post; it rewrites no existing row, and none of the batch's six migrations reads or writes that table. The protected-main review is kept unchanged as previousDecision; the branch's own review of the same append is kept unchanged in concurrentReviewHistory.",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "artist-social-posts-20261219",
+      "justification": "Preserve the 305 reviewed migrations of protected main 34a56d3c6c7e5a46a9eb757ce552549a2b55ad51 in order and every applied SQL byte, ending with 2026-12-07_artist_social_publication; append after them 2026-12-22_event_incentive_vouchers, which creates three new tables (event_incentive_campaign, event_incentive_voucher, event_incentive_email_code) with their constraints. It only creates tables; it rewrites no existing row and alters no existing table, and its foreign keys point at existing tables without changing them. The protected-main review is kept unchanged as previousDecision.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "event-incentive-vouchers-20261222",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 305
+        "valueCount": 306
       },
       "previousDecision": {
-        "$historyRef": "sha256:6cc21c9ac763451b4e0efa222cbd4614e517912cb37d5c051a1be25717286e17"
-      },
-      "concurrentReviewHistory": [
-        {
-          "$historyRef": "sha256:67d1b1b5dfaf0dafec1b46210e40bdcb7a5812f63e1b544a3335b234c7ee63dd"
-        }
-      ]
+        "$historyRef": "sha256:a53ef7a04f569b0e913e200bd5e592d3b36369aa87a4608c38e84eabc2ddf866"
+      }
     },
     {
       "id": "fc6953697a05de8adfef",
@@ -34494,6 +34489,177 @@
         "line": 18,
         "kind": "sql-check-values",
         "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "b89e370b4da44dd00836",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong path would call another route or none.",
+      "justification": "The object keys are the method names of the typed web client for the six event incentive routes, not data: each maps one compiled route of TDF.Routes.EventIncentive.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/api/eventIncentive.ts",
+        "line": 54,
+        "kind": "object-registry",
+        "name": "EventIncentiveAPI",
+        "valueCount": 6
+      }
+    },
+    {
+      "id": "0ba68ba249af044739e3",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "An unmapped code falls back to a generic message; a wrong mapping would misreport why a verification code was refused.",
+      "justification": "The switch maps the stable refusal codes of the email-code routes (incentive_email_... and incentive_code_...) to Spanish messages. The codes are the server's error protocol, fixed in TDF.Server.EventIncentive.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/eventIncentive.logic.ts",
+        "line": 40,
+        "kind": "switch-cases",
+        "name": "incentiveErrorCode(messageOf(err))",
+        "valueCount": 7
+      }
+    },
+    {
+      "id": "54b3696ed0a5f4e394fc",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "A wrong mapping would tell the person at the bar that a used or expired voucher is good, or the reverse; the server still decides and marks the voucher.",
+      "justification": "The switch maps the four stable refusal codes of the redeem route (used, expired, early, unknown) to the Spanish verdict the scanner shows. The codes are the server's error protocol, fixed in TDF.Server.EventIncentive.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/eventIncentive.logic.ts",
+        "line": 54,
+        "kind": "switch-cases",
+        "name": "incentiveErrorCode(messageOf(err))",
+        "valueCount": 4
+      }
+    },
+    {
+      "id": "73109ecd92b3604f52ba",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None outside the test.",
+      "justification": "Synthetic per-action counts exercise the totals of the redemption desk in a unit test. They are expected protocol responses of the summary route; they issue no voucher.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/eventIncentive.logic.test.ts",
+        "line": 74,
+        "kind": "array",
+        "name": "actions",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "7635b5b8b3408795e139",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None outside the test.",
+      "justification": "Synthetic action rows (one earned voucher, two pending) exercise how the event page lists an account's vouchers. The literals are a fixture of the claim response; they issue no voucher.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventIncentiveSection.test.tsx",
+        "line": 56,
+        "kind": "array",
+        "name": "actions",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "3c5de09b2f7c1ea96cd2",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None outside the test.",
+      "justification": "Synthetic per-action counts exercise the counts table of the redemption desk. They are a fixture of the summary response; they redeem nothing.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventIncentiveSection.test.tsx",
+        "line": 89,
+        "kind": "array",
+        "name": "actions",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "54348666ea624bb3900b",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None outside the test.",
+      "justification": "Synthetic action rows for an account that existed before the campaign exercise the case where the account action is not offered. The literals are a fixture of the claim response.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/events/EventIncentiveSection.test.tsx",
+        "line": 133,
+        "kind": "array",
+        "name": "actions",
+        "valueCount": 2
+      }
+    },
+    {
+      "id": "19133b9f46c403dc00d1",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Admitting another action would let a voucher exist that no rule of the campaign can earn, outside the one-per-action unique key the claim relies on.",
+      "justification": "The constraint closes event_incentive_voucher.action to the three actions TDF.Server.EventIncentive can verify from stored facts (account created during the campaign, follow of the campaign's party, a moment on the event). A fourth action needs code that proves it, so the set is a persistence invariant of that module, not selectable business data; which of the three a campaign uses is stored per campaign as data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql",
+        "line": 41,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 3
+      }
+    },
+    {
+      "id": "495cdc6428a67a19930d",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Dropping a constructor would stop issuing that voucher; adding one without a rule would issue vouchers nobody earned.",
+      "justification": "The sum type names the three actions the pure rule earnedActions can decide from stored facts, and it is the only source of the action codes written to event_incentive_voucher.action, which the table constrains to the same three. Each campaign enables its subset through stored booleans, so the type is the closed vocabulary of the rule, not a catalog.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "event-incentive-vouchers-20261222",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Server/EventIncentive.hs",
+        "line": 80,
+        "kind": "haskell-sum-type",
+        "name": "IncentiveAction",
         "valueCount": 3
       }
     }
