@@ -6767,7 +6767,7 @@ const BRAND_STOREFRONTS_ENTRY = Object.freeze({
 });
 // The migration was corrected in review before any release (offering intent and the listing audit),
 // so the reviewed SQL is the corrected revision, not the commit that introduced the file.
-const BRAND_STOREFRONTS_REVIEWED_SQL = '34b51ec8d7328328fa4153242846c5bbe2ebc31c';
+const BRAND_STOREFRONTS_REVIEWED_SQL = '3f3642a8d86d31dec0fd893077b814a546896880';
 function beforeBrandStorefronts(manifest) {
   assert.deepEqual(manifest.migrations.at(-1), BRAND_STOREFRONTS_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
