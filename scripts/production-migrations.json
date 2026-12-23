@@ -1561,6 +1561,16 @@
       "id": "2026-12-22_merch_discount_codes",
       "path": "tdf-hq/sql/2026-12-22_merch_discount_codes.sql",
       "introducedBy": "350830f6587f606e7399c01b02254552a6e74a33"
+    },
+    {
+      "id": "2026-12-22_merch_order_payments",
+      "path": "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+      "introducedBy": "54183a5b48dbd7625fc16e2603c900c23e4ca687"
+    },
+    {
+      "id": "2026-12-22_event_incentive_vouchers",
+      "path": "tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql",
+      "introducedBy": "a57755f78b07f13cb9d86bf9f5bca2dad56be0d5"
     }
   ]
 }

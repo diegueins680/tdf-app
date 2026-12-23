@@ -228,6 +228,7 @@ import qualified TDF.Commerce.PaymentRuntimeStore as PaymentRuntime
 import qualified TDF.Server.CourseCheckout as CourseCheckoutServer
 import qualified TDF.Server.EventTicketCheckout as EventTicketCheckoutServer
 import qualified TDF.Server.EventTournament as EventTournamentServer
+import           TDF.Server.EventIncentive (eventIncentiveServer)
 import qualified TDF.Server.DomoQuoteCheckout as DomoQuoteCheckoutServer
 import qualified TDF.Commerce.MarketplaceSales as MarketplaceSales
 import qualified TDF.Commerce.MarketplaceRentals as MarketplaceRentals
@@ -815,6 +816,7 @@ server env@Env{envConfig} =
   :<|> stripeWebhookServer
   :<|> EventTournamentServer.publicEventTournamentServer
   :<|> EventTournamentServer.eventTournamentAdminServer
+  :<|> eventIncentiveServer
 
 versionServer :: ServerT Api.VersionAPI AppM
 versionServer = liftIO getVersionInfo
@@ -7908,8 +7910,6 @@ health = do
       { errBody = encode (HealthStatus "degraded" "unavailable")
       , errHeaders = [("Content-Type", "application/json"), ("Cache-Control", "no-store"), ("Retry-After", "5")]
       }
-
-
 
 fanGetProfile :: AuthedUser -> AppM FanProfileDTO
 fanGetProfile user = do

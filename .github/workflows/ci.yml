@@ -684,6 +684,15 @@ jobs:
           createdb -h postgres -U postgres tdf_merch_catalog_test
           bash scripts/test-merch-catalog-discounts.sh
 
+      - name: Verify store order payments and seller payout details
+        env:
+          PGPASSWORD: postgres
+          TDF_MERCH_PAYMENTS_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_merch_payments_test
+          TDF_MERCH_PAYMENTS_SERVER_BIN: ${{ env.BACKEND_BINARY_OUT }}
+        run: |
+          createdb -h postgres -U postgres tdf_merch_payments_test
+          bash scripts/test-merch-order-payments.sh
+
       - name: Verify canonical provider retry concurrency and compatibility
         env:
           PGPASSWORD: postgres
@@ -747,6 +756,10 @@ jobs:
         env:
           TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
         run: sh scripts/test-event-series.sh
+      - name: Event incentive vouchers
+        env:
+          TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test
+        run: sh scripts/test-event-incentive.sh
       - name: Verify reviewed claims on events without an organizer
         env:
           TDF_IDENTITY_HTTP_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_hq_automatic_migration_test

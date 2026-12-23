@@ -30692,6 +30692,111 @@
       }
     },
     {
+      "id": "EVT-INCENTIVE-001",
+      "title": "Incentive vouchers of an event: one single-use QR voucher per completed action",
+      "domain": "EVT",
+      "statement": "An event may have one incentive campaign that names what a voucher is worth, the instant from which actions count, the redemption window and which actions earn a voucher: creating an account, following a named party and sharing a moment of the event. A signed-in account with a verified email claims its vouchers; the server reads what the account has already done and issues one voucher per completed action, once per account, from the campaign's start until the window closes. An account created before the campaign cannot earn the account action. An account is verified by a Google or Apple identity, a completed password reset, or a six-digit code emailed by this feature. The event's stored organizer, an administrator delegated by the organizer, or a strict administrator redeems a voucher by its code, once, inside the window, and reads the vouchers issued and redeemed per action. Anyone reads the campaign of a public event. Routes: GET /public/events/{eventId}/incentive; POST /social-events/events/{eventId}/incentive/claim; POST /social-events/events/{eventId}/incentive/email-code; POST /social-events/events/{eventId}/incentive/email-code/confirm; POST /social-events/events/{eventId}/incentive/redeem; GET /social-events/events/{eventId}/incentive/summary.",
+      "authority": "Owner request and answers of 2026-12-22 for BLUE NIGHT, the Blue Records anniversary of 26 December 2026: a QR voucher for each incentivized action (account, follow Blue Records, event moment; app install later), one free drink each served by TDF from its own stock, no cap on vouchers, valid only that night, redeemed by a TDF staff scan, web only, and 'use recommended settings' for a verified email and for accounts older than the campaign earning only the other actions. The owner was told that each action counts once per account and did not object. Issuing by claim instead of hooks in sign-up, following and moments, the email code's lifetime (15 minutes), attempts (5) and resend delay (60 seconds), the code format and the absence of a campaign editor are implementation choices of formal/system/event-incentive-vouchers.md.",
+      "source": "formal/system/event-incentive-vouchers.md",
+      "contract": "formal/system/event-incentive-vouchers.md",
+      "property": "For a campaign, an account and an action there is at most one voucher. A voucher is issued only when the account is verified, the instant is within [starts_at, valid_until), the action is enabled and the account completed it; the account action only when the account was created at or after starts_at. A voucher is redeemed at most once, only by the event team, only for its own event and only within [valid_from, valid_until). A voucher code is returned only to its account.",
+      "actors": [
+        "Visitor",
+        "Signed-in account",
+        "Event organizer",
+        "Delegated event administrator",
+        "Strict administrator"
+      ],
+      "preconditions": [
+        "A campaign row for the event, inserted by an operator",
+        "The event is public for the public read and the account routes",
+        "Authenticated bearer session for every route but the public read"
+      ],
+      "inputs": [
+        "GET /public/events/{eventId}/incentive",
+        "POST /social-events/events/{eventId}/incentive/claim",
+        "POST /social-events/events/{eventId}/incentive/email-code",
+        "POST /social-events/events/{eventId}/incentive/email-code/confirm",
+        "POST /social-events/events/{eventId}/incentive/redeem",
+        "GET /social-events/events/{eventId}/incentive/summary"
+      ],
+      "state": {
+        "boundary": "event_incentive_campaign, event_incentive_voucher and event_incentive_email_code rows; reads of party, fan_follow, event_moment, auth_provider_identity and party_email_verification; one insert into party_email_verification",
+        "authority": "PostgreSQL rows; the unique constraint on campaign, account and action; the voucher row lock at redemption"
+      },
+      "allowedTransitions": [
+        "no voucher -> issued, by the account's claim, for a completed action",
+        "issued -> redeemed, by the event team, inside the window",
+        "unverified account -> verified, by confirming the emailed code"
+      ],
+      "forbiddenTransitions": [
+        "Issue a second voucher for the same campaign, account and action",
+        "Issue a voucher to an unverified account",
+        "Issue a voucher before the campaign starts or once the window closed",
+        "Issue the account voucher to an account created before the campaign",
+        "Redeem a voucher twice",
+        "Redeem a voucher before or after the window, or for another event",
+        "Redeem a voucher without being the event's organizer, a delegated administrator or a strict administrator",
+        "Confirm an email with a wrong, expired or exhausted code"
+      ],
+      "effects": [
+        "Insert event_incentive_voucher rows with a random code",
+        "Set redeemed_at and redeemed_by_party_id on a voucher",
+        "Upsert and delete the account's event_incentive_email_code row; count wrong attempts",
+        "Insert the account's party_email_verification row",
+        "Send one transactional email with the code"
+      ],
+      "authorization": "The public read needs no session. Claim and the email code act only on the authenticated account. Redeem and summary require the event's stored organizer, a delegated administrator of the event (eventManagerPartyFor) or hasStrictAdminAccess.",
+      "privacy": "The public read returns the offer and the display name of the party to follow. Voucher codes are returned only to the account that holds them. A redemption answers the holder's display name to the event team. The email code is stored as a SHA-256 bound to the account and is sent only to the account's own address.",
+      "concurrency": "Claim inserts with ON CONFLICT DO NOTHING on the unique constraint, so simultaneous claims issue one voucher. Redeem locks the voucher row FOR UPDATE, so two scans give one redemption and one refusal. The email code row is locked while it is checked.",
+      "idempotency": "Claim is safe to repeat and answers the same vouchers. Redeem is not idempotent: the second request is refused with 409.",
+      "failure": "400 invalid event id; 401 no session; 403 not the event team; 404 event not public, no campaign, or no voucher of the event with that code; 409 voucher used, early or expired, email already verified, account without email, wrong or expired code; 429 another code requested within 60 seconds; 502 or 503 when the email cannot be sent.",
+      "recovery": "A refused request changes nothing, except a wrong email code, which is counted. When the email cannot be sent the pending code is deleted so the account can ask again at once. A redemption cannot be undone through the API.",
+      "observability": "HTTP status and refusal code; the voucher rows with issued_at, redeemed_at and redeemed_by_party_id; the summary route. No metric or audit entry is added.",
+      "implementation": [
+        "tdf-hq/src/TDF/Server/EventIncentive.hs",
+        "tdf-hq/src/TDF/Routes/EventIncentive.hs",
+        "tdf-hq/src/TDF/API.hs",
+        "tdf-hq/src/TDF/Server.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/sql/2026-12-22_event_incentive_vouchers.sql",
+        "tdf-hq/sql/2026-12-22_event_incentive_vouchers_rollback.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq-ui/src/api/eventIncentive.ts",
+        "tdf-hq-ui/src/components/events/EventIncentiveSection.tsx",
+        "tdf-hq-ui/src/components/events/eventIncentive.logic.ts",
+        "tdf-hq-ui/src/components/events/TicketCheckInScanner.tsx",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "tdf-hq-ui/src/pages/SocialEventDetailPage.tsx",
+        "scripts/test-event-incentive.sh"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/EventIncentiveSpec.hs",
+        "tdf-hq/test/Spec.hs",
+        "scripts/test-event-incentive.sh",
+        "tdf-hq-ui/src/components/events/EventIncentiveSection.test.tsx",
+        "tdf-hq-ui/src/components/events/eventIncentive.logic.test.ts",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx",
+        ".github/workflows/ci.yml"
+      ],
+      "formalModels": [],
+      "verification": "Hspec checks the rule without a database: which actions earn a voucher, the older and unverified account, the campaign and redemption windows and the code format. The disposable PostgreSQL runner covers one voucher per action, no second voucher after unfollowing and following again, the email code with its wait, wrong attempt and expiry, redemption once inside the window and for its own event, the counts, and an event without a campaign. Jest covers the wording and the visitor, account, unverified and event-team views of the web section.",
+      "evidence": "formal/system/event-incentive-vouchers.md; on 2026-12-22 the PostgreSQL runner passed 11 examples on a local database migrated by scripts/test-automatic-migrations-production-schema.sh, and Jest passed the two web suites. The HTTP handlers' event checks, the email delivery, the camera scanner with vouchers and the saved voucher image have no automated test; nothing has been exercised on production.",
+      "critical": false,
+      "status": "specified and implemented",
+      "confidence": "The transactions were run against PostgreSQL with the real schema. The route wiring, the public-event check and the team check were compiled and read, and copy the tournament module's checks; they were not exercised over HTTP.",
+      "ambiguity": [
+        "Each action counts once per account; the owner asked for 'as many free drinks as incentivized actions completed' and was told of this reading without answering it.",
+        "An account that signs up anywhere after the campaign starts earns the account voucher, not only one that came from the printed QR.",
+        "There is no phone verification, although the owner's instruction mentions email or phone.",
+        "The 'install the app' action is planned and not built."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The issue, verification and redemption transactions are exercised on PostgreSQL in CI and the web section by Jest; the HTTP authorization checks, email delivery and scanner are covered by reading only."
+      }
+    },
+    {
       "id": "COURSE-FOLLOWUP-REMINDER-001",
       "title": "Course registration follow-ups can schedule bell reminders and calendar entries",
       "statement": "An admin can schedule a reminder on a course registration follow-up. When it is due the author receives one in-app notification, and the follow-up offers Google Calendar and .ics calendar entries with an alarm that link back to the registration dossier.",
@@ -35436,7 +35541,7 @@
       "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
       "id": "MKT-BRAND-TOUR-001",
       "title": "First-arrival store guide with progress computed from the store's real state",
-      "statement": "The seller panel shows an invited account, and any store owner with catalog and settings permissions, a guide of six required steps (brand profile, open the store, shipping and returns, first product, photos, submit for review) and one optional step (create a discount code). Each step's completion is computed from server state (managed profiles and the setup figures on the seller store list), the guide opens on the first step still to do, each step links to the place where it is done, and the guide can be hidden and reopened. A draft product accepts up to eight photos, shown in order with the first as cover.",
+      "statement": "The seller panel shows an invited account, and any store owner with catalog and settings permissions, a guide of seven required steps (brand profile, open the store, shipping and returns, first product, photos, invoicing and payout details, submit for review) and one optional step (create a discount code). Each step's completion is computed from server state (managed profiles and the setup figures on the seller store list), the guide opens on the first step still to do, each step links to the place where it is done, and the guide can be hidden and reopened. A draft product accepts up to eight photos, shown in order with the first as cover.",
       "property": "A step is shown as done only when the server state says so; policies count only with an active policy and at least one active delivery zone; hiding the guide loses no progress; the optional step never holds the guide back and is not counted in its progress; an account without an invitation and without a store sees the ordinary reviewed application and no guide.",
       "actors": [
         "Invited merchant",
@@ -35493,7 +35598,8 @@
         "tdf-hq/src/TDF/Server/Merch.hs",
         "tdf-hq/docs/openapi/api.yaml",
         "tdf-hq-ui/src/api/generated/types.ts",
-        "docs/artist-merch/BRAND_STOREFRONTS.md"
+        "docs/artist-merch/BRAND_STOREFRONTS.md",
+        "tdf-hq-ui/src/components/merch/MerchPayoutProfilePanel.tsx"
       ],
       "tests": [
         "tdf-hq-ui/src/components/merch/sellerTourSteps.test.ts",
@@ -35779,6 +35885,201 @@
         "tdf-hq/test/Spec.hs",
         "tdf-hq-ui/src/components/merch/productDraft.test.ts",
         "tdf-hq-ui/src/pages/MerchCartPage.test.tsx"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User decisions of 2026-12-22 (checkout with every payment method live for other TDF products; a pilot exception to ADR 0115); ADR 0140.",
+      "source": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "contract": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, every merch flag remains off in production, and the legal, tax and operations checklist for external sellers is open."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-MERCH-PAY-001",
+      "title": "A store order is paid once through the shared hosted payment runtime, behind its own switch",
+      "statement": "A store order is created with its checkout awaiting payment and publishes that checkout to the holder of the order lookup token. The buyer pays from the order page with the hosted provider methods that are ready for the merchandise flow. The shared payment route refuses a store order unless merch.checkout, merch.checkout.runtime_ready and merch.checkout.hosted are on for the checkout's environment, and unless a merchant invitation opened the order's store and that invitation's pilot is still running (ADR 0140, decision 5). An order whose payment failed cannot start another payment. While a payment attempt has no final answer the order cannot be cancelled and does not expire, for at most 30 minutes past its hold; during that wait no new payment starts, and the order page lets the buyer finish the one already started on the provider's page.",
+      "property": "No payment attempt is recorded for a store order while any of its three switches is off, also in sandbox; no payment attempt is recorded for an order of a store that no merchant invitation opened, whose invitation has no pilot terms, or whose pilot days counted from the store's opening have passed; no payment attempt is recorded for a failed, cancelled, expired or paid order or for one whose stock is no longer held; a refusal records no attempt; an order with an attempt in created, requires_customer_action, processing or requires_review is not cancelled by the buyer and is not expired before hold + 30 minutes, including an attempt committed while expiry waited for the checkout's lock; after that bound the checkout expires and its stock is released exactly once; payable in the order response implies checkout awaiting_payment, not expired, order created and payment pending.",
+      "actors": [
+        "Buyer holding the order lookup token",
+        "Payment provider",
+        "Reservation worker"
+      ],
+      "preconditions": [
+        "An order created by merch checkout",
+        "merch.checkout, merch.checkout.runtime_ready and merch.checkout.hosted enabled for the checkout environment",
+        "A provider account verified for the merchandise flow and the chosen method"
+      ],
+      "inputs": [
+        "GET /merch/orders/{orderId} (payment)",
+        "GET /merch/capabilities (paymentMethods.hosted)",
+        "POST /commerce/checkouts/{checkoutId}/payment-sessions {provider, paymentMethod}",
+        "POST /merch/orders/{orderId}/cancel",
+        "merch_release_expired_reservations(now)"
+      ],
+      "state": {
+        "checkout": [
+          "awaiting_payment",
+          "processing",
+          "paid",
+          "failed",
+          "cancelled",
+          "expired"
+        ],
+        "payment": [
+          "payable",
+          "in progress",
+          "not payable"
+        ]
+      },
+      "allowedTransitions": [
+        "awaiting_payment -> processing -> paid (verified provider answer)",
+        "awaiting_payment or processing -> failed (provider answer); stock released, order failed",
+        "awaiting_payment -> cancelled (buyer, no payment in progress)",
+        "awaiting_payment, processing or failed -> expired (hold ended; with a payment in progress only after hold + 30 minutes)"
+      ],
+      "forbiddenTransitions": [
+        "a payment attempt while a store switch is off",
+        "a payment attempt for a store outside its merchant invitation's payout pilot",
+        "a second payment for a failed order",
+        "cancellation under a payment in progress",
+        "expiry under a payment in progress before hold + 30 minutes",
+        "paid without a verified successful attempt of the full amount (existing database guard)"
+      ],
+      "effects": [
+        "commerce_checkout_session created in awaiting_payment",
+        "commerce_payment_attempt through the shared runtime",
+        "merch_order payment and commercial status through the existing checkout trigger",
+        "merch_inventory_reservation and variant stock through the existing checkout trigger",
+        "revenue_feature_flag merch.checkout.hosted (off in every environment)"
+      ],
+      "authorization": "The order lookup token, which is also the checkout lookup token. The switches are read from the database for the checkout's own environment.",
+      "privacy": "The order response adds the checkout id and its state, visible only with the order lookup token. No card data reaches TDF: payment happens on the provider's page.",
+      "concurrency": "The refusal check locks the checkout row and runs again inside the transaction that records the attempt. Cancellation checks for a payment in progress inside its own transaction, after locking the order's checkout. Expiry locks each candidate checkout first and evaluates the payment-in-progress rule in a later statement, so it sees an attempt committed while it waited for that lock.",
+      "idempotency": "The shared runtime's Idempotency-Key rules apply unchanged; a replay of a prepared operation passes the same refusals again.",
+      "failure": "404 for a wrong token or an expired checkout; 409 when a switch is off, when the store is outside its payout pilot, when the order failed or is not payable, and when cancelling under a payment in progress; 503 when the provider or method is not ready.",
+      "recovery": "After a failed payment the buyer starts a new order. An attempt without an answer past the bound is resolved by provider reconciliation; if it later succeeds for an expired order, the existing paid-checkout guard and reconciliation tickets apply.",
+      "observability": "commerce_payment_attempt and provider operation records of the shared runtime; merch_audit_event and fulfilment events for cancellations; capabilities report paymentMethods.hosted.",
+      "ambiguity": [
+        "Datafast, PayPal and a buyer's direct bank transfer have no store order journey yet.",
+        "A payment that succeeds after the bounded wait has released the stock needs an operator decision (fulfil or refund); refunds through the provider are not enabled for store orders.",
+        "The processor's cost per order is not captured automatically."
+      ],
+      "confidence": "Verified through the built API on the production-shaped schema without contacting a provider; the paid path relies on the shared runtime already live for tickets, courses and services and has not been exercised for a store order against a provider sandbox.",
+      "verification": "scripts/test-merch-order-payments.sh (switch starts off; checkout exposure; wrong token; refusal while the switch is off and no attempt recorded; refusal outside the payout pilot: pilot ended, invitation without pilot terms, no invitation; refusal without a ready provider; payment in progress against cancellation and expiry with its bound; expiry waiting on a concurrent admission; single payment after failure; cancellation without a payment); Jest for the order page (a started payment continues during the wait, new attempts stay refused), the hosted checkout component and tour suites.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/src/TDF/Server/ProviderExecution.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/pages/MerchOrderTrackingPage.tsx",
+        "tdf-hq-ui/src/api/checkoutPaymentAlternatives.ts",
+        "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+        "docs/adr/0140-merch-order-payments-and-payout-pilot.md"
+      ],
+      "tests": [
+        "scripts/test-merch-order-payments.sh"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User decisions of 2026-12-22 (TDF collects and pays the seller by manual bank transfer with two-person approval, as an explicit pilot exception to ADR 0115; the seller is the seller of record and issues her own invoices; onboarding collects RUC or RIMPE and the payout account; processor fees come out of her payout); ADR 0140.",
+      "source": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "contract": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, every merch flag remains off in production, and the legal, tax and operations checklist for external sellers is open."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-MERCH-PAYOUT-001",
+      "title": "A store is paid only towards tax and bank details that a second person verified",
+      "statement": "A store member with finance permission saves the store's tax regime, RUC, legal name, bank, account type, account number and account holder, and must accept that the seller sells and invoices her products. The seller reads the account number masked to its last four digits; strict administrators read it whole and each such read is audited. A strict administrator other than the person who wrote the details verifies them, naming the version of the details that was read; details replaced after that read are not verified by the call. Any change to the details returns them to unverified. A settlement cannot be approved for a store whose details are not verified. The setup guide requires the details before the first product is submitted for review.",
+      "property": "status is verified only with a verifier and a verification time; the verifier is never the person who last wrote the details; a change to any tax or bank field clears the verification in the same statement; the row is never deleted; verification applies only to the version the verifier names; a settlement reaches approved only when the store's details are verified in the transaction that approves it; audit rows for these details never contain the account number; details are not saved without the seller-of-record acceptance.",
+      "actors": [
+        "Store member with finance permission",
+        "Strict administrator (verifier)",
+        "Strict administrator (settlement approver)"
+      ],
+      "preconditions": [
+        "An existing store",
+        "Authenticated session with finance permission, or strict administrator access"
+      ],
+      "inputs": [
+        "GET /merch/seller/stores/{storeId}/payout-profile",
+        "PUT /merch/seller/stores/{storeId}/payout-profile {taxRegime, taxId, legalName, bankName, accountType, accountNumber, accountHolderName, accountHolderId, sellerOfRecordAccepted}",
+        "GET /merch/admin/stores/{storeId}/payout-profile",
+        "POST /merch/admin/stores/{storeId}/payout-profile/verify {expectedVersion}",
+        "PATCH /merch/admin/settlements/{settlementId}/status {status: approved}"
+      ],
+      "state": {
+        "payoutDetails": [
+          "missing",
+          "submitted",
+          "verified"
+        ]
+      },
+      "allowedTransitions": [
+        "missing -> submitted (seller saves)",
+        "submitted -> verified (a different person on staff)",
+        "verified -> submitted (any change to the details)",
+        "submitted -> submitted (seller corrects)"
+      ],
+      "forbiddenTransitions": [
+        "verified by the person who wrote the details",
+        "verified without a verifier",
+        "verifying a version other than the one the verifier read",
+        "deleting the details",
+        "approving a settlement without verified details",
+        "saving without accepting the seller-of-record statement"
+      ],
+      "effects": [
+        "merch_store_payout_profile",
+        "Audit events payout_profile.submitted, payout_profile.read and payout_profile.verified",
+        "Store setup figure payoutDetails",
+        "merch_settlement approval refused without verified details"
+      ],
+      "authorization": "Finance permission on the store to read (masked) and write; strict administrator to read in full, verify and approve settlements. The database refuses a verifier equal to the last writer.",
+      "privacy": "The RUC, the bank account and its holder are personal data, stored as text. The seller-facing response masks the account number; full reads are limited to strict administrators and audited; audit rows hold only the tax regime and account type.",
+      "concurrency": "Saving is one upsert that advances the version; verification is one conditional update on status submitted and on the version the verifier read, so details replaced between the read and the verification stay unverified. Settlement approval reads the verified mark with a row lock in the transaction that approves, so a replacement being saved is waited for and then refuses the approval, and a replacement that starts later waits for the approval to commit.",
+      "idempotency": "Saving the same details again leaves them submitted (a verified profile saved again by the seller is re-verified by design). Verifying twice answers 409.",
+      "failure": "400 for an invalid field or a missing acceptance; 403 without finance permission or strict administrator access; 400 when the reviewed version is missing; 409 when details are missing, already verified, written by the caller or changed since the caller read them, and when approving a settlement without verified details.",
+      "recovery": "The seller saves corrected details; staff verify again. A settlement refused for missing verification is approved after the details are verified.",
+      "observability": "merch_audit_event rows for submission, full reads and verification; the seller store list reports setup.payoutDetails.",
+      "ambiguity": [
+        "The server checks the shape of the RUC and of the holder's document, not their check digits or their existence at the tax authority; the web form checks the digits.",
+        "The legal, tax and operations checklist that decides whether this pilot arrangement may operate is open and needs professional validation.",
+        "The account number is not encrypted at rest.",
+        "A settlement approved towards verified details stays approved if the details are replaced afterwards; recording its payment does not check the details again, because it records a transfer already made."
+      ],
+      "confidence": "Verified through the built API and the database on the production-shaped schema; the settlement approval rule is covered by the extended runtime spec, compiled locally.",
+      "verification": "scripts/test-merch-order-payments.sh (missing state, foreign account, acceptance, digits, masking, staff view, verification without a version and of a replaced version, verification, double verification, re-submission, database second-person and no-delete rules, audit without the account number); MerchRuntimeSpec (settlement approval refused without and with unverified details, waiting for and refused by a replacement saved meanwhile, allowed once verified; verification of a replaced version refused); Jest (form reading, tour step).",
+      "implementation": [
+        "tdf-hq/sql/2026-12-22_merch_order_payments.sql",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/components/merch/MerchPayoutProfilePanel.tsx",
+        "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
+        "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+        "docs/adr/0140-merch-order-payments-and-payout-pilot.md"
+      ],
+      "tests": [
+        "scripts/test-merch-order-payments.sh",
+        "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
+        "tdf-hq-ui/src/components/merch/MerchPayoutProfilePanel.test.ts",
+        "tdf-hq-ui/src/components/merch/sellerTourSteps.test.ts"
       ]
     },
     {
