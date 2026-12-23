@@ -35498,6 +35498,77 @@
         ],
         "parent": "PAY-CHECKOUT-001"
       }
+    },
+    {
+      "id": "PAY-AUTHORIZATION-VOID-FUNCTION-001",
+      "title": "Payment authorization and void functions",
+      "statement": "transitionPayment dispatches an event only for a lifecycle with a positive amount and consistent non-negative authorized, captured and refunded amounts. authorize accepts exactly a positive amount up to the payment amount and records it. For a lifecycle transitionPayment accepts, voidAuthorization accepts exactly the positive uncaptured authorization balance, leaves the authorized amount equal to the captured amount, and ends voided when nothing was captured and captured otherwise.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see SYS-MONEY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit payment, authorized, captured and refunded amounts",
+        "Signed 64-bit event amount"
+      ],
+      "state": {
+        "boundary": "The guards of TDF.Commerce.StateMachine.transitionPayment and the whole of authorize and voidAuthorization; the event dispatch in applyPaymentEvent, capture, refund and the production stores are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Authorization above the payment amount -> accepted",
+        "Zero or negative authorization or void -> accepted",
+        "Void of anything but the exact uncaptured balance -> accepted",
+        "Accepted void -> authorized amount still above captured"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SYS-MONEY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SYS-MONEY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/function-contracts.md; SYS-MONEY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/StateMachine.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/Spec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-payment-authorization.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "valid iff total > 0 and 0 <= authorized <= total and 0 <= captured <= total and 0 <= refunded <= captured; authorize accepted iff 0 < amount <= total, then authorized' = amount; under valid: void accepted iff amount > 0 and amount = authorized - captured, then authorized' = captured and state' = Voided if captured = 0 else Captured",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The guards of TDF.Commerce.StateMachine.transitionPayment and the whole of authorize and voidAuthorization; the event dispatch in applyPaymentEvent, capture, refund and the production stores are not part of this contract",
+        "obligations": [
+          "PAY-AUTHORIZATION-VOID-FUNCTION-001:lifecycle-validation",
+          "PAY-AUTHORIZATION-VOID-FUNCTION-001:authorize-contract",
+          "PAY-AUTHORIZATION-VOID-FUNCTION-001:void-admission",
+          "PAY-AUTHORIZATION-VOID-FUNCTION-001:void-release"
+        ],
+        "parent": "SYS-MONEY-001"
+      }
     }
   ]
 }

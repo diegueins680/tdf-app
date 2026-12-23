@@ -244,7 +244,7 @@ def lower(text, environment):
 def strip_comments(text):
     lines = []
     for line in text.splitlines():
-        if re.fullmatch(r'\{-# [A-Za-z0-9_, ]+ #-\}', line):
+        if re.fullmatch(r'\{-# [A-Za-z0-9_,=\- ]+ #-\}', line):
             continue  # compiler pragma
         if '{-' in line or '-}' in line:
             raise Unsupported('Block comments are not supported')

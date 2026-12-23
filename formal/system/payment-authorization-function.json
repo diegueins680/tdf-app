@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "reviewedSources": {
+    "tdf-hq/src/TDF/Commerce/StateMachine.hs": "08d0d3c259949639d6509e0d708cd05a60c7fecd73ff7379f83206287d2dce77"
+  },
+  "obligations": [
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-AUTHORIZATION-VOID-FUNCTION-001",
+      "category": "source-derived-paymentauthorization-SMT",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guards of transitionPayment and the guards, record updates and where binding of authorize and voidAuthorization are read from the pinned source and lowered by the restricted expression translator over 64-bit integers",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit and wraps as GHC does; record update leaves unnamed fields unchanged",
+        "Standard Prelude semantics for comparisons and any over a literal list",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the event dispatch in applyPaymentEvent (which states may be authorized or voided), capture, refund and every stored payment row are not covered. This module is a reference helper: production mutations use CheckoutStore and PaymentRuntimeStore.",
+      "id": "lifecycle-validation",
+      "implementation": "TDF.Commerce.StateMachine.transitionPayment",
+      "claim": "transitionPayment reaches the event dispatch iff the payment amount is positive, the authorized, captured and refunded amounts are not negative, authorized and captured do not exceed the payment amount and refunded does not exceed captured."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-AUTHORIZATION-VOID-FUNCTION-001",
+      "category": "source-derived-paymentauthorization-SMT",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guards of transitionPayment and the guards, record updates and where binding of authorize and voidAuthorization are read from the pinned source and lowered by the restricted expression translator over 64-bit integers",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit and wraps as GHC does; record update leaves unnamed fields unchanged",
+        "Standard Prelude semantics for comparisons and any over a literal list",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the event dispatch in applyPaymentEvent (which states may be authorized or voided), capture, refund and every stored payment row are not covered. This module is a reference helper: production mutations use CheckoutStore and PaymentRuntimeStore.",
+      "id": "authorize-contract",
+      "implementation": "TDF.Commerce.StateMachine.authorize",
+      "claim": "An authorization is accepted iff 0 < amount <= payment amount; the result is PaymentAuthorized with exactly that amount authorized. Holds for every lifecycle."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-AUTHORIZATION-VOID-FUNCTION-001",
+      "category": "source-derived-paymentauthorization-SMT",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guards of transitionPayment and the guards, record updates and where binding of authorize and voidAuthorization are read from the pinned source and lowered by the restricted expression translator over 64-bit integers",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit and wraps as GHC does; record update leaves unnamed fields unchanged",
+        "Standard Prelude semantics for comparisons and any over a literal list",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the event dispatch in applyPaymentEvent (which states may be authorized or voided), capture, refund and every stored payment row are not covered. This module is a reference helper: production mutations use CheckoutStore and PaymentRuntimeStore.",
+      "id": "void-admission",
+      "implementation": "TDF.Commerce.StateMachine.voidAuthorization",
+      "claim": "For a lifecycle transitionPayment accepts, a void is accepted iff the amount is positive and equals authorized minus captured exactly."
+    },
+    {
+      "risk": "P0",
+      "specification": "formal/system/function-contracts.md",
+      "requirementId": "PAY-AUTHORIZATION-VOID-FUNCTION-001",
+      "category": "source-derived-paymentauthorization-SMT",
+      "method": "Z3 LIA UNSAT of the negated claim; SAT witnesses; source mutation controls; serialized replay",
+      "mapping": "The guards of transitionPayment and the guards, record updates and where binding of authorize and voidAuthorization are read from the pinned source and lowered by the restricted expression translator over 64-bit integers",
+      "assumptions": [
+        "Defined values; Int64 is signed 64-bit and wraps as GHC does; record update leaves unnamed fields unchanged",
+        "Standard Prelude semantics for comparisons and any over a literal list",
+        "Restricted source translator (scripts/lib/haskell_expr.py) is correct",
+        "Z3 4.13.3 soundness"
+      ],
+      "limitations": "Function contract only. No compiler or translator refinement; the event dispatch in applyPaymentEvent (which states may be authorized or voided), capture, refund and every stored payment row are not covered. This module is a reference helper: production mutations use CheckoutStore and PaymentRuntimeStore.",
+      "id": "void-release",
+      "implementation": "TDF.Commerce.StateMachine.voidAuthorization",
+      "claim": "For a lifecycle transitionPayment accepts, an accepted void leaves authorized equal to captured, lowers authorized by exactly the amount, and ends in PaymentVoided when nothing was captured and PaymentCaptured otherwise."
+    }
+  ],
+  "sourceContextReviews": [
+    {
+      "source": "tdf-hq/src/TDF/Commerce/StateMachine.hs",
+      "reviewedAgainst": "334cf28f58fb0ab030ef76e75676c9ef8af14a59",
+      "currentSha256": "08d0d3c259949639d6509e0d708cd05a60c7fecd73ff7379f83206287d2dce77",
+      "semanticReview": "authorize, voidAuthorization and applyPaymentEvent are not exported; applyPaymentEvent is called only as the last alternative of transitionPayment, and the two functions only from applyPaymentEvent (the producer counts these call sites). The module defines no operator and shadows no Prelude name.",
+      "qualification": "Initial pin for this suite. Reviewed by the change author only; a later change to this file requires reviewing the translated definitions and call sites before the pin is updated."
+    }
+  ]
+}

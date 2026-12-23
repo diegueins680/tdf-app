@@ -28,6 +28,7 @@ deposit = load('deposit', 'scripts/verify-deposit-policy.py')
 cancel = load('cancel', 'scripts/verify-domo-cancellation-refund.py')
 hs = deposit.hs
 cart = load('cart', 'scripts/verify-cart-amount.py')
+lifecycle = load('lifecycle', 'scripts/verify-payment-authorization.py')
 report = load('report', 'scripts/verification-report.py')
 
 
@@ -272,6 +273,25 @@ class MoneyFunctionTests(unittest.TestCase):
             'Int32 bound': ('exact > toInteger (maxBound :: Int)', 'exact > toInteger (maxBound :: Int32)'),
         })
 
+    def test_payment_authorization_and_void(self):
+        self.check(lifecycle, 'paymentauthorization', {
+            'zero authorization': ('| amount <= 0 = Left "Authorization amount must be positive"',
+                                   '| amount < 0 = Left "Authorization amount must be positive"', 'authorize-contract'),
+            'authorization records the payment amount': ('      , paymentAuthorizedMinor = amount\n',
+                                                         '      , paymentAuthorizedMinor = paymentAmountMinor lifecycle\n', 'authorize-contract'),
+            'void of less than the balance': ('| amount /= remainingAuthorization =', '| amount > remainingAuthorization =', 'void-admission'),
+            'void releases nothing': ('      , paymentAuthorizedMinor = paymentCapturedMinor lifecycle\n',
+                                      '      , paymentAuthorizedMinor = paymentAuthorizedMinor lifecycle\n', 'void-release'),
+            'negative refunded accepted': ('      , paymentRefundedMinor lifecycle\n      ] = Left', '      ] = Left', 'lifecycle-validation'),
+        }, {
+            'exported helper': ('  , transitionPayment\n', '  , transitionPayment\n  , voidAuthorization\n'),
+            'second caller': ('  | otherwise = applyPaymentEvent lifecycle event\n',
+                              '  | otherwise = applyPaymentEvent lifecycle event\n\nbypass :: PaymentLifecycle -> PaymentEvent -> Either Text PaymentLifecycle\nbypass = applyPaymentEvent\n'),
+            'third updated field': ('      , paymentAuthorizedMinor = amount\n', '      , paymentAuthorizedMinor = amount\n      , paymentCapturedMinor = amount\n'),
+            'new lifecycle field': ('  , paymentRefundedMinor   :: Int64\n', '  , paymentRefundedMinor   :: Int64\n  , paymentFeeMinor :: Int64\n'),
+            'unknown state': ('          then PaymentVoided\n', '          then PaymentReleased\n'),
+        })
+
 
 class ProducerTests(unittest.TestCase):
     def copy(self, root, contract, script):
@@ -327,7 +347,8 @@ class ProducerTests(unittest.TestCase):
                                   ('numericwire', 'PAY-MUSIC-NUMERIC-WIRE-001'),
                                   ('depositpolicy', 'PAY-DEPOSIT-POLICY-FUNCTION-001'),
                                   ('domocancel', 'PAY-DOMO-CANCEL-REFUND-FUNCTION-001'),
-                                  ('cartamount', 'PAY-CART-SUBTOTAL-FUNCTION-001')):
+                                  ('cartamount', 'PAY-CART-SUBTOTAL-FUNCTION-001'),
+                                  ('paymentauthorization', 'PAY-AUTHORIZATION-VOID-FUNCTION-001')):
             contract = json.loads((ROOT/report.SUITES[name]['contract']).read_text())
             self.assertEqual({o['requirementId'] for o in contract['obligations']}, {requirement})
             self.assertEqual({o['category'] for o in contract['obligations']}, {'source-derived-' + name + '-SMT'})

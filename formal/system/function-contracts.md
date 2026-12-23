@@ -7,7 +7,7 @@ specifications to prove and prove them). `SYS-VERIFY-002` owns the reporting rul
 
 Until this change the assurance report could prove solver obligations but never a
 requirement: every registered requirement spans handlers, storage and clients, and
-no proof covers that much. The eleven requirements below are different in kind. Each
+no proof covers that much. The twelve requirements below are different in kind. Each
 is the contract of one pure function or guard expression, and the source-derived
 solver obligations that already ran on every change cover that contract
 completely, for every input in the declared domain.
@@ -25,6 +25,7 @@ completely, for every input in the declared domain.
 | PAY-DEPOSIT-POLICY-FUNCTION-001 | `TDF.Commerce.DepositPolicy.validateDepositPolicy`, `applyDepositPolicy` | `policy-validation`, `deposit-admission`, `deposit-bounds` | PAY-DEPOSIT-POLICY-001 |
 | PAY-DOMO-CANCEL-REFUND-FUNCTION-001 | `TDF.Commerce.DomoCancellation.validateDomoCancellationPolicy`, `depositRetainedBasisPoints`, `domoCancellationRefund` | `policy-validation`, `retention-rate`, `refund-exact`, `refund-within-collected`, `balance-refunded` | PAY-DOMO-CANCEL-001 |
 | PAY-CART-SUBTOTAL-FUNCTION-001 | `TDF.Commerce.Money.checkedCartSubtotal`, `narrowCartAmount` | `subtotal-admission`, `subtotal-exact`, `narrow-exact` | PAY-CHECKOUT-001 |
+| PAY-AUTHORIZATION-VOID-FUNCTION-001 | guards of `TDF.Commerce.StateMachine.transitionPayment`; `authorize`, `voidAuthorization` | `lifecycle-validation`, `authorize-contract`, `void-admission`, `void-release` | SYS-MONEY-001 |
 
 For the first six, the exact formulas, input domains, translations and controls
 are unchanged and remain in [auth-predicates.md](auth-predicates.md),
@@ -77,7 +78,7 @@ decoder, or what a client does with it.
 
 ## Expression translator
 
-The three contracts below read whole function bodies, not one comparison. They share
+The four contracts below read whole function bodies, not one comparison. They share
 `scripts/lib/haskell_expr.py`, which accepts only integer and Boolean expressions:
 literals, names, `+ - *`, `div` by a positive literal on `Integer`, comparisons,
 `&&`, `||`, `if`, `max`, `min`, `not`, `toInteger`, `(maxBound :: Int)` style bounds
@@ -158,6 +159,35 @@ non-negative amounts, so `narrow-exact` assumes exact >= minInt. The list functi
 `checkedCheckoutSubtotals` and `checkedCartTotal` are outside the contract; a solver
 check over lists of bounded length would not be a proof.
 
+## Payment authorization and void — PAY-AUTHORIZATION-VOID-FUNCTION-001
+
+Contract [payment-authorization-function.json](payment-authorization-function.json),
+producer `scripts/verify-payment-authorization.py`. It completes the reference
+payment lifecycle next to the capture and refund contracts above, which keep their
+own suite. All five amounts range over the whole signed 64-bit domain.
+
+| Obligation | Formula (negation must be UNSAT) |
+|---|---|
+| lifecycle-validation | dispatch reached iff total > 0, 0 <= authorized <= total, 0 <= captured <= total, 0 <= refunded <= captured |
+| authorize-contract | accepted iff 0 < amount <= total; then authorized' = amount and state' = Authorized (any lifecycle) |
+| void-admission | validated lifecycle: accepted iff amount > 0 and amount = authorized - captured |
+| void-release | validated lifecycle, accepted: authorized' = captured, authorized - authorized' = amount, state' = Voided if captured = 0 else Captured |
+
+"Validated" is not an assumption written by hand: it is the conjunction of the
+`transitionPayment` guards as read from the source, and `lifecycle-validation` ties
+it to the stated meaning. The producer also checks that `authorize`,
+`voidAuthorization` and `applyPaymentEvent` are not exported and have no other call
+site, so no caller can skip the guards. A retained witness shows why they matter:
+without them the 64-bit subtraction `authorized - captured` can wrap and admit a
+void. Controls: authorization only below the amount, partial void, authorization
+kept after a void, void always ending voided, a validator that admits an authorized
+amount above the total.
+
+The contract does not say from which states an authorization or void is allowed;
+that is the dispatch table in `applyPaymentEvent`. And `StateMachine.hs` is a
+reference helper: production payment rows are changed by `CheckoutStore` and
+`PaymentRuntimeStore`, which this proof does not touch.
+
 ## Rule in the report
 
 `scripts/verification-report.py` marks a requirement PROVEN only when all of the
@@ -206,7 +236,7 @@ python scripts/test-verification-report.py
 python scripts/test-function-suites.py
 ```
 
-`report.md` lists the eleven requirements as PROVEN with `Both PROVEN`; `report.json`
+`report.md` lists the twelve requirements as PROVEN with `Both PROVEN`; `report.json`
 carries each one's `functionContract` (boundary, discharging obligations,
 assumptions, limitations). The tests remove or alter a declaration, widen a
 boundary, drop one obligation, fail a replay and refute an obligation, and require
