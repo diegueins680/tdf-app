@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 584,
-    "named": 495,
+    "total": 594,
+    "named": 505,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 584
+    "covered": 594
   },
   "routes": [
     {
@@ -1056,6 +1056,7 @@
       "path": "/commerce/checkouts/{checkoutId}/payment-sessions",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAY-001",
         "PAY-HOSTED-SESSION-001",
         "PAY-PAYPHONE-CARD-001",
         "PAY-TIP-003"
@@ -2375,6 +2376,22 @@
     },
     {
       "method": "POST",
+      "path": "/merch/admin/merchant-invitations",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/merchant-invitations/{invitationId}/revoke",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/admin/orders/{orderId}/refunds",
       "basis": "named",
       "requirements": [
@@ -2386,7 +2403,8 @@
       "path": "/merch/admin/products/{productId}/review",
       "basis": "named",
       "requirements": [
-        "MKT-MERCH-ADMIN-REVIEW-001"
+        "MKT-MERCH-ADMIN-REVIEW-001",
+        "MKT-MERCH-EDIT-001"
       ]
     },
     {
@@ -2418,7 +2436,16 @@
       "path": "/merch/admin/settlements/{settlementId}/status",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-PAYOUT-001",
         "PAY-MERCH-SETTLEMENT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/admin/stores/{storeId}/payout-profile/verify",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
       ]
     },
     {
@@ -2442,7 +2469,16 @@
       "path": "/merch/carts/{cartId}/checkout",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-DISCOUNT-001",
         "PAY-MERCH-CHECKOUT-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/carts/{cartId}/discount-preview",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DISCOUNT-001"
       ]
     },
     {
@@ -2482,7 +2518,8 @@
       "path": "/merch/orders/{orderId}/cancel",
       "basis": "named",
       "requirements": [
-        "MKT-MERCH-BUYER-001"
+        "MKT-MERCH-BUYER-001",
+        "MKT-MERCH-PAY-001"
       ]
     },
     {
@@ -2498,7 +2535,16 @@
       "path": "/merch/seller/applications",
       "basis": "named",
       "requirements": [
+        "MKT-BRAND-INVITE-001",
         "MKT-MERCH-SELLER-STORE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/seller/invitation/redeem",
+      "basis": "named",
+      "requirements": [
+        "MKT-BRAND-INVITE-001"
       ]
     },
     {
@@ -2507,6 +2553,22 @@
       "basis": "named",
       "requirements": [
         "MKT-MERCH-SELLER-STORE-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/seller/stores/{storeId}/discount-codes",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DISCOUNT-001"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/merch/seller/stores/{storeId}/discount-codes/{codeId}",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-DISCOUNT-001"
       ]
     },
     {
@@ -2542,6 +2604,14 @@
       ]
     },
     {
+      "method": "PUT",
+      "path": "/merch/seller/stores/{storeId}/payout-profile",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-PAYOUT-001"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/merch/seller/stores/{storeId}/policies",
       "basis": "named",
@@ -2554,6 +2624,7 @@
       "path": "/merch/seller/stores/{storeId}/products",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-GALLERY-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },
@@ -2562,6 +2633,8 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-EDIT-001",
+        "MKT-MERCH-GALLERY-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },
@@ -2570,7 +2643,24 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}/images",
       "basis": "named",
       "requirements": [
+        "MKT-BRAND-TOUR-001",
         "MKT-MERCH-SELLER-CATALOG-001"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/merch/seller/stores/{storeId}/products/{productId}/images/order",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-GALLERY-001"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/merch/seller/stores/{storeId}/products/{productId}/images/{imageId}",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-GALLERY-001"
       ]
     },
     {
@@ -2578,6 +2668,7 @@
       "path": "/merch/seller/stores/{storeId}/products/{productId}/status",
       "basis": "named",
       "requirements": [
+        "MKT-MERCH-EDIT-001",
         "MKT-MERCH-SELLER-CATALOG-001"
       ]
     },
