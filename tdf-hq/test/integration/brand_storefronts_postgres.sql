@@ -144,6 +144,10 @@ BEGIN
     suspension_reason = 'Suspendida para la prueba' WHERE id = store_value;
   PERFORM pg_temp.expect((SELECT status FROM classified WHERE id = listing.id) = 'paused',
     'suspended store pauses its listing');
+  PERFORM pg_temp.expect(NOT EXISTS (
+      SELECT 1 FROM directory_artist_listing_audit()
+      WHERE profile_id = brand_profile OR classified_id = listing.id),
+    'the listing audit accepts the paused listing of a suspended store named differently from its profile');
   UPDATE merch_store SET operational_status = 'active', suspended_at = NULL,
     suspension_reason = NULL WHERE id = store_value;
   PERFORM pg_temp.expect((SELECT status FROM classified WHERE id = listing.id) = 'published',
