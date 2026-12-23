@@ -1,0 +1,255 @@
+#!/usr/bin/env bash
+# Verifies, on the production schema and through the real API, how a store
+# order is paid online (MKT-MERCH-PAY-001): the order exposes its checkout, the
+# shared payment route refuses a store order until its own switch is on, an
+# order is payable once, and stock, expiry and cancellation stay consistent
+# while a payment has no final answer. It also verifies the store's tax and
+# payout details (MKT-MERCH-PAYOUT-001). Requires an isolated, empty PostgreSQL
+# database and a backend binary. No provider is contacted and no funds move.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+database_url="${TDF_MERCH_PAYMENTS_TEST_DATABASE_URL:?Set TDF_MERCH_PAYMENTS_TEST_DATABASE_URL to an isolated empty PostgreSQL database}"
+server_bin="${TDF_MERCH_PAYMENTS_SERVER_BIN:?Set TDF_MERCH_PAYMENTS_SERVER_BIN to a built backend binary}"
+server_port="${TDF_MERCH_PAYMENTS_SERVER_PORT:-18983}"
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/tdf-merch-payments.XXXXXX")"
+server_pid=""
+trap '[ -n "${server_pid}" ] && kill "${server_pid}" >/dev/null 2>&1 || true; rm -rf "${work_dir}"' EXIT INT TERM
+
+migration="${repo_root}/tdf-hq/sql/2026-12-22_merch_order_payments.sql"
+
+run_sql() { psql "${database_url}" -X -q -v ON_ERROR_STOP=1 "$@" >/dev/null; }
+query() { psql "${database_url}" -X -qAt -v ON_ERROR_STOP=1 -c "$1"; }
+expect() { # expect <description> <actual> <wanted>
+  if [ "$2" != "$3" ]; then echo "FAILED: $1 — got '$2', wanted '$3'" >&2; exit 1; fi
+}
+
+node --input-type=module - "$database_url" "${repo_root}/scripts/lib/disposable-postgres-url.mjs" <<'JS'
+import { pathToFileURL } from 'node:url';
+const { disposablePostgresUrl } = await import(pathToFileURL(process.argv[3]));
+disposablePostgresUrl(process.argv[2], { ci: process.env.CI === 'true' });
+JS
+existing_tables="$(query "SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind IN ('r','p');")"
+expect "the test database is empty" "${existing_tables}" "0"
+
+# Production-shaped base, then this change twice to prove it can be re-applied.
+run_sql -f "${repo_root}/scripts/__tests__/fixtures/production-schema-20260814.sql"
+run_sql -f "${repo_root}/scripts/__tests__/fixtures/catalog-production-source-fixture.sql"
+SOURCE_COMMIT="0000000000000000000000000000000000000000" \
+  node "${repo_root}/scripts/render-production-migration-batch.mjs" > "${work_dir}/batch.sql"
+run_sql -f "${work_dir}/batch.sql"
+run_sql -f "${migration}"
+run_sql -f "${migration}"
+
+# Synthetic people, an invitation already redeemed by the owner, and the flags
+# and manual rail a sandbox checkout needs. Nothing here exists outside this
+# disposable database.
+query "INSERT INTO party(id,display_name,is_org,created_at) VALUES
+    (961001,'Payments Brand Owner',false,now()),(961002,'Payments Strict Admin',false,now()),(961003,'Payments Outsider',false,now());
+  INSERT INTO party_security_role(party_id,role_id) SELECT 961002,id FROM security_role WHERE code='admin';
+  INSERT INTO api_token(token,party_id,label,active) VALUES
+    ('synthetic-payments-owner-token',961001,'merch payments test',true),
+    ('synthetic-payments-admin-token',961002,'merch payments test',true),
+    ('synthetic-payments-other-token',961003,'merch payments test',true);
+  INSERT INTO directory_age_assurance(account_party_id,assurance_status,verified_at,updated_at) VALUES (961001,'adult_attested',now(),now());
+  INSERT INTO merch_merchant_invitation(token_sha256,invitee_label,created_by_party_id,expires_at,redeemed_by_party_id,redeemed_at,pilot_commission_bps,pilot_days)
+    VALUES (repeat('7',64),'Payments Brand',961002,now()+interval '30 days',961001,now(),0,90);
+  INSERT INTO revenue_feature_flag(flag_key,enabled,environment,reason)
+    SELECT key,true,'sandbox','Synthetic merch payments test' FROM unnest(ARRAY['merch.storefronts','merch.seller_applications','merch.public_catalog','merch.checkout','merch.checkout.runtime_ready','merch.checkout.manual']) AS key
+    ON CONFLICT (flag_key,environment) DO UPDATE SET enabled=true;
+  UPDATE commerce_provider_account SET status='ready',contract_status='approved',credential_status='validated',
+    merchant_account_ref='tdf-manual-settlement',enabled=TRUE,verified_at=now(),verified_by=961002,disabled_reason=NULL,updated_at=now()
+    WHERE provider='bank_transfer' AND environment='sandbox';
+  UPDATE commerce_provider_capability capability SET verification_status='sandbox_verified',verified_at=now(),updated_at=now()
+    FROM commerce_provider_account account
+    WHERE capability.provider_account_id=account.id AND account.provider='bank_transfer' AND account.environment='sandbox'
+      AND capability.payment_method='manual_bank_transfer' AND capability.capability='one_time';" >/dev/null
+
+server_bin="$(realpath "${server_bin}")"
+api="http://127.0.0.1:${server_port}"
+mkdir -p "${work_dir}/public"
+(cd "${work_dir}" && exec env APP_ENV=sandbox COMMERCE_CHECKOUT_ENV=sandbox COMMERCE_EVENT_ENCRYPTION_KEY=synthetic-test-key-0123456789abcdefghij HQ_ASSETS_DIR="${work_dir}/public" HQ_ASSETS_BASE_URL="${api}/assets/serve" \
+  DATABASE_URL="${database_url}" APP_PORT="${server_port}" RUN_MIGRATIONS=false AUTO_APPLY_PRODUCTION_MIGRATIONS=false \
+  RESET_DB=false SEED_DB=false DEFAULT_LOCALE=es EVENT_DISCOVERY_ENABLED=false \
+  MERCH_BANK_TRANSFER_INSTRUCTIONS="Synthetic instructions; no funds or provider are involved." \
+  "${server_bin}") > "${work_dir}/api.log" 2>&1 &
+server_pid=$!
+for _ in $(seq 1 120); do
+  curl -fsS "${api}/health" 2>/dev/null | grep -q '"db":"ok"' && break
+  kill -0 "${server_pid}" 2>/dev/null || { tail -40 "${work_dir}/api.log" >&2; exit 1; }
+  sleep 1
+done
+
+owner="Authorization: Bearer synthetic-payments-owner-token"
+admin="Authorization: Bearer synthetic-payments-admin-token"
+other="Authorization: Bearer synthetic-payments-other-token"
+json() { curl -fsS -H 'Content-Type: application/json' "$@" || { echo "Request failed: $*" >&2; tail -5 "${work_dir}/api.log" >&2; exit 1; }; }
+status() { curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' "$@"; }
+field() { node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{const v=process.argv[1].split(".").reduce((o,k)=>o==null?o:o[k],JSON.parse(s));console.log(v!==null&&typeof v==="object"?JSON.stringify(v):String(v))})' "$1"; }
+
+# --- A store with one product on sale ----------------------------------------
+expect "the hosted switch starts off everywhere" "$(query "SELECT count(*) FROM revenue_feature_flag WHERE flag_key='merch.checkout.hosted' AND NOT enabled;")" "3"
+body='{"profileKind":"brand","publicName":"Marca Pagos","slug":"marca-pagos","bio":"Marca creada mediante la API para verificar el pago en línea de un pedido de tienda.","professionIds":[],"instrumentIds":[],"genreIds":[],"serviceOfferingIds":[],"countryId":"1cb3600a-c7e3-4f5f-8e67-55db001de6d5","cityId":"24000000-0000-4000-8000-000000000002","onsite":true,"remote":false,"availableToTravel":false}'
+profile_id="$(json -H "${owner}" -X POST "${api}/directory/profiles" -H 'Idempotency-Key: merch-payments-profile-0001' -d "${body}" | field id)"
+json -H "${owner}" -X PATCH "${api}/directory/profiles/${profile_id}/status" -d '{"status":"published"}' >/dev/null
+store_id="$(json -H "${owner}" -X POST "${api}/merch/seller/applications" -H 'Idempotency-Key: merch-payments-store-0001' \
+  -d "{\"profileId\":\"${profile_id}\",\"slug\":\"marca-pagos\",\"displayName\":\"Marca Pagos\",\"applicationNote\":\"Tienda abierta con invitación.\"}" | field id)"
+seller="${api}/merch/seller/stores/${store_id}"
+json -H "${owner}" -X POST "${seller}/policies" -d '{"shippingPolicy":"Enviamos a todo el país en dos a siete días hábiles.","returnPolicy":"Aceptamos cambios por defectos durante siete días.","preorderPolicy":null,"supportEmail":null}' >/dev/null
+zone_id="$(json -H "${owner}" -X POST "${seller}/shipping-zones" -d '{"name":"Envío nacional","countryCode":"EC","subdivisionCodes":[],"deliveryMethod":"national_shipping","rateMinor":500,"freeShippingMinMinor":null,"estimatedMinDays":2,"estimatedMaxDays":7,"active":true}' | field id)"
+product="$(json -H "${owner}" -X POST "${seller}/products" -H 'Idempotency-Key: merch-payments-product-0001' -d '{"slug":"camiseta","name":"Camiseta","description":"Camiseta de algodón estampada a mano.","category":"apparel","visibility":"public","availabilityMode":"in_stock","leadTimeDays":null,"variants":[{"sku":"PAGO-M","name":"M / Negro","optionValues":{"Talla":"M","Color":"Negro"},"priceMinor":2500,"currency":"USD","weightGrams":200,"stockMode":"finite","stockOnHand":5,"reorderThreshold":0,"active":true}]}')"
+product_id="$(printf '%s' "${product}" | field id)"
+variant_id="$(printf '%s' "${product}" | field variants.0.id)"
+query "INSERT INTO merch_product_image(product_id,object_key,original_filename,mime_type,byte_size,width_px,height_px,checksum_sha256,alt_text,sort_order,scan_status,moderation_status,created_by)
+  VALUES ('${product_id}','merch/${store_id}/${product_id}/foto.jpg','foto.jpg','image/jpeg',1000,800,800,repeat('a',64),'Foto',0,'clean','allowed',961001);" >/dev/null
+json -H "${owner}" -X PATCH "${seller}/products/${product_id}/status" -d '{"status":"pending_review"}' >/dev/null
+json -H "${admin}" -X POST "${api}/merch/admin/products/${product_id}/review" -d '{"status":"published"}' >/dev/null
+
+place_order() { # place_order <key> -> order JSON
+  local created id token
+  created="$(json -X POST "${api}/merch/carts" -d '{"storeSlug":"marca-pagos"}')"
+  id="$(printf '%s' "${created}" | field id)"; token="$(printf '%s' "${created}" | field lookupToken)"
+  json -X PUT "${api}/merch/carts/${id}/items" -H "X-Cart-Lookup-Token: ${token}" -d "{\"variantId\":\"${variant_id}\",\"quantity\":1}" >/dev/null
+  json -X POST "${api}/merch/carts/${id}/checkout" -H "X-Cart-Lookup-Token: ${token}" -H "Idempotency-Key: $1" \
+    -d "{\"recipient\":{\"name\":\"Compradora Sintética\",\"email\":\"compradora@example.test\",\"countryCode\":\"EC\",\"city\":\"Quito\",\"addressLine1\":\"Calle Sintética 123\"},\"shippingZoneId\":\"${zone_id}\",\"locale\":\"es\"}"
+}
+read_order() { json "${api}/merch/orders/$1" -H "X-Order-Lookup-Token: $2"; }
+pay() { # pay <checkout id> <token> <key> -> "<status> <body>"
+  curl -s -w '\n%{http_code}' -H 'Content-Type: application/json' -H 'User-Agent: merch-payments-test' -X POST "${api}/commerce/checkouts/$1/payment-sessions" \
+    -H "X-Checkout-Lookup-Token: $2" -H "Idempotency-Key: $3" -d '{"provider":"payphone","paymentMethod":"card"}'
+}
+pay_status() { pay "$@" | tail -1; }
+reserved() { query "SELECT stock_reserved FROM merch_product_variant WHERE id='${variant_id}';"; }
+cancel_status() { status -X POST "${api}/merch/orders/$1/cancel" -H "X-Order-Lookup-Token: $2" -H "Idempotency-Key: $3" -d '{"reason":"Ya no necesito este pedido, gracias."}'; }
+
+# --- The order exposes its checkout -----------------------------------------
+order="$(place_order merch-payments-order-0001)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+expect "a new order waits for payment" "$(printf '%s' "${order}" | field payment.checkoutStatus)" "awaiting_payment"
+expect "a new order is payable" "$(printf '%s' "${order}" | field payment.payable)/$(printf '%s' "${order}" | field payment.inProgress)" "true/false"
+expect "the order holds its stock" "$(reserved)" "1"
+
+# --- The shared payment route and the store switch ---------------------------
+expect "a wrong token finds no checkout" "$(pay_status "${checkout_id}" wrong-token merch-payments-pay-0001)" "404"
+refusal="$(pay "${checkout_id}" "${token}" merch-payments-pay-0002)"
+expect "a store order is refused while its switch is off" "$(printf '%s' "${refusal}" | tail -1)" "409"
+case "${refusal}" in *"not enabled"*) ;; *) echo "FAILED: the refusal does not name the switch: ${refusal}" >&2; exit 1;; esac
+expect "a refusal records no payment attempt" "$(query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}';")" "0"
+query "UPDATE revenue_feature_flag SET enabled=true WHERE flag_key='merch.checkout.hosted' AND environment='sandbox';" >/dev/null
+expect "the capabilities stay closed without a ready provider" "$(json "${api}/merch/capabilities" | field paymentMethods.hosted)" "false"
+
+# --- The payout pilot boundary (ADR 0140, decision 5) -------------------------
+# TDF collects only for a store opened by a merchant invitation, while that
+# invitation's pilot lasts. Each case below is refused before any provider is
+# looked at, and records no attempt.
+pilot_refusal() { # pilot_refusal <description> <key>
+  local refusal
+  refusal="$(pay "${checkout_id}" "${token}" "$2")"
+  expect "$1" "$(printf '%s' "${refusal}" | tail -1)" "409"
+  case "${refusal}" in *"not open for this store"*) ;; *) echo "FAILED: $1 — the refusal does not name the store: ${refusal}" >&2; exit 1;; esac
+}
+expect "the invitation opened the store with a pilot" "$(query "SELECT merch_store_payout_pilot_open('${store_id}', now());")" "t"
+query "UPDATE merch_merchant_invitation SET store_opened_at=now()-interval '91 days' WHERE store_id='${store_id}';" >/dev/null
+pilot_refusal "a store whose pilot has ended is refused" merch-payments-pilot-0001
+query "UPDATE merch_merchant_invitation SET store_opened_at=now(),pilot_commission_bps=NULL,pilot_days=NULL WHERE store_id='${store_id}';" >/dev/null
+pilot_refusal "a store invited without pilot terms is refused" merch-payments-pilot-0002
+query "UPDATE merch_merchant_invitation SET store_id=NULL,store_opened_at=NULL,pilot_commission_bps=0,pilot_days=90 WHERE store_id='${store_id}';" >/dev/null
+pilot_refusal "a store that no invitation opened is refused" merch-payments-pilot-0003
+query "UPDATE merch_merchant_invitation SET store_id='${store_id}',store_opened_at=now() WHERE redeemed_by_party_id=961001;" >/dev/null
+expect "a pilot refusal records no payment attempt" "$(query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}';")" "0"
+expect "with the switch on, a provider that is not ready is still refused" "$(pay_status "${checkout_id}" "${token}" merch-payments-pay-0003)" "503"
+expect "no attempt exists without a ready provider" "$(query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}';")" "0"
+
+# --- A payment with no final answer ------------------------------------------
+query "INSERT INTO commerce_payment_attempt(checkout_id,provider,environment,operation,status,amount_minor,currency,merchant_account_ref,idempotency_key)
+  SELECT id,'bank_transfer',environment,'create','processing',total_minor,currency,'tdf-manual-settlement','merch-payments-attempt-0001' FROM commerce_checkout_session WHERE id='${checkout_id}';" >/dev/null
+expect "the order reports a payment in progress" "$(read_order "${order_id}" "${token}" | field payment.inProgress)" "true"
+expect "an order cannot be cancelled under a payment in progress" "$(cancel_status "${order_id}" "${token}" merch-payments-cancel-0001)" "409"
+query "UPDATE commerce_checkout_session SET expires_at=now()-interval '10 minutes' WHERE id='${checkout_id}';" >/dev/null
+expect "expiry waits for a payment in progress" "$(query "SELECT merch_release_expired_reservations(now());")/$(reserved)" "0/1"
+query "UPDATE commerce_checkout_session SET expires_at=now()-interval '31 minutes' WHERE id='${checkout_id}';" >/dev/null
+expect "the wait is bounded" "$(query "SELECT merch_release_expired_reservations(now());")/$(reserved)" "1/0"
+expect "an expired order is no longer payable" "$(read_order "${order_id}" "${token}" | field payment.payable)" "false"
+expect "an expired order finds no checkout to pay" "$(pay_status "${checkout_id}" "${token}" merch-payments-pay-0004)" "404"
+
+# --- Expiry and a payment admitted at the deadline ---------------------------
+# Admission locks the checkout and then records its attempt. Expiry that was
+# waiting for that lock must see the attempt once it is committed.
+order="$(place_order merch-payments-order-0004)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+query "UPDATE commerce_checkout_session SET expires_at=now()-interval '1 minute' WHERE id='${checkout_id}';" >/dev/null
+psql "${database_url}" -X -q -v ON_ERROR_STOP=1 >/dev/null <<SQL &
+BEGIN;
+SELECT 1 FROM commerce_checkout_session WHERE id='${checkout_id}' FOR UPDATE;
+SELECT pg_sleep(3);
+INSERT INTO commerce_payment_attempt(checkout_id,provider,environment,operation,status,amount_minor,currency,merchant_account_ref,idempotency_key)
+  SELECT id,'bank_transfer',environment,'create','processing',total_minor,currency,'tdf-manual-settlement','merch-payments-attempt-0004' FROM commerce_checkout_session WHERE id='${checkout_id}';
+COMMIT;
+SQL
+admission_pid=$!
+for _ in $(seq 1 50); do
+  [ "$(query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event='PgSleep';")" = "1" ] && break
+  sleep 0.1
+done
+expect "the admission holds the checkout" "$(query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event='PgSleep';")" "1"
+expect "expiry that waited for an admission sees its payment" "$(query "SELECT merch_release_expired_reservations(now());")/$(reserved)" "0/1"
+wait "${admission_pid}"
+expect "the admitted payment is recorded" "$(query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}';")" "1"
+query "UPDATE commerce_checkout_session SET expires_at=now()-interval '31 minutes' WHERE id='${checkout_id}';" >/dev/null
+expect "the admitted payment still expires after the bounded wait" "$(query "SELECT merch_release_expired_reservations(now());")/$(reserved)" "1/0"
+
+# --- An order is payable once ------------------------------------------------
+order="$(place_order merch-payments-order-0002)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+expect "the second order holds its stock" "$(reserved)" "1"
+query "UPDATE commerce_checkout_session SET status='failed',updated_at=now() WHERE id='${checkout_id}';" >/dev/null
+expect "a failed payment releases the stock" "$(reserved)" "0"
+failed="$(read_order "${order_id}" "${token}")"
+expect "a failed order is not payable" "$(printf '%s' "${failed}" | field paymentStatus)/$(printf '%s' "${failed}" | field payment.payable)" "failed/false"
+refusal="$(pay "${checkout_id}" "${token}" merch-payments-pay-0005)"
+expect "a failed order cannot start another payment" "$(printf '%s' "${refusal}" | tail -1)" "409"
+case "${refusal}" in *"Start a new order"*) ;; *) echo "FAILED: the refusal does not ask for a new order: ${refusal}" >&2; exit 1;; esac
+
+# --- Cancelling before any payment still works -------------------------------
+order="$(place_order merch-payments-order-0003)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+expect "an order without a payment can be cancelled" "$(cancel_status "${order_id}" "${token}" merch-payments-cancel-0002)" "200"
+expect "a cancelled order releases its stock" "$(reserved)" "0"
+expect "a cancelled order is not payable" "$(read_order "${order_id}" "${token}" | field payment.payable)" "false"
+
+# --- Tax and payout details ---------------------------------------------------
+payout="${seller}/payout-profile"; admin_payout="${api}/merch/admin/stores/${store_id}/payout-profile"
+payout_body() { # payout_body <account number> <accepted>
+  printf '{"taxRegime":"rimpe_emprendedor","taxId":"1790000000001","legalName":"Vendedora Sintética","bankName":"Banco Sintético","accountType":"savings","accountNumber":"%s","accountHolderName":"Vendedora Sintética","accountHolderId":"1790000000","sellerOfRecordAccepted":%s}' "$1" "$2"
+}
+expect "a new store has no payout details" "$(json -H "${owner}" "${payout}" | field status)/$(json -H "${owner}" "${api}/merch/seller/stores" | field 0.setup.payoutDetails)" "missing/missing"
+expect "another account cannot read payout details" "$(status -H "${other}" "${payout}")" "403"
+expect "another account cannot write payout details" "$(status -H "${other}" -X PUT "${payout}" -d "$(payout_body 2200123456 true)")" "403"
+expect "the seller must accept that she sells and invoices" "$(status -H "${owner}" -X PUT "${payout}" -d "$(payout_body 2200123456 false)")" "400"
+expect "an account number must be digits" "$(status -H "${owner}" -X PUT "${payout}" -d "$(payout_body 22-AB true)")" "400"
+saved="$(json -H "${owner}" -X PUT "${payout}" -d "$(payout_body 2200123456 true)")"
+expect "saved details wait for verification" "$(printf '%s' "${saved}" | field status)" "submitted"
+expect "the seller sees only the end of the account" "$(printf '%s' "${saved}" | field accountNumber)" "••••••3456"
+expect "the setup guide sees the details" "$(json -H "${owner}" "${api}/merch/seller/stores" | field 0.setup.payoutDetails)" "submitted"
+expect "a seller cannot read the staff view" "$(status -H "${owner}" "${admin_payout}")" "403"
+expect "a seller cannot verify her own details" "$(status -H "${owner}" -X POST "${admin_payout}/verify" -d '{"expectedVersion":1}')" "403"
+expect "staff see the whole account" "$(json -H "${admin}" "${admin_payout}" | field accountNumber)" "2200123456"
+reviewed_version="$(json -H "${admin}" "${admin_payout}" | field version)"
+verify_body() { printf '{"expectedVersion":%s}' "$1"; }
+expect "verification needs the version that was read" "$(status -H "${admin}" -X POST "${admin_payout}/verify")" "400"
+json -H "${owner}" -X PUT "${payout}" -d "$(payout_body 2200555555 true)" >/dev/null
+expect "details replaced after the read are not verified" "$(status -H "${admin}" -X POST "${admin_payout}/verify" -d "$(verify_body "${reviewed_version}")")/$(json -H "${owner}" "${payout}" | field status)" "409/submitted"
+reviewed="$(json -H "${admin}" "${admin_payout}")"
+expect "staff read the replaced account" "$(printf '%s' "${reviewed}" | field accountNumber)" "2200555555"
+reviewed_version="$(printf '%s' "${reviewed}" | field version)"
+expect "staff verify the details they read" "$(json -H "${admin}" -X POST "${admin_payout}/verify" -d "$(verify_body "${reviewed_version}")" | field status)" "verified"
+expect "verified details cannot be verified twice" "$(status -H "${admin}" -X POST "${admin_payout}/verify" -d "$(verify_body "$(json -H "${admin}" "${admin_payout}" | field version)")")" "409"
+expect "a new account puts the details back to unverified" "$(json -H "${owner}" -X PUT "${payout}" -d "$(payout_body 2200999999 true)" | field status)" "submitted"
+expect "the database refuses a verifier who wrote the details" "$(psql "${database_url}" -X -qAt -c "UPDATE merch_store_payout_profile SET status='verified',verified_by=updated_by,verified_at=now() WHERE store_id='${store_id}';" 2>&1 | grep -c 'second_person_check')" "1"
+expect "the database refuses deleting the details" "$(psql "${database_url}" -X -qAt -c "DELETE FROM merch_store_payout_profile WHERE store_id='${store_id}';" 2>&1 | grep -c 'never deleted')" "1"
+expect "the audit trail never holds the account number" "$(query "SELECT count(*) FROM merch_audit_event WHERE after_state::text LIKE '%2200%';")" "0"
+
+echo "Merch order payments: checkout exposure, the hosted switch, the payout pilot boundary, single payment, bounded expiry and cancellation under a payment in progress, expiry against a concurrent admission, and payout details verified."

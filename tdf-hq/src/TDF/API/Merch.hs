@@ -237,6 +237,29 @@ newtype MerchDiscountCodeStateRequest = MerchDiscountCodeStateRequest
 instance FromJSON MerchDiscountCodeStateRequest where parseJSON = genericParseJSON (merchOptions 3)
 instance ToJSON MerchDiscountCodeStateRequest where toJSON = genericToJSON (merchOptions 3)
 
+-- | MKT-MERCH-PAYOUT-001. Who invoices the buyer and which account TDF pays.
+data MerchPayoutProfileRequest = MerchPayoutProfileRequest
+  { mppTaxRegime :: Text
+  , mppTaxId :: Text
+  , mppLegalName :: Text
+  , mppBankName :: Text
+  , mppAccountType :: Text
+  , mppAccountNumber :: Text
+  , mppAccountHolderName :: Text
+  , mppAccountHolderId :: Text
+  , mppSellerOfRecordAccepted :: Bool
+  } deriving (Show, Generic)
+instance FromJSON MerchPayoutProfileRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchPayoutProfileRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | The version of the payout details the verifier read. Verification applies
+-- to that version only, never to details saved after the read.
+newtype MerchPayoutProfileVerifyRequest = MerchPayoutProfileVerifyRequest
+  { mpvExpectedVersion :: Int64
+  } deriving (Show, Generic)
+instance FromJSON MerchPayoutProfileVerifyRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchPayoutProfileVerifyRequest where toJSON = genericToJSON (merchOptions 3)
+
 newtype MerchDiscountPreviewRequest = MerchDiscountPreviewRequest
   { mdpCode :: Text
   } deriving (Show, Generic)
@@ -503,4 +526,10 @@ type MerchProtectedAPI = "merch" :>
          :> ReqBody '[JSON] MerchDiscountCodeRequest :> PostCreated '[JSON] Value
   :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "discount-codes" :> Capture "codeId" UUID
          :> ReqBody '[JSON] MerchDiscountCodeStateRequest :> Patch '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> Get '[JSON] Value
+  :<|> "seller" :> "stores" :> Capture "storeId" UUID :> "payout-profile"
+         :> ReqBody '[JSON] MerchPayoutProfileRequest :> Put '[JSON] Value
+  :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> Get '[JSON] Value
+  :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> "verify"
+         :> ReqBody '[JSON] MerchPayoutProfileVerifyRequest :> Post '[JSON] Value
   )
