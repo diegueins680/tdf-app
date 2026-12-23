@@ -42,6 +42,7 @@ import ArtistProfileImage from '../components/ArtistProfileImage';
 import ArtistProfileShare from '../components/ArtistProfileShare';
 import { isArtistShareVisit } from '../utils/artistSharing';
 import { parseArtistJson, parseArtistTextItems } from '../utils/artistProfileContent';
+import ArtistSocialPosts from '../components/ArtistSocialPosts';
 import ArtistFansList from '../components/ArtistFansList';
 import ArtistPhotoGallery from '../components/ArtistPhotoGallery';
 import LazyPaginatedList from '../components/LazyPaginatedList';
@@ -709,6 +710,7 @@ export default function ArtistPublicPage() {
             <ArtistTipCard artistId={artist.apArtistId} artistName={artist.apDisplayName} />
 
             <Divider />
+            <ArtistSocialPosts artistId={artist.apArtistId} />
             <ArtistMerchStores artistPartyId={artist.apArtistId} />
 
             {artist.apFollowerCount > 0 && (

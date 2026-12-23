@@ -5,7 +5,7 @@
     "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql": "b4fea2253d7a9927bdd1bb3233943b9d3c4299fad2c5af692c4e980a412c3f10",
     "tdf-hq/stack.yaml": "312431eebb693b13c8a2870c4330ea1712ccf87ce65f222b6eac08efeb989a77",
     "tdf-hq/stack.yaml.lock": "ad5597db91e82f26f3078b75a70deb1afe77c338f8615e58f03a24556ee55137",
-    "tdf-hq/tdf-hq.cabal": "57e8cc97e71ca0729cae3a97605315df8eddce92e0f9c22b13601e3dac86501b",
+    "tdf-hq/tdf-hq.cabal": "4c0ce02d1b600323ef8f8d4d39085a4570f402b1909b4b70cde536700bde4ad1",
     "formal/system/identity-lifecycle.md": "55100ce2e9dc50db7e5efa92612fbcc624f58e719635ed1ecddb47b85eb090e1"
   },
   "obligations": [
@@ -1711,12 +1711,12 @@
     },
     {
       "source": "tdf-hq/tdf-hq.cabal",
-      "reviewedAgainst": "24e3b61d11263f19a2acf28067aaae2c680f34a9",
+      "reviewedAgainst": "d6d96a04ff024605543343f013ff55c7a30cbc6f",
       "previousSha256": "a3be47a962f48598c94cc14b5976ed998789ba8bf0649f98e73948e1ef869995",
-      "currentSha256": "57e8cc97e71ca0729cae3a97605315df8eddce92e0f9c22b13601e3dac86501b",
-      "change": "Register the artist profile photo gallery (ART-PROFILE-PHOTOS-001): three exposed library modules, TDF.API.ArtistPhotos, TDF.Profiles.ArtistPhotos and TDF.Server.ArtistPhotos, and one test module, TDF.Profiles.ArtistPhotosSpec.",
-      "semanticReview": "The Cabal file differs from protected main's by exactly those four added module lines. No source search paths, compiler options, CPP flags, dependencies, extensions or toolchain changes. The modules implement the gallery contract, storage rules and handlers; they define no authorization or recovery predicate, and the handlers receive TDF.Server.requireArtistAccess from the composition root unchanged. All other reviewed input files match their pinned digests.",
-      "qualification": "Change-author review of the conditional solver source context."
+      "currentSha256": "4c0ce02d1b600323ef8f8d4d39085a4570f402b1909b4b70cde536700bde4ad1",
+      "change": "Register the library module TDF.Http.OutboundTls and its spec, and add the library dependencies crypton-connection, data-default and tls.",
+      "semanticReview": "Compared with main's reviewed file, only those module lines and the three dependency lines differ. The dependencies are already in the build plan through http-client-tls at the snapshot's versions; no version, flag or compiler option changes. The new module only configures the outbound HTTPS manager and is not read by the authorization or recovery verifiers.",
+      "qualification": "Change-author comparison of the conditional solver context; no independent review was done."
     }
   ]
 }

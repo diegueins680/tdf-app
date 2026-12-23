@@ -23,6 +23,7 @@ Historical green results are not current-candidate evidence.
 - [event-ticket-sale-approval.md](event-ticket-sale-approval.md): an event manager's request to sell paid tickets under fixed standard terms and its approval or decline by a strict administrator (EVT-TICKET-SALE-001); PostgreSQL tests, no model.
 - [event-series.md](event-series.md): an event manager copies an event to later dates as one series of ordinary events, and the web creator's weekly, fortnightly or monthly dates (EVT-SERIES-001); PostgreSQL and Jest tests, no model.
 
+- [function-contracts.md](function-contracts.md): eight function-level requirements (three authorization predicates, capture and refund arithmetic, recovery window arithmetic, lesson interval overlap, music numeric wire range) that the report marks PROVEN when their complete solver obligation set replays; parents and release decision unchanged.
 - [assurance-report.md](assurance-report.md): generated four-state proof matrix, replayable source-derived SMT evidence (including payment-validator preconditions) and explicit blocked release decision.
 - [receipt-admission.md](receipt-admission.md): source-bound consumer replay for every SMT suite, false-proof/refutation controls and an auditable synthetic counterexample.
 

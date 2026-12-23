@@ -149,6 +149,7 @@ jobs:
           python scripts/test-verification-report.py
           python scripts/test-auth-predicates.py
           python scripts/test-recovery-expiry-verifier.py
+          python scripts/test-function-suites.py
       - name: Build pinned independent proof checker
         timeout-minutes: 8
         run: python scripts/install-proof-checkers.py --output "${{ runner.temp }}/proof-checkers"

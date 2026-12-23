@@ -10618,11 +10618,12 @@ paths:
     post:
       tags: [Artist merch seller]
       operationId: createMerchStoreApplication
-      summary: Apply using a claimed or verified artist or band profile managed by the caller
+      summary: Apply using a claimed, verified or invited profile managed by the caller
+      description: Artist, band, project and brand profiles may sell. A brand store requested by an account holding a redeemed merchant invitation is returned already approved.
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchStoreApplicationRequest' } } } }
       responses:
-        '201': { description: Pending application; not an activated store, content: { application/json: { schema: { $ref: '#/components/schemas/MerchStorefront' } } } }
+        '201': { description: 'Pending application, or an approved store when a merchant invitation opened it', content: { application/json: { schema: { $ref: '#/components/schemas/MerchStorefront' } } } }
         '409': { description: Profile is ineligible, already used, or key was reused with a different request }
   /merch/seller/stores/{storeId}:
     put:
@@ -10926,6 +10927,52 @@ paths:
         '400': { description: 'Invalid timestamp, reference, image type, image bytes, dimensions, or idempotency key' }
         '409': { description: 'Settlement is not approved, separation of duties failed, or evidence conflicts' }
         '503': { description: Durable private evidence storage is not configured in production }
+  /merch/seller/invitation:
+    get:
+      tags: [Artist merch seller]
+      operationId: getMerchMerchantInvitationGrant
+      summary: The merchant invitation the caller has redeemed, if any
+      responses:
+        '200': { description: 'The grant, or status none', content: { application/json: { schema: { $ref: '#/components/schemas/MerchMerchantInvitation' } } } }
+  /merch/seller/invitation/redeem:
+    post:
+      tags: [Artist merch seller]
+      operationId: redeemMerchMerchantInvitation
+      summary: Bind a single-use merchant invitation link to the caller's account
+      description: The first brand store the account requests afterwards opens approved, with the invitation's pilot commission. Products are still reviewed one by one. Redeeming one's own link again changes nothing.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchMerchantInvitationRedeemRequest' } } } }
+      responses:
+        '200': { description: The redeemed grant, content: { application/json: { schema: { $ref: '#/components/schemas/MerchMerchantInvitation' } } } }
+        '404': { description: 'The link is not valid, has expired, was revoked, or was used by another account' }
+        '409': { description: The account already holds an invitation that has not opened its store }
+        '503': { description: Seller applications are not enabled in this environment }
+  /merch/admin/merchant-invitations:
+    get:
+      tags: [Artist merch administration]
+      operationId: listMerchMerchantInvitations
+      responses:
+        '200': { description: 'Most recent merchant invitations; tokens are never returned', content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MerchMerchantInvitation' } } } } }
+        '403': { description: Strict administrator access required }
+    post:
+      tags: [Artist merch administration]
+      operationId: createMerchMerchantInvitation
+      summary: Issue a single-use merchant invitation link
+      description: The token is returned once and only its SHA-256 digest is stored.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchMerchantInvitationCreateRequest' } } } }
+      responses:
+        '201': { description: The invitation with its one-time token, content: { application/json: { schema: { $ref: '#/components/schemas/MerchMerchantInvitationCreated' } } } }
+        '400': { description: 'Invalid label, expiry, or pilot terms' }
+        '403': { description: Strict administrator access required }
+  /merch/admin/merchant-invitations/{invitationId}/revoke:
+    post:
+      tags: [Artist merch administration]
+      operationId: revokeMerchMerchantInvitation
+      parameters:
+        - { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: The revoked invitation, content: { application/json: { schema: { $ref: '#/components/schemas/MerchMerchantInvitation' } } } }
+        '403': { description: Strict administrator access required }
+        '409': { description: The invitation was already redeemed or revoked }
 
   /admin/records-ingestion:
     get:
@@ -11544,6 +11591,207 @@ paths:
   /music/media-health/{sourceKind}/{sourceId}/revalidate:
     $ref: './media-health.yaml#/paths/~1music~1media-health~1{sourceKind}~1{sourceId}~1revalidate'
 
+  /social-sync/ingest:
+    post:
+      operationId: ingestArtistSocialPosts
+      summary: Ingest artist posts as a strict administrator
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Stored counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialSyncIngestResult'
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Strict administrator required
+        '404':
+          description: Referenced artist or profile does not exist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - posts
+              properties:
+                posts:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SocialSyncInput'
+                  minItems: 1
+                  maxItems: 500
+  /social-sync/posts:
+    get:
+      operationId: listAdminArtistSocialPosts
+      summary: List artist posts as a strict administrator
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Matching posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SocialSyncPost'
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Strict administrator required
+      parameters:
+      - in: query
+        name: platform
+        schema:
+          type: string
+          enum:
+          - instagram
+          - facebook
+          - tiktok
+          - linkedin
+      - in: query
+        name: artistPartyId
+        schema:
+          type: string
+      - in: query
+        name: artistProfileId
+        schema:
+          type: string
+      - in: query
+        name: tag
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 50
+  /social-sync/social-sync/ingest:
+    post:
+      operationId: ingestArtistSocialPostsLegacy
+      summary: Ingest artist posts as a strict administrator
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Stored counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialSyncIngestResult'
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Strict administrator required
+        '404':
+          description: Referenced artist or profile does not exist
+      deprecated: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - posts
+              properties:
+                posts:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SocialSyncInput'
+                  minItems: 1
+                  maxItems: 500
+  /social-sync/social-sync/posts:
+    get:
+      operationId: listAdminArtistSocialPostsLegacy
+      summary: List artist posts as a strict administrator
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Matching posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SocialSyncPost'
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Strict administrator required
+      deprecated: true
+      parameters:
+      - in: query
+        name: platform
+        schema:
+          type: string
+          enum:
+          - instagram
+          - facebook
+          - tiktok
+          - linkedin
+      - in: query
+        name: artistPartyId
+        schema:
+          type: string
+      - in: query
+        name: artistProfileId
+        schema:
+          type: string
+      - in: query
+        name: tag
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 50
+  /artists/{artistId}/social-posts:
+    get:
+      operationId: listPublicArtistSocialPosts
+      summary: Recent source-confirmed public posts for an artist party
+      security: []
+      parameters:
+      - name: artistId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Up to 50 posts refreshed within 48 hours. Unknown artists and artists without eligible posts return
+            an empty list.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistSocialPost'
+        '400':
+          description: Invalid artist ID
 security:
   - bearerAuth: [ ]
 
@@ -11740,6 +11988,181 @@ components:
       description: Stable caller-generated key. Reuse with a different request snapshot is rejected.
       schema: { type: string, minLength: 16, maxLength: 128 }
   schemas:
+    SocialSyncInput:
+      type: object
+      additionalProperties: false
+      required:
+      - platform
+      - externalPostId
+      properties:
+        platform:
+          type: string
+          enum:
+          - instagram
+          - facebook
+          - tiktok
+          - linkedin
+        externalPostId:
+          type: string
+          minLength: 1
+          maxLength: 256
+        caption:
+          type: string
+          maxLength: 8192
+        permalink:
+          type: string
+          format: uri
+          maxLength: 2048
+        mediaUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+            maxLength: 2048
+          maxItems: 20
+          uniqueItems: true
+        postedAt:
+          type: string
+          format: date-time
+        artistPartyId:
+          type: string
+        artistProfileId:
+          type: string
+        ingestSource:
+          type: string
+          maxLength: 64
+        likeCount:
+          type: integer
+          minimum: 0
+        commentCount:
+          type: integer
+          minimum: 0
+        shareCount:
+          type: integer
+          minimum: 0
+        viewCount:
+          type: integer
+          minimum: 0
+        sourcePublic:
+          type: boolean
+          description: True confirms the current source post is public. Requires an artist and a platform permalink. False
+            or omission withdraws it from the public feed.
+    SocialSyncIngestResult:
+      type: object
+      additionalProperties: false
+      required:
+      - inserted
+      - updated
+      - total
+      properties:
+        inserted:
+          type: integer
+          minimum: 0
+        updated:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+    SocialSyncPost:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - platform
+      - externalPostId
+      - mediaUrls
+      - fetchedAt
+      - tags
+      - ingestSource
+      - metrics
+      properties:
+        platform:
+          type: string
+          enum:
+          - instagram
+          - facebook
+          - tiktok
+          - linkedin
+        externalPostId:
+          type: string
+          minLength: 1
+          maxLength: 256
+        caption:
+          type: string
+          maxLength: 8192
+        permalink:
+          type: string
+          format: uri
+          maxLength: 2048
+        mediaUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+            maxLength: 2048
+          maxItems: 20
+          uniqueItems: true
+        postedAt:
+          type: string
+          format: date-time
+        artistPartyId:
+          type: string
+        artistProfileId:
+          type: string
+        ingestSource:
+          type: string
+          maxLength: 64
+        id:
+          type: string
+        fetchedAt:
+          type: string
+          format: date-time
+        summary:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        metrics:
+          type: object
+          additionalProperties: false
+          properties:
+            likes:
+              type: integer
+              minimum: 0
+            comments:
+              type: integer
+              minimum: 0
+            shares:
+              type: integer
+              minimum: 0
+            views:
+              type: integer
+              minimum: 0
+    ArtistSocialPost:
+      type: object
+      additionalProperties: false
+      required:
+      - platform
+      - permalink
+      properties:
+        platform:
+          type: string
+          enum:
+          - instagram
+          - facebook
+          - tiktok
+          - linkedin
+        permalink:
+          type: string
+          format: uri
+          maxLength: 2048
+        summary:
+          type: string
+        postedAt:
+          type: string
+          format: date-time
     CurrentHolderTicket:
       type: object
       required: [ticketId, ticketEventId, ticketTierId, ticketOrderId, ticketCode, ticketStatus]
@@ -12826,9 +13249,59 @@ components:
         applicationStatus: { type: string, enum: [requested, under_review, approved, rejected, withdrawn] }
         operationalStatus: { type: string, enum: [inactive, active, suspended, closed] }
         permissions: { $ref: '#/components/schemas/MerchPermissions' }
+        setup:
+          type: object
+          description: Setup progress of a managed store, returned on seller store lists only; drives the first-arrival guide.
+          additionalProperties: false
+          required: [hasActivePolicy, activeShippingZones, products, productsWithImages, productsSubmitted, productsPublished]
+          properties:
+            hasActivePolicy: { type: boolean }
+            activeShippingZones: { type: integer, minimum: 0 }
+            products: { type: integer, minimum: 0 }
+            productsWithImages: { type: integer, minimum: 0 }
+            productsSubmitted: { type: integer, minimum: 0 }
+            productsPublished: { type: integer, minimum: 0 }
         products: { type: array, items: { $ref: '#/components/schemas/MerchProduct' } }
         policies: { type: object, additionalProperties: true }
         shippingZones: { type: array, items: { $ref: '#/components/schemas/MerchShippingZone' } }
+    MerchMerchantInvitationCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [inviteeLabel]
+      properties:
+        inviteeLabel: { type: string, minLength: 1, maxLength: 120 }
+        expiresInDays: { type: integer, minimum: 1, maximum: 90, nullable: true, description: Defaults to 30 }
+        pilotCommissionBps: { type: integer, minimum: 0, maximum: 10000, nullable: true, description: Given together with pilotDays }
+        pilotDays: { type: integer, minimum: 1, maximum: 366, nullable: true }
+    MerchMerchantInvitationRedeemRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$' }
+    MerchMerchantInvitation:
+      type: object
+      required: [status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [none, pending, redeemed, store_opened, revoked, expired] }
+        inviteeLabel: { type: string }
+        pilotCommissionBps: { type: integer, nullable: true }
+        pilotDays: { type: integer, nullable: true }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        redeemedAt: { type: string, format: date-time, nullable: true }
+        revokedAt: { type: string, format: date-time, nullable: true }
+        storeId: { type: string, format: uuid, nullable: true }
+        storeOpenedAt: { type: string, format: date-time, nullable: true }
+    MerchMerchantInvitationCreated:
+      type: object
+      additionalProperties: false
+      required: [invitation, token, path]
+      properties:
+        invitation: { $ref: '#/components/schemas/MerchMerchantInvitation' }
+        token: { type: string, description: Shown once }
+        path: { type: string, description: 'Web path that redeems the link after sign-in' }
     MerchStoreApplicationRequest:
       type: object
       additionalProperties: false

@@ -16039,14 +16039,26 @@
       "reviewed": true
     },
     {
-      "id": "4d4648fc985a2aa96897",
       "classification": "dynamic-business-catalog",
       "disposition": "retain-in-code",
       "specializedModel": "navigation_item",
       "priority": "P3-retain",
       "risk": "Changing UI constants could break rendering or user experience.",
-      "justification": "UI presentation constants and navigation items are client-side mechanics, not governed business catalog data.",
-      "reviewed": true
+      "id": "b22fee1a33f235a831c0",
+      "reviewed": true,
+      "justification": "Successor of the reviewed presentation constant that chooses the schema.org type of a public profile page: the ten organization-type profile kinds are unchanged and brand is appended, because a brand profile is an organization, not a person. The value comes from the backend profile kind; this list only selects structured-data markup.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "brand-storefronts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "line": 221,
+        "kind": "array",
+        "name": "schemaType",
+        "valueCount": 11
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:2498adb4c8baff5693ed37df70a758bf62bb86c3b70edb36256473994a252183"
+      }
     },
     {
       "id": "9dd6b72c9435bd64fe09",
@@ -20024,14 +20036,26 @@
       "reviewMethod": "manual-source-review"
     },
     {
-      "id": "8c6cd021a46302ff21bd",
       "classification": "dynamic-business-catalog",
       "disposition": "migrate-and-remove-authority-from-code",
       "specializedModel": "domain-specific catalog table selected during consumer refactor",
       "priority": "P2-domain",
       "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
-      "justification": "The values are selectable, displayable, reportable, governable, or relational business data and therefore require a specialized persisted model.",
-      "reviewed": true
+      "id": "e9d105ac820302a3bed0",
+      "reviewed": true,
+      "justification": "Successor of the reviewed DirectoryProfileKind contract enum: the twelve existing kinds are unchanged and brand is appended (ADR 0138). The authority stays the directory_profile.profile_kind constraint; the enum mirrors it for clients and keeps the earlier disposition.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "brand-storefronts-20261222",
+      "evidence": {
+        "file": "tdf-hq/docs/openapi/directory.yaml",
+        "line": 838,
+        "kind": "openapi-enum",
+        "name": "DirectoryProfileKind",
+        "valueCount": 13
+      },
+      "previousDecision": {
+        "$historyRef": "sha256:58c339e8bd915512c43335927f6d1012223364e79b187b792a8d51e1eda71c94"
+      }
     },
     {
       "id": "e57be9414507ab590d9f",
@@ -33961,20 +33985,39 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "5173198a9e3a646a447c",
+      "id": "da84dff2aaddf1303c6c",
       "reviewed": true,
-      "justification": "Preserve the 304 reviewed migrations of protected main 24e3b61d11263f19a2acf28067aaae2c680f34a9 in order, ending with 2026-11-18_production_workspace, and every applied SQL byte; append only 2026-12-05_artist_profile_photo (ART-PROFILE-PHOTOS-001), introduced at e2490c081c61419610ba1842cfc96de7111132d8, which creates the empty artist_profile_photo table with its constraints and index, republishes the model-declared Party reference registry with artist_profile_photo.artist_party_id and installs the archived-party write guard on the new table. It seeds no data and changes no existing row. The protected-main review is kept unchanged as previousDecision.",
-      "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "artist-profile-photo-20261205",
+      "justification": "Preserve the 305 reviewed migrations of protected main 334cf28f58fb0ab030ef76e75676c9ef8af14a59 in order and every applied SQL byte, ending with 2026-11-18_production_workspace and 2026-12-07_artist_social_publication; append after them 2026-12-22_brand_storefronts, which adds the brand profile kind, merchant invitations and the store-derived classified and depends only on migrations already in the manifest (merch storefronts, directory artist derived listings). Ordered 306-entry manifest keeps the reviewed 305 entries unchanged.",
+      "reviewMethod": "successor-of-reviewed-decision",
+      "reviewBatch": "brand-storefronts-20261222",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
         "kind": "json-array",
         "name": "migrations",
-        "valueCount": 305
+        "valueCount": 306
       },
       "previousDecision": {
-        "$historyRef": "sha256:6cc21c9ac763451b4e0efa222cbd4614e517912cb37d5c051a1be25717286e17"
+        "$historyRef": "sha256:a53ef7a04f569b0e913e200bd5e592d3b36369aa87a4608c38e84eabc2ddf866"
+      }
+    },
+    {
+      "id": "fc6953697a05de8adfef",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "Adding a platform here without an import adapter and a public permalink check would list posts no reviewer can verify; removing one hides its already imported posts from review.",
+      "justification": "Individually reviewed closed set of the provider adapters that scripts/sync-artist-social.mjs implements (Instagram, TikTok, LinkedIn). The administrator discovery queue lists imported posts only from these platforms; the values are wire identities stored in social_sync_post.platform, not labels, and nobody edits them.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "artist-social-posts-20261219",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Server/SocialDiscovery.hs",
+        "line": 33,
+        "kind": "haskell-list",
+        "name": "discoveryPlatforms",
+        "valueCount": 3
       }
     },
     {
@@ -34471,6 +34514,63 @@
         "kind": "sql-check-values",
         "name": "CHECK IN",
         "valueCount": 3
+      }
+    },
+    {
+      "id": "2a961bfe1b920cc03fc8",
+      "classification": "dynamic-business-catalog",
+      "disposition": "migrate-and-remove-authority-from-code",
+      "specializedModel": "domain-specific catalog table selected during consumer refactor",
+      "priority": "P2-domain",
+      "risk": "Cross-client divergence, invalid historical labels, ambiguous backfill, or broken filters/reports.",
+      "justification": "Individually reviewed: the directory_profile.profile_kind CHECK of 2026-12-22_brand_storefronts restates the twelve kinds already governed by the reviewed DirectoryProfileKind decision and adds brand (ADR 0138). It is the database authority that the contract enum mirrors, so it shares that decision's classification and disposition.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "brand-storefronts-20261222",
+      "evidence": {
+        "file": "tdf-hq/sql/2026-12-22_brand_storefronts.sql",
+        "line": 46,
+        "kind": "sql-check-values",
+        "name": "CHECK IN",
+        "valueCount": 13
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "aafe3c516805a86b6669",
+      "risk": "A status the backend returns without a label here is shown as its raw code; a label for a status the backend never returns is dead text.",
+      "justification": "Individually reviewed closed set of display labels for the five merchant invitation states that merchantInvitationSql in TDF/Server/Merch.hs computes (pending, redeemed, store_opened, revoked, expired). The states are derived from invitation columns, not stored or selectable, and an unknown state falls back to its code.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "brand-storefronts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchMerchantInvitationsPanel.tsx",
+        "line": 10,
+        "kind": "object-registry",
+        "name": "statusLabels",
+        "valueCount": 5
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "366f9ba5a579c4b4a2b1",
+      "risk": "Adding a step without a completion rule would show it as never done; removing one hides guidance but changes no data.",
+      "justification": "Individually reviewed closed set of the six steps of the store setup guide (MKT-BRAND-TOUR-001). Each identifier is bound in the same module to its copy, its target and a completion rule computed from server state; the steps are interface structure, not business data, and are never stored or sent to the backend.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "brand-storefronts-20261222",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
+        "line": 8,
+        "kind": "literal-union",
+        "name": "MerchTourStepId",
+        "valueCount": 6
       }
     }
   ],

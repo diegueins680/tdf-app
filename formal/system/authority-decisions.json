@@ -1218,6 +1218,19 @@
       "conflict": "The discovery document limited registry coverage to Ecuador, stated that no source is enabled by a migration, and excluded reading web pages. The repository owner asked on 2026-11-14 for the events of the most important venues in Quito, Guayaquil, Cuenca, Bogotá, Cali and Medellín to be ingested automatically every day; most of those venues publish events only as schema.org data on venue or ticketing pages.",
       "authority": "Repository owner request of 2026-11-14.",
       "resolution": "Extend registry coverage to Colombia, admit a jsonld source type that reads only link targets and schema.org JSON-LD, and seed the verified sources enabled (EVT-VENUE-DISCOVERY-001), except a source whose platform terms prohibit automated access. Imports remain private drafts; publication approval, the pilot allowance and the master switch are unchanged. The terms of TuBoleta, Meet2Go and La Tiquetera were read on 2026-11-15: Meet2Go prohibits robot, crawler and spider access (section 1.10), so its source is seeded disabled until Meet2Go grants written permission; TuBoleta and La Tiquetera state no automated-access rule for their ticketing sites but reserve their content, so republishing their descriptions or images remains an editorial obligation at publication."
+    },
+    {
+      "id": "AUTHORITY-103",
+      "sources": [
+        "formal/system/assurance-report.md",
+        "formal/system/function-contracts.md",
+        "formal/system/auth-predicates.md",
+        "formal/system/payment-arithmetic.md",
+        "formal/system/recovery-expiry-arithmetic.md"
+      ],
+      "conflict": "The assurance report of the 2026-10-13 mandate never issues PROVEN for a requirement: narrow solver proofs are reported separately and cannot discharge the broad requirement they belong to. The repository owner asked on 2026-12-22 to choose the easiest specifications to prove and to prove them.",
+      "authority": "Repository owner request of 2026-12-22.",
+      "resolution": "Register six function-level requirements whose whole content is the contract of one pure function or guard expression that existing source-derived solver obligations cover completely. The report marks such a requirement PROVEN only when it is in the reporter's own inventory, the register declares the same obligation set, its mapped files are all pinned by the proof suite and every obligation is PROVEN on that run. The parent requirements (AUTH-ARTIST-INVITE-001, AUTH-REGISTRY-001, SYS-MONEY-001, SYS-MONEY-002, ID-SESSION-003) keep their UNPROVEN status and the release decision stays BLOCKED. No business rule changes."
     }
   ]
 }

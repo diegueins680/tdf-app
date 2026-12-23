@@ -132,6 +132,7 @@
       "property": "admit iff successful exit, no signal/error, completed suite, unchanged source digest",
       "contract": "formal/system/alloy-negative-controls.md",
       "implementation": [
+        "scripts/lib/smt_suite.py",
         "scripts/lib/verification-evidence.mjs",
         "scripts/verify-system-evidence.mjs",
         ".github/workflows/event-operations-formal.yml",
@@ -8923,6 +8924,7 @@
       "observability": "Playback analytics events.",
       "implementation": [
         "tdf-hq-ui/src/player/GlobalPlayer.tsx",
+        "tdf-hq-ui/src/features/sessions/NativeRecordingPlayer.tsx",
         "tdf-hq-ui/src/player/PlayerProvider.tsx",
         "tdf-hq-ui/src/player/PlayerShell.tsx",
         "tdf-hq-ui/src/player/analytics.ts",
@@ -8965,6 +8967,7 @@
       ],
       "tests": [
         "tdf-hq-ui/src/player/PlayerProvider.test.tsx",
+        "tdf-hq-ui/src/pages/RecordsPublicPage.hostedRecordings.test.tsx",
         "tdf-hq-ui/src/player/analytics.test.ts",
         "tdf-hq-ui/src/player/queue.test.ts",
         "tdf-hq-ui/src/player/sourceMetadata.test.ts",
@@ -15121,7 +15124,7 @@
     {
       "id": "ART-PUBLIC-VISIBILITY-001",
       "title": "Public artist reads follow the directory's public-listing rule",
-      "statement": "Every public artist read (/fans/artists list, profile, releases and fans; /artists list, search, profile by id and by public reference; /fans/clubs/{artistId} and its events) and tip admission show an artist only when the public directory lists it: a directory identity of the artist (by subject party or legacy artist_profile link) always wins and must be published, public, allowed and not merged; an artist without any directory identity is listed through its legacy profile. A hidden artist answers exactly like an absent one (404, or an empty event list). Administrative and owner reads are unaffected.",
+      "statement": "Every public artist read (/fans/artists list, profile, releases and fans; /artists list, search, profile by id and by public reference, and social posts; /fans/clubs/{artistId} and its events) and tip admission show an artist only when the public directory lists it: a directory identity of the artist (by subject party or legacy artist_profile link) always wins and must be published, public, allowed and not merged; an artist without any directory identity is listed through its legacy profile. A hidden artist answers exactly like an absent one (404, or an empty list of events or social posts). Administrative and owner reads are unaffected.",
       "domain": "PRIV",
       "authority": "Product owner decision 2026-10-31 (AUTHORITY-092) extending AUTHORITY-090; the discovery projection in tdf-hq/src/TDF/Server/Directory.hs defines the rule.",
       "source": "formal/system/audit-2026-10-31-phase1.md (F-13); AUTHORITY-092",
@@ -25220,12 +25223,12 @@
     {
       "id": "SOCIAL-STAFF-TOOLS-001",
       "title": "Social discovery review, Venice assistant, social sync ingest and Meta backfill",
-      "statement": "Strict administrators review discovered posts, ingest social posts and backfill Meta inboxes; operations staff use the Venice assistant. Routes: PUT /social-discovery/posts/{postId}/review; POST /assistant/chat; POST /chatkit/sessions; POST /social-sync/social-sync/ingest; POST /meta/backfill.",
+      "statement": "Strict administrators review discovered posts, ingest social posts and backfill Meta inboxes; operations staff use the Venice assistant. Routes: PUT /social-discovery/posts/{postId}/review; POST /assistant/chat; POST /chatkit/sessions; POST /social-sync/ingest (historical duplicate-prefix alias retained); GET /artists/{artistId}/social-posts; POST /meta/backfill.",
       "domain": "SOCIAL",
       "authority": "Derived from the handlers on main f615c862 by reading the code (formal audit F-05 follow-up, 2026-11-07); owner confirmation of the intended behaviour pending. formal/system/social-messaging-routes.md.",
       "source": "formal/system/social-messaging-routes.md",
       "contract": "formal/system/social-messaging-routes.md",
-      "property": "Discovery review needs hasSocialSyncAccess (strict admin, 403), a positive id (400), a status of pending, approved or dismissed with notes up to 2000 (400), an Instagram post (404) with event terms (409), and inserts or updates the review. Assistant chat requires AI tooling access (403) and a bounded conversation (400). It calls Venice server-side (502 on failure). The former ChatKit session route returns 410 after authorization. Ingest needs strict admin, 1..max unique posts with bounded fields and resolvable artists (400/404) and updates or inserts each social_sync_post plus a run row. Backfill needs the Admin role (403), a platform and limits (400) and reads designated connected accounts plus the environment token through the Graph API, storing inbound rows once (MSG-META-REDELIVERY-001).",
+      "property": "Discovery review needs hasSocialSyncAccess (strict admin, 403), a positive id (400), a status of pending, approved or dismissed with notes up to 2000 (400), an Instagram, LinkedIn or TikTok post (404) with event terms (409), and inserts or updates the review. Assistant chat requires AI tooling access (403) and a bounded conversation (400). It calls Venice server-side (502 on failure). The former ChatKit session route returns 410 after authorization. Ingest needs strict admin, 1..max unique posts with bounded fields and resolvable artists (400/404) and updates or inserts each social_sync_post plus a run row. Backfill needs the Admin role (403), a platform and limits (400) and reads designated connected accounts plus the environment token through the Graph API, storing inbound rows once (MSG-META-REDELIVERY-001).",
       "actors": [
         "Strict administrator",
         "Operations staff"
@@ -25237,7 +25240,11 @@
         "PUT /social-discovery/posts/{postId}/review",
         "POST /assistant/chat",
         "POST /chatkit/sessions",
+        "POST /social-sync/ingest",
+        "GET /social-sync/posts",
         "POST /social-sync/social-sync/ingest",
+        "GET /social-sync/social-sync/posts",
+        "GET /artists/{artistId}/social-posts",
         "POST /meta/backfill"
       ],
       "state": {
@@ -25263,8 +25270,8 @@
         "Venice and Graph API calls"
       ],
       "authorization": "Strict admin for review and ingest; AI tooling access for assistant chat; Admin role for backfill.",
-      "privacy": "Unchanged; see the route table.",
-      "concurrency": "Review and ingest read then insert in separate transactions without a lock; backfill is store-once.",
+      "privacy": "Only recent, source-confirmed public posts for the identified artist are projected anonymously. The bulk feed and ingestion require a strict administrator.",
+      "concurrency": "First review still reads then inserts. Ingest orders identities, uses INSERT ON CONFLICT and commits posts and their audit row in one transaction.",
       "idempotency": "Review is last-writer-wins; ingest re-runs update; backfill is naturally idempotent.",
       "failure": "400 invalid; 403 access; 404 post or artist; 409 no event terms; 502/503 upstream.",
       "recovery": "Retry after correcting input or authority; no automatic recovery.",
@@ -25278,12 +25285,21 @@
         "tdf-hq-ui/src/pages/ChatKitPage.tsx",
         "tdf-hq/src/TDF/Services/LlmChat.hs",
         ".github/workflows/artist-social-sync.yml",
-        "scripts/sync-artist-social.mjs"
+        "scripts/sync-artist-social.mjs",
+        "tdf-hq/src/TDF/DTO/SocialSyncDTO.hs",
+        "tdf-hq/sql/2026-12-07_artist_social_publication.sql",
+        "tdf-hq-ui/src/components/ArtistSocialPosts.tsx",
+        "scripts/setup-instagram-discovery-reader.py",
+        "tdf-hq-ui/src/components/PartyRelatedPopover.tsx",
+        "tdf-hq-ui/src/pages/ArtistPublicPage.tsx"
       ],
       "tests": [
         "tdf-hq/test/TDF/ServerSpec.hs",
         "tdf-hq-ui/src/pages/ChatKitPage.test.tsx",
-        "scripts/__tests__/artist-social-sync.test.mjs"
+        "scripts/__tests__/artist-social-sync.test.mjs",
+        "tdf-hq/test/Spec.hs",
+        "tdf-hq-ui/src/components/ArtistSocialPosts.test.tsx",
+        "scripts/__tests__/test_instagram_discovery_reader.py"
       ],
       "formalModels": [],
       "verification": "Behaviour read from the handlers and summarized per route in formal/system/social-events-routes.md; no dedicated test unless listed.",
@@ -25292,8 +25308,7 @@
       "status": "implemented but unspecified",
       "confidence": "Descriptive: derived from code reading, not from an owner specification or a proof.",
       "ambiguity": [
-        "Concurrent first reviews of a post or ingests of a new post race into unique constraints (500).",
-        "The ingest path carries a duplicated social-sync segment.",
+        "Concurrent first reviews of a post can race into a unique constraint.",
         "Backfill is gated by the plain Admin role while delivery designation requires a strict admin."
       ],
       "conformance": {
@@ -34744,6 +34759,906 @@
         "Finite controlled transactions do not establish all concurrent schedules, replica clock behavior or physical commit-time expiry measurement.",
         "Live deployment, edge rate limits, curator provisioning and private job-secret delivery are operational prerequisites not performed by code integration."
       ]
+    },
+    {
+      "id": "MSG-META-TLS-001",
+      "title": "Outbound calls to Meta's Graph API complete their TLS handshake",
+      "statement": "The API's shared outbound HTTPS client connects to Meta Graph hosts (facebook.com, instagram.com and their subdomains) with TLS 1.2, because the TLS library cannot complete a TLS 1.3 handshake with them. Every other host keeps the library defaults. Certificate validation is unchanged for all hosts.",
+      "authority": "product owner approval (2026-12-20) to investigate WhatsApp staff notices that failed with a TLS handshake error",
+      "domain": "MSG",
+      "actors": [
+        "API process",
+        "Meta Graph API"
+      ],
+      "preconditions": [
+        "An outbound HTTPS request is made through the shared TLS manager."
+      ],
+      "inputs": [
+        "request host name"
+      ],
+      "state": {
+        "boundary": "Outbound TLS connection setup",
+        "states": [
+          "TLS 1.2 only (Meta hosts)",
+          "library defaults (other hosts)"
+        ]
+      },
+      "allowedTransitions": [
+        "request to a Meta Graph host -> TLS 1.2 handshake with certificate validation",
+        "request to any other host -> library default handshake"
+      ],
+      "forbiddenTransitions": [
+        "any host -> connection without certificate validation",
+        "non-Meta host -> TLS version restriction",
+        "look-alike host (suffix without a dot boundary, or Meta name as a prefix) -> treated as a Meta host"
+      ],
+      "effects": [
+        "Connections to Meta Graph hosts negotiate TLS 1.2."
+      ],
+      "authorization": "Not applicable: transport configuration only.",
+      "privacy": "No change to what is sent; the connection stays encrypted and authenticated against the system trust store.",
+      "concurrency": "The manager and its two connection factories are created once and shared.",
+      "idempotency": "Not applicable.",
+      "failure": "A failed handshake still surfaces as the caller's existing HTTP error path; WhatsApp failures are still recorded with their error.",
+      "recovery": "Remove a domain from the list when the TLS library can complete TLS 1.3 with it.",
+      "observability": "whats_app_message.delivery_status and delivery_error record each send result.",
+      "source": "Production WhatsApp history: every outgoing message since the provider settings exist failed with \"cannot verify CertificateVerify\" (2026-12-09 and 2026-12-19).",
+      "implementation": [
+        "tdf-hq/src/TDF/Http/OutboundTls.hs",
+        "tdf-hq/src/TDF/DB.hs"
+      ],
+      "tests": [
+        "tdf-hq/test/TDF/Http/OutboundTlsSpec.hs"
+      ],
+      "formalModels": [],
+      "status": "specified and implemented",
+      "confidence": "Unit test of the host rule and a manual live handshake probe; no automated network test; deployed send not yet observed.",
+      "ambiguity": [
+        "The root cause inside the TLS library is not identified; tls 2.1.8 and 2.1.12 and crypton 1.0.1, 1.0.4 and 1.0.6 all fail the same way."
+      ],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Host rule tested and handshake probed manually; a delivered production message is pending."
+      },
+      "critical": false,
+      "property": "MetaHostsNegotiateTls12OthersUnchanged",
+      "contract": "formal/system/requirements.json",
+      "verification": "OutboundTlsSpec checks the host rule, including case, trailing dot and look-alike hosts. A manual probe through outboundTlsManagerSettings reached graph.facebook.com and graph.instagram.com (HTTP 400 without a token), api.stripe.com and www.googleapis.com; the same probe with the library defaults fails for Meta under TLS 1.3 and succeeds under TLS 1.2.",
+      "evidence": "Local test run and manual network probe on the change branch (2026-12-21).",
+      "historicalStatus": "new"
+    },
+    {
+      "id": "AUTH-PREDICATE-STRICT-ADMIN-001",
+      "title": "Strict administrator predicate",
+      "statement": "hasStrictAdminAccess admits a user exactly when the party identifier is positive, no role is repeated, Admin is present and every role is Admin, Fan or Customer.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-ARTIST-INVITE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit party identifier",
+        "Finite role list",
+        "Module set"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.hasStrictAdminAccess with hasCoherentRoleGrants, hasValidAuthPartyId, rolesAreUnique and isStrictAdminRoleScope, over TDF.Models.RoleEnum",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Party identifier zero or negative -> admitted",
+        "Repeated role -> admitted",
+        "Operational role alongside Admin -> admitted",
+        "No Admin role -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-ARTIST-INVITE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-ARTIST-INVITE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/auth-predicates.md; AUTH-ARTIST-INVITE-001 authorization section",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/Models.hs"
+      ],
+      "tests": [
+        "scripts/test-auth-predicates.py",
+        "tdf-hq/test/TDF/ServerAuthSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-predicates.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "strict(p, roles) iff p > 0 and every role occurs at most once and Admin occurs and no role outside {Admin, Fan, Customer} occurs",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.hasStrictAdminAccess with hasCoherentRoleGrants, hasValidAuthPartyId, rolesAreUnique and isStrictAdminRoleScope, over TDF.Models.RoleEnum",
+        "obligations": [
+          "AUTH-ARTIST-INVITE-001:strict-admin"
+        ],
+        "parent": "AUTH-ARTIST-INVITE-001"
+      }
+    },
+    {
+      "id": "AUTH-PREDICATE-MODULE-ACCESS-001",
+      "title": "Module access predicate",
+      "statement": "hasModuleAccess admits a user for a module exactly when the party identifier is positive, no role is repeated and the module is in the stored module set.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-REGISTRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit party identifier",
+        "Finite role list",
+        "Module set",
+        "Requested module"
+      ],
+      "state": {
+        "boundary": "TDF.Auth.hasModuleAccess with hasCoherentRoleGrants, hasValidAuthPartyId and rolesAreUnique",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Module absent from the stored set -> admitted",
+        "Party identifier zero or negative -> admitted",
+        "Repeated role -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-REGISTRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-REGISTRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/auth-predicates.md; AUTH-REGISTRY-001 authorization section",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/Models.hs"
+      ],
+      "tests": [
+        "scripts/test-auth-predicates.py",
+        "tdf-hq/test/TDF/ServerAuthSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-predicates.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "module(m, p, roles, grants) iff p > 0 and every role occurs at most once and m is in grants",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Auth.hasModuleAccess with hasCoherentRoleGrants, hasValidAuthPartyId and rolesAreUnique",
+        "obligations": [
+          "AUTH-REGISTRY-001:module-access"
+        ],
+        "parent": "AUTH-REGISTRY-001"
+      }
+    },
+    {
+      "id": "AUTH-PREDICATE-INGESTION-GUARD-001",
+      "title": "Records ingestion administrator guard expression",
+      "statement": "The Boolean guard of requireAdmin in the records ingestion server is true exactly when the strict administrator predicate holds and the Admin module is in the stored module set.",
+      "domain": "AUTH",
+      "actors": [
+        "Caller of the named function; see AUTH-REGISTRY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit party identifier",
+        "Finite role list",
+        "Module set"
+      ],
+      "state": {
+        "boundary": "The Boolean guard expression of recordsIngestionServer.requireAdmin in TDF.Server.RecordsIngestion; which handlers call it is not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Admin module without strict administration -> guard true",
+        "Strict administration without the Admin module -> guard true"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; AUTH-REGISTRY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to AUTH-REGISTRY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/auth-predicates.md; AUTH-REGISTRY-001 authorization section",
+      "implementation": [
+        "tdf-hq/src/TDF/Auth.hs",
+        "tdf-hq/src/TDF/Models.hs",
+        "tdf-hq/src/TDF/Server/RecordsIngestion.hs"
+      ],
+      "tests": [
+        "scripts/test-auth-predicates.py",
+        "scripts/check-admin-guards.py"
+      ],
+      "formalModels": [
+        "scripts/verify-auth-predicates.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "guard iff strict(p, roles) and ModuleAdmin is in grants",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The Boolean guard expression of recordsIngestionServer.requireAdmin in TDF.Server.RecordsIngestion; which handlers call it is not part of this contract",
+        "obligations": [
+          "AUTH-REGISTRY-001:ingestion-admission"
+        ],
+        "parent": "AUTH-REGISTRY-001"
+      }
+    },
+    {
+      "id": "PAY-ARITHMETIC-CAPTURE-001",
+      "title": "Capture increment arithmetic",
+      "statement": "For a payment lifecycle that transitionPayment accepts, capture admits an increment exactly when it is positive and the exact sum of captured minor units and the increment does not exceed the ceiling; the stored captured count then equals that exact sum.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see SYS-MONEY-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit captured count",
+        "Signed 64-bit ceiling (authorized or payment amount)",
+        "Signed 64-bit increment"
+      ],
+      "state": {
+        "boundary": "The two guards and the paymentCapturedMinor update of TDF.Commerce.StateMachine.capture, and the guards of transitionPayment that precede it; the resulting paymentState and paymentAuthorizedMinor fields are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Zero or negative increment -> admitted",
+        "Sum above the ceiling -> admitted",
+        "Wrapped 64-bit sum -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SYS-MONEY-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SYS-MONEY-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/payment-arithmetic.md; SYS-MONEY-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/StateMachine.hs"
+      ],
+      "tests": [
+        "scripts/test-payment-arithmetic-verifier.py",
+        "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-payment-arithmetic.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for current, ceiling >= 0: admitted iff amount > 0 and current + amount <= ceiling (exact); admitted implies stored = current + amount, stored > current, stored <= ceiling; transitionPayment rejects a negative current or ceiling before the helper",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The two guards and the paymentCapturedMinor update of TDF.Commerce.StateMachine.capture, and the guards of transitionPayment that precede it; the resulting paymentState and paymentAuthorizedMinor fields are not part of this contract",
+        "obligations": [
+          "SYS-MONEY-001:safety",
+          "SYS-MONEY-001:admission",
+          "SYS-MONEY-001:caller-precondition"
+        ],
+        "parent": "SYS-MONEY-001"
+      }
+    },
+    {
+      "id": "PAY-ARITHMETIC-REFUND-001",
+      "title": "Refund increment arithmetic",
+      "statement": "For a payment lifecycle that transitionPayment accepts, refund admits an increment exactly when it is positive and the exact sum of refunded minor units and the increment does not exceed the captured amount; the stored refunded count then equals that exact sum.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see SYS-MONEY-002 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit refunded count",
+        "Signed 64-bit captured count",
+        "Signed 64-bit increment"
+      ],
+      "state": {
+        "boundary": "The two guards and the paymentRefundedMinor update of TDF.Commerce.StateMachine.refund, and the guards of transitionPayment that precede it; the resulting paymentState field is not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Zero or negative increment -> admitted",
+        "Sum above the captured amount -> admitted",
+        "Wrapped 64-bit sum -> admitted"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SYS-MONEY-002 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SYS-MONEY-002.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/payment-arithmetic.md; SYS-MONEY-002",
+      "implementation": [
+        "tdf-hq/src/TDF/Commerce/StateMachine.hs"
+      ],
+      "tests": [
+        "scripts/test-payment-arithmetic-verifier.py",
+        "tdf-hq/test/TDF/Commerce/PaymentArithmeticSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-payment-arithmetic.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for refunded, captured >= 0: admitted iff amount > 0 and refunded + amount <= captured (exact); admitted implies stored = refunded + amount, stored > refunded, stored <= captured; transitionPayment rejects a negative refunded or captured count before the helper",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The two guards and the paymentRefundedMinor update of TDF.Commerce.StateMachine.refund, and the guards of transitionPayment that precede it; the resulting paymentState field is not part of this contract",
+        "obligations": [
+          "SYS-MONEY-002:safety",
+          "SYS-MONEY-002:admission",
+          "SYS-MONEY-002:caller-precondition"
+        ],
+        "parent": "SYS-MONEY-002"
+      }
+    },
+    {
+      "id": "ID-RECOVERY-WINDOW-ARITHMETIC-001",
+      "title": "Recovery window arithmetic",
+      "statement": "recoveryWindowValid holds exactly when the issue time is not negative, the expiry is exactly 900 seconds later and the current second is in the half-open interval from issue to expiry; the auth_recovery_time_window CHECK expression admits the same issue and expiry pairs, and admits a generated expiry only when it is the exact, unwrapped sum.",
+      "domain": "ID",
+      "actors": [
+        "Caller of the named function; see ID-SESSION-003 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit issue time",
+        "Signed 64-bit expiry time",
+        "Signed 64-bit current second"
+      ],
+      "state": {
+        "boundary": "TDF.ServerAuth.recoveryWindowValid, the expiry expression of createPasswordResetToken and the text of the auth_recovery_time_window CHECK in the 2026-10-04 migration; the installed schema, the transaction and the clock are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Current second equal to expiry -> valid",
+        "Lifetime other than 900 seconds -> valid",
+        "Wrapped expiry -> admitted by the time constraint",
+        "Negative issue time -> valid"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; ID-SESSION-003 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to ID-SESSION-003.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/recovery-expiry-arithmetic.md; ID-SESSION-003",
+      "implementation": [
+        "tdf-hq/src/TDF/ServerAuth.hs",
+        "tdf-hq/sql/2026-10-04_auth_recovery_expiry.sql"
+      ],
+      "tests": [
+        "scripts/test-recovery-expiry-verifier.py",
+        "scripts/recovery-time-boundaries.py",
+        "scripts/test-recovery-time-postgres.sh"
+      ],
+      "formalModels": [
+        "scripts/verify-recovery-expiry.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "H(i,e,n) iff i >= 0 and e = i + 900 (exact) and i <= n < e; D(i,e) iff H(i,e,i); D(i,E(i)) iff 0 <= i <= maxInt64 - 900; D(i,E(i)) implies E(i) = i + 900 (exact)",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, admission and denial witnesses SAT, source mutation controls SAT, fresh serialized replay by the report, independent CVC5/Ethos certificate checks. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.ServerAuth.recoveryWindowValid, the expiry expression of createPasswordResetToken and the text of the auth_recovery_time_window CHECK in the 2026-10-04 migration; the installed schema, the transaction and the clock are not part of this contract",
+        "obligations": [
+          "ID-SESSION-003:window-equivalence",
+          "ID-SESSION-003:schema-correspondence",
+          "ID-SESSION-003:issuance-admission",
+          "ID-SESSION-003:issuance-exact"
+        ],
+        "parent": "ID-SESSION-003"
+      }
+    },
+    {
+      "domain": "MKT",
+      "authority": "User decisions of 2026-12-22 (brand profile kind, pre-approving single-use merchant link, one classified per store, web guide); ADR 0138.",
+      "source": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "contract": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "critical": false,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, and every merch flag remains off in production."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-BRAND-STORE-001",
+      "title": "Brand profiles may sell, and each brand with an active store owns one synchronized store classified",
+      "statement": "The directory accepts the profile kind brand. Artist, band, project and brand profiles may request a merch store. Every brand profile that is public and owns an approved, active store has exactly one derived classified in the merch-store category, built from the store's name and description and the profile's taxonomy, location and preview image, linked to the storefront, never independently editable, paused whenever the profile is not public or the store is not approved and active, and restored (not duplicated) when both hold again. Products never become classifieds.",
+      "property": "At most one derived listing per profile; a brand listing is published if and only if the profile is public and its store is approved and active; an artist, band or project keeps its artist-profile listing whether or not it has a store; a brand without a store has no listing.",
+      "actors": [
+        "Brand profile manager",
+        "Anonymous visitor",
+        "Merch administrator",
+        "Directory moderator"
+      ],
+      "preconditions": [
+        "Directory publication gates (completeness, location, moderation, age assurance) are unchanged",
+        "Store approval and status changes go through the merch review routes"
+      ],
+      "inputs": [
+        "Profile create, update and status changes",
+        "merch_store insert and changes to application_status, operational_status, display_name, description or directory_profile_id",
+        "directory_reconcile_artist_listings()"
+      ],
+      "state": {
+        "boundary": "directory_profile, merch_store, classified.source_profile_id",
+        "authority": "PostgreSQL triggers, the derivation guard trigger and the partial unique index"
+      },
+      "allowedTransitions": [
+        "No listing -> published (store approved and active, profile public)",
+        "published -> paused (store suspended or profile not public)",
+        "paused -> published (both conditions hold again)",
+        "published|paused -> moderated|withdrawn (moderator)"
+      ],
+      "forbiddenTransitions": [
+        "Second derived listing for a profile",
+        "Store listing for a brand without an approved, active store",
+        "Manual creation or content edit of a derived listing",
+        "A product turned into a classified",
+        "Store listing replacing an artist-profile listing"
+      ],
+      "effects": [
+        "One merch-store classified with slug <profile>-tienda that never expires",
+        "sourceProfile.storefrontUrl on the classified and storefrontUrl on the public profile",
+        "Web link to the store shown only while storefronts and publicCatalog are on"
+      ],
+      "authorization": "Profile managers change the profile; store members with can_settings change the store name and description; only strict administrators approve, suspend or reactivate a store; derived listings accept no direct author edits.",
+      "privacy": "Only public profile and public store fields are projected; store ownership, commission and invitation data are never part of the listing.",
+      "concurrency": "Partial unique index on classified.source_profile_id plus INSERT ON CONFLICT DO NOTHING, as for artist listings.",
+      "idempotency": "Sync and reconcile are idempotent; the migration re-applies without change.",
+      "failure": "Sync runs in the transaction of the profile or store change, so a failure rolls that change back.",
+      "recovery": "directory_reconcile_artist_listings() re-derives every artist and store listing.",
+      "observability": "Classified rows carry source_profile_id and the merch-store category; store reviews are in merch_audit_event.",
+      "ambiguity": [
+        "A brand profile whose store is later reassigned to another profile keeps a paused listing rather than losing it."
+      ],
+      "confidence": "Behaviour verified locally end to end, including the HTTP flow; production data is untouched because no brand profile exists yet.",
+      "verification": "PostgreSQL 16 production-shaped schema: migration twice, 12 assertion groups (kind, eligibility, listing lifecycle, rename, hand-edit refusal, suspend and resume, band unaffected, reconcile) and the HTTP flow through the built API; Jest for the storefront link gating.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-22_brand_storefronts.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq/src/TDF/Server/Directory.hs",
+        "tdf-hq/docs/openapi/directory.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/pages/DirectoryManagePage.tsx",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.tsx",
+        "docs/artist-merch/BRAND_STOREFRONTS.md",
+        "docs/adr/0138-brand-storefronts-and-merchant-invitations.md",
+        "tdf-mobile/app/directory/manage.tsx",
+        "tdf-mobile/src/api/generated/types.ts",
+        "docs/catalog-persistence/catalog-list-decisions.json"
+      ],
+      "tests": [
+        "scripts/test-brand-storefronts.sh",
+        "tdf-hq/test/integration/brand_storefronts_postgres.sql",
+        "tdf-hq-ui/src/pages/DirectoryPublicDetailPage.test.tsx"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User decisions of 2026-12-22 (brand profile kind, pre-approving single-use merchant link, one classified per store, web guide); ADR 0138.",
+      "source": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "contract": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, and every merch flag remains off in production."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-BRAND-INVITE-001",
+      "title": "Personal single-use merchant invitation links open one pre-approved brand store",
+      "statement": "A strict administrator issues a personal invitation link for one named merchant. The link carries a random 64-character token whose SHA-256 digest alone is stored; it expires after 30 days by default (at most 90), may carry a pilot commission with a duration, and can be revoked while unredeemed. A signed-in account that opens the link redeems it and holds the grant. When that account requests a store for a published brand profile it manages, the store is created approved and active in the same transaction, the pilot commission is recorded with its end date, the invitation is bound to that store and the opening is audited with the issuer as reviewer. Products are still reviewed by staff.",
+      "property": "A link grants at most one account and opens at most one store, only for a brand profile, only before revocation; a spent, revoked, expired, unknown or malformed token is indistinguishable to the caller; an account holds at most one unused grant; without a grant a brand store needs a claimed or verified profile and staff review.",
+      "actors": [
+        "Strict administrator",
+        "Invited merchant",
+        "Other signed-in account"
+      ],
+      "preconditions": [
+        "Authenticated session",
+        "merch.seller_applications enabled for redeeming and applying",
+        "Strict administrator for issue, list and revoke"
+      ],
+      "inputs": [
+        "POST /merch/admin/merchant-invitations {inviteeLabel, expiresInDays?, pilotCommissionBps?, pilotDays?}",
+        "GET /merch/admin/merchant-invitations",
+        "POST /merch/admin/merchant-invitations/{invitationId}/revoke",
+        "GET /merch/seller/invitation",
+        "POST /merch/seller/invitation/redeem {token}",
+        "POST /merch/seller/applications"
+      ],
+      "state": {
+        "link": [
+          "pending",
+          "redeemed",
+          "store_opened",
+          "revoked",
+          "expired"
+        ],
+        "store": [
+          "absent",
+          "approved and active"
+        ]
+      },
+      "allowedTransitions": [
+        "pending -> redeemed (first redeeming account)",
+        "pending -> revoked (administrator)",
+        "pending -> expired (time)",
+        "redeemed -> store_opened (first brand store of the redeeming account)"
+      ],
+      "forbiddenTransitions": [
+        "redeemed link -> grant to a different account",
+        "revoked or expired link -> any grant",
+        "redeemed -> revoked",
+        "one invitation -> two stores, including under concurrent requests",
+        "invitation -> store for an artist, band or project profile without claim or verification",
+        "invitation -> published product without staff review",
+        "pilot commission without a duration, or a duration without a commission"
+      ],
+      "effects": [
+        "merch_merchant_invitation row with digest only",
+        "Store approved and active with reviewed_by = issuer",
+        "Time-boxed merch_commission_policy row",
+        "merch_audit_event merchant_invitation.created, merchant_invitation.revoked and store.opened_by_invitation"
+      ],
+      "authorization": "Issue, list and revoke: strict administrator. Redeem and read the grant: any authenticated account, for itself only. Opening the store: an active manager with can_manage of the brand profile who holds the grant.",
+      "privacy": "The token is returned once and never stored or listed; the grant read shows only the caller's own invitation and neither the issuer nor other invitees.",
+      "concurrency": "The eligibility trigger locks the invitation row (FOR UPDATE), so concurrent store requests take turns and the second finds no open grant; a unique partial index allows one unused grant per account; redemption is a single conditional UPDATE.",
+      "idempotency": "Redeeming again by the same account returns the same grant; the store application keeps its Idempotency-Key replay.",
+      "failure": "Any failure in opening the store rolls back the store insert, the commission policy and the binding together.",
+      "recovery": "An unredeemed link can be revoked and reissued; a store opened by invitation is suspended or rejected through the ordinary review route.",
+      "observability": "merch_audit_event rows for issue, revoke and store opening; the administrator list shows each link's status.",
+      "ambiguity": [
+        "An invitation redeemed but never used stays open indefinitely; staff cannot revoke it after redemption and act on the store instead."
+      ],
+      "confidence": "Verified locally through the built API, including refusal for a second account, a second store and a real two-session race.",
+      "verification": "PostgreSQL 16 production-shaped schema: constraint and eligibility assertions, real two-session race on one invitation, and the HTTP flow (issue as administrator, refusal for non-administrators, redeem, replay, refusal for another account, store opens approved with a 0 bps time-boxed policy and audit, second store refused, revoke); Jest for redemption, the staff panel wiring and removal of the token from the address.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-22_brand_storefronts.sql",
+        "scripts/production-migrations.json",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "formal/system/compiled-api-surface.json",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/components/merch/MerchMerchantInvitationsPanel.tsx",
+        "tdf-hq-ui/src/pages/MerchAdminPage.tsx",
+        "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "docs/artist-merch/BRAND_STOREFRONTS.md",
+        "docs/artist-merch/README.md",
+        "docs/adr/0138-brand-storefronts-and-merchant-invitations.md",
+        "docs/adr/0105-music-directory-classifieds.md",
+        "package.json",
+        ".github/workflows/ci.yml",
+        "tdf-mobile/src/api/generated/types.ts"
+      ],
+      "tests": [
+        "scripts/test-brand-storefronts.sh",
+        "tdf-hq/test/integration/brand_storefronts_postgres.sql",
+        "tdf-hq-ui/src/pages/MerchSellerPage.invitation.test.tsx"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User decisions of 2026-12-22 (brand profile kind, pre-approving single-use merchant link, one classified per store, web guide); ADR 0138.",
+      "source": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "contract": "docs/artist-merch/BRAND_STOREFRONTS.md",
+      "critical": false,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, and every merch flag remains off in production."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-BRAND-TOUR-001",
+      "title": "First-arrival store guide with progress computed from the store's real state",
+      "statement": "The seller panel shows an invited account, and any store owner with catalog and settings permissions, a six-step guide: brand profile, open the store, shipping and returns, first product, photos, submit for review. Each step's completion is computed from server state (managed profiles and the setup figures on the seller store list), the guide opens on the first step still to do, each step links to the place where it is done, and the guide can be hidden and reopened. A draft product accepts up to eight photos, shown in order with the first as cover.",
+      "property": "A step is shown as done only when the server state says so; policies count only with an active policy and at least one active delivery zone; hiding the guide loses no progress; an account without an invitation and without a store sees the ordinary reviewed application and no guide.",
+      "actors": [
+        "Invited merchant",
+        "Store owner"
+      ],
+      "preconditions": [
+        "Authenticated session on the web seller panel"
+      ],
+      "inputs": [
+        "GET /merch/seller/stores (setup)",
+        "GET /merch/seller/invitation",
+        "GET /directory/profiles (managed)",
+        "POST /merch/seller/stores/{storeId}/products/{productId}/images"
+      ],
+      "state": {
+        "guide": [
+          "shown",
+          "hidden on this device"
+        ],
+        "step": [
+          "to do",
+          "done"
+        ]
+      },
+      "allowedTransitions": [
+        "to do -> done (server state changes)",
+        "shown -> hidden (seller)",
+        "hidden -> shown (seller)"
+      ],
+      "forbiddenTransitions": [
+        "done without the corresponding server state",
+        "guide shown to an account with neither invitation nor store"
+      ],
+      "effects": [
+        "Setup figures on the seller store list: active policy, active delivery zones, products, products with photos, products submitted, products published",
+        "Photo uploads take the next free order instead of always replacing the cover"
+      ],
+      "authorization": "Setup figures are returned only on the caller's own managed stores; the guide appears for members with catalog and settings permissions.",
+      "privacy": "The hidden flag is the only thing stored on the device; it holds no personal data.",
+      "concurrency": "Not applicable: read-only projection of server state.",
+      "idempotency": "Re-rendering or reloading yields the same steps for the same state.",
+      "failure": "If the invitation read fails the ordinary panel is shown; a rejected link shows a plain explanation and is removed from the address.",
+      "recovery": "Reload re-reads the state; the guide can always be reopened.",
+      "observability": "None beyond the existing merch audit events for the actions the guide leads to.",
+      "ambiguity": [
+        "Payout details, discount codes and product options are not steps yet; they arrive with their own changes."
+      ],
+      "confidence": "Component behaviour verified by unit tests; not yet exercised by the invited merchant.",
+      "verification": "Jest: step derivation (newcomer, profile only, policy without zone, resume order, complete, missing figures) and the seller page (redeem once, token removed, guide position, invited application without justification, ordinary application unchanged, progress for an open store, next photo order, hide and reopen); the HTTP flow asserts the setup figures.",
+      "implementation": [
+        "tdf-hq-ui/src/components/merch/MerchSellerTour.tsx",
+        "tdf-hq-ui/src/components/merch/sellerTourSteps.ts",
+        "tdf-hq-ui/src/pages/MerchSellerPage.tsx",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "docs/artist-merch/BRAND_STOREFRONTS.md"
+      ],
+      "tests": [
+        "tdf-hq-ui/src/components/merch/sellerTourSteps.test.ts",
+        "tdf-hq-ui/src/pages/MerchSellerPage.invitation.test.tsx",
+        "scripts/test-brand-storefronts.sh"
+      ]
+    },
+    {
+      "id": "SCHOOL-SLOT-OVERLAP-PREDICATE-001",
+      "title": "Lesson interval overlap predicate",
+      "statement": "overlaps holds for two lesson intervals, each with its start before its end, exactly when some instant lies in both half-open intervals; it gives the same answer in either argument order.",
+      "domain": "SCHOOL",
+      "actors": [
+        "Caller of the named function; see SCHOOL-SLOT-SUGGESTION-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Start and end instant of interval a",
+        "Start and end instant of interval b"
+      ],
+      "state": {
+        "boundary": "TDF.Trials.SlotSuggestions.overlaps over the Interval record; the suggestion search that calls it and the PostgreSQL exclusion constraint are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Interval ending where the other starts -> overlapping",
+        "Intervals sharing an instant -> not overlapping"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; SCHOOL-SLOT-SUGGESTION-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to SCHOOL-SLOT-SUGGESTION-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/lesson-slot-suggestions.md; SCHOOL-SLOT-SUGGESTION-001",
+      "implementation": [
+        "tdf-hq/src/TDF/Trials/SlotSuggestions.hs"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "tdf-hq/test/TDF/Trials/SlotSuggestionsSpec.hs"
+      ],
+      "formalModels": [
+        "scripts/verify-interval-overlap.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "for start a < end a and start b < end b: overlaps a b iff exists t: start a <= t < end a and start b <= t < end b; overlaps a b = overlaps b a",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "TDF.Trials.SlotSuggestions.overlaps over the Interval record; the suggestion search that calls it and the PostgreSQL exclusion constraint are not part of this contract",
+        "obligations": [
+          "SCHOOL-SLOT-OVERLAP-PREDICATE-001:overlap-equivalence",
+          "SCHOOL-SLOT-OVERLAP-PREDICATE-001:overlap-symmetry"
+        ],
+        "parent": "SCHOOL-SLOT-SUGGESTION-001"
+      }
+    },
+    {
+      "id": "PAY-MUSIC-NUMERIC-WIRE-001",
+      "title": "Music minor units numeric wire range",
+      "statement": "musicMinorUnitsJSON sends an amount as a JSON number only when IEEE 754 binary64 holds that amount exactly, and the database function music_minor_units_json takes its number branch for exactly the same amounts.",
+      "domain": "PAY",
+      "actors": [
+        "Caller of the named function; see PAY-MUSIC-MONEY-WIRE-001 for the people and systems behind it"
+      ],
+      "preconditions": [
+        "Inputs are total, defined values in the domain stated by formal/system/function-contracts.md."
+      ],
+      "inputs": [
+        "Signed 64-bit amount in minor units"
+      ],
+      "state": {
+        "boundary": "The guard of TDF.MusicRelease.Money.musicMinorUnitsJSON with maxNumericMinor, and the BETWEEN condition of public.music_minor_units_json in the 2026-10-15 migration; JSON rendering, the decoder, the installed function and clients are not part of this contract",
+        "stateless": "Pure function or guard expression; it reads and writes no stored state."
+      },
+      "allowedTransitions": [],
+      "forbiddenTransitions": [
+        "Amount that binary64 rounds -> sent as a JSON number",
+        "Amount numeric in Haskell and text in SQL, or the reverse"
+      ],
+      "effects": [
+        "None: the function only returns a value."
+      ],
+      "authorization": "Not an authorization boundary by itself; PAY-MUSIC-MONEY-WIRE-001 owns the endpoints and sessions that call it.",
+      "privacy": "No personal data is read or produced beyond the arguments passed in.",
+      "concurrency": "Not applicable to a pure function; callers' transactions belong to PAY-MUSIC-MONEY-WIRE-001.",
+      "idempotency": "Deterministic: equal inputs give equal results.",
+      "failure": "A changed source shape, a changed pinned file, an unknown or timed-out solver answer, or a failed replay leaves this requirement UNPROVEN; a satisfiable negated contract makes it REFUTED.",
+      "recovery": "Review the changed source against the contract, update the reviewed pins and run the verifier again.",
+      "observability": "scripts/verification-report.py reports this requirement's status with the solver inputs and source hashes it was derived from.",
+      "source": "formal/system/music-money-wire.md; PAY-MUSIC-MONEY-WIRE-001",
+      "implementation": [
+        "tdf-hq/src/TDF/MusicRelease/Money.hs",
+        "tdf-hq/sql/2026-10-15_music_exact_minor_units.sql"
+      ],
+      "tests": [
+        "scripts/test-function-suites.py",
+        "scripts/test-music-money-wire-verifier.py"
+      ],
+      "formalModels": [
+        "scripts/verify-music-numeric-wire.py"
+      ],
+      "status": "specified and implemented",
+      "critical": true,
+      "confidence": "Solver proof over the whole declared input domain, conditional on the hand-written source translator, the solver and the compiler; no claim about callers.",
+      "ambiguity": [],
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "The register never carries a proof label; the exact-revision assurance report issues PROVEN, REFUTED or UNPROVEN for this function contract on each run."
+      },
+      "authority": "AUTHORITY-103; owner request of 2026-12-22 to prove the easiest specifications and continue. Restates, at function level, a rule its parent requirement already carries; adds no business rule.",
+      "property": "numeric(amount) implies binary64(amount) = amount; numeric(amount) iff the SQL BETWEEN condition holds",
+      "contract": "formal/system/function-contracts.md",
+      "verification": "Source-derived SMT obligations listed in proofDischarge: negated contract UNSAT, witnesses SAT, source mutation controls SAT, fresh serialized replay by the report and a CVC5 cross-check of every input. The report marks the requirement PROVEN only when every listed obligation is PROVEN on the same run.",
+      "evidence": "assurance-report and proof-certificates artifacts of the Event operations verification workflow",
+      "proofDischarge": {
+        "boundary": "The guard of TDF.MusicRelease.Money.musicMinorUnitsJSON with maxNumericMinor, and the BETWEEN condition of public.music_minor_units_json in the 2026-10-15 migration; JSON rendering, the decoder, the installed function and clients are not part of this contract",
+        "obligations": [
+          "PAY-MUSIC-NUMERIC-WIRE-001:numeric-exact",
+          "PAY-MUSIC-NUMERIC-WIRE-001:sql-agreement"
+        ],
+        "parent": "PAY-MUSIC-MONEY-WIRE-001"
+      }
     }
   ]
 }

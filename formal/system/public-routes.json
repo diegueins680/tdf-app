@@ -108,6 +108,11 @@
   },
   {
    "method": "GET",
+   "path": "/artists/{artistId}/social-posts",
+   "boundary": "public-read"
+  },
+  {
+   "method": "GET",
    "path": "/artists/{artistRef}/public",
    "boundary": "public-read"
   },

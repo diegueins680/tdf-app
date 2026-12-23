@@ -892,6 +892,7 @@ SocialSyncPost
     viewCount        Int Maybe
     createdAt        UTCTime
     updatedAt        UTCTime
+    sourcePublic     Bool default=FALSE
     UniqueSocialSyncPost platform externalPostId
     deriving Show Generic
 SocialDiscoveryReview

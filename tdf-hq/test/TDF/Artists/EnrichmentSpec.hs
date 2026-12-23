@@ -6,6 +6,7 @@ import Control.Exception (SomeException, try)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Control.Monad.Logger (runNoLoggingT)
 import Data.Int (Int64)
+import qualified Data.Map.Strict as Map
 import Data.Text (Text)
 import Data.Time (UTCTime(..), fromGregorian, secondsToDiffTime)
 import Database.Persist (Entity(..), Filter, getBy, insert, selectList, toPersistValue, (==.))
@@ -32,6 +33,7 @@ import TDF.Artists.Enrichment
   , normalizeDiscoveredName
   , normalizeArtistName
   , persistDiscoveryReference
+  , resolveArchivedParty
   , slugifyArtistName
   , createArtistSuggestion
   , decideArtistIdentityCandidate
@@ -53,6 +55,16 @@ import TDF.Models
 
 spec :: Spec
 spec = describe "artist enrichment identity policy" $ do
+  it "names the party a merged contact was archived into, and drops a looping chain" $ do
+    let party :: Int64 -> PartyId
+        party = toSqlKey
+        archive = Map.fromList [(party 62, party 63), (party 10, party 11), (party 11, party 12), (party 20, party 21), (party 21, party 20)]
+    resolveArchivedParty archive (party 5) `shouldBe` Just (party 5)
+    resolveArchivedParty archive (party 62) `shouldBe` Just (party 63)
+    resolveArchivedParty archive (party 10) `shouldBe` Just (party 12)
+    resolveArchivedParty archive (party 20) `shouldBe` Nothing
+    resolveArchivedParty Map.empty (party 62) `shouldBe` Just (party 62)
+
   it "only automatically fills empty fields and explicit provisional avatars" $ do
     automaticFieldFillAllowed "bio" Nothing `shouldBe` True
     automaticFieldFillAllowed "bio" (Just "Artist-written biography") `shouldBe` False
