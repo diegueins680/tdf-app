@@ -4,8 +4,9 @@ import { escapeHtml, readPublicJson } from './page-preview.mjs';
 import { artistPath } from './public-records.mjs';
 
 const PAGE_SIZE = 50;
-// Cloudflare allows 50 outgoing requests per page view; every source shares them.
-const REQUEST_BUDGET = 45;
+// Cloudflare allows 50 outgoing requests per page view; every source shares
+// them, and the ones left over are for retries.
+const REQUEST_BUDGET = 40;
 
 function budgetedReader(env) {
   let left = REQUEST_BUDGET;
