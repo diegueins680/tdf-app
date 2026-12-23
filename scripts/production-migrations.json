@@ -1556,6 +1556,11 @@
       "id": "2026-12-22_brand_storefronts",
       "path": "tdf-hq/sql/2026-12-22_brand_storefronts.sql",
       "introducedBy": "943929da29722c2ff3a1556b1de2499373348156"
+    },
+    {
+      "id": "2026-12-22_merch_discount_codes",
+      "path": "tdf-hq/sql/2026-12-22_merch_discount_codes.sql",
+      "introducedBy": "350830f6587f606e7399c01b02254552a6e74a33"
     }
   ]
 }

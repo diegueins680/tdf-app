@@ -5,16 +5,19 @@ import type { MerchStorefront } from '../../api/merch';
 // is the same on her phone and on a computer and cannot claim a step she has
 // not completed.
 
-export type MerchTourStepId = 'profile' | 'store' | 'policies' | 'product' | 'photos' | 'review';
+export type MerchTourStepId = 'profile' | 'store' | 'policies' | 'product' | 'photos' | 'review' | 'discount';
 
 export type MerchTourTarget =
   | { kind: 'link'; to: string }
   | { kind: 'application' }
+  | { kind: 'discounts' }
   | { kind: 'tab'; tab: 'catalog' | 'settings' };
 
 export interface MerchTourStep {
   id: MerchTourStepId;
   done: boolean;
+  /** An optional step never holds the guide back: it is offered, not required. */
+  optional: boolean;
   title: string;
   body: string;
   action: string;
@@ -60,6 +63,11 @@ const spanish: Copy = {
     'TDF revisa cada producto antes de publicarlo. Cuando se aprueba, aparece en tu tienda y en los clasificados.',
     'Enviar a revisión',
   ],
+  discount: [
+    'Crea un código de descuento (opcional)',
+    'Para tus amigos, un lanzamiento o una feria: un porcentaje o un monto fijo, con fechas, límite de usos y compra mínima si quieres. El descuento lo asumes tú.',
+    'Crear código',
+  ],
 };
 
 const english: Copy = {
@@ -93,6 +101,11 @@ const english: Copy = {
     'TDF reviews each product before it goes public. Once approved it appears in your store and in the classifieds.',
     'Submit for review',
   ],
+  discount: [
+    'Create a discount code (optional)',
+    'For friends, a launch or a fair: a percentage or a fixed amount, with dates, a usage cap and a minimum purchase if you like. You pay for the discount.',
+    'Create code',
+  ],
 };
 
 const targets: Readonly<Record<MerchTourStepId, MerchTourTarget>> = {
@@ -102,7 +115,10 @@ const targets: Readonly<Record<MerchTourStepId, MerchTourTarget>> = {
   product: { kind: 'tab', tab: 'catalog' },
   photos: { kind: 'tab', tab: 'catalog' },
   review: { kind: 'tab', tab: 'catalog' },
+  discount: { kind: 'discounts' },
 };
+
+const optionalSteps: readonly MerchTourStepId[] = ['discount'];
 
 export function buildMerchSellerTour({ hasSellingProfile, store, language }: MerchTourInput): MerchTourStep[] {
   const copy = language === 'en' ? english : spanish;
@@ -115,10 +131,12 @@ export function buildMerchSellerTour({ hasSellingProfile, store, language }: Mer
     product: (setup?.products ?? 0) > 0,
     photos: (setup?.productsWithImages ?? 0) > 0,
     review: (setup?.productsSubmitted ?? 0) > 0,
+    discount: (setup?.discountCodes ?? 0) > 0,
   };
   return (Object.keys(targets) as MerchTourStepId[]).map((id) => ({
     id,
     done: done[id],
+    optional: optionalSteps.includes(id),
     title: copy[id][0],
     body: copy[id][1],
     action: copy[id][2],
@@ -126,6 +144,6 @@ export function buildMerchSellerTour({ hasSellingProfile, store, language }: Mer
   }));
 }
 
-/** The step the guide opens on: the first one still to do, in order. */
+/** The step the guide opens on: the first required one still to do, in order. */
 export const nextMerchTourStep = (steps: readonly MerchTourStep[]): MerchTourStep | undefined =>
-  steps.find((step) => !step.done);
+  steps.find((step) => !step.done && !step.optional);

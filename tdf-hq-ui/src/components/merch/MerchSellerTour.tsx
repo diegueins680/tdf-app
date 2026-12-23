@@ -38,10 +38,11 @@ export default function MerchSellerTour({ steps, language, onNavigate }: Props) 
   const [hidden, setHidden] = useState(readHidden);
   const next = nextMerchTourStep(steps);
   const [openId, setOpenId] = useState<string | undefined>(next?.id);
-  const completed = steps.filter((step) => step.done).length;
+  const required = steps.filter((step) => !step.optional);
+  const completed = required.filter((step) => step.done).length;
   const text = language === 'en'
-    ? { title: 'Set up your store', show: 'Show the setup guide', hide: 'Hide guide', done: 'Done', progress: `${completed} of ${steps.length} steps done`, finished: 'Everything is set up. You can reopen this guide whenever you need it.' }
-    : { title: 'Arma tu tienda', show: 'Ver la guía para armar tu tienda', hide: 'Ocultar guía', done: 'Listo', progress: `${completed} de ${steps.length} pasos listos`, finished: 'Todo está listo. Puedes volver a abrir esta guía cuando la necesites.' };
+    ? { title: 'Set up your store', show: 'Show the setup guide', hide: 'Hide guide', done: 'Done', progress: `${completed} of ${required.length} steps done`, finished: 'Everything is set up. You can reopen this guide whenever you need it.' }
+    : { title: 'Arma tu tienda', show: 'Ver la guía para armar tu tienda', hide: 'Ocultar guía', done: 'Listo', progress: `${completed} de ${required.length} pasos listos`, finished: 'Todo está listo. Puedes volver a abrir esta guía cuando la necesites.' };
 
   const toggle = (value: boolean) => { writeHidden(value); setHidden(value); };
 
@@ -59,7 +60,7 @@ export default function MerchSellerTour({ steps, language, onNavigate }: Props) 
           </Box>
           <Button size="small" onClick={() => toggle(true)}>{text.hide}</Button>
         </Stack>
-        <LinearProgress variant="determinate" value={(completed / steps.length) * 100} aria-label={text.progress} />
+        <LinearProgress variant="determinate" value={(completed / Math.max(1, required.length)) * 100} aria-label={text.progress} />
         {!next && <Typography>{text.finished}</Typography>}
         <Stack component="ol" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }}>
           {steps.map((step, index) => {
