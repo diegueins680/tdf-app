@@ -548,6 +548,12 @@
    "header": "X-Cart-Lookup-Token"
   },
   {
+   "method": "POST",
+   "path": "/merch/carts/{cartId}/discount-preview",
+   "boundary": "capability-header",
+   "header": "X-Cart-Lookup-Token"
+  },
+  {
    "method": "PUT",
    "path": "/merch/carts/{cartId}/items",
    "boundary": "capability-header",
@@ -558,6 +564,18 @@
    "path": "/merch/carts/{cartId}/items/{variantId}",
    "boundary": "capability-header",
    "header": "X-Cart-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/bank-transfer",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/bank-transfer/evidence",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
   },
   {
    "method": "GET",
