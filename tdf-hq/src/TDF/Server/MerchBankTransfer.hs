@@ -216,7 +216,9 @@ merchTransferSelectSql =
   \ JOIN commerce_manual_payment_evidence evidence ON evidence.payment_attempt_id=attempt.id AND evidence.checkout_id=checkout.id"
 
 -- | MKT-MERCH-TRANSFER-001. Transfers reported for store orders, those waiting
--- for a decision first. The money arrives in TDF's account, so TDF staff
+-- for a decision first. Among those, orders whose stock is still held come
+-- first, the hold that ends soonest at the top, so reports on orders that
+-- already expired can never push a live one out of the 200 shown. The money arrives in TDF's account, so TDF staff
 -- confirm it, not the seller.
 listTransfers :: Maybe Text -> AppM [Value]
 listTransfers rawStatus = do
@@ -226,7 +228,10 @@ listTransfers rawStatus = do
     Just _ -> throwError (badRequest "Unsupported bank transfer status")
   jsonRows
     (merchTransferSelectSql <> " WHERE (?::text IS NULL OR evidence.status=?::text)\
-     \ ORDER BY (evidence.status IN ('submitted','under_review')) DESC,evidence.submitted_at NULLS LAST,transfer.selected_at,placed.id LIMIT 200")
+     \ ORDER BY (evidence.status IN ('submitted','under_review') AND transfer.hold_expires_at>now()) DESC,\
+     \ (evidence.status IN ('submitted','under_review')) DESC,\
+     \ CASE WHEN evidence.status IN ('submitted','under_review') AND transfer.hold_expires_at>now() THEN transfer.hold_expires_at END,\
+     \ evidence.submitted_at NULLS LAST,transfer.selected_at,placed.id LIMIT 200")
     [maybe PersistNull PersistText status,maybe PersistNull PersistText status]
 
 -- | MKT-MERCH-TRANSFER-001. A strict administrator who is not the buyer
