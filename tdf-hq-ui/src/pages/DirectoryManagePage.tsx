@@ -18,6 +18,7 @@ import {
   Divider,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   InputLabel,
   MenuItem,
   Paper,
@@ -31,12 +32,13 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EditIcon from '@mui/icons-material/Edit';
 import PublishIcon from '@mui/icons-material/Publish';
 import VerifiedIcon from '@mui/icons-material/Verified';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useDiscardChangesGuard } from '../components/useDiscardChangesGuard';
 import { friendlyErrorMessage } from '../api/errorMessage';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
@@ -62,6 +64,18 @@ import OfferForm from '../features/marketplace/OfferForm';
 import OffersBoard from '../features/marketplace/OffersBoard';
 import { useSession } from '../session/SessionContext';
 import { firstNonEmptyString } from '../utils/stringValues';
+import { useMerchSellerAccess } from '../hooks/useMerchSellerAccess';
+import { SELLER_STORE_PATH } from '../components/sidebarMenuRules';
+import {
+  PROFILE_KIND_LOCKED_HELP,
+  PUBLISH_MIN_BIO_LENGTH,
+  isAgeAssuranceRefusal,
+  presetProfileKind,
+  profileKindChangeAllowed,
+  profileKindLabel,
+  profilePublishErrorMessage,
+  profileSaveErrorMessage,
+} from '../utils/directoryProfileHelp';
 
 const slugify = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 120);
 
@@ -125,6 +139,20 @@ function DirectoryManagement() {
     client.invalidateQueries({ queryKey: ['directory', 'managed-profiles'] }),
     client.invalidateQueries({ queryKey: ['directory', 'managed-classifieds'] }),
   ]);
+  // The store guide links here with ?tipo=brand: the create form then starts on
+  // that type, and opens by itself when the account has no profile of it yet.
+  const presetKind = presetProfileKind(params);
+  const presetHandled = useRef(false);
+  const managedProfiles = profiles.data;
+  useEffect(() => {
+    if (!presetKind || presetHandled.current || !managedProfiles) return;
+    presetHandled.current = true;
+    if (managedProfiles.some((profile) => profile.kind === presetKind)) return;
+    setEditingProfile(undefined);
+    setProfileOpen(true);
+  }, [presetKind, managedProfiles]);
+  const hasSellerStore = useMerchSellerAccess();
+  const showStoreLink = hasSellerStore || presetKind === 'brand';
   const ageMutation = useMutation({
     mutationFn: () => Directory.setAgeAssurance(true),
     onSuccess: () => setNotice('Registramos tu declaración de mayoría de edad. No equivale a una verificación de identidad.'),
@@ -133,6 +161,7 @@ function DirectoryManagement() {
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
       <Stack spacing={3}>
+        {showStoreLink && <Button component={RouterLink} to={SELLER_STORE_PATH} variant="outlined" startIcon={<ArrowBackIcon />} sx={{ alignSelf: 'flex-start', minHeight: 44 }}>Volver a mi tienda</Button>}
         <Box>
           <Typography component="h1" variant="h3" fontWeight={900}>Mis perfiles y anuncios</Typography>
           <Typography color="text.secondary" mt={1}>Administra únicamente los perfiles para los que tienes una autorización explícita.</Typography>
@@ -149,7 +178,7 @@ function DirectoryManagement() {
           <Tab label="Acuerdos" />
         </Tabs>
 
-        {tab === 0 && <ProfilePanel profiles={profiles.data ?? []} loading={profiles.isLoading} onCreate={() => { setEditingProfile(undefined); setProfileOpen(true); }} onEdit={(profile) => { setEditingProfile(profile); setProfileOpen(true); }} onRefresh={refresh} onNotice={setNotice} />}
+        {tab === 0 && <ProfilePanel profiles={profiles.data ?? []} loading={profiles.isLoading} onCreate={() => { setEditingProfile(undefined); setProfileOpen(true); }} onEdit={(profile) => { setEditingProfile(profile); setProfileOpen(true); }} onRefresh={refresh} onNotice={setNotice} onDeclareAdult={() => ageMutation.mutateAsync()} storeLink={showStoreLink} />}
         {tab === 1 && <ClassifiedPanel classifieds={classifieds.data ?? []} loading={classifieds.isLoading} taxonomies={taxonomies.data} onCreate={() => setClassifiedOpen(true)} onRefresh={refresh} />}
         {tab === 2 && <OpportunityActionPanel profiles={profiles.data ?? []} classifieds={classifieds.data ?? []} taxonomies={taxonomies.data} applyId={params.get('apply')} applySlug={params.get('slug')} contactId={params.get('contact')} inviteId={params.get('invite')} contextKind={contextKind} onDone={() => { setNotice('Acción enviada de forma segura.'); setParams({}); }} />}
         {tab === 3 && <InvitationPanel />}
@@ -157,7 +186,7 @@ function DirectoryManagement() {
         {tab === 5 && <MyAgreementsPanel currencies={taxonomies.data?.currencies} />}
         {tab === 5 && <PayoutAccountsPanel profiles={profiles.data ?? []} />}
 
-        <ProfileDialog profile={editingProfile} open={profileOpen} onClose={() => setProfileOpen(false)} taxonomies={taxonomies.data} onSaved={() => { setProfileOpen(false); void refresh(); setNotice(editingProfile ? 'Perfil actualizado.' : 'Perfil creado como borrador.'); }} />
+        <ProfileDialog profile={editingProfile} presetKind={presetKind} open={profileOpen} onClose={() => setProfileOpen(false)} taxonomies={taxonomies.data} onSaved={() => { setProfileOpen(false); void refresh(); setNotice(editingProfile ? 'Perfil actualizado.' : 'Perfil creado como borrador.'); }} />
         <ClassifiedDialog open={classifiedOpen} onClose={() => setClassifiedOpen(false)} profiles={profiles.data ?? []} taxonomies={taxonomies.data} onCreated={() => { setClassifiedOpen(false); void refresh(); setNotice('Clasificado creado como borrador. Revísalo y publícalo cuando esté listo.'); }} />
         <Snackbar open={Boolean(notice)} autoHideDuration={6000} onClose={() => setNotice(null)} message={notice} />
       </Stack>
@@ -183,9 +212,31 @@ export const identityVerificationNotice = (response: Record<string, unknown>): s
   return 'Este perfil tiene una verificación anterior que ya no está en revisión. No se creó una solicitud nueva; escribe a TDF para retomarla.';
 };
 
-function ProfilePanel({ profiles, loading, onCreate, onEdit, onRefresh, onNotice }: { profiles: ManagedDirectoryProfile[]; loading: boolean; onCreate: () => void; onEdit: (profile: ManagedDirectoryProfile) => void; onRefresh: () => Promise<unknown>; onNotice: (message: string) => void }) {
+interface ProfileFeedback { profileId: string; kind: 'error' | 'age' | 'published'; message: string }
+
+function ProfilePanel({ profiles, loading, onCreate, onEdit, onRefresh, onNotice, onDeclareAdult, storeLink }: { profiles: ManagedDirectoryProfile[]; loading: boolean; onCreate: () => void; onEdit: (profile: ManagedDirectoryProfile) => void; onRefresh: () => Promise<unknown>; onNotice: (message: string) => void; onDeclareAdult: () => Promise<unknown>; storeLink: boolean }) {
   const { t } = useTranslation();
-  const status = useMutation({ mutationFn: ({ id, value }: { id: string; value: string }) => Directory.setProfileStatus(id, value), onSuccess: onRefresh });
+  // The answer to "Publicar" is shown inside the card that was tapped, so a
+  // refusal is never silent and never out of sight.
+  const [feedback, setFeedback] = useState<ProfileFeedback | null>(null);
+  const status = useMutation({
+    mutationFn: ({ profile, value }: { profile: ManagedDirectoryProfile; value: string }) => Directory.setProfileStatus(profile.id, value),
+    onMutate: () => setFeedback(null),
+    onSuccess: (_result, { profile, value }) => {
+      if (value === 'published') setFeedback({ profileId: profile.id, kind: 'published', message: profile.kind === 'brand' && storeLink ? 'Perfil publicado. Ya puedes volver a tu tienda y seguir con el siguiente paso.' : 'Perfil publicado.' });
+      return onRefresh();
+    },
+    onError: (error, { profile, value }) => setFeedback({
+      profileId: profile.id,
+      kind: value === 'published' && isAgeAssuranceRefusal(error) ? 'age' : 'error',
+      message: value === 'published' ? profilePublishErrorMessage(error, profile) : friendlyErrorMessage(error, 'No pudimos cambiar el estado del perfil. Inténtalo de nuevo.'),
+    }),
+  });
+  const declareAdultAndPublish = useMutation({
+    mutationFn: (_profile: ManagedDirectoryProfile) => onDeclareAdult(),
+    onSuccess: (_result, profile) => status.mutate({ profile, value: 'published' }),
+    onError: (error, profile) => setFeedback({ profileId: profile.id, kind: 'age', message: friendlyErrorMessage(error, 'No pudimos registrar tu declaración. Inténtalo de nuevo.') }),
+  });
   const verification = useMutation({
     mutationFn: (profileId: string) => {
       const request = identityVerificationRequest(profileId);
@@ -194,12 +245,22 @@ function ProfilePanel({ profiles, loading, onCreate, onEdit, onRefresh, onNotice
     onSuccess: (response) => onNotice(identityVerificationNotice(response)),
     onError: () => onNotice('No pudimos registrar la solicitud de verificación. Inténtalo de nuevo más tarde.'),
   });
+  const busy = status.isPending || declareAdultAndPublish.isPending;
   if (loading) return <CircularProgress aria-label={t('auditAccessibility.loadingProfiles')} />;
   return <Stack spacing={2}>
     <Button variant="contained" startIcon={<AddIcon />} onClick={onCreate} sx={{ alignSelf: 'flex-start' }}>Crear perfil</Button>
     {profiles.length === 0 && <Alert severity="info">Crea tu primer perfil profesional. Una misma cuenta puede administrar varios perfiles autorizados.</Alert>}
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>
-      {profiles.map((profile) => <Card key={profile.id} variant="outlined"><CardContent><Stack direction="row" justifyContent="space-between" gap={2}><Box><Typography variant="h5" fontWeight={800}>{profile.name}</Typography><Typography color="text.secondary">{profile.kind} · /directorio/{profile.slug}</Typography><Typography variant="body2" color="text.secondary" mt={0.5}>{profile.professionIds.length} profesiones · {profile.serviceAreas.length} áreas de servicio</Typography></Box><Chip label={directoryStatusLabel(profile.status)} color={profile.status === 'published' ? 'success' : 'default'} /></Stack></CardContent><CardActions><Button component={RouterLink} to={`/directorio/${profile.slug}`}>Vista pública</Button>{profile.capabilities['edit'] && <Button startIcon={<EditIcon />} onClick={() => onEdit(profile)}>Editar</Button>}{profile.status !== 'published' && profile.capabilities['publish'] && <Button startIcon={<PublishIcon />} onClick={() => status.mutate({ id: profile.id, value: 'published' })}>Publicar</Button>}{profile.status === 'published' && profile.capabilities['publish'] && <Button onClick={() => status.mutate({ id: profile.id, value: 'paused' })}>Pausar</Button>}{profile.capabilities['edit'] && <Button startIcon={<VerifiedIcon />} disabled={verification.isPending} onClick={() => verification.mutate(profile.id)}>Solicitar verificación TDF</Button>}</CardActions></Card>)}
+      {profiles.map((profile) => {
+        const shown = feedback?.profileId === profile.id ? feedback : null;
+        return <Card key={profile.id} variant="outlined" data-testid="managed-profile"><CardContent><Stack direction="row" justifyContent="space-between" gap={2}><Box sx={{ minWidth: 0 }}><Typography variant="h5" fontWeight={800}>{profile.name}</Typography><Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{profileKindLabel(profile.kind)} · Dirección pública: /directorio/{profile.slug}</Typography><Typography variant="body2" color="text.secondary" mt={0.5}>{profile.professionIds.length} profesiones · {profile.serviceAreas.length} áreas de servicio</Typography></Box><Chip label={directoryStatusLabel(profile.status)} color={profile.status === 'published' ? 'success' : 'default'} /></Stack>
+          {shown && <Alert role={shown.kind === 'published' ? 'status' : 'alert'} severity={shown.kind === 'published' ? 'success' : shown.kind === 'age' ? 'warning' : 'error'} sx={{ mt: 2 }}>
+            {shown.message}
+            {shown.kind === 'age' && <Box mt={1}><Button variant="contained" size="small" disabled={busy} onClick={() => declareAdultAndPublish.mutate(profile)}>Soy mayor de edad: publicar</Button></Box>}
+            {shown.kind === 'published' && profile.kind === 'brand' && storeLink && <Box mt={1}><Button component={RouterLink} to={SELLER_STORE_PATH} variant="contained" size="small">Volver a mi tienda</Button></Box>}
+          </Alert>}
+        </CardContent><CardActions disableSpacing sx={{ flexWrap: 'wrap', gap: 1, px: 2, pb: 2 }}><Button component={RouterLink} to={`/directorio/${profile.slug}`}>Vista pública</Button>{profile.capabilities['edit'] && <Button startIcon={<EditIcon />} onClick={() => onEdit(profile)}>Editar</Button>}{profile.status !== 'published' && profile.capabilities['publish'] && <Button startIcon={<PublishIcon />} disabled={busy} onClick={() => status.mutate({ profile, value: 'published' })}>Publicar</Button>}{profile.status === 'published' && profile.capabilities['publish'] && <Button disabled={busy} onClick={() => status.mutate({ profile, value: 'paused' })}>Pausar</Button>}{profile.capabilities['edit'] && <Button startIcon={<VerifiedIcon />} disabled={verification.isPending} onClick={() => verification.mutate(profile.id)}>Solicitar verificación TDF</Button>}</CardActions></Card>;
+      })}
     </Box>
   </Stack>;
 }
@@ -286,7 +347,7 @@ function InvitationCard({ invitation }: { invitation: DirectoryInvitation }) {
 
 interface ProfessionFormDetail { headline: string; yearsExperience: string; rateMin: string; rateMax: string; currencyId: string }
 
-function ProfileDialog({ profile, open, onClose, taxonomies, onSaved }: { profile?: ManagedDirectoryProfile; open: boolean; onClose: () => void; taxonomies?: DirectoryTaxonomies; onSaved: () => void }) {
+function ProfileDialog({ profile, presetKind, open, onClose, taxonomies, onSaved }: { profile?: ManagedDirectoryProfile; presetKind?: DirectoryProfileUpsert['profileKind'] | null; open: boolean; onClose: () => void; taxonomies?: DirectoryTaxonomies; onSaved: () => void }) {
   const [name, setName] = useState('');
   const [kind, setKind] = useState<DirectoryProfileUpsert['profileKind']>('person');
   const [bio, setBio] = useState('');
@@ -325,7 +386,7 @@ function ProfileDialog({ profile, open, onClose, taxonomies, onSaved }: { profil
     const profileCities = profile?.serviceAreas.flatMap((area) => area.cityId ? [area.cityId] : []) ?? [];
     const primary = profile?.serviceAreas.find((area) => area.primaryLocation)?.cityId ?? profileCities[0] ?? (profile ? '' : taxonomies?.cities[0]?.id ?? '');
     setName(profile?.name ?? '');
-    setKind(profile?.kind ?? 'person');
+    setKind(profile?.kind ?? presetKind ?? 'person');
     setBio(profile?.bio ?? '');
     setExperience(profile?.experienceSummary ?? '');
     setCredits(profile?.creditsSummary ?? '');
@@ -362,7 +423,7 @@ function ProfileDialog({ profile, open, onClose, taxonomies, onSaved }: { profil
     setPortfolio(profile?.portfolio.map((item) => ({ ...item })) ?? []);
     setCoverImageUrl(profile?.coverImageUrl ?? '');
     setLinks(profile?.links.map((item) => ({ ...item })) ?? []);
-  }, [open, profile, taxonomies]);
+  }, [open, profile, presetKind, taxonomies]);
 
   const setSelectedProfessions = (ids: string[]) => {
     setProfessions(ids);
@@ -457,8 +518,8 @@ function ProfileDialog({ profile, open, onClose, taxonomies, onSaved }: { profil
   return <><Dialog open={open} onClose={discardGuard.handleDialogClose} fullWidth maxWidth="lg" {...discardGuard.interactionProps}><DialogTitle>{profile ? 'Editar perfil público' : 'Crear perfil público'}</DialogTitle><DialogContent><Stack spacing={2.5} pt={1}>
     <Typography variant="h6" fontWeight={800}>Identidad pública</Typography>
     <TextField label="Nombre público" value={name} onChange={(event) => setName(event.target.value)} required inputProps={{ maxLength: 160 }} />
-    <FormControl><InputLabel id="directory-profile-kind-label">Tipo</InputLabel><Select labelId="directory-profile-kind-label" label="Tipo" value={kind} onChange={(event) => setKind(event.target.value as DirectoryProfileUpsert['profileKind'])}>{[['person','Persona'],['artist','Artista'],['band','Banda'],['project','Proyecto'],['organization','Organización'],['company','Empresa'],['venue','Venue'],['studio','Estudio'],['agency','Agencia'],['label','Sello'],['distributor','Distribuidora'],['school','Escuela'],['brand','Marca']].map(([value,label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}</Select></FormControl>
-    <TextField label="Biografía" multiline minRows={4} value={bio} onChange={(event) => setBio(event.target.value)} inputProps={{ maxLength: 10000 }} />
+    <FormControl><InputLabel id="directory-profile-kind-label">Tipo</InputLabel><Select labelId="directory-profile-kind-label" label="Tipo" value={kind} onChange={(event) => setKind(event.target.value as DirectoryProfileUpsert['profileKind'])}>{[['person','Persona'],['artist','Artista'],['band','Banda'],['project','Proyecto'],['organization','Organización'],['company','Empresa'],['venue','Venue'],['studio','Estudio'],['agency','Agencia'],['label','Sello'],['distributor','Distribuidora'],['school','Escuela'],['brand','Marca']].map(([value,label]) => <MenuItem key={value} value={value} disabled={Boolean(profile) && !profileKindChangeAllowed(profile?.kind ?? '', value ?? '')}>{label}</MenuItem>)}</Select><FormHelperText>{profile ? PROFILE_KIND_LOCKED_HELP : 'Elige con cuidado: para vender en TDF como marca, el tipo debe ser «Marca».'}</FormHelperText></FormControl>
+    <TextField label="Biografía" multiline minRows={4} value={bio} onChange={(event) => setBio(event.target.value)} inputProps={{ maxLength: 10000 }} helperText={`Cuenta qué haces. Para publicar el perfil escribe al menos ${PUBLISH_MIN_BIO_LENGTH} caracteres (llevas ${bio.trim().length}).`} />
     <TextField label="Experiencia" multiline minRows={3} value={experience} onChange={(event) => setExperience(event.target.value)} inputProps={{ maxLength: 5000 }} />
     <TextField label="Créditos y discografía" multiline minRows={3} value={credits} onChange={(event) => setCredits(event.target.value)} inputProps={{ maxLength: 5000 }} />
     <TextField label="Equipos disponibles" multiline minRows={2} value={equipment} onChange={(event) => setEquipment(event.target.value)} inputProps={{ maxLength: 5000 }} />
@@ -494,8 +555,10 @@ function ProfileDialog({ profile, open, onClose, taxonomies, onSaved }: { profil
     <Stack direction="row" justifyContent="space-between" alignItems="center"><Typography variant="h6" fontWeight={800}>Enlaces y redes</Typography><Button startIcon={<AddIcon />} onClick={() => setLinks((current) => [...current, { label: '', url: '' }])}>Agregar</Button></Stack>
     {links.map((item, index) => <Paper key={index} variant="outlined" sx={{ p: 2 }}><Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}><TextField fullWidth label="Etiqueta" value={item.label} onChange={(event) => setLinks((current) => current.map((value, i) => i === index ? { ...value, label: event.target.value } : value))} inputProps={{ maxLength: 80 }} /><TextField fullWidth label="URL HTTP(S) o ruta TDF" value={item.url} onChange={(event) => setLinks((current) => current.map((value, i) => i === index ? { ...value, url: event.target.value } : value))} /><Button color="error" onClick={() => setLinks((current) => current.filter((_, i) => i !== index))}>Quitar</Button></Stack></Paper>)}
     <Alert severity="info">Las coordenadas residenciales y direcciones exactas no forman parte de este formulario ni de los DTO públicos. Solo se publica la ciudad y el sector que decidas indicar.</Alert>
-    {validationError && <Alert severity="warning">{validationError}</Alert>}{mutation.error && <Alert severity="error">{friendlyErrorMessage(mutation.error)}</Alert>}
-  </Stack></DialogContent><DialogActions><Button onClick={discardGuard.requestClose}>Cancelar</Button><Button variant="contained" onClick={() => mutation.mutate()} disabled={Boolean(validationError) || mutation.isPending}>{profile ? 'Guardar cambios' : 'Crear borrador'}</Button></DialogActions></Dialog>{discardGuard.discardDialog}</>;
+  </Stack></DialogContent>
+    {/* Outside the scrolling form, so a refusal shows next to the button that was pressed. */}
+    {(validationError ?? mutation.error) && <Stack spacing={1} sx={{ px: 3, pt: 1 }}>{validationError && <Alert severity="warning">{validationError}</Alert>}{mutation.error && <Alert severity="error">{profileSaveErrorMessage(mutation.error)}</Alert>}</Stack>}
+    <DialogActions><Button onClick={discardGuard.requestClose}>Cancelar</Button><Button variant="contained" onClick={() => mutation.mutate()} disabled={Boolean(validationError) || mutation.isPending}>{profile ? 'Guardar cambios' : 'Crear borrador'}</Button></DialogActions></Dialog>{discardGuard.discardDialog}</>;
 }
 
 function CurrencySelect({ currencies, value, onChange }: { currencies: DirectoryTaxonomyItem[]; value: string; onChange: (value: string) => void }) {

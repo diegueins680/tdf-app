@@ -88,6 +88,42 @@ nothing.
 
 A draft product accepts up to 8 photos; the lowest order is the cover.
 
+## Help for a first-time seller (MKT-BRAND-ONBOARD-001)
+
+Web only; no server behaviour changes.
+
+- **Refusals are explained where the action was taken, in Spanish.** A refused
+  "Publicar" shows, inside the profile card, what is missing. The web mirrors
+  the directory's completeness formula (`completeness_score`, minimum 0.5) to
+  name it: a profile with a city and a way of working scores 0.45 and needs one
+  more thing, such as a biography of at least 40 characters. When the refusal
+  is the missing adult declaration, the card offers "Soy mayor de edad:
+  publicar", which records the declaration and repeats the publication. A
+  refused "Enviar a revisión" names the missing photo, active variant or
+  policies under the product. A repeated SKU, an ineligible store request, a
+  refused photo (JPEG or PNG, at most 10 MB, checked before sending) and an
+  email that already has an account each have their own sentence.
+- **Profile type.** The guide's first step links to
+  `/mis-clasificados?tipo=brand`: the create form opens with "Marca" chosen
+  (by itself when the account has no brand profile yet). A saved profile is not
+  offered the types the directory refuses (person or artist cannot become an
+  organisation type, nor the reverse).
+- **Way back to the store.** An account with a store, or with a redeemed
+  merchant invitation, gets "Mi tienda" listed after "Mis perfiles y anuncios"
+  in the menu and in the session menu, and a "Volver a mi tienda" link on
+  "Mis perfiles y anuncios". The feature registry entry `merch.seller` is
+  unchanged and stays search-only for every other account. The condition reuses
+  the seller panel's two cached reads (`GET /merch/seller/stores`, then
+  `GET /merch/seller/invitation` only when there is no store); a failed read
+  shows nothing and is not retried by the menu.
+- **Variants.** A new product's first variant starts without a name. The name
+  is taken from size and colour; an only variant with neither is saved as
+  "Única".
+- **Words instead of codes.** Team roles, invitation states and permissions and
+  the profile type are shown in words.
+- Step 7's button is "Ir a mis productos": it shows the product list, where
+  each product has its own "Enviar a revisión".
+
 ## Verification
 
 `scripts/test-brand-storefronts.sh` (CI: `tdf_brand_storefronts_test`) applies
