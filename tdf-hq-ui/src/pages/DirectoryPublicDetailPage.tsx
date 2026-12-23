@@ -52,6 +52,7 @@ import EventRsvpControls from '../components/events/EventRsvpControls';
 import VenueEventAgenda from '../components/events/VenueEventAgenda';
 import EventRsvpFeed from '../components/events/EventRsvpFeed';
 import EventTournamentSection from '../components/events/EventTournamentSection';
+import EventIncentiveSection from '../components/events/EventIncentiveSection';
 import { jamCircuitPath, jamRegistrationPath, mentionsJamCircuit } from '../utils/jamCircuit';
 import { canonicalEventUrl } from '../utils/eventSharing';
 import { resolveDirectoryPreviewImage } from '../services/directoryPreviewImage';
@@ -504,6 +505,11 @@ export default function DirectoryPublicDetailPage({ kind, authenticationFallback
                 // Holds the place of the ticket block, so the description below does not jump when it arrives.
                 <Skeleton variant="rounded" aria-hidden sx={{ height: { xs: 88, md: 104 }, borderRadius: 3 }} />
               ) : null)}
+
+              {kind === 'event' && !eventCancelled && (
+                <EventIncentiveSection key={`incentive:${identifier}:${accountScope}`} eventId={identifier} eventTitle={title} timeZone={text(value['timezone'])}
+                  accountId={session?.partyId ?? null} canManage={Boolean(canManageEvent)} momentPath={composePath} />
+              )}
 
               {kind === 'event' && !eventCancelled && (
                 <EventTournamentSection key={identifier} english={english} eventId={identifier} timeZone={text(value['timezone'])} canManage={Boolean(canManageEvent)} />

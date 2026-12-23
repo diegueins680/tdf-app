@@ -73,6 +73,8 @@ jest.unstable_mockModule('../api/socialEvents', () => ({
   SocialEventsAPI: { getEventAdminAccess: adminAccessMock, listDirectoryProfileRsvpFeed: directoryRsvpFeedMock },
 }));
 const { ApiError } = await import('../api/client');
+// EVT-INCENTIVE-001 has its own suite; here the event has no campaign.
+jest.unstable_mockModule('../components/events/EventIncentiveSection', () => ({ default: () => null }));
 jest.unstable_mockModule('../api/client', () => ({ ApiError, API_BASE_URL: 'https://tdf-hq.example.test' }));
 
 const { default: DirectoryPublicDetailPage } = await import('./DirectoryPublicDetailPage');
