@@ -666,6 +666,15 @@ jobs:
           createdb -h postgres -U postgres tdf_artist_listings_test
           bash scripts/test-directory-artist-listings.sh
 
+      - name: Verify brand storefronts, merchant invitations and store classifieds
+        env:
+          PGPASSWORD: postgres
+          TDF_BRAND_STOREFRONTS_TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tdf_brand_storefronts_test
+          TDF_BRAND_STOREFRONTS_SERVER_BIN: ${{ env.BACKEND_BINARY_OUT }}
+        run: |
+          createdb -h postgres -U postgres tdf_brand_storefronts_test
+          bash scripts/test-brand-storefronts.sh
+
       - name: Verify canonical provider retry concurrency and compatibility
         env:
           PGPASSWORD: postgres

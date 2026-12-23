@@ -9674,7 +9674,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Apply using a claimed or verified artist or band profile managed by the caller */
+        /**
+         * Apply using a claimed, verified or invited profile managed by the caller
+         * @description Artist, band, project and brand profiles may sell. A brand store requested by an account holding a redeemed merchant invitation is returned already approved.
+         */
         post: operations["createMerchStoreApplication"];
         delete?: never;
         options?: never;
@@ -10161,6 +10164,79 @@ export interface paths {
          * @description Decodes and re-encodes a JPEG/PNG receipt into private storage, records immutable evidence, and marks the approved settlement paid. It never initiates or executes a transfer. The preparer cannot confirm payment.
          */
         post: operations["recordMerchSettlementPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The merchant invitation the caller has redeemed, if any */
+        get: operations["getMerchMerchantInvitationGrant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/seller/invitation/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bind a single-use merchant invitation link to the caller's account
+         * @description The first brand store the account requests afterwards opens approved, with the invitation's pilot commission. Products are still reviewed one by one. Redeeming one's own link again changes nothing.
+         */
+        post: operations["redeemMerchMerchantInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/merchant-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMerchMerchantInvitations"];
+        put?: never;
+        /**
+         * Issue a single-use merchant invitation link
+         * @description The token is returned once and only its SHA-256 digest is stored.
+         */
+        post: operations["createMerchMerchantInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/merchant-invitations/{invitationId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeMerchMerchantInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11922,6 +11998,15 @@ export interface components {
             /** @enum {string} */
             operationalStatus?: "inactive" | "active" | "suspended" | "closed";
             permissions?: components["schemas"]["MerchPermissions"];
+            /** @description Setup progress of a managed store, returned on seller store lists only; drives the first-arrival guide. */
+            setup?: {
+                hasActivePolicy: boolean;
+                activeShippingZones: number;
+                products: number;
+                productsWithImages: number;
+                productsSubmitted: number;
+                productsPublished: number;
+            };
             products?: components["schemas"]["MerchProduct"][];
             policies?: {
                 [key: string]: unknown;
@@ -11929,6 +12014,45 @@ export interface components {
             shippingZones?: components["schemas"]["MerchShippingZone"][];
         } & {
             [key: string]: unknown;
+        };
+        MerchMerchantInvitationCreateRequest: {
+            inviteeLabel: string;
+            /** @description Defaults to 30 */
+            expiresInDays?: number | null;
+            /** @description Given together with pilotDays */
+            pilotCommissionBps?: number | null;
+            pilotDays?: number | null;
+        };
+        MerchMerchantInvitationRedeemRequest: {
+            token: string;
+        };
+        MerchMerchantInvitation: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            status: "none" | "pending" | "redeemed" | "store_opened" | "revoked" | "expired";
+            inviteeLabel?: string;
+            pilotCommissionBps?: number | null;
+            pilotDays?: number | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            redeemedAt?: string | null;
+            /** Format: date-time */
+            revokedAt?: string | null;
+            /** Format: uuid */
+            storeId?: string | null;
+            /** Format: date-time */
+            storeOpenedAt?: string | null;
+        };
+        MerchMerchantInvitationCreated: {
+            invitation: components["schemas"]["MerchMerchantInvitation"];
+            /** @description Shown once */
+            token: string;
+            /** @description Web path that redeems the link after sign-in */
+            path: string;
         };
         MerchStoreApplicationRequest: {
             /** Format: uuid */
@@ -18255,7 +18379,7 @@ export interface components {
             mergeIntoGenreId: string;
         };
         /** @enum {string} */
-        DirectoryProfileKind: "person" | "artist" | "band" | "project" | "organization" | "company" | "venue" | "studio" | "agency" | "label" | "distributor" | "school";
+        DirectoryProfileKind: "person" | "artist" | "band" | "project" | "organization" | "company" | "venue" | "studio" | "agency" | "label" | "distributor" | "school" | "brand";
         DirectoryPortfolioItem: {
             /** @enum {string} */
             itemType: "audio" | "video" | "image" | "release" | "credit" | "document" | "other";
@@ -18342,13 +18466,15 @@ export interface components {
             };
             /** @description Canonical preview image (cover, featured, linked profile media, avatar/logo, first portfolio image); null means no valid media */
             previewImageUrl?: string | null;
-            /** @description The listing derived automatically from this artist profile, when public. */
+            /** @description The listing derived automatically from this artist profile or brand store, when public. */
             derivedListing?: {
                 /** Format: uuid */
                 id: string;
                 slug: string;
                 canonicalUrl: string;
             } | null;
+            /** @description Path of the public merch storefront this profile owns, while that storefront is public */
+            storefrontUrl?: string | null;
             canonicalUrl: string;
         };
         ApiError: {
@@ -18463,7 +18589,7 @@ export interface components {
              */
             expiresAt: string | null;
             imageUrl?: string | null;
-            /** @description Canonical artist profile this listing is derived from; the listing content is read-only and follows it. */
+            /** @description Canonical artist profile or brand this listing is derived from; the listing content is read-only and follows it. */
             sourceProfile?: {
                 /** Format: uuid */
                 id: string;
@@ -18471,6 +18597,8 @@ export interface components {
                 slug: string;
                 kind: components["schemas"]["DirectoryProfileKind"];
                 canonicalUrl: string;
+                /** @description Path of the public storefront when the listing derives from a brand store */
+                storefrontUrl?: string | null;
             } | null;
             canonicalUrl: string;
         };
@@ -43101,7 +43229,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Pending application; not an activated store */
+            /** @description Pending application, or an approved store when a merchant invitation opened it */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -44133,6 +44261,172 @@ export interface operations {
             };
             /** @description Durable private evidence storage is not configured in production */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMerchMerchantInvitationGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The grant, or status none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchMerchantInvitation"];
+                };
+            };
+        };
+    };
+    redeemMerchMerchantInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchMerchantInvitationRedeemRequest"];
+            };
+        };
+        responses: {
+            /** @description The redeemed grant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchMerchantInvitation"];
+                };
+            };
+            /** @description The link is not valid, has expired, was revoked, or was used by another account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account already holds an invitation that has not opened its store */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Seller applications are not enabled in this environment */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMerchMerchantInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Most recent merchant invitations; tokens are never returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchMerchantInvitation"][];
+                };
+            };
+            /** @description Strict administrator access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createMerchMerchantInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchMerchantInvitationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The invitation with its one-time token */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchMerchantInvitationCreated"];
+                };
+            };
+            /** @description Invalid label, expiry, or pilot terms */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revokeMerchMerchantInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The revoked invitation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchMerchantInvitation"];
+                };
+            };
+            /** @description Strict administrator access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The invitation was already redeemed or revoked */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

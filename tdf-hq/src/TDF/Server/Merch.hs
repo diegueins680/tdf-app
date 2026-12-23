@@ -738,6 +738,11 @@ merchProtectedServer user =
   :<|> listAdminSettlements user
   :<|> listSettlementEligibleOrders user
   :<|> recordSettlementPayment user
+  :<|> getMerchantInvitationGrant user
+  :<|> redeemMerchantInvitation user
+  :<|> listMerchantInvitations user
+  :<|> createMerchantInvitation user
+  :<|> revokeMerchantInvitation user
 
 addFavorite :: AuthedUser -> UUID -> AppM NoContent
 addFavorite user productId = do
@@ -778,7 +783,7 @@ hasStorePermission user storeId permission = do
 
 listSellerStores :: AuthedUser -> AppM [Value]
 listSellerStores user = jsonRows
-  "SELECT jsonb_build_object('id',store.id,'profileId',store.directory_profile_id,'slug',store.slug,'displayName',store.display_name,'description',store.description,'applicationStatus',store.application_status,'operationalStatus',store.operational_status,'reviewerNotes',store.reviewer_notes,'version',store.version,'permissions',jsonb_build_object('catalog',member.can_catalog,'stock',member.can_stock,'orders',member.can_orders,'fulfillment',member.can_fulfillment,'finance',member.can_finance,'settings',member.can_settings)) FROM merch_store_member member JOIN merch_store store ON store.id=member.store_id WHERE member.party_id=? AND member.invitation_status='accepted' ORDER BY store.updated_at DESC"
+  "SELECT jsonb_build_object('id',store.id,'profileId',store.directory_profile_id,'slug',store.slug,'displayName',store.display_name,'description',store.description,'applicationStatus',store.application_status,'operationalStatus',store.operational_status,'reviewerNotes',store.reviewer_notes,'version',store.version,'permissions',jsonb_build_object('catalog',member.can_catalog,'stock',member.can_stock,'orders',member.can_orders,'fulfillment',member.can_fulfillment,'finance',member.can_finance,'settings',member.can_settings),'setup',jsonb_build_object('hasActivePolicy',EXISTS(SELECT 1 FROM merch_store_policy policy WHERE policy.store_id=store.id AND policy.status='active'),'activeShippingZones',(SELECT count(*) FROM merch_shipping_zone zone WHERE zone.store_id=store.id AND zone.active),'products',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived'),'productsWithImages',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status<>'archived' AND EXISTS(SELECT 1 FROM merch_product_image image WHERE image.product_id=product.id AND image.deleted_at IS NULL)),'productsSubmitted',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('pending_review','published','sold_out','paused')),'productsPublished',(SELECT count(*) FROM merch_product product WHERE product.store_id=store.id AND product.status IN ('published','sold_out')))) FROM merch_store_member member JOIN merch_store store ON store.id=member.store_id WHERE member.party_id=? AND member.invitation_status='accepted' ORDER BY store.updated_at DESC"
   [PersistInt64 (currentPartyId user)]
 
 submitStoreApplication :: AuthedUser -> Maybe Text -> MerchStoreApplicationRequest -> AppM Value
@@ -800,17 +805,20 @@ submitStoreApplication user rawIdempotency request@MerchStoreApplicationRequest{
       | otherwise -> throwError (conflict "This profile already has a different store application")
     [] -> do
       pool <- asks envPool
-      inserted <- liftIO $ tryAny $ runSqlPool (rawSql
-        "INSERT INTO merch_store(id,directory_profile_id,seller_party_id,primary_owner_party_id,slug,display_name,description,application_note,application_idempotency_key,application_request_sha256) \
-        \SELECT ?::uuid,profile.id,profile.subject_party_id,?,?,?,?,?,?,? \
-        \FROM directory_profile profile \
-        \JOIN directory_profile_manager manager ON manager.profile_id=profile.id AND manager.account_party_id=? AND manager.active AND manager.can_manage \
-        \WHERE profile.id=?::uuid \
-        \RETURNING id::text"
-        [ PersistText (uuidText storeId), PersistInt64 (currentPartyId user), PersistText slug, PersistText name
-        , optionalText msaDescription, PersistText note, PersistText idempotency, PersistText fingerprint
-        , PersistInt64 (currentPartyId user), PersistText (uuidText msaProfileId)
-        ] :: SqlPersistT IO [Single Text]) pool
+      inserted <- liftIO $ tryAny $ flip runSqlPool pool $ do
+        rows <- (rawSql
+          "INSERT INTO merch_store(id,directory_profile_id,seller_party_id,primary_owner_party_id,slug,display_name,description,application_note,application_idempotency_key,application_request_sha256) \
+          \SELECT ?::uuid,profile.id,profile.subject_party_id,?,?,?,?,?,?,? \
+          \FROM directory_profile profile \
+          \JOIN directory_profile_manager manager ON manager.profile_id=profile.id AND manager.account_party_id=? AND manager.active AND manager.can_manage \
+          \WHERE profile.id=?::uuid \
+          \RETURNING id::text"
+          [ PersistText (uuidText storeId), PersistInt64 (currentPartyId user), PersistText slug, PersistText name
+          , optionalText msaDescription, PersistText note, PersistText idempotency, PersistText fingerprint
+          , PersistInt64 (currentPartyId user), PersistText (uuidText msaProfileId)
+          ] :: SqlPersistT IO [Single Text])
+        forM_ rows $ \(Single createdId) -> openInvitedBrandStore user createdId
+        pure rows
       case inserted of
         Right [Single value] -> pure value
         Right _ -> throwError (conflict "The selected profile is not eligible for a merch store")
@@ -822,6 +830,143 @@ submitStoreApplication user rawIdempotency request@MerchStoreApplicationRequest{
             _ -> throwError (conflict "The profile or store slug is already in use, or the profile is not eligible")
     _ -> throwError err500 { errBody = "Store application invariant violated" }
   loadManagedStore storeIdText
+
+-- | MKT-BRAND-INVITE-001: a brand store requested by an account that holds a
+-- redeemed, unrevoked merchant invitation opens approved and active in the
+-- transaction that creates it, with the invitation's pilot commission. The
+-- invitation is then bound to that store, so it opens exactly one. Stores of
+-- other profile kinds, and accounts without an open grant, keep the staff
+-- review queue. Products are reviewed by staff either way.
+openInvitedBrandStore :: AuthedUser -> Text -> SqlPersistT IO ()
+openInvitedBrandStore user storeId = do
+  grants <- (rawSql
+    "SELECT invitation.id::text,invitation.created_by_party_id,invitation.pilot_commission_bps,invitation.pilot_days \
+    \FROM merch_merchant_invitation invitation \
+    \JOIN merch_store store ON store.id=?::uuid AND store.primary_owner_party_id=invitation.redeemed_by_party_id \
+    \JOIN directory_profile profile ON profile.id=store.directory_profile_id AND profile.profile_kind='brand' \
+    \WHERE invitation.redeemed_by_party_id=? AND invitation.revoked_at IS NULL AND invitation.store_id IS NULL \
+    \FOR UPDATE OF invitation"
+    [PersistText storeId, PersistInt64 (currentPartyId user)]
+    :: SqlPersistT IO [(Single Text, Single Int64, Single (Maybe Int), Single (Maybe Int))])
+  forM_ (listToMaybe grants) $ \(Single invitationId, Single issuer, Single pilotBps, Single pilotDays) -> do
+    rawExecute
+      "UPDATE merch_store SET application_status='approved',operational_status='active',reviewer_notes=?,reviewed_by=?,reviewed_at=now(),activated_at=now(),updated_at=now(),version=version+1 WHERE id=?::uuid AND application_status='requested'"
+      [ PersistText ("Opened by merchant invitation " <> invitationId), PersistInt64 issuer, PersistText storeId ]
+    case (pilotBps, pilotDays) of
+      (Just bps, Just days) -> rawExecute
+        "INSERT INTO merch_commission_policy(store_id,commission_bps,reason,effective_from,effective_until,approved_by) VALUES(?::uuid,?,?,now(),now()+make_interval(days => ?),?)"
+        [ PersistText storeId, PersistInt64 (fromIntegral bps)
+        , PersistText ("Pilot commission from merchant invitation " <> invitationId)
+        , PersistInt64 (fromIntegral days), PersistInt64 issuer ]
+      _ -> pure ()
+    rawExecute
+      "UPDATE merch_merchant_invitation SET store_id=?::uuid,store_opened_at=now() WHERE id=?::uuid"
+      [PersistText storeId, PersistText invitationId]
+    rawExecute
+      "INSERT INTO merch_audit_event(store_id,actor_party_id,actor_type,action,entity_type,entity_id,correlation_id,after_state) VALUES(?::uuid,?,'system','store.opened_by_invitation','store',?,gen_random_uuid()::text,?::jsonb)"
+      [ PersistText storeId, PersistInt64 (currentPartyId user), PersistText storeId
+      , PersistText (jsonText (object
+          [ "invitationId" .= invitationId, "issuedBy" .= issuer
+          , "pilotCommissionBps" .= pilotBps, "pilotDays" .= pilotDays ])) ]
+
+merchantInvitationSql :: Text
+merchantInvitationSql =
+  "SELECT jsonb_build_object('id',invitation.id,'inviteeLabel',invitation.invitee_label,\
+  \'pilotCommissionBps',invitation.pilot_commission_bps,'pilotDays',invitation.pilot_days,\
+  \'createdAt',invitation.created_at,'expiresAt',invitation.expires_at,\
+  \'redeemedAt',invitation.redeemed_at,'revokedAt',invitation.revoked_at,\
+  \'storeId',invitation.store_id,'storeOpenedAt',invitation.store_opened_at,\
+  \'status',CASE WHEN invitation.revoked_at IS NOT NULL THEN 'revoked' \
+  \  WHEN invitation.store_id IS NOT NULL THEN 'store_opened' \
+  \  WHEN invitation.redeemed_at IS NOT NULL THEN 'redeemed' \
+  \  WHEN invitation.expires_at<=now() THEN 'expired' ELSE 'pending' END) \
+  \FROM merch_merchant_invitation invitation"
+
+-- | What the signed-in account may do with its invitation, without exposing
+-- who issued it or to whom other links were sent.
+getMerchantInvitationGrant :: AuthedUser -> AppM Value
+getMerchantInvitationGrant user = do
+  rows <- jsonRows
+    (merchantInvitationSql <> " WHERE invitation.redeemed_by_party_id=? AND invitation.revoked_at IS NULL ORDER BY invitation.redeemed_at DESC LIMIT 1")
+    [PersistInt64 (currentPartyId user)]
+  pure (fromMaybe (object ["status" .= ("none" :: Text)]) (listToMaybe rows))
+
+redeemMerchantInvitation :: AuthedUser -> MerchMerchantInvitationRedeemRequest -> AppM Value
+redeemMerchantInvitation user MerchMerchantInvitationRedeemRequest{..} = do
+  requireFeature "merch.seller_applications"
+  let token = T.strip mmrToken
+  -- Tokens are 64 hex characters; anything else cannot match a stored digest.
+  unless (T.length token == 64 && T.all (`elem` ("0123456789abcdef" :: String)) token) $
+    throwError invitationUnusable
+  pool <- asks envPool
+  outcome <- liftIO $ tryAny $ flip runSqlPool pool $ do
+    redeemed <- (rawSql
+      "UPDATE merch_merchant_invitation SET redeemed_by_party_id=?,redeemed_at=now() WHERE token_sha256=? AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at>now() RETURNING id::text"
+      [PersistInt64 (currentPartyId user), PersistText (hashText token)]
+      :: SqlPersistT IO [Single Text])
+    case redeemed of
+      [_] -> pure True
+      _ -> do
+        -- Replaying one's own link is a no-op, never a second grant.
+        mine <- (rawSql
+          "SELECT TRUE FROM merch_merchant_invitation WHERE token_sha256=? AND redeemed_by_party_id=? AND revoked_at IS NULL"
+          [PersistText (hashText token), PersistInt64 (currentPartyId user)]
+          :: SqlPersistT IO [Single Bool])
+        pure (mine == [Single True])
+  case outcome of
+    Right True -> getMerchantInvitationGrant user
+    Right False -> throwError invitationUnusable
+    Left _ -> throwError (conflict "This account already holds a merchant invitation that has not opened its store yet")
+  where
+    invitationUnusable = err404 { errBody = "This invitation link is not valid, has expired, or was already used" }
+
+listMerchantInvitations :: AuthedUser -> AppM [Value]
+listMerchantInvitations user = do
+  requireAdmin user
+  jsonRows (merchantInvitationSql <> " ORDER BY invitation.created_at DESC,invitation.id LIMIT 200") []
+
+createMerchantInvitation :: AuthedUser -> MerchMerchantInvitationCreateRequest -> AppM Value
+createMerchantInvitation user MerchMerchantInvitationCreateRequest{..} = do
+  requireAdmin user
+  label <- requiredSafeText "inviteeLabel" 120 mmcInviteeLabel
+  let expiresInDays = fromMaybe 30 mmcExpiresInDays
+  when (expiresInDays < 1 || expiresInDays > 90) $
+    throwError (badRequest "expiresInDays must be between 1 and 90")
+  case (mmcPilotCommissionBps, mmcPilotDays) of
+    (Nothing, Nothing) -> pure ()
+    (Just bps, Just days)
+      | bps >= 0 && bps <= 10000 && days >= 1 && days <= 366 -> pure ()
+    _ -> throwError (badRequest "pilotCommissionBps (0 to 10000) and pilotDays (1 to 366) must be given together")
+  invitationId <- liftIO nextRandom
+  firstHalf <- liftIO nextRandom
+  secondHalf <- liftIO nextRandom
+  -- 244 random bits, shown once. Only the digest is stored.
+  let token = T.filter (/= '-') (uuidText firstHalf <> uuidText secondHalf)
+  runDB $ do
+    rawExecute
+      "INSERT INTO merch_merchant_invitation(id,token_sha256,invitee_label,pilot_commission_bps,pilot_days,created_by_party_id,expires_at) VALUES(?::uuid,?,?,?,?,?,now()+make_interval(days => ?))"
+      [ PersistText (uuidText invitationId), PersistText (hashText token), PersistText label
+      , optionalInt mmcPilotCommissionBps, optionalInt mmcPilotDays
+      , PersistInt64 (currentPartyId user), PersistInt64 (fromIntegral expiresInDays) ]
+    appendMerchAudit user "staff" Nothing "merchant_invitation.created" "merchant_invitation" (uuidText invitationId)
+      (object ["inviteeLabel" .= label, "pilotCommissionBps" .= mmcPilotCommissionBps, "pilotDays" .= mmcPilotDays, "expiresInDays" .= expiresInDays])
+  created <- jsonOne err500 (merchantInvitationSql <> " WHERE invitation.id=?::uuid") [PersistText (uuidText invitationId)]
+  pure (object ["invitation" .= created, "token" .= token, "path" .= ("/mi-tienda?invitacion=" <> token)])
+
+-- | Only an unredeemed link can be revoked. Once an account holds the grant,
+-- staff act on the store (suspend or reject) instead.
+revokeMerchantInvitation :: AuthedUser -> UUID -> AppM Value
+revokeMerchantInvitation user invitationId = do
+  requireAdmin user
+  revoked <- runDB $ do
+    rows <- (rawSql
+      "UPDATE merch_merchant_invitation SET revoked_at=now() WHERE id=?::uuid AND redeemed_at IS NULL AND revoked_at IS NULL RETURNING TRUE"
+      [PersistText (uuidText invitationId)] :: SqlPersistT IO [Single Bool])
+    unless (null rows) $
+      appendMerchAudit user "staff" Nothing "merchant_invitation.revoked" "merchant_invitation" (uuidText invitationId) (object [])
+    pure (not (null rows))
+  unless revoked $ throwError (conflict "Only an invitation that has not been redeemed or revoked can be revoked")
+  jsonOne err404 (merchantInvitationSql <> " WHERE invitation.id=?::uuid") [PersistText (uuidText invitationId)]
 
 findStoreApplication :: UUID -> AppM [(Single Text, Single Text, Single Text)]
 findStoreApplication profileId = runDB (rawSql
