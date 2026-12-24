@@ -3634,6 +3634,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fans/me/profile/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload the fan profile photo
+         * @description Stores a cropped JPEG, PNG or WebP photo (5 MB at most) as a public asset and makes it the profile photo. Creates the profile when the party has none. A previous photo stored by this route for the same party is deleted.
+         */
+        post: operations["uploadFanAvatar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fans/me/follows": {
         parameters: {
             query?: never;
@@ -30546,6 +30566,61 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FanProfile"];
                 };
+            };
+        };
+    };
+    uploadFanAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Photo stored and profile updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FanProfile"];
+                };
+            };
+            /** @description Missing, extra or empty upload field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fan or customer access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The photo is larger than 5 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a JPEG */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

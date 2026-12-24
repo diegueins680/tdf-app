@@ -57,6 +57,8 @@ library
     TDF.Fans.ArtistSimilarity
     TDF.Fans.EventAffinity
     TDF.API.FanFollowing
+    TDF.API.FanAvatar
+    TDF.Server.FanAvatar
     TDF.Social.RelationshipWrites
     TDF.Social.RelationshipReads
     TDF.Auth.EmailVerification
@@ -580,6 +582,7 @@ test-suite tdf-hq-test
     TDF.Fans.ArtistRecommendationsSpec
     TDF.Fans.ArtistSimilaritySpec
     TDF.Fans.EventAffinitySpec
+    TDF.Fans.FanAvatarSpec
     TDF.ServerSpec
     TDF.StartupResponseSpec
     TDF.ServerAdminSpec

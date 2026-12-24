@@ -4559,6 +4559,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FanProfile'
+  /fans/me/profile/avatar:
+    post:
+      tags: [FanHub]
+      summary: Upload the fan profile photo
+      description: Stores a cropped JPEG, PNG or WebP photo (5 MB at most) as a public asset and makes it the profile photo. Creates the profile when the party has none. A previous photo stored by this route for the same party is deleted.
+      operationId: uploadFanAvatar
+      security:
+        - bearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              additionalProperties: false
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Photo stored and profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FanProfile'
+        '400': { description: 'Missing, extra or empty upload field' }
+        '403': { description: Fan or customer access required }
+        '413': { description: The photo is larger than 5 MB }
+        '415': { description: Not a JPEG, PNG or WebP image }
   /fans/me/follows:
     get:
       tags: [FanHub]

@@ -5,6 +5,7 @@ const getMock = jest.fn<(path: string) => Promise<unknown>>();
 const postMock = jest.fn<(path: string, body: unknown) => Promise<unknown>>();
 const putMock = jest.fn<(path: string, body: unknown) => Promise<unknown>>();
 const delMock = jest.fn<(path: string) => Promise<unknown>>();
+const postFormMock = jest.fn<(path: string, body: FormData) => Promise<unknown>>();
 
 type FansApiPathFixtureContract = Readonly<{
   leaderboardClubId: number;
@@ -49,6 +50,7 @@ jest.unstable_mockModule('./client', () => ({
   post: postMock,
   put: putMock,
   del: delMock,
+  postForm: postFormMock,
 }));
 
 const { Fans } = await import('./fans');
@@ -59,7 +61,17 @@ describe('Fans API optional query paths', () => {
     postMock.mockReset();
     putMock.mockReset();
     delMock.mockReset();
+    postFormMock.mockReset();
     getMock.mockResolvedValue([]);
+  });
+
+  it('uploads a profile photo as the multipart file field', async () => {
+    const photo = new Blob(['jpeg'], { type: 'image/jpeg' });
+    await Fans.uploadAvatar(photo);
+    expect(postFormMock).toHaveBeenCalledTimes(1);
+    const [path, form] = postFormMock.mock.calls[0] ?? [];
+    expect(path).toBe('/fans/me/profile/avatar');
+    expect(form?.get('file')).toBeTruthy();
   });
 
   it('builds leaderboard paths with a period suffix only when provided', async () => {
