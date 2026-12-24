@@ -278,8 +278,15 @@ def describe(db, rows, operator, at, fill=False):
 
 
 def report(db):
-    """Invitations sent and accounts traced, by country, city, kind, source and template."""
-    rows = db.execute("""SELECT i.status, d.* FROM invitations i LEFT JOIN details d
+    """Invitations sent and accounts traced, by country, city, kind, source and template.
+
+    An invitation that arrived stays in the sent total when the person declines afterwards
+    or Instagram reports the refusal later. Only a refusal with no delivery on record,
+    the kind Instagram shows at once, was never sent.
+    """
+    rows = db.execute("""SELECT i.status, d.*, EXISTS (SELECT 1 FROM history h
+                         WHERE h.profile = i.profile AND h.status = 'sent') AS delivered
+                         FROM invitations i LEFT JOIN details d
                          ON d.profile = i.profile WHERE i.status IN ('sent','refused','optout')""")
     out = {}
     for r in rows:
@@ -288,9 +295,9 @@ def report(db):
             if field == "city" and r["country"]:
                 key = "%s, %s" % (key, r["country"])
             cell = out.setdefault(field, {}).setdefault(key, {"enviadas": 0, "rechazos": 0, "cuentas": 0})
-            if r["status"] == "sent":
+            if r["status"] != "refused" or r["delivered"]:
                 cell["enviadas"] += 1
-            else:
+            if r["status"] != "sent":
                 cell["rechazos"] += 1
             if r["account_id"] is not None:
                 cell["cuentas"] += 1

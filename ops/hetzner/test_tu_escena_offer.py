@@ -282,6 +282,23 @@ class OutreachTest(unittest.TestCase):
         self.assertEqual(found["country"]["?"]["enviadas"], 1)
         self.assertEqual(found["city"]["Quito, EC"]["cuentas"], 1)
 
+    def test_report_keeps_a_delivered_invitation_as_sent_after_a_later_refusal(self):
+        outreach.load(self.db, [("a", "sent", None), ("b", "sent", None), ("c", "optout", None)], "carga", NOON)
+        for profile in ("d", "e"):
+            outreach.reserve(self.db, profile, "o", "artista", NOON)
+        outreach.confirm(self.db, "d", NOON)
+        outreach.refuse(self.db, "e", NOON)
+        outreach.describe(self.db, [(p, {"country": "EC"}) for p in "abcde"]
+                          + [("a", {"account_id": "7"})], "carga", NOON)
+        before = outreach.report(self.db)["country"]["EC"]
+        self.assertEqual(before, {"enviadas": 4, "rechazos": 2, "cuentas": 1})
+        # Declining, or a refusal Instagram reports later, follows a delivery.
+        outreach.exclude(self.db, "a", "optout", NOON)
+        outreach.exclude(self.db, "b", "refused", NOON)
+        outreach.exclude(self.db, "d", "refused", NOON)
+        after = outreach.report(self.db)["country"]["EC"]
+        self.assertEqual(after, {"enviadas": 4, "rechazos": 5, "cuentas": 1})
+
     def test_command_line_checks_a_draft_and_keeps_the_ledger(self):
         with tempfile.TemporaryDirectory() as folder:
             draft = os.path.join(folder, "draft.txt")
