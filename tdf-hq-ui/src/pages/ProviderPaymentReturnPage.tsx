@@ -12,6 +12,7 @@ import {
   type ProviderPaymentSession,
 } from '../api/providerPaymentSessions';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
+import { formatPaymentAmount, paymentStatusLabel } from '../utils/paymentSessionDisplay';
 import { env } from '../utils/env';
 import {
   clearPaymentIdempotencyKey,
@@ -37,14 +38,7 @@ export const PLACETOPAY_RETURN_CHECK_MS = 25_000;
 
 // Placetopay certification 7.3: the buyer sees reference, final status, date and
 // time, and amount with its ISO 4217 currency after returning from the provider.
-export const paymentStatusLabel = (state: ProviderPaymentSession['state'], english: boolean): string => {
-  switch (state) {
-    case 'succeeded': return english ? 'Approved' : 'Aprobada';
-    case 'confirmed_no_charge': return english ? 'Rejected' : 'Rechazada';
-    case 'failed': return english ? 'Failed' : 'Fallida';
-    default: return english ? 'Pending' : 'Pendiente';
-  }
-};
+export { paymentStatusLabel };
 
 // The heading states the outcome once it is known; until then it says the
 // payment is being verified.
@@ -55,10 +49,6 @@ export const paymentHeading = (state: ProviderPaymentSession['state'] | undefine
   if (state === 'failed') return english ? 'Payment not completed' : 'Pago no completado';
   return english ? 'Verifying payment' : 'Verificando el pago';
 };
-
-const formatAmount = (amountMinor: number, currency: string, locale: string): string =>
-  `${currency} ${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    .format(amountMinor / 100)}`;
 
 function PaymentSummary({ session, english, locale }: {
   session: ProviderPaymentSession;
@@ -74,7 +64,7 @@ function PaymentSummary({ session, english, locale }: {
     }).format(new Date(session.updatedAt))]);
   }
   if (typeof session.amountMinor === 'number' && session.currency) {
-    rows.push([english ? 'Total' : 'Valor total', formatAmount(session.amountMinor, session.currency, locale)]);
+    rows.push([english ? 'Total' : 'Valor total', formatPaymentAmount(session.amountMinor, session.currency, locale)]);
   }
   return (
     <Box component="dl" aria-label={english ? 'Payment summary' : 'Resumen del pago'}

@@ -19,6 +19,7 @@ import { EventTickets } from '../api/eventTickets';
 import { listMyTicketOrders } from '../api/myTicketOrders';
 import { EVENTS_PATH } from '../components/events/UpcomingEventsCarousel';
 import TicketCodeQR from '../components/TicketCodeQR';
+import PaymentHistory, { type PaymentHistoryOrder } from '../components/payments/PaymentHistory';
 import RequestTicketRefundDialog, { hasRefundInProgress, requestedRefundAmount } from '../components/events/RequestTicketRefundDialog';
 import { useLocalePreferences } from '../contexts/LocalePreferencesContext';
 import { useMetaTags } from '../hooks/useMetaTags';
@@ -95,6 +96,17 @@ export default function MyTicketsPage() {
     enabled: signedIn,
     retry: false,
   });
+
+  // Payment history of the purchases this browser holds a private key for.
+  const historyOrders: PaymentHistoryOrder[] = isCurrentOwner()
+    ? deviceRefs.flatMap((ref, index) => {
+      const query = deviceOrders[index];
+      const order = query?.isSuccess ? query.data : undefined;
+      return order?.checkoutId
+        ? [{ key: `${ref.eventId}:${ref.orderId}`, checkoutId: order.checkoutId, lookupToken: ref.lookupToken }]
+        : [];
+    })
+    : [];
 
   const rows = useMemo<TicketOrderRow[]>(() => {
     if (!isCurrentOwner()) return [];
@@ -375,6 +387,14 @@ export default function MyTicketsPage() {
             }}
           />
         )}
+
+        <PaymentHistory
+          orders={historyOrders}
+          scope={`${pageScope}:${identity.ownerId ?? 'guest'}:${identity.authEpoch}`}
+          english={english}
+          locale={locale}
+          timezone={timezone}
+        />
 
         {!signedIn && (
           <Typography variant="body2" color="text.secondary">

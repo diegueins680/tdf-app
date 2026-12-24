@@ -5,7 +5,8 @@
 -- expectation, and money conversion is exact.
 module TDF.Commerce.ProviderAdapterBindingSpec (spec) where
 
-import           Data.Aeson (Value, object, toJSON, (.=))
+import           Data.Aeson (Value (..), object, toJSON, (.=))
+import qualified Data.Aeson.KeyMap as KeyMap
 import           Data.Either (isLeft, isRight)
 import           Data.Int (Int64)
 import           Data.Scientific (scientific)
@@ -153,6 +154,32 @@ spec = describe "Provider adapter binding admission (PAY-ADAPTER-BINDING-001)" $
               (placeToPayQuery "REJECTED" reported ["REJECTED", "PENDING"])
         in (fmap adapterResultCertainty rejected === Right ProviderConfirmedNoCharge)
              .&&. (fmap adapterResultCertainty mixed === Right ProviderAmbiguous)
+
+  describe "PlaceToPay authorization code" $ do
+    let reported = Reported "TDF-ref" 1150 "USD" True
+        session statuses = placeToPayQuery "APPROVED" reported statuses
+        withCode code value = case value of
+          Object fields -> Object (KeyMap.adjust (codes code) "payment" fields)
+          other -> other
+        codes code value = case value of
+          Array payments -> Array (fmap (setCode code) payments)
+          other -> other
+        setCode code value = case value of
+          Object payment -> Object (KeyMap.insert "authorization" (String code) payment)
+          other -> other
+    it "reads the code of the one approved transaction, and nothing else" $ do
+      placeToPayApprovedAuthorization (withCode " 000123 " (session ["APPROVED"]))
+        `shouldBe` Just "000123"
+      placeToPayApprovedAuthorization (withCode "000123" (session ["REJECTED", "APPROVED"]))
+        `shouldBe` Just "000123"
+      placeToPayApprovedAuthorization (session ["APPROVED"]) `shouldBe` Nothing
+      placeToPayApprovedAuthorization (withCode "" (session ["APPROVED"])) `shouldBe` Nothing
+      placeToPayApprovedAuthorization (withCode "000123" (session ["REJECTED"])) `shouldBe` Nothing
+      placeToPayApprovedAuthorization (withCode "000123" (session ["APPROVED", "APPROVED"]))
+        `shouldBe` Nothing
+      placeToPayApprovedAuthorization (withCode (T.replicate 65 "9") (session ["APPROVED"]))
+        `shouldBe` Nothing
+      placeToPayApprovedAuthorization (toJSON ("not a session" :: T.Text)) `shouldBe` Nothing
 
   describe "hosted session fallback" $ do
     it "keeps every outstanding operation locked until a terminal, safe outcome" $ do
