@@ -36690,6 +36690,7 @@
         "tdf-hq/test/TDF/Server/MerchRefundRuntimeChecks.hs",
         "tdf-hq/test/TDF/Commerce/MerchRefundExecutionSpec.hs",
         "tdf-hq-ui/src/components/merch/MerchRefundExecution.test.tsx",
+        "tdf-hq-ui/src/api/merch.test.ts",
         "tdf-hq-ui/src/pages/MerchAdminPage.test.tsx"
       ]
     },
