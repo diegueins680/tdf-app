@@ -33177,6 +33177,7 @@
         "tdf-hq-ui/src/components/ArtistClaimPanel.test.tsx",
         "tdf-hq-ui/src/components/PageShell.test.tsx",
         "tdf-hq-ui/src/components/useDiscardChangesGuard.test.tsx",
+        "tdf-hq-ui/src/mobile/distribution.test.ts",
         "tdf-hq-ui/src/pages/AdminUsersPage.test.tsx",
         "tdf-hq-ui/src/pages/BookingsPage.partySelector.test.ts",
         "tdf-hq-ui/src/pages/ContactDialogPending.test.tsx",
