@@ -10,7 +10,8 @@ describe('merch seller tour', () => {
     expect(steps.map((step) => step.id)).toEqual(['profile', 'store', 'policies', 'product', 'photos', 'payout', 'review', 'discount']);
     expect(steps.every((step) => !step.done)).toBe(true);
     expect(nextMerchTourStep(steps)?.id).toBe('profile');
-    expect(steps[0]?.target).toEqual({ kind: 'link', to: '/mis-clasificados' });
+    // The link asks the profile form to start on the type "Marca".
+    expect(steps[0]?.target).toEqual({ kind: 'link', to: '/mis-clasificados?tipo=brand' });
   });
 
   it('moves to opening the store once a selling profile exists', () => {
@@ -51,6 +52,17 @@ describe('merch seller tour', () => {
   it('treats a store without progress figures as not set up, never as done', () => {
     const steps = buildMerchSellerTour({ hasSellingProfile: false, store: { applicationStatus: 'approved' }, language: 'es' });
     expect(steps.filter((step) => step.done).map((step) => step.id)).toEqual(['profile', 'store']);
+  });
+});
+
+describe('merch seller tour: review step', () => {
+  it('names its button after what it does: it shows the products, it does not submit them', () => {
+    for (const language of ['es', 'en'] as const) {
+      const review = buildMerchSellerTour({ hasSellingProfile: true, store: null, language }).find((step) => step.id === 'review');
+      expect(review?.target).toEqual({ kind: 'tab', tab: 'catalog' });
+      expect(review?.action).toBe(language === 'en' ? 'Go to my products' : 'Ir a mis productos');
+      expect(review?.action).not.toBe(review?.title);
+    }
   });
 });
 

@@ -66,8 +66,8 @@ const spanish: Copy = {
   ],
   review: [
     'Envía a revisión',
-    'TDF revisa cada producto antes de publicarlo. Cuando se aprueba, aparece en tu tienda y en los clasificados.',
-    'Enviar a revisión',
+    'TDF revisa cada producto antes de publicarlo. Ve a tu lista de productos y toca «Enviar a revisión» en cada uno. Cuando se aprueba, aparece en tu tienda y en los clasificados.',
+    'Ir a mis productos',
   ],
   discount: [
     'Crea un código de descuento (opcional)',
@@ -109,8 +109,8 @@ const english: Copy = {
   ],
   review: [
     'Submit for review',
-    'TDF reviews each product before it goes public. Once approved it appears in your store and in the classifieds.',
-    'Submit for review',
+    'TDF reviews each product before it goes public. Go to your product list and press “Submit for review” on each one. Once approved it appears in your store and in the classifieds.',
+    'Go to my products',
   ],
   discount: [
     'Create a discount code (optional)',
@@ -120,7 +120,8 @@ const english: Copy = {
 };
 
 const targets: Readonly<Record<MerchTourStepId, MerchTourTarget>> = {
-  profile: { kind: 'link', to: '/mis-clasificados' },
+  // ?tipo=brand opens the create form with the type "Marca" already chosen.
+  profile: { kind: 'link', to: '/mis-clasificados?tipo=brand' },
   store: { kind: 'application' },
   policies: { kind: 'tab', tab: 'settings' },
   product: { kind: 'tab', tab: 'catalog' },
