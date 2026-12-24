@@ -14458,14 +14458,20 @@
       "reviewed": true
     },
     {
-      "id": "66811d28b051f7bc9d77",
-      "classification": "governed-reference-data",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "navigation_item, navigation_item_permission",
-      "priority": "P2-domain",
-      "risk": "Standards drift, provider rejection, invalid external codes, or incompatible client caches.",
-      "justification": "The dataset must be database-authoritative and updated through a versioned standards/provider import rather than independent code allowlists.",
-      "reviewed": true
+      "id": "1d6d711b8a049a41ed64",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None for published data; changing it only changes the example or the test.",
+      "justification": "Test-only statement response with invented values, used to check the statement page. It is not a business catalog.",
+      "reviewed": true,
+      "reviewMethod": "source-review-2026-12-24",
+      "reviewBatch": "account-statement-work-log",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/DavidCelayaReportPage.test.tsx",
+        "line": 16
+      }
     },
     {
       "id": "27606916012cc7896e37",
@@ -18090,24 +18096,36 @@
       "reviewed": true
     },
     {
-      "id": "7cede51d604c71fa861c",
-      "classification": "governed-reference-data",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "country_reference, subdivision_reference, city_reference",
-      "priority": "P2-domain",
-      "risk": "Standards drift, provider rejection, invalid external codes, or incompatible client caches.",
-      "justification": "The dataset must be database-authoritative and updated through a versioned standards/provider import rather than independent code allowlists.",
-      "reviewed": true
+      "id": "5dd0d67bf088f2b73a7b",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None for published data; changing it only changes the example or the test.",
+      "justification": "Example fields that the report builder loads on request (\"Cargar ejemplo\"). Invented content, replaced by whatever the person writes; no catalog reads it.",
+      "reviewed": true,
+      "reviewMethod": "source-review-2026-12-24",
+      "reviewBatch": "account-statement-work-log",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/WorkAccountReportBuilderPage.tsx",
+        "line": 68
+      }
     },
     {
-      "id": "5388b7e5c5f9e41b735f",
-      "classification": "governed-reference-data",
-      "disposition": "migrate-and-remove-authority-from-code",
-      "specializedModel": "country_reference, subdivision_reference, city_reference",
-      "priority": "P2-domain",
-      "risk": "Standards drift, provider rejection, invalid external codes, or incompatible client caches.",
-      "justification": "The dataset must be database-authoritative and updated through a versioned standards/provider import rather than independent code allowlists.",
-      "reviewed": true
+      "id": "987a17e08fa49919e68a",
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "risk": "None for published data; changing it only changes the example or the test.",
+      "justification": "Example work blocks that the report builder loads on request (\"Cargar ejemplo\"). Invented dates and times, replaced by whatever the person writes; no catalog reads them.",
+      "reviewed": true,
+      "reviewMethod": "source-review-2026-12-24",
+      "reviewBatch": "account-statement-work-log",
+      "evidence": {
+        "file": "tdf-hq-ui/src/pages/WorkAccountReportBuilderPage.tsx",
+        "line": 72
+      }
     },
     {
       "id": "9139a7c0165bf01f129a",

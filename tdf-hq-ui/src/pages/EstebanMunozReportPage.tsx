@@ -27,6 +27,7 @@ import { get, ApiError } from '../api/client';
 import { useSession } from '../session/SessionContext';
 import { getAuthSessionEpoch } from '../auth/authEvents';
 import PageShell from '../components/PageShell';
+import type { WorkAccountReportSource } from '../features/finance/davidCelayaReport';
 import {
   ESTEBAN_MUNOZ_REPORT_PDF_FILENAME,
   buildEstebanMunozReport,
@@ -155,13 +156,15 @@ const statementTitles = {
 interface StatementProps {
   statement: keyof typeof statementTitles;
   actions?: ReactNode;
+  /** Shows the time log that travels with the statement instead of the statement itself. */
+  renderWorkLog?: (workLog: WorkAccountReportSource) => ReactNode;
 }
 
 export default function EstebanMunozReportPage() {
   return <AccountStatement statement="esteban-munoz" />;
 }
 
-export function AccountStatement({ statement, actions }: StatementProps) {
+export function AccountStatement({ statement, actions, renderWorkLog }: StatementProps) {
   const { session, loading } = useSession();
   if (loading || !session?.partyId) return null;
   return (
@@ -169,11 +172,12 @@ export function AccountStatement({ statement, actions }: StatementProps) {
       key={`${statement}:${session.partyId}:${getAuthSessionEpoch()}`}
       statement={statement}
       actions={actions}
+      renderWorkLog={renderWorkLog}
     />
   );
 }
 
-function PrivateReport({ statement, actions }: StatementProps) {
+function PrivateReport({ statement, actions, renderWorkLog }: StatementProps) {
   const title = `Reporte de cuenta · ${statementTitles[statement]}`;
   const [report, setReport] = useState<EstebanMunozReport | ReviewedStatement | null>(null);
   const [error, setError] = useState('');
@@ -203,6 +207,14 @@ function PrivateReport({ statement, actions }: StatementProps) {
     {actions}
     <Alert severity={error ? 'warning' : 'info'}>{error || 'Cargando reporte…'}</Alert>
   </PageShell>;
+  if (renderWorkLog) {
+    const workLog = 'kind' in report ? report.workLog : undefined;
+    if (workLog?.workBlocks.length) return renderWorkLog(workLog);
+    return <PageShell title={title}>
+      {actions}
+      <Alert severity="info">Las jornadas de trabajo de esta cuenta todavía no están cargadas.</Alert>
+    </PageShell>;
+  }
   if ('kind' in report) return <ReviewedDetails report={report} statement={statement} actions={actions} />;
   return <ReportDetails report={report} />;
 }

@@ -1,3 +1,5 @@
+import type { WorkAccountReportSource } from './davidCelayaReport';
+
 export type YearMonth = `${number}-${string}`;
 
 export type AccountDirection = 'esteban_owes_tdf' | 'tdf_owes_esteban' | 'settled';
@@ -289,6 +291,8 @@ export interface ReviewedStatement {
   summary: string;
   evidence: { concept: string; finding: string; source: string }[];
   scope: string;
+  /** Optional time log of the same account, shown in its own view. */
+  workLog?: WorkAccountReportSource;
 }
 
 type PrintableStatement = EstebanMunozReport | ReviewedStatement;

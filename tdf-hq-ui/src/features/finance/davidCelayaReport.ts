@@ -21,10 +21,6 @@ export interface CustomFieldSource {
   type?: CustomFieldValueType;
 }
 
-export interface DavidCelayaReportOptions {
-  asOfDate?: Date | string;
-}
-
 export interface WorkAccountReportSource {
   personName: string;
   reportTitle: string;
@@ -38,40 +34,6 @@ export interface WorkAccountReportSource {
 export interface WorkAccountReportOptions {
   asOfDate?: Date | string;
 }
-
-export const DAVID_CELAYA_REPORT_SOURCE: WorkAccountReportSource = {
-  personName: 'David Celaya',
-  reportTitle: 'Reporte de cuenta',
-  periodLabel: '9 y 10 de julio de 2026',
-  hourlyRateCents: 2_500,
-  notes:
-    'Los bloques se tomaron de los timestamps visibles en las capturas compartidas. La tarifa aplicada es de USD 25 por hora; cada bloque se redondea al entero más cercano y además registra un descuento explícito.',
-  customFields: [],
-  workBlocks: [
-    {
-      id: 'work-block-1',
-      date: '2026-07-09',
-      startTime: '14:35:10',
-      endTime: '20:43:50',
-      startPhotoLabel: 'Foto 1',
-      endPhotoLabel: 'Foto 2',
-      description: 'Bloque continuo en el estudio con supervisión de consola y trabajo operativo.',
-      discountHours: 1,
-      discountReason: 'Descuento explícito de 1 hora en el primer bloque.',
-    },
-    {
-      id: 'work-block-2',
-      date: '2026-07-10',
-      startTime: '17:37:28',
-      endTime: '23:50:32',
-      startPhotoLabel: 'Foto 3',
-      endPhotoLabel: 'Foto 4',
-      description: 'Bloque nocturno con presencia sostenida en el estudio y monitoreo de sesión.',
-      discountHours: 2,
-      discountReason: 'Descuento explícito de 2 horas en el segundo bloque.',
-    },
-  ] satisfies WorkBlockSource[],
-};
 
 const MONTH_NAMES = [
   'enero',
@@ -247,11 +209,6 @@ export const buildWorkAccountReport = (
     lastEnd,
   };
 };
-
-export const buildDavidCelayaReport = (options: DavidCelayaReportOptions = {}) =>
-  buildWorkAccountReport(DAVID_CELAYA_REPORT_SOURCE, options);
-
-export type DavidCelayaReport = ReturnType<typeof buildDavidCelayaReport>;
 
 export const DAVID_CELAYA_REPORT_PDF_FILENAME = 'reporte-david-celaya.pdf';
 
@@ -520,12 +477,12 @@ const buildPdfContentStream = (report: ReturnType<typeof buildWorkAccountReport>
   rect(382, y + 2, 188, 64, { fill: [0.93, 0.95, 0.99], stroke: [0.74, 0.81, 0.95] });
   text('Importe total', 394, y - 18, { size: 8, bold: true, fill: PDF.colors.blue });
   text(formatCurrency(report.totalBillableCents), 394, y - 43, { size: 18, bold: true, fill: PDF.colors.blue });
-  text('USD 25/h + descuento explicito por bloque', 394, y - 56, { size: 7.5, fill: PDF.colors.muted });
+  text(`${formatCurrency(report.source.hourlyRateCents)}/h + descuento explicito por bloque`, 394, y - 56, { size: 7.5, fill: PDF.colors.muted });
   y -= 98;
 
   sectionTitle(
     'Resumen ejecutivo',
-    'Se registran dos jornadas continuas en estudio. Las capturas visibles se usaron como referencia para abrir y cerrar cada bloque.',
+    'Las capturas visibles se usaron como referencia para abrir y cerrar cada bloque.',
   );
 
   const gap = 8;
@@ -650,9 +607,3 @@ export const buildWorkAccountReportPdfSource = (report: ReturnType<typeof buildW
 
 export const buildWorkAccountReportPdfBlob = (report: ReturnType<typeof buildWorkAccountReport>) =>
   new Blob([buildWorkAccountReportPdfSource(report)], { type: 'application/pdf' });
-
-export const buildDavidCelayaReportPdfSource = (report: DavidCelayaReport = buildDavidCelayaReport()) =>
-  buildWorkAccountReportPdfSource(report);
-
-export const buildDavidCelayaReportPdfBlob = (report: DavidCelayaReport = buildDavidCelayaReport()) =>
-  buildWorkAccountReportPdfBlob(report);
