@@ -9633,6 +9633,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/merch/orders/{orderId}/bank-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose to pay a store order by bank transfer
+         * @description Records the choice with the shared payment runtime and shows the transfer instructions. The order then keeps its items while the buyer makes and reports the transfer. It is not a payment. Choosing again changes nothing. An order that chose a transfer cannot start an online payment.
+         */
+        post: operations["selectMerchOrderBankTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/orders/{orderId}/bank-transfer/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report the transfer made for a store order
+         * @description The reference is a claim for staff to check against the bank account. The order stays unpaid until a strict administrator confirms the money. Reporting the same reference again changes nothing.
+         */
+        post: operations["submitMerchOrderBankTransferEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/merch/carts/{cartId}/discount-preview": {
         parameters: {
             query?: never;
@@ -10352,6 +10392,43 @@ export interface paths {
          * @description The caller sends the version of the details they read. Details saved after that read have another version and are not verified by this call.
          */
         post: operations["verifyMerchPayoutProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/bank-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the bank transfers chosen for store orders, those waiting for a decision first */
+        get: operations["listMerchAdminBankTransfers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merch/admin/orders/{orderId}/bank-transfer/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm or refuse the bank transfer reported for a store order
+         * @description Approval marks the order paid through the canonical checkout and consumes its stock. Refusal fails the order and releases its stock. The reviewer must be a strict administrator who did not buy the order. A transfer confirmed after the order's hold ended is refused and left as a reconciliation case.
+         */
+        post: operations["reviewMerchOrderBankTransfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12627,8 +12704,28 @@ export interface components {
                 expiresAt: string;
                 /** @description A payment has started and has no final answer yet. The order cannot be cancelled meanwhile. */
                 inProgress: boolean;
-                /** @description The order can start a payment now. */
+                /** @description The order can start an online payment now. False once a bank transfer was chosen. */
                 payable: boolean;
+            } | null;
+            /** @description Present once the buyer chose to pay by bank transfer. */
+            bankTransfer?: {
+                /** @description Where to transfer the money. */
+                instructions: string;
+                /** @description The order number the buyer writes on the transfer. */
+                paymentReference: string;
+                /** Format: int64 */
+                amountMinor: number;
+                currency: string;
+                /** @description awaiting_evidence, submitted, under_review, approved or rejected. */
+                evidenceStatus: string;
+                customerReference?: string | null;
+                /**
+                 * Format: date-time
+                 * @description The order keeps its items until this time.
+                 */
+                holdExpiresAt: string;
+                /** @description The reason given when the transfer was refused. */
+                reviewNotes?: string | null;
             } | null;
             /** Format: int64 */
             taxMinor: number;
@@ -12662,6 +12759,40 @@ export interface components {
             /** @enum {string} */
             issueType: "general" | "address" | "stock" | "shipping" | "damaged" | "missing" | "cancellation" | "return" | "refund" | "dispute";
             message: string;
+        };
+        MerchBankTransferEvidenceRequest: {
+            /** @description The reference or receipt number of the transfer. */
+            customerReference: string;
+        };
+        MerchBankTransferReviewRequest: {
+            action: string;
+            notes: string;
+        };
+        MerchAdminBankTransfer: {
+            /** Format: uuid */
+            orderId: string;
+            orderNumber: string;
+            /** Format: uuid */
+            storeId: string;
+            storeName: string;
+            buyerName: string;
+            buyerEmail: string;
+            /** Format: int64 */
+            amountMinor: number;
+            currency: string;
+            evidenceStatus: string;
+            customerReference?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            reviewNotes?: string;
+            checkoutStatus: string;
+            paymentStatus: string;
+            /** Format: date-time */
+            selectedAt: string;
+            /** Format: date-time */
+            holdExpiresAt: string;
         };
         MerchCancellationRequest: {
             reason: string;
@@ -43445,6 +43576,102 @@ export interface operations {
             };
         };
     };
+    selectMerchOrderBankTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unguessable token returned once at guest order creation. Invalid values receive the same response as unknown orders. */
+                "X-Order-Lookup-Token": components["parameters"]["PublicOrderLookupToken"];
+            };
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order with its transfer instructions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchOrder"];
+                };
+            };
+            /** @description Order or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The order cannot accept a payment, another payment is in progress, or the transfer switch is off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bank transfer is not configured in this environment */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitMerchOrderBankTransferEvidence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unguessable token returned once at guest order creation. Invalid values receive the same response as unknown orders. */
+                "X-Order-Lookup-Token": components["parameters"]["PublicOrderLookupToken"];
+            };
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchBankTransferEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description The order with the reported transfer waiting for review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchOrder"];
+                };
+            };
+            /** @description The reference is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Order or lookup token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bank transfer was not chosen, the order expired, the transfer was refused, or a different reference is under review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     previewMerchCartDiscount: {
         parameters: {
             query?: never;
@@ -44984,6 +45211,90 @@ export interface operations {
                 content?: never;
             };
             /** @description The details are missing, already verified, were written by the caller, or changed since the caller read them */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMerchAdminBankTransfers: {
+        parameters: {
+            query?: {
+                /** @description One evidence status: awaiting_evidence, submitted, under_review, approved or rejected. */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 200 transfers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchAdminBankTransfer"][];
+                };
+            };
+            /** @description Unsupported status */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reviewMerchOrderBankTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["parameters"]["MerchOrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchBankTransferReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The transfer after the decision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchAdminBankTransfer"];
+                };
+            };
+            /** @description The action or the notes are invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Strict administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No transfer was reported, the decision is not allowed, or the hold ended */
             409: {
                 headers: {
                     [name: string]: unknown;

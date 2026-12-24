@@ -566,6 +566,18 @@
    "header": "X-Cart-Lookup-Token"
   },
   {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/bank-transfer",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
+   "method": "POST",
+   "path": "/merch/orders/{orderId}/bank-transfer/evidence",
+   "boundary": "capability-header",
+   "header": "X-Order-Lookup-Token"
+  },
+  {
    "method": "GET",
    "path": "/merch/orders/{orderId}",
    "boundary": "capability-header",

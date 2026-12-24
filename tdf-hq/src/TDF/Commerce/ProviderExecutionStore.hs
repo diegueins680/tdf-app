@@ -15,6 +15,7 @@ module TDF.Commerce.ProviderExecutionStore
   , lockCheckoutSplit
   , loadReadyMerchantAccount
   , merchOrderPaymentRefusal
+  , merchOrderBankTransferRefusal
   , loadAttemptProviderReference
   , prepareProviderOperation
   , claimProviderOperation
@@ -487,31 +488,62 @@ loadAuthorizedCheckout checkoutId lookupTokenHash now = do
 -- buyer starts a new order instead. The switches are read for the checkout's
 -- own environment and have no sandbox bypass. TDF collects for a store only
 -- while its merchant invitation's payout pilot lasts (ADR 0140, decision 5).
+-- An order whose buyer chose a bank transfer is paid by that transfer only
+-- (MKT-MERCH-TRANSFER-001).
 merchOrderPaymentRefusal :: Text -> SqlPersistT IO (Maybe Text)
-merchOrderPaymentRefusal checkoutId = do
+merchOrderPaymentRefusal = merchOrderRailRefusal False
+
+-- | MKT-MERCH-TRANSFER-001. Why a merch order cannot be paid by bank transfer
+-- now, or 'Nothing' when it can. The same rules as a hosted payment, with the
+-- transfer's own switch. Choosing the transfer again is allowed while its hold
+-- lasts; choosing it under another payment that has no final answer is not.
+merchOrderBankTransferRefusal :: Text -> SqlPersistT IO (Maybe Text)
+merchOrderBankTransferRefusal = merchOrderRailRefusal True
+
+merchOrderRailRefusal :: Bool -> Text -> SqlPersistT IO (Maybe Text)
+merchOrderRailRefusal bankTransfer checkoutId = do
   rows <- rawSql
     "SELECT checkout.status, placed.commercial_status, placed.payment_status,\
     \ (SELECT count(*) FROM revenue_feature_flag flag\
     \   WHERE flag.environment = checkout.environment AND flag.enabled\
-    \   AND flag.flag_key IN ('merch.checkout','merch.checkout.runtime_ready','merch.checkout.hosted')),\
+    \   AND flag.flag_key IN ('merch.checkout','merch.checkout.runtime_ready',?)),\
     \ NOT EXISTS (SELECT 1 FROM merch_inventory_reservation reservation\
     \   WHERE reservation.checkout_id = checkout.id AND reservation.status <> 'active'),\
+    \ EXISTS (SELECT 1 FROM merch_order_bank_transfer transfer WHERE transfer.checkout_id = checkout.id),\
+    \ EXISTS (SELECT 1 FROM commerce_payment_attempt attempt\
+    \   WHERE attempt.checkout_id = checkout.id AND attempt.provider <> 'bank_transfer'\
+    \   AND attempt.status IN ('created','requires_customer_action','processing','requires_review')),\
+    \ checkout.expires_at > now() OR EXISTS (SELECT 1 FROM merch_order_bank_transfer transfer\
+    \   WHERE transfer.checkout_id = checkout.id AND transfer.hold_expires_at > now()),\
     \ merch_store_payout_pilot_open(placed.store_id, now())\
     \ FROM commerce_checkout_session checkout\
     \ JOIN merch_order placed ON placed.checkout_id = checkout.id AND placed.id::text = checkout.domain_order_id\
     \ WHERE checkout.id = ?::uuid AND checkout.domain_type = 'merch_order'\
     \ FOR UPDATE OF checkout"
-    [PersistText checkoutId]
-    :: SqlPersistT IO [(Single Text, Single Text, Single Text, Single Int64, Single Bool, Single Bool)]
+    [ PersistText (if bankTransfer then "merch.checkout.manual" else "merch.checkout.hosted")
+    , PersistText checkoutId
+    ]
+    :: SqlPersistT IO
+      [( Single Text, Single Text, Single Text, Single Int64, Single Bool
+       , Single Bool, Single Bool, Single Bool, Single Bool )]
   pure $ case rows of
-    [(Single status, Single commercial, Single payment, Single switches, Single stockHeld, Single pilotOpen)]
-      | switches /= 3 -> Just "Online payment for store orders is not enabled"
+    [( Single status, Single commercial, Single payment, Single switches, Single stockHeld
+     , Single transferChosen, Single otherPaymentInFlight, Single withinHold, Single pilotOpen )]
+      | switches /= 3 -> Just $ if bankTransfer
+          then "Bank transfer for store orders is not enabled"
+          else "Online payment for store orders is not enabled"
       | not pilotOpen -> Just "Online payment is not open for this store"
       | status == "failed" || payment == "failed" ->
           Just "The payment for this order failed and its items were released. Start a new order"
       | status `notElem` ["awaiting_payment", "processing"] || commercial /= "created" || payment /= "pending" ->
           Just "This order cannot accept a payment"
       | not stockHeld -> Just "The items of this order are no longer reserved. Start a new order"
+      | not bankTransfer && transferChosen ->
+          Just "This order is being paid by bank transfer"
+      | bankTransfer && otherPaymentInFlight ->
+          Just "Another payment for this order is in progress. Wait for its result"
+      | bankTransfer && not withinHold ->
+          Just "This order expired. Start a new order"
       | otherwise -> Nothing
     _ -> Just "This order cannot accept a payment"
 
