@@ -7930,9 +7930,7 @@ fanUpdateProfile user rawUpdate = do
     case resolvedGenres of
       Left validationError -> pure (Left validationError)
       Right genres -> do
-        -- PROFILE-PHOTO-001: a stale copy of the profile cannot bring back a
-        -- photo that an upload already replaced and deleted.
-        avatarUrl <- FanAvatar.reconcileSavedAvatar cfg fanId fpuAvatarUrl
+        avatarUrl <- FanAvatar.reconcileSavedAvatar cfg fanId fpuAvatarUrl -- PROFILE-PHOTO-001: keep a newer upload
         _ <- upsert FanProfile
           { fanProfileFanPartyId     = fanId
           , fanProfileDisplayName    = fpuDisplayName
@@ -8608,7 +8606,6 @@ partyFollowEntityToDTO names (Entity _ pf) =
     , pfViaNfc      = partyFollowViaNfc pf
     , pfStartedAt   = utctDay (partyFollowCreatedAt pf)
     }
-
 
 toArtistReleaseDTO :: Entity ArtistRelease -> ArtistReleaseDTO
 toArtistReleaseDTO (Entity releaseId release) =
