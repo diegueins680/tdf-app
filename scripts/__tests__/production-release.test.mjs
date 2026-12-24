@@ -1125,7 +1125,7 @@ test('schema verification covers every music SQL function called at runtime', ()
   for (const name of readdirSync(sqlDirectory)) {
     if (!name.endsWith('.sql') || name.includes('rollback')) continue;
     const source = readFileSync(new URL(name, sqlDirectory), 'utf8');
-    for (const match of source.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?(music_[a-z0-9_]+)/gi)) {
+    for (const match of source.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?((?:music_|fan_identity)[a-z0-9_]*)/gi)) {
       defined.add(match[1].toLowerCase());
     }
   }
@@ -1140,7 +1140,7 @@ test('schema verification covers every music SQL function called at runtime', ()
       const relative = String(entry);
       if (!pattern.test(relative) || relative.includes('__tests__') || relative.includes('node_modules')) continue;
       const source = readFileSync(new URL(relative, directory), 'utf8');
-      for (const match of source.matchAll(/\b(music_[a-z0-9_]+)\s*\(/g)) {
+      for (const match of source.matchAll(/\b((?:music_|fan_identity)[a-z0-9_]*)\s*\(/g)) {
         if (defined.has(match[1])) called.add(match[1]);
       }
     }
