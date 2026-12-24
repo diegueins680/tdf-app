@@ -31,6 +31,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import EventFinancePanel from './EventFinancePanel';
 import {
   SocialEventsAPI,
+  type RefundDTO,
   type SocialEventDTO,
   type SocialInvitationDTO,
   type SocialTicketOrderDTO,
@@ -67,6 +68,11 @@ interface PendingEventDeletion {
   eventId: string;
   eventTitle: string;
 }
+
+const orderTime = (order: SocialTicketOrderDTO): number => {
+  const parsed = Date.parse(order.ticketOrderPurchasedAt ?? order.ticketOrderCreatedAt ?? '');
+  return Number.isNaN(parsed) ? 0 : parsed;
+};
 
 const formatDate = (iso: string) => formatDateForUser(iso, {
   weekday: 'short',
@@ -119,6 +125,20 @@ function EventActions({
     queryKey: ['social-ticket-orders', eventId, isOrganizer ? 'organizer' : 'buyer', sessionPartyId],
     queryFn: () => SocialEventsAPI.listTicketOrders(eventId, isOrganizer ? undefined : { buyerPartyId: sessionPartyId }),
   });
+  // An order with an open refund request shows it and offers no second request.
+  // Only organizers can read the event's requests; a buyer sees the ticket state.
+  const refundsQuery = useQuery({
+    queryKey: ['refunds', eventId],
+    queryFn: () => SocialEventsAPI.listRefunds(eventId),
+    enabled: isOrganizer,
+  });
+  const openRefundByOrder = new Map<string, RefundDTO>();
+  for (const refund of refundsQuery.data ?? []) {
+    const refundOrderId = refund.refundOrderId?.trim();
+    if (refundOrderId && (refund.refundStatus === 'pending' || refund.refundStatus === 'processing')) {
+      openRefundByOrder.set(refundOrderId, refund);
+    }
+  }
   const availableTiers = tiers.filter(
     (tier) => Boolean(tier.ticketTierId) && tier.ticketTierActive && tierAvailability(tier) > 0,
   );
@@ -210,7 +230,7 @@ function EventActions({
     }
     return (
       <Stack spacing={1}>
-        {orders.map((order) => {
+        {[...orders].sort((a, b) => orderTime(b) - orderTime(a)).map((order) => {
           const oid = order.ticketOrderId ?? '';
           const buyerName = order.ticketOrderBuyerName?.trim() ?? '';
           const buyerEmail = order.ticketOrderBuyerEmail?.trim() ?? '';
@@ -219,10 +239,16 @@ function EventActions({
             : buyerName || buyerEmail || `orden ${oid.slice(0, 8)}`;
           const orderAmountLabel = formatMoney(order.ticketOrderAmountCents, order.ticketOrderCurrency);
           const orderTicketCount = order.ticketOrderTickets.length || order.ticketOrderQuantity;
-          const refundInProgress = hasRefundInProgress(order.ticketOrderTickets);
+          const openRefund = oid ? openRefundByOrder.get(oid) : undefined;
+          const ticketsSuspended = hasRefundInProgress(order.ticketOrderTickets);
+          const refundInProgress = ticketsSuspended || Boolean(openRefund);
+          const orderedAt = order.ticketOrderPurchasedAt ?? order.ticketOrderCreatedAt ?? null;
           const orderSummary = `${orderAmountLabel} · ${orderTicketCount} ${orderTicketCount === 1 ? 'entrada' : 'entradas'}`;
           return (
             <Box key={oid || `${eventId}-${order.ticketOrderPurchasedAt}`} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1.25 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>
+                {oid ? `Orden #${oid}` : 'Orden'}{orderedAt ? ` · ${formatDate(orderedAt)}` : ''}
+              </Typography>
               {isOrganizer && (buyerName || buyerEmail) && (
                 <Typography variant="body2" fontWeight={700} sx={{ mb: 0.5, overflowWrap: 'anywhere' }}>
                   {buyerName || buyerEmail}
@@ -234,6 +260,9 @@ function EventActions({
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                 <Chip size="small" icon={<SellIcon />} label={`${order.ticketOrderQuantity} ${order.ticketOrderQuantity === 1 ? 'entrada' : 'entradas'}`} />
                 <Chip size="small" label={ticketOrderStatusLabel(order.ticketOrderStatusValue)} color={order.ticketOrderStatusValue === 'paid' ? 'success' : 'default'} />
+                {refundInProgress && order.ticketOrderStatusValue === 'paid' && (
+                  <Chip size="small" color="warning" label="Reembolso solicitado" />
+                )}
                 <Typography variant="body2" color="text.secondary">
                   {formatMoney(order.ticketOrderAmountCents, order.ticketOrderCurrency)}
                 </Typography>
@@ -256,7 +285,17 @@ function EventActions({
                   ))}
                 </Stack>
               )}
-              {refundInProgress && order.ticketOrderStatusValue === 'paid' && <RefundInProgressNotice isOrganizer={isOrganizer} />}
+              {ticketsSuspended && order.ticketOrderStatusValue === 'paid' && <RefundInProgressNotice isOrganizer={isOrganizer} />}
+              {!ticketsSuspended && openRefund && order.ticketOrderStatusValue === 'paid' && (
+                <Alert
+                  severity="info"
+                  sx={{ mt: 1 }}
+                  action={<Button component={RouterLink} to={REFUND_APPROVALS_PATH} color="inherit" size="small">Ver en Reembolsos</Button>}
+                >
+                  Reembolso solicitado{openRefund.refundCreatedAt ? ` el ${formatDate(openRefund.refundCreatedAt)}` : ''} por {formatMoney(openRefund.refundAmountCents, openRefund.refundCurrency ?? order.ticketOrderCurrency)}.
+                  {' '}Otra persona organizadora o administradora debe aprobarlo o rechazarlo.
+                </Alert>
+              )}
               {!refundInProgress && !isOrganizer && order.ticketOrderStatusValue === 'paid' && oid
                 && order.ticketOrderBuyerPartyId === sessionPartyId && (
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
@@ -282,8 +321,8 @@ function EventActions({
                   </Button>
                   <Button
                     size="small"
-                    variant="outlined"
-                    color="warning"
+                    variant="text"
+                    color="inherit"
                     onClick={() => setPendingOrderAction({ eventId, orderId: oid, status: 'cancelled' })}
                     disabled={updateOrderStatusMutation.isPending}
                   >
@@ -291,8 +330,8 @@ function EventActions({
                   </Button>
                   <Button
                     size="small"
-                    variant="outlined"
-                    color="error"
+                    variant="text"
+                    color="inherit"
                     onClick={() => setPendingOrderAction({ eventId, orderId: oid, status: 'refunded' })}
                     disabled={updateOrderStatusMutation.isPending}
                   >
