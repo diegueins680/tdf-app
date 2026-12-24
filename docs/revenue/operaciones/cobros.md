@@ -64,6 +64,8 @@ Lo que necesita el servidor de producción:
 4. El secreto `COMMERCE_EVENT_ENCRYPTION_KEY`, de 32 a 256 caracteres y distinto de los demás. Con él se guardan cifradas las notificaciones.
 5. La cuenta del proveedor lista. Para la prueba privada, registrar la evidencia real de sandbox de `card/one_time` y `card/server_verification` en la cuenta de producción como `sandbox_verified`.
 
+Antes de crear el pedido, ejecutar en la base de producción `ops/hetzner/payphone-card-trial-preflight.sql`. Solo lee: lista las 14 condiciones de la base de datos que el servidor comprueba para ofrecer el Botón (la cuenta de PayPhone con contrato aprobado, credenciales validadas, identificador de tienda, estado `ready` y habilitada; el flag `checkout.payphone`; las dos capacidades de tarjeta; y los tres flags de los puntos 2 y 3) y dice cuáles siguen cerradas, para la prueba privada y para el público. No ve los secretos del servidor.
+
 Usar un evento propio de TDF con venta abierta y política aprobada. Crear para el dueño un pedido con total de USD 1,00. Si hace falta, usar un código de descuento de un solo uso para esa tarifa. Configurar `PAYPHONE_CARD_TRIAL_CHECKOUT_ID` con el UUID canónico de ese checkout en todas las instancias antes de habilitar la cuenta. Comprobar que el pedido del dueño ofrezca el Botón y que la consulta pública de capacidades no lo ofrezca. El límite es un intento por checkout, incluso después de un rechazo. Reutilizar la misma clave de idempotencia para consultar un intento interrumpido. Reservar tiempo para confirmar el pago y verificar su reverso el mismo día.
 
 Comprobación antes de ofrecerlo al público, con aprobación del dueño para un cobro real:
@@ -155,6 +157,8 @@ What the production server needs:
 3. Notification intake running: the `checkout.payphone.notifications` and `checkout.provider_event_worker` flags enabled for production. Both are created disabled. The browser return and PayPhone's callback come in through it; without them a payment would have no way to be confirmed and the Botón is not offered.
 4. The `COMMERCE_EVENT_ENCRYPTION_KEY` secret, 32 to 256 characters long and different from the others. Notifications are stored encrypted with it.
 5. A ready provider account. For the private trial, record the actual sandbox evidence for `card/one_time` and `card/server_verification` on the production account as `sandbox_verified`.
+
+Before creating the order, run `ops/hetzner/payphone-card-trial-preflight.sql` against the production database. It only reads: it lists the 14 database conditions the server checks before offering the Button (the PayPhone account with an approved contract, validated credentials, store identifier, `ready` status and enabled; the `checkout.payphone` flag; the two card capabilities; and the three flags of points 2 and 3) and says which are still closed, for the private trial and for the public. It cannot see the server's secrets.
 
 Use a TDF-owned event with an approved policy and tickets on sale. Create an order for the owner totaling USD 1.00, using a single-use discount for that tier if needed. Set `PAYPHONE_CARD_TRIAL_CHECKOUT_ID` to that checkout's canonical UUID on every instance before enabling the account. Verify that the owner's order offers the Button and that public capability discovery omits it. The limit is one attempt per checkout, including after a decline. Reuse the original idempotency key to recover an interrupted attempt. Allow time to confirm the payment and verify the reversal the same day.
 
