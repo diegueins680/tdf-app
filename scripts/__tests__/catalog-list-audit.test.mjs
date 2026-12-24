@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, promisify } from 'node:util';
-import { DECISIONS_FILE, expandAtRevision, objectHash, readExpandedDecisions } from '../lib/catalog-decision-history.mjs';
+import { DECISIONS_FILE, HISTORY_DIR, expandAtRevision, objectHash, readExpandedDecisions } from '../lib/catalog-decision-history.mjs';
 
 // Complete retained parent assertions; dated inputs are explicitly projected.
 {
@@ -6759,7 +6759,57 @@ function combinedContestsDecision(decisions) {
   return tip;
 }
 
-// MKT-MERCH-TRANSFER-001: the merch order bank transfer migration (#988) is the newest append. Protected main
+// MKT-MERCH-FEE-001, MKT-MERCH-REFUND-EXEC-001: the processor cost and refund execution migration is the newest
+// append. Protected main did not move while it was open, so it follows main's manifest directly and keeps one
+// earlier review. Earlier assertions compare what precedes it.
+const MERCH_REFUNDS_AND_FEES_ENTRY = Object.freeze({
+  id: '2026-12-24_merch_processor_fee_and_refund_execution',
+  path: 'tdf-hq/sql/2026-12-24_merch_processor_fee_and_refund_execution.sql',
+  introducedBy: '46e44c8e9ab4872681214bb5c6e8badf383d0f04',
+});
+function beforeMerchRefundsAndFees(manifest) {
+  assert.deepEqual(manifest.migrations.at(-1), MERCH_REFUNDS_AND_FEES_ENTRY);
+  return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
+}
+const isMigrationManifest = row => row.evidence?.file === 'scripts/production-migrations.json'
+  && row.evidence?.name === 'migrations';
+function merchRefundsAndFeesDecision(decisions) {
+  const tip = decisions.find(isMigrationManifest);
+  assert.equal(tip.reviewBatch, 'merch-refunds-and-fees-20261224');
+  return tip;
+}
+// A review that is no longer the newest is kept as one content-addressed object, named by the review after it.
+async function storedReview(reference) {
+  const [algorithm, digest] = reference.$historyRef.split(':');
+  assert.equal(algorithm, 'sha256');
+  return JSON.parse(await fs.readFile(path.join(integrationRoot, HISTORY_DIR, digest + '.json'), 'utf8'));
+}
+
+test('merch processor costs and refund execution append their reviewed SQL after protected main and keep its review', async () => {
+  const file = 'scripts/production-migrations.json';
+  // Protected main when the branch was cut.
+  const main = 'dedd5862cbe507e099fd04096130cc280e562363';
+  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const parent = await integrationParent(main, file);
+  assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_REFUNDS_AND_FEES_ENTRY] });
+  const entry = MERCH_REFUNDS_AND_FEES_ENTRY;
+  await integrationExec('git', ['merge-base', '--is-ancestor', entry.introducedBy, 'HEAD'], { cwd: integrationRoot });
+  assert.equal(await fs.readFile(path.join(integrationRoot, entry.path), 'utf8'), await integrationSource(entry.introducedBy, entry.path));
+  const current = merchRefundsAndFeesDecision(readExpandedDecisions(integrationRoot).decisions);
+  assert.equal(current.evidence.valueCount, manifest.migrations.length);
+  // The earlier review is kept whole. The history store is content-addressed and readExpandedDecisions checks
+  // every stored object against its hash, so a reference equal to the hash of the review recorded at main
+  // proves the nested review is that review, byte for byte, without walking the expanded graph.
+  const recorded = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isMigrationManifest);
+  assert.equal(recorded.id, current.id);
+  assert.deepEqual(recorded.previousDecision,
+    { $historyRef: objectHash((await integrationParent(main, DECISIONS_FILE)).decisions.find(isMigrationManifest)) });
+  assert.equal(current.previousDecision.reviewBatch, 'merch-order-bank-transfer-20261223');
+  assert.equal(current.previousDecision.evidence.valueCount, parent.migrations.length);
+  assert.equal(current.concurrentReviewHistory, undefined);
+});
+
+// MKT-MERCH-TRANSFER-001: the merch order bank transfer migration (#988) precedes it. Protected main
 // appended the event incentive vouchers (#989) while #988 was open, so it follows them. Earlier assertions compare
 // what precedes it.
 const MERCH_ORDER_BANK_TRANSFER_ENTRY = Object.freeze({
@@ -6769,13 +6819,13 @@ const MERCH_ORDER_BANK_TRANSFER_ENTRY = Object.freeze({
 });
 // Corrected in review before any release (transfer expiry decided after the lock), so the reviewed SQL is the corrected revision.
 const MERCH_ORDER_BANK_TRANSFER_REVIEWED_SQL = 'beb339023b95bc58afd39231f644a58184dd550d';
-function beforeMerchOrderBankTransfer(manifest) {
+function beforeMerchOrderBankTransfer(current) {
+  const manifest = beforeMerchRefundsAndFees(current);
   assert.deepEqual(manifest.migrations.at(-1), MERCH_ORDER_BANK_TRANSFER_ENTRY);
   return { ...manifest, migrations: manifest.migrations.slice(0, -1) };
 }
 function merchOrderBankTransferDecision(decisions) {
-  const tip = decisions.find(row => row.evidence?.file === 'scripts/production-migrations.json'
-    && row.evidence?.name === 'migrations');
+  const tip = merchRefundsAndFeesDecision(decisions).previousDecision;
   assert.equal(tip.reviewBatch, 'merch-order-bank-transfer-20261223');
   return tip;
 }
@@ -6785,7 +6835,7 @@ test('merch order bank transfers append their reviewed SQL after protected main 
   // Protected main when #988 was synchronised, and the branch head reviewed before it.
   const main = '3bcf5f028cb727711a17b80f4c2e0966d8943e53';
   const branch = '534d6d06863973702ca2f420bc6162f8238305a0';
-  const manifest = JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8'));
+  const manifest = beforeMerchRefundsAndFees(JSON.parse(await fs.readFile(path.join(integrationRoot, file), 'utf8')));
   const parent = await integrationParent(main, file);
   assert.deepEqual(manifest, { ...parent, migrations: [...parent.migrations, MERCH_ORDER_BANK_TRANSFER_ENTRY] });
   const entry = MERCH_ORDER_BANK_TRANSFER_ENTRY;
@@ -6798,7 +6848,8 @@ test('merch order bank transfers append their reviewed SQL after protected main 
   // checks every stored object against its hash, so a reference equal to the hash of the review recorded at
   // a revision proves the nested review is that review, byte for byte, without walking both expanded graphs.
   const referenceAt = async ref => ({ $historyRef: objectHash((await integrationParent(ref, DECISIONS_FILE)).decisions.find(isManifest)) });
-  const recorded = JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8')).decisions.find(isManifest);
+  const recorded = await storedReview(JSON.parse(await fs.readFile(path.join(integrationRoot, DECISIONS_FILE), 'utf8'))
+    .decisions.find(isManifest).previousDecision);
   assert.equal(recorded.id, current.id);
   assert.deepEqual(recorded.previousDecision, await referenceAt(main));
   assert.equal(current.previousDecision.reviewBatch, 'event-incentive-vouchers-20261222');
