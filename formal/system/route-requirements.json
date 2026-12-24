@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "authority": "Generated from the compiled API surface and requirement text by scripts/check-route-requirements.py; reviewed entries are kept. Coverage here is attribution, not conformance.",
   "summary": {
-    "total": 600,
-    "named": 511,
+    "total": 601,
+    "named": 512,
     "path-named": 0,
     "reviewed": 89,
     "unspecified": 0,
-    "covered": 600
+    "covered": 601
   },
   "routes": [
     {
@@ -668,22 +668,6 @@
       "basis": "named",
       "requirements": [
         "ART-SELF-SERVICE-001"
-      ]
-    },
-    {
-      "method": "POST",
-      "path": "/artists/me/photos",
-      "basis": "named",
-      "requirements": [
-        "ART-PROFILE-PHOTOS-001"
-      ]
-    },
-    {
-      "method": "DELETE",
-      "path": "/artists/me/photos/{photoId}",
-      "basis": "named",
-      "requirements": [
-        "ART-PROFILE-PHOTOS-001"
       ]
     },
     {
@@ -2408,6 +2392,14 @@
     },
     {
       "method": "POST",
+      "path": "/merch/admin/orders/{orderId}/bank-transfer/review",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/merch/admin/orders/{orderId}/refunds",
       "basis": "named",
       "requirements": [
@@ -2527,6 +2519,22 @@
       "basis": "named",
       "requirements": [
         "MKT-MERCH-BUYER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/merch/orders/{orderId}/bank-transfer/evidence",
+      "basis": "named",
+      "requirements": [
+        "MKT-MERCH-TRANSFER-001"
       ]
     },
     {

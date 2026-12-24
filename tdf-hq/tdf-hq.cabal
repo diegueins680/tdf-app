@@ -292,6 +292,7 @@ library
     TDF.Server.DirectoryAgreementText
     TDF.Server.Merch
     TDF.Server.Reviews
+    TDF.Server.MerchBankTransfer
     TDF.Server.MerchReputation
     TDF.Server.Catalog
     TDF.Studio.Gallery

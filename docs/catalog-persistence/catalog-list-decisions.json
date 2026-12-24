@@ -33985,11 +33985,11 @@
       "disposition": "retain-reviewed-deployment-manifest",
       "specializedModel": "production migration manifest and applied migration ledger",
       "risk": "Reordering prerequisites, altering applied SQL or dropping parent review history can corrupt financial or music deployment history.",
-      "id": "f242c8da3bca47813c8f",
+      "id": "4895e3fbcc589f8f3f28",
       "reviewed": true,
-      "justification": "Preserve the 309 reviewed migrations of protected main 3bcf5f028cb727711a17b80f4c2e0966d8943e53 in order, ending with 2026-12-22_merch_order_payments and 2026-12-22_event_incentive_vouchers, and every applied SQL byte; append only 2026-12-05_artist_profile_photo (ART-PROFILE-PHOTOS-001), introduced at e2490c081c61419610ba1842cfc96de7111132d8, which creates the empty artist_profile_photo table with its constraints and index, republishes the model-declared Party reference registry with artist_profile_photo.artist_party_id and installs the archived-party write guard on the new table. It seeds no data and changes no existing row. The protected-main review is kept unchanged as previousDecision.",
+      "justification": "Preserve the 309 reviewed migrations of protected main 3bcf5f028cb727711a17b80f4c2e0966d8943e53 in order and every applied SQL byte, ending with 2026-12-22_merch_order_payments and 2026-12-22_event_incentive_vouchers, which main merged (#989) while #988 was open; append after them 2026-12-23_merch_order_bank_transfer, unchanged from the SQL reviewed at beb339023b95bc58afd39231f644a58184dd550d. It adds the merch_order_bank_transfer table with its guards and replaces the reservation expiry function so an order that chose a bank transfer expires with its transfer hold; it depends only on migrations already in the manifest (merch storefronts, unified checkout core, merch order payments) and touches none of the three event incentive tables, which in turn touch nothing it uses, so the two appends are independent and their order does not change either result. Ordered 310-entry manifest keeps the reviewed 309 entries of main unchanged; the review of the branch's own 309-entry manifest (534d6d06863973702ca2f420bc6162f8238305a0) is kept as concurrent history.",
       "reviewMethod": "successor-of-reviewed-decisions",
-      "reviewBatch": "artist-profile-photo-20261205",
+      "reviewBatch": "merch-order-bank-transfer-20261223",
       "evidence": {
         "file": "scripts/production-migrations.json",
         "line": 3,
@@ -33999,7 +33999,12 @@
       },
       "previousDecision": {
         "$historyRef": "sha256:3d71bd5185e2c0e6016e46c7414cbc485a25f46ded4d408c6f134c4bedff16cd"
-      }
+      },
+      "concurrentReviewHistory": [
+        {
+          "$historyRef": "sha256:6f3f741304eebf9000e9763757219a3af0688eab773217f68f9afffe1ee091bf"
+        }
+      ]
     },
     {
       "id": "fc6953697a05de8adfef",
@@ -34973,6 +34978,44 @@
         "kind": "haskell-sum-type",
         "name": "IncentiveAction",
         "valueCount": 3
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "a7f9bce7fe9b4ebee181",
+      "risk": "A state missing from the filter cannot be listed by staff; a state the evidence table never holds is inert.",
+      "justification": "Individually reviewed closed state set of manual payment evidence (awaiting_evidence, submitted, under_review, approved, rejected) accepted as the status filter of the staff list of store order bank transfers (MKT-MERCH-TRANSFER-001). It mirrors the commerce_manual_payment_evidence status constraint and its transition trigger, which are the authority; each state is bound to the shared review transaction, so adding one is a schema and code change, not catalog data.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-bank-transfer-20261223",
+      "evidence": {
+        "file": "tdf-hq/src/TDF/Server/MerchBankTransfer.hs",
+        "line": 201,
+        "kind": "haskell-list",
+        "name": "merchTransferStatuses",
+        "valueCount": 5
+      }
+    },
+    {
+      "classification": "genuine-technical-constant",
+      "disposition": "retain-in-code",
+      "specializedModel": "technical_constant_allowlist",
+      "priority": "P3-retain",
+      "id": "149f54a23313ec9e6f4e",
+      "risk": "A state without a label is shown with its raw identifier; a label for a state the backend never sends is inert.",
+      "justification": "Individually reviewed closed state set of manual payment evidence as shown to staff in the store order bank transfer panel (MKT-MERCH-TRANSFER-001). Each case is bound in the same module to its Spanish and English label; the states come from the commerce_manual_payment_evidence constraint, which is the authority, and are never stored or sent by this module.",
+      "reviewed": true,
+      "reviewMethod": "individual-source-review",
+      "reviewBatch": "merch-order-bank-transfer-20261223",
+      "evidence": {
+        "file": "tdf-hq-ui/src/components/merch/MerchBankTransfersPanel.tsx",
+        "line": 9,
+        "kind": "switch-cases",
+        "name": "status",
+        "valueCount": 5
       }
     }
   ],

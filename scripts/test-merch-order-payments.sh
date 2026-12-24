@@ -3,8 +3,10 @@
 # order is paid online (MKT-MERCH-PAY-001): the order exposes its checkout, the
 # shared payment route refuses a store order until its own switch is on, an
 # order is payable once, and stock, expiry and cancellation stay consistent
-# while a payment has no final answer. It also verifies the store's tax and
-# payout details (MKT-MERCH-PAYOUT-001). Requires an isolated, empty PostgreSQL
+# while a payment has no final answer. It also verifies the bank transfer
+# journey (MKT-MERCH-TRANSFER-001: the buyer chooses and reports a transfer,
+# staff confirm or refuse it, and the stock hold is bounded) and the store's tax
+# and payout details (MKT-MERCH-PAYOUT-001). Requires an isolated, empty PostgreSQL
 # database and a backend binary. No provider is contacted and no funds move.
 set -euo pipefail
 
@@ -17,6 +19,7 @@ server_pid=""
 trap '[ -n "${server_pid}" ] && kill "${server_pid}" >/dev/null 2>&1 || true; rm -rf "${work_dir}"' EXIT INT TERM
 
 migration="${repo_root}/tdf-hq/sql/2026-12-22_merch_order_payments.sql"
+migration_transfer="${repo_root}/tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql"
 
 run_sql() { psql "${database_url}" -X -q -v ON_ERROR_STOP=1 "$@" >/dev/null; }
 query() { psql "${database_url}" -X -qAt -v ON_ERROR_STOP=1 -c "$1"; }
@@ -40,6 +43,8 @@ SOURCE_COMMIT="0000000000000000000000000000000000000000" \
 run_sql -f "${work_dir}/batch.sql"
 run_sql -f "${migration}"
 run_sql -f "${migration}"
+run_sql -f "${migration_transfer}"
+run_sql -f "${migration_transfer}"
 
 # Synthetic people, an invitation already redeemed by the owner, and the flags
 # and manual rail a sandbox checkout needs. Nothing here exists outside this
@@ -176,7 +181,7 @@ expect "an expired order finds no checkout to pay" "$(pay_status "${checkout_id}
 # --- Expiry and a payment admitted at the deadline ---------------------------
 # Admission locks the checkout and then records its attempt. Expiry that was
 # waiting for that lock must see the attempt once it is committed.
-order="$(place_order merch-payments-order-0004)"
+order="$(place_order merch-payments-order-0008)"
 order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
 checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
 query "UPDATE commerce_checkout_session SET expires_at=now()-interval '1 minute' WHERE id='${checkout_id}';" >/dev/null
@@ -220,6 +225,138 @@ expect "an order without a payment can be cancelled" "$(cancel_status "${order_i
 expect "a cancelled order releases its stock" "$(reserved)" "0"
 expect "a cancelled order is not payable" "$(read_order "${order_id}" "${token}" | field payment.payable)" "false"
 
+# --- Paying by bank transfer (MKT-MERCH-TRANSFER-001) -------------------------
+transfer() { # transfer <order id> <token> [<path suffix> <body>] -> "<body>\n<status>"
+  curl -s -w '\n%{http_code}' -H 'Content-Type: application/json' -X POST "${api}/merch/orders/$1/bank-transfer${3:-}" -H "X-Order-Lookup-Token: $2" ${4:+-d "$4"}
+}
+transfer_status() { transfer "$@" | tail -1; }
+review() { # review <auth header> <order id> <action> <notes> -> "<body>\n<status>"
+  curl -s -w '\n%{http_code}' -H 'Content-Type: application/json' -H "$1" -X POST "${api}/merch/admin/orders/$2/bank-transfer/review" -d "{\"action\":\"$3\",\"notes\":\"$4\"}"
+}
+review_status() { review "$@" | tail -1; }
+sold() { query "SELECT stock_sold FROM merch_product_variant WHERE id='${variant_id}';"; }
+sweep() { # sweep <order id> <interval from now> -> "<checkout status>/<reserved>" after the expiry run at that time
+  query "SELECT merch_release_expired_reservations(now()+interval '$2');" >/dev/null
+  echo "$(query "SELECT checkout.status FROM commerce_checkout_session checkout JOIN merch_order placed ON placed.checkout_id=checkout.id WHERE placed.id='$1';")/$(reserved)"
+}
+hold_minutes() { query "SELECT round(extract(epoch FROM hold_expires_at-now())/60) FROM merch_order_bank_transfer WHERE order_id='$1';"; }
+reference='{"customerReference":"  REF-SINTETICA-0001  "}'
+
+order="$(place_order merch-payments-order-0004)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+expect "an order has no transfer until the buyer chooses one" "$(printf '%s' "${order}" | field bankTransfer)" "null"
+expect "a wrong token finds no order to pay by transfer" "$(transfer_status "${order_id}" wrong-token)" "404"
+expect "a transfer cannot be reported before it is chosen" "$(transfer_status "${order_id}" "${token}" /evidence "${reference}")" "409"
+query "UPDATE revenue_feature_flag SET enabled=false WHERE flag_key='merch.checkout.manual' AND environment='sandbox';" >/dev/null
+expect "the capabilities close the transfer with its switch" "$(json "${api}/merch/capabilities" | field paymentMethods.bankTransfer)" "false"
+refusal="$(transfer "${order_id}" "${token}")"
+expect "a transfer is refused while its switch is off" "$(printf '%s' "${refusal}" | tail -1)" "409"
+case "${refusal}" in *"not enabled"*) ;; *) echo "FAILED: the refusal does not name the switch: ${refusal}" >&2; exit 1;; esac
+expect "a refused choice records no payment attempt" "$(query "SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}';")" "0"
+query "UPDATE revenue_feature_flag SET enabled=true WHERE flag_key='merch.checkout.manual' AND environment='sandbox';" >/dev/null
+expect "the capabilities open the transfer with its switch" "$(json "${api}/merch/capabilities" | field paymentMethods.bankTransfer)" "true"
+
+chosen="$(transfer "${order_id}" "${token}")"
+expect "the buyer chooses a bank transfer" "$(printf '%s' "${chosen}" | tail -1)" "200"
+chosen="$(printf '%s' "${chosen}" | sed '$d')"
+expect "the order shows the instructions and waits for the transfer" "$(printf '%s' "${chosen}" | field bankTransfer.instructions)/$(printf '%s' "${chosen}" | field bankTransfer.evidenceStatus)" "Synthetic instructions; no funds or provider are involved./awaiting_evidence"
+expect "the transfer is identified by the order number" "$(printf '%s' "${chosen}" | field bankTransfer.paymentReference)/$(printf '%s' "${chosen}" | field bankTransfer.amountMinor)" "$(printf '%s' "${order}" | field orderNumber)/3000"
+expect "an order paid by transfer accepts no online payment" "$(printf '%s' "${chosen}" | field payment.payable)/$(printf '%s' "${chosen}" | field payment.inProgress)" "false/true"
+expect "choosing a transfer holds the stock for two hours" "$(hold_minutes "${order_id}")/$(reserved)" "120/1"
+expect "choosing again changes nothing" "$(transfer_status "${order_id}" "${token}")" "200"
+expect "one attempt, one choice and one buyer contact exist" "$(query "SELECT (SELECT count(*) FROM commerce_payment_attempt WHERE checkout_id='${checkout_id}')||'/'||(SELECT count(*) FROM merch_order_bank_transfer WHERE order_id='${order_id}')||'/'||(SELECT count(*) FROM party WHERE notes LIKE 'Unverified guest store buyer%');")" "1/1/1"
+refusal="$(pay "${checkout_id}" "${token}" merch-payments-pay-0006)"
+expect "an online payment is refused once a transfer was chosen" "$(printf '%s' "${refusal}" | tail -1)" "409"
+case "${refusal}" in *"bank transfer"*) ;; *) echo "FAILED: the refusal does not name the transfer: ${refusal}" >&2; exit 1;; esac
+expect "an order paid by transfer cannot be cancelled by the buyer" "$(cancel_status "${order_id}" "${token}" merch-payments-cancel-0003)" "409"
+query "UPDATE commerce_checkout_session SET expires_at=now()-interval '31 minutes' WHERE id='${checkout_id}';" >/dev/null
+expect "the transfer hold outlasts the checkout's own expiry" "$(query "SELECT merch_release_expired_reservations(now());")/$(reserved)" "0/1"
+expect "the database never shortens a transfer hold" "$(psql "${database_url}" -X -qAt -c "UPDATE merch_order_bank_transfer SET hold_expires_at=now() WHERE order_id='${order_id}';" 2>&1 | grep -c 'never shortened')" "1"
+expect "staff cannot decide before the buyer reports a transfer" "$(review_status "${admin}" "${order_id}" approve "Visto en el banco.")" "409"
+
+expect "a reference must have at least three characters" "$(transfer_status "${order_id}" "${token}" /evidence '{"customerReference":"x"}')" "400"
+reported="$(transfer "${order_id}" "${token}" /evidence "${reference}")"
+expect "the buyer reports the transfer" "$(printf '%s' "${reported}" | tail -1)" "200"
+reported="$(printf '%s' "${reported}" | sed '$d')"
+expect "a reported transfer waits for staff and pays nothing" "$(printf '%s' "${reported}" | field bankTransfer.evidenceStatus)/$(printf '%s' "${reported}" | field bankTransfer.customerReference)/$(printf '%s' "${reported}" | field paymentStatus)" "submitted/REF-SINTETICA-0001/pending"
+expect "a reported transfer holds the stock for two days" "$(hold_minutes "${order_id}")/$(reserved)/$(sold)" "2880/1/0"
+expect "reporting the same reference again changes nothing" "$(transfer_status "${order_id}" "${token}" /evidence "${reference}")" "200"
+expect "a different reference is refused while one is reviewed" "$(transfer_status "${order_id}" "${token}" /evidence '{"customerReference":"OTRA-REFERENCIA"}')" "409"
+
+transfers="${api}/merch/admin/bank-transfers"
+expect "a seller cannot list or decide transfers" "$(status -H "${owner}" "${transfers}")/$(review_status "${owner}" "${order_id}" approve "Visto en el banco.")" "403/403"
+expect "staff see the reported transfer" "$(json -H "${admin}" "${transfers}?status=submitted" | field 0.orderId)/$(json -H "${admin}" "${transfers}" | field 0.customerReference)" "${order_id}/REF-SINTETICA-0001"
+expect "an unknown status filter is refused" "$(status -H "${admin}" "${transfers}?status=paid")" "400"
+expect "a decision needs a known action and notes" "$(review_status "${admin}" "${order_id}" pay "Visto en el banco.")/$(review_status "${admin}" "${order_id}" approve "ok")" "400/400"
+query "UPDATE party SET primary_email='COMPRADORA@example.test' WHERE id=961002;" >/dev/null
+expect "staff cannot confirm an order bought with their own email" "$(review_status "${admin}" "${order_id}" approve "Visto en el banco.")" "409"
+query "UPDATE party SET primary_email='staff@example.test' WHERE id=961002;" >/dev/null
+approved="$(review "${admin}" "${order_id}" approve "Visto en el banco el 23.")"
+expect "staff confirm the transfer" "$(printf '%s' "${approved}" | tail -1)" "200"
+approved="$(printf '%s' "${approved}" | sed '$d')"
+expect "a confirmed transfer pays the order" "$(printf '%s' "${approved}" | field evidenceStatus)/$(printf '%s' "${approved}" | field paymentStatus)/$(printf '%s' "${approved}" | field checkoutStatus)" "approved/paid/paid"
+paid="$(read_order "${order_id}" "${token}")"
+expect "the buyer sees a paid, confirmed order" "$(printf '%s' "${paid}" | field paymentStatus)/$(printf '%s' "${paid}" | field commercialStatus)/$(printf '%s' "${paid}" | field bankTransfer.evidenceStatus)" "paid/confirmed/approved"
+expect "a paid order consumes its stock" "$(reserved)/$(sold)" "0/1"
+expect "confirming again changes nothing" "$(review_status "${admin}" "${order_id}" approve "Visto en el banco el 23.")/$(sold)" "200/1"
+expect "the confirmation is recorded once" "$(query "SELECT (SELECT count(*) FROM merch_audit_event WHERE action='order.bank_transfer_approved' AND entity_id='${order_id}')||'/'||(SELECT count(*) FROM merch_fulfillment_event WHERE order_id='${order_id}' AND event_type='payment_confirmed');")" "1/1"
+expect "a confirmed transfer cannot be refused afterwards" "$(review_status "${admin}" "${order_id}" reject "Cambio de opinión.")" "409"
+expect "a transfer order carries no processor cost" "$(query "SELECT processor_fee_minor FROM merch_order WHERE id='${order_id}';")" "0"
+
+# A refused transfer closes the order: it is payable once.
+order="$(place_order merch-payments-order-0005)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+expect "a second buyer chooses and reports a transfer" "$(transfer_status "${order_id}" "${token}")/$(transfer_status "${order_id}" "${token}" /evidence "${reference}")/$(reserved)" "200/200/1"
+expect "staff refuse a transfer that did not arrive" "$(review "${admin}" "${order_id}" reject "No llegó el dinero." | sed '$d' | field evidenceStatus)" "rejected"
+refused="$(read_order "${order_id}" "${token}")"
+expect "a refused transfer fails the order and tells the buyer why" "$(printf '%s' "${refused}" | field paymentStatus)/$(printf '%s' "${refused}" | field bankTransfer.reviewNotes)" "failed/No llegó el dinero."
+expect "a refused transfer releases the stock" "$(reserved)/$(sold)" "0/1"
+expect "a refused order accepts no new report, choice or approval" "$(transfer_status "${order_id}" "${token}" /evidence "${reference}")/$(transfer_status "${order_id}" "${token}")/$(review_status "${admin}" "${order_id}" approve "Llegó después.")" "409/409/409"
+
+# A transfer that is never reported frees the stock when its hold ends.
+order="$(place_order merch-payments-order-0006)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+expect "a third buyer chooses a transfer" "$(transfer_status "${order_id}" "${token}")/$(reserved)" "200/1"
+expect "the stock is kept inside the report window" "$(sweep "${order_id}" '119 minutes')" "awaiting_payment/1"
+expect "the stock is released when the report window ends" "$(sweep "${order_id}" '121 minutes')" "expired/0"
+expect "an expired order accepts no transfer report" "$(transfer_status "${order_id}" "${token}" /evidence "${reference}")" "409"
+
+# A transfer reported at the end of the report window keeps its stock: the
+# report holds the checkout while it extends the hold, and expiry that waited
+# for that lock must see the longer hold once it is committed.
+order="$(place_order merch-payments-order-0009)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+checkout_id="$(printf '%s' "${order}" | field payment.checkoutId)"
+expect "a buyer chooses a transfer and reports it at the deadline" "$(transfer_status "${order_id}" "${token}")/$(reserved)" "200/1"
+psql "${database_url}" -X -q -v ON_ERROR_STOP=1 >/dev/null <<SQL &
+BEGIN;
+SELECT 1 FROM commerce_checkout_session WHERE id='${checkout_id}' FOR UPDATE;
+SELECT pg_sleep(3);
+UPDATE merch_order_bank_transfer SET hold_expires_at=now()+interval '48 hours' WHERE order_id='${order_id}';
+COMMIT;
+SQL
+report_pid=$!
+for _ in $(seq 1 50); do
+  [ "$(query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event='PgSleep';")" = "1" ] && break
+  sleep 0.1
+done
+expect "the report holds the checkout" "$(query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event='PgSleep';")" "1"
+expect "expiry that waited for a report sees the longer hold" "$(sweep "${order_id}" '121 minutes')" "awaiting_payment/1"
+wait "${report_pid}"
+expect "the reported transfer still expires when its review window ends" "$(sweep "${order_id}" '49 hours')" "expired/0"
+
+# Money confirmed after the hold ended is never turned into a paid order.
+order="$(place_order merch-payments-order-0007)"
+order_id="$(printf '%s' "${order}" | field id)"; token="$(printf '%s' "${order}" | field lookupToken)"
+expect "a fourth buyer chooses and reports a transfer" "$(transfer_status "${order_id}" "${token}")/$(transfer_status "${order_id}" "${token}" /evidence "${reference}")" "200/200"
+expect "the stock is kept inside the review window" "$(sweep "${order_id}" '47 hours')" "awaiting_payment/1"
+expect "the review window ends and releases the stock" "$(sweep "${order_id}" '49 hours')" "expired/0"
+refusal="$(review "${admin}" "${order_id}" approve "Visto en el banco, tarde.")"
+expect "a transfer confirmed after its hold is refused" "$(printf '%s' "${refusal}" | tail -1)" "409"
+case "${refusal}" in *"reconciliation"*) ;; *) echo "FAILED: the refusal does not ask for reconciliation: ${refusal}" >&2; exit 1;; esac
+expect "the late transfer is left as a reconciliation case and the order stays unpaid" "$(query "SELECT (SELECT count(*) FROM commerce_reconciliation_exception WHERE exception_type='manual_payment_after_merch_hold_expiry')||'/'||(SELECT payment_status FROM merch_order WHERE id='${order_id}')||'/'||(SELECT stock_sold FROM merch_product_variant WHERE id='${variant_id}');")" "1/failed/1"
+
 # --- Tax and payout details ---------------------------------------------------
 payout="${seller}/payout-profile"; admin_payout="${api}/merch/admin/stores/${store_id}/payout-profile"
 payout_body() { # payout_body <account number> <accepted>
@@ -252,4 +389,4 @@ expect "the database refuses a verifier who wrote the details" "$(psql "${databa
 expect "the database refuses deleting the details" "$(psql "${database_url}" -X -qAt -c "DELETE FROM merch_store_payout_profile WHERE store_id='${store_id}';" 2>&1 | grep -c 'never deleted')" "1"
 expect "the audit trail never holds the account number" "$(query "SELECT count(*) FROM merch_audit_event WHERE after_state::text LIKE '%2200%';")" "0"
 
-echo "Merch order payments: checkout exposure, the hosted switch, the payout pilot boundary, single payment, bounded expiry and cancellation under a payment in progress, expiry against a concurrent admission, and payout details verified."
+echo "Merch order payments: checkout exposure, the hosted switch, the payout pilot boundary, single payment, bounded expiry and cancellation under a payment in progress, expiry against a concurrent admission, the bank transfer journey, and payout details verified."

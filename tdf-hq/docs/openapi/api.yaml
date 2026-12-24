@@ -10595,6 +10595,37 @@ paths:
         '200': { description: Cancelled order with its independent commercial, payment, and fulfillment states, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
         '404': { description: Order or lookup token not found }
         '409': { description: Payment processing or fulfillment already began, or the idempotency key conflicts }
+  /merch/orders/{orderId}/bank-transfer:
+    post:
+      tags: [Artist merch checkout]
+      operationId: selectMerchOrderBankTransfer
+      summary: Choose to pay a store order by bank transfer
+      description: Records the choice with the shared payment runtime and shows the transfer instructions. The order then keeps its items while the buyer makes and reports the transfer. It is not a payment. Choosing again changes nothing. An order that chose a transfer cannot start an online payment.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      responses:
+        '200': { description: The order with its transfer instructions, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'The order cannot accept a payment, another payment is in progress, or the transfer switch is off' }
+        '503': { description: Bank transfer is not configured in this environment }
+  /merch/orders/{orderId}/bank-transfer/evidence:
+    post:
+      tags: [Artist merch checkout]
+      operationId: submitMerchOrderBankTransferEvidence
+      summary: Report the transfer made for a store order
+      description: The reference is a claim for staff to check against the bank account. The order stays unpaid until a strict administrator confirms the money. Reporting the same reference again changes nothing.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+        - $ref: '#/components/parameters/PublicOrderLookupToken'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchBankTransferEvidenceRequest' } } } }
+      responses:
+        '200': { description: The order with the reported transfer waiting for review, content: { application/json: { schema: { $ref: '#/components/schemas/MerchOrder' } } } }
+        '400': { description: The reference is invalid }
+        '404': { description: Order or lookup token not found }
+        '409': { description: 'Bank transfer was not chosen, the order expired, the transfer was refused, or a different reference is under review' }
   /merch/carts/{cartId}/discount-preview:
     post:
       tags: [Artist merch checkout]
@@ -11061,6 +11092,31 @@ paths:
         '400': { description: The reviewed version is missing or invalid }
         '403': { description: Strict administrator required }
         '409': { description: 'The details are missing, already verified, were written by the caller, or changed since the caller read them' }
+  /merch/admin/bank-transfers:
+    get:
+      tags: [Artist merch administration]
+      operationId: listMerchAdminBankTransfers
+      summary: List the bank transfers chosen for store orders, those waiting for a decision first
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string }, description: 'One evidence status: awaiting_evidence, submitted, under_review, approved or rejected.' }
+      responses:
+        '200': { description: Up to 200 transfers, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MerchAdminBankTransfer' } } } } }
+        '400': { description: Unsupported status }
+        '403': { description: Strict administrator required }
+  /merch/admin/orders/{orderId}/bank-transfer/review:
+    post:
+      tags: [Artist merch administration]
+      operationId: reviewMerchOrderBankTransfer
+      summary: Confirm or refuse the bank transfer reported for a store order
+      description: Approval marks the order paid through the canonical checkout and consumes its stock. Refusal fails the order and releases its stock. The reviewer must be a strict administrator who did not buy the order. A transfer confirmed after the order's hold ended is refused and left as a reconciliation case.
+      parameters:
+        - $ref: '#/components/parameters/MerchOrderId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MerchBankTransferReviewRequest' } } } }
+      responses:
+        '200': { description: The transfer after the decision, content: { application/json: { schema: { $ref: '#/components/schemas/MerchAdminBankTransfer' } } } }
+        '400': { description: The action or the notes are invalid }
+        '403': { description: Strict administrator required }
+        '409': { description: 'No transfer was reported, the decision is not allowed, or the hold ended' }
   /merch/seller/stores/{storeId}/discount-codes:
     get:
       tags: [Artist merch seller]
@@ -13810,7 +13866,22 @@ components:
             checkoutStatus: { type: string }
             expiresAt: { type: string, format: date-time }
             inProgress: { type: boolean, description: A payment has started and has no final answer yet. The order cannot be cancelled meanwhile. }
-            payable: { type: boolean, description: The order can start a payment now. }
+            payable: { type: boolean, description: The order can start an online payment now. False once a bank transfer was chosen. }
+        bankTransfer:
+          type: object
+          nullable: true
+          description: Present once the buyer chose to pay by bank transfer.
+          additionalProperties: false
+          required: [instructions, paymentReference, amountMinor, currency, evidenceStatus, holdExpiresAt]
+          properties:
+            instructions: { type: string, description: Where to transfer the money. }
+            paymentReference: { type: string, description: The order number the buyer writes on the transfer. }
+            amountMinor: { type: integer, format: int64 }
+            currency: { type: string }
+            evidenceStatus: { type: string, description: 'awaiting_evidence, submitted, under_review, approved or rejected.' }
+            customerReference: { type: string, nullable: true }
+            holdExpiresAt: { type: string, format: date-time, description: The order keeps its items until this time. }
+            reviewNotes: { type: string, nullable: true, description: The reason given when the transfer was refused. }
         taxMinor: { type: integer, format: int64 }
         shippingMinor: { type: integer, format: int64 }
         processorFeeMinor: { type: integer, format: int64 }
@@ -13833,6 +13904,41 @@ components:
       properties:
         issueType: { type: string, enum: [general, address, stock, shipping, damaged, missing, cancellation, return, refund, dispute] }
         message: { type: string, minLength: 10, maxLength: 4000 }
+    MerchBankTransferEvidenceRequest:
+      type: object
+      additionalProperties: false
+      required: [customerReference]
+      properties:
+        customerReference: { type: string, minLength: 3, maxLength: 120, description: The reference or receipt number of the transfer. }
+    MerchBankTransferReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [action, notes]
+      properties:
+        action: { type: string, pattern: '^(approve|reject)$' }
+        notes: { type: string, minLength: 3, maxLength: 2000 }
+    MerchAdminBankTransfer:
+      type: object
+      additionalProperties: false
+      required: [orderId, orderNumber, storeId, storeName, buyerName, buyerEmail, amountMinor, currency, evidenceStatus, checkoutStatus, paymentStatus, selectedAt, holdExpiresAt]
+      properties:
+        orderId: { type: string, format: uuid }
+        orderNumber: { type: string }
+        storeId: { type: string, format: uuid }
+        storeName: { type: string }
+        buyerName: { type: string }
+        buyerEmail: { type: string }
+        amountMinor: { type: integer, format: int64 }
+        currency: { type: string }
+        evidenceStatus: { type: string }
+        customerReference: { type: string }
+        submittedAt: { type: string, format: date-time }
+        reviewedAt: { type: string, format: date-time }
+        reviewNotes: { type: string }
+        checkoutStatus: { type: string }
+        paymentStatus: { type: string }
+        selectedAt: { type: string, format: date-time }
+        holdExpiresAt: { type: string, format: date-time }
     MerchCancellationRequest:
       type: object
       additionalProperties: false

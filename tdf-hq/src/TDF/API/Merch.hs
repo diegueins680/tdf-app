@@ -252,6 +252,20 @@ data MerchPayoutProfileRequest = MerchPayoutProfileRequest
 instance FromJSON MerchPayoutProfileRequest where parseJSON = genericParseJSON (merchOptions 3)
 instance ToJSON MerchPayoutProfileRequest where toJSON = genericToJSON (merchOptions 3)
 
+-- | MKT-MERCH-TRANSFER-001. The reference of the transfer the buyer made.
+newtype MerchBankTransferEvidenceRequest = MerchBankTransferEvidenceRequest
+  { mbeCustomerReference :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchBankTransferEvidenceRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchBankTransferEvidenceRequest where toJSON = genericToJSON (merchOptions 3)
+
+-- | MKT-MERCH-TRANSFER-001. Staff decision on a reported transfer.
+data MerchBankTransferReviewRequest = MerchBankTransferReviewRequest
+  { mbrAction :: Text
+  , mbrNotes :: Text
+  } deriving (Show, Generic)
+instance FromJSON MerchBankTransferReviewRequest where parseJSON = genericParseJSON (merchOptions 3)
+instance ToJSON MerchBankTransferReviewRequest where toJSON = genericToJSON (merchOptions 3)
 -- | The version of the payout details the verifier read. Verification applies
 -- to that version only, never to details saved after the read.
 newtype MerchPayoutProfileVerifyRequest = MerchPayoutProfileVerifyRequest
@@ -450,6 +464,11 @@ type MerchPublicAPI =
   :<|> "merch" :> "carts" :> Capture "cartId" UUID :> "discount-preview"
          :> Header "X-Cart-Lookup-Token" Text
          :> ReqBody '[JSON] MerchDiscountPreviewRequest :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "bank-transfer"
+         :> Header "X-Order-Lookup-Token" Text :> Post '[JSON] Value
+  :<|> "merch" :> "orders" :> Capture "orderId" UUID :> "bank-transfer" :> "evidence"
+         :> Header "X-Order-Lookup-Token" Text
+         :> ReqBody '[JSON] MerchBankTransferEvidenceRequest :> Post '[JSON] Value
 
 type MerchProtectedAPI = "merch" :>
   (    "favorites" :> Capture "productId" UUID :> Put '[JSON] NoContent
@@ -532,4 +551,7 @@ type MerchProtectedAPI = "merch" :>
   :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> Get '[JSON] Value
   :<|> "admin" :> "stores" :> Capture "storeId" UUID :> "payout-profile" :> "verify"
          :> ReqBody '[JSON] MerchPayoutProfileVerifyRequest :> Post '[JSON] Value
+  :<|> "admin" :> "bank-transfers" :> QueryParam "status" Text :> Get '[JSON] [Value]
+  :<|> "admin" :> "orders" :> Capture "orderId" UUID :> "bank-transfer" :> "review"
+         :> ReqBody '[JSON] MerchBankTransferReviewRequest :> Post '[JSON] Value
   )

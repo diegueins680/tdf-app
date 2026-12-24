@@ -36026,7 +36026,7 @@
       "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
       "id": "MKT-MERCH-PAY-001",
       "title": "A store order is paid once through the shared hosted payment runtime, behind its own switch",
-      "statement": "A store order is created with its checkout awaiting payment and publishes that checkout to the holder of the order lookup token. The buyer pays from the order page with the hosted provider methods that are ready for the merchandise flow. The shared payment route refuses a store order unless merch.checkout, merch.checkout.runtime_ready and merch.checkout.hosted are on for the checkout's environment, and unless a merchant invitation opened the order's store and that invitation's pilot is still running (ADR 0140, decision 5). An order whose payment failed cannot start another payment. While a payment attempt has no final answer the order cannot be cancelled and does not expire, for at most 30 minutes past its hold; during that wait no new payment starts, and the order page lets the buyer finish the one already started on the provider's page.",
+      "statement": "A store order is created with its checkout awaiting payment and publishes that checkout to the holder of the order lookup token. The buyer pays from the order page with the hosted provider methods that are ready for the merchandise flow. The shared payment route refuses a store order unless merch.checkout, merch.checkout.runtime_ready and merch.checkout.hosted are on for the checkout's environment, and unless a merchant invitation opened the order's store and that invitation's pilot is still running (ADR 0140, decision 5). An order whose payment failed cannot start another payment. While a payment attempt has no final answer the order cannot be cancelled and does not expire, for at most 30 minutes past its hold; during that wait no new payment starts, and the order page lets the buyer finish the one already started on the provider's page. An order whose buyer chose a bank transfer cannot start a hosted payment.",
       "property": "No payment attempt is recorded for a store order while any of its three switches is off, also in sandbox; no payment attempt is recorded for an order of a store that no merchant invitation opened, whose invitation has no pilot terms, or whose pilot days counted from the store's opening have passed; no payment attempt is recorded for a failed, cancelled, expired or paid order or for one whose stock is no longer held; a refusal records no attempt; an order with an attempt in created, requires_customer_action, processing or requires_review is not cancelled by the buyer and is not expired before hold + 30 minutes, including an attempt committed while expiry waited for the checkout's lock; after that bound the checkout expires and its stock is released exactly once; payable in the order response implies checkout awaiting_payment, not expired, order created and payment pending.",
       "actors": [
         "Buyer holding the order lookup token",
@@ -36070,6 +36070,7 @@
         "a payment attempt while a store switch is off",
         "a payment attempt for a store outside its merchant invitation's payout pilot",
         "a second payment for a failed order",
+        "a hosted payment attempt for an order that chose a bank transfer",
         "cancellation under a payment in progress",
         "expiry under a payment in progress before hold + 30 minutes",
         "paid without a verified successful attempt of the full amount (existing database guard)"
@@ -36089,7 +36090,7 @@
       "recovery": "After a failed payment the buyer starts a new order. An attempt without an answer past the bound is resolved by provider reconciliation; if it later succeeds for an expired order, the existing paid-checkout guard and reconciliation tickets apply.",
       "observability": "commerce_payment_attempt and provider operation records of the shared runtime; merch_audit_event and fulfilment events for cancellations; capabilities report paymentMethods.hosted.",
       "ambiguity": [
-        "Datafast, PayPal and a buyer's direct bank transfer have no store order journey yet.",
+        "Datafast and PayPal have no store order journey yet; a buyer's bank transfer is MKT-MERCH-TRANSFER-001.",
         "A payment that succeeds after the bounded wait has released the stock needs an operator decision (fulfil or refund); refunds through the provider are not enabled for store orders.",
         "The processor's cost per order is not captured automatically."
       ],
@@ -36108,6 +36109,127 @@
       ],
       "tests": [
         "scripts/test-merch-order-payments.sh"
+      ]
+    },
+    {
+      "domain": "MKT",
+      "authority": "User instruction of 2026-12-22 to build what is missing for store orders (a buyer's bank transfer with the journey event tickets use); ADR 0140, addendum of 2026-12-23.",
+      "source": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "contract": "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+      "critical": true,
+      "formalModels": [],
+      "historicalStatus": null,
+      "status": "specified and implemented",
+      "conformance": {
+        "classification": "PARTIAL",
+        "reason": "Implemented and verified locally; not deployed, every merch flag remains off in production, and the legal, tax and operations checklist for external sellers is open."
+      },
+      "evidence": "Local PostgreSQL 16 on the production-shaped schema and the built tdf-hq-exe on 2026-12-22; local Jest execution.",
+      "id": "MKT-MERCH-TRANSFER-001",
+      "title": "A store order is paid by a bank transfer that a second person confirms, with a bounded stock hold",
+      "statement": "The holder of the order lookup token chooses to pay a store order by bank transfer. The shared payment runtime records a manual_verify attempt and its evidence row, the order shows the transfer instructions with its order number as the reference, and it keeps its stock for 2 hours. The buyer reports the transfer's reference; the order stays unpaid and keeps its stock for 48 hours from the report. A strict administrator who did not buy the order confirms or refuses the transfer with the decision shared with event tickets. Confirmation marks the order paid through the canonical checkout and consumes its stock; refusal fails the order and releases its stock. An order that chose a transfer cannot start a hosted payment, cannot be cancelled by the buyer, and expires only when its transfer hold ends.",
+      "property": "No bank transfer attempt is recorded while merch.checkout, merch.checkout.runtime_ready or merch.checkout.manual is off for the checkout's environment, also in sandbox, or for a failed, cancelled, expired or paid order, or under another payment in progress; choosing again creates no second attempt, choice or buyer contact; a reported reference never changes the payment status; the reviewer is a strict administrator, is never the submitter and never has the buyer's email; paid implies approved evidence bound to the checkout with the full amount; an order with a transfer choice is not expired before its hold ends and is expired, releasing its stock exactly once, after it; a transfer hold is never shortened and never exceeds 7 days; approval after the hold ended, or after the stock was released, pays nothing and records one reconciliation exception; a repeated identical decision records nothing more.",
+      "actors": [
+        "Buyer holding the order lookup token",
+        "Strict administrator",
+        "Reservation worker"
+      ],
+      "preconditions": [
+        "An order created by merch checkout, awaiting payment, with its stock held",
+        "merch.checkout, merch.checkout.runtime_ready and merch.checkout.manual enabled for the checkout environment",
+        "The bank_transfer provider account verified for the merchandise flow and transfer instructions configured"
+      ],
+      "inputs": [
+        "GET /merch/capabilities (paymentMethods.bankTransfer)",
+        "POST /merch/orders/{orderId}/bank-transfer",
+        "POST /merch/orders/{orderId}/bank-transfer/evidence {customerReference}",
+        "GET /merch/admin/bank-transfers",
+        "POST /merch/admin/orders/{orderId}/bank-transfer/review {action, notes}",
+        "GET /merch/orders/{orderId} (bankTransfer)",
+        "merch_release_expired_reservations(now)"
+      ],
+      "state": {
+        "checkout": [
+          "awaiting_payment",
+          "paid",
+          "failed",
+          "expired"
+        ],
+        "evidence": [
+          "awaiting_evidence",
+          "submitted",
+          "under_review",
+          "approved",
+          "rejected"
+        ]
+      },
+      "allowedTransitions": [
+        "no choice -> awaiting_evidence (buyer chooses; hold = choice + 2 hours)",
+        "awaiting_evidence -> submitted (buyer reports a reference; hold = report + 48 hours)",
+        "submitted -> under_review -> approved (independent strict administrator); checkout paid, stock consumed",
+        "submitted -> under_review -> rejected (independent strict administrator); checkout failed, stock released",
+        "awaiting_payment -> expired (transfer hold ended); stock released"
+      ],
+      "forbiddenTransitions": [
+        "a transfer choice while a store switch is off or another payment is in progress",
+        "a hosted payment attempt after a transfer was chosen",
+        "paid from a reported reference without an independent approval",
+        "approval by the submitter or by an account with the buyer's email",
+        "approval after the hold ended or after the stock was released",
+        "a new report or approval after a refusal",
+        "expiry of an order with a transfer choice before its hold ends",
+        "shortening a transfer hold"
+      ],
+      "effects": [
+        "commerce_payment_attempt (bank_transfer, manual_verify) and commerce_manual_payment_evidence through the shared runtime",
+        "merch_order_bank_transfer (buyer contact and stock hold)",
+        "party (an unverified contact record for the buyer)",
+        "commerce_provider_binding and the canonical paid checkout on approval",
+        "merch_order payment and commercial status, merch_inventory_reservation and variant stock through the existing checkout trigger",
+        "commerce_checkout_audit_event, merch_audit_event and a payment_confirmed fulfilment event",
+        "commerce_reconciliation_exception for money confirmed late"
+      ],
+      "authorization": "The buyer acts with the order lookup token. Listing and deciding transfers needs strict administrator access; a store member has no part in confirming payments. The switches are read from the database for the checkout's own environment.",
+      "privacy": "The order response adds the transfer instructions, the reference the buyer reported and the reason of a refusal, visible only with the order lookup token; approval notes stay internal. Strict administrators see the buyer's name and email. The buyer contact record is never matched to an account.",
+      "concurrency": "The refusal check locks the checkout row inside the transaction that records the attempt. The order row serialises concurrent choices. Reporting and deciding lock the checkout, attempt and evidence rows; the decision runs under a savepoint and uses the lock-admission time for the hold.",
+      "idempotency": "Choosing again replays the same attempt under a key derived from the order. Reporting the same reference again and repeating an identical decision change nothing.",
+      "failure": "404 for a wrong token; 400 for an invalid reference, action or notes; 403 without strict administrator access; 409 when a switch is off, the order cannot accept a payment, a transfer was not chosen, a different reference is under review, the transfer was refused, the decision is not allowed or the hold ended; 503 when the bank transfer provider or its instructions are not ready.",
+      "recovery": "After a refusal or an expiry the buyer starts a new order. Money that arrived for a refused or expired order is returned by staff by hand; a late confirmation leaves a reconciliation exception to work from.",
+      "observability": "commerce_checkout_audit_event (selection, report, decision), merch_audit_event (order.bank_transfer_approved, order.bank_transfer_rejected), the admin transfer list, and commerce_reconciliation_exception for late money.",
+      "ambiguity": [
+        "The 2-hour and 48-hour holds are initial values fixed in code and need the product owner's confirmation.",
+        "The buyer reports a reference only; a receipt image is not accepted.",
+        "A transfer that must be returned is returned by hand; refunds are not enabled for store orders.",
+        "Anyone can hold a store's stock for 2 hours by choosing a transfer and not paying; there is no per-buyer limit on open transfer orders."
+      ],
+      "confidence": "Verified through the built API on the production-shaped schema with synthetic data; no bank or provider was involved and the journey has not been run in a deployed environment.",
+      "verification": "scripts/test-merch-order-payments.sh (the migration applied twice; refusal and no attempt while the switch is off; choice, instructions and the 2-hour hold; a single attempt, choice and buyer contact on a repeated choice; hosted payment and cancellation refused after the choice; the hold outlasting the checkout expiry and never shortened; report and the 48-hour hold; the same and a different reference; strict administrator only; own-email refusal; approval paying the order and consuming stock once; refusal failing the order and releasing stock; expiry at the end of each hold; late approval refused with one reconciliation exception); Jest for the buyer and staff components.",
+      "implementation": [
+        "tdf-hq/sql/2026-12-23_merch_order_bank_transfer.sql",
+        "tdf-hq/src/TDF/API/Merch.hs",
+        "tdf-hq/src/TDF/Server/Merch.hs",
+        "tdf-hq/src/TDF/Server/MerchBankTransfer.hs",
+        "tdf-hq/tdf-hq.cabal",
+        "tdf-hq/src/TDF/Server/TicketManualPayments.hs",
+        "tdf-hq/src/TDF/Server/EventTicketCheckout.hs",
+        "tdf-hq/src/TDF/Server/PaymentAvailability.hs",
+        "tdf-hq/src/TDF/Commerce/ProviderExecutionStore.hs",
+        "tdf-hq/docs/openapi/api.yaml",
+        "tdf-hq-ui/src/api/merch.ts",
+        "tdf-hq-ui/src/api/generated/types.ts",
+        "tdf-hq-ui/src/components/merch/MerchOrderBankTransfer.tsx",
+        "tdf-hq-ui/src/components/merch/MerchBankTransfersPanel.tsx",
+        "tdf-hq-ui/src/pages/MerchOrderTrackingPage.tsx",
+        "tdf-hq-ui/src/pages/MerchAdminPage.tsx",
+        "scripts/test-artist-merch-runtime.sh",
+        "docs/artist-merch/PAYMENTS_AND_PAYOUTS.md",
+        "docs/adr/0140-merch-order-payments-and-payout-pilot.md"
+      ],
+      "tests": [
+        "scripts/test-merch-order-payments.sh",
+        "tdf-hq/test/TDF/Server/MerchRuntimeSpec.hs",
+        "tdf-hq-ui/src/components/merch/MerchOrderBankTransfer.test.tsx",
+        "tdf-hq-ui/src/components/merch/MerchBankTransfersPanel.test.tsx"
       ]
     },
     {
